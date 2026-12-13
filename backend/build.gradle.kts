@@ -55,7 +55,23 @@ dependencies {
     testImplementation(libs.zonky.embedded.postgres)
 }
 
+// The API's OpenAPI document, generated from the code by OpenApiDocumentTest and committed.
+val openApiFile: String = layout.projectDirectory.file("openapi.json").asFile.path
+
 tasks.test {
     useJUnitPlatform()
     testLogging { events("failed"); exceptionFormat = org.gradle.api.tasks.testing.logging.TestExceptionFormat.FULL }
+    systemProperty("fitplatform.openapi.file", openApiFile)
+}
+
+tasks.register<Test>("updateOpenApi") {
+    description = "Rewrites backend/openapi.json from the code (then commit it)."
+    group = "documentation"
+    testClassesDirs = sourceSets["test"].output.classesDirs
+    classpath = sourceSets["test"].runtimeClasspath
+    useJUnitPlatform()
+    filter { includeTestsMatching("io.fitplatform.backend.openapi.OpenApiDocumentTest") }
+    systemProperty("fitplatform.openapi.file", openApiFile)
+    systemProperty("fitplatform.openapi.write", "true")
+    outputs.upToDateWhen { false }
 }

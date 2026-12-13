@@ -33,6 +33,9 @@ jobs:
           done
           docker logs s3
           exit 1
+      - name: Check the OpenAPI document against the OpenAPI 3.1 standard
+        # The backend tests check that backend/openapi.json matches the code; this checks it is a valid document.
+        run: npx --yes @redocly/cli@2.91.0 lint backend/openapi.json
       # Integration tests run against an embedded PostgreSQL (no Docker needed); the S3 storage tests against SeaweedFS.
       - run: ./gradlew :shared-contracts:jvmTest :backend:test
         env:

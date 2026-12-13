@@ -36,7 +36,12 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.text
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.text.input.ImeAction
@@ -253,7 +258,12 @@ fun StatTile(value: String, label: String, modifier: Modifier = Modifier, unit: 
 @Composable
 fun MessageBanner(text: String, modifier: Modifier = Modifier, isError: Boolean = false) {
     Surface(
-        modifier = modifier.fillMaxWidth(),
+        // One element for screen readers (and UI tests), announced when it appears or changes. Its text is set on the
+        // element itself: iOS does not take the text of a merged child, so VoiceOver read nothing for a merged banner.
+        modifier = modifier.fillMaxWidth().clearAndSetSemantics {
+            this.text = AnnotatedString(text)
+            liveRegion = LiveRegionMode.Polite
+        },
         shape = MaterialTheme.shapes.medium,
         color = if (isError) MaterialTheme.colorScheme.errorContainer else MaterialTheme.colorScheme.secondaryContainer,
         contentColor = if (isError) MaterialTheme.colorScheme.onErrorContainer else MaterialTheme.colorScheme.onSecondaryContainer,

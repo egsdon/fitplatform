@@ -23,6 +23,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.semantics.contentDescription
@@ -31,6 +32,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import io.fitplatform.designsystem.FitIcons
+import io.fitplatform.shared.ui.TestTags
 import kotlinx.coroutines.delay
 import org.maplibre.compose.camera.CameraFit
 import org.maplibre.compose.camera.CameraPosition
@@ -299,7 +301,7 @@ fun FullScreenRouteMap(
                 )
                 FilledTonalIconButton(
                     onClick = onClose,
-                    modifier = Modifier.align(Alignment.TopStart).windowInsetsPadding(WindowInsets.safeDrawing).padding(12.dp),
+                    modifier = Modifier.align(Alignment.TopStart).windowInsetsPadding(WindowInsets.safeDrawing).padding(12.dp).testTag(TestTags.MAP_CLOSE),
                 ) { Icon(FitIcons.Close, contentDescription = "Close map") }
             }
         }

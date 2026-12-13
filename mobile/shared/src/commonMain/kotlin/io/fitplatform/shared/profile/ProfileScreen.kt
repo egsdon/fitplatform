@@ -26,6 +26,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.LifecycleResumeEffect
@@ -42,6 +43,7 @@ import io.fitplatform.designsystem.MessageBanner
 import io.fitplatform.designsystem.SectionHeader
 import io.fitplatform.domain.ThemeMode
 import io.fitplatform.shared.ui.TabPage
+import io.fitplatform.shared.ui.TestTags
 import kotlinx.datetime.TimeZone
 import org.koin.compose.viewmodel.koinViewModel
 
@@ -79,10 +81,10 @@ fun ProfileScreen() {
             title = "Profile",
             subtitle = s.profile?.email,
             actions = {
-                IconButton(onClick = vm::signOut) { Icon(FitIcons.SignOut, contentDescription = "Sign out") }
+                IconButton(onClick = vm::signOut, modifier = Modifier.testTag(TestTags.SIGN_OUT)) { Icon(FitIcons.SignOut, contentDescription = "Sign out") }
             },
         ) {
-            s.message?.let { MessageBanner(it, isError = s.messageIsError) }
+            s.message?.let { MessageBanner(it, Modifier.testTag(TestTags.MESSAGE), isError = s.messageIsError) }
 
             SectionHeader("About you")
             FitCard {
@@ -97,7 +99,7 @@ fun ProfileScreen() {
                 FitTextField(form.birthDate, { v -> vm.edit { copy(birthDate = v) } }, "Birth date", error = err["birthDate"], placeholder = "YYYY-MM-DD")
                 Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     FitTextField(form.heightCm, { v -> vm.edit { copy(heightCm = v) } }, "Height", Modifier.weight(1f), error = err["heightCm"], suffix = "cm", keyboardType = KeyboardType.Decimal)
-                    FitTextField(form.weightKg, { v -> vm.edit { copy(weightKg = v) } }, "Weight", Modifier.weight(1f), error = err["weightKg"], suffix = "kg", keyboardType = KeyboardType.Decimal)
+                    FitTextField(form.weightKg, { v -> vm.edit { copy(weightKg = v) } }, "Weight", Modifier.weight(1f).testTag(TestTags.WEIGHT), error = err["weightKg"], suffix = "kg", keyboardType = KeyboardType.Decimal)
                 }
             }
 
@@ -148,7 +150,7 @@ fun ProfileScreen() {
 
             if (s.dirty) {
                 Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
-                    FitPrimaryButton("Save changes", vm::save, Modifier.weight(1f), loading = s.saving)
+                    FitPrimaryButton("Save changes", vm::save, Modifier.weight(1f).testTag(TestTags.SAVE_PROFILE), loading = s.saving)
                     TextButton(onClick = vm::discardChanges) { Text("Discard") }
                 }
             }

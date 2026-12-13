@@ -1,0 +1,168 @@
+import XCTest
+
+/// End-to-end smoke test of the real app against a real backend: the UI test server
+/// (`./gradlew :backend:uiTestServer`, see backend/.../uitest/UiTestServer.kt) on the Mac, which the
+/// simulator reaches at localhost:8080. The Android app runs the same steps in SmokeTest.kt.
+///
+/// Elements are found by their Compose test tags (io.fitplatform.shared.ui.TestTags), which Compose
+/// passes on to iOS as accessibility identifiers.
+final class SmokeUITests: XCTestCase {
+    // The account UiTestServer creates (test data only).
+    private let email = "robin@fitplatform.test"
+    private let password = "smoke-test-password"
+
+    private var app: XCUIApplication!
+
+    override func setUpWithError() throws {
+        continueAfterFailure = false
+        // A "save this password?" prompt would block the screen after signing in.
+        addUIInterruptionMonitor(withDescription: "Password prompt") { alert in
+            for label in ["Not Now", "Never for This Website"] where alert.buttons[label].exists {
+                alert.buttons[label].tap()
+                return true
+            }
+            return false
+        }
+        app = XCUIApplication()
+        app.launch()
+    }
+
+    override func tearDownWithError() throws {
+        // On failure: a screenshot and the element tree, kept in the test results.
+        if let run = testRun, run.totalFailureCount > 0 {
+            let shot = XCTAttachment(screenshot: app.screenshot())
+            shot.lifetime = .keepAlways
+            add(shot)
+            let tree = XCTAttachment(string: app.debugDescription)
+            tree.name = "Element tree"
+            tree.lifetime = .keepAlways
+            add(tree)
+        }
+    }
+
+    func testSignInOpenTheRunAndItsMapSaveTheProfileAndSignOut() throws {
+        signIn()
+
+        // Home greets the account holder once the profile has loaded.
+        waitFor(labelContaining("Robin"), "the greeting on Home")
+
+        // Activities: the seeded run and its detail screen.
+        tap(tagged("tab-Activities"))
+        tap(tagged("activity-card"), waitingFor: "the seeded run in the list")
+
+        // The map button appears only once the map has loaded its style and tiles from OpenFreeMap.
+        waitFor(tagged("map-expand"), "the map to load", timeout: 60)
+        tap(tagged("map-expand"))
+        tap(tagged("map-close"), waitingFor: "the full-screen map")
+        awaitGone(tagged("map-close"), "the full-screen map to close")
+        reveal(labelled("Splits"), "the splits further down")
+        tap(tagged("back"))
+
+        // Profile: save a weight. One that differs from the stored one, so there is a change to save
+        // even when the test runs again against the same server.
+        tap(tagged("tab-Profile"))
+        let weightField = tagged("profile-weight")
+        waitFor(weightField, "the profile form")
+        let stored = (weightField.value as? String) ?? ""
+        let weight = stored.hasPrefix("70") ? "71" : "70"
+        replaceText(in: weightField, with: weight)
+        let save = tagged("profile-save")
+        reveal(save, "the Save button for the change")
+        save.tap()  // reveal waits until the list has stopped moving
+        waitFor(labelled("Profile saved."), "the save confirmation")
+
+        // Sign out, sign back in: the weight is still there.
+        let signOut = tagged("sign-out")
+        reveal(signOut, "the sign-out button", direction: .down)
+        signOut.tap()
+        signIn()
+        waitFor(labelContaining("Robin"), "Home after signing in again")
+        tap(tagged("tab-Profile"))
+        waitFor(tagged("profile-weight"), "the profile form after signing in again")
+        let kept = (tagged("profile-weight").value as? String) ?? ""
+        XCTAssertTrue(kept.hasPrefix(weight), "Expected the saved weight \(weight) after signing in again, found \"\(kept)\"")
+    }
+
+    // MARK: - Steps
+
+    private func signIn() {
+        let emailField = tagged("auth-email")
+        waitFor(emailField, "the sign-in screen")
+        emailField.tap()
+        app.typeText(email)
+        tagged("auth-password").tap()
+        // Return closes the keyboard so it cannot cover the button.
+        app.typeText(password + "\n")
+        tap(tagged("auth-sign-in"))
+    }
+
+    private func replaceText(in field: XCUIElement, with text: String) {
+        // Tap near the end so the cursor lands after any stored text, then delete it.
+        field.coordinate(withNormalizedOffset: CGVector(dx: 0.95, dy: 0.5)).tap()
+        let old = (field.value as? String) ?? ""
+        if !old.isEmpty {
+            app.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: old.count + 2))
+        }
+        app.typeText(text + "\n")
+    }
+
+    // MARK: - Finding and waiting
+
+    private func tagged(_ tag: String) -> XCUIElement {
+        app.descendants(matching: .any).matching(identifier: tag).firstMatch
+    }
+
+    private func labelled(_ label: String) -> XCUIElement {
+        app.descendants(matching: .any).matching(NSPredicate(format: "label == %@", label)).firstMatch
+    }
+
+    private func labelContaining(_ text: String) -> XCUIElement {
+        app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@", text)).firstMatch
+    }
+
+    /// Network calls are not something XCUITest waits for, so wait for what they lead to.
+    private func waitFor(_ element: XCUIElement, _ what: String, timeout: TimeInterval = 15) {
+        XCTAssertTrue(element.waitForExistence(timeout: timeout), "Waited \(Int(timeout)) s for \(what)")
+    }
+
+    private func awaitGone(_ element: XCUIElement, _ what: String, timeout: TimeInterval = 15) {
+        let gone = expectation(for: NSPredicate(format: "exists == false"), evaluatedWith: element)
+        XCTAssertEqual(XCTWaiter.wait(for: [gone], timeout: timeout), .completed, "Waited \(Int(timeout)) s for \(what)")
+    }
+
+    private func tap(_ element: XCUIElement, waitingFor what: String = "the element to tap") {
+        waitFor(element, what)
+        waitUntilStill(element)
+        element.tap()
+    }
+
+    /// Waits until the element stops moving. A tap on a list that is still moving only stops it, the way
+    /// a finger on a scrolling list does; it does not press what is under it.
+    private func waitUntilStill(_ element: XCUIElement, timeout: TimeInterval = 5) {
+        var last = element.frame
+        let deadline = Date().addingTimeInterval(timeout)
+        while Date() < deadline {
+            Thread.sleep(forTimeInterval: 0.3)
+            let now = element.frame
+            if now == last { return }
+            last = now
+        }
+    }
+
+    private enum Direction { case up, down }
+
+    /// Scrolls until the element is on screen. Compose lists only create rows as they scroll into view.
+    /// Each drag holds still before lifting, so the list does not keep coasting after it.
+    private func reveal(_ element: XCUIElement, _ what: String, direction: Direction = .up) {
+        for _ in 0..<12 {
+            if element.exists && element.isHittable {
+                waitUntilStill(element)
+                return
+            }
+            let start = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: direction == .up ? 0.7 : 0.3))
+            let end = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: direction == .up ? 0.35 : 0.65))
+            start.press(forDuration: 0.05, thenDragTo: end, withVelocity: .slow, thenHoldForDuration: 0.5)
+        }
+        XCTFail("Scrolled but never reached \(what)")
+    }
+}

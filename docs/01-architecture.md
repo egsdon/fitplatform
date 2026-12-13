@@ -9,7 +9,7 @@ Status: **proposal, awaiting approval**. Nothing here is implemented yet.
  │  androidApp (thin shell)        iosApp (thin Xcode shell)  │
  │        └──────────── mobile/shared ───────────┘            │
  │  Compose UI · ViewModels · use cases · SQLDelight cache    │
- │  sync engine · Ktor client · native bridges (maps, auth)   │
+ │  sync engine · Ktor client · native bridges (auth, files)  │
  └───────────────────────────┬────────────────────────────────┘
                              │ HTTPS, JSON, /api/v1 (JWT)
  ┌───────────────────────────▼────────────────────────────────┐
@@ -41,7 +41,7 @@ Principles:
 | Local DB | **SQLDelight** | Typed SQL, reactive `Flow` queries, native drivers on both platforms. |
 | Navigation | Compose Multiplatform navigation (type-safe routes) | Official, works on both platforms. |
 | Charts | Vico (has a Compose Multiplatform artifact), with custom `Canvas` charts as fallback | Pace, HR and elevation charts need zoom and scrub. Confirm Vico's KMP maturity in Phase 2 before committing. |
-| Maps | **Mapbox** behind an `expect/actual` `RouteMap` composable | Same vendor and styles on both platforms, good outdoor and terrain styles. The iOS SDK is Swift-only, so the iOS map view is written in Swift and injected into Compose through a factory interface. **List thumbnails are drawn with Compose `Canvas` from a simplified polyline**: no map API calls, works offline. |
+| Maps | **MapLibre** (`maplibre-compose`) with **OpenFreeMap** styles | Chosen 13 Dec 2026 over Mapbox: open source, and the tiles need no account, key or billing (OpenStreetMap data). One Compose map in shared code for Android and iOS, no Swift glue. The style URLs live in one place (`MapStyles`), because the public OpenFreeMap service promises no uptime: switching provider or self-hosting changes only those. Until the map has loaded (offline and never viewed, or the service down) the route is drawn on a plain `Canvas`; MapLibre keeps about 50 MB of viewed tiles for offline use. **List thumbnails are drawn with Compose `Canvas` from a simplified polyline**: no map API calls, works offline. |
 | Secure storage | Android: AES-256-GCM with a non-exportable Android Keystore key (Jetpack `EncryptedSharedPreferences` is deprecated). iOS: Keychain. Behind a `TokenStore` interface. | Holds the session tokens. |
 | Backend | Kotlin, **Spring Boot 4.2** (Spring Framework 7.1, Spring Security 7.2), Java 21, virtual threads | As requested. Spring Modulith is deferred until there are several backend modules (Phase 2); until then modules are packages (`identity`, `profile`, `idempotency`). |
 | Database | **PostgreSQL** (developed against 18), Flyway migrations, Spring `JdbcClient` with hand-written SQL | Relational core with JSONB for the workout definition. Plain SQL keeps queries explicit and avoids JPA lazy-loading problems with large activity data; jOOQ can be added later if query building gets heavy. |
@@ -74,7 +74,7 @@ mobile/
   │   ├─ designsystem/       theme (dark/light), typography, components
   │   └─ feature/            home, activities, calendar, coach, progress, profile
   ├─ androidApp/
-  └─ iosApp/                 Xcode project, Swift glue (Mapbox view, auth session)
+  └─ iosApp/                 Xcode project, Swift glue (auth session)
 infra/                       docker-compose (postgres, minio), later IaC
 docs/
 ```
@@ -108,7 +108,7 @@ feature/*  ──►  domain  ◄──  data
 - `domain` is pure Kotlin. It doesn't depend on Ktor, SQLDelight or Compose.
 - `feature/*` modules depend only on `domain` and `designsystem`. They never import each other; cross-feature navigation goes through route types declared in a small `navigation` contract.
 - `data` maps `shared-contracts` DTOs to domain entities. DTOs never reach the UI.
-- Platform-specific code (`expect/actual` or an injected interface): map view, web auth session (ASWebAuthenticationSession / Custom Tabs), secure storage, push token, file picker for FIT import.
+- Platform-specific code (`expect/actual` or an injected interface): web auth session (ASWebAuthenticationSession / Custom Tabs), secure storage, push token, file picker for FIT import.
 
 **Backend**
 

@@ -1,6 +1,7 @@
 plugins {
     alias(libs.plugins.kotlin.multiplatform)
     alias(libs.plugins.kotlin.compose)
+    alias(libs.plugins.compose.multiplatform)
     alias(libs.plugins.kotlin.serialization)
     alias(libs.plugins.android.kmp.library)
 }
@@ -16,6 +17,14 @@ kotlin {
         target.binaries.framework {
             baseName = "Shared"
             isStatic = true
+        }
+        // MapLibre's native renderer needs these system libraries (its iOS setup guide). The app target
+        // gets the same flags in iosApp/project.yml, because the framework is static.
+        target.binaries.all {
+            linkerOpts(
+                "-lc++", "-lz", "-framework", "CoreFoundation", "-framework", "CoreGraphics", "-framework", "CoreText",
+                "-framework", "Foundation", "-framework", "ImageIO", "-framework", "Metal", "-framework", "QuartzCore",
+            )
         }
     }
 
@@ -38,6 +47,8 @@ kotlin {
             implementation(libs.koin.compose)
             implementation(libs.koin.compose.viewmodel)
             implementation(libs.kotlinx.serialization.json)
+            implementation(libs.maplibre.compose)
+            implementation(libs.maplibre.compose.material3)
         }
         androidMain.dependencies {
             implementation(libs.koin.android)

@@ -17,7 +17,7 @@ Cross-platform (Android + iOS) running and training app with a Spring Boot backe
 1. **Garmin Starter application.** Publishing workouts to the Garmin calendar (the core goal) needs the Training API, which only the approved Starter/Enterprise tiers include. Starter is meant for organizations: you'll need an entity name, a privacy policy URL, a business model and expected user numbers. Will you apply, and as which organization?
 2. **iOS build route.** You're on Windows, and iOS builds need macOS + Xcode. Do you have a Mac, or should iOS run only in GitHub Actions macOS CI for now? (Real-device testing or TestFlight also needs an Apple Developer account.)
 3. **Two schema deviations** (data model §2.2): track points stored as columnar streams, and workout steps stored as a JSONB definition. Both keep the brief's domain types. OK?
-4. **Maps:** Mapbox recommended over Google Maps (architecture §1.2). OK?
+4. **Maps:** decided 13 Dec 2026: MapLibre with OpenFreeMap tiles instead of Mapbox. Open source, no account, key or billing (architecture §1.2).
 5. **Hosting** for the backend (needed once Garmin push webhooks are live). This can wait until Phase 3; a tunnel covers development.
 
 ## Biggest risks

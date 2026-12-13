@@ -21,6 +21,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -35,6 +36,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -58,6 +60,7 @@ import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toLocalDateTime
 import org.koin.compose.viewmodel.koinViewModel
 import org.koin.core.parameter.parametersOf
+import org.maplibre.compose.overlay.AttributionLinks
 import kotlin.math.roundToLong
 import kotlin.time.Clock
 
@@ -77,6 +80,12 @@ fun ActivityDetailScreen(id: String, onBack: () -> Unit) {
         s.timezone?.let { runCatching { TimeZone.of(it) }.getOrNull() } ?: TimeZone.currentSystemDefault()
     }
     val summary = s.summary
+    // The recorded GPS track once the detail is here, else the list entry's simplified line.
+    val routeFromStreams = charts?.route?.takeIf { it.isNotEmpty() }
+    val routePoints = remember(routeFromStreams, summary?.polyline) {
+        routeFromStreams ?: summary?.polyline?.let(::decodePolyline)
+    }
+    val routeGeometry = remember(routePoints) { routePoints?.let(RouteGeometry::of) }
 
     Box(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.statusBars), contentAlignment = Alignment.TopCenter) {
         Column(Modifier.widthIn(max = 720.dp).fillMaxWidth()) {
@@ -119,10 +128,8 @@ fun ActivityDetailScreen(id: String, onBack: () -> Unit) {
                         else -> {
                             val detail = s.detail
                             item(key = "stats") { StatsCard(summary, detail, s.units) }
-                            val route = charts?.route?.takeIf { it.isNotEmpty() }
-                                ?: summary.polyline?.let(::decodePolyline)
-                            if (route != null && route.size >= 2) {
-                                item(key = "route") { RouteCard(route, if (charts?.route?.isNotEmpty() == true) cursor else null) }
+                            if (routePoints != null && routeGeometry != null) {
+                                item(key = "route") { RouteCard(routeGeometry, routePoints, if (routeFromStreams != null) cursor else null) }
                             }
                             if (charts != null && charts.series.isNotEmpty()) {
                                 item(key = "charts") { ChartsCard(charts, summary, detail, s.units, cursor) { cursorState = it } }
@@ -219,24 +226,53 @@ private fun StatsCard(summary: ActivitySummary, detail: ActivityDetail?, units: 
 }
 
 @Composable
-private fun RouteCard(points: List<Pair<Double, Double>?>, cursor: Int?) {
+private fun RouteCard(route: RouteGeometry, points: List<Pair<Double, Double>?>, cursor: Int?) {
+    var mapStatus by remember { mutableStateOf(MapStatus.LOADING) }
+    var mapUnavailable by remember { mutableStateOf(false) }
+    var fullScreen by rememberSaveable { mutableStateOf(false) }
+    var credits by remember { mutableStateOf(emptyList<String>()) }
     FitCard {
-        RouteShape(
-            points,
-            cursor,
-            Modifier.fillMaxWidth().height(220.dp)
-                .background(MaterialTheme.colorScheme.surfaceContainerHigh, MaterialTheme.shapes.medium),
-        )
+        Box(Modifier.fillMaxWidth().height(220.dp).clip(MaterialTheme.shapes.medium)) {
+            RouteView(
+                route = route,
+                points = points,
+                cursor = cursor,
+                interactive = false,
+                modifier = Modifier.fillMaxSize(),
+                onTap = { fullScreen = true },
+                onAttributions = { credits = it },
+                onStatus = { status, unavailable ->
+                    mapStatus = status
+                    mapUnavailable = unavailable
+                },
+            )
+            if (mapStatus == MapStatus.READY) {
+                FilledTonalIconButton(
+                    onClick = { fullScreen = true },
+                    modifier = Modifier.align(Alignment.TopEnd).padding(8.dp),
+                ) { Icon(FitIcons.Expand, contentDescription = "Open the map full screen") }
+            }
+        }
         Row(Modifier.padding(top = 10.dp), verticalAlignment = Alignment.CenterVertically) {
             Dot(MaterialTheme.colorScheme.primary)
             Text(" Start", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
             Spacer(Modifier.width(16.dp))
             Dot(MaterialTheme.colorScheme.onSurface)
             Text(" Finish", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            Spacer(Modifier.weight(1f))
-            Text("Route shape, no map yet", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            if (mapUnavailable) {
+                Spacer(Modifier.weight(1f))
+                Text("No map right now, route shape only", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+        }
+        if (mapStatus == MapStatus.READY && credits.isNotEmpty()) {
+            AttributionLinks(
+                credits,
+                Modifier.padding(top = 6.dp),
+                textStyle = MaterialTheme.typography.labelSmall.copy(color = MaterialTheme.colorScheme.onSurfaceVariant),
+            )
         }
     }
+    if (fullScreen) FullScreenRouteMap(route, points, cursor, onClose = { fullScreen = false })
 }
 
 @Composable

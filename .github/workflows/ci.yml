@@ -56,6 +56,13 @@ jobs:
       - uses: actions/setup-java@v4
         with: { distribution: temurin, java-version: "21" }
       - uses: gradle/actions/setup-gradle@v4
+      - name: Free disk space for the emulator
+        # The emulator needs several GB for its data; the runner's preinstalled .NET, Haskell, CodeQL
+        # and Android NDK are not used here (the map library ships its native code prebuilt).
+        run: |
+          df -h /
+          sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/.ghcup /opt/hostedtoolcache/CodeQL /usr/local/lib/android/sdk/ndk
+          df -h /
       - name: Build the app and its test
         run: ./gradlew :mobile:androidApp:assembleDebug :mobile:androidApp:assembleDebugAndroidTest :backend:testClasses
       - name: Start the UI test server
@@ -74,6 +81,9 @@ jobs:
           # Software rendering: the runner has no GPU. The map draws with it too (OpenGL ES).
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -no-snapshot
           disable-animations: true
+          disk-size: 3G
+          # Booting takes 1-2 minutes with KVM; fail sooner than the default 10 when it cannot start.
+          emulator-boot-timeout: 300
           script: ./gradlew :mobile:androidApp:connectedDebugAndroidTest
       - name: Android UI test summary
         # A device problem can end the Gradle task "successfully" with zero tests run, so count them.

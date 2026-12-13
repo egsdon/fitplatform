@@ -21,3 +21,6 @@ DerivedData/
 
 # backend: uploaded files stored by local runs
 /backend/data/
+
+# Written by .github/scripts/start-ui-test-server.sh
+ui-test-server.log

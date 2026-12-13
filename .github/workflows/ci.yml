@@ -45,6 +45,53 @@ jobs:
           name: android-debug-apk
           path: mobile/androidApp/build/outputs/apk/debug/*.apk
 
+  android-ui:
+    # The real app on an emulator, signed in to the real backend: the UI test server on this runner,
+    # which the emulator reaches at 10.0.2.2:8080.
+    name: Android UI smoke test (emulator)
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: "21" }
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Build the app and its test
+        run: ./gradlew :mobile:androidApp:assembleDebug :mobile:androidApp:assembleDebugAndroidTest :backend:testClasses
+      - name: Start the UI test server
+        run: .github/scripts/start-ui-test-server.sh
+      - name: Enable KVM for the emulator
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Smoke test on the emulator
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          target: google_apis
+          arch: x86_64
+          # Software rendering: the runner has no GPU. The map draws with it too (OpenGL ES).
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -no-snapshot
+          disable-animations: true
+          script: ./gradlew :mobile:androidApp:connectedDebugAndroidTest
+      - name: Android UI test summary
+        # A device problem can end the Gradle task "successfully" with zero tests run, so count them.
+        if: always()
+        run: |
+          read -r run failed < <(find mobile/androidApp/build/outputs/androidTest-results -name '*.xml' -exec cat {} + 2>/dev/null \
+            | awk '{ run += gsub(/<testcase /, ""); failed += gsub(/<(failure|error)[ >]/, "") } END { print run + 0, failed + 0 }')
+          echo "Android UI tests: $run run, $failed failed" | tee -a "$GITHUB_STEP_SUMMARY"
+          [ "$run" -gt 0 ] && [ "$failed" -eq 0 ]
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: android-ui-test-results
+          path: |
+            mobile/androidApp/build/reports/androidTests/
+            mobile/androidApp/build/outputs/androidTest-results/
+            ui-test-server.log
+
   ios:
     # iOS can only be compiled on macOS. macOS minutes cost more, so this job also caches the
     # Kotlin/Native toolchain (~/.konan) between runs.
@@ -83,10 +130,27 @@ jobs:
             | tee -a "$GITHUB_STEP_SUMMARY"
       - name: Generate Xcode project
         run: brew install xcodegen && cd mobile/iosApp && xcodegen generate
-      - name: Build iOS app for the simulator
-        # arm64 only: the Kotlin side has no Intel-simulator (iosX64) target, and the runners are Apple Silicon.
-        run: >
-          xcodebuild -project mobile/iosApp/iosApp.xcodeproj -scheme iosApp
-          -configuration Debug -sdk iphonesimulator
-          -destination 'generic/platform=iOS Simulator'
-          ARCHS=arm64 CODE_SIGNING_ALLOWED=NO build
+      - name: Start the UI test server
+        run: .github/scripts/start-ui-test-server.sh
+      - name: Build the iOS app and run the UI smoke test on the simulator
+        # Builds the app with the Kotlin framework, installs it on an iPhone simulator (the newest iOS
+        # on the runner) and drives it against the UI test server, which the simulator reaches at
+        # localhost:8080. arm64 only: the Kotlin side has no Intel-simulator (iosX64) target, and the
+        # runners are Apple Silicon.
+        timeout-minutes: 40
+        run: |
+          device=$(xcrun simctl list devices available --json | jq -r '
+            .devices | to_entries | map(select(.key | contains("iOS"))) | sort_by(.key) | last
+            | .value | map(select(.name | startswith("iPhone"))) | first | .udid')
+          echo "Simulator: $device"
+          xcodebuild -project mobile/iosApp/iosApp.xcodeproj -scheme iosApp \
+            -configuration Debug -destination "id=$device" \
+            -resultBundlePath build/ios-ui-tests.xcresult \
+            ARCHS=arm64 test
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: ios-ui-test-results
+          path: |
+            build/ios-ui-tests.xcresult
+            ui-test-server.log

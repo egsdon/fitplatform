@@ -19,6 +19,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.input.KeyboardType
@@ -30,6 +31,7 @@ import io.fitplatform.designsystem.FitPasswordField
 import io.fitplatform.designsystem.FitPrimaryButton
 import io.fitplatform.designsystem.FitTextField
 import io.fitplatform.designsystem.MessageBanner
+import io.fitplatform.shared.ui.TestTags
 import org.koin.compose.viewmodel.koinViewModel
 
 @Composable
@@ -37,10 +39,10 @@ fun LoginScreen(onCreateAccount: () -> Unit) {
     val vm = koinViewModel<LoginViewModel>()
     val s by vm.state.collectAsStateWithLifecycle()
     AuthScaffold(title = "Welcome back", subtitle = "Sign in to see your training.") {
-        FitTextField(s.email, vm::onEmail, "Email", error = s.fieldErrors["email"], keyboardType = KeyboardType.Email)
-        FitPasswordField(s.password, vm::onPassword, "Password", error = s.fieldErrors["password"])
-        s.message?.let { MessageBanner(it, isError = true) }
-        FitPrimaryButton("Sign in", vm::submit, Modifier.fillMaxWidth(), loading = s.loading)
+        FitTextField(s.email, vm::onEmail, "Email", Modifier.testTag(TestTags.EMAIL), error = s.fieldErrors["email"], keyboardType = KeyboardType.Email)
+        FitPasswordField(s.password, vm::onPassword, "Password", Modifier.testTag(TestTags.PASSWORD), error = s.fieldErrors["password"])
+        s.message?.let { MessageBanner(it, Modifier.testTag(TestTags.MESSAGE), isError = true) }
+        FitPrimaryButton("Sign in", vm::submit, Modifier.fillMaxWidth().testTag(TestTags.SIGN_IN), loading = s.loading)
         TextButton(onClick = onCreateAccount, modifier = Modifier.align(Alignment.CenterHorizontally)) {
             Text("New here? Create an account")
         }

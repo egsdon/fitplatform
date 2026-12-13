@@ -27,6 +27,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
@@ -45,6 +46,7 @@ import io.fitplatform.designsystem.MessageBanner
 import io.fitplatform.designsystem.SectionHeader
 import io.fitplatform.domain.ActivitySummary
 import io.fitplatform.shared.ui.TabPage
+import io.fitplatform.shared.ui.TestTags
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toLocalDateTime
@@ -139,7 +141,7 @@ fun ActivitiesScreen(onOpen: (String) -> Unit) {
 
 @Composable
 private fun ActivityCard(a: ActivitySummary, units: UnitSystem, zone: TimeZone, today: LocalDate, onClick: () -> Unit) {
-    FitCard(onClick = onClick) {
+    FitCard(Modifier.testTag(TestTags.ACTIVITY_CARD), onClick = onClick) {
         Row(horizontalArrangement = Arrangement.spacedBy(14.dp), verticalAlignment = Alignment.CenterVertically) {
             a.polyline?.let { RouteThumbnail(it, Modifier.size(64.dp)) }
             Column(Modifier.weight(1f)) {

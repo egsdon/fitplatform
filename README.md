@@ -15,7 +15,7 @@ Running and training app for Android and iOS (Kotlin Multiplatform + Compose Mul
 | `mobile/shared` | ViewModels, screens, navigation, DI; becomes the iOS `Shared` framework |
 | `mobile/androidApp`, `mobile/iosApp` | Thin platform shells |
 | `infra/` | docker-compose for local Postgres |
-| `.github/workflows/ci.yml` | Linux: backend + Android. macOS: iOS compile, iOS simulator tests, app build |
+| `.github/workflows/ci.yml` | Linux: backend, Android, the Android UI smoke test on an emulator. macOS: iOS compile, iOS simulator tests, the iOS UI smoke test on a simulator |
 
 ## Prerequisites
 
@@ -109,6 +109,22 @@ Pick an iOS simulator and run. The Xcode build calls Gradle to compile the Kotli
 ```
 
 On macOS, the same common tests also run on the iOS simulator: `./gradlew :shared-contracts:iosSimulatorArm64Test :mobile:domain:iosSimulatorArm64Test :mobile:designsystem:iosSimulatorArm64Test :mobile:shared:iosSimulatorArm64Test`.
+
+UI smoke tests drive the real app against a real backend. First start the test server: it keeps running, with a throwaway database holding one test account and one activity (stop it with Ctrl+C).
+
+```powershell
+./gradlew :backend:uiTestServer
+```
+
+Then, in a second terminal, with an Android emulator running:
+
+```powershell
+./gradlew :mobile:androidApp:connectedDebugAndroidTest
+```
+
+On a Mac, with the Xcode project generated: `xcodebuild -project mobile/iosApp/iosApp.xcodeproj -scheme iosApp -destination "platform=iOS Simulator,name=iPhone 17" test` (any iPhone simulator name works).
+
+On Windows, if Gradle says the test passed but no test ran (the log shows `adb: failed to stat`), the folder path is too long for adb. Run from a shorter path, for example a drive letter made with `subst`.
 
 ## Notes
 

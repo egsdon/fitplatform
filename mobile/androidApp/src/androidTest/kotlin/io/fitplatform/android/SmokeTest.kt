@@ -1,0 +1,109 @@
+package io.fitplatform.android
+
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.ComposeTimeoutException
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.hasScrollToNodeAction
+import androidx.compose.ui.test.hasTestTag
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.onAllNodesWithTag
+import androidx.compose.ui.test.onFirst
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performScrollToNode
+import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.performTextReplacement
+import androidx.compose.ui.test.printToLog
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import io.fitplatform.shared.ui.TestTags
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+
+/**
+ * End-to-end smoke test of the real app against a real backend: the UI test server
+ * (`./gradlew :backend:uiTestServer`, see backend/.../uitest/UiTestServer.kt), reached from the
+ * emulator at 10.0.2.2:8080. The iOS app runs the same steps in mobile/iosApp/iosAppUITests.
+ *
+ * The test orchestrator clears the app's data first, so it always starts signed out.
+ */
+@RunWith(AndroidJUnit4::class)
+class SmokeTest {
+
+    @get:Rule
+    val compose = createAndroidComposeRule<MainActivity>()
+
+    @Test
+    fun signInOpenTheRunAndItsMapSaveTheProfileAndSignOut() {
+        signIn()
+
+        // Home greets the account holder once the profile has loaded.
+        await(hasTestTag(TestTags.SCREEN_TITLE) and hasText("Robin", substring = true), "the greeting on Home")
+
+        // Activities: the seeded run and its detail screen.
+        compose.onNodeWithTag(TestTags.tab("Activities")).performClick()
+        await(hasTestTag(TestTags.ACTIVITY_CARD), "the seeded run in the list")
+        compose.onAllNodesWithTag(TestTags.ACTIVITY_CARD).onFirst().performClick()
+
+        // The map button appears only once the map has loaded its style and tiles from OpenFreeMap.
+        await(hasTestTag(TestTags.MAP_EXPAND), "the map to load", MAP_TIMEOUT_MS)
+        compose.onNodeWithTag(TestTags.MAP_EXPAND).performClick()
+        await(hasTestTag(TestTags.MAP_CLOSE), "the full-screen map")
+        compose.onNodeWithTag(TestTags.MAP_CLOSE).performClick()
+        awaitGone(hasTestTag(TestTags.MAP_CLOSE), "the full-screen map to close")
+        compose.onNode(hasScrollToNodeAction()).performScrollToNode(hasTestTag(TestTags.SPLITS))
+        compose.onNodeWithTag(TestTags.BACK).performClick()
+
+        // Profile: save a weight. One that differs from the stored one, so there is a change to save
+        // even when the test runs again against the same server.
+        compose.onNodeWithTag(TestTags.tab("Profile")).performClick()
+        await(hasTestTag(TestTags.WEIGHT), "the profile form")
+        val stored = compose.onNodeWithTag(TestTags.WEIGHT).fetchSemanticsNode().config[SemanticsProperties.EditableText].text
+        val weight = if (stored == "70") "71" else "70"
+        compose.onNodeWithTag(TestTags.WEIGHT).performScrollTo().performTextReplacement(weight)
+        await(hasTestTag(TestTags.SAVE_PROFILE), "the Save button for the change")
+        compose.onNodeWithTag(TestTags.SAVE_PROFILE).performScrollTo().performClick()
+        await(hasTestTag(TestTags.MESSAGE) and hasText("Profile saved."), "the save confirmation")
+
+        // Sign out, sign back in: the weight is still there.
+        compose.onNodeWithTag(TestTags.SIGN_OUT).performScrollTo().performClick()
+        signIn()
+        await(hasTestTag(TestTags.SCREEN_TITLE) and hasText("Robin", substring = true), "Home after signing in again")
+        compose.onNodeWithTag(TestTags.tab("Profile")).performClick()
+        await(hasTestTag(TestTags.WEIGHT) and hasText(weight), "the saved weight after signing in again")
+    }
+
+    private fun signIn() {
+        await(hasTestTag(TestTags.EMAIL), "the sign-in screen")
+        compose.onNodeWithTag(TestTags.EMAIL).performTextInput(EMAIL)
+        compose.onNodeWithTag(TestTags.PASSWORD).performTextInput(PASSWORD)
+        compose.onNodeWithTag(TestTags.SIGN_IN).performClick()
+    }
+
+    /** Network calls are not something Compose waits for, so wait for what they lead to. */
+    private fun await(matcher: SemanticsMatcher, what: String, timeoutMs: Long = TIMEOUT_MS) =
+        waitFor(what, timeoutMs) { compose.onAllNodes(matcher).fetchSemanticsNodes().isNotEmpty() }
+
+    private fun awaitGone(matcher: SemanticsMatcher, what: String) =
+        waitFor(what, TIMEOUT_MS) { compose.onAllNodes(matcher).fetchSemanticsNodes().isEmpty() }
+
+    private fun waitFor(what: String, timeoutMs: Long, condition: () -> Boolean) {
+        try {
+            compose.waitUntil(timeoutMs, condition)
+        } catch (e: ComposeTimeoutException) {
+            compose.onRoot(useUnmergedTree = true).printToLog("SmokeTest")
+            throw AssertionError("Waited ${timeoutMs / 1000} s for $what", e)
+        }
+    }
+
+    private companion object {
+        // The account UiTestServer creates (test data only).
+        const val EMAIL = "robin@fitplatform.test"
+        const val PASSWORD = "smoke-test-password"
+        const val TIMEOUT_MS = 15_000L
+        const val MAP_TIMEOUT_MS = 60_000L
+    }
+}

@@ -39,7 +39,7 @@ Changed from the plan above:
 
 - Testcontainers → embedded PostgreSQL (no Docker needed for tests). docker-compose has Postgres only; MinIO joins in Phase 2 with uploads.
 - Gradle convention plugins and ktlint/detekt are deferred to Phase 2; the version catalog carries the shared versions for now.
-- The automated Android UI smoke test is deferred to Phase 2 (Compose UI tests); Phase 1 was checked by hand on the emulator as described above.
+- The automated Android UI smoke test is deferred to Phase 2 (Compose UI tests); Phase 1 was checked by hand on the emulator as described above. Done in Phase 2: see "UI smoke tests" below.
 
 ## Phase 2: Activities (no Garmin needed)
 
@@ -74,7 +74,13 @@ Done: **the activity detail screen.**
 
 Map checks: 2 route geometry tests. By hand on the Android emulator: card and full-screen map, pan and zoom, the chart cursor on the map, the list still scrolling over the map, offline with a cached and with a never-loaded map style, the map coming back after reconnecting, dark and light. The debug APK grew from 18 MB to 66 MB with MapLibre's renderer for three CPU types; a Play Store bundle ships only one. iOS: CI compiles and links it (the Xcode spec has the linker flags MapLibre lists); nobody has seen the map on an iPhone yet.
 
-Not done yet, in order: Compose UI tests and the iOS XCUITest smoke test, S3/MinIO storage, OpenAPI. The test files are generated, not recorded on a real watch. Real files from your watch become golden tests once you share some, and the exit check needs them.
+Done: **UI smoke tests** on both platforms, in CI on every change.
+- **What they do:** the real app, driven like a user, against the real backend: sign in, Home greets you by name, open the run in Activities, wait for the map to load (OpenFreeMap) and open it full screen, scroll to the splits, save a weight in Profile, sign out, sign back in and find the weight kept. Android: a Compose UI test on an emulator (`mobile/androidApp/src/androidTest`). iOS: an XCUITest on a simulator (`mobile/iosApp/iosAppUITests`). Both find elements by the same test tags (`TestTags` in `mobile/shared`), which iOS sees as accessibility identifiers.
+- **Test server:** `./gradlew :backend:uiTestServer` runs the backend on a throwaway embedded PostgreSQL with one test account and the generated interval run. CI starts it on the runner next to the emulator or simulator.
+- **CI:** a new Linux job runs the Android test on an API 34 emulator; the macOS job now builds the iOS app and runs the XCUITest instead of only building. A device problem can make Gradle report success with zero tests, so the job counts the tests that ran and fails at zero.
+- **Checked:** the Android test passes on the local emulator (Pixel 8, API 31), through Gradle with the test orchestrator and repeatedly against the same server, in about 30 seconds. Writing it found one accessibility gap, now fixed: message banners ("Profile saved.") were separate pieces for screen readers; they are now one element, announced when they appear. The iOS test has not run yet: its first run is in CI (no Mac here).
+
+Not done yet, in order: S3/MinIO storage, OpenAPI. The test files are generated, not recorded on a real watch. Real files from your watch become golden tests once you share some, and the exit check needs them.
 
 ## Phase 3: Garmin connection and automatic activity sync
 

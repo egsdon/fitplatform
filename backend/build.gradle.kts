@@ -44,9 +44,19 @@ dependencies {
     testImplementation(libs.kotlin.test)
     testImplementation(platform(libs.zonky.postgres.binaries.bom))
     testImplementation(libs.zonky.embedded.postgres)
+    testRuntimeOnly(libs.zonky.postgres.binaries.darwin.arm64)
 }
 
 tasks.test {
     useJUnitPlatform()
     testLogging { events("failed"); exceptionFormat = org.gradle.api.tasks.testing.logging.TestExceptionFormat.FULL }
+}
+
+// The backend the UI smoke tests sign in to: the app on a throwaway embedded PostgreSQL with one
+// account and one activity (see UiTestServer.kt). Runs until stopped.
+tasks.register<JavaExec>("uiTestServer") {
+    group = "verification"
+    description = "Runs the backend with test data for the Android and iOS UI smoke tests."
+    classpath = sourceSets["test"].runtimeClasspath
+    mainClass.set("io.fitplatform.backend.uitest.UiTestServerKt")
 }

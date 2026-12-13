@@ -3,7 +3,6 @@ package io.fitplatform.backend
 import io.fitplatform.backend.activity.FitFixtures
 import io.fitplatform.contracts.api.ApiPaths
 import io.fitplatform.contracts.api.activity.ActivityDetailDto
-import io.fitplatform.contracts.api.activity.ImportResultDto
 import io.fitplatform.contracts.api.error.ErrorCodes
 import io.fitplatform.contracts.api.plan.CalendarDto
 import io.fitplatform.contracts.api.plan.CreatePlanDraftRequest
@@ -37,8 +36,6 @@ import kotlinx.datetime.todayIn
 import org.junit.jupiter.api.Test
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.jdbc.core.simple.JdbcClient
-import org.springframework.mock.web.MockMultipartFile
-import org.springframework.test.web.servlet.request.MockMvcRequestBuilders
 import java.time.ZoneOffset
 import java.util.UUID
 import kotlin.math.roundToInt
@@ -83,7 +80,7 @@ class PlanApiTest : IntegrationTest() {
         // Three runs in the last four weeks, in the user's local morning.
         val ids = listOf(3, 10, 17).map { daysAgo ->
             val start = today.minus(daysAgo, DateTimeUnit.DAY).toJavaLocalDate().atTime(6, 30).toInstant(ZoneOffset.UTC)
-            importRun(token, FitFixtures.activity(FitFixtures.Spec(start = start)))
+            importFit(token, FitFixtures.activity(FitFixtures.Spec(start = start)))
         }
         val timer = ids.map { perform(get(ApiPaths.activity(it), token)).decode<ActivityDetailDto>().timerS!! }
 
@@ -133,8 +130,8 @@ class PlanApiTest : IntegrationTest() {
         // 23:30 UTC at UTC+1 is 00:30 the next day where it was run.
         val day = today.minus(5, DateTimeUnit.DAY)
         val late = day.minus(1, DateTimeUnit.DAY).toJavaLocalDate().atTime(23, 30).toInstant(ZoneOffset.UTC)
-        val run = importRun(token, FitFixtures.activity(FitFixtures.Spec(start = late, utcOffsetS = 3600)))
-        val ride = importRun(
+        val run = importFit(token, FitFixtures.activity(FitFixtures.Spec(start = late, utcOffsetS = 3600)))
+        val ride = importFit(
             token,
             FitFixtures.activity(FitFixtures.Spec(start = late.plusSeconds(4 * 3600), sport = com.garmin.fit.Sport.CYCLING)),
         )
@@ -360,15 +357,5 @@ class PlanApiTest : IntegrationTest() {
         assertEquals(200, res.response.status, res.response.contentAsString)
         assertEquals("\"${w.version + 1}\"", res.response.getHeader("ETag"))
         return res.decode()
-    }
-
-    private fun importRun(token: String, bytes: ByteArray): String {
-        val res = perform(
-            MockMvcRequestBuilders.multipart(ApiPaths.ACTIVITIES_IMPORT)
-                .file(MockMultipartFile(ApiPaths.IMPORT_FILE_PART, "run.fit", "application/octet-stream", bytes))
-                .header("Authorization", "Bearer $token"),
-        )
-        assertEquals(200, res.response.status, res.response.contentAsString)
-        return assertNotNull(res.decode<ImportResultDto>().items.single().activityId)
     }
 }

@@ -34,6 +34,10 @@ object ApiPaths {
     const val SCHEDULED_WORKOUT = "$SCHEDULED_WORKOUTS/{id}"
     const val SCHEDULED_WORKOUT_SKIP = "$SCHEDULED_WORKOUTS/{id}/skip"
     const val SCHEDULED_WORKOUT_UNSKIP = "$SCHEDULED_WORKOUTS/{id}/unskip"
+    const val SCHEDULED_WORKOUT_MATCH = "$SCHEDULED_WORKOUTS/{id}/match"
+    const val SCHEDULED_WORKOUT_UNMATCH = "$SCHEDULED_WORKOUTS/{id}/unmatch"
+    const val SCHEDULED_WORKOUT_DECLINE = "$SCHEDULED_WORKOUTS/{id}/decline"
+    const val SCHEDULED_WORKOUT_COMPARISON = "$SCHEDULED_WORKOUTS/{id}/comparison"
 
     fun activity(id: String) = "$ACTIVITIES/$id"
     fun activityStreams(id: String) = "$ACTIVITIES/$id/streams"
@@ -44,6 +48,10 @@ object ApiPaths {
     fun scheduledWorkout(id: String) = "$SCHEDULED_WORKOUTS/$id"
     fun scheduledWorkoutSkip(id: String) = "$SCHEDULED_WORKOUTS/$id/skip"
     fun scheduledWorkoutUnskip(id: String) = "$SCHEDULED_WORKOUTS/$id/unskip"
+    fun scheduledWorkoutMatch(id: String) = "$SCHEDULED_WORKOUTS/$id/match"
+    fun scheduledWorkoutUnmatch(id: String) = "$SCHEDULED_WORKOUTS/$id/unmatch"
+    fun scheduledWorkoutDecline(id: String) = "$SCHEDULED_WORKOUTS/$id/decline"
+    fun scheduledWorkoutComparison(id: String) = "$SCHEDULED_WORKOUTS/$id/comparison"
 
     const val HEADER_IDEMPOTENCY_KEY = "Idempotency-Key"
     const val HEADER_IF_MATCH = "If-Match"

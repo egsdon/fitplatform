@@ -119,9 +119,14 @@ Every metric carries its provenance, so the UI and the coach never present an es
 | POST | `/scheduled-workouts` | A workout of your own, today or later. |
 | GET · PATCH | `/scheduled-workouts/{id}` | PATCH moves it (`scheduledOn`), changes its `definition`, or both, with `If-Match`. Only planned workouts change, to today or later and within their plan's dates. A plan's race stays on the race day. |
 | POST | `/scheduled-workouts/{id}/skip` · `/unskip` | Unskip is new: it takes a skip back. |
+| POST | `/scheduled-workouts/{id}/match` | New. Body `{activityId}`: completes the workout with a run of yours, of the same sport, within 7 days of the workout. `409 ALREADY_MATCHED` when that run completes another workout. |
+| POST | `/scheduled-workouts/{id}/unmatch` | New. Planned again, and that run is not suggested for it again. |
+| POST | `/scheduled-workouts/{id}/decline` | New. Body `{activityId}`: "that was not this workout", so it is not suggested again. |
+| GET | `/scheduled-workouts/{id}/comparison` | Planned steps against what was done, worked out when it was matched: how the steps were lined up, each step's measured values, whether it was done, time on target, repeats done. `409` until it is matched. |
 | DELETE | `/scheduled-workouts/{id}` | Not a plan's race: abandon the plan instead. |
 
-- **Not built yet:** `replace` (PATCH edits the definition; templates come later), `comparison` (with matching, next), and `sync` (Phase 5).
+- **Matching:** a workout read anywhere carries `matchedBy`, a `compliance` summary once completed, and, while planned up to tomorrow, `suggestedActivityId`: the run it most likely was, to ask about. Runs are matched on import when they clearly fit ([§4.5](04-garmin-integration.md#45-planned-vs-actual-matching)).
+- **Not built yet:** `replace` (PATCH edits the definition; templates come later) and `sync` (Phase 5).
 - **Versions and times:** workouts have an `ETag`/`If-Match` version like the profile. Plan actions (approve, pause, resume, abandon) check the plan's status instead. Dates are the user's local days, in the profile's time zone.
 - **Ended plans:** a plan past its last day reads as `COMPLETED` straight away. A paused general-fitness plan does not, because resuming moves its end.
 - **Estimates:** all estimates are calculated. When a plan has a recent result, its zone paces are estimated from it (Daniels–Gilbert: zones 1–3 at 55, 65 and 75 % of VO2max, zone 4 at threshold pace, zone 5 at interval pace). They turn time into distance, for the plan's workouts and for workouts you add while it is current.

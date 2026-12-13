@@ -2,14 +2,17 @@ package io.fitplatform.backend.training
 
 import io.fitplatform.backend.common.parseIfMatch
 import io.fitplatform.backend.common.userId
+import io.fitplatform.backend.training.matching.WorkoutMatchingService
 import io.fitplatform.contracts.api.ApiPaths
 import io.fitplatform.contracts.api.plan.CalendarDto
 import io.fitplatform.contracts.api.plan.CreatePlanDraftRequest
 import io.fitplatform.contracts.api.plan.CreateScheduledWorkoutRequest
+import io.fitplatform.contracts.api.plan.MatchActivityRequest
 import io.fitplatform.contracts.api.plan.PlanDto
 import io.fitplatform.contracts.api.plan.PlanListDto
 import io.fitplatform.contracts.api.plan.ScheduledWorkoutDto
 import io.fitplatform.contracts.api.plan.UpdateScheduledWorkoutRequest
+import io.fitplatform.contracts.api.plan.WorkoutComparisonDto
 import org.springframework.http.HttpStatus
 import org.springframework.http.ResponseEntity
 import org.springframework.security.core.annotation.AuthenticationPrincipal
@@ -68,7 +71,10 @@ class CalendarController(private val calendar: CalendarService) {
 }
 
 @RestController
-class ScheduledWorkoutController(private val workouts: ScheduledWorkoutService) {
+class ScheduledWorkoutController(
+    private val workouts: ScheduledWorkoutService,
+    private val matching: WorkoutMatchingService,
+) {
 
     @PostMapping(ApiPaths.SCHEDULED_WORKOUTS)
     @ResponseStatus(HttpStatus.CREATED) // for the OpenAPI document; the ResponseEntity sets it
@@ -95,6 +101,22 @@ class ScheduledWorkoutController(private val workouts: ScheduledWorkoutService) 
     @PostMapping(ApiPaths.SCHEDULED_WORKOUT_UNSKIP)
     fun unskip(@AuthenticationPrincipal jwt: Jwt, @PathVariable id: UUID): ResponseEntity<ScheduledWorkoutDto> =
         workouts.unskip(jwt.userId(), id).withETag()
+
+    @PostMapping(ApiPaths.SCHEDULED_WORKOUT_MATCH)
+    fun match(@AuthenticationPrincipal jwt: Jwt, @PathVariable id: UUID, @RequestBody req: MatchActivityRequest): ResponseEntity<ScheduledWorkoutDto> =
+        matching.match(jwt.userId(), id, req).withETag()
+
+    @PostMapping(ApiPaths.SCHEDULED_WORKOUT_UNMATCH)
+    fun unmatch(@AuthenticationPrincipal jwt: Jwt, @PathVariable id: UUID): ResponseEntity<ScheduledWorkoutDto> =
+        matching.unmatch(jwt.userId(), id).withETag()
+
+    @PostMapping(ApiPaths.SCHEDULED_WORKOUT_DECLINE)
+    fun decline(@AuthenticationPrincipal jwt: Jwt, @PathVariable id: UUID, @RequestBody req: MatchActivityRequest): ResponseEntity<ScheduledWorkoutDto> =
+        matching.decline(jwt.userId(), id, req).withETag()
+
+    @GetMapping(ApiPaths.SCHEDULED_WORKOUT_COMPARISON)
+    fun comparison(@AuthenticationPrincipal jwt: Jwt, @PathVariable id: UUID): WorkoutComparisonDto =
+        matching.comparison(jwt.userId(), id)
 
     @DeleteMapping(ApiPaths.SCHEDULED_WORKOUT)
     fun delete(@AuthenticationPrincipal jwt: Jwt, @PathVariable id: UUID): ResponseEntity<Void> {

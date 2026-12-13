@@ -46,5 +46,8 @@ object ErrorCodes {
 
     /** Another plan is active or paused: abandon it first. */
     const val PLAN_ALREADY_ACTIVE = "PLAN_ALREADY_ACTIVE"
+
+    /** The activity already completes another workout: unmatch it there first. */
+    const val ALREADY_MATCHED = "ALREADY_MATCHED"
     const val INTERNAL_ERROR = "INTERNAL_ERROR"
 }

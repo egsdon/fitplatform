@@ -19,11 +19,13 @@ import io.fitplatform.contracts.api.auth.RegisterRequest
 import io.fitplatform.contracts.api.auth.TokenResponse
 import io.fitplatform.contracts.api.plan.CreatePlanDraftRequest
 import io.fitplatform.contracts.api.plan.CreateScheduledWorkoutRequest
+import io.fitplatform.contracts.api.plan.MatchActivityRequest
 import io.fitplatform.contracts.api.plan.PlanDto
 import io.fitplatform.contracts.api.plan.RecentResultDto
 import io.fitplatform.contracts.api.plan.ScheduledWorkoutDto
 import io.fitplatform.contracts.api.plan.TrainingGoal
 import io.fitplatform.contracts.api.plan.UpdateScheduledWorkoutRequest
+import io.fitplatform.contracts.api.plan.WorkoutComparisonDto
 import io.fitplatform.contracts.api.plan.WorkoutRole
 import io.fitplatform.contracts.api.profile.ProfileDto
 import io.fitplatform.contracts.api.profile.Sex
@@ -180,6 +182,48 @@ class OpenApiDocumentTest : IntegrationTest() {
         api.call("planDelete", 204, delete(ApiPaths.plan(planId), token))
         api.call("planApprove", 409, postAction(ApiPaths.planApprove(planId), token))
         api.call("calendarGet", 400, get(ApiPaths.CALENDAR, token))
+
+        // Matching: two workouts of your own today, and the interval run done today. It is matched on import to the
+        // one it is step for step (so its comparison has every field), then unmatched and given to the other.
+        val intervals = WorkoutDefinition(
+            sport = Sport.RUNNING,
+            name = "4 × 800 m",
+            steps = listOf(
+                WorkoutStep.Single(StepIntent.WARMUP, StepDuration.Distance(1500), StepTarget.HeartRateZone(2)),
+                WorkoutStep.Repeat(
+                    4,
+                    listOf(
+                        WorkoutStep.Single(StepIntent.ACTIVE, StepDuration.Distance(800), StepTarget.Pace(250, 10)),
+                        WorkoutStep.Single(StepIntent.RECOVERY, StepDuration.Distance(400)),
+                    ),
+                ),
+                WorkoutStep.Single(StepIntent.COOLDOWN, StepDuration.Distance(1000)),
+            ),
+        )
+        val stepForStep = post(ApiPaths.SCHEDULED_WORKOUTS, CreateScheduledWorkoutRequest(today, intervals), token)
+        val laps = api.call("scheduledWorkoutCreate", 201, stepForStep).decode<ScheduledWorkoutDto>()
+        val mine = api.call("scheduledWorkoutCreate", 201, post(ApiPaths.SCHEDULED_WORKOUTS, CreateScheduledWorkoutRequest(today, everyStep), token))
+            .decode<ScheduledWorkoutDto>()
+        val todaysRun = MockMvcRequestBuilders.multipart(ApiPaths.ACTIVITIES_IMPORT)
+            .file(
+                MockMultipartFile(
+                    ApiPaths.IMPORT_FILE_PART, "today.fit", "application/octet-stream",
+                    FitFixtures.intervalRun(java.time.LocalDate.parse(today.toString()).atTime(6, 0).toInstant(java.time.ZoneOffset.UTC)),
+                ),
+            )
+            .header("Authorization", "Bearer $token")
+        val runId = assertNotNull(api.call("activityImport", 200, todaysRun).decode<ImportResultDto>().items.single().activityId)
+        val compared = api.call("scheduledWorkoutComparison", 200, get(ApiPaths.scheduledWorkoutComparison(laps.id), token))
+        assertEquals(10, compared.decode<WorkoutComparisonDto>().steps.count { it.actual != null && it.inTargetPercent != null || it.target == StepTarget.Open })
+        api.call("scheduledWorkoutUnmatch", 200, postAction(ApiPaths.scheduledWorkoutUnmatch(laps.id), token))
+        assertEquals(runId, api.call("scheduledWorkoutGet", 200, get(ApiPaths.scheduledWorkout(mine.id), token)).decode<ScheduledWorkoutDto>().suggestedActivityId)
+        api.call("scheduledWorkoutDecline", 200, post(ApiPaths.scheduledWorkoutDecline(mine.id), MatchActivityRequest(runId), token))
+        api.call("scheduledWorkoutComparison", 409, get(ApiPaths.scheduledWorkoutComparison(mine.id), token))
+        api.call("scheduledWorkoutMatch", 200, post(ApiPaths.scheduledWorkoutMatch(mine.id), MatchActivityRequest(runId), token))
+        api.call("scheduledWorkoutComparison", 200, get(ApiPaths.scheduledWorkoutComparison(mine.id), token))
+        api.call("calendarGet", 200, get(ApiPaths.CALENDAR, token).param("from", "$today").param("to", "$today"))
+        api.call("scheduledWorkoutUnmatch", 200, postAction(ApiPaths.scheduledWorkoutUnmatch(mine.id), token))
+        api.call("scheduledWorkoutMatch", 400, post(ApiPaths.scheduledWorkoutMatch(mine.id), MatchActivityRequest("not-an-id"), token))
         api.call("activityDelete", 204, MockMvcRequestBuilders.delete(ApiPaths.activity(id)).header("Authorization", "Bearer $token"))
 
         // Errors have the documented shape too.

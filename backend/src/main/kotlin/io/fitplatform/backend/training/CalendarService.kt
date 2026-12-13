@@ -1,6 +1,7 @@
 package io.fitplatform.backend.training
 
 import io.fitplatform.backend.common.ApiException
+import io.fitplatform.backend.training.matching.MatchSuggestions
 import io.fitplatform.contracts.api.error.FieldError
 import io.fitplatform.contracts.api.plan.CalendarDayDto
 import io.fitplatform.contracts.api.plan.CalendarDto
@@ -9,6 +10,7 @@ import io.fitplatform.contracts.api.plan.PlanStatus
 import kotlinx.datetime.DateTimeUnit
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.daysUntil
+import kotlinx.datetime.minus
 import kotlinx.datetime.plus
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
@@ -19,6 +21,7 @@ import java.util.UUID
 class CalendarService(
     private val plans: PlanRepository,
     private val support: TrainingSupport,
+    private val suggestions: MatchSuggestions,
 ) {
 
     @Transactional(readOnly = true)
@@ -35,8 +38,9 @@ class CalendarService(
         val time = support.userTime(userId)
         val first = monday(from!!)
         val last = monday(to!!).plus(6, DateTimeUnit.DAY)
-        val workouts = plans.workoutsBetween(userId, first, last).groupBy { it.scheduledOn }
-        val activities = support.activitiesByDay(userId, time.zone, first, last)
+        // A day either side, for suggestions.
+        val activities = support.activitiesByDay(userId, time.zone, first.minus(1, DateTimeUnit.DAY), last.plus(1, DateTimeUnit.DAY))
+        val workouts = suggestions.apply(userId, time.today, plans.workoutsBetween(userId, first, last), activities).groupBy { it.scheduledOn }
         val planWeeks = plans.weeksBetween(userId, first, last).groupBy { it.startsOn }
         val current = plans.currentPlan(userId)
             ?.takeIf { effectiveStatus(it, time.today) == PlanStatus.ACTIVE || effectiveStatus(it, time.today) == PlanStatus.PAUSED }

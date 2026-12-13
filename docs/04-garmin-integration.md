@@ -86,6 +86,16 @@ There's no completion link from Garmin, so after every import:
 3. Otherwise score by date distance, duration and distance similarity, and lap structure. Auto-link above a confidence threshold; otherwise ask the user ("Was this your Tuesday intervals?").
 4. Compliance per step: target vs actual pace/HR, % time in range, completed repetitions. Stored in `scheduled_workout.compliance`, shown in Calendar and fed to the coach.
 
+**As built (Phase 4, `training/matching`):** steps 1, 3 and 4, for every import, with step 2 waiting for publishing (Phase 5):
+- **Auto-link:** same local day only, and the run is at least 80 % of the planned time and distance (`WorkoutMatcher`). Alternatively, one lap per planned step and at least half the size. When two workouts fit within 0.1 of each other, nothing is linked.
+- **Asking the user:** a suggestion computed when workouts are read. The candidates are a day either side; the score weighs the day and the size equally. A declined or unmatched pair is remembered.
+- **Lining up steps** (`WorkoutComparator`):
+  - a one-step workout is the whole recording;
+  - else laps with `wkt_step_index`, or one per step not all made by auto-lap, allowing one extra lap after the last step;
+  - else, when every step is a time or a distance, cuts by timer time (gaps over 30 s are pauses) or distance;
+  - else not lined up.
+- **What is measured and what is calculated:** a step is done at 90 % of its time or distance. Time on target is calculated from samples: pace smoothed over ± 5 s, a pace without tolerance checked at ± 5 s/km, heart-rate zones from the profile's max heart rate. A step without enough readings says so.
+
 ## 4.6 How Garmin is tested without faking it
 
 - Converter, state machine, dedup and matching: pure unit tests.

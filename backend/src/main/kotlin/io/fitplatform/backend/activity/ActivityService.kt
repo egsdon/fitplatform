@@ -13,6 +13,7 @@ import io.fitplatform.contracts.api.activity.StreamMetric
 import io.fitplatform.contracts.api.error.ErrorCodes
 import io.fitplatform.contracts.api.error.FieldError
 import org.slf4j.LoggerFactory
+import org.springframework.context.ApplicationEventPublisher
 import org.springframework.http.HttpStatus
 import org.springframework.stereotype.Service
 import java.time.Clock
@@ -26,6 +27,7 @@ class ActivityService(
     private val activities: ActivityRepository,
     private val blobs: BlobStore,
     private val clock: Clock,
+    private val events: ApplicationEventPublisher,
 ) {
     private val log = LoggerFactory.getLogger(javaClass)
 
@@ -95,6 +97,7 @@ class ActivityService(
 
     fun delete(userId: UUID, id: UUID) {
         val key = activities.softDelete(userId, id, clock.instant().toKotlinInstant()) ?: throw notFound()
+        events.publishEvent(ActivityDeleted(userId, id))
         if (key.isNotEmpty()) {
             try {
                 blobs.delete(key)

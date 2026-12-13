@@ -6,7 +6,10 @@ import io.fitplatform.backend.common.instantOrNull
 import io.fitplatform.backend.common.toOffsetDateTime
 import io.fitplatform.backend.common.uuid
 import io.fitplatform.backend.sync.lockUserChanges
+import io.fitplatform.backend.training.matching.Compliance
 import io.fitplatform.contracts.api.ContractsJson
+import io.fitplatform.contracts.api.plan.ComplianceSummaryDto
+import io.fitplatform.contracts.api.plan.MatchMethod
 import io.fitplatform.contracts.api.plan.PlanInputsDto
 import io.fitplatform.contracts.api.plan.PlanStatus
 import io.fitplatform.contracts.api.plan.PlanSummaryDto
@@ -66,6 +69,9 @@ class NewWorkout(
     val definition: WorkoutDefinition,
     val estimate: WorkoutEstimate,
 )
+
+/** A workout's match: the activity, how and when it was matched, and the comparison. */
+class StoredMatch(val activityId: UUID, val method: MatchMethod, val at: Instant, val compliance: Compliance)
 
 /**
  * Plans, their weeks and scheduled workouts. Every write takes the user's change lock and a new `change_seq`, so the
@@ -233,7 +239,7 @@ class PlanRepository(private val jdbc: JdbcClient) {
 
     /** All of a plan's workouts, drafts included, by date. */
     fun workoutsOfPlan(planId: UUID): List<ScheduledWorkoutDto> =
-        jdbc.sql("select * from scheduled_workout where plan_id = :p and deleted_at is null order by scheduled_on, created_at, id")
+        jdbc.sql("select w.*, $SUMMARY from scheduled_workout w where plan_id = :p and deleted_at is null order by scheduled_on, created_at, id")
             .param("p", planId)
             .query { rs, _ -> rs.toWorkout() }.list()
 
@@ -241,7 +247,7 @@ class PlanRepository(private val jdbc: JdbcClient) {
     fun workoutsBetween(userId: UUID, from: LocalDate, to: LocalDate): List<ScheduledWorkoutDto> =
         jdbc.sql(
             """
-            select w.* from scheduled_workout w left join training_plan p on p.id = w.plan_id
+            select w.*, $SUMMARY from scheduled_workout w left join training_plan p on p.id = w.plan_id
             where w.user_id = :u and w.deleted_at is null and (p.id is null or p.status <> 'DRAFT')
               and w.scheduled_on between :from and :to
             order by w.scheduled_on, w.created_at, w.id
@@ -253,7 +259,7 @@ class PlanRepository(private val jdbc: JdbcClient) {
     fun findWorkout(userId: UUID, id: UUID, forUpdate: Boolean = false): ScheduledWorkoutDto? =
         jdbc.sql(
             """
-            select w.* from scheduled_workout w left join training_plan p on p.id = w.plan_id
+            select w.*, $SUMMARY from scheduled_workout w left join training_plan p on p.id = w.plan_id
             where w.id = :id and w.user_id = :u and w.deleted_at is null and (p.id is null or p.status <> 'DRAFT')
             ${if (forUpdate) "for update of w" else ""}
             """,
@@ -317,6 +323,99 @@ class PlanRepository(private val jdbc: JdbcClient) {
         ).param("p", plan.id).param("from", fromDate.toJavaLocalDate()).param("now", now.toOffsetDateTime()).update()
     }
 
+    // ── Matching ──────────────────────────────────────────────────
+
+    /** Links the workout to the activity that completed it, with the comparison, or (activity null) unlinks it. */
+    fun setMatch(userId: UUID, workoutId: UUID, activityId: UUID?, method: MatchMethod?, compliance: Compliance?, now: Instant) {
+        jdbc.lockUserChanges(userId)
+        jdbc.sql(
+            """
+            update scheduled_workout set status = :status, completed_activity_id = :a, matched_by = :by, matched_at = :at,
+              compliance = cast(:compliance as jsonb), updated_at = :now, version = version + 1, change_seq = nextval('sync_seq')
+            where id = :id and user_id = :u
+            """,
+        )
+            .param("id", workoutId).param("u", userId)
+            .param("status", (if (activityId == null) ScheduledWorkoutStatus.PLANNED else ScheduledWorkoutStatus.COMPLETED).name)
+            .param("a", activityId).param("by", method?.name).param("at", activityId?.let { now.toOffsetDateTime() })
+            .param("compliance", compliance?.let { ContractsJson.encodeToString(Compliance.serializer(), it) })
+            .param("now", now.toOffsetDateTime())
+            .update()
+    }
+
+    /** The workout on the calendar that this activity completed, if any. */
+    fun workoutMatchedTo(userId: UUID, activityId: UUID): ScheduledWorkoutDto? =
+        jdbc.sql(
+            """
+            select w.*, $SUMMARY from scheduled_workout w
+            where w.user_id = :u and w.completed_activity_id = :a and w.deleted_at is null
+            """,
+        ).param("u", userId).param("a", activityId)
+            .query { rs, _ -> rs.toWorkout() }.optional().orElse(null)
+
+    /** Which of these activities complete a workout. */
+    fun matchedActivities(userId: UUID, activityIds: Collection<UUID>): Set<UUID> =
+        if (activityIds.isEmpty()) {
+            emptySet()
+        } else {
+            jdbc.sql("select completed_activity_id from scheduled_workout where user_id = :u and completed_activity_id in (:a) and deleted_at is null")
+                .param("u", userId).param("a", activityIds)
+                .query { rs, _ -> rs.uuid("completed_activity_id") }.set()
+        }
+
+    /** The comparison stored when the workout was matched, with when and how. */
+    fun findComparison(userId: UUID, workoutId: UUID): StoredMatch? =
+        jdbc.sql(
+            """
+            select completed_activity_id, matched_by, matched_at, compliance from scheduled_workout
+            where id = :id and user_id = :u and deleted_at is null and completed_activity_id is not null and compliance is not null
+            """,
+        ).param("id", workoutId).param("u", userId)
+            .query { rs, _ ->
+                StoredMatch(
+                    activityId = rs.uuid("completed_activity_id"),
+                    method = MatchMethod.valueOf(rs.getString("matched_by")),
+                    at = rs.instant("matched_at"),
+                    compliance = ContractsJson.decodeFromString(Compliance.serializer(), rs.getString("compliance")),
+                )
+            }.optional().orElse(null)
+
+    /** Puts the workouts this activity completed back to planned: the activity was deleted. */
+    fun unmatchActivity(userId: UUID, activityId: UUID, now: Instant) {
+        jdbc.lockUserChanges(userId)
+        jdbc.sql(
+            """
+            update scheduled_workout set status = 'PLANNED', completed_activity_id = null, matched_by = null, matched_at = null,
+              compliance = null, updated_at = :now, version = version + 1, change_seq = nextval('sync_seq')
+            where user_id = :u and completed_activity_id = :a
+            """,
+        ).param("u", userId).param("a", activityId).param("now", now.toOffsetDateTime()).update()
+    }
+
+    /** Pairs of (workout, activity) the user said are not a match. */
+    fun dismissals(workoutIds: Collection<UUID>): Set<Pair<UUID, UUID>> =
+        if (workoutIds.isEmpty()) {
+            emptySet()
+        } else {
+            jdbc.sql("select scheduled_workout_id, activity_id from workout_match_dismissal where scheduled_workout_id in (:w)")
+                .param("w", workoutIds)
+                .query { rs, _ -> rs.uuid("scheduled_workout_id") to rs.uuid("activity_id") }.set()
+        }
+
+    fun dismiss(workoutId: UUID, activityId: UUID, now: Instant) {
+        jdbc.sql(
+            """
+            insert into workout_match_dismissal (scheduled_workout_id, activity_id, created_at) values (:w, :a, :now)
+            on conflict do nothing
+            """,
+        ).param("w", workoutId).param("a", activityId).param("now", now.toOffsetDateTime()).update()
+    }
+
+    fun undismiss(workoutId: UUID, activityId: UUID) {
+        jdbc.sql("delete from workout_match_dismissal where scheduled_workout_id = :w and activity_id = :a")
+            .param("w", workoutId).param("a", activityId).update()
+    }
+
     private fun touchWorkoutsOfPlan(planId: UUID) {
         jdbc.sql("update scheduled_workout set change_seq = nextval('sync_seq') where plan_id = :p")
             .param("p", planId).update()
@@ -361,6 +460,8 @@ class PlanRepository(private val jdbc: JdbcClient) {
         estimate = ContractsJson.decodeFromString(WorkoutEstimate.serializer(), getString("estimate")),
         status = ScheduledWorkoutStatus.valueOf(getString("status")),
         completedActivityId = getObject("completed_activity_id", UUID::class.java)?.toString(),
+        matchedBy = getString("matched_by")?.let(MatchMethod::valueOf),
+        compliance = getString("compliance_summary")?.let { ContractsJson.decodeFromString(ComplianceSummaryDto.serializer(), it) },
         version = getLong("version"),
         updatedAt = instant("updated_at"),
     )
@@ -370,6 +471,8 @@ class PlanRepository(private val jdbc: JdbcClient) {
     private fun ResultSet.intOrNull(column: String): Int? = getInt(column).takeUnless { wasNull() }
 
     private companion object {
+        /** A workout row also reads the summary of its comparison, not every step of it. */
+        const val SUMMARY = "w.compliance -> 'summary' as compliance_summary"
         val warningsSerializer = ListSerializer(PlanWarningDto.serializer())
     }
 }

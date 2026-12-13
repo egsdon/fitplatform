@@ -2,7 +2,7 @@
 
 Cross-platform (Android + iOS) running and training app with a Spring Boot backend, deep Garmin integration and an AI coach.
 
-**Status:** approved; **Phase 1 (foundation) is implemented**, verified on Android, with iOS still to be compiled on macOS. See the [Phase 1 status](05-roadmap.md#phase-1-status-13-dec-2026) and the [root README](../README.md) for how to run it. Sections marked "proposal" describe later phases.
+**Status:** approved; **Phase 1 (foundation) is implemented**: verified end to end on Android; on iOS it compiles and passes its tests in CI but has not been launched yet. See the [Phase 1 status](05-roadmap.md#phase-1-status-13-dec-2026) and the [root README](../README.md) for how to run it. Sections marked "proposal" describe later phases.
 
 | # | Document | Covers (brief §12) |
 |---|---|---|

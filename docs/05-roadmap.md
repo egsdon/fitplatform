@@ -25,9 +25,15 @@ Built and verified on Windows:
 - `shared-contracts`: 15 tests (units, validation, serialization). Mobile: domain 4, data 7 (Ktor `MockEngine` + in-memory SQLDelight: token refresh, sign-out on refresh failure, cache isolation per user, conflict refresh), designsystem 4, ViewModels 7.
 - Android end to end, on the emulator against the real backend and database: register → Home → edit profile → saved (row checked in Postgres) → a second client edits through the API (and a stale `If-Match` is refused with 412) → the app shows the other client's edit after resume → dark theme → sign out (that device's refresh token revoked server-side) → sign in.
 
+Verified in GitHub Actions (first run on 13 Dec 2026, all three jobs green):
+
+- Linux: backend + contracts tests, and all mobile host tests plus the Android debug APK build.
+- macOS (Xcode 26.3, iOS simulator SDK 26.2): the shared Kotlin code compiles for iOS, the common tests of `shared-contracts`, `domain`, `designsystem` and `shared` run on the iOS simulator and pass, and the SwiftUI app builds for the simulator with the Kotlin framework linked (`** BUILD SUCCEEDED **`). From the next run the job also prints how many iOS tests ran.
+
 Not verified yet:
 
-- **iOS.** The iOS code (Keychain token store, `MainViewController`, SwiftUI host, XcodeGen spec) is written but has never been compiled: that needs macOS. The `ios` job in `.github/workflows/ci.yml` is set up to compile it, run the Kotlin tests on the iOS simulator and build the app, but it has not run yet (the project is not in a Git repository or on GitHub). The cross-platform half of the exit criterion (Android ↔ iOS) is therefore still open; Android ↔ second API client passed.
+- **The iOS app has not been launched.** It compiles and its shared logic is tested on the iOS simulator, but nobody has opened it on a simulator or iPhone, so the Keychain token store and the iOS UI have not been exercised at runtime. The cross-platform half of the exit criterion (edit on Android, see it on iOS) needs that run: on a Mac (`mobile/iosApp`, see the root README), or by an automated XCUITest smoke test in CI, planned for Phase 2. Android ↔ second API client passed.
+- Known harmless warning: the iOS linker notes that Compose's bundled ICU data file was built for iOS 18.5 while the app targets iOS 16. It is a data-only object; revisit if the deployment target is raised.
 
 Changed from the plan above:
 

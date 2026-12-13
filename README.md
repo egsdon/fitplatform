@@ -2,7 +2,7 @@
 
 Running and training app for Android and iOS (Kotlin Multiplatform + Compose Multiplatform) with a Kotlin/Spring Boot backend. The plan covers deep Garmin integration and an AI coach; design documents are in [docs/](docs/README.md).
 
-**Where it stands:** Phase 1 (foundation) is done: accounts, sessions, the profile, the six-tab app shell and the test/CI setup. It is verified on Android against the real backend. The iOS app is written but has not been compiled yet: that needs macOS, and the CI workflow that does it runs once the project is pushed to GitHub. Garmin, activities, plans and the coach are later phases; their tabs show honest empty states, not fake data. Details: [Phase 1 status](docs/05-roadmap.md#phase-1-status-13-dec-2026).
+**Where it stands:** Phase 1 (foundation) is done: accounts, sessions, the profile, the six-tab app shell and the test/CI setup. It is verified on Android against the real backend. On iOS, CI compiles the app and runs the shared tests on the iOS simulator (all green), but the app has not yet been launched on a simulator or device. Garmin, activities, plans and the coach are later phases; their tabs show honest empty states, not fake data. Details: [Phase 1 status](docs/05-roadmap.md#phase-1-status-13-dec-2026).
 
 ## Repository
 

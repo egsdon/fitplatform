@@ -1,9 +1,12 @@
 name: CI
 
 on:
+  # Docs-only changes skip CI: the macOS job is the expensive one.
   push:
     branches: [main]
+    paths-ignore: ["docs/**", "**/*.md"]
   pull_request:
+    paths-ignore: ["docs/**", "**/*.md"]
   workflow_dispatch:
 
 concurrency:
@@ -67,6 +70,17 @@ jobs:
           :mobile:domain:iosSimulatorArm64Test
           :mobile:designsystem:iosSimulatorArm64Test
           :mobile:shared:iosSimulatorArm64Test
+      - name: iOS test summary
+        # Gradle does not print test counts; read them from the JUnit reports so a run that
+        # silently executes zero tests is visible on the run page.
+        if: always()
+        run: |
+          find . -path '*/test-results/iosSimulatorArm64Test/*.xml' -print0 \
+            | xargs -0 grep -ho '<testsuite [^>]*' \
+            | awk '{ match($0, /tests="[0-9]+"/); t += substr($0, RSTART+7, RLENGTH-8);
+                     match($0, /failures="[0-9]+"/); f += substr($0, RSTART+10, RLENGTH-11) }
+                   END { printf "iOS simulator tests: %d run, %d failed\n", t, f }' \
+            | tee -a "$GITHUB_STEP_SUMMARY"
       - name: Generate Xcode project
         run: brew install xcodegen && cd mobile/iosApp && xcodegen generate
       - name: Build iOS app for the simulator

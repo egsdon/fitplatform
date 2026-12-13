@@ -26,7 +26,7 @@ import kotlin.time.toKotlinInstant
  * repeating it with the same key and the same body replays the stored response instead of
  * running it again. Responses with status 5xx are not stored, so the client can retry.
  *
- * Auth endpoints are excluded: their responses contain fresh tokens that must not be replayed.
+ * [appliesTo] says which requests it covers.
  */
 class IdempotencyFilter(
     private val repo: IdempotencyRepository,
@@ -36,11 +36,8 @@ class IdempotencyFilter(
     private val ttl = 24.hours
 
     override fun shouldNotFilter(request: HttpServletRequest): Boolean =
-        request.method !in setOf("POST", "PUT", "PATCH", "DELETE") ||
-            request.getHeader(ApiPaths.HEADER_IDEMPOTENCY_KEY) == null ||
-            request.requestURI.startsWith("${ApiPaths.BASE}/auth/") ||
-            // Uploads are deduplicated by content instead, and caching a multipart body would break part parsing.
-            request.contentType?.startsWith("multipart/", ignoreCase = true) == true
+        request.getHeader(ApiPaths.HEADER_IDEMPOTENCY_KEY) == null ||
+            !appliesTo(request.method, request.requestURI, request.contentType)
 
     override fun doFilterInternal(request: HttpServletRequest, response: HttpServletResponse, chain: FilterChain) {
         val userId = currentUserIdOrNull()
@@ -106,6 +103,18 @@ class IdempotencyFilter(
         code = ErrorCodes.IDEMPOTENCY_IN_PROGRESS,
         detail = "A request with this Idempotency-Key is still being processed. Retry shortly.",
     )
+
+    companion object {
+        /**
+         * Which requests honour `Idempotency-Key` (when the caller is signed in). The OpenAPI document reads this too.
+         * Auth responses carry fresh tokens that must not be replayed. Uploads are deduplicated by content
+         * instead, and caching a multipart body would break part parsing.
+         */
+        fun appliesTo(method: String, path: String, contentType: String?): Boolean =
+            method in setOf("POST", "PUT", "PATCH", "DELETE") &&
+                !path.startsWith("${ApiPaths.BASE}/auth/") &&
+                contentType?.startsWith("multipart/", ignoreCase = true) != true
+    }
 }
 
 /** Lets the body be read again after the filter consumed it for fingerprinting. */

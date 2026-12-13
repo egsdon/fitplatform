@@ -10,6 +10,7 @@ Running and training app for Android and iOS (Kotlin Multiplatform + Compose Mul
 |---|---|
 | `shared-contracts/` | API DTOs, validation and unit conversions shared by backend and apps (KMP: JVM, Android, iOS) |
 | `backend/` | Spring Boot 4.2 API: auth (JWT + rotating refresh tokens), profile, idempotency; Flyway migrations |
+| `backend/openapi.json` | The API's OpenAPI 3.1 document, generated from the code and checked in CI |
 | `mobile/domain`, `mobile/data` | Use cases and models; Ktor client, SQLDelight cache, secure token storage |
 | `mobile/designsystem` | Theme (dark/light), icons, components |
 | `mobile/shared` | ViewModels, screens, navigation, DI; becomes the iOS `Shared` framework |
@@ -102,6 +103,7 @@ Pick an iOS simulator and run. The Xcode build calls Gradle to compile the Kotli
 
 ```powershell
 ./gradlew :shared-contracts:jvmTest :backend:test
+./gradlew :backend:updateOpenApi   # after an API change: rewrites backend/openapi.json, then commit it
 ```
 
 The S3 storage tests need an S3-compatible server and are skipped without one. To run them, start the `docker compose` stack above and first set `$env:FITPLATFORM_TEST_S3_ENDPOINT = "http://localhost:8333"`.
@@ -116,4 +118,4 @@ On macOS, the same common tests also run on the iOS simulator: `./gradlew :share
 
 - Secrets (`JWT_SECRET`, database password, and later Garmin and OpenAI keys) live only in the backend's environment, never in the apps or the repository. `infra/.env` is git-ignored.
 - `infra/.env.example` lists a throwaway test account for manual checks against a local database.
-- API errors are RFC 9457 `problem+json` with stable codes; see [API contracts](docs/03-api-contracts.md).
+- API errors are RFC 9457 `problem+json` with stable codes; see [API contracts](docs/03-api-contracts.md). The machine-readable description is [`backend/openapi.json`](backend/openapi.json) (OpenAPI 3.1, generated from the code).

@@ -1,6 +1,8 @@
 # 3. Backend API contracts (v1)
 
-Status: **proposal**, except §3.2 auth and profile (**implemented**, Phase 1) and the §3.3 activity endpoints marked implemented (Phase 2). The DTOs live in `shared-contracts/api` as Kotlin classes. An OpenAPI document generated from the backend and checked in CI is planned for Phase 2 (not set up yet).
+Status: **proposal**, except §3.2 auth and profile (**implemented**, Phase 1) and the §3.3 activity endpoints marked implemented (Phase 2). The DTOs live in `shared-contracts/api` as Kotlin classes.
+
+**OpenAPI:** [`backend/openapi.json`](../backend/openapi.json) (OpenAPI 3.1) describes exactly the implemented endpoints. It is generated from the backend's code, not written by hand: routes and parameters from Spring, JSON schemas from kotlinx.serialization (the library that writes the JSON). CI fails when it no longer matches the code, sends real requests to every operation and checks them against it, and checks it against the OpenAPI standard. After an API change, run `./gradlew :backend:updateOpenApi` and commit the file. This page stays the place for conventions and plans.
 
 ## 3.1 Conventions
 

@@ -5,6 +5,7 @@ import com.nimbusds.jose.proc.SecurityContext
 import io.fitplatform.backend.common.writeProblem
 import io.fitplatform.backend.idempotency.IdempotencyFilter
 import io.fitplatform.backend.idempotency.IdempotencyRepository
+import io.fitplatform.contracts.api.ApiPaths
 import io.fitplatform.contracts.api.error.ApiProblem
 import io.fitplatform.contracts.api.error.ErrorCodes
 import org.springframework.boot.context.properties.ConfigurationProperties
@@ -83,7 +84,7 @@ class SecurityConfig(private val props: SecurityProperties) {
             .csrf { it.disable() }
             .sessionManagement { it.sessionCreationPolicy(SessionCreationPolicy.STATELESS) }
             .authorizeHttpRequests {
-                it.requestMatchers("/api/v1/auth/**", "/actuator/health", "/error").permitAll()
+                it.requestMatchers(*PUBLIC_PATHS).permitAll()
                     .anyRequest().authenticated()
             }
             .oauth2ResourceServer {
@@ -97,5 +98,10 @@ class SecurityConfig(private val props: SecurityProperties) {
             }
             .addFilterAfter(IdempotencyFilter(idempotency, clock), BearerTokenAuthenticationFilter::class.java)
         return http.build()
+    }
+
+    companion object {
+        /** Reachable without a token. Everything else needs a valid access token. The OpenAPI document reads this too. */
+        val PUBLIC_PATHS = arrayOf("${ApiPaths.BASE}/auth/**", "/actuator/health", "/error")
     }
 }

@@ -1,0 +1,1869 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "FitPlatform API",
+    "version": "v1",
+    "description": "Generated from the backend's code by OpenApiDocumentTest: do not edit by hand, run `./gradlew :backend:updateOpenApi`. Conventions (errors, idempotency, versions, units) are in docs/03-api-contracts.md."
+  },
+  "servers": [
+    {
+      "url": "/"
+    }
+  ],
+  "security": [
+    {
+      "bearerAuth": []
+    }
+  ],
+  "tags": [
+    {
+      "name": "Activity",
+      "description": "Imported activities: list, detail, time series, records."
+    },
+    {
+      "name": "Auth",
+      "description": "Accounts, sign-in and tokens."
+    },
+    {
+      "name": "Profile",
+      "description": "Your profile: body measurements, heart rate, units and preferences."
+    },
+    {
+      "name": "Sync",
+      "description": "Changes for the app's offline copy."
+    }
+  ],
+  "paths": {
+    "/api/v1/activities": {
+      "get": {
+        "tags": [
+          "Activity"
+        ],
+        "summary": "List your activities",
+        "description": "Newest first, in pages: pass a page's `nextCursor` to get the next one.",
+        "operationId": "activityList",
+        "parameters": [
+          {
+            "name": "sport",
+            "in": "query",
+            "required": false,
+            "description": "Only activities of this sport.",
+            "schema": {
+              "$ref": "#/components/schemas/Sport"
+            }
+          },
+          {
+            "name": "from",
+            "in": "query",
+            "required": false,
+            "description": "Only activities that start at or after this ISO-8601 instant, e.g. `2026-12-01T00:00:00Z`.",
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            }
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "required": false,
+            "description": "Only activities that start before this ISO-8601 instant.",
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            }
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "required": false,
+            "description": "The `nextCursor` of the previous page.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "description": "Activities per page.",
+            "schema": {
+              "type": "integer",
+              "format": "int32",
+              "minimum": 1,
+              "maximum": 100,
+              "default": 30
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ActivityPageDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        }
+      }
+    },
+    "/api/v1/activities/import": {
+      "post": {
+        "tags": [
+          "Activity"
+        ],
+        "summary": "Import activity files",
+        "description": "A `.fit` file or a `.zip` of them, processed before the response. Each file gets its own result; a file you already imported is reported as `DUPLICATE`, not stored twice.",
+        "operationId": "activityImport",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "file"
+                ],
+                "properties": {
+                  "file": {
+                    "type": "string",
+                    "contentMediaType": "application/octet-stream",
+                    "description": "The `.fit` or `.zip` file."
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ImportResultDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        }
+      }
+    },
+    "/api/v1/activities/{id}": {
+      "get": {
+        "tags": [
+          "Activity"
+        ],
+        "summary": "Read one activity",
+        "description": "The full activity: summary, laps, splits and best efforts. `404 NOT_FOUND` for an unknown or deleted activity.",
+        "operationId": "activityDetail",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "The activity's id.",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ActivityDetailDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "Activity"
+        ],
+        "summary": "Delete an activity",
+        "description": "It disappears from lists, and other devices learn about it from `/sync/changes`. `404 NOT_FOUND` when it does not exist or is already deleted.",
+        "operationId": "activityDelete",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "The activity's id.",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/IdempotencyKey"
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        }
+      }
+    },
+    "/api/v1/activities/{id}/streams": {
+      "get": {
+        "tags": [
+          "Activity"
+        ],
+        "summary": "Read an activity's time series",
+        "description": "For charts and maps, downsampled so each series keeps its shape. A missing sample is `null`.",
+        "operationId": "activityStreams",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "The activity's id.",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "metrics",
+            "in": "query",
+            "required": false,
+            "description": "Comma-separated metrics, e.g. `HR,SPEED`, in any case. All of them when omitted.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "maxPoints",
+            "in": "query",
+            "required": false,
+            "description": "The most points per series.",
+            "schema": {
+              "type": "integer",
+              "format": "int32",
+              "minimum": 10,
+              "maximum": 5000,
+              "default": 1000
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ActivityStreamsDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        }
+      }
+    },
+    "/api/v1/auth/login": {
+      "post": {
+        "tags": [
+          "Auth"
+        ],
+        "summary": "Sign in",
+        "description": "`401 INVALID_CREDENTIALS` for an unknown email or a wrong password.",
+        "operationId": "authLogin",
+        "security": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LoginRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TokenResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        }
+      }
+    },
+    "/api/v1/auth/logout": {
+      "post": {
+        "tags": [
+          "Auth"
+        ],
+        "summary": "Sign out this device",
+        "description": "Revokes this device's refresh token. Other devices stay signed in.",
+        "operationId": "authLogout",
+        "security": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LogoutRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        }
+      }
+    },
+    "/api/v1/auth/refresh": {
+      "post": {
+        "tags": [
+          "Auth"
+        ],
+        "summary": "Get new tokens with a refresh token",
+        "description": "A refresh token works once: the response carries a new one. Reusing an old one signs that device out (`401 INVALID_REFRESH_TOKEN`), which protects against a stolen token.",
+        "operationId": "authRefresh",
+        "security": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RefreshRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TokenResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        }
+      }
+    },
+    "/api/v1/auth/register": {
+      "post": {
+        "tags": [
+          "Auth"
+        ],
+        "summary": "Create an account",
+        "description": "Returns tokens, so the new account is signed in. `409 EMAIL_TAKEN` when the email already has an account; `400 VALIDATION_FAILED` with `fieldErrors` for invalid fields.",
+        "operationId": "authRegister",
+        "security": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RegisterRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TokenResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        }
+      }
+    },
+    "/api/v1/me/profile": {
+      "get": {
+        "tags": [
+          "Profile"
+        ],
+        "summary": "Read your profile",
+        "operationId": "profileGet",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "headers": {
+              "ETag": {
+                "description": "The profile's version, e.g. `\"3\"`. Send it back in `If-Match` when saving.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProfileDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "Profile"
+        ],
+        "summary": "Save your profile",
+        "description": "Replaces the whole profile. `428 PRECONDITION_REQUIRED` without `If-Match`; `412 VERSION_CONFLICT` when another device saved first (read the profile again, then retry).",
+        "operationId": "profileUpdate",
+        "parameters": [
+          {
+            "name": "If-Match",
+            "in": "header",
+            "required": true,
+            "description": "The `ETag` of the version you edited: `\"3\"`, `W/\"3\"` or `3`.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/IdempotencyKey"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateProfileRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "headers": {
+              "ETag": {
+                "description": "The new version. The profile's version, e.g. `\"3\"`.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProfileDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        }
+      }
+    },
+    "/api/v1/me/records": {
+      "get": {
+        "tags": [
+          "Activity"
+        ],
+        "summary": "Read your personal records",
+        "description": "Your fastest times over standard distances, and your longest run.",
+        "operationId": "activityRecords",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RecordsDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        }
+      }
+    },
+    "/api/v1/sync/changes": {
+      "get": {
+        "tags": [
+          "Sync"
+        ],
+        "summary": "Changes since your last sync",
+        "description": "For the app's offline copy: what changed after `since`, oldest first. Keep `nextSince` and send it next time; when `hasMore` is true, ask again straight away.",
+        "operationId": "syncChanges",
+        "parameters": [
+          {
+            "name": "since",
+            "in": "query",
+            "required": false,
+            "description": "The `nextSince` of your previous call; 0 for everything.",
+            "schema": {
+              "type": "integer",
+              "format": "int64",
+              "minimum": 0,
+              "default": 0
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "description": "The most changes per response.",
+            "schema": {
+              "type": "integer",
+              "format": "int32",
+              "minimum": 1,
+              "maximum": 1000,
+              "default": 500
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SyncChangesDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "ActivityDetailDto": {
+        "type": "object",
+        "required": [
+          "summary",
+          "laps",
+          "splitsKm",
+          "splitsMile",
+          "bestEfforts",
+          "availableStreams"
+        ],
+        "properties": {
+          "summary": {
+            "$ref": "#/components/schemas/ActivitySummaryDto"
+          },
+          "timerS": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "format": "double"
+          },
+          "maxSpeedMps": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "format": "double"
+          },
+          "maxHr": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int32"
+          },
+          "avgCadence": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "format": "double"
+          },
+          "maxCadence": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "format": "double"
+          },
+          "cadenceUnit": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CadenceUnit"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "avgPower": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int32"
+          },
+          "maxPower": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int32"
+          },
+          "totalDescentM": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "format": "double"
+          },
+          "calories": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int32"
+          },
+          "deviceTrainingLoad": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SourcedValue"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "startLat": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "format": "double"
+          },
+          "startLng": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "format": "double"
+          },
+          "device": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/DeviceDto"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "laps": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/LapDto"
+            }
+          },
+          "splitsKm": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SplitDto"
+            }
+          },
+          "splitsMile": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SplitDto"
+            }
+          },
+          "bestEfforts": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/BestEffortDto"
+            }
+          },
+          "availableStreams": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/StreamMetric"
+            }
+          }
+        }
+      },
+      "ActivityPageDto": {
+        "type": "object",
+        "required": [
+          "items"
+        ],
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ActivitySummaryDto"
+            }
+          },
+          "nextCursor": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      },
+      "ActivitySource": {
+        "type": "string",
+        "enum": [
+          "FIT_UPLOAD",
+          "GARMIN",
+          "MANUAL"
+        ]
+      },
+      "ActivityStreamsDto": {
+        "type": "object",
+        "required": [
+          "activityId",
+          "originalSampleCount",
+          "streams"
+        ],
+        "properties": {
+          "activityId": {
+            "type": "string"
+          },
+          "originalSampleCount": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "cadenceUnit": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CadenceUnit"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "streams": {
+            "type": "object",
+            "propertyNames": {
+              "$ref": "#/components/schemas/StreamMetric"
+            },
+            "additionalProperties": {
+              "type": "array",
+              "items": {
+                "type": [
+                  "number",
+                  "null"
+                ],
+                "format": "double"
+              }
+            }
+          }
+        }
+      },
+      "ActivitySummaryDto": {
+        "type": "object",
+        "required": [
+          "id",
+          "source",
+          "sport",
+          "name",
+          "startAt",
+          "version"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "source": {
+            "$ref": "#/components/schemas/ActivitySource"
+          },
+          "sport": {
+            "$ref": "#/components/schemas/Sport"
+          },
+          "subSport": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "name": {
+            "type": "string"
+          },
+          "startAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "utcOffsetS": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int32"
+          },
+          "elapsedS": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "format": "double"
+          },
+          "movingS": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "format": "double"
+          },
+          "distanceM": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "format": "double"
+          },
+          "avgSpeedMps": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "format": "double"
+          },
+          "avgHr": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int32"
+          },
+          "totalAscentM": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "format": "double"
+          },
+          "trainingLoad": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SourcedValue"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "polyline": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "version": {
+            "type": "integer",
+            "format": "int64"
+          }
+        }
+      },
+      "ApiProblem": {
+        "type": "object",
+        "required": [
+          "type",
+          "title",
+          "status",
+          "code",
+          "fieldErrors"
+        ],
+        "properties": {
+          "type": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "status": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "code": {
+            "type": "string"
+          },
+          "detail": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "instance": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "fieldErrors": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/FieldError"
+            }
+          }
+        }
+      },
+      "BestEffortDto": {
+        "type": "object",
+        "required": [
+          "type",
+          "elapsedS",
+          "startOffsetS"
+        ],
+        "properties": {
+          "type": {
+            "$ref": "#/components/schemas/EffortType"
+          },
+          "elapsedS": {
+            "type": "number",
+            "format": "double"
+          },
+          "startOffsetS": {
+            "type": "number",
+            "format": "double"
+          },
+          "prRank": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int32"
+          }
+        }
+      },
+      "CadenceUnit": {
+        "type": "string",
+        "enum": [
+          "STEPS_PER_MIN",
+          "RPM"
+        ]
+      },
+      "DeviceDto": {
+        "type": "object",
+        "required": [
+          "manufacturer"
+        ],
+        "properties": {
+          "manufacturer": {
+            "type": "string"
+          },
+          "product": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "softwareVersion": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      },
+      "EffortType": {
+        "type": "string",
+        "enum": [
+          "KM_1",
+          "MILE_1",
+          "KM_5",
+          "KM_10",
+          "HALF_MARATHON",
+          "MARATHON"
+        ]
+      },
+      "FieldError": {
+        "type": "object",
+        "required": [
+          "field",
+          "code",
+          "message"
+        ],
+        "properties": {
+          "field": {
+            "type": "string"
+          },
+          "code": {
+            "type": "string"
+          },
+          "message": {
+            "type": "string"
+          }
+        }
+      },
+      "ImportItemDto": {
+        "type": "object",
+        "required": [
+          "fileName",
+          "status"
+        ],
+        "properties": {
+          "fileName": {
+            "type": "string"
+          },
+          "status": {
+            "$ref": "#/components/schemas/ImportStatus"
+          },
+          "activityId": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "message": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      },
+      "ImportResultDto": {
+        "type": "object",
+        "required": [
+          "imported",
+          "duplicates",
+          "failed",
+          "skipped",
+          "items"
+        ],
+        "properties": {
+          "imported": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "duplicates": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "failed": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "skipped": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ImportItemDto"
+            }
+          }
+        }
+      },
+      "ImportStatus": {
+        "type": "string",
+        "enum": [
+          "IMPORTED",
+          "DUPLICATE",
+          "FAILED"
+        ]
+      },
+      "LapDto": {
+        "type": "object",
+        "required": [
+          "index",
+          "startAt"
+        ],
+        "properties": {
+          "index": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "startAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "elapsedS": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "format": "double"
+          },
+          "timerS": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "format": "double"
+          },
+          "distanceM": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "format": "double"
+          },
+          "avgSpeedMps": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "format": "double"
+          },
+          "maxSpeedMps": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "format": "double"
+          },
+          "avgHr": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int32"
+          },
+          "maxHr": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int32"
+          },
+          "avgCadence": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "format": "double"
+          },
+          "totalAscentM": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "format": "double"
+          },
+          "totalDescentM": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "format": "double"
+          },
+          "calories": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int32"
+          },
+          "trigger": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "workoutStepIndex": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int32"
+          }
+        }
+      },
+      "LoginRequest": {
+        "type": "object",
+        "required": [
+          "email",
+          "password"
+        ],
+        "properties": {
+          "email": {
+            "type": "string"
+          },
+          "password": {
+            "type": "string"
+          }
+        }
+      },
+      "LogoutRequest": {
+        "type": "object",
+        "required": [
+          "refreshToken"
+        ],
+        "properties": {
+          "refreshToken": {
+            "type": "string"
+          }
+        }
+      },
+      "LongestActivityDto": {
+        "type": "object",
+        "required": [
+          "distanceM",
+          "activityId",
+          "activityName",
+          "startAt"
+        ],
+        "properties": {
+          "distanceM": {
+            "type": "number",
+            "format": "double"
+          },
+          "activityId": {
+            "type": "string"
+          },
+          "activityName": {
+            "type": "string"
+          },
+          "startAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "MetricSource": {
+        "type": "string",
+        "enum": [
+          "DEVICE",
+          "CALCULATED"
+        ]
+      },
+      "PersonalRecordDto": {
+        "type": "object",
+        "required": [
+          "type",
+          "elapsedS",
+          "activityId",
+          "activityName",
+          "achievedAt"
+        ],
+        "properties": {
+          "type": {
+            "$ref": "#/components/schemas/EffortType"
+          },
+          "elapsedS": {
+            "type": "number",
+            "format": "double"
+          },
+          "activityId": {
+            "type": "string"
+          },
+          "activityName": {
+            "type": "string"
+          },
+          "achievedAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "ProfileDto": {
+        "type": "object",
+        "required": [
+          "userId",
+          "email",
+          "displayName",
+          "timezone",
+          "unitSystem",
+          "sex",
+          "preferredRestDays",
+          "version",
+          "updatedAt"
+        ],
+        "properties": {
+          "userId": {
+            "type": "string"
+          },
+          "email": {
+            "type": "string"
+          },
+          "displayName": {
+            "type": "string"
+          },
+          "timezone": {
+            "type": "string"
+          },
+          "unitSystem": {
+            "$ref": "#/components/schemas/UnitSystem"
+          },
+          "birthDate": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date"
+          },
+          "sex": {
+            "$ref": "#/components/schemas/Sex"
+          },
+          "heightCm": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "format": "double"
+          },
+          "weightKg": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "format": "double"
+          },
+          "maxHr": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int32"
+          },
+          "maxHrSource": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ValueSource"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "restingHr": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int32"
+          },
+          "restingHrSource": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ValueSource"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "preferredRestDays": {
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "format": "int32"
+            }
+          },
+          "version": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "RecordsDto": {
+        "type": "object",
+        "required": [
+          "bestEfforts"
+        ],
+        "properties": {
+          "bestEfforts": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PersonalRecordDto"
+            }
+          },
+          "longestRun": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/LongestActivityDto"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        }
+      },
+      "RefreshRequest": {
+        "type": "object",
+        "required": [
+          "refreshToken"
+        ],
+        "properties": {
+          "refreshToken": {
+            "type": "string"
+          }
+        }
+      },
+      "RegisterRequest": {
+        "type": "object",
+        "required": [
+          "email",
+          "password",
+          "displayName",
+          "timezone"
+        ],
+        "properties": {
+          "email": {
+            "type": "string"
+          },
+          "password": {
+            "type": "string"
+          },
+          "displayName": {
+            "type": "string"
+          },
+          "timezone": {
+            "type": "string"
+          }
+        }
+      },
+      "Sex": {
+        "type": "string",
+        "enum": [
+          "FEMALE",
+          "MALE",
+          "OTHER",
+          "UNSPECIFIED"
+        ]
+      },
+      "SourcedValue": {
+        "type": "object",
+        "required": [
+          "value",
+          "source"
+        ],
+        "properties": {
+          "value": {
+            "type": "number",
+            "format": "double"
+          },
+          "source": {
+            "$ref": "#/components/schemas/MetricSource"
+          },
+          "method": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      },
+      "SplitDto": {
+        "type": "object",
+        "required": [
+          "index",
+          "distanceM",
+          "movingS",
+          "elapsedS"
+        ],
+        "properties": {
+          "index": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "distanceM": {
+            "type": "number",
+            "format": "double"
+          },
+          "movingS": {
+            "type": "number",
+            "format": "double"
+          },
+          "elapsedS": {
+            "type": "number",
+            "format": "double"
+          },
+          "avgSpeedMps": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "format": "double"
+          },
+          "avgHr": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int32"
+          },
+          "elevationDiffM": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "format": "double"
+          }
+        }
+      },
+      "Sport": {
+        "type": "string",
+        "enum": [
+          "RUNNING",
+          "CYCLING",
+          "SWIMMING",
+          "WALKING",
+          "HIKING",
+          "STRENGTH",
+          "MULTISPORT",
+          "OTHER"
+        ]
+      },
+      "StreamMetric": {
+        "type": "string",
+        "enum": [
+          "TIME_OFFSET",
+          "LAT",
+          "LNG",
+          "DISTANCE",
+          "SPEED",
+          "HR",
+          "CADENCE",
+          "ALTITUDE",
+          "POWER",
+          "TEMPERATURE"
+        ]
+      },
+      "SyncChangeDto": {
+        "type": "object",
+        "required": [
+          "entityType",
+          "id",
+          "op"
+        ],
+        "properties": {
+          "entityType": {
+            "$ref": "#/components/schemas/SyncEntityType"
+          },
+          "id": {
+            "type": "string"
+          },
+          "op": {
+            "$ref": "#/components/schemas/SyncOp"
+          },
+          "activity": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ActivitySummaryDto"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        }
+      },
+      "SyncChangesDto": {
+        "type": "object",
+        "required": [
+          "changes",
+          "nextSince",
+          "hasMore"
+        ],
+        "properties": {
+          "changes": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SyncChangeDto"
+            }
+          },
+          "nextSince": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "hasMore": {
+            "type": "boolean"
+          }
+        }
+      },
+      "SyncEntityType": {
+        "type": "string",
+        "enum": [
+          "ACTIVITY"
+        ]
+      },
+      "SyncOp": {
+        "type": "string",
+        "enum": [
+          "UPSERT",
+          "DELETE"
+        ]
+      },
+      "TokenResponse": {
+        "type": "object",
+        "required": [
+          "userId",
+          "accessToken",
+          "accessTokenExpiresInSeconds",
+          "refreshToken",
+          "refreshTokenExpiresInSeconds"
+        ],
+        "properties": {
+          "userId": {
+            "type": "string"
+          },
+          "accessToken": {
+            "type": "string"
+          },
+          "accessTokenExpiresInSeconds": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "refreshToken": {
+            "type": "string"
+          },
+          "refreshTokenExpiresInSeconds": {
+            "type": "integer",
+            "format": "int64"
+          }
+        }
+      },
+      "UnitSystem": {
+        "type": "string",
+        "enum": [
+          "METRIC",
+          "IMPERIAL"
+        ]
+      },
+      "UpdateProfileRequest": {
+        "type": "object",
+        "required": [
+          "displayName",
+          "timezone",
+          "unitSystem"
+        ],
+        "properties": {
+          "displayName": {
+            "type": "string"
+          },
+          "timezone": {
+            "type": "string"
+          },
+          "unitSystem": {
+            "$ref": "#/components/schemas/UnitSystem"
+          },
+          "birthDate": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date"
+          },
+          "sex": {
+            "$ref": "#/components/schemas/Sex"
+          },
+          "heightCm": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "format": "double"
+          },
+          "weightKg": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "format": "double"
+          },
+          "maxHr": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int32"
+          },
+          "restingHr": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int32"
+          },
+          "preferredRestDays": {
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        }
+      },
+      "ValueSource": {
+        "type": "string",
+        "enum": [
+          "MEASURED",
+          "CALCULATED",
+          "USER_ENTERED"
+        ]
+      }
+    },
+    "responses": {
+      "Problem": {
+        "description": "An error: RFC 9457 problem details with a stable `code`.",
+        "content": {
+          "application/problem+json": {
+            "schema": {
+              "$ref": "#/components/schemas/ApiProblem"
+            }
+          }
+        }
+      },
+      "BadRequest": {
+        "description": "The request is invalid: `VALIDATION_FAILED` with `fieldErrors` naming each bad field, or `MALFORMED_REQUEST` when it cannot be read.",
+        "content": {
+          "application/problem+json": {
+            "schema": {
+              "$ref": "#/components/schemas/ApiProblem"
+            }
+          }
+        }
+      },
+      "Unauthenticated": {
+        "description": "No access token, or an invalid or expired one (`code`: `UNAUTHENTICATED`).",
+        "content": {
+          "application/problem+json": {
+            "schema": {
+              "$ref": "#/components/schemas/ApiProblem"
+            }
+          }
+        }
+      }
+    },
+    "parameters": {
+      "IdempotencyKey": {
+        "name": "Idempotency-Key",
+        "in": "header",
+        "required": false,
+        "description": "A UUID that makes this write safe to retry: repeating it with the same key and body replays the first response (`Idempotent-Replayed: true`) instead of running it again. Kept for 24 hours.",
+        "schema": {
+          "type": "string",
+          "maxLength": 100
+        }
+      }
+    },
+    "securitySchemes": {
+      "bearerAuth": {
+        "type": "http",
+        "scheme": "bearer",
+        "bearerFormat": "JWT",
+        "description": "The `accessToken` from sign-in or refresh."
+      }
+    }
+  }
+}

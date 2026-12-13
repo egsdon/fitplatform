@@ -2,6 +2,7 @@ package io.fitplatform.backend.openapi
 
 import io.fitplatform.backend.activity.ActivityService
 import io.fitplatform.backend.sync.SyncController
+import io.fitplatform.backend.training.CalendarService
 
 /**
  * What the code cannot say about an operation: a summary, what parameters mean and their limits,
@@ -28,6 +29,7 @@ data class ParamNote(
 )
 
 private const val ETAG_FORMAT = "The profile's version, e.g. `\"3\"`."
+private const val WORKOUT_ETAG = "The workout's version, e.g. `\"3\"`."
 
 val operationNotes: Map<String, OperationNotes> = mapOf(
     "authRegister" to OperationNotes(
@@ -124,5 +126,98 @@ val operationNotes: Map<String, OperationNotes> = mapOf(
             "since" to ParamNote("The `nextSince` of your previous call; 0 for everything.", minimum = 0),
             "limit" to ParamNote("The most changes per response.", minimum = 1, maximum = SyncController.MAX_LIMIT.toLong()),
         ),
+    ),
+    "planCreateDraft" to OperationNotes(
+        summary = "Generate a plan draft",
+        description = "Makes a running plan from your goal and inputs, worked out before the response; nothing is on the " +
+            "calendar until you approve it. Inputs you leave out come from your profile (rest days) or are measured from " +
+            "your runs of the last 4 weeks (weekly time, longest run); `inputs` says which. `400 VALIDATION_FAILED` " +
+            "explains each input that does not work, e.g. a race too soon for its distance.",
+    ),
+    "planList" to OperationNotes(
+        summary = "List your plans",
+        description = "Newest first, drafts included; at most 100.",
+    ),
+    "planGet" to OperationNotes(
+        summary = "Read a plan",
+        description = "Every calendar week from the Monday of its first day to its last day, with its workouts and the " +
+            "planned (estimated) and actual (measured) running volume.",
+        params = mapOf("id" to ParamNote("The plan's id.")),
+    ),
+    "planApprove" to OperationNotes(
+        summary = "Approve a draft",
+        description = "Puts its workouts on the calendar and deletes your other drafts. `409 PLAN_ALREADY_ACTIVE` while " +
+            "another plan is active or paused; `409 INVALID_STATE` for a plan that is not a draft, or a draft whose first " +
+            "day has passed.",
+        params = mapOf("id" to ParamNote("The draft's id.")),
+    ),
+    "planPause" to OperationNotes(
+        summary = "Pause a plan",
+        description = "`409 INVALID_STATE` unless the plan is active.",
+        params = mapOf("id" to ParamNote("The plan's id.")),
+    ),
+    "planResume" to OperationNotes(
+        summary = "Resume a paused plan",
+        description = "A race plan carries on as it was: the race day stays. A general-fitness plan moves the weeks that " +
+            "had not started when it was paused to start on the first Monday from today. `409 INVALID_STATE` unless paused.",
+        params = mapOf("id" to ParamNote("The plan's id.")),
+    ),
+    "planDelete" to OperationNotes(
+        summary = "Delete a draft or abandon a plan",
+        description = "A draft is deleted. An active or paused plan is abandoned: its planned workouts from today on are " +
+            "removed, and the rest stays as history. `409 INVALID_STATE` for a plan that has ended.",
+        params = mapOf("id" to ParamNote("The plan's id.")),
+    ),
+    "calendarGet" to OperationNotes(
+        summary = "Read the calendar",
+        description = "Whole weeks, Monday to Sunday, covering `from` to `to`: planned workouts (drafts left out), " +
+            "activities on their local day, rest days of the current plan, and each week's phase and running volume.",
+        params = mapOf(
+            "from" to ParamNote("The first day, an ISO date such as `2026-12-14`.", required = true, format = "date"),
+            "to" to ParamNote(
+                "The last day, at most ${CalendarService.MAX_DAYS - 1} days after `from`.",
+                required = true,
+                format = "date",
+            ),
+        ),
+    ),
+    "scheduledWorkoutCreate" to OperationNotes(
+        summary = "Add a workout",
+        description = "A workout of your own on a day, today or later. `400 VALIDATION_FAILED` lists problems in the " +
+            "definition by path, e.g. `definition.steps[1].target`.",
+        responseHeaders = mapOf("ETag" to "$WORKOUT_ETAG Send it back in `If-Match` when changing it."),
+    ),
+    "scheduledWorkoutGet" to OperationNotes(
+        summary = "Read a workout",
+        params = mapOf("id" to ParamNote("The workout's id.")),
+        responseHeaders = mapOf("ETag" to "$WORKOUT_ETAG Send it back in `If-Match` when changing it."),
+    ),
+    "scheduledWorkoutUpdate" to OperationNotes(
+        summary = "Move or change a workout",
+        description = "Only a planned workout changes, to a day from today on (within its plan's dates); a plan's race " +
+            "stays on the race day. `428 PRECONDITION_REQUIRED` without `If-Match`; `412 VERSION_CONFLICT` when another " +
+            "device changed it first.",
+        params = mapOf(
+            "id" to ParamNote("The workout's id."),
+            "If-Match" to ParamNote("The `ETag` of the version you edited: `\"3\"`, `W/\"3\"` or `3`.", required = true),
+        ),
+        responseHeaders = mapOf("ETag" to "The new version. $WORKOUT_ETAG"),
+    ),
+    "scheduledWorkoutSkip" to OperationNotes(
+        summary = "Skip a workout",
+        description = "`409 INVALID_STATE` unless it is planned.",
+        params = mapOf("id" to ParamNote("The workout's id.")),
+        responseHeaders = mapOf("ETag" to "The new version. $WORKOUT_ETAG"),
+    ),
+    "scheduledWorkoutUnskip" to OperationNotes(
+        summary = "Plan a skipped workout again",
+        description = "`409 INVALID_STATE` unless it is skipped.",
+        params = mapOf("id" to ParamNote("The workout's id.")),
+        responseHeaders = mapOf("ETag" to "The new version. $WORKOUT_ETAG"),
+    ),
+    "scheduledWorkoutDelete" to OperationNotes(
+        summary = "Delete a workout",
+        description = "A plan's race cannot be deleted (`409 INVALID_STATE`): abandon the plan instead.",
+        params = mapOf("id" to ParamNote("The workout's id.")),
     ),
 )

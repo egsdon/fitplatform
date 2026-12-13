@@ -1,0 +1,107 @@
+package io.fitplatform.backend.training
+
+import io.fitplatform.backend.common.parseIfMatch
+import io.fitplatform.backend.common.userId
+import io.fitplatform.contracts.api.ApiPaths
+import io.fitplatform.contracts.api.plan.CalendarDto
+import io.fitplatform.contracts.api.plan.CreatePlanDraftRequest
+import io.fitplatform.contracts.api.plan.CreateScheduledWorkoutRequest
+import io.fitplatform.contracts.api.plan.PlanDto
+import io.fitplatform.contracts.api.plan.PlanListDto
+import io.fitplatform.contracts.api.plan.ScheduledWorkoutDto
+import io.fitplatform.contracts.api.plan.UpdateScheduledWorkoutRequest
+import org.springframework.http.HttpStatus
+import org.springframework.http.ResponseEntity
+import org.springframework.security.core.annotation.AuthenticationPrincipal
+import org.springframework.security.oauth2.jwt.Jwt
+import org.springframework.web.bind.annotation.DeleteMapping
+import org.springframework.web.bind.annotation.GetMapping
+import org.springframework.web.bind.annotation.PatchMapping
+import org.springframework.web.bind.annotation.PathVariable
+import org.springframework.web.bind.annotation.PostMapping
+import org.springframework.web.bind.annotation.RequestBody
+import org.springframework.web.bind.annotation.RequestHeader
+import org.springframework.web.bind.annotation.RequestParam
+import org.springframework.web.bind.annotation.ResponseStatus
+import org.springframework.web.bind.annotation.RestController
+import java.util.UUID
+
+@RestController
+class PlanController(private val plans: PlanService) {
+
+    @PostMapping(ApiPaths.PLAN_DRAFTS)
+    @ResponseStatus(HttpStatus.CREATED)
+    fun createDraft(@AuthenticationPrincipal jwt: Jwt, @RequestBody req: CreatePlanDraftRequest): PlanDto =
+        plans.createDraft(jwt.userId(), req)
+
+    @GetMapping(ApiPaths.PLANS)
+    fun list(@AuthenticationPrincipal jwt: Jwt): PlanListDto = plans.list(jwt.userId())
+
+    @GetMapping(ApiPaths.PLAN)
+    fun get(@AuthenticationPrincipal jwt: Jwt, @PathVariable id: UUID): PlanDto = plans.get(jwt.userId(), id)
+
+    @PostMapping(ApiPaths.PLAN_APPROVE)
+    fun approve(@AuthenticationPrincipal jwt: Jwt, @PathVariable id: UUID): PlanDto = plans.approve(jwt.userId(), id)
+
+    @PostMapping(ApiPaths.PLAN_PAUSE)
+    fun pause(@AuthenticationPrincipal jwt: Jwt, @PathVariable id: UUID): PlanDto = plans.pause(jwt.userId(), id)
+
+    @PostMapping(ApiPaths.PLAN_RESUME)
+    fun resume(@AuthenticationPrincipal jwt: Jwt, @PathVariable id: UUID): PlanDto = plans.resume(jwt.userId(), id)
+
+    @DeleteMapping(ApiPaths.PLAN)
+    fun delete(@AuthenticationPrincipal jwt: Jwt, @PathVariable id: UUID): ResponseEntity<Void> {
+        plans.delete(jwt.userId(), id)
+        return ResponseEntity.noContent().build()
+    }
+}
+
+@RestController
+class CalendarController(private val calendar: CalendarService) {
+
+    @GetMapping(ApiPaths.CALENDAR)
+    fun get(
+        @AuthenticationPrincipal jwt: Jwt,
+        @RequestParam(required = false) from: String?,
+        @RequestParam(required = false) to: String?,
+    ): CalendarDto = calendar.calendar(jwt.userId(), from, to)
+}
+
+@RestController
+class ScheduledWorkoutController(private val workouts: ScheduledWorkoutService) {
+
+    @PostMapping(ApiPaths.SCHEDULED_WORKOUTS)
+    @ResponseStatus(HttpStatus.CREATED) // for the OpenAPI document; the ResponseEntity sets it
+    fun create(@AuthenticationPrincipal jwt: Jwt, @RequestBody req: CreateScheduledWorkoutRequest): ResponseEntity<ScheduledWorkoutDto> =
+        workouts.create(jwt.userId(), req).withETag(HttpStatus.CREATED)
+
+    @GetMapping(ApiPaths.SCHEDULED_WORKOUT)
+    fun get(@AuthenticationPrincipal jwt: Jwt, @PathVariable id: UUID): ResponseEntity<ScheduledWorkoutDto> =
+        workouts.get(jwt.userId(), id).withETag()
+
+    @PatchMapping(ApiPaths.SCHEDULED_WORKOUT)
+    fun update(
+        @AuthenticationPrincipal jwt: Jwt,
+        @PathVariable id: UUID,
+        @RequestHeader(ApiPaths.HEADER_IF_MATCH, required = false) ifMatch: String?,
+        @RequestBody req: UpdateScheduledWorkoutRequest,
+    ): ResponseEntity<ScheduledWorkoutDto> =
+        workouts.update(jwt.userId(), id, parseIfMatch(ifMatch, "workout"), req).withETag()
+
+    @PostMapping(ApiPaths.SCHEDULED_WORKOUT_SKIP)
+    fun skip(@AuthenticationPrincipal jwt: Jwt, @PathVariable id: UUID): ResponseEntity<ScheduledWorkoutDto> =
+        workouts.skip(jwt.userId(), id).withETag()
+
+    @PostMapping(ApiPaths.SCHEDULED_WORKOUT_UNSKIP)
+    fun unskip(@AuthenticationPrincipal jwt: Jwt, @PathVariable id: UUID): ResponseEntity<ScheduledWorkoutDto> =
+        workouts.unskip(jwt.userId(), id).withETag()
+
+    @DeleteMapping(ApiPaths.SCHEDULED_WORKOUT)
+    fun delete(@AuthenticationPrincipal jwt: Jwt, @PathVariable id: UUID): ResponseEntity<Void> {
+        workouts.delete(jwt.userId(), id)
+        return ResponseEntity.noContent().build()
+    }
+
+    private fun ScheduledWorkoutDto.withETag(status: HttpStatus = HttpStatus.OK) =
+        ResponseEntity.status(status).eTag("\"$version\"").body(this)
+}

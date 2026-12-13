@@ -4,8 +4,10 @@ import io.fitplatform.backend.FitPlatformApplication
 import io.fitplatform.backend.config.SecurityConfig
 import io.fitplatform.backend.idempotency.IdempotencyFilter
 import io.fitplatform.contracts.api.ApiPaths
+import io.fitplatform.contracts.api.ContractsJson
 import io.fitplatform.contracts.api.error.ApiProblem
 import kotlinx.serialization.ExperimentalSerializationApi
+import kotlinx.serialization.descriptors.PolymorphicKind
 import kotlinx.serialization.descriptors.PrimitiveKind
 import kotlinx.serialization.descriptors.SerialDescriptor
 import kotlinx.serialization.descriptors.SerialKind
@@ -338,6 +340,9 @@ class OpenApiGenerator(
             "Profile" to "Your profile: body measurements, heart rate, units and preferences.",
             "Activity" to "Imported activities: list, detail, time series, records.",
             "Sync" to "Changes for the app's offline copy.",
+            "Plan" to "Running plans: generate a draft, approve it, pause, resume or abandon it.",
+            "Calendar" to "Planned workouts, rest days and activities by day, with weekly volume.",
+            "ScheduledWorkout" to "Workouts on the calendar: add, move, change, skip or delete them.",
         )
     }
 }
@@ -377,7 +382,7 @@ private class SchemaRegistry {
             PrimitiveKind.FLOAT -> buildJsonObject { put("type", "number"); put("format", "float") }
             PrimitiveKind.DOUBLE -> buildJsonObject { put("type", "number"); put("format", "double") }
             PrimitiveKind.CHAR -> buildJsonObject { put("type", "string"); put("minLength", 1); put("maxLength", 1) }
-            SerialKind.ENUM, StructureKind.CLASS, StructureKind.OBJECT -> ref(d, direction)
+            SerialKind.ENUM, StructureKind.CLASS, StructureKind.OBJECT, PolymorphicKind.SEALED -> ref(d, direction)
             StructureKind.LIST -> buildJsonObject {
                 put("type", "array")
                 put("items", schemaFor(d.getElementDescriptor(0), direction))
@@ -399,17 +404,32 @@ private class SchemaRegistry {
         else -> error("No OpenAPI format known for the string type $serialName: add it to SchemaRegistry")
     }
 
+    /** A sealed type's variants, by descriptor: their component name and the value of the discriminator. */
+    private val variants = mutableMapOf<SerialDescriptor, Pair<String, String>>()
+
     private fun ref(d: SerialDescriptor, direction: Direction): JsonObject {
         val type = d.nonNullOriginal
-        val name = type.serialName.substringAfterLast('.')
+        val name = variants[type]?.first ?: type.serialName.substringAfterLast('.')
         types[name]?.let { require(it.serialName == type.serialName) { "Two types are called $name: ${it.serialName}, ${type.serialName}" } }
         types[name] = type
         if (directions.getOrPut(name) { mutableSetOf() }.add(direction)) {
-            for (i in 0 until type.elementsCount) {
-                if (type.kind == StructureKind.CLASS) schemaFor(type.getElementDescriptor(i), direction)
+            when (type.kind) {
+                StructureKind.CLASS -> for (i in 0 until type.elementsCount) schemaFor(type.getElementDescriptor(i), direction)
+                // A variant is named after its sealed type and its discriminator value: StepTarget + HEART_RATE_ZONE
+                // is StepTargetHeartRateZone.
+                PolymorphicKind.SEALED -> variantsOf(type).forEach { (value, variant) ->
+                    variants[variant] = name + value.lowercase().split('_').joinToString("") { it.replaceFirstChar(Char::uppercase) } to value
+                    ref(variant, direction)
+                }
+                else -> Unit
             }
         }
         return buildJsonObject { put("\$ref", "#/components/schemas/$name") }
+    }
+
+    private fun variantsOf(sealed: SerialDescriptor): List<Pair<String, SerialDescriptor>> {
+        val all = sealed.getElementDescriptor(1)
+        return (0 until all.elementsCount).map { all.getElementName(it) to all.getElementDescriptor(it) }
     }
 
     fun components(): JsonObject {
@@ -421,21 +441,45 @@ private class SchemaRegistry {
         return result
     }
 
-    private fun componentSchema(d: SerialDescriptor, used: Set<Direction>): JsonObject = when (d.kind) {
-        SerialKind.ENUM -> buildJsonObject {
-            put("type", "string")
-            putJsonArray("enum") { for (i in 0 until d.elementsCount) add(d.getElementName(i)) }
-        }
-        StructureKind.OBJECT -> buildJsonObject { put("type", "object") }
-        else -> buildJsonObject {
-            put("type", "object")
-            val required = (0 until d.elementsCount).filter { i ->
-                !d.getElementDescriptor(i).isNullable && (Direction.REQUEST !in used || !d.isElementOptional(i))
+    private fun componentSchema(d: SerialDescriptor, used: Set<Direction>): JsonObject {
+        val discriminator = variants[d]?.second
+        return when (d.kind) {
+            SerialKind.ENUM -> buildJsonObject {
+                put("type", "string")
+                putJsonArray("enum") { for (i in 0 until d.elementsCount) add(d.getElementName(i)) }
             }
-            if (required.isNotEmpty()) putJsonArray("required") { required.forEach { add(d.getElementName(it)) } }
-            putJsonObject("properties") {
-                for (i in 0 until d.elementsCount) put(d.getElementName(i), schemaFor(d.getElementDescriptor(i), used.first()))
+            // One of the variants, told apart by the discriminator field ("type"), as ContractsJson writes them.
+            PolymorphicKind.SEALED -> buildJsonObject {
+                val refs = variantsOf(d).map { (value, variant) -> value to "#/components/schemas/${variants.getValue(variant).first}" }
+                putJsonArray("oneOf") { refs.forEach { (_, ref) -> addJsonObject { put("\$ref", ref) } } }
+                putJsonObject("discriminator") {
+                    put("propertyName", DISCRIMINATOR)
+                    putJsonObject("mapping") { refs.forEach { (value, ref) -> put(value, ref) } }
+                }
+            }
+            StructureKind.OBJECT -> buildJsonObject {
+                put("type", "object")
+                if (discriminator != null) {
+                    putJsonArray("required") { add(DISCRIMINATOR) }
+                    putJsonObject("properties") { putJsonObject(DISCRIMINATOR) { put("type", "string"); put("const", discriminator) } }
+                }
+            }
+            else -> buildJsonObject {
+                put("type", "object")
+                val required = (0 until d.elementsCount).filter { i ->
+                    !d.getElementDescriptor(i).isNullable && (Direction.REQUEST !in used || !d.isElementOptional(i))
+                }.map(d::getElementName)
+                val all = listOfNotNull(DISCRIMINATOR.takeIf { discriminator != null }) + required
+                if (all.isNotEmpty()) putJsonArray("required") { all.forEach { add(it) } }
+                putJsonObject("properties") {
+                    discriminator?.let { putJsonObject(DISCRIMINATOR) { put("type", "string"); put("const", it) } }
+                    for (i in 0 until d.elementsCount) put(d.getElementName(i), schemaFor(d.getElementDescriptor(i), used.first()))
+                }
             }
         }
+    }
+
+    private companion object {
+        val DISCRIMINATOR = ContractsJson.configuration.classDiscriminator
     }
 }

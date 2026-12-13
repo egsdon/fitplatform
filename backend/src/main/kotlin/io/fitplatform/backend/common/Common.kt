@@ -56,6 +56,23 @@ fun HttpServletResponse.writeProblem(problem: ApiProblem) {
     writer.flush()
 }
 
+/**
+ * The version in an `If-Match` header: accepts `"3"`, `W/"3"` or a bare `3`. Missing is `428 PRECONDITION_REQUIRED`,
+ * so a client cannot overwrite another device's change by accident. [what] names the thing, e.g. "profile".
+ */
+fun parseIfMatch(ifMatch: String?, what: String): Long {
+    if (ifMatch.isNullOrBlank()) {
+        throw ApiException(
+            HttpStatus.PRECONDITION_REQUIRED,
+            ErrorCodes.PRECONDITION_REQUIRED,
+            "If-Match header required",
+            "Send the $what version you edited in the If-Match header.",
+        )
+    }
+    return ifMatch.trim().removePrefix("W/").trim('"').toLongOrNull()
+        ?: throw ApiException(HttpStatus.BAD_REQUEST, ErrorCodes.MALFORMED_REQUEST, "Invalid If-Match header")
+}
+
 /** The authenticated user's id, from the JWT subject. */
 fun Jwt.userId(): UUID = UUID.fromString(subject)
 

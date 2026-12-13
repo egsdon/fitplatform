@@ -23,6 +23,20 @@ class RunningFitness private constructor(
     val thresholdSecondsPerKm: Int get() = paceForMinutes(THRESHOLD_MINUTES)
     val intervalSecondsPerKm: Int get() = paceForMinutes(INTERVAL_MINUTES)
 
+    /**
+     * Estimated pace in heart-rate zones 1 to 5, for turning planned time into distance: zones 1 to 3 at 55, 65 and
+     * 75 % of VO2max (recovery, easy, steady), zone 4 at threshold pace, zone 5 at interval pace.
+     */
+    fun zonePaces(): Map<Int, Int> = mapOf(
+        1 to paceAtFraction(0.55),
+        2 to paceAtFraction(0.65),
+        3 to paceAtFraction(0.75),
+        4 to thresholdSecondsPerKm,
+        5 to intervalSecondsPerKm,
+    )
+
+    private fun paceAtFraction(fraction: Double): Int = (60_000.0 / velocityFor(vo2max * fraction)).roundToInt()
+
     /** Predicted race time for [meters], in seconds: the time at which this VO2max is exactly what the pace needs. */
     fun predictSeconds(meters: Double): Int {
         var fast = 1.0

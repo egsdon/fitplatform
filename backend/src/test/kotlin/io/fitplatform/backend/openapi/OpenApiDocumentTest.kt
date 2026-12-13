@@ -3,20 +3,41 @@ package io.fitplatform.backend.openapi
 import io.fitplatform.backend.IntegrationTest
 import io.fitplatform.backend.activity.FitFixtures
 import io.fitplatform.backend.decode
+import io.fitplatform.backend.delete
 import io.fitplatform.backend.get
+import io.fitplatform.backend.patch
 import io.fitplatform.backend.post
+import io.fitplatform.backend.postAction
 import io.fitplatform.backend.put
 import io.fitplatform.contracts.api.ApiPaths
 import io.fitplatform.contracts.api.activity.ImportResultDto
+import io.fitplatform.contracts.api.activity.Sport
 import io.fitplatform.contracts.api.auth.LoginRequest
 import io.fitplatform.contracts.api.auth.LogoutRequest
 import io.fitplatform.contracts.api.auth.RefreshRequest
 import io.fitplatform.contracts.api.auth.RegisterRequest
 import io.fitplatform.contracts.api.auth.TokenResponse
+import io.fitplatform.contracts.api.plan.CreatePlanDraftRequest
+import io.fitplatform.contracts.api.plan.CreateScheduledWorkoutRequest
+import io.fitplatform.contracts.api.plan.PlanDto
+import io.fitplatform.contracts.api.plan.RecentResultDto
+import io.fitplatform.contracts.api.plan.ScheduledWorkoutDto
+import io.fitplatform.contracts.api.plan.TrainingGoal
+import io.fitplatform.contracts.api.plan.UpdateScheduledWorkoutRequest
+import io.fitplatform.contracts.api.plan.WorkoutRole
 import io.fitplatform.contracts.api.profile.ProfileDto
 import io.fitplatform.contracts.api.profile.Sex
 import io.fitplatform.contracts.api.profile.UpdateProfileRequest
+import io.fitplatform.contracts.workout.StepDuration
+import io.fitplatform.contracts.workout.StepIntent
+import io.fitplatform.contracts.workout.StepTarget
+import io.fitplatform.contracts.workout.WorkoutDefinition
+import io.fitplatform.contracts.workout.WorkoutStep
+import kotlinx.datetime.DateTimeUnit
 import kotlinx.datetime.LocalDate
+import kotlinx.datetime.TimeZone
+import kotlinx.datetime.plus
+import kotlinx.datetime.todayIn
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.jsonObject
@@ -37,6 +58,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
 import kotlin.test.fail
+import kotlin.time.Clock
 
 /**
  * Keeps backend/openapi.json true to the code. The first test fails when the committed document differs from
@@ -99,6 +121,65 @@ class OpenApiDocumentTest : IntegrationTest() {
         api.call("activityStreams", 200, get(ApiPaths.activityStreams(id), token).param("metrics", "HR,SPEED,LAT,LNG").param("maxPoints", "100"))
         api.call("activityRecords", 200, get(ApiPaths.ME_RECORDS, token))
         api.call("syncChanges", 200, get(ApiPaths.SYNC_CHANGES, token).param("since", "0"))
+
+        // Plans, every optional input given. Then the calendar and every change to a workout, with a definition that
+        // uses every kind of step, duration and target a run can have.
+        val today = Clock.System.todayIn(TimeZone.of("Europe/Belgrade"))
+        val request = CreatePlanDraftRequest(
+            goal = TrainingGoal.HALF_MARATHON,
+            raceDate = today.plus(70, DateTimeUnit.DAY),
+            targetTimeSeconds = 6300,
+            startDate = today,
+            runDaysPerWeek = 4,
+            restDays = listOf(1, 5),
+            longRunDay = 7,
+            currentWeeklySeconds = 3 * 3600,
+            longestRecentRunSeconds = 75 * 60,
+            recentResult = RecentResultDto(10_000, 48 * 60),
+        )
+        val planId = api.call("planCreateDraft", 201, post(ApiPaths.PLAN_DRAFTS, request, token)).decode<PlanDto>().summary.id
+        api.call("planList", 200, get(ApiPaths.PLANS, token))
+        api.call("planGet", 200, get(ApiPaths.plan(planId), token))
+        val plan = api.call("planApprove", 200, postAction(ApiPaths.planApprove(planId), token)).decode<PlanDto>()
+        api.call("calendarGet", 200, get(ApiPaths.CALENDAR, token).param("from", "$today").param("to", "${today.plus(13, DateTimeUnit.DAY)}"))
+
+        val everyStep = WorkoutDefinition(
+            sport = Sport.RUNNING,
+            name = "Every kind of step",
+            description = "For the API document",
+            steps = listOf(
+                WorkoutStep.Single(StepIntent.WARMUP, StepDuration.Time(600), StepTarget.HeartRateZone(2), notes = "Easy"),
+                WorkoutStep.Repeat(
+                    3,
+                    listOf(
+                        WorkoutStep.Single(StepIntent.ACTIVE, StepDuration.Distance(1000), StepTarget.Pace(260, 5)),
+                        WorkoutStep.Single(StepIntent.RECOVERY, StepDuration.Time(120)),
+                    ),
+                ),
+                WorkoutStep.Single(StepIntent.ACTIVE, StepDuration.LapButton, StepTarget.HeartRate(150, 165)),
+                WorkoutStep.Single(StepIntent.ACTIVE, StepDuration.HeartRateBelow(130), StepTarget.Speed(2.5, 3.0)),
+                WorkoutStep.Single(StepIntent.ACTIVE, StepDuration.HeartRateAbove(170), StepTarget.Cadence(170, 180)),
+                WorkoutStep.Single(StepIntent.ACTIVE, StepDuration.Time(300), StepTarget.Power(250, 300)),
+                WorkoutStep.Single(StepIntent.COOLDOWN, StepDuration.Time(600)),
+            ),
+        )
+        val easy = plan.weeks.flatMap { it.workouts }.first { it.role == WorkoutRole.EASY }.id
+        val workout = api.call("scheduledWorkoutGet", 200, get(ApiPaths.scheduledWorkout(easy), token))
+        api.call(
+            "scheduledWorkoutUpdate", 200,
+            patch(ApiPaths.scheduledWorkout(easy), UpdateScheduledWorkoutRequest(definition = everyStep), token)
+                .header(ApiPaths.HEADER_IF_MATCH, workout.response.getHeader("ETag")!!),
+        )
+        api.call("scheduledWorkoutSkip", 200, postAction(ApiPaths.scheduledWorkoutSkip(easy), token))
+        api.call("scheduledWorkoutUnskip", 200, postAction(ApiPaths.scheduledWorkoutUnskip(easy), token))
+        val own = api.call("scheduledWorkoutCreate", 201, post(ApiPaths.SCHEDULED_WORKOUTS, CreateScheduledWorkoutRequest(today, everyStep), token))
+            .decode<ScheduledWorkoutDto>()
+        api.call("scheduledWorkoutDelete", 204, delete(ApiPaths.scheduledWorkout(own.id), token))
+        api.call("planPause", 200, postAction(ApiPaths.planPause(planId), token))
+        api.call("planResume", 200, postAction(ApiPaths.planResume(planId), token))
+        api.call("planDelete", 204, delete(ApiPaths.plan(planId), token))
+        api.call("planApprove", 409, postAction(ApiPaths.planApprove(planId), token))
+        api.call("calendarGet", 400, get(ApiPaths.CALENDAR, token))
         api.call("activityDelete", 204, MockMvcRequestBuilders.delete(ApiPaths.activity(id)).header("Authorization", "Bearer $token"))
 
         // Errors have the documented shape too.

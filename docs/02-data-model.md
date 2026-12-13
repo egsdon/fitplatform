@@ -188,6 +188,18 @@ The activity tables follow the sketch above, with these changes:
 - Measurements are `double precision` rather than `numeric`.
 - `V3__sync_sequence.sql` adds the `sync_seq` sequence and `activity.change_seq`, set on every insert and delete, for `/sync/changes` (§3.4 of the API contracts).
 
+### As built in Phase 4 (`V4__training_plans.sql`)
+
+The training tables follow the sketch above, with these changes:
+
+- `training_plan.goal` (was `goal_type`) is one of `FIVE_K`, `TEN_K`, `HALF_MARATHON`, `MARATHON`, `GENERAL_FITNESS`; endurance goals wait for plans in other sports. The plan also keeps its goal pace, its warnings, and `paused_on`, the local day it was paused. A partial unique index allows one `ACTIVE` or `PAUSED` plan per user.
+- `inputs` keeps each input with where it came from: typed in, from the profile, or measured from the last 4 weeks of runs.
+- A draft's workouts are rows of `scheduled_workout` from the start. The calendar and sync leave out workouts of `DRAFT` plans, so approving a draft is a status change.
+- `training_week` has no id: `(plan_id, week_index)` is the key. Its planned volume is the volume as generated. The plan and calendar endpoints add up the workouts as they are now, after moves and skips.
+- `scheduled_workout` has no `week_id`: a workout belongs to the calendar week of its date. Rest days are not rows: a day of the current plan with nothing planned is a rest day. The estimate is one `jsonb` value (`WorkoutEstimate`, with the reasons for any unknown value) instead of three columns.
+- Statuses are `PLANNED`, `COMPLETED` and `SKIPPED`. A missed workout is a planned one whose day has passed: nothing is stored for it. `REPLACED` waits for a template library: a workout's definition is edited in place.
+- `training_plan` and `scheduled_workout` take a `change_seq` on every write, under the same per-user lock as activities, ready for the Calendar tab's offline copy.
+
 ## 2.4 Mobile cache (SQLDelight)
 
 The mobile database mirrors what the screens need, not the whole server schema: `activity` (summary fields + simplified polyline), `activity_detail_cache` (downsampled streams and laps, LRU-evicted), `scheduled_workout`, `training_plan`, `training_week`, `profile`, `integration_status`, `sync_cursor`, and `pending_mutation` (offline writes with an idempotency key, replayed in order).

@@ -1,0 +1,151 @@
+package io.fitplatform.backend.identity
+
+import io.fitplatform.backend.common.ApiException
+import io.fitplatform.backend.common.Uuid7
+import io.fitplatform.backend.common.sha256
+import io.fitplatform.backend.config.SecurityProperties
+import io.fitplatform.backend.profile.ProfileRepository
+import io.fitplatform.contracts.api.auth.LoginRequest
+import io.fitplatform.contracts.api.auth.RegisterRequest
+import io.fitplatform.contracts.api.auth.TokenResponse
+import io.fitplatform.contracts.api.error.ErrorCodes
+import io.fitplatform.contracts.api.error.FieldError
+import io.fitplatform.contracts.validation.Validation
+import org.slf4j.LoggerFactory
+import org.springframework.dao.DuplicateKeyException
+import org.springframework.http.HttpStatus
+import org.springframework.security.crypto.password.PasswordEncoder
+import org.springframework.security.oauth2.jose.jws.MacAlgorithm
+import org.springframework.security.oauth2.jwt.JwsHeader
+import org.springframework.security.oauth2.jwt.JwtClaimsSet
+import org.springframework.security.oauth2.jwt.JwtEncoder
+import org.springframework.security.oauth2.jwt.JwtEncoderParameters
+import org.springframework.stereotype.Service
+import org.springframework.transaction.annotation.Propagation
+import org.springframework.transaction.annotation.Transactional
+import java.security.SecureRandom
+import java.time.Clock
+import java.util.Base64
+import java.util.UUID
+import kotlin.time.Instant
+import kotlin.time.toJavaInstant
+import kotlin.time.toKotlinDuration
+import kotlin.time.toKotlinInstant
+
+@Service
+class AuthService(
+    private val users: UserRepository,
+    private val refreshTokens: RefreshTokenRepository,
+    private val profiles: ProfileRepository,
+    private val passwordEncoder: PasswordEncoder,
+    private val jwtEncoder: JwtEncoder,
+    private val props: SecurityProperties,
+    private val clock: Clock,
+) {
+    private val log = LoggerFactory.getLogger(javaClass)
+    private val random = SecureRandom()
+
+    /** Hash compared against when the email is unknown, so both paths cost the same time. */
+    private val dummyHash: String by lazy { passwordEncoder.encode("timing-equalizer-not-a-password")!! }
+
+    private fun now(): Instant = clock.instant().toKotlinInstant()
+
+    @Transactional
+    fun register(req: RegisterRequest): TokenResponse {
+        val errors = Validation.register(req)
+        if (errors.isNotEmpty()) throw ApiException.validation(errors)
+        val email = Validation.normalizeEmail(req.email)
+        if (users.existsByEmail(email)) throw emailTaken()
+
+        val userId = Uuid7.next()
+        val now = now()
+        try {
+            users.insert(userId, email, passwordEncoder.encode(req.password)!!, now)
+        } catch (_: DuplicateKeyException) {
+            throw emailTaken() // lost a race with a concurrent registration
+        }
+        profiles.insertDefault(userId, req.displayName.trim(), req.timezone, now)
+        return issueTokens(userId, familyId = Uuid7.next(), now)
+    }
+
+    @Transactional
+    fun login(req: LoginRequest): TokenResponse {
+        val errors = Validation.login(req)
+        if (errors.isNotEmpty()) throw ApiException.validation(errors)
+        val user = users.findByEmail(Validation.normalizeEmail(req.email))
+        val passwordOk = passwordEncoder.matches(req.password, user?.passwordHash ?: dummyHash)
+        if (user == null || !passwordOk || user.status != "ACTIVE") throw invalidCredentials()
+        return issueTokens(user.id, familyId = Uuid7.next(), now())
+    }
+
+    /**
+     * Refresh-token rotation with reuse detection: each refresh token works once. Presenting an
+     * already-used token means it was stolen or replayed, so the whole token family is revoked.
+     */
+    @Transactional(noRollbackFor = [ApiException::class])
+    fun refresh(refreshToken: String): TokenResponse {
+        val now = now()
+        val row = refreshTokens.findByHash(hash(refreshToken)) ?: throw invalidRefresh()
+        if (row.revokedAt != null || !refreshTokens.revoke(row.id, now)) {
+            val revoked = refreshTokens.revokeFamily(row.familyId, now)
+            log.warn("Refresh token reuse for user {}; revoked {} tokens in family {}", row.userId, revoked, row.familyId)
+            throw invalidRefresh()
+        }
+        if (row.expiresAt <= now) throw invalidRefresh()
+        return issueTokens(row.userId, row.familyId, now)
+    }
+
+    @Transactional(propagation = Propagation.REQUIRED)
+    fun logout(refreshToken: String) {
+        val row = refreshTokens.findByHash(hash(refreshToken)) ?: return
+        refreshTokens.revokeFamily(row.familyId, now())
+    }
+
+    private fun issueTokens(userId: UUID, familyId: UUID, now: Instant): TokenResponse {
+        val accessTtl = props.accessTokenTtl.toKotlinDuration()
+        val refreshTtl = props.refreshTokenTtl.toKotlinDuration()
+        val claims = JwtClaimsSet.builder()
+            .issuer(props.issuer)
+            .subject(userId.toString())
+            .issuedAt(now.toJavaInstant())
+            .expiresAt((now + accessTtl).toJavaInstant())
+            .id(Uuid7.next().toString())
+            .build()
+        val header = JwsHeader.with(MacAlgorithm.HS256).build()
+        val accessToken = jwtEncoder.encode(JwtEncoderParameters.from(header, claims)).tokenValue
+
+        val refreshToken = ByteArray(32).also(random::nextBytes)
+            .let { Base64.getUrlEncoder().withoutPadding().encodeToString(it) }
+        refreshTokens.insert(Uuid7.next(), userId, familyId, hash(refreshToken), now + refreshTtl, now)
+
+        return TokenResponse(
+            userId = userId.toString(),
+            accessToken = accessToken,
+            accessTokenExpiresInSeconds = accessTtl.inWholeSeconds,
+            refreshToken = refreshToken,
+            refreshTokenExpiresInSeconds = refreshTtl.inWholeSeconds,
+        )
+    }
+
+    private fun hash(token: String) = sha256(token.toByteArray(Charsets.UTF_8))
+
+    private fun emailTaken() = ApiException(
+        HttpStatus.CONFLICT,
+        ErrorCodes.EMAIL_TAKEN,
+        "Email already registered",
+        fieldErrors = listOf(FieldError("email", ErrorCodes.EMAIL_TAKEN, "An account with this email already exists")),
+    )
+
+    private fun invalidCredentials() = ApiException(
+        HttpStatus.UNAUTHORIZED,
+        ErrorCodes.INVALID_CREDENTIALS,
+        "Invalid email or password",
+    )
+
+    private fun invalidRefresh() = ApiException(
+        HttpStatus.UNAUTHORIZED,
+        ErrorCodes.INVALID_REFRESH_TOKEN,
+        "Session expired",
+        "Sign in again.",
+    )
+}

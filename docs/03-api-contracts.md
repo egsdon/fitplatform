@@ -1,0 +1,138 @@
+# 3. Backend API contracts (v1)
+
+Status: **proposal**, except §3.2 auth and profile, which are **implemented** (Phase 1). The DTOs live in `shared-contracts/api` as Kotlin classes. An OpenAPI document generated from the backend and checked in CI is planned for Phase 2 (not set up yet).
+
+## 3.1 Conventions
+
+- Base path `/api/v1`. JSON, camelCase. Instants are ISO-8601 UTC (`2026-12-13T06:31:00Z`); calendar days are ISO dates (`2026-12-15`).
+- Auth: `Authorization: Bearer <access JWT>`. All resources are scoped to the caller: no user IDs in paths.
+- Errors are `application/problem+json` (RFC 9457) with a stable `code`, e.g. `GARMIN_NOT_CONNECTED`, `WORKOUT_INVALID`, `VERSION_CONFLICT`.
+- Writes accept `Idempotency-Key` (UUID, scoped per user, kept 24 h). A replay returns the stored response with `Idempotent-Replayed: true`; the same key with a different body is `422 IDEMPOTENCY_KEY_REUSED`; a request still in flight is `409 IDEMPOTENCY_IN_PROGRESS`.
+- Updates of versioned resources take `If-Match: "<version>"` (the `ETag` from the last read). A stale version is `412 VERSION_CONFLICT`; a missing header is `428 PRECONDITION_REQUIRED`, so a client can never overwrite another device's change by accident.
+- List pagination is cursor-based: `?cursor=…&limit=50` → `{ "items": [...], "nextCursor": "…" }`.
+- Units follow §2.1 (SI). The client formats pace and imperial units.
+
+## 3.2 Auth and profile
+
+| Method | Path | Notes |
+|---|---|---|
+| POST | `/auth/register` | `{email, password, displayName, timezone}` → `201` + `TokenResponse`. `409 EMAIL_TAKEN` |
+| POST | `/auth/login` | `{email, password}` → `TokenResponse {userId, accessToken, accessTokenExpiresInSeconds, refreshToken, refreshTokenExpiresInSeconds}`. `401 INVALID_CREDENTIALS` |
+| POST | `/auth/refresh` | `{refreshToken}` → new `TokenResponse`; the old refresh token is revoked. Reusing a revoked token revokes the whole token family (stolen-token defence) → `401 INVALID_REFRESH_TOKEN` |
+| POST | `/auth/logout` | `{refreshToken}` → `204`; revokes that device's token family only |
+| GET | `/me/profile` | `ProfileDto` + `ETag: "<version>"`. HR values carry a source: `MEASURED`, `CALCULATED` or `USER_ENTERED` |
+| PUT | `/me/profile` | Full `UpdateProfileRequest` (display name, timezone, units, birth date, sex, height, weight, max/resting HR, rest days). Requires `If-Match`. Body measurements are stored and sent in metric (cm, kg); the app currently edits them in metric too, even for imperial users (imperial entry is a planned polish item). HR zones and availability arrive with the training engine (Phase 4) |
+| DELETE | `/me` | *Planned (with Garmin, Phase 3).* Account deletion: deregisters from Garmin and purges data (store requirement) |
+
+## 3.3 Activities
+
+| Method | Path | Notes |
+|---|---|---|
+| GET | `/activities?sport=&from=&to=&planId=&cursor=` | Summaries for the list (includes `polylineSimplified`) |
+| GET | `/activities/{id}` | Full summary + laps + splits + device + `dataSources` |
+| GET | `/activities/{id}/streams?metrics=HR,SPEED,ALTITUDE,LAT,LNG&maxPoints=1000` | Downsampled (largest-triangle) series for charts and maps |
+| POST | `/activities/import` | `multipart/form-data` FIT file → 202 `{importId}`. Deduplicated by hash and fuzzy match. |
+| GET | `/activities/imports/{importId}` | Processing status |
+| PATCH | `/activities/{id}` | Name, sport correction, link/unlink to a scheduled workout |
+| DELETE | `/activities/{id}` | Soft delete |
+
+Every metric carries its provenance, so the UI and the coach never present an estimate as a measurement:
+
+```json
+{ "id": "0193…", "sport": "RUNNING", "startAt": "2026-12-13T06:31:00Z", "startTz": "Europe/Belgrade",
+  "distanceM": 10012.4, "movingS": 2730, "avgSpeedMps": 3.667,
+  "avgHr": 152, "trainingLoad": { "value": 118, "source": "CALCULATED", "method": "banister-trimp" },
+  "vo2max": { "value": 54, "source": "GARMIN_DEVICE" },
+  "source": "GARMIN", "attribution": "Garmin" }
+```
+
+## 3.4 Sync (mobile cache)
+
+| Method | Path | Notes |
+|---|---|---|
+| GET | `/sync/changes?since=<seq>&limit=500` | `{ changes:[{entityType, id, op: UPSERT|DELETE, data?}], nextSince, hasMore }` |
+| POST | `/devices/push-token` | FCM/APNs token for "data changed" pushes (Phase 7) |
+
+## 3.5 Integrations (Garmin)
+
+| Method | Path | Notes |
+|---|---|---|
+| GET | `/integrations` | `[{provider, status, accessTier, grantedScopes, lastSuccessfulSyncAt, lastError, capabilities:{activityImport, workoutPublish}}]` |
+| POST | `/integrations/garmin/connect` | → `{authorizeUrl}`. The backend creates the PKCE state; the app opens the URL in ASWebAuthenticationSession / Custom Tabs. |
+| GET | `/integrations/garmin/callback?code=&state=` | **Browser redirect target, not called by the app.** Exchanges the code and redirects to `app://integrations/garmin?result=ok|error`. |
+| DELETE | `/integrations/garmin` | Calls Garmin's deregistration, wipes tokens, keeps imported data unless `?purge=true` |
+| GET | `/integrations/garmin/history?cursor=` | `synchronization_history` entries |
+| POST | `/integrations/garmin/history/{id}/retry` | Re-enqueues a failed retryable job (idempotent) |
+| POST | `/integrations/garmin/refresh` | Personal tier only (pull): triggers a pull now |
+
+**Garmin → us webhooks** (public, not under JWT auth): `POST /webhooks/garmin/{eventType}`, with `eventType` covering activities, activity details, activity files, user metrics, deregistrations and permission changes. The handler writes `inbound_event` (dedup key from the payload), returns 200 within milliseconds and processes asynchronously. Authenticity checks: unguessable path secret, a payload `userId` that must map to a connected integration, a consumer key match, and any signature or IP list Garmin documents.
+
+## 3.6 Training plans and calendar
+
+| Method | Path | Notes |
+|---|---|---|
+| POST | `/plans/drafts` | Body: goal + fitness inputs → 202 `{draftId}`. The coach generates asynchronously. |
+| GET | `/plans/drafts/{id}` | Status + generated plan (weeks + workouts) + rationale + warnings |
+| POST | `/plans/drafts/{id}/approve` | Creates the ACTIVE plan and enqueues Garmin publishing for the publish window |
+| GET | `/plans`, `/plans/{id}` | Plan with weeks and planned vs completed totals |
+| POST | `/plans/{id}/pause` · `/resume` | Pause unpublishes future Garmin workouts; resume shifts the remaining schedule and republishes |
+| DELETE | `/plans/{id}` | Abandon: future workouts are removed here and on Garmin |
+| GET | `/calendar?from=2026-12-08&to=2027-01-04` | Days with scheduled workouts, rest days, completed activities, weekly volume (planned vs actual), plan phase |
+| POST | `/scheduled-workouts` | Ad-hoc workout on a date |
+| PATCH | `/scheduled-workouts/{id}` | Move (`scheduledOn`) or edit `definition` → triggers a Garmin sync job |
+| POST | `/scheduled-workouts/{id}/skip` | Status SKIPPED; removed from the Garmin calendar |
+| POST | `/scheduled-workouts/{id}/replace` | `{definition}` or `{templateId}`; old → REPLACED |
+| DELETE | `/scheduled-workouts/{id}` | |
+| GET | `/scheduled-workouts/{id}/comparison` | Planned steps vs actual laps: per-step target, actual, and in-range % |
+| GET | `/scheduled-workouts/{id}/sync` | `{provider:"GARMIN", state, externalWorkoutId, unsupportedReasons, lastError}` |
+| POST | `/scheduled-workouts/{id}/sync/retry` | |
+
+### Workout definition (shared, platform-independent)
+
+The brief's example, *10 min warm-up · 6 × (1 km @ 4:20/km, 2 min recovery) · 10 min cool-down*:
+
+```json
+{
+  "schemaVersion": 1,
+  "sport": "RUNNING",
+  "name": "6×1 km @ 4:20",
+  "steps": [
+    { "type": "STEP", "intent": "WARMUP",
+      "duration": { "type": "TIME", "seconds": 600 },
+      "target": { "type": "HEART_RATE_ZONE", "zone": 2 } },
+    { "type": "REPEAT", "count": 6, "steps": [
+      { "type": "STEP", "intent": "ACTIVE",
+        "duration": { "type": "DISTANCE", "meters": 1000 },
+        "target": { "type": "PACE", "secondsPerKm": 260, "toleranceSeconds": 5 } },
+      { "type": "STEP", "intent": "RECOVERY",
+        "duration": { "type": "TIME", "seconds": 120 },
+        "target": { "type": "OPEN" } }
+    ]},
+    { "type": "STEP", "intent": "COOLDOWN",
+      "duration": { "type": "TIME", "seconds": 600 },
+      "target": { "type": "OPEN" } }
+  ]
+}
+```
+
+Intents: `WARMUP, ACTIVE, RECOVERY, REST, COOLDOWN, OTHER`. Durations: `TIME, DISTANCE, LAP_BUTTON, HR_BELOW, HR_ABOVE, REPS` (strength). Targets: `OPEN, PACE (range), SPEED (range), HEART_RATE (bpm range), HEART_RATE_ZONE, CADENCE, POWER`. The shared validator rejects impossible combinations, such as a pace target on a strength set or a nested repeat deeper than the configured limit.
+
+## 3.7 Coach
+
+| Method | Path | Notes |
+|---|---|---|
+| GET | `/coach/snapshot` | The athlete snapshot the coach sees, each field tagged MEASURED / CALCULATED / MISSING. Shown in the app for transparency. |
+| POST | `/coach/conversations/{id}/messages` | Chat. Answers can propose plan changes as structured `proposals[]`, applied only via `/coach/proposals/{id}/apply`. |
+| POST | `/coach/adaptations/run` | Weekly adaptive review (also runs on a schedule) → proposals |
+| POST | `/coach/proposals/{id}/apply` · `/dismiss` | |
+
+## 3.8 Analytics
+
+| Method | Path | Notes |
+|---|---|---|
+| GET | `/analytics/volume?granularity=WEEK|MONTH&from=&to=&sport=` | Distance, time, load, sessions |
+| GET | `/analytics/trends?metric=PACE_AT_HR|AVG_PACE|AVG_HR|VO2MAX|LOAD_CTL_ATL_TSB&from=&to=` | Points with source |
+| GET | `/analytics/records?sport=RUNNING` | PRs + longest run |
+| GET | `/analytics/race-predictions` | Each prediction states its method and inputs |
+| GET | `/analytics/consistency?weeks=12` | Planned vs completed, streaks |
+| GET | `/home` | Aggregated dashboard: today's workout, week progress, last activity, load status, sync status |

@@ -1,0 +1,30 @@
+package io.fitplatform.shared.di
+
+import io.fitplatform.data.api.ApiConfig
+import io.fitplatform.data.di.dataModule
+import io.fitplatform.data.di.platformDataModule
+import io.fitplatform.shared.AppViewModel
+import io.fitplatform.shared.HomeViewModel
+import io.fitplatform.shared.auth.LoginViewModel
+import io.fitplatform.shared.auth.RegisterViewModel
+import io.fitplatform.shared.profile.ProfileViewModel
+import org.koin.core.KoinApplication
+import org.koin.core.context.startKoin
+import org.koin.core.module.dsl.viewModel
+import org.koin.core.module.dsl.viewModelOf
+import org.koin.dsl.KoinAppDeclaration
+import org.koin.dsl.module
+
+val sharedModule = module {
+    viewModelOf(::AppViewModel)
+    viewModelOf(::HomeViewModel)
+    viewModelOf(::LoginViewModel)
+    viewModel { RegisterViewModel(get()) }
+    viewModelOf(::ProfileViewModel)
+}
+
+/** Called once per process: from Application.onCreate on Android, from MainViewController on iOS. */
+fun initKoin(config: ApiConfig, platform: KoinAppDeclaration = {}): KoinApplication = startKoin {
+    platform()
+    modules(platformDataModule(), dataModule(config), sharedModule)
+}

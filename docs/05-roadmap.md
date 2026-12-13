@@ -1,0 +1,104 @@
+# 5. Incremental roadmap
+
+Every phase ends with working, tested functionality on **backend + Android + iOS**. The iOS check runs on macOS CI or your Mac. A phase is "done" only when its exit check passes, and nothing that depends on Garmin access is reported done until it has worked against real Garmin.
+
+## Phase 0: Decisions and access (now, in parallel with Phase 1)
+
+- You decide: Garmin Starter application (who applies, privacy policy, business model), Mac/iOS build route, hosting.
+- Create a Garmin Personal key for development.
+- Export some real FIT files from your watch (an easy run, an interval session, a trail run, plus a swim/ride/strength if you do them). These become test fixtures.
+
+## Phase 1: Foundation
+
+- Monorepo, Gradle convention plugins, ktlint/detekt, GitHub Actions (Linux: backend + Android; macOS: iOS compile + `iosSimulatorArm64Test`).
+- `shared-contracts` with the first DTOs and the units module.
+- Backend: Spring Boot app, Flyway (identity + profile tables), auth (register/login/refresh/logout), `/me/profile`, problem+json errors, the idempotency filter, docker-compose (Postgres, MinIO).
+- Mobile: KMP shared modules, Koin, Ktor client with token refresh, SQLDelight, secure token storage, design system (dark/light), 6-tab navigation shell, login/register, profile screen. The other tabs show real empty states.
+- **Tests:** auth flows (Testcontainers), token rotation and reuse detection, ViewModel tests, an Android UI smoke test.
+- **Exit:** register on Android and on the iOS simulator, log in, edit your profile on one, see it on the other.
+
+### Phase 1 status (13 Dec 2026)
+
+Built and verified on Windows:
+
+- Backend auth + profile + idempotency: 20 integration tests against embedded PostgreSQL 18 (registration, login, refresh rotation, refresh-token reuse → family revoked, logout, profile `If-Match` 412/428, idempotent replay/reuse/in-flight).
+- `shared-contracts`: 15 tests (units, validation, serialization). Mobile: domain 4, data 7 (Ktor `MockEngine` + in-memory SQLDelight: token refresh, sign-out on refresh failure, cache isolation per user, conflict refresh), designsystem 4, ViewModels 7.
+- Android end to end, on the emulator against the real backend and database: register → Home → edit profile → saved (row checked in Postgres) → a second client edits through the API (and a stale `If-Match` is refused with 412) → the app shows the other client's edit after resume → dark theme → sign out (that device's refresh token revoked server-side) → sign in.
+
+Not verified yet:
+
+- **iOS.** The iOS code (Keychain token store, `MainViewController`, SwiftUI host, XcodeGen spec) is written but has never been compiled: that needs macOS. The `ios` job in `.github/workflows/ci.yml` is set up to compile it, run the Kotlin tests on the iOS simulator and build the app, but it has not run yet (the project is not in a Git repository or on GitHub). The cross-platform half of the exit criterion (Android ↔ iOS) is therefore still open; Android ↔ second API client passed.
+
+Changed from the plan above:
+
+- Testcontainers → embedded PostgreSQL (no Docker needed for tests). docker-compose has Postgres only; MinIO joins in Phase 2 with uploads.
+- Gradle convention plugins and ktlint/detekt are deferred to Phase 2; the version catalog carries the shared versions for now.
+- The automated Android UI smoke test is deferred to Phase 2 (Compose UI tests); Phase 1 was checked by hand on the emulator as described above.
+
+## Phase 2: Activities (no Garmin needed)
+
+- FIT upload (single file or Garmin export ZIP) → S3 → FIT SDK parsing → activity/laps/streams/devices. Dedup by hash.
+- Derived metrics: splits (1 km / 1 mi), moving time, PRs, longest run, calculated training load (marked CALCULATED).
+- `/activities` list/detail/streams and `/sync/changes`. The mobile cache with offline reads.
+- UI: activity list with Canvas route thumbnails and filters (type, date). Detail with Mapbox map, pace/HR/elevation/cadence charts with a shared scrub cursor, splits and laps, stats.
+- **Tests:** golden FIT files, downsampling, dedup, PR calculation, repository/sync-engine tests, a map bridge smoke test on both platforms.
+- **Exit:** your real watch files imported, viewed identically on Android and iOS, and readable offline.
+
+## Phase 3: Garmin connection and automatic activity sync
+
+- OAuth 2.0 PKCE connect/disconnect, encrypted tokens, integration status screen (status, last sync, errors, retry).
+- Job runner + outbox + retry/backoff + `synchronization_history`.
+- **With Personal access:** a pull scheduler for your account. **With Starter access:** webhooks via a public URL (a tunnel in dev), deregistration and permission webhooks, fuzzy dedup with uploads.
+- **Tests:** WireMock tests on recorded real responses, webhook idempotency (deliver twice → one activity), crash mid-job → resumes, token expiry → NEEDS_REAUTH.
+- **Exit:** run with your watch → the activity appears in the app with no action from you (on the Personal tier: within one pull interval).
+
+## Phase 4: Training engine and calendar
+
+- `shared-contracts/workout`: definition model, validator, estimator (time/distance/load), human-readable rendering.
+- A **deterministic periodization engine** (goal, race date, current volume, availability, rest days → weeks with BASE/BUILD/PEAK/TAPER phases, ~3:1 load/recovery cycles, a weekly volume increase cap, long-run cap, taper of 1–3 weeks depending on distance) that produces real structured workouts from a template library. It works without AI and is the safety net under the coach.
+- Plans: create (draft → review → approve), edit, pause/resume, and skip/move/replace workouts.
+- Calendar screen: month/week views, rest days, completed activities, weekly planned vs actual volume, plan progression.
+- Planned vs actual matching and step-level compliance (§4.5).
+- **Tests:** property-based tests on the plan engine (no week exceeds the cap, taper ends on race day, rest days respected), validator, matcher, timezone/DST cases for calendar dates.
+- **Exit:** generate a half-marathon plan, move and skip workouts, upload a run → it's matched with a step-by-step comparison.
+
+## Phase 5: Garmin workout publishing (needs Starter approval)
+
+- Converter + capability table from Garmin's docs, the publishing state machine, publish window, reconciliation, create/update/move/delete/skip/pause.
+- Per-workout sync badges in the app (Synced to Garmin / Pending / Not supported: reason / Failed: Retry).
+- **Tests:** converter exhaustively against the capability table, state machine under injected timeouts and 5xx (no duplicates), recorded-response contract tests.
+- **Exit:** approve a plan → workouts are on the Garmin Connect calendar → execute an interval workout on the watch → it syncs back, is matched via `wkt_step_index`, and shows a step-by-step comparison. Then move and delete workouts and confirm Garmin follows.
+- **If Starter isn't approved yet:** this phase is blocked. Phase 6 can start first. I won't ship a stand-in and call it done.
+
+## Phase 6: AI coach
+
+Design rules:
+
+- **The LLM never computes or invents metrics.** The backend builds an **athlete snapshot** deterministically (weekly volume, consistency, pace trends, pace at HR, zones, VO2max, LT, load CTL/ATL/TSB, PRs, race results, compliance). Every field is tagged `MEASURED` (device/Garmin), `CALCULATED` (our formula, named), `USER_ENTERED` or `MISSING`. Missing data is passed as missing, and the prompt requires the model to say so, not guess.
+- **Structured output only.** The model returns JSON validated against a schema: plan adjustments, workout swaps, explanations. Every proposed workout passes the shared validator **and** the plan-engine guardrails (volume cap, recovery, taper). Anything violating them is rejected and regenerated or flagged.
+- The model personalizes and explains on top of the deterministic engine; it doesn't replace it. Proposals are never applied without the user's approval.
+- A weekly adaptive review compares last week's compliance and fatigue signals → proposals for upcoming workouts → (on apply) Garmin republish.
+- `CoachModel` port with an OpenAI adapter. Prompts are versioned, and every LLM call is logged with inputs and outputs for debugging (no secrets). Per-user rate limits and cost tracking.
+- **Tests:** snapshot builder (provenance correctness), guardrail rejection, schema validation, a mocked model in CI, and a small offline evaluation set of real-history scenarios run manually.
+- **Exit:** the coach builds a plan from your real history, cites its data sources, flags missing metrics, and adapts next week after a missed workout.
+
+## Phase 7: Polish and release
+
+- Analytics screens complete (volume, trends, VO2max, predictions, consistency, load). Home dashboard.
+- Silent pushes (FCM/APNs) for new activities and sync failures.
+- Performance: stream downsampling caches, DB indexes, app startup, list virtualization.
+- Accessibility, tablet layouts, localization scaffolding.
+- Account deletion, data export, privacy policy and terms, Garmin attribution audit, store listings, TestFlight + Play internal testing.
+
+## Rough sequencing
+
+```
+Phase 0  ███ (Garmin Starter application submitted in week 1)
+Phase 1  ██████
+Phase 2        ██████
+Phase 3              █████            (Personal pull first; push when Starter lands)
+Phase 4                   ████████
+Phase 5                           ██████   ← blocked until Starter approval
+Phase 6                           ██████   (can run before/alongside 5)
+Phase 7                                 █████
+```

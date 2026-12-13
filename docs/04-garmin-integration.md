@@ -1,0 +1,94 @@
+# 4. Garmin integration: access, limits and design
+
+Status: **research + proposal**, researched 13 Dec 2026. Garmin's detailed API docs are only visible after you join the program, so anything marked *(verify)* must be checked against them before the matching phase starts.
+
+## 4.1 Access: what Garmin currently allows
+
+Garmin reorganized the Connect Developer Program on **21 Oct 2026** into three tiers:
+
+| | **Personal** | **Starter** | **Enterprise** |
+|---|---|---|---|
+| For | Individuals, **own data only** | Organizations building apps | Companies at scale |
+| How | Self-serve key from Garmin Connect web | Application form, approval | Request after Starter |
+| APIs | Activity (JSON + FIT), Health, Women's Health | Activity (JSON + FIT), Health, Women's Health, **Training**, **Courses** | All of Starter + Golf |
+| Delivery | **Pull only** | **Push only** | Push or Ping/Pull |
+| History backfill | — | Not included | 1 month + |
+| Users | You | "Limited" (press reports say 1,000) | Unlimited |
+| Cost | Free (reported) | Free (reported) | $1,000 onboarding + per-active-user monthly, from 1 Apr 2027 at the earliest (reported) |
+
+Sources: Garmin's program overview page; costs and the user cap come from third-party reporting, not Garmin's own pages.
+
+### What this means for the project
+
+1. **The Training API (publishing workouts to the Garmin calendar) is not in the Personal tier.** The brief's critical feature therefore depends on **Starter approval**. The form is aimed at "businesses, organizations and other commercial entities" and asks for a privacy policy URL, a business model and expected user numbers. Garmin's FAQ quotes 1–4 weeks of integration work after approval. **Apply early, during Phase 1.** This is a decision only you can make (see the README).
+2. **The Personal tier works for developing Phases 2–3 on your own account:** activity summaries and FIT files, pulled by the backend on a schedule. Its terms say the key is for tools you build for your own use and isn't for apps serving other users. Third-party reports say keys last 30 days to 1 year and tokens 24 hours with no refresh token, so expect periodic manual renewal. **It's a development path, not the production path.**
+3. **Starter is push-only with no backfill.** New activities arrive by webhook from the moment a user connects. **Older history does not come through the API on Starter.** For history we offer **FIT/ZIP upload** (Garmin Connect's "export your data" includes FIT files), which also serves as the no-approval fallback.
+4. **Auth.** Garmin's FAQ states all program APIs use OAuth 2.0, and Garmin's portal publishes an OAuth 2.0 PKCE spec (token endpoint `connectapi.garmin.com/di-oauth2-service/oauth/token`). Some third-party pages still describe OAuth 1.0a for the Health API. We implement **OAuth 2.0 + PKCE only**, and confirm against the docs we get with approval.
+5. **Attribution.** Garmin's API brand guidelines require Garmin attribution on screens, exports and derived data built from Garmin data. Activity screens get a "Garmin" source badge from day one *(verify the exact rules)*.
+6. **Not used, ever:** unofficial libraries that log into Garmin Connect with a username and password (garth, python-garminconnect, etc.) or private endpoints. As the brief requires.
+
+## 4.2 Integration module (`backend/modules/garmin`)
+
+```
+GarminConnectionService   OAuth PKCE start/callback, token storage (AES-GCM), disconnect/deregister
+GarminWebhookController   POST /webhooks/garmin/{type} → inbound_event → 200
+GarminInboundProcessor    inbound_event → jobs: FetchActivityFile, UpsertActivitySummary, HandleDeregistration…
+GarminPullScheduler       Personal tier only: periodic pull of new summaries/files
+GarminApiClient           typed REST client (Ktor or Spring RestClient), rate-limit aware, retries 429/5xx
+GarminWorkoutConverter    WorkoutDefinition → Garmin workout JSON + capability check
+GarminWorkoutPublisher    state machine over workout_synchronization
+GarminCapabilities        per-tier and per-scope feature flags exposed to the app
+```
+
+A `GarminAccess` strategy (`PersonalPullAccess`, `DeveloperProgramAccess`) hides the tier difference from the rest of the system. Ingestion sees only "here is an activity summary/FIT file for user X".
+
+## 4.3 Activity sync flow (Garmin → app)
+
+1. The watch syncs to Garmin Connect.
+2. Garmin POSTs a notification to `/webhooks/garmin/activities` (Starter), or our scheduler pulls (Personal).
+3. The webhook handler persists `inbound_event` with unique `(provider, type, dedup_key)`. A duplicate delivery is a no-op. It returns 200.
+4. The processor enqueues `FetchActivityFile` (dedup key = Garmin activity id). The file is downloaded **immediately**, because download URLs are time-limited *(verify the window)*. It's stored in S3 under `fit/{userId}/{sha256}.fit`.
+5. `ParseFit` (Garmin FIT SDK) normalizes `session/lap/record/device_info/workout/workout_step` messages into `activity`, `activity_lap`, `activity_stream` and `connected_device`, then recomputes derived metrics (splits, PRs, load) with `source=CALCULATED`.
+6. **Dedup:** exact on `(source, external_id)` and FIT hash. Fuzzy against FIT uploads: same user, same sport, start ±60 s, distance ±2% → merge into one activity, keeping both sources.
+7. `ActivityImported` event → planned-vs-actual matching (§4.5), PR recalculation, `change_log` entry → apps pick it up via `/sync/changes`, plus a silent push from Phase 7.
+8. Every step writes `synchronization_history`. Failures retry with exponential backoff and jitter (1 m, 5 m, 30 m, 2 h, 12 h), then go DEAD and show in the app with a Retry button.
+
+Deregistration or a permission-revoked webhook → integration status `REVOKED_BY_USER`, tokens wiped, the app shows "Reconnect".
+
+## 4.4 Workout publishing (app → Garmin)
+
+What we know about the Training API: it has **workouts** (steps + metadata) and **workout schedules** (a workout on a date), with CRUD on both, and the user must grant a training-import permission. Third-party integrators report that **running and cycling are well supported and open-water swimming is not**, that **there is no completion endpoint** (a scheduled workout stays until deleted), and that **changing a workout's content may require delete + recreate**. From memory of older docs *(verify)*: repeat blocks are `WorkoutRepeatStep` with a repeat count, pace and speed targets are expressed in m/s ranges, and HR targets are bpm ranges or zones.
+
+**Converter.** `GarminWorkoutConverter.convert(def): ConversionResult` returns either the Garmin payload or a list of `Unsupported(reason)` entries. It never silently drops a step or target. The capability table (sport × duration type × target type) lives in code, is filled in from Garmin's docs, and is unit-tested exhaustively. Example: 4:20/km → 3.846 m/s; with a ±5 s tolerance the target is 3.774–3.922 m/s (4:25 → 4:15).
+
+**Publishing state machine** (`workout_synchronization`), with one row per scheduled workout:
+
+```
+          desired=PUBLISHED                          desired=DELETED
+PENDING ──► IN_FLIGHT ──► SYNCED ◄─┐        SYNCED ──► IN_FLIGHT ──► (row deleted)
+   │            │                  │ edit/move
+   │            ├─► FAILED (retry w/ backoff) ──► … ──► DEAD (user-visible)
+   │            └─► OUTCOME_UNKNOWN (timeout after send) ──► reconcile
+   └─► UNSUPPORTED (converter said no; workout stays in our calendar, app explains why)
+```
+
+- **Publish window:** only workouts in the next N days (default 14) are pushed, so a 16-week plan doesn't flood the watch, and edits to later weeks cost no API calls. A daily job extends the window.
+- **Idempotency / no duplicates:** each job's dedup key is `scheduled_workout_id + definition_hash + date`. If `external_workout_id` is present we update or replace instead of creating. Every workout we create carries our ID in its description (`[fp:0193…]`). If a create times out (`OUTCOME_UNKNOWN`), the reconciler lists the user's Garmin workouts *(verify a list endpoint exists)* and adopts the one with our tag before trying again.
+- **Edits:** content change → update, or delete + recreate if Garmin disallows content updates. Date move → update or recreate the schedule. Skip, delete or plan pause → delete the schedule, then the workout. Each operation is its own job; if Garmin doesn't support it, the row records why and our calendar stays authoritative.
+- **Calendar dates:** scheduled on the user's local `scheduled_on` date; Garmin also schedules by date.
+
+## 4.5 Planned vs actual matching
+
+There's no completion link from Garmin, so after every import:
+
+1. Candidates: the user's PLANNED workouts on the activity's local date (±1 day), same sport.
+2. Strong signal: the FIT file of a structured workout run on the watch contains `workout` / `workout_step` messages and laps with `wkt_step_index`. The workout name carries our tag, so we match exactly and map laps to steps.
+3. Otherwise score by date distance, duration and distance similarity, and lap structure. Auto-link above a confidence threshold; otherwise ask the user ("Was this your Tuesday intervals?").
+4. Compliance per step: target vs actual pace/HR, % time in range, completed repetitions. Stored in `scheduled_workout.compliance`, shown in Calendar and fed to the coach.
+
+## 4.6 How Garmin is tested without faking it
+
+- Converter, state machine, dedup and matching: pure unit tests.
+- `GarminApiClient` and webhooks: WireMock contract tests built from **real responses recorded from your account** (Personal tier now; Starter after approval), with secrets scrubbed. No hand-invented payloads.
+- FIT parsing: golden-file tests on real FIT files from your watch (runs, trail, intervals, swim, strength).
+- Each Garmin phase ends with a manual end-to-end check on a real watch: run → appears in the app; plan → on the watch → run it → completed and matched. A feature isn't marked done until that passes.

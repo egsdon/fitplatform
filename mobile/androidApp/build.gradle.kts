@@ -1,0 +1,51 @@
+plugins {
+    alias(libs.plugins.android.application)
+    alias(libs.plugins.kotlin.compose)
+}
+
+// Backend URL baked into the build. Default: the host machine as seen from the Android emulator.
+// For a USB-connected phone run `adb reverse tcp:8080 tcp:8080` and build with
+//   -Pfitplatform.apiBaseUrl=http://localhost:8080/
+// (debug builds allow plain HTTP only to 10.0.2.2 and localhost; anything else must be HTTPS).
+val apiBaseUrl = providers.gradleProperty("fitplatform.apiBaseUrl").getOrElse("http://10.0.2.2:8080/")
+
+android {
+    namespace = "io.fitplatform.android"
+    // Compose 1.13 / Material3 1.5 need the Android 17 SDK at minor level 37.1+.
+    compileSdk {
+        version = release(libs.versions.android.compileSdk.get().toInt()) { minorApiLevel = 2 }
+    }
+
+    defaultConfig {
+        applicationId = "io.fitplatform.app"
+        minSdk = libs.versions.android.minSdk.get().toInt()
+        targetSdk = libs.versions.android.targetSdk.get().toInt()
+        versionCode = 1
+        versionName = "0.1.0"
+        buildConfigField("String", "API_BASE_URL", "\"$apiBaseUrl\"")
+        testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+    }
+
+    buildFeatures {
+        compose = true
+        buildConfig = true
+    }
+
+    buildTypes {
+        release {
+            isMinifyEnabled = false
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility = JavaVersion.VERSION_17
+        targetCompatibility = JavaVersion.VERSION_17
+    }
+}
+
+dependencies {
+    implementation(project(":mobile:shared"))
+    implementation(project(":mobile:data"))
+    implementation(libs.androidx.activity.compose)
+    implementation(libs.koin.android)
+}

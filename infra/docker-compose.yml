@@ -1,0 +1,23 @@
+# Local development dependencies. Usage (from the repo root):
+#   docker compose -f infra/docker-compose.yml --env-file infra/.env up -d
+# Copy infra/.env.example to infra/.env first. Object storage (MinIO) joins in Phase 2.
+services:
+  postgres:
+    image: postgres:18
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: fitplatform
+      POSTGRES_USER: ${DB_USER:-fitplatform}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?set DB_PASSWORD in infra/.env}
+    ports:
+      - "127.0.0.1:5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d fitplatform"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+volumes:
+  pgdata:

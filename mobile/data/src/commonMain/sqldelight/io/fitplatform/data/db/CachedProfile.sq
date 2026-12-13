@@ -1,0 +1,17 @@
+-- The signed-in user's profile, kept for offline reads.
+-- Stored as the server's JSON document: it is always read and replaced as a whole.
+CREATE TABLE cached_profile (
+    user_id TEXT NOT NULL PRIMARY KEY,
+    json TEXT NOT NULL,
+    version INTEGER NOT NULL,
+    cached_at_epoch_ms INTEGER NOT NULL
+);
+
+selectByUser:
+SELECT json FROM cached_profile WHERE user_id = ?;
+
+upsert:
+INSERT OR REPLACE INTO cached_profile (user_id, json, version, cached_at_epoch_ms) VALUES (?, ?, ?, ?);
+
+deleteAll:
+DELETE FROM cached_profile;

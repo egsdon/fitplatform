@@ -1,0 +1,40 @@
+package io.fitplatform.data.repository
+
+import io.fitplatform.contracts.api.error.ErrorCodes
+import io.fitplatform.data.api.ApiCallException
+import io.fitplatform.domain.AppError
+import io.fitplatform.domain.Outcome
+import io.ktor.client.plugins.HttpRequestTimeoutException
+import kotlinx.coroutines.CancellationException
+import kotlinx.io.IOException
+import kotlinx.serialization.SerializationException
+
+/** Runs an API call and turns every expected failure into an [AppError]. */
+internal suspend fun <T> apiCall(block: suspend () -> T): Outcome<T> = try {
+    Outcome.Success(block())
+} catch (e: CancellationException) {
+    throw e
+} catch (e: ApiCallException) {
+    Outcome.Failure(e.toAppError())
+} catch (_: HttpRequestTimeoutException) {
+    Outcome.Failure(AppError.Network)
+} catch (_: IOException) {
+    Outcome.Failure(AppError.Network)
+} catch (e: SerializationException) {
+    Outcome.Failure(AppError.Unexpected(e.message))
+}
+
+internal fun ApiCallException.toAppError(): AppError {
+    val p = problem
+    return when {
+        p?.code == ErrorCodes.INVALID_CREDENTIALS -> AppError.InvalidCredentials(p.title)
+        p?.code == ErrorCodes.VALIDATION_FAILED || p?.code == ErrorCodes.EMAIL_TAKEN ->
+            AppError.Validation(p.fieldErrors.associate { it.field to it.message }, p.title)
+        p?.code == ErrorCodes.VERSION_CONFLICT -> AppError.Conflict(
+            "This was changed on another device. We loaded the latest version; make your edit again.",
+        )
+        status == 401 -> AppError.SessionExpired
+        status >= 500 -> AppError.Server(status, null)
+        else -> AppError.Server(status, p?.detail ?: p?.title)
+    }
+}

@@ -1,0 +1,42 @@
+package io.fitplatform.contracts.api.error
+
+import kotlinx.serialization.Serializable
+
+/**
+ * RFC 9457 problem details, extended with a stable machine-readable [code] and
+ * per-field validation errors. Returned with content type `application/problem+json`.
+ */
+@Serializable
+data class ApiProblem(
+    val type: String = "about:blank",
+    val title: String,
+    val status: Int,
+    /** One of [ErrorCodes]; kept as a string so older clients survive new codes. */
+    val code: String,
+    val detail: String? = null,
+    val instance: String? = null,
+    val fieldErrors: List<FieldError> = emptyList(),
+)
+
+@Serializable
+data class FieldError(
+    val field: String,
+    val code: String,
+    val message: String,
+)
+
+object ErrorCodes {
+    const val VALIDATION_FAILED = "VALIDATION_FAILED"
+    const val MALFORMED_REQUEST = "MALFORMED_REQUEST"
+    const val UNAUTHENTICATED = "UNAUTHENTICATED"
+    const val FORBIDDEN = "FORBIDDEN"
+    const val NOT_FOUND = "NOT_FOUND"
+    const val INVALID_CREDENTIALS = "INVALID_CREDENTIALS"
+    const val EMAIL_TAKEN = "EMAIL_TAKEN"
+    const val INVALID_REFRESH_TOKEN = "INVALID_REFRESH_TOKEN"
+    const val VERSION_CONFLICT = "VERSION_CONFLICT"
+    const val PRECONDITION_REQUIRED = "PRECONDITION_REQUIRED"
+    const val IDEMPOTENCY_KEY_REUSED = "IDEMPOTENCY_KEY_REUSED"
+    const val IDEMPOTENCY_IN_PROGRESS = "IDEMPOTENCY_IN_PROGRESS"
+    const val INTERNAL_ERROR = "INTERNAL_ERROR"
+}

@@ -1,0 +1,104 @@
+package io.fitplatform.backend
+
+import io.fitplatform.contracts.api.ApiPaths
+import io.fitplatform.contracts.api.ContractsJson
+import io.fitplatform.contracts.api.auth.RegisterRequest
+import io.fitplatform.contracts.api.auth.TokenResponse
+import io.fitplatform.contracts.api.error.ApiProblem
+import io.zonky.test.db.postgres.embedded.EmbeddedPostgres
+import kotlinx.serialization.KSerializer
+import kotlinx.serialization.serializer
+import org.junit.jupiter.api.BeforeEach
+import org.springframework.beans.factory.annotation.Autowired
+import org.springframework.boot.test.context.SpringBootTest
+import org.springframework.http.MediaType
+import org.springframework.security.test.web.servlet.setup.SecurityMockMvcConfigurers.springSecurity
+import org.springframework.test.context.DynamicPropertyRegistry
+import org.springframework.test.context.DynamicPropertySource
+import org.springframework.test.web.servlet.MockMvc
+import org.springframework.test.web.servlet.MvcResult
+import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder
+import org.springframework.test.web.servlet.request.MockMvcRequestBuilders
+import org.springframework.test.web.servlet.setup.DefaultMockMvcBuilder
+import org.springframework.test.web.servlet.setup.MockMvcBuilders
+import org.springframework.web.context.WebApplicationContext
+import java.security.SecureRandom
+import java.util.Base64
+import java.util.UUID
+import kotlin.test.assertEquals
+
+/**
+ * Boots the full application against a real PostgreSQL (embedded binaries, no Docker needed),
+ * with Flyway migrations applied. One database is shared by all test classes; tests use unique emails.
+ */
+@SpringBootTest
+abstract class IntegrationTest {
+
+    @Autowired
+    private lateinit var context: WebApplicationContext
+
+    protected lateinit var mvc: MockMvc
+
+    @BeforeEach
+    fun setUpMockMvc() {
+        mvc = MockMvcBuilders.webAppContextSetup(context)
+            .apply<DefaultMockMvcBuilder>(springSecurity())
+            .build()
+    }
+
+    protected fun uniqueEmail() = "runner-${UUID.randomUUID()}@example.com"
+
+    protected fun register(
+        email: String = uniqueEmail(),
+        password: String = "correct horse battery",
+        displayName: String = "Test Runner",
+        timezone: String = "Europe/Belgrade",
+    ): TokenResponse {
+        val res = perform(post(ApiPaths.AUTH_REGISTER, RegisterRequest(email, password, displayName, timezone)))
+        assertEquals(201, res.response.status, res.response.contentAsString)
+        return res.decode()
+    }
+
+    protected fun perform(builder: MockHttpServletRequestBuilder): MvcResult = mvc.perform(builder).andReturn()
+
+    protected fun MvcResult.problem(expectedStatus: Int): ApiProblem {
+        assertEquals(expectedStatus, response.status, response.contentAsString)
+        assertEquals(ApiPaths.PROBLEM_CONTENT_TYPE, response.contentType?.substringBefore(';'))
+        return decode<ApiProblem>()
+    }
+
+    companion object {
+        private val postgres: EmbeddedPostgres by lazy { EmbeddedPostgres.builder().start() }
+        private val jwtSecret = Base64.getEncoder().encodeToString(ByteArray(48).also(SecureRandom()::nextBytes))
+
+        @JvmStatic
+        @DynamicPropertySource
+        fun properties(registry: DynamicPropertyRegistry) {
+            registry.add("spring.datasource.url") { postgres.getJdbcUrl("postgres", "postgres") }
+            registry.add("spring.datasource.username") { "postgres" }
+            registry.add("spring.datasource.password") { "postgres" }
+            registry.add("fitplatform.security.jwt-secret") { jwtSecret }
+        }
+    }
+}
+
+// Top-level rather than members: the Spring plugin opens test classes, and inline members must be final.
+
+inline fun <reified T> post(path: String, body: T, token: String? = null): MockHttpServletRequestBuilder =
+    MockMvcRequestBuilders.post(path).json(body).bearer(token)
+
+inline fun <reified T> put(path: String, body: T, token: String? = null): MockHttpServletRequestBuilder =
+    MockMvcRequestBuilders.put(path).json(body).bearer(token)
+
+fun get(path: String, token: String? = null): MockHttpServletRequestBuilder =
+    MockMvcRequestBuilders.get(path).bearer(token)
+
+inline fun <reified T> MockHttpServletRequestBuilder.json(body: T): MockHttpServletRequestBuilder =
+    contentType(MediaType.APPLICATION_JSON).content(ContractsJson.encodeToString(serializer<T>(), body))
+
+fun MockHttpServletRequestBuilder.bearer(token: String?): MockHttpServletRequestBuilder =
+    apply { if (token != null) header("Authorization", "Bearer $token") }
+
+inline fun <reified T> MvcResult.decode(): T = decode(serializer<T>())
+
+fun <T> MvcResult.decode(s: KSerializer<T>): T = ContractsJson.decodeFromString(s, response.contentAsString)

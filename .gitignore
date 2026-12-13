@@ -1,0 +1,20 @@
+.gradle/
+build/
+!gradle/wrapper/gradle-wrapper.jar
+.idea/
+*.iml
+.kotlin/
+local.properties
+.DS_Store
+captures/
+*.hprof
+
+# iOS
+mobile/iosApp/*.xcodeproj
+xcuserdata/
+DerivedData/
+*.xcworkspace/xcuserdata/
+
+# secrets
+.env
+*.env.local

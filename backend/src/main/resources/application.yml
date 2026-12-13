@@ -1,0 +1,29 @@
+spring:
+  application:
+    name: fitplatform-backend
+  datasource:
+    url: ${DB_URL:jdbc:postgresql://localhost:5432/fitplatform}
+    username: ${DB_USER:fitplatform}
+    password: ${DB_PASSWORD:}
+  flyway:
+    enabled: true
+  threads:
+    virtual:
+      enabled: true
+
+server:
+  port: ${PORT:8080}
+
+fitplatform:
+  security:
+    # Required. Base64 of at least 32 random bytes: `openssl rand -base64 48`.
+    jwt-secret: ${JWT_SECRET:}
+    issuer: ${JWT_ISSUER:fitplatform}
+    access-token-ttl: 15m
+    refresh-token-ttl: 60d
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health

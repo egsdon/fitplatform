@@ -1,0 +1,98 @@
+# FitPlatform
+
+Running and training app for Android and iOS (Kotlin Multiplatform + Compose Multiplatform) with a Kotlin/Spring Boot backend. The plan covers deep Garmin integration and an AI coach; design documents are in [docs/](docs/README.md).
+
+**Where it stands:** Phase 1 (foundation) is done: accounts, sessions, the profile, the six-tab app shell and the test/CI setup. It is verified on Android against the real backend. The iOS app is written but has not been compiled yet: that needs macOS, and the CI workflow that does it runs once the project is pushed to GitHub. Garmin, activities, plans and the coach are later phases; their tabs show honest empty states, not fake data. Details: [Phase 1 status](docs/05-roadmap.md#phase-1-status-13-dec-2026).
+
+## Repository
+
+| Path | What |
+|---|---|
+| `shared-contracts/` | API DTOs, validation and unit conversions shared by backend and apps (KMP: JVM, Android, iOS) |
+| `backend/` | Spring Boot 4.2 API: auth (JWT + rotating refresh tokens), profile, idempotency; Flyway migrations |
+| `mobile/domain`, `mobile/data` | Use cases and models; Ktor client, SQLDelight cache, secure token storage |
+| `mobile/designsystem` | Theme (dark/light), icons, components |
+| `mobile/shared` | ViewModels, screens, navigation, DI; becomes the iOS `Shared` framework |
+| `mobile/androidApp`, `mobile/iosApp` | Thin platform shells |
+| `infra/` | docker-compose for local Postgres |
+| `.github/workflows/ci.yml` | Linux: backend + Android. macOS: iOS compile, iOS simulator tests, app build |
+
+## Prerequisites
+
+- **JDK 21.** Android Studio's bundled JDK works. If `java -version` shows an older version, point `JAVA_HOME` at it for the session:
+
+  ```powershell
+  $env:JAVA_HOME = "C:\Program Files\Android\Android Studio\jbr"
+  ```
+
+- **Android SDK** (via Android Studio). Gradle downloads the SDK platforms it needs on first build (currently 36 and 37.2).
+- **PostgreSQL 16+** for running the backend locally: either an installed server or Docker (`infra/docker-compose.yml`). The tests don't need either: they start an embedded PostgreSQL.
+- **macOS + Xcode** only for the iOS app.
+
+## Run the backend
+
+1. Create a database. With Docker:
+
+   ```powershell
+   Copy-Item infra/.env.example infra/.env
+   docker compose -f infra/docker-compose.yml --env-file infra/.env up -d
+   ```
+
+   Or with an installed PostgreSQL: create a `fitplatform` database and a user that owns it.
+
+2. Generate a JWT signing secret (at least 32 random bytes, base64):
+
+   ```powershell
+   $b = New-Object byte[] 48; [Security.Cryptography.RandomNumberGenerator]::Create().GetBytes($b); [Convert]::ToBase64String($b)
+   ```
+
+   On macOS/Linux: `openssl rand -base64 48`. The backend refuses to start without it.
+
+3. Start it (migrations run automatically):
+
+   ```powershell
+   $env:DB_URL = "jdbc:postgresql://localhost:5432/fitplatform"; $env:DB_USER = "fitplatform"; $env:DB_PASSWORD = "<your password>"; $env:JWT_SECRET = "<secret from step 2>"; ./gradlew :backend:bootRun
+   ```
+
+   Check it: `http://localhost:8080/actuator/health` returns `{"status":"UP"}`.
+
+## Run the Android app
+
+Start an emulator, then:
+
+```powershell
+./gradlew :mobile:androidApp:installDebug
+```
+
+The debug build talks to `http://10.0.2.2:8080/`, which is your computer as seen from the emulator. For a phone on USB, forward the port and point the build at localhost:
+
+```powershell
+adb reverse tcp:8080 tcp:8080; ./gradlew :mobile:androidApp:installDebug "-Pfitplatform.apiBaseUrl=http://localhost:8080/"
+```
+
+## Run the iOS app (macOS)
+
+```bash
+brew install xcodegen
+cd mobile/iosApp && xcodegen generate && open iosApp.xcodeproj
+```
+
+Pick an iOS simulator and run. The Xcode build calls Gradle to compile the Kotlin framework (the first build takes a while). Debug builds talk to `http://localhost:8080/`, which reaches a backend running on the same Mac. Without a Mac, the `ios` job in CI does this once the project is on GitHub.
+
+## Tests
+
+```powershell
+./gradlew :shared-contracts:jvmTest :backend:test
+```
+
+```powershell
+./gradlew :mobile:domain:testAndroidHostTest :mobile:data:testAndroidHostTest :mobile:designsystem:testAndroidHostTest :mobile:shared:testAndroidHostTest
+```
+
+On macOS, the same common tests also run on the iOS simulator: `./gradlew :shared-contracts:iosSimulatorArm64Test :mobile:domain:iosSimulatorArm64Test :mobile:designsystem:iosSimulatorArm64Test :mobile:shared:iosSimulatorArm64Test`.
+
+## Notes
+
+- Secrets (`JWT_SECRET`, database password, and later Garmin and OpenAI keys) live only in the backend's environment, never in the apps or the repository. `infra/.env` is git-ignored.
+- `infra/.env.example` lists a throwaway test account for manual checks against a local database.
+- API errors are RFC 9457 `problem+json` with stable codes; see [API contracts](docs/03-api-contracts.md).

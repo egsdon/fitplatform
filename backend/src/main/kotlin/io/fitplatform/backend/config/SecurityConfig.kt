@@ -1,0 +1,101 @@
+package io.fitplatform.backend.config
+
+import com.nimbusds.jose.jwk.source.ImmutableSecret
+import com.nimbusds.jose.proc.SecurityContext
+import io.fitplatform.backend.common.writeProblem
+import io.fitplatform.backend.idempotency.IdempotencyFilter
+import io.fitplatform.backend.idempotency.IdempotencyRepository
+import io.fitplatform.contracts.api.error.ApiProblem
+import io.fitplatform.contracts.api.error.ErrorCodes
+import org.springframework.boot.context.properties.ConfigurationProperties
+import org.springframework.context.annotation.Bean
+import org.springframework.context.annotation.Configuration
+import org.springframework.security.config.annotation.web.builders.HttpSecurity
+import org.springframework.security.config.http.SessionCreationPolicy
+import org.springframework.security.crypto.argon2.Argon2PasswordEncoder
+import org.springframework.security.crypto.password.PasswordEncoder
+import org.springframework.security.oauth2.jose.jws.MacAlgorithm
+import org.springframework.security.oauth2.jwt.JwtDecoder
+import org.springframework.security.oauth2.jwt.JwtEncoder
+import org.springframework.security.oauth2.jwt.JwtValidators
+import org.springframework.security.oauth2.jwt.NimbusJwtDecoder
+import org.springframework.security.oauth2.jwt.NimbusJwtEncoder
+import org.springframework.security.oauth2.server.resource.web.authentication.BearerTokenAuthenticationFilter
+import org.springframework.security.web.AuthenticationEntryPoint
+import org.springframework.security.web.SecurityFilterChain
+import org.springframework.security.web.access.AccessDeniedHandler
+import java.time.Clock
+import java.time.Duration
+import java.util.Base64
+import javax.crypto.SecretKey
+import javax.crypto.spec.SecretKeySpec
+
+@ConfigurationProperties("fitplatform.security")
+data class SecurityProperties(
+    /** Base64-encoded HMAC key, at least 32 bytes. Required; there is no production default. */
+    val jwtSecret: String = "",
+    val issuer: String = "fitplatform",
+    val accessTokenTtl: Duration = Duration.ofMinutes(15),
+    val refreshTokenTtl: Duration = Duration.ofDays(60),
+)
+
+@Configuration
+class SecurityConfig(private val props: SecurityProperties) {
+
+    @Bean
+    fun clock(): Clock = Clock.systemUTC()
+
+    @Bean
+    fun jwtKey(): SecretKey {
+        check(props.jwtSecret.isNotBlank()) {
+            "fitplatform.security.jwt-secret (env JWT_SECRET) is not set. " +
+                "Generate one with: openssl rand -base64 48"
+        }
+        val bytes = Base64.getDecoder().decode(props.jwtSecret)
+        check(bytes.size >= 32) { "fitplatform.security.jwt-secret must decode to at least 32 bytes" }
+        return SecretKeySpec(bytes, "HmacSHA256")
+    }
+
+    @Bean
+    fun jwtEncoder(key: SecretKey): JwtEncoder = NimbusJwtEncoder(ImmutableSecret<SecurityContext>(key))
+
+    @Bean
+    fun jwtDecoder(key: SecretKey): JwtDecoder =
+        NimbusJwtDecoder.withSecretKey(key).macAlgorithm(MacAlgorithm.HS256).build().apply {
+            setJwtValidator(JwtValidators.createDefaultWithIssuer(props.issuer))
+        }
+
+    @Bean
+    fun passwordEncoder(): PasswordEncoder = Argon2PasswordEncoder.defaultsForSpringSecurity_v5_8()
+
+    @Bean
+    fun securityFilterChain(http: HttpSecurity, idempotency: IdempotencyRepository, clock: Clock): SecurityFilterChain {
+        val unauthenticated = AuthenticationEntryPoint { _, response, _ ->
+            response.writeProblem(
+                ApiProblem(title = "Authentication required", status = 401, code = ErrorCodes.UNAUTHENTICATED),
+            )
+        }
+        val forbidden = AccessDeniedHandler { _, response, _ ->
+            response.writeProblem(ApiProblem(title = "Forbidden", status = 403, code = ErrorCodes.FORBIDDEN))
+        }
+        http
+            // Stateless bearer-token API: no cookies, so CSRF protection does not apply.
+            .csrf { it.disable() }
+            .sessionManagement { it.sessionCreationPolicy(SessionCreationPolicy.STATELESS) }
+            .authorizeHttpRequests {
+                it.requestMatchers("/api/v1/auth/**", "/actuator/health", "/error").permitAll()
+                    .anyRequest().authenticated()
+            }
+            .oauth2ResourceServer {
+                it.jwt { }
+                it.authenticationEntryPoint(unauthenticated)
+                it.accessDeniedHandler(forbidden)
+            }
+            .exceptionHandling {
+                it.authenticationEntryPoint(unauthenticated)
+                it.accessDeniedHandler(forbidden)
+            }
+            .addFilterAfter(IdempotencyFilter(idempotency, clock), BearerTokenAuthenticationFilter::class.java)
+        return http.build()
+    }
+}

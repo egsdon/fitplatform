@@ -1,0 +1,189 @@
+package io.fitplatform.shared
+
+import io.fitplatform.contracts.api.profile.Sex
+import io.fitplatform.contracts.api.profile.UnitSystem
+import io.fitplatform.contracts.api.profile.ValueSource
+import io.fitplatform.domain.AppError
+import io.fitplatform.domain.AuthRepository
+import io.fitplatform.domain.LoginUseCase
+import io.fitplatform.domain.Outcome
+import io.fitplatform.domain.PreferencesRepository
+import io.fitplatform.domain.Profile
+import io.fitplatform.domain.ProfileDraft
+import io.fitplatform.domain.ProfileRepository
+import io.fitplatform.domain.SaveProfileUseCase
+import io.fitplatform.domain.SessionState
+import io.fitplatform.domain.ThemeMode
+import io.fitplatform.shared.auth.LoginViewModel
+import io.fitplatform.shared.profile.ProfileViewModel
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
+import kotlinx.coroutines.test.resetMain
+import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.test.setMain
+import kotlinx.datetime.LocalDate
+import kotlin.test.AfterTest
+import kotlin.test.BeforeTest
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
+import kotlin.time.Instant
+
+@OptIn(ExperimentalCoroutinesApi::class)
+class ViewModelTest {
+
+    @BeforeTest
+    fun setUp() = Dispatchers.setMain(UnconfinedTestDispatcher())
+
+    @AfterTest
+    fun tearDown() = Dispatchers.resetMain()
+
+    private val saved = Profile(
+        userId = "u1",
+        email = "ada@example.com",
+        displayName = "Ada",
+        timezone = "Europe/Belgrade",
+        unitSystem = UnitSystem.METRIC,
+        birthDate = LocalDate(1990, 12, 10),
+        sex = Sex.FEMALE,
+        heightCm = 168.5,
+        weightKg = 58.0,
+        maxHr = 188,
+        maxHrSource = ValueSource.USER_ENTERED,
+        restingHr = null,
+        restingHrSource = null,
+        preferredRestDays = setOf(1),
+        version = 3,
+        updatedAt = Instant.parse("2026-12-13T06:31:00Z"),
+    )
+
+    /** In-memory repository that behaves like the cache-backed one. */
+    private class FakeProfiles(initial: Profile?) : ProfileRepository {
+        val cache = MutableStateFlow(initial)
+        var nextUpdate: (ProfileDraft, Long) -> Outcome<Profile> = { _, _ -> error("unset") }
+        var updates = 0
+        override fun observe(): Flow<Profile?> = cache
+        override suspend fun refresh(): Outcome<Profile> = cache.value?.let { Outcome.Success(it) } ?: Outcome.Failure(AppError.Network)
+        override suspend fun update(draft: ProfileDraft, expectedVersion: Long): Outcome<Profile> {
+            updates++
+            return nextUpdate(draft, expectedVersion)
+        }
+    }
+
+    private class FakeAuth : AuthRepository {
+        var loggedOut = false
+        var loginResult: Outcome<Unit> = Outcome.Success(Unit)
+        override val session: StateFlow<SessionState> = MutableStateFlow(SessionState.SignedIn("u1"))
+        override suspend fun register(email: String, password: String, displayName: String, timezone: String) = Outcome.Success(Unit)
+        override suspend fun login(email: String, password: String) = loginResult
+        override suspend fun logout() { loggedOut = true }
+    }
+
+    private class FakePrefs : PreferencesRepository {
+        override val themeMode = MutableStateFlow(ThemeMode.SYSTEM)
+        override fun setThemeMode(mode: ThemeMode) { themeMode.value = mode }
+    }
+
+    private fun profileVm(repo: FakeProfiles, auth: FakeAuth = FakeAuth()) =
+        ProfileViewModel(repo, SaveProfileUseCase(repo), auth, FakePrefs())
+
+    @Test
+    fun formIsFilledFromTheCachedProfile() = runTest {
+        val vm = profileVm(FakeProfiles(saved))
+        val form = vm.state.value.form!!
+        assertEquals("Ada", form.displayName)
+        assertEquals("168.5", form.heightCm)
+        assertEquals("58", form.weightKg)
+        assertEquals("1990-12-10", form.birthDate)
+        assertEquals("", form.restingHr)
+        assertFalse(vm.state.value.dirty)
+    }
+
+    @Test
+    fun remoteChangesShowUpUnlessTheUserIsEditing() = runTest {
+        val repo = FakeProfiles(saved)
+        val vm = profileVm(repo)
+
+        repo.cache.value = saved.copy(displayName = "Changed on tablet", version = 4)
+        assertEquals("Changed on tablet", vm.state.value.form?.displayName)
+
+        vm.edit { copy(weightKg = "57") }
+        repo.cache.value = saved.copy(displayName = "Changed again", version = 5)
+        assertEquals("57", vm.state.value.form?.weightKg, "typing is never overwritten")
+        assertEquals("Changed on tablet", vm.state.value.form?.displayName)
+    }
+
+    @Test
+    fun unparseableNumbersAreFlaggedWithoutCallingTheServer() = runTest {
+        val repo = FakeProfiles(saved)
+        val vm = profileVm(repo)
+        vm.edit { copy(heightCm = "tall", birthDate = "10/12/1990") }
+        vm.save()
+        assertEquals(setOf("heightCm", "birthDate"), vm.state.value.fieldErrors.keys)
+        assertEquals(0, repo.updates)
+    }
+
+    @Test
+    fun savingSendsTheDraftWithTheVersionBeingEdited() = runTest {
+        val repo = FakeProfiles(saved)
+        var sent: Pair<ProfileDraft, Long>? = null
+        repo.nextUpdate = { draft, version ->
+            sent = draft to version
+            Outcome.Success(saved.copy(weightKg = draft.weightKg, version = version + 1))
+        }
+        val vm = profileVm(repo)
+        vm.edit { copy(weightKg = "57,5") } // decimal comma accepted
+        vm.save()
+        assertEquals(57.5, sent?.first?.weightKg)
+        assertEquals(3L, sent?.second)
+        assertFalse(vm.state.value.dirty)
+        assertEquals("Profile saved.", vm.state.value.message)
+    }
+
+    @Test
+    fun conflictDiscardsLocalEditsAndShowsTheOtherDevicesVersion() = runTest {
+        val repo = FakeProfiles(saved)
+        repo.nextUpdate = { _, _ ->
+            repo.cache.value = saved.copy(displayName = "Saved on tablet", version = 4)
+            Outcome.Failure(AppError.Conflict("Changed on another device."))
+        }
+        val vm = profileVm(repo)
+        vm.edit { copy(displayName = "Typed on phone") }
+        vm.save()
+        val s = vm.state.value
+        assertEquals("Saved on tablet", s.form?.displayName)
+        assertFalse(s.dirty)
+        assertTrue(s.messageIsError)
+    }
+
+    @Test
+    fun signOutDelegatesToAuth() = runTest {
+        val auth = FakeAuth()
+        profileVm(FakeProfiles(saved), auth).signOut()
+        assertTrue(auth.loggedOut)
+    }
+
+    @Test
+    fun loginShowsFieldErrorsAndServerMessages() = runTest {
+        val auth = FakeAuth()
+        val vm = LoginViewModel(LoginUseCase(auth))
+        vm.submit()
+        assertEquals(setOf("email", "password"), vm.state.value.fieldErrors.keys)
+
+        auth.loginResult = Outcome.Failure(AppError.InvalidCredentials("Invalid email or password"))
+        vm.onEmail("ada@example.com")
+        vm.onPassword("wrong password")
+        vm.submit()
+        assertEquals("Invalid email or password", vm.state.value.message)
+        assertFalse(vm.state.value.loading)
+
+        vm.onPassword("another")
+        assertNull(vm.state.value.message, "editing clears the error")
+    }
+}

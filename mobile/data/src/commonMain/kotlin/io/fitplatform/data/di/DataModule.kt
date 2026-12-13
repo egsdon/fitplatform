@@ -1,0 +1,39 @@
+package io.fitplatform.data.di
+
+import io.fitplatform.data.api.ApiConfig
+import io.fitplatform.data.api.FitApi
+import io.fitplatform.data.auth.SessionManager
+import io.fitplatform.data.auth.TokenStore
+import io.fitplatform.data.db.FitDatabase
+import io.fitplatform.data.repository.AuthRepositoryImpl
+import io.fitplatform.data.repository.PreferencesRepositoryImpl
+import io.fitplatform.data.repository.ProfileRepositoryImpl
+import io.fitplatform.domain.AuthRepository
+import io.fitplatform.domain.LoginUseCase
+import io.fitplatform.domain.PreferencesRepository
+import io.fitplatform.domain.ProfileRepository
+import io.fitplatform.domain.RegisterUseCase
+import io.fitplatform.domain.SaveProfileUseCase
+import app.cash.sqldelight.db.SqlDriver
+import com.russhwolf.settings.Settings
+import io.ktor.client.engine.HttpClientEngine
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.IO
+import org.koin.core.module.Module
+import org.koin.dsl.module
+
+/** Provided per platform: secure token store, SQLite driver, plain settings, HTTP engine. */
+expect fun platformDataModule(): Module
+
+fun dataModule(config: ApiConfig): Module = module {
+    single { config }
+    single { SessionManager(get<TokenStore>()) }
+    single { FitApi(get<HttpClientEngine>(), get(), get()) }
+    single { FitDatabase(get<SqlDriver>()) }
+    single<AuthRepository> { AuthRepositoryImpl(get(), get()) }
+    single<ProfileRepository> { ProfileRepositoryImpl(get(), get(), get(), Dispatchers.IO) }
+    single<PreferencesRepository> { PreferencesRepositoryImpl(get<Settings>()) }
+    factory { RegisterUseCase(get()) }
+    factory { LoginUseCase(get()) }
+    factory { SaveProfileUseCase(get()) }
+}

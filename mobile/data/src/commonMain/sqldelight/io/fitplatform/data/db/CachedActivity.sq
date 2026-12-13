@@ -1,0 +1,29 @@
+-- The signed-in user's activity summaries, filled by delta sync (/sync/changes) and read offline.
+-- Stored as the server's JSON document; the indexed columns serve ordering and filtering.
+CREATE TABLE cached_activity (
+    id TEXT NOT NULL PRIMARY KEY,
+    user_id TEXT NOT NULL,
+    start_at_epoch_ms INTEGER NOT NULL,
+    sport TEXT NOT NULL,
+    json TEXT NOT NULL
+);
+
+CREATE INDEX cached_activity_user_start ON cached_activity (user_id, start_at_epoch_ms DESC);
+
+selectByUser:
+SELECT json FROM cached_activity WHERE user_id = ? ORDER BY start_at_epoch_ms DESC, id DESC;
+
+selectByUserAndSport:
+SELECT json FROM cached_activity WHERE user_id = ? AND sport = ? ORDER BY start_at_epoch_ms DESC, id DESC;
+
+selectSports:
+SELECT DISTINCT sport FROM cached_activity WHERE user_id = ?;
+
+upsert:
+INSERT OR REPLACE INTO cached_activity (id, user_id, start_at_epoch_ms, sport, json) VALUES (?, ?, ?, ?, ?);
+
+deleteById:
+DELETE FROM cached_activity WHERE id = ? AND user_id = ?;
+
+deleteAll:
+DELETE FROM cached_activity;

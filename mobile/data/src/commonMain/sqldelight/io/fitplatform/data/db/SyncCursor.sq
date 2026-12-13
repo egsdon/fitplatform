@@ -1,0 +1,14 @@
+-- Where delta sync left off for each user: the `nextSince` of the last applied page.
+CREATE TABLE sync_cursor (
+    user_id TEXT NOT NULL PRIMARY KEY,
+    since INTEGER NOT NULL
+);
+
+selectSince:
+SELECT since FROM sync_cursor WHERE user_id = ?;
+
+upsertSince:
+INSERT OR REPLACE INTO sync_cursor (user_id, since) VALUES (?, ?);
+
+deleteAll:
+DELETE FROM sync_cursor;

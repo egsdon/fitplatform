@@ -5,9 +5,11 @@ import io.fitplatform.data.api.FitApi
 import io.fitplatform.data.auth.SessionManager
 import io.fitplatform.data.auth.TokenStore
 import io.fitplatform.data.db.FitDatabase
+import io.fitplatform.data.repository.ActivityRepositoryImpl
 import io.fitplatform.data.repository.AuthRepositoryImpl
 import io.fitplatform.data.repository.PreferencesRepositoryImpl
 import io.fitplatform.data.repository.ProfileRepositoryImpl
+import io.fitplatform.domain.ActivityRepository
 import io.fitplatform.domain.AuthRepository
 import io.fitplatform.domain.LoginUseCase
 import io.fitplatform.domain.PreferencesRepository
@@ -32,6 +34,7 @@ fun dataModule(config: ApiConfig): Module = module {
     single { FitDatabase(get<SqlDriver>()) }
     single<AuthRepository> { AuthRepositoryImpl(get(), get()) }
     single<ProfileRepository> { ProfileRepositoryImpl(get(), get(), get(), Dispatchers.IO) }
+    single<ActivityRepository> { ActivityRepositoryImpl(get(), get(), get(), Dispatchers.IO) }
     single<PreferencesRepository> { PreferencesRepositoryImpl(get<Settings>()) }
     factory { RegisterUseCase(get()) }
     factory { LoginUseCase(get()) }

@@ -58,7 +58,13 @@ Done: **backend activity import and API.**
 - **Endpoints:** list (filters, cursor paging), detail, aligned and downsampled streams, delete, records. The API changes from the plan are listed in [§3.3](03-api-contracts.md#33-activities) and [§2.3](02-data-model.md).
 - **Tests:** 23 new backend tests. 13 check the parser and calculations against a generated run whose splits, efforts and load are worked out by hand; 10 run against the API and a real PostgreSQL. Also checked by hand over real HTTP on the running server, including the 100 MB upload limit.
 
-Not done yet, in order: `/sync/changes` and the mobile cache, the activity list screen, the detail screen with charts, the map (needs a Mapbox token), Compose UI tests and the iOS XCUITest smoke test, S3/MinIO storage, OpenAPI. The test files are generated, not recorded on a real watch. Real files from your watch become golden tests once you share some, and the exit check needs them.
+Done: **the app's Activities tab.**
+- **Sync and offline:** `GET /sync/changes` sends new and deleted activities since a cursor. The app keeps the list in its database, so it shows offline (with a note). It syncs when the tab opens, on resume and on pull-to-refresh. Sign-out clears it.
+- **List:** grouped by month, newest first. Each card has a route outline, distance, moving time, pace (runs, walks, hikes) or speed, and average HR, in your units, at the watch's local time. Values the file didn't record are left out, not shown as zero. Sport filters appear once there are two sports.
+- **Import from the phone:** the system file picker (Android Storage Access Framework, iOS Files), for one `.fit` or `.zip` up to 100 MB. A summary says how many files were imported, already there, failed or skipped.
+- **Tests:** 2 backend sync tests, 6 app data tests (sync paging, deletes, offline, sign-out, multipart upload) and 9 formatting and screen-state tests. Checked by hand on the Android emulator: upgrade from the Phase 1 build, import, duplicate import, offline. The iOS file picker is compiled and tested only by CI on macOS; nobody has tried it on an iPhone yet.
+
+Not done yet, in order: the detail screen with charts, the map (needs a Mapbox token), Compose UI tests and the iOS XCUITest smoke test, S3/MinIO storage, OpenAPI. The test files are generated, not recorded on a real watch. Real files from your watch become golden tests once you share some, and the exit check needs them.
 
 ## Phase 3: Garmin connection and automatic activity sync
 

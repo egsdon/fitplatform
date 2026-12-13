@@ -17,6 +17,9 @@ import io.fitplatform.contracts.api.activity.StreamMetric
 import io.fitplatform.contracts.api.error.ErrorCodes
 import io.fitplatform.contracts.api.profile.ProfileDto
 import io.fitplatform.contracts.api.profile.UpdateProfileRequest
+import io.fitplatform.contracts.api.sync.SyncChangesDto
+import io.fitplatform.contracts.api.sync.SyncEntityType
+import io.fitplatform.contracts.api.sync.SyncOp
 import org.junit.jupiter.api.Test
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.jdbc.core.simple.JdbcClient
@@ -253,6 +256,60 @@ class ActivityApiTest : IntegrationTest() {
         val again = importOk(token, "fast.fit", fast).items.single()
         assertEquals(ImportStatus.IMPORTED, again.status)
         assertTrue(again.activityId != fastId)
+    }
+
+    @Test
+    fun `sync sends imports and deletions in order and resumes from any point`() {
+        val token = register().accessToken
+        val empty = sync(token, 0)
+        assertEquals(SyncChangesDto(emptyList(), 0, false), empty)
+
+        val ids = importOk(token, "two.zip", zip("run.fit" to run, "ride.fit" to ride)).items.map { it.activityId!! }
+        val first = sync(token, 0)
+        assertEquals(ids.toSet(), first.changes.map { it.id }.toSet())
+        assertTrue(first.changes.all { it.op == SyncOp.UPSERT && it.activity?.id == it.id && it.entityType == SyncEntityType.ACTIVITY })
+        assertTrue(first.nextSince > 0)
+        assertEquals(SyncChangesDto(emptyList(), first.nextSince, false), sync(token, first.nextSince))
+
+        val runId = ids[0]
+        assertEquals(204, perform(MockMvcRequestBuilders.delete(ApiPaths.activity(runId)).bearer(token)).response.status)
+        val afterDelete = sync(token, first.nextSince)
+        assertEquals(listOf(SyncOp.DELETE), afterDelete.changes.map { it.op })
+        assertEquals(runId, afterDelete.changes.single().id)
+        assertNull(afterDelete.changes.single().activity)
+
+        // A new device starts from 0 and never hears about the deleted run.
+        assertEquals(listOf(ids[1]), sync(token, 0).changes.map { it.id })
+
+        val walkId = importOk(token, "walk.fit", walk).items.single().activityId
+        val seen = mutableListOf<String>()
+        var since = 0L
+        do {
+            val page = sync(token, since, limit = 1)
+            seen += page.changes.map { it.id }
+            since = page.nextSince
+        } while (page.hasMore)
+        // Oldest change first. Past the first page, the run's deletion is sent too: deleting what a device
+        // never had is a no-op, and the server can't know which pages a device already applied.
+        assertEquals(listOf(ids[1], runId, walkId), seen)
+    }
+
+    @Test
+    fun `sync shows only your own changes and validates its parameters`() {
+        val owner = register().accessToken
+        val stranger = register().accessToken
+        importOk(owner, "run.fit", run)
+        assertTrue(sync(stranger, 0).changes.isEmpty())
+        perform(get("${ApiPaths.SYNC_CHANGES}?since=-1", owner)).problem(400)
+        perform(get("${ApiPaths.SYNC_CHANGES}?limit=0", owner)).problem(400)
+        perform(get("${ApiPaths.SYNC_CHANGES}?since=abc", owner)).problem(400)
+        perform(get(ApiPaths.SYNC_CHANGES)).problem(401)
+    }
+
+    private fun sync(token: String, since: Long, limit: Int? = null): SyncChangesDto {
+        val res = perform(get("${ApiPaths.SYNC_CHANGES}?since=$since" + (limit?.let { "&limit=$it" } ?: ""), token))
+        assertEquals(200, res.response.status, res.response.contentAsString)
+        return res.decode()
     }
 
     @Test

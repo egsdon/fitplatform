@@ -1,0 +1,16 @@
+-- Version 1 -> 2 (Phase 2): activity cache and sync cursor, for databases created by Phase 1 builds.
+-- Fresh installs get the same tables from the .sq files.
+CREATE TABLE cached_activity (
+    id TEXT NOT NULL PRIMARY KEY,
+    user_id TEXT NOT NULL,
+    start_at_epoch_ms INTEGER NOT NULL,
+    sport TEXT NOT NULL,
+    json TEXT NOT NULL
+);
+
+CREATE INDEX cached_activity_user_start ON cached_activity (user_id, start_at_epoch_ms DESC);
+
+CREATE TABLE sync_cursor (
+    user_id TEXT NOT NULL PRIMARY KEY,
+    since INTEGER NOT NULL
+);

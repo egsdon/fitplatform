@@ -2,6 +2,7 @@ package io.fitplatform.data.api
 
 import io.fitplatform.contracts.api.ApiPaths
 import io.fitplatform.contracts.api.ContractsJson
+import io.fitplatform.contracts.api.activity.ImportResultDto
 import io.fitplatform.contracts.api.auth.LoginRequest
 import io.fitplatform.contracts.api.auth.LogoutRequest
 import io.fitplatform.contracts.api.auth.RefreshRequest
@@ -10,6 +11,7 @@ import io.fitplatform.contracts.api.auth.TokenResponse
 import io.fitplatform.contracts.api.error.ApiProblem
 import io.fitplatform.contracts.api.profile.ProfileDto
 import io.fitplatform.contracts.api.profile.UpdateProfileRequest
+import io.fitplatform.contracts.api.sync.SyncChangesDto
 import io.fitplatform.data.auth.SessionManager
 import io.fitplatform.data.auth.StoredTokens
 import io.ktor.client.HttpClient
@@ -26,6 +28,10 @@ import io.ktor.client.plugins.contentnegotiation.ContentNegotiation
 import io.ktor.client.plugins.defaultRequest
 import io.ktor.client.plugins.logging.LogLevel
 import io.ktor.client.plugins.logging.Logging
+import io.ktor.client.plugins.timeout
+import io.ktor.client.request.forms.MultiPartFormDataContent
+import io.ktor.client.request.forms.formData
+import io.ktor.client.request.parameter
 import io.ktor.client.request.get
 import io.ktor.client.request.header
 import io.ktor.client.request.post
@@ -34,6 +40,8 @@ import io.ktor.client.request.setBody
 import io.ktor.client.statement.HttpResponse
 import io.ktor.client.statement.bodyAsText
 import io.ktor.http.ContentType
+import io.ktor.http.Headers
+import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpStatusCode
 import io.ktor.http.contentType
 import io.ktor.http.encodedPath
@@ -45,6 +53,14 @@ class ApiCallException(val status: Int, val problem: ApiProblem?) :
     RuntimeException("HTTP $status ${problem?.code ?: ""} ${problem?.detail ?: problem?.title ?: ""}")
 
 data class ApiConfig(val baseUrl: String, val logging: Boolean = false)
+
+private const val UPLOAD_TIMEOUT_MS = 5 * 60_000L
+
+/** Printable ASCII without quotes or backslashes, so the name is safe inside a Content-Disposition header. */
+internal fun safeFileName(name: String): String =
+    name.substringAfterLast('/').substringAfterLast('\\')
+        .map { if (it.code in 32..126 && it != '"' && it != '\\') it else '_' }
+        .joinToString("").take(200).ifBlank { "upload" }
 
 /** Typed client for the backend's /api/v1. All credentials stay in [SessionManager]. */
 class FitApi(engine: HttpClientEngine, config: ApiConfig, private val session: SessionManager) {
@@ -124,6 +140,35 @@ class FitApi(engine: HttpClientEngine, config: ApiConfig, private val session: S
         client.put(ApiPaths.ME_PROFILE) {
             header(ApiPaths.HEADER_IF_MATCH, "\"$expectedVersion\"")
             setBody(req)
+        }.bodyOrThrow()
+
+    suspend fun syncChanges(since: Long, limit: Int): SyncChangesDto =
+        client.get(ApiPaths.SYNC_CHANGES) {
+            parameter("since", since)
+            parameter("limit", limit)
+        }.bodyOrThrow()
+
+    /** Uploads one file as multipart. The server parses it before answering, so allow minutes, not seconds. */
+    suspend fun importActivities(fileName: String, bytes: ByteArray): ImportResultDto =
+        client.post(ApiPaths.ACTIVITIES_IMPORT) {
+            timeout {
+                requestTimeoutMillis = UPLOAD_TIMEOUT_MS
+                socketTimeoutMillis = UPLOAD_TIMEOUT_MS
+            }
+            setBody(
+                MultiPartFormDataContent(
+                    formData {
+                        append(
+                            ApiPaths.IMPORT_FILE_PART,
+                            bytes,
+                            Headers.build {
+                                append(HttpHeaders.ContentType, ContentType.Application.OctetStream.toString())
+                                append(HttpHeaders.ContentDisposition, "filename=\"${safeFileName(fileName)}\"")
+                            },
+                        )
+                    },
+                ),
+            )
         }.bodyOrThrow()
 
     private suspend inline fun <reified T> HttpResponse.bodyOrThrow(): T {

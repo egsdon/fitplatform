@@ -58,7 +58,9 @@ Running and training app for Android and iOS (Kotlin Multiplatform + Compose Mul
 
 ### Import activities from your watch
 
-The app has no import screen yet; until it does, upload with the API. Export files from Garmin Connect (an activity's ⚙ menu → *Export Original*, or a ZIP of several), then, with an account you registered in the app:
+Export files from Garmin Connect (an activity's ⚙ menu → *Export Original*, or a ZIP of several). In the app, open **Activities**, tap the upload icon (or **Import file** while the list is empty) and pick the `.fit` or `.zip` file. On the emulator, copy the file over first with `adb push activity.fit /sdcard/Download/`.
+
+You can also upload with the API, with an account you registered in the app:
 
 ```powershell
 $token = (Invoke-RestMethod -Method Post -Uri http://localhost:8080/api/v1/auth/login -ContentType application/json -Body (@{ email = "<your email>"; password = "<your password>" } | ConvertTo-Json)).accessToken

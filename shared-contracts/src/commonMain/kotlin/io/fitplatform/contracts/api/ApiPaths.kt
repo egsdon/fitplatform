@@ -19,6 +19,8 @@ object ApiPaths {
     const val ACTIVITY = "$ACTIVITIES/{id}"
     const val ACTIVITY_STREAMS = "$ACTIVITIES/{id}/streams"
 
+    const val SYNC_CHANGES = "$BASE/sync/changes"
+
     fun activity(id: String) = "$ACTIVITIES/$id"
     fun activityStreams(id: String) = "$ACTIVITIES/$id/streams"
 

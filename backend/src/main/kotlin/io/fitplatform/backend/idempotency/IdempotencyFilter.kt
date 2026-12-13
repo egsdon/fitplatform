@@ -38,7 +38,9 @@ class IdempotencyFilter(
     override fun shouldNotFilter(request: HttpServletRequest): Boolean =
         request.method !in setOf("POST", "PUT", "PATCH", "DELETE") ||
             request.getHeader(ApiPaths.HEADER_IDEMPOTENCY_KEY) == null ||
-            request.requestURI.startsWith("${ApiPaths.BASE}/auth/")
+            request.requestURI.startsWith("${ApiPaths.BASE}/auth/") ||
+            // Uploads are deduplicated by content instead, and caching a multipart body would break part parsing.
+            request.contentType?.startsWith("multipart/", ignoreCase = true) == true
 
     override fun doFilterInternal(request: HttpServletRequest, response: HttpServletResponse, chain: FilterChain) {
         val userId = currentUserIdOrNull()

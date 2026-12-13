@@ -1,6 +1,6 @@
 # 3. Backend API contracts (v1)
 
-Status: **proposal**, except §3.2 auth and profile, which are **implemented** (Phase 1). The DTOs live in `shared-contracts/api` as Kotlin classes. An OpenAPI document generated from the backend and checked in CI is planned for Phase 2 (not set up yet).
+Status: **proposal**, except §3.2 auth and profile (**implemented**, Phase 1) and the §3.3 activity endpoints marked implemented (Phase 2). The DTOs live in `shared-contracts/api` as Kotlin classes. An OpenAPI document generated from the backend and checked in CI is planned for Phase 2 (not set up yet).
 
 ## 3.1 Conventions
 
@@ -26,6 +26,8 @@ Status: **proposal**, except §3.2 auth and profile, which are **implemented** (
 
 ## 3.3 Activities
 
+**Implemented (Phase 2, backend):** import, list, detail, streams, delete and `GET /me/records`, as described in "As built" below the table. `PATCH` and `/sync/changes` are not built yet.
+
 | Method | Path | Notes |
 |---|---|---|
 | GET | `/activities?sport=&from=&to=&planId=&cursor=` | Summaries for the list (includes `polylineSimplified`) |
@@ -45,6 +47,15 @@ Every metric carries its provenance, so the UI and the coach never present an es
   "vo2max": { "value": 54, "source": "GARMIN_DEVICE" },
   "source": "GARMIN", "attribution": "Garmin" }
 ```
+
+**As built (Phase 2).** Where it differs from the table above:
+
+- `POST /activities/import` processes the upload before answering: `200` with one result per FIT file (`IMPORTED`, `DUPLICATE` with the existing activity id, or `FAILED` with a reason) plus a count of non-FIT files skipped. There is no `importId` or status endpoint; a background job arrives with Garmin sync (Phase 3), which needs a job queue anyway. Uploads are at most 100 MB (`413` beyond); a ZIP may contain ZIPs (two levels), up to 20,000 files and 1 GB unpacked. Not a FIT or ZIP file, or a ZIP without FIT files: `422 UNSUPPORTED_FILE`.
+- Duplicates: the same file (SHA-256) or the same sport starting within 60 s of an activity you already have. Imports are safe to retry, so they skip the `Idempotency-Key` mechanism.
+- `GET /activities` filters are `sport`, `from`, `to` (ISO instants) plus `cursor` and `limit` (1-100, default 30); `planId` waits for plans (Phase 4).
+- Streams are reduced by bucket means aligned across metrics (position, distance and time from the bucket's middle sample), not largest-triangle, so one scrub position reads every chart at the same moment. `maxPoints` 10-5000, default 1000. Missing samples are `null`, never filled in.
+- Provenance: `trainingLoad` is `CALCULATED` (`edwards-trimp`, from your max HR; empty without one); `deviceTrainingLoad` is the watch's own value (`DEVICE`). `vo2max` comes with Garmin sync. Moving time, splits and best efforts are calculated from the recorded samples. Cadence is steps/min for running, walking and hiking, rpm otherwise (`cadenceUnit`).
+- `GET /me/records`: fastest 1 km, 1 mile, 5 km, 10 km, half and full marathon (elapsed time, from your runs) and the longest run. Each run's detail also ranks its best efforts (`prRank` 1-3).
 
 ## 3.4 Sync (mobile cache)
 

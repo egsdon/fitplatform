@@ -175,6 +175,18 @@ change_log (seq bigserial pk, user_id, entity_type, entity_id, op, changed_at)
                                         -- drives GET /sync/changes for the mobile cache
 ```
 
+### As built in Phase 2 (`V2__activities.sql`)
+
+The activity tables follow the sketch above, with these changes:
+
+- `personal_record` became `activity_best_effort`: each run keeps its fastest stretch per standard distance, and records are a query over those. Importing old activities after new ones, or deleting one, keeps records right without "superseded" bookkeeping.
+- `start_tz` became `utc_offset_s`. A FIT file records the local time offset, not a zone name like Europe/Belgrade.
+- `connected_device` is deferred: the recording device's manufacturer, product and firmware are columns on `activity` until Garmin sync (Phase 3) needs a device list.
+- No `processing_status`: imports are processed before the upload request returns, so an activity row exists only once parsing succeeded.
+- Streams are stored as gzip-compressed, scaled, delta-encoded varints with an explicit "no value" marker (`StreamCodec`); a 26-minute run's 1 Hz time column packs into a few hundred bytes.
+- Deleting an activity keeps the row as a tombstone (`deleted_at`) for sync, and removes its laps, samples, best efforts and the stored file right away.
+- Measurements are `double precision` rather than `numeric`.
+
 ## 2.4 Mobile cache (SQLDelight)
 
 The mobile database mirrors what the screens need, not the whole server schema: `activity` (summary fields + simplified polyline), `activity_detail_cache` (downsampled streams and laps, LRU-evicted), `scheduled_workout`, `training_plan`, `training_week`, `profile`, `integration_status`, `sync_cursor`, and `pending_mutation` (offline writes with an idempotency key, replayed in order).

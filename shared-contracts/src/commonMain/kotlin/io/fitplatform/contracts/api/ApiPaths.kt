@@ -10,6 +10,17 @@ object ApiPaths {
     const val AUTH_LOGOUT = "$BASE/auth/logout"
 
     const val ME_PROFILE = "$BASE/me/profile"
+    const val ME_RECORDS = "$BASE/me/records"
+
+    const val ACTIVITIES = "$BASE/activities"
+    /** `multipart/form-data` with one part named [IMPORT_FILE_PART]: a `.fit` file or a `.zip` of them. */
+    const val ACTIVITIES_IMPORT = "$ACTIVITIES/import"
+    const val IMPORT_FILE_PART = "file"
+    const val ACTIVITY = "$ACTIVITIES/{id}"
+    const val ACTIVITY_STREAMS = "$ACTIVITIES/{id}/streams"
+
+    fun activity(id: String) = "$ACTIVITIES/$id"
+    fun activityStreams(id: String) = "$ACTIVITIES/$id/streams"
 
     const val HEADER_IDEMPOTENCY_KEY = "Idempotency-Key"
     const val HEADER_IF_MATCH = "If-Match"

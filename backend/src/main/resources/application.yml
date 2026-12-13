@@ -10,11 +10,18 @@ spring:
   threads:
     virtual:
       enabled: true
+  servlet:
+    multipart:
+      max-file-size: 100MB
+      max-request-size: 100MB
 
 server:
   port: ${PORT:8080}
 
 fitplatform:
+  storage:
+    # Original FIT files. Local disk for development and a single server.
+    local-dir: ${STORAGE_DIR:./data/blobs}
   security:
     # Required. Base64 of at least 32 random bytes: `openssl rand -base64 48`.
     jwt-secret: ${JWT_SECRET:}

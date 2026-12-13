@@ -17,6 +17,7 @@ import org.springframework.test.context.DynamicPropertyRegistry
 import org.springframework.test.context.DynamicPropertySource
 import org.springframework.test.web.servlet.MockMvc
 import org.springframework.test.web.servlet.MvcResult
+import org.springframework.test.web.servlet.RequestBuilder
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder
 import org.springframework.test.web.servlet.request.MockMvcRequestBuilders
 import org.springframework.test.web.servlet.setup.DefaultMockMvcBuilder
@@ -59,7 +60,7 @@ abstract class IntegrationTest {
         return res.decode()
     }
 
-    protected fun perform(builder: MockHttpServletRequestBuilder): MvcResult = mvc.perform(builder).andReturn()
+    protected fun perform(builder: RequestBuilder): MvcResult = mvc.perform(builder).andReturn()
 
     protected fun MvcResult.problem(expectedStatus: Int): ApiProblem {
         assertEquals(expectedStatus, response.status, response.contentAsString)
@@ -70,6 +71,7 @@ abstract class IntegrationTest {
     companion object {
         private val postgres: EmbeddedPostgres by lazy { EmbeddedPostgres.builder().start() }
         private val jwtSecret = Base64.getEncoder().encodeToString(ByteArray(48).also(SecureRandom()::nextBytes))
+        val storageDir: java.nio.file.Path = java.nio.file.Files.createTempDirectory("fitplatform-blobs")
 
         @JvmStatic
         @DynamicPropertySource
@@ -78,6 +80,7 @@ abstract class IntegrationTest {
             registry.add("spring.datasource.username") { "postgres" }
             registry.add("spring.datasource.password") { "postgres" }
             registry.add("fitplatform.security.jwt-secret") { jwtSecret }
+            registry.add("fitplatform.storage.local-dir") { storageDir.toString() }
         }
     }
 }

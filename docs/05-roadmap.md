@@ -50,6 +50,16 @@ Changed from the plan above:
 - **Tests:** golden FIT files, downsampling, dedup, PR calculation, repository/sync-engine tests, a map bridge smoke test on both platforms.
 - **Exit:** your real watch files imported, viewed identically on Android and iOS, and readable offline.
 
+### Phase 2 status (13 Dec 2026)
+
+Done: **backend activity import and API.**
+- **Import:** FIT files or ZIPs of them (nested ZIPs, non-FIT files skipped and counted), parsed with Garmin's official FIT SDK, original file kept. Duplicates are detected by file hash and by same sport and start time.
+- **Calculated:** moving time, 1 km and 1 mile splits, best efforts and records, and Edwards training load (labelled `CALCULATED`, needs your max HR), next to the watch's own training load (labelled `DEVICE`). Also a simplified route for thumbnails.
+- **Endpoints:** list (filters, cursor paging), detail, aligned and downsampled streams, delete, records. The API changes from the plan are listed in [§3.3](03-api-contracts.md#33-activities) and [§2.3](02-data-model.md).
+- **Tests:** 23 new backend tests. 13 check the parser and calculations against a generated run whose splits, efforts and load are worked out by hand; 10 run against the API and a real PostgreSQL. Also checked by hand over real HTTP on the running server, including the 100 MB upload limit.
+
+Not done yet, in order: `/sync/changes` and the mobile cache, the activity list screen, the detail screen with charts, the map (needs a Mapbox token), Compose UI tests and the iOS XCUITest smoke test, S3/MinIO storage, OpenAPI. The test files are generated, not recorded on a real watch. Real files from your watch become golden tests once you share some, and the exit check needs them.
+
 ## Phase 3: Garmin connection and automatic activity sync
 
 - OAuth 2.0 PKCE connect/disconnect, encrypted tokens, integration status screen (status, last sync, errors, retry).

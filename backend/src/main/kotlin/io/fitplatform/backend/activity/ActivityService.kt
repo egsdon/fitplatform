@@ -141,7 +141,8 @@ class ActivityService(
 
     private fun notFound() = ApiException(HttpStatus.NOT_FOUND, ErrorCodes.NOT_FOUND, "Activity not found")
 
-    private companion object {
+    /** Public so the OpenAPI document can state the limits. */
+    companion object {
         const val DEFAULT_PAGE = 30
         const val MAX_PAGE = 100
         const val DEFAULT_POINTS = 1000

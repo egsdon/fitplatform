@@ -85,7 +85,12 @@ Done: **S3-compatible file storage.**
 - **SeaweedFS instead of MinIO** for local development (`infra/docker-compose.yml`) and tests. MinIO's free edition was archived in 2026, with no more builds or security fixes; SeaweedFS is Apache-2.0 licensed and maintained. The production provider is still open; choosing it changes only settings.
 - **Tests:** 3 backend tests against a real SeaweedFS, which CI starts. They store, read, replace (including a 6 MB file) and delete; check that a missing bucket and refused keys stop startup with a clear message; and run the whole backend with S3 storage, importing a run into the bucket and removing the file with the activity. Without an S3 server they are skipped, and CI fails if they skip there. Checked locally against SeaweedFS 4.57 on Windows.
 
-Not done yet: OpenAPI. The test files are generated, not recorded on a real watch. Real files from your watch become golden tests once you share some, and the exit check needs them.
+Done: **OpenAPI document.**
+- **What it is:** [`backend/openapi.json`](../backend/openapi.json), an OpenAPI 3.1 description of the 13 implemented endpoints, for API tools and client code generators. Summaries, parameter limits, which calls need a token or take `Idempotency-Key`, and the error format are included.
+- **Generated from the code:** routes, parameters and status codes from Spring; JSON schemas from kotlinx.serialization, so field names, always-present fields, enums and date formats match the real JSON. The public paths and the idempotency rule are now named in the code and read by both the app and the generator. Anything the generator cannot describe fails instead of being guessed. `./gradlew :backend:updateOpenApi` rewrites it.
+- **Tests:** 2 backend tests. One fails when the committed document differs from the code. The other sends real requests to all 13 operations (and two errors) and checks every request and response against the document, rejecting undocumented fields. CI also lints it with Redocly: valid, one warning (no license, as the repository has none yet).
+
+Everything planned for Phase 2 is built. The test files are generated, not recorded on a real watch. Real files from your watch become golden tests once you share some, and the exit check needs them.
 
 ## Phase 3: Garmin connection and automatic activity sync
 

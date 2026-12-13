@@ -47,7 +47,8 @@ class SyncController(private val activities: ActivityRepository) {
         )
     }
 
-    private companion object {
+    /** Public so the OpenAPI document can state the limit. */
+    companion object {
         const val MAX_LIMIT = 1000
     }
 }

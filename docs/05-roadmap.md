@@ -64,7 +64,15 @@ Done: **the app's Activities tab.**
 - **Import from the phone:** the system file picker (Android Storage Access Framework, iOS Files), for one `.fit` or `.zip` up to 100 MB. A summary says how many files were imported, already there, failed or skipped.
 - **Tests:** 2 backend sync tests, 6 app data tests (sync paging, deletes, offline, sign-out, multipart upload) and 9 formatting and screen-state tests. Checked by hand on the Android emulator: upgrade from the Phase 1 build, import, duplicate import, offline. The iOS file picker is compiled and tested only by CI on macOS; nobody has tried it on an iPhone yet.
 
-Not done yet, in order: the detail screen with charts, the map (needs a Mapbox token), Compose UI tests and the iOS XCUITest smoke test, S3/MinIO storage, OpenAPI. The test files are generated, not recorded on a real watch. Real files from your watch become golden tests once you share some, and the exit check needs them.
+Done: **the activity detail screen.**
+- **Stats:** distance, moving and elapsed time, average and fastest pace (or speed), elevation gain and loss, average and max heart rate, cadence, power, calories, and both training loads. Calculated values say "Calculated"; the watch's own training load says "From your watch"; a note at the bottom names the recording device and explains each calculation.
+- **Charts:** pace (or speed), heart rate, elevation, cadence and power, one small chart each against distance (time when the file has no complete distance). Touching any chart moves one cursor across all of them and the route, with the value of each at that point. Gaps in the recording stay gaps.
+- **Route shape** from the GPS samples with start, finish and the cursor. It is not a map: there are no tiles until the Mapbox step.
+- **Splits** per km or mile in your units, **laps** as the watch recorded them, **best efforts** with your top-three ranks.
+- **Offline:** an opened activity is saved on the phone and opens again offline. One never opened shows its list stats and says the rest needs a connection. Deleted elsewhere: removed from the phone on the next sync or when opened.
+- **Tests:** 3 app data tests (saved for offline, removed by a synced delete, removed on 404), 11 chart, formatting and screen-state tests, and a backend test for a generated 7.3 km interval run (hills, 10 laps, changing pace and heart rate) that checks laps, splits and the fastest km against the plan. Checked by hand on the Android emulator with that run: charts, cursor, splits, laps, best efforts, offline (opened and never-opened), a delete synced from the server, and upgrading from the previous build. The iOS build compiles in CI; nobody has opened the screen on an iPhone yet.
+
+Not done yet, in order: the map (needs a Mapbox token), Compose UI tests and the iOS XCUITest smoke test, S3/MinIO storage, OpenAPI. The test files are generated, not recorded on a real watch. Real files from your watch become golden tests once you share some, and the exit check needs them.
 
 ## Phase 3: Garmin connection and automatic activity sync
 

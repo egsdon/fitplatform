@@ -34,6 +34,7 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
+import androidx.navigation.toRoute
 import io.fitplatform.designsystem.FitIcons
 import io.fitplatform.designsystem.FitTheme
 import io.fitplatform.domain.SessionState
@@ -42,6 +43,7 @@ import io.fitplatform.shared.auth.LoginScreen
 import io.fitplatform.shared.auth.RegisterScreen
 import io.fitplatform.shared.home.HomeScreen
 import io.fitplatform.shared.activities.ActivitiesScreen
+import io.fitplatform.shared.activities.ActivityDetailScreen
 import io.fitplatform.shared.placeholder.CalendarScreen
 import io.fitplatform.shared.placeholder.CoachScreen
 import io.fitplatform.shared.placeholder.ProgressScreen
@@ -54,6 +56,7 @@ import kotlin.reflect.KClass
 @Serializable data object RegisterRoute
 @Serializable data object HomeRoute
 @Serializable data object ActivitiesRoute
+@Serializable data class ActivityDetailRoute(val id: String)
 @Serializable data object CalendarRoute
 @Serializable data object CoachRoute
 @Serializable data object ProgressRoute
@@ -106,7 +109,11 @@ private fun AuthFlow() {
 private fun MainShell() {
     val nav = rememberNavController()
     val entry by nav.currentBackStackEntryAsState()
-    val current = Tab.entries.firstOrNull { tab -> entry?.destination?.hasRoute(tab.routeClass) == true } ?: Tab.HOME
+    val destination = entry?.destination
+    val current = when {
+        destination?.hasRoute(ActivityDetailRoute::class) == true -> Tab.ACTIVITIES
+        else -> Tab.entries.firstOrNull { tab -> destination?.hasRoute(tab.routeClass) == true } ?: Tab.HOME
+    }
 
     BoxWithConstraints(Modifier.fillMaxSize()) {
         MainShellLayout(nav, current, wide = maxWidth >= 600.dp)
@@ -117,8 +124,14 @@ private fun MainShell() {
 private fun MainShellLayout(nav: NavHostController, current: Tab, wide: Boolean) {
     val content: @Composable (Modifier) -> Unit = { modifier ->
         NavHost(nav, startDestination = HomeRoute, modifier = modifier) {
-            composable<HomeRoute> { HomeScreen(onOpenProfile = { nav.selectTab(Tab.PROFILE) }) }
-            composable<ActivitiesRoute> { ActivitiesScreen() }
+            composable<HomeRoute> { HomeScreen(onOpenProfile = { nav.selectTab(Tab.PROFILE, current = Tab.HOME) }) }
+            composable<ActivitiesRoute> { ActivitiesScreen(onOpen = { id -> nav.navigate(ActivityDetailRoute(id)) }) }
+            composable<ActivityDetailRoute> { entry ->
+                // Only pop while this screen is on top, so a double tap on Back can't also close the list.
+                ActivityDetailScreen(entry.toRoute<ActivityDetailRoute>().id, onBack = {
+                    if (nav.currentDestination?.hasRoute(ActivityDetailRoute::class) == true) nav.popBackStack()
+                })
+            }
             composable<CalendarRoute> { CalendarScreen() }
             composable<CoachRoute> { CoachScreen() }
             composable<ProgressRoute> { ProgressScreen() }
@@ -133,7 +146,7 @@ private fun MainShellLayout(nav: NavHostController, current: Tab, wide: Boolean)
                 Tab.entries.forEach { tab ->
                     NavigationRailItem(
                         selected = tab == current,
-                        onClick = { nav.selectTab(tab) },
+                        onClick = { nav.selectTab(tab, current) },
                         icon = { Icon(tab.icon, contentDescription = null) },
                         label = { Text(tab.label) },
                     )
@@ -148,7 +161,7 @@ private fun MainShellLayout(nav: NavHostController, current: Tab, wide: Boolean)
                     Tab.entries.forEach { tab ->
                         NavigationBarItem(
                             selected = tab == current,
-                            onClick = { nav.selectTab(tab) },
+                            onClick = { nav.selectTab(tab, current) },
                             icon = { Icon(tab.icon, contentDescription = null) },
                             label = {
                                 Text(tab.label, maxLines = 1, overflow = TextOverflow.Clip, style = MaterialTheme.typography.labelSmall)
@@ -170,8 +183,15 @@ private fun MainShellLayout(nav: NavHostController, current: Tab, wide: Boolean)
     }
 }
 
-private fun NavHostController.selectTab(tab: Tab) = navigate(tab.route) {
-    popUpTo(graph.findStartDestination().id) { saveState = true }
-    launchSingleTop = true
-    restoreState = true
+/** Switches tabs keeping each tab's back stack; tapping the current tab again returns to its first screen. */
+private fun NavHostController.selectTab(tab: Tab, current: Tab) {
+    if (tab == current) {
+        popBackStack(tab.route, inclusive = false)
+        return
+    }
+    navigate(tab.route) {
+        popUpTo(graph.findStartDestination().id) { saveState = true }
+        launchSingleTop = true
+        restoreState = true
+    }
 }

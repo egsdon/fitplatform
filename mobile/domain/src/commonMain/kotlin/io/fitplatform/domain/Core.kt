@@ -27,6 +27,9 @@ sealed interface AppError {
     /** Someone else changed the data first (another device). */
     data class Conflict(val message: String) : AppError
 
+    /** It doesn't exist (any more): deleted, possibly on another device. */
+    data object NotFound : AppError
+
     data class Server(val status: Int, val message: String?) : AppError
 
     data class Unexpected(val message: String?) : AppError
@@ -38,6 +41,7 @@ fun AppError.userMessage(): String = when (this) {
     is AppError.InvalidCredentials -> message
     is AppError.Validation -> message ?: "Check the highlighted fields."
     is AppError.Conflict -> message
+    AppError.NotFound -> "This was deleted or isn't available any more."
     is AppError.Server -> message ?: "Something went wrong on our side (error $status). Try again."
     is AppError.Unexpected -> "Something went wrong. Try again."
 }

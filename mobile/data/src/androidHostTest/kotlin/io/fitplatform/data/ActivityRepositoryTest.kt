@@ -3,8 +3,12 @@ package io.fitplatform.data
 import app.cash.sqldelight.driver.jdbc.sqlite.JdbcSqliteDriver
 import io.fitplatform.contracts.api.ApiPaths
 import io.fitplatform.contracts.api.ContractsJson
+import io.fitplatform.contracts.api.activity.ActivityDetailDto
 import io.fitplatform.contracts.api.activity.ActivitySource
+import io.fitplatform.contracts.api.activity.ActivityStreamsDto
 import io.fitplatform.contracts.api.activity.ActivitySummaryDto
+import io.fitplatform.contracts.api.activity.SplitDto
+import io.fitplatform.contracts.api.activity.StreamMetric
 import io.fitplatform.contracts.api.activity.ImportItemDto
 import io.fitplatform.contracts.api.activity.ImportResultDto
 import io.fitplatform.contracts.api.activity.ImportStatus
@@ -41,6 +45,7 @@ import kotlinx.serialization.KSerializer
 import kotlin.test.Test
 import kotlin.test.assertContains
 import kotlin.test.assertEquals
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlin.time.Instant
 
@@ -170,6 +175,90 @@ class ActivityRepositoryTest {
         val body = upload.body.toByteArray().decodeToString()
         assertContains(body, "name=\"file\"")
         assertContains(body, "filename=\"watch export.zip\"")
+    }
+
+    private fun detail(a: ActivitySummaryDto) = ActivityDetailDto(
+        summary = a,
+        timerS = 1560.0,
+        maxHr = 160,
+        splitsKm = listOf(SplitDto(1, 1000.0, 300.0, 300.0, 10.0 / 3, 140)),
+        availableStreams = listOf(StreamMetric.TIME_OFFSET, StreamMetric.HR),
+    )
+
+    private fun streams(id: String) = ActivityStreamsDto(
+        activityId = id,
+        originalSampleCount = 3,
+        streams = mapOf(StreamMetric.TIME_OFFSET to listOf(0.0, 1.0, 2.0), StreamMetric.HR to listOf(140.0, null, 142.0)),
+    )
+
+    /** Serves sync with activity "a", and its detail and streams while [online]. */
+    private inner class DetailServer {
+        var online = true
+        var deleted = false
+        val a = activity("a", 1)
+
+        fun harness() = Harness { req ->
+            if (!online) throw IOException("no route to host")
+            val notFound = { respond("""{"code":"NOT_FOUND","title":"Not found","status":404}""", HttpStatusCode.NotFound) }
+            when (req.url.encodedPath) {
+                ApiPaths.SYNC_CHANGES -> json(
+                    SyncChangesDto.serializer(),
+                    if (deleted) SyncChangesDto(listOf(delete("a")), 2, false) else SyncChangesDto(listOf(upsert(a)), 1, false),
+                )
+                ApiPaths.activity("a") -> if (deleted) notFound() else json(ActivityDetailDto.serializer(), detail(a))
+                ApiPaths.activityStreams("a") -> if (deleted) notFound() else json(ActivityStreamsDto.serializer(), streams("a"))
+                else -> error("unexpected ${req.url}")
+            }
+        }
+    }
+
+    @Test
+    fun openedActivitiesStayReadableOffline() = runTest {
+        val server = DetailServer()
+        val h = server.harness()
+        h.repo.sync()
+        assertNull(h.repo.cachedDetail("a"), "never opened: nothing saved yet")
+        assertEquals("Activity a", h.repo.cachedSummary("a")?.name)
+
+        val fresh = (h.repo.refreshDetail("a") as Outcome.Success).value
+        assertEquals(160, fresh.detail.maxHr)
+        assertEquals(listOf(140.0, null, 142.0), fresh.streams?.get(StreamMetric.HR), "gaps stay gaps")
+        assertEquals("1000", h.requests.last { it.url.encodedPath.endsWith("/streams") }.url.parameters["maxPoints"])
+
+        server.online = false
+        assertEquals(Outcome.Failure(AppError.Network), h.repo.refreshDetail("a"))
+        assertEquals(fresh, h.repo.cachedDetail("a"), "the saved copy is what was shown online")
+
+        h.session.signedOut()
+        assertNull(h.repo.cachedDetail("a"))
+        assertEquals(0, h.db.cachedActivityDetailQueries.selectById("a", userId).executeAsList().size)
+    }
+
+    @Test
+    fun aSyncedDeleteTakesTheSavedDetailWithIt() = runTest {
+        val server = DetailServer()
+        val h = server.harness()
+        h.repo.sync()
+        h.repo.refreshDetail("a")
+
+        server.deleted = true // on another device
+        h.repo.sync()
+        assertTrue(h.cachedIds().isEmpty())
+        assertNull(h.repo.cachedDetail("a"))
+    }
+
+    @Test
+    fun openingAnActivityDeletedElsewhereRemovesItAtOnce() = runTest {
+        val server = DetailServer()
+        val h = server.harness()
+        h.repo.sync()
+        h.repo.refreshDetail("a")
+
+        server.deleted = true // on another device; no sync here yet
+        assertEquals(Outcome.Failure(AppError.NotFound), h.repo.refreshDetail("a"))
+        assertTrue(h.cachedIds().isEmpty())
+        assertNull(h.repo.cachedDetail("a"))
+        assertNull(h.repo.cachedSummary("a"))
     }
 
     @Test

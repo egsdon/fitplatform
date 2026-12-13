@@ -3,6 +3,7 @@ package io.fitplatform.shared
 import io.fitplatform.contracts.api.activity.Sport
 import io.fitplatform.contracts.api.profile.Sex
 import io.fitplatform.contracts.api.profile.UnitSystem
+import io.fitplatform.domain.ActivityDetailBundle
 import io.fitplatform.domain.ActivityRepository
 import io.fitplatform.domain.ActivitySummary
 import io.fitplatform.domain.AppError
@@ -118,6 +119,9 @@ class ActivitiesViewModelTest {
             imported += fileName
             return importResult
         }
+        override suspend fun cachedSummary(id: String): ActivitySummary? = null
+        override suspend fun cachedDetail(id: String): ActivityDetailBundle? = null
+        override suspend fun refreshDetail(id: String): Outcome<ActivityDetailBundle> = error("unused")
     }
 
     private class FakeProfiles(units: UnitSystem) : ProfileRepository {

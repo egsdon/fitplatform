@@ -160,16 +160,27 @@ fun FitPasswordField(
     )
 }
 
-/** Card surface used for grouped content. */
+/** Card surface used for grouped content; tappable as a whole when [onClick] is given. */
 @Composable
-fun FitCard(modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) {
-    Surface(
-        modifier = modifier.fillMaxWidth(),
-        shape = MaterialTheme.shapes.large,
-        color = MaterialTheme.colorScheme.surfaceContainer,
-        tonalElevation = 0.dp,
-    ) {
-        Column(Modifier.padding(LocalSpacing.current.lg), content = content)
+fun FitCard(modifier: Modifier = Modifier, onClick: (() -> Unit)? = null, content: @Composable ColumnScope.() -> Unit) {
+    val inner: @Composable () -> Unit = { Column(Modifier.padding(LocalSpacing.current.lg), content = content) }
+    if (onClick != null) {
+        Surface(
+            onClick = onClick,
+            modifier = modifier.fillMaxWidth(),
+            shape = MaterialTheme.shapes.large,
+            color = MaterialTheme.colorScheme.surfaceContainer,
+            tonalElevation = 0.dp,
+            content = inner,
+        )
+    } else {
+        Surface(
+            modifier = modifier.fillMaxWidth(),
+            shape = MaterialTheme.shapes.large,
+            color = MaterialTheme.colorScheme.surfaceContainer,
+            tonalElevation = 0.dp,
+            content = inner,
+        )
     }
 }
 

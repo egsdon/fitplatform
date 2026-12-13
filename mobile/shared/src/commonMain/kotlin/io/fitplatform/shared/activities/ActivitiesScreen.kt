@@ -54,7 +54,7 @@ import kotlin.math.max
 import kotlin.time.Clock
 
 @Composable
-fun ActivitiesScreen() {
+fun ActivitiesScreen(onOpen: (String) -> Unit) {
     val vm = koinViewModel<ActivitiesViewModel>()
     val s by vm.state.collectAsStateWithLifecycle()
     val pickFile = rememberFilePicker(onPicked = vm::import, onError = vm::showError)
@@ -129,7 +129,7 @@ fun ActivitiesScreen() {
                     }
                     else -> months.forEach { (month, list) ->
                         item(key = "h-$month") { SectionHeader(month) }
-                        items(list, key = { it.id }) { a -> ActivityCard(a, s.units, zone, today) }
+                        items(list, key = { it.id }) { a -> ActivityCard(a, s.units, zone, today, onClick = { onOpen(a.id) }) }
                     }
                 }
             }
@@ -138,8 +138,8 @@ fun ActivitiesScreen() {
 }
 
 @Composable
-private fun ActivityCard(a: ActivitySummary, units: UnitSystem, zone: TimeZone, today: LocalDate) {
-    FitCard {
+private fun ActivityCard(a: ActivitySummary, units: UnitSystem, zone: TimeZone, today: LocalDate, onClick: () -> Unit) {
+    FitCard(onClick = onClick) {
         Row(horizontalArrangement = Arrangement.spacedBy(14.dp), verticalAlignment = Alignment.CenterVertically) {
             a.polyline?.let { RouteThumbnail(it, Modifier.size(64.dp)) }
             Column(Modifier.weight(1f)) {

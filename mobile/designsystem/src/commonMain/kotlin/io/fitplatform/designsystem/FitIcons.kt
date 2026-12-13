@@ -96,6 +96,13 @@ object FitIcons {
         }
     }
 
+    val Back: ImageVector by lazy {
+        line("Back") {
+            moveTo(20f, 12f); horizontalLineTo(4.5f)
+            moveTo(10.5f, 5.5f); lineTo(4f, 12f); lineTo(10.5f, 18.5f)
+        }
+    }
+
     private fun line(name: String, block: PathBuilder.() -> Unit): ImageVector =
         ImageVector.Builder(name, 24.dp, 24.dp, 24f, 24f).apply {
             path(

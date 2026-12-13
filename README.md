@@ -2,7 +2,7 @@
 
 Running and training app for Android and iOS (Kotlin Multiplatform + Compose Multiplatform) with a Kotlin/Spring Boot backend. The plan covers deep Garmin integration and an AI coach; design documents are in [docs/](docs/README.md).
 
-**Where it stands:** Phase 1 (foundation) is done: accounts, sessions, the profile, the six-tab app shell and the test/CI setup. It is verified on Android against the real backend. On iOS, CI compiles the app and runs the shared tests on the iOS simulator (all green), but the app has not yet been launched on a simulator or device. Garmin, activities, plans and the coach are later phases; their tabs show honest empty states, not fake data. Details: [Phase 1 status](docs/05-roadmap.md#phase-1-status-13-dec-2026).
+**Where it stands:** Phase 1 (foundation) is done: accounts, sessions, the profile, the six-tab app shell and the test/CI setup. It is verified on Android against the real backend. On iOS, CI compiles the app and runs the shared tests on the iOS simulator (all green), but the app has not yet been launched on a simulator or device. Phase 2 (activities) is under way: importing FIT files, the activity list and the activity detail screen (charts, splits, laps, best efforts) work on Android, also offline; the map comes next. Garmin sync, plans and the coach are later phases; their tabs show honest empty states, not fake data. Details: [Phase 1 status](docs/05-roadmap.md#phase-1-status-13-dec-2026), [Phase 2 status](docs/05-roadmap.md#phase-2-status-13-dec-2026).
 
 ## Repository
 
@@ -58,7 +58,13 @@ Running and training app for Android and iOS (Kotlin Multiplatform + Compose Mul
 
 ### Import activities from your watch
 
-Export files from Garmin Connect (an activity's ⚙ menu → *Export Original*, or a ZIP of several). In the app, open **Activities**, tap the upload icon (or **Import file** while the list is empty) and pick the `.fit` or `.zip` file. On the emulator, copy the file over first with `adb push activity.fit /sdcard/Download/`.
+Export files from Garmin Connect (an activity's ⚙ menu → *Export Original*, or a ZIP of several). In the app, open **Activities**, tap the upload icon (or **Import file** while the list is empty) and pick the `.fit` or `.zip` file. On the emulator, copy the file over first with `adb push activity.fit /sdcard/Download/`. Tap an activity for its detail: stats, pace/heart rate/elevation/cadence charts, splits, laps and best efforts. An activity you have opened once stays readable offline.
+
+No watch file at hand? A test writes a generated 7.3 km interval run (hills, laps, changing pace and heart rate):
+
+```powershell
+$env:FIT_DEMO_OUT = "$PWD\interval-run.fit"; .\gradlew :backend:test --tests '*FitParsingAndMetricsTest*' --rerun
+```
 
 You can also upload with the API, with an account you registered in the app:
 

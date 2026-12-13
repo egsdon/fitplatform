@@ -32,7 +32,7 @@ Verified in GitHub Actions (first run on 13 Dec 2026, all three jobs green):
 
 Not verified yet:
 
-- **The iOS app has not been launched.** It compiles and its shared logic is tested on the iOS simulator, but nobody has opened it on a simulator or iPhone, so the Keychain token store and the iOS UI have not been exercised at runtime. The cross-platform half of the exit criterion (edit on Android, see it on iOS) needs that run: on a Mac (`mobile/iosApp`, see the root README), or by an automated XCUITest smoke test in CI, planned for Phase 2. Android ↔ second API client passed.
+- **The iOS app runs only on a simulator in CI.** Since Phase 2 its XCUITest smoke test launches it on an iPhone simulator on every change: it signs in, saves a weight, signs out and back in, so the Keychain token store and the iOS UI run for real ("UI smoke tests" below). Not done: a real iPhone, and the cross-platform half of the exit criterion (edit on Android, see it on iOS) by hand, which needs a Mac or an iPhone. Android ↔ second API client passed.
 - Known harmless warning: the iOS linker notes that Compose's bundled ICU data file was built for iOS 18.5 while the app targets iOS 16. It is a data-only object; revisit if the deployment target is raised.
 
 Changed from the plan above:
@@ -78,7 +78,7 @@ Done: **UI smoke tests** on both platforms, in CI on every change.
 - **What they do:** the real app, driven like a user, against the real backend: sign in, Home greets you by name, open the run in Activities, wait for the map to load (OpenFreeMap) and open it full screen, scroll to the splits, save a weight in Profile, sign out, sign back in and find the weight kept. Android: a Compose UI test on an emulator (`mobile/androidApp/src/androidTest`). iOS: an XCUITest on a simulator (`mobile/iosApp/iosAppUITests`). Both find elements by the same test tags (`TestTags` in `mobile/shared`), which iOS sees as accessibility identifiers.
 - **Test server:** `./gradlew :backend:uiTestServer` runs the backend on a throwaway embedded PostgreSQL with one test account and the generated interval run. CI starts it on the runner next to the emulator or simulator.
 - **CI:** a new Linux job runs the Android test on an API 34 emulator; the macOS job now builds the iOS app and runs the XCUITest instead of only building. A device problem can make Gradle report success with zero tests, so the job counts the tests that ran and fails at zero.
-- **Checked:** the Android test passes on the local emulator (Pixel 8, API 31), through Gradle with the test orchestrator and repeatedly against the same server, in about 30 seconds. Writing it found one accessibility gap, now fixed: message banners ("Profile saved.") were separate pieces for screen readers; they are now one element, announced when they appear. The iOS test has not run yet: its first run is in CI (no Mac here).
+- **Checked:** the Android test passes on the local emulator (Pixel 8, API 31), through Gradle with the test orchestrator and repeatedly against the same server, in about 30 seconds. Writing it found one accessibility gap, now fixed: message banners ("Profile saved.") were separate pieces for screen readers; they are now one element, announced when they appear. The iOS test passes in CI on an iPhone simulator, in about 15 minutes with the app build.
 
 Done: **S3-compatible file storage.**
 - **What it does:** the original files can live in any S3-compatible bucket (AWS S3, Cloudflare R2, Backblaze B2, a self-hosted server) instead of the server's disk: `STORAGE_TYPE=s3` plus endpoint, bucket and keys (`infra/.env.example`). The local disk stays the default. With S3 the backend checks the bucket at startup and stops with a clear message if it is missing or the keys are refused, rather than failing at the first upload.
@@ -143,7 +143,22 @@ Done: **plans and the calendar on the backend** ([§3.6](03-api-contracts.md#36-
   - errors per field.
   Every new operation is also called once in the OpenAPI check.
 
-Not done yet, in order: matching runs to planned workouts with a step-by-step comparison, the Calendar tab and plan screens (with plans and workouts in the sync feed for the offline copy).
+Done: **matching runs to planned workouts, with a step-by-step comparison** ([§4.5](04-garmin-integration.md#45-planned-vs-actual-matching), [§3.6](03-api-contracts.md#36-training-plans-and-calendar)).
+- **On import:** a run is matched to a planned workout of the same sport on its local day when it clearly is that workout, and otherwise left for you to decide. "Clearly" means at least 80 % of the planned time and distance, or one lap per planned step and at least half the size. When two workouts fit about as well, neither is picked.
+- **Otherwise you decide:** the calendar suggests the likely run for a planned workout (same sport, a day apart at most). You match it, or decline it so it is not suggested again. You can also match any run of yours within a week of the workout, or undo a match. Deleting the run puts the workout back to planned.
+- **Comparison:** each planned step against what was done. Steps are lined up in this order:
+  - a one-step workout is the whole run;
+  - otherwise one lap per step, which the watch makes when it runs the workout or you make by pressing lap (the watch's own km laps do not count);
+  - otherwise each step is cut by its planned time or distance.
+  Per step, what was done is measured: lap values, or the samples. Time on target is calculated from the samples: pace smoothed over ± 5 s, heart-rate zones from your max heart rate. Repeats are counted. Anything missing is named, not filled in: no max heart rate, too few readings, no distance, the run ended early.
+- **Not yet:** the exact match by our tag in the watch's FIT file (§4.5 step 2) needs workouts published to the watch (Phase 5). Until then, matching goes by day, size and laps.
+- **Tests:**
+  - the comparison on recordings worked out by hand: laps, cut by time with a pause, ended early, one step, a lap after the last step, missing data;
+  - the matching rules;
+  - 3 API tests against real PostgreSQL, using generated FIT files: matched on import, suggested then declined, matched by hand, unmatched, every error.
+  The exit check above (upload a run and it is matched step by step) passes with generated files; with your watch's files it is still to do.
+
+Not done yet, in order: the Calendar tab and plan screens (with plans and workouts in the sync feed for the offline copy).
 
 ## Phase 5: Garmin workout publishing (needs Starter approval)
 

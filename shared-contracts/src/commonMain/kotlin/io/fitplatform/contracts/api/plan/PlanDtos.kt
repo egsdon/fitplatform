@@ -143,7 +143,16 @@ data class ScheduledWorkoutDto(
     /** Calculated from the definition: an estimate, not a measurement. */
     val estimate: WorkoutEstimate,
     val status: ScheduledWorkoutStatus,
+    /** The activity that completed it. */
     val completedActivityId: String? = null,
+    val matchedBy: MatchMethod? = null,
+    /** How it went, for a completed workout; the step-by-step comparison has the detail. */
+    val compliance: ComplianceSummaryDto? = null,
+    /**
+     * For a planned workout up to tomorrow: the activity it most likely was (same sport, a day apart at most, not
+     * completing another workout, not declined for this one). Ask, then match it or decline it.
+     */
+    val suggestedActivityId: String? = null,
     val version: Long,
     @Serializable(with = IsoInstantSerializer::class)
     val updatedAt: Instant,

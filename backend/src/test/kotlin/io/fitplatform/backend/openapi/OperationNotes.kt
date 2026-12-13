@@ -217,7 +217,37 @@ val operationNotes: Map<String, OperationNotes> = mapOf(
     ),
     "scheduledWorkoutDelete" to OperationNotes(
         summary = "Delete a workout",
-        description = "A plan's race cannot be deleted (`409 INVALID_STATE`): abandon the plan instead.",
+        description = "A plan's race cannot be deleted (`409 INVALID_STATE`): abandon the plan instead. A completed " +
+            "workout's activity is free to complete another.",
+        params = mapOf("id" to ParamNote("The workout's id.")),
+    ),
+    "scheduledWorkoutMatch" to OperationNotes(
+        summary = "Complete a workout with an activity",
+        description = "For a run the import did not match by itself, or matched to the wrong workout. The activity must " +
+            "be yours, of the same sport and within 7 days of the workout (`400`: `activityId` `NOT_FOUND`, `OTHER_SPORT`, " +
+            "`TOO_FAR_APART`). `409 INVALID_STATE` unless the workout is planned; `409 ALREADY_MATCHED` when the activity " +
+            "completes another workout. Compares it step by step; see the comparison.",
+        params = mapOf("id" to ParamNote("The workout's id.")),
+        responseHeaders = mapOf("ETag" to "The new version. $WORKOUT_ETAG"),
+    ),
+    "scheduledWorkoutUnmatch" to OperationNotes(
+        summary = "Undo a workout's match",
+        description = "Planned again, and that activity is not suggested for it again. `409 INVALID_STATE` unless it is completed.",
+        params = mapOf("id" to ParamNote("The workout's id.")),
+        responseHeaders = mapOf("ETag" to "The new version. $WORKOUT_ETAG"),
+    ),
+    "scheduledWorkoutDecline" to OperationNotes(
+        summary = "Decline a suggested activity",
+        description = "\"That was not this workout\": the activity is not suggested for it again. It can still be matched " +
+            "by hand. Returns the workout with its next suggestion, if any.",
+        params = mapOf("id" to ParamNote("The workout's id.")),
+        responseHeaders = mapOf("ETag" to WORKOUT_ETAG),
+    ),
+    "scheduledWorkoutComparison" to OperationNotes(
+        summary = "Compare a completed workout with its activity",
+        description = "Planned steps against what was recorded, worked out when it was matched: what was done in each " +
+            "step (measured), whether it was done, and time on target (calculated from the samples). `409 INVALID_STATE` " +
+            "unless the workout is completed.",
         params = mapOf("id" to ParamNote("The workout's id.")),
     ),
 )

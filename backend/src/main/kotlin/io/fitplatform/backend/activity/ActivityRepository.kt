@@ -220,6 +220,13 @@ class ActivityRepository(private val jdbc: JdbcClient) {
             .query { rs, _ -> TimedActivity(rs.toSummary(), rs.doubleOrNull("timer_s")) }
             .list()
 
+    /** An activity that is not deleted, with its timer time. */
+    fun findTimed(userId: UUID, id: UUID): TimedActivity? =
+        jdbc.sql("select * from activity where id = :id and user_id = :u and deleted_at is null")
+            .param("id", id).param("u", userId)
+            .query { rs, _ -> TimedActivity(rs.toSummary(), rs.doubleOrNull("timer_s")) }
+            .optional().orElse(null)
+
     fun findDetail(userId: UUID, id: UUID): ActivityDetailRow? =
         jdbc.sql("select * from activity where id = :id and user_id = :u and deleted_at is null")
             .param("id", id).param("u", userId)

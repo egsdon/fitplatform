@@ -2,6 +2,7 @@ package io.fitplatform.backend
 
 import io.fitplatform.contracts.api.ApiPaths
 import io.fitplatform.contracts.api.ContractsJson
+import io.fitplatform.contracts.api.activity.ImportResultDto
 import io.fitplatform.contracts.api.auth.RegisterRequest
 import io.fitplatform.contracts.api.auth.TokenResponse
 import io.fitplatform.contracts.api.error.ApiProblem
@@ -12,6 +13,7 @@ import org.junit.jupiter.api.BeforeEach
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.boot.test.context.SpringBootTest
 import org.springframework.http.MediaType
+import org.springframework.mock.web.MockMultipartFile
 import org.springframework.security.test.web.servlet.setup.SecurityMockMvcConfigurers.springSecurity
 import org.springframework.test.context.DynamicPropertyRegistry
 import org.springframework.test.context.DynamicPropertySource
@@ -61,6 +63,18 @@ abstract class IntegrationTest {
     }
 
     protected fun perform(builder: RequestBuilder): MvcResult = mvc.perform(builder).andReturn()
+
+    /** Imports one FIT file and returns the new activity's id. */
+    protected fun importFit(token: String, bytes: ByteArray): String {
+        val res = perform(
+            MockMvcRequestBuilders.multipart(ApiPaths.ACTIVITIES_IMPORT)
+                .file(MockMultipartFile(ApiPaths.IMPORT_FILE_PART, "activity.fit", "application/octet-stream", bytes))
+                .header("Authorization", "Bearer $token"),
+        )
+        assertEquals(200, res.response.status, res.response.contentAsString)
+        val item = res.decode<ImportResultDto>().items.single()
+        return item.activityId ?: error("Not imported: ${item.status} ${item.message}")
+    }
 
     protected fun MvcResult.problem(expectedStatus: Int): ApiProblem {
         assertEquals(expectedStatus, response.status, response.contentAsString)

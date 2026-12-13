@@ -1,6 +1,7 @@
 package io.fitplatform.backend.training
 
 import io.fitplatform.backend.common.ApiException
+import io.fitplatform.backend.training.matching.MatchSuggestions
 import io.fitplatform.backend.common.Uuid7
 import io.fitplatform.backend.training.engine.DayKind
 import io.fitplatform.backend.training.engine.GeneratedPlan
@@ -43,6 +44,7 @@ import kotlin.math.roundToInt
 class PlanService(
     private val plans: PlanRepository,
     private val support: TrainingSupport,
+    private val suggestions: MatchSuggestions,
 ) {
 
     /** Generates a plan and keeps it as a draft: nothing is on the calendar until it is approved. */
@@ -210,10 +212,13 @@ class PlanService(
     /** The plan with every calendar week from its first Monday to its last day, its workouts and what was run. */
     private fun assemble(plan: PlanRow, time: TrainingSupport.UserTime): PlanDto {
         val rows = plans.weeksOf(plan.id).associateBy { it.startsOn }
-        val workouts = plans.workoutsOfPlan(plan.id).groupBy { monday(it.scheduledOn) }
         val first = monday(plan.startDate)
         val mondays = generateSequence(first) { it.plus(7, DateTimeUnit.DAY) }.takeWhile { it <= plan.endDate }.toList()
-        val runs = support.activitiesByDay(plan.userId, time.zone, first, mondays.last().plus(6, DateTimeUnit.DAY))
+        // A day either side, for suggestions.
+        val runs = support.activitiesByDay(plan.userId, time.zone, first.minus(1, DateTimeUnit.DAY), mondays.last().plus(7, DateTimeUnit.DAY))
+        val workouts = plans.workoutsOfPlan(plan.id)
+            .let { if (plan.status == PlanStatus.DRAFT) it else suggestions.apply(plan.userId, time.today, it, runs) }
+            .groupBy { monday(it.scheduledOn) }
         val weeks = mondays.map { start ->
             val row = rows[start]
             val days = generateSequence(start) { it.plus(1, DateTimeUnit.DAY) }.take(7).toList()

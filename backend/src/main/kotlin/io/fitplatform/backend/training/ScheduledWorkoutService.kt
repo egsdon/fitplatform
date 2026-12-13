@@ -2,6 +2,7 @@ package io.fitplatform.backend.training
 
 import io.fitplatform.backend.common.ApiException
 import io.fitplatform.backend.common.Uuid7
+import io.fitplatform.backend.training.matching.MatchSuggestions
 import io.fitplatform.contracts.api.error.ErrorCodes
 import io.fitplatform.contracts.api.error.FieldError
 import io.fitplatform.contracts.api.plan.CreateScheduledWorkoutRequest
@@ -30,6 +31,7 @@ import java.util.UUID
 class ScheduledWorkoutService(
     private val plans: PlanRepository,
     private val support: TrainingSupport,
+    private val suggestions: MatchSuggestions,
 ) {
 
     @Transactional
@@ -40,11 +42,12 @@ class ScheduledWorkoutService(
         val estimate = WorkoutEstimator.estimate(req.definition, context(time, plans.currentPlan(userId)?.inputs))
         val id = Uuid7.next()
         plans.insertWorkout(id, userId, null, NewWorkout(req.scheduledOn, ScheduledWorkoutKind.WORKOUT, null, req.definition, estimate), time.now)
-        return plans.findWorkout(userId, id)!!
+        return suggestions.forOne(userId, time, plans.findWorkout(userId, id)!!)
     }
 
     @Transactional(readOnly = true)
-    fun get(userId: UUID, id: UUID): ScheduledWorkoutDto = plans.findWorkout(userId, id) ?: throw notFound("Workout")
+    fun get(userId: UUID, id: UUID): ScheduledWorkoutDto =
+        suggestions.forOne(userId, support.userTime(userId), plans.findWorkout(userId, id) ?: throw notFound("Workout"))
 
     @Transactional
     fun update(userId: UUID, id: UUID, expectedVersion: Long, req: UpdateScheduledWorkoutRequest): ScheduledWorkoutDto {
@@ -77,7 +80,7 @@ class ScheduledWorkoutService(
             WorkoutEstimator.estimate(definition, context(time, plan?.inputs ?: plans.currentPlan(userId)?.inputs))
         }
         if (!plans.updateWorkout(userId, id, expectedVersion, on, definition, estimate, time.now)) throw conflict(null)
-        return plans.findWorkout(userId, id)!!
+        return suggestions.forOne(userId, time, plans.findWorkout(userId, id)!!)
     }
 
     @Transactional
@@ -103,7 +106,7 @@ class ScheduledWorkoutService(
         val workout = plans.findWorkout(userId, id, forUpdate = true) ?: throw notFound("Workout")
         if (workout.status != from) throw invalidState("Not ${from.name.lowercase()}", "$rule; this one is ${workout.status}.")
         plans.setWorkoutStatus(userId, id, to, time.now)
-        return plans.findWorkout(userId, id)!!
+        return suggestions.forOne(userId, time, plans.findWorkout(userId, id)!!)
     }
 
     /** Pace by zone from the plan's recent result, if there is one; max heart rate from the profile. */

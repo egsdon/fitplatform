@@ -1052,7 +1052,7 @@
           "ScheduledWorkout"
         ],
         "summary": "Delete a workout",
-        "description": "A plan's race cannot be deleted (`409 INVALID_STATE`): abandon the plan instead.",
+        "description": "A plan's race cannot be deleted (`409 INVALID_STATE`): abandon the plan instead. A completed workout's activity is free to complete another.",
         "operationId": "scheduledWorkoutDelete",
         "parameters": [
           {
@@ -1156,6 +1156,177 @@
         }
       }
     },
+    "/api/v1/scheduled-workouts/{id}/comparison": {
+      "get": {
+        "tags": [
+          "ScheduledWorkout"
+        ],
+        "summary": "Compare a completed workout with its activity",
+        "description": "Planned steps against what was recorded, worked out when it was matched: what was done in each step (measured), whether it was done, and time on target (calculated from the samples). `409 INVALID_STATE` unless the workout is completed.",
+        "operationId": "scheduledWorkoutComparison",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "The workout's id.",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WorkoutComparisonDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        }
+      }
+    },
+    "/api/v1/scheduled-workouts/{id}/decline": {
+      "post": {
+        "tags": [
+          "ScheduledWorkout"
+        ],
+        "summary": "Decline a suggested activity",
+        "description": "\"That was not this workout\": the activity is not suggested for it again. It can still be matched by hand. Returns the workout with its next suggestion, if any.",
+        "operationId": "scheduledWorkoutDecline",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "The workout's id.",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/IdempotencyKey"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MatchActivityRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "headers": {
+              "ETag": {
+                "description": "The workout's version, e.g. `\"3\"`.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ScheduledWorkoutDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        }
+      }
+    },
+    "/api/v1/scheduled-workouts/{id}/match": {
+      "post": {
+        "tags": [
+          "ScheduledWorkout"
+        ],
+        "summary": "Complete a workout with an activity",
+        "description": "For a run the import did not match by itself, or matched to the wrong workout. The activity must be yours, of the same sport and within 7 days of the workout (`400`: `activityId` `NOT_FOUND`, `OTHER_SPORT`, `TOO_FAR_APART`). `409 INVALID_STATE` unless the workout is planned; `409 ALREADY_MATCHED` when the activity completes another workout. Compares it step by step; see the comparison.",
+        "operationId": "scheduledWorkoutMatch",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "The workout's id.",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/IdempotencyKey"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MatchActivityRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "headers": {
+              "ETag": {
+                "description": "The new version. The workout's version, e.g. `\"3\"`.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ScheduledWorkoutDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        }
+      }
+    },
     "/api/v1/scheduled-workouts/{id}/skip": {
       "post": {
         "tags": [
@@ -1164,6 +1335,60 @@
         "summary": "Skip a workout",
         "description": "`409 INVALID_STATE` unless it is planned.",
         "operationId": "scheduledWorkoutSkip",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "The workout's id.",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/IdempotencyKey"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "headers": {
+              "ETag": {
+                "description": "The new version. The workout's version, e.g. `\"3\"`.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ScheduledWorkoutDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        }
+      }
+    },
+    "/api/v1/scheduled-workouts/{id}/unmatch": {
+      "post": {
+        "tags": [
+          "ScheduledWorkout"
+        ],
+        "summary": "Undo a workout's match",
+        "description": "Planned again, and that activity is not suggested for it again. `409 INVALID_STATE` unless it is completed.",
+        "operationId": "scheduledWorkoutUnmatch",
         "parameters": [
           {
             "name": "id",
@@ -1843,6 +2068,59 @@
           }
         }
       },
+      "ComparisonNote": {
+        "type": "string",
+        "enum": [
+          "EXTRA_LAP",
+          "ENDED_EARLY",
+          "NO_DISTANCE",
+          "NO_SAMPLES"
+        ]
+      },
+      "ComplianceSummaryDto": {
+        "type": "object",
+        "required": [
+          "alignment",
+          "stepsPlanned"
+        ],
+        "properties": {
+          "alignment": {
+            "$ref": "#/components/schemas/StepAlignment"
+          },
+          "stepsPlanned": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "stepsCompleted": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int32"
+          },
+          "inTargetPercent": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int32"
+          },
+          "durationSeconds": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "format": "double"
+          },
+          "distanceMeters": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "format": "double"
+          }
+        }
+      },
       "CreatePlanDraftRequest": {
         "type": "object",
         "required": [
@@ -2237,6 +2515,24 @@
             "format": "date-time"
           }
         }
+      },
+      "MatchActivityRequest": {
+        "type": "object",
+        "required": [
+          "activityId"
+        ],
+        "properties": {
+          "activityId": {
+            "type": "string"
+          }
+        }
+      },
+      "MatchMethod": {
+        "type": "string",
+        "enum": [
+          "AUTOMATIC",
+          "MANUAL"
+        ]
       },
       "MetricSource": {
         "type": "string",
@@ -2732,6 +3028,28 @@
           }
         }
       },
+      "RepeatResultDto": {
+        "type": "object",
+        "required": [
+          "stepIndex",
+          "planned",
+          "completed"
+        ],
+        "properties": {
+          "stepIndex": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "planned": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "completed": {
+            "type": "integer",
+            "format": "int32"
+          }
+        }
+      },
       "ScheduledWorkoutDto": {
         "type": "object",
         "required": [
@@ -2781,6 +3099,32 @@
             "$ref": "#/components/schemas/ScheduledWorkoutStatus"
           },
           "completedActivityId": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "matchedBy": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/MatchMethod"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "compliance": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ComplianceSummaryDto"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "suggestedActivityId": {
             "type": [
               "string",
               "null"
@@ -2902,6 +3246,144 @@
           "MULTISPORT",
           "OTHER"
         ]
+      },
+      "StepActualDto": {
+        "type": "object",
+        "required": [
+          "startOffsetSeconds",
+          "durationSeconds"
+        ],
+        "properties": {
+          "startOffsetSeconds": {
+            "type": "number",
+            "format": "double"
+          },
+          "durationSeconds": {
+            "type": "number",
+            "format": "double"
+          },
+          "distanceMeters": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "format": "double"
+          },
+          "avgSpeedMps": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "format": "double"
+          },
+          "avgHr": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int32"
+          },
+          "avgCadence": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "format": "double"
+          },
+          "avgPower": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int32"
+          }
+        }
+      },
+      "StepAlignment": {
+        "type": "string",
+        "enum": [
+          "WHOLE",
+          "LAPS",
+          "DURATIONS",
+          "NONE"
+        ]
+      },
+      "StepComparisonDto": {
+        "type": "object",
+        "required": [
+          "index",
+          "stepIndex",
+          "intent",
+          "duration",
+          "target",
+          "completed"
+        ],
+        "properties": {
+          "index": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "stepIndex": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "iteration": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int32"
+          },
+          "intent": {
+            "$ref": "#/components/schemas/StepIntent"
+          },
+          "duration": {
+            "$ref": "#/components/schemas/StepDuration"
+          },
+          "target": {
+            "$ref": "#/components/schemas/StepTarget"
+          },
+          "targetRange": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/TargetRangeDto"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "actual": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/StepActualDto"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "inTargetPercent": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int32"
+          },
+          "inTargetGap": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/TargetCheckGap"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "completed": {
+            "type": "boolean"
+          }
+        }
       },
       "StepDuration": {
         "oneOf": [
@@ -3299,6 +3781,47 @@
           "DELETE"
         ]
       },
+      "TargetCheckGap": {
+        "type": "string",
+        "enum": [
+          "NO_MAX_HR",
+          "TOO_FEW_READINGS"
+        ]
+      },
+      "TargetMetric": {
+        "type": "string",
+        "enum": [
+          "SPEED",
+          "HEART_RATE",
+          "CADENCE",
+          "POWER"
+        ]
+      },
+      "TargetRangeDto": {
+        "type": "object",
+        "required": [
+          "metric"
+        ],
+        "properties": {
+          "metric": {
+            "$ref": "#/components/schemas/TargetMetric"
+          },
+          "min": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "format": "double"
+          },
+          "max": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "format": "double"
+          }
+        }
+      },
       "TokenResponse": {
         "type": "object",
         "required": [
@@ -3468,6 +3991,55 @@
           },
           "complete": {
             "type": "boolean"
+          }
+        }
+      },
+      "WorkoutComparisonDto": {
+        "type": "object",
+        "required": [
+          "workoutId",
+          "activityId",
+          "matchedBy",
+          "matchedAt",
+          "summary",
+          "steps",
+          "repeats",
+          "notes"
+        ],
+        "properties": {
+          "workoutId": {
+            "type": "string"
+          },
+          "activityId": {
+            "type": "string"
+          },
+          "matchedBy": {
+            "$ref": "#/components/schemas/MatchMethod"
+          },
+          "matchedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "summary": {
+            "$ref": "#/components/schemas/ComplianceSummaryDto"
+          },
+          "steps": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/StepComparisonDto"
+            }
+          },
+          "repeats": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RepeatResultDto"
+            }
+          },
+          "notes": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ComparisonNote"
+            }
           }
         }
       },

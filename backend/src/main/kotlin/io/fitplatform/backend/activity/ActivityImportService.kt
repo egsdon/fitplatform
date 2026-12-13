@@ -17,6 +17,7 @@ import io.fitplatform.contracts.api.activity.StreamMetric
 import io.fitplatform.contracts.api.error.ErrorCodes
 import io.fitplatform.contracts.units.Units
 import org.slf4j.LoggerFactory
+import org.springframework.context.ApplicationEventPublisher
 import org.springframework.dao.DuplicateKeyException
 import org.springframework.http.HttpStatus
 import org.springframework.stereotype.Service
@@ -42,6 +43,7 @@ class ActivityImportService(
     private val profiles: ProfileRepository,
     private val blobs: BlobStore,
     private val clock: Clock,
+    private val events: ApplicationEventPublisher,
 ) {
     private val log = LoggerFactory.getLogger(javaClass)
 
@@ -104,6 +106,7 @@ class ActivityImportService(
             blobs.delete(key)
             throw e
         }
+        events.publishEvent(ActivityImported(ctx.userId, id))
         return ImportItemDto(name, ImportStatus.IMPORTED, activityId = id.toString())
     }
 

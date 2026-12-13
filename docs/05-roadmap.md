@@ -37,7 +37,7 @@ Not verified yet:
 
 Changed from the plan above:
 
-- Testcontainers → embedded PostgreSQL (no Docker needed for tests). docker-compose has Postgres only; MinIO joins in Phase 2 with uploads.
+- Testcontainers → embedded PostgreSQL (no Docker needed for tests). docker-compose has Postgres only; MinIO joins in Phase 2 with uploads (in the end SeaweedFS, see Phase 2).
 - Gradle convention plugins and ktlint/detekt are deferred to Phase 2; the version catalog carries the shared versions for now.
 - The automated Android UI smoke test is deferred to Phase 2 (Compose UI tests); Phase 1 was checked by hand on the emulator as described above. Done in Phase 2: see "UI smoke tests" below.
 
@@ -80,7 +80,12 @@ Done: **UI smoke tests** on both platforms, in CI on every change.
 - **CI:** a new Linux job runs the Android test on an API 34 emulator; the macOS job now builds the iOS app and runs the XCUITest instead of only building. A device problem can make Gradle report success with zero tests, so the job counts the tests that ran and fails at zero.
 - **Checked:** the Android test passes on the local emulator (Pixel 8, API 31), through Gradle with the test orchestrator and repeatedly against the same server, in about 30 seconds. Writing it found one accessibility gap, now fixed: message banners ("Profile saved.") were separate pieces for screen readers; they are now one element, announced when they appear. The iOS test has not run yet: its first run is in CI (no Mac here).
 
-Not done yet, in order: S3/MinIO storage, OpenAPI. The test files are generated, not recorded on a real watch. Real files from your watch become golden tests once you share some, and the exit check needs them.
+Done: **S3-compatible file storage.**
+- **What it does:** the original files can live in any S3-compatible bucket (AWS S3, Cloudflare R2, Backblaze B2, a self-hosted server) instead of the server's disk: `STORAGE_TYPE=s3` plus endpoint, bucket and keys (`infra/.env.example`). The local disk stays the default. With S3 the backend checks the bucket at startup and stops with a clear message if it is missing or the keys are refused, rather than failing at the first upload.
+- **SeaweedFS instead of MinIO** for local development (`infra/docker-compose.yml`) and tests. MinIO's free edition was archived in 2026, with no more builds or security fixes; SeaweedFS is Apache-2.0 licensed and maintained. The production provider is still open; choosing it changes only settings.
+- **Tests:** 3 backend tests against a real SeaweedFS, which CI starts. They store, read, replace (including a 6 MB file) and delete; check that a missing bucket and refused keys stop startup with a clear message; and run the whole backend with S3 storage, importing a run into the bucket and removing the file with the activity. Without an S3 server they are skipped, and CI fails if they skip there. Checked locally against SeaweedFS 4.57 on Windows.
+
+Not done yet: OpenAPI. The test files are generated, not recorded on a real watch. Real files from your watch become golden tests once you share some, and the exit check needs them.
 
 ## Phase 3: Garmin connection and automatic activity sync
 

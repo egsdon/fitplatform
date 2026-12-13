@@ -35,6 +35,15 @@ dependencies {
     implementation(libs.kotlin.reflect)
     implementation(libs.bouncycastle) // Argon2 password hashing
     implementation(libs.garmin.fit) // official Garmin FIT SDK: decodes activity files
+    // S3-compatible storage for the original files. The JDK HTTP client is enough for one request per upload,
+    // so the SDK's Netty and Apache clients stay out.
+    implementation(platform(libs.aws.sdk.bom))
+    implementation(libs.aws.s3) {
+        exclude(group = "software.amazon.awssdk", module = "netty-nio-client")
+        exclude(group = "software.amazon.awssdk", module = "apache-client")
+        exclude(group = "software.amazon.awssdk", module = "apache5-client")
+    }
+    implementation(libs.aws.url.connection.client)
     runtimeOnly("org.postgresql:postgresql")
 
     testImplementation(platform(libs.spring.boot.dependencies))

@@ -46,7 +46,7 @@ Principles:
 | Backend | Kotlin, **Spring Boot 4.2** (Spring Framework 7.1, Spring Security 7.2), Java 21, virtual threads | As requested. Spring Modulith is deferred until there are several backend modules (Phase 2); until then modules are packages (`identity`, `profile`, `idempotency`). |
 | Database | **PostgreSQL** (developed against 18), Flyway migrations, Spring `JdbcClient` with hand-written SQL | Relational core with JSONB for the workout definition. Plain SQL keeps queries explicit and avoids JPA lazy-loading problems with large activity data; jOOQ can be added later if query building gets heavy. |
 | Jobs / events | Transactional **outbox** + `sync_job` table polled with `SELECT … FOR UPDATE SKIP LOCKED` | Exactly-once effect through idempotency keys. Retries with backoff, visible in the database, easy to test. No broker to run. |
-| Object storage | S3 API (**MinIO** locally, S3 or R2 in production) | Raw FIT files are kept forever, so activities can be re-parsed when the parser improves. *As built:* a local-disk store behind a `BlobStore` interface (fine for one server); the S3 adapter comes with deployment. |
+| Object storage | S3 API (**SeaweedFS** locally; in production any S3-compatible service: AWS S3, Cloudflare R2, Backblaze B2) | Raw FIT files are kept forever, so activities can be re-parsed when the parser improves. *As built:* a `BlobStore` interface with two stores chosen by `STORAGE_TYPE`: the local disk (default, one server) and S3 (AWS SDK, path-style for self-hosted servers), which checks its bucket at startup. *Changed 13 Dec 2026:* SeaweedFS instead of MinIO, whose free edition was archived in 2026 with no more builds or fixes. The production provider is still open; choosing it changes only settings. |
 | FIT parsing | **Garmin FIT SDK (Java)** | Official and complete, including developer fields. Maven `com.garmin:fit` 21.223.0, under Garmin's FIT Protocol License Agreement (github.com/garmin/fit-java-sdk/blob/main/LICENSE.txt). |
 | Auth (our users) | Spring Security: Argon2id passwords, 15-min JWT access token, rotating refresh token stored hashed. Sign in with Apple/Google later. | Simple and secure. Note: App Store rules require Sign in with Apple if Google sign-in is offered. |
 | AI | **OpenAI API** behind a `CoachModel` port, using structured (JSON-schema) outputs | As requested. The port keeps the provider replaceable and mockable in tests. |
@@ -75,7 +75,7 @@ mobile/
   │   └─ feature/            home, activities, calendar, coach, progress, profile
   ├─ androidApp/
   └─ iosApp/                 Xcode project, Swift glue (auth session)
-infra/                       docker-compose (postgres, minio), later IaC
+infra/                       docker-compose (postgres, seaweedfs), later IaC
 docs/
 ```
 
@@ -90,7 +90,7 @@ mobile/designsystem/         theme, icons, components (KMP + Compose)
 mobile/shared/               ViewModels, screens, navigation, Koin wiring; the iOS "Shared" framework
 mobile/androidApp/           Android application shell
 mobile/iosApp/               XcodeGen spec + SwiftUI host for the shared UI
-infra/                       docker-compose with Postgres (MinIO joins in Phase 2)
+infra/                       docker-compose with Postgres and SeaweedFS (S3)
 ```
 
 There is no `build-logic/` yet: the version catalog (`gradle/libs.versions.toml`) covers the shared settings, and convention plugins plus ktlint/detekt come in when module count makes the duplication worth it (Phase 2).

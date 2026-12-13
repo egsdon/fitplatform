@@ -22,8 +22,29 @@ jobs:
       - uses: actions/setup-java@v4
         with: { distribution: temurin, java-version: "21" }
       - uses: gradle/actions/setup-gradle@v4
-      # Integration tests run against an embedded PostgreSQL; no Docker or service container needed.
+      - name: Start an S3-compatible server (SeaweedFS) for the storage tests
+        run: |
+          docker run -d --name s3 -p 8333:8333 -v "$PWD/infra/seaweedfs/s3.json:/etc/seaweedfs/s3.json:ro" \
+            chrislusf/seaweedfs:4.57 server -s3 -s3.port=8333 -s3.config=/etc/seaweedfs/s3.json
+          # Ready when it answers and asks for credentials.
+          for _ in $(seq 1 60); do
+            if [ "$(curl -s -o /dev/null -w '%{http_code}' http://localhost:8333/ || true)" = 403 ]; then sleep 2; exit 0; fi
+            sleep 2
+          done
+          docker logs s3
+          exit 1
+      # Integration tests run against an embedded PostgreSQL (no Docker needed); the S3 storage tests against SeaweedFS.
       - run: ./gradlew :shared-contracts:jvmTest :backend:test
+        env:
+          FITPLATFORM_TEST_S3_ENDPOINT: http://localhost:8333
+      - name: Backend test summary
+        # The S3 tests skip themselves without a server; make sure they ran here.
+        if: always()
+        run: |
+          read -r run skipped failed < <(cat backend/build/test-results/test/*.xml 2>/dev/null \
+            | awk '{ t += gsub(/<testcase /, ""); s += gsub(/<skipped/, ""); f += gsub(/<(failure|error)[ >]/, "") } END { print t + 0, s + 0, f + 0 }')
+          echo "Backend tests: $run run, $skipped skipped, $failed failed" | tee -a "$GITHUB_STEP_SUMMARY"
+          [ "$run" -gt 0 ] && [ "$skipped" -eq 0 ] && [ "$failed" -eq 0 ]
 
   android:
     name: Android + shared mobile code

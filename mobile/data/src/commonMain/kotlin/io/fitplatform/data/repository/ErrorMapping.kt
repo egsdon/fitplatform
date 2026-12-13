@@ -34,6 +34,7 @@ internal fun ApiCallException.toAppError(): AppError {
             "This was changed on another device. We loaded the latest version; make your edit again.",
         )
         status == 401 -> AppError.SessionExpired
+        status == 404 -> AppError.NotFound
         status >= 500 -> AppError.Server(status, null)
         else -> AppError.Server(status, p?.detail ?: p?.title)
     }

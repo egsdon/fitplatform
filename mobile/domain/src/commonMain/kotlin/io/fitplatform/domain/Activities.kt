@@ -1,7 +1,13 @@
 package io.fitplatform.domain
 
+import io.fitplatform.contracts.api.activity.BestEffortDto
+import io.fitplatform.contracts.api.activity.CadenceUnit
+import io.fitplatform.contracts.api.activity.DeviceDto
+import io.fitplatform.contracts.api.activity.LapDto
 import io.fitplatform.contracts.api.activity.SourcedValue
+import io.fitplatform.contracts.api.activity.SplitDto
 import io.fitplatform.contracts.api.activity.Sport
+import io.fitplatform.contracts.api.activity.StreamMetric
 import kotlinx.coroutines.flow.Flow
 import kotlin.time.Instant
 
@@ -24,6 +30,47 @@ data class ActivitySummary(
     /** Encoded polyline of the simplified route; null without GPS. */
     val polyline: String?,
 )
+
+/**
+ * Everything the detail screen shows besides the charts. Laps are as the watch recorded them; splits and
+ * best efforts are calculated by the server from the recorded samples. Values the device didn't record are null.
+ */
+data class ActivityDetail(
+    val summary: ActivitySummary,
+    /** Elapsed time minus the periods the watch was paused. */
+    val timerS: Double?,
+    val maxSpeedMps: Double?,
+    val maxHr: Int?,
+    val avgCadence: Double?,
+    val maxCadence: Double?,
+    val cadenceUnit: CadenceUnit?,
+    val avgPower: Int?,
+    val maxPower: Int?,
+    val totalDescentM: Double?,
+    val calories: Int?,
+    /** The watch's own training load, next to the calculated one in [ActivitySummary.trainingLoad]. */
+    val deviceTrainingLoad: SourcedValue?,
+    val device: DeviceDto?,
+    val laps: List<LapDto>,
+    val splitsKm: List<SplitDto>,
+    val splitsMile: List<SplitDto>,
+    val bestEfforts: List<BestEffortDto>,
+)
+
+/**
+ * Time-aligned samples for charts: every series has the same length as [StreamMetric.TIME_OFFSET].
+ * A null is a moment the device recorded nothing; it is drawn as a gap, never filled in.
+ */
+data class ActivityStreams(
+    val originalSampleCount: Int,
+    val cadenceUnit: CadenceUnit?,
+    val series: Map<StreamMetric, List<Double?>>,
+) {
+    operator fun get(metric: StreamMetric): List<Double?>? = series[metric]
+}
+
+/** What the detail screen shows; [streams] is null when the activity has no samples (e.g. a manual entry). */
+data class ActivityDetailBundle(val detail: ActivityDetail, val streams: ActivityStreams?)
 
 data class ImportProblem(val fileName: String, val message: String)
 
@@ -48,4 +95,16 @@ interface ActivityRepository {
 
     /** Uploads a FIT file or a ZIP of them, then syncs so new activities appear. */
     suspend fun import(fileName: String, bytes: ByteArray): Outcome<ImportSummary>
+
+    /** The list entry saved on this device, or null. */
+    suspend fun cachedSummary(id: String): ActivitySummary?
+
+    /** The detail saved on this device by an earlier [refreshDetail], or null if it was never opened online. */
+    suspend fun cachedDetail(id: String): ActivityDetailBundle?
+
+    /**
+     * Fetches the detail and chart samples and saves them for offline use. [AppError.NotFound] means the
+     * activity was deleted (for example on another device); it is then removed from this device too.
+     */
+    suspend fun refreshDetail(id: String): Outcome<ActivityDetailBundle>
 }

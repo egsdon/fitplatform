@@ -135,6 +135,130 @@ object FitFixtures {
         return encode(messages)
     }
 
+    /** One block of [intervalRun]: run at [speedMps] for [seconds], heart rate heading for [hrTarget]. */
+    private class Block(val seconds: Int, val speedMps: Double, val hrTarget: Double, val strides: Short)
+
+    /**
+     * A 7.3 km interval session that looks like a real recording, for chart and UI checks: 1.5 km warm-up at
+     * 3.0 m/s, 4 × (800 m at 4.0 m/s + 400 m jog at 2.5 m/s), 1 km cool-down at 2.5 m/s, one lap per block.
+     * Distances land exactly on whole seconds (2340 s in all). Heart rate follows each block's target with a
+     * 20 s lag; altitude rolls ±12 m every 1.8 km; the route goes round a 2 km stadium-shaped loop.
+     */
+    fun intervalRun(start: Instant = Instant.parse("2026-12-10T16:45:00Z")): ByteArray {
+        val blocks = buildList {
+            add(Block(500, 3.0, 135.0, 82))
+            repeat(4) {
+                add(Block(200, 4.0, 172.0, 90))
+                add(Block(160, 2.5, 148.0, 79))
+            }
+            add(Block(400, 2.5, 138.0, 79))
+        }
+        val messages = mutableListOf<Mesg>()
+        messages += FileIdMesg().apply {
+            type = File.ACTIVITY
+            manufacturer = Manufacturer.GARMIN
+            garminProduct = GarminProduct.FR965
+            serialNumber = 3_456_789_012L
+            timeCreated = dt(start)
+        }
+        messages += DeviceInfoMesg().apply {
+            timestamp = dt(start)
+            deviceIndex = 0
+            softwareVersion = 19.21f
+        }
+        var t = 0L
+        var d = 0.0
+        var hr = 100.0
+        var ascent = 0.0
+        var descent = 0.0
+        var lastAlt = altitudeAt(0.0)
+        val hrs = mutableListOf<Double>()
+        val laps = mutableListOf<LapMesg>()
+        blocks.forEachIndexed { b, block ->
+            val lapStart = t
+            val lapStartD = d
+            val lapHrs = mutableListOf<Double>()
+            for (step in 0 until block.seconds + if (b == blocks.lastIndex) 1 else 0) {
+                val alt = altitudeAt(d)
+                if (alt > lastAlt) ascent += alt - lastAlt else descent += lastAlt - alt
+                lastAlt = alt
+                hrs += hr
+                lapHrs += hr
+                val (lat, lng) = stadium(d)
+                messages += RecordMesg().apply {
+                    timestamp = dt(start.plusSeconds(t))
+                    distance = d.toFloat()
+                    speed = block.speedMps.toFloat()
+                    enhancedAltitude = alt.toFloat()
+                    heartRate = hr.toInt().toShort()
+                    cadence = block.strides
+                    positionLat = (lat * DEGREES_TO_SEMICIRCLES).toInt()
+                    positionLong = (lng * DEGREES_TO_SEMICIRCLES).toInt()
+                }
+                if (step < block.seconds) {
+                    t += 1
+                    d += block.speedMps
+                    hr += (block.hrTarget - hr) / 20
+                }
+            }
+            val trigger = if (b == blocks.lastIndex) LapTrigger.SESSION_END else LapTrigger.MANUAL
+            val seconds = (t - lapStart).toFloat()
+            // Real watches also record each lap's average speed, heart rate and cadence.
+            laps += lap(start.plusSeconds(lapStart), start.plusSeconds(t), seconds, seconds, d - lapStartD, trigger).apply {
+                avgSpeed = block.speedMps.toFloat()
+                avgHeartRate = lapHrs.average().toInt().toShort()
+                maxHeartRate = lapHrs.max().toInt().toShort()
+                avgCadence = block.strides
+            }
+        }
+        messages += laps
+        val end = start.plusSeconds(t)
+        messages += SessionMesg().apply {
+            timestamp = dt(end)
+            startTime = dt(start)
+            sport = Sport.RUNNING
+            subSport = SubSport.GENERIC
+            totalElapsedTime = t.toFloat()
+            totalTimerTime = t.toFloat()
+            totalDistance = d.toFloat()
+            avgSpeed = (d / t).toFloat()
+            maxSpeed = 4.0f
+            avgHeartRate = hrs.average().toInt().toShort()
+            maxHeartRate = hrs.max().toInt().toShort()
+            avgCadence = 83
+            maxCadence = 90
+            totalAscent = ascent.toInt()
+            totalDescent = descent.toInt()
+            totalCalories = 560
+            trainingLoadPeak = 128f // the watch's own figure; the server calculates its own next to it
+            numLaps = laps.size
+        }
+        messages += com.garmin.fit.ActivityMesg().apply {
+            timestamp = dt(end)
+            totalTimerTime = t.toFloat()
+            numSessions = 1
+            type = Activity.MANUAL
+            localTimestamp = dt(end).timestamp + 3600
+        }
+        return encode(messages)
+    }
+
+    private fun altitudeAt(d: Double) = 120 + 12 * kotlin.math.sin(2 * kotlin.math.PI * d / 1800)
+
+    /** A point [d] meters along a 2 km loop: two 500 m straights joined by two 500 m half circles. */
+    private fun stadium(d: Double): Pair<Double, Double> {
+        val r = 500 / kotlin.math.PI
+        val s = d % 2000
+        val (x, y) = when {
+            s < 500 -> (s - 250) to -r
+            s < 1000 -> { val a = (s - 500) / r - kotlin.math.PI / 2; (250 + r * kotlin.math.cos(a)) to (r * kotlin.math.sin(a)) }
+            s < 1500 -> (250 - (s - 1000)) to r
+            else -> { val a = (s - 1500) / r + kotlin.math.PI / 2; (-250 + r * kotlin.math.cos(a)) to (r * kotlin.math.sin(a)) }
+        }
+        val lat = 44.8 + y / 111_320.0
+        return lat to 20.45 + x / (111_320.0 * kotlin.math.cos(Math.toRadians(44.8)))
+    }
+
     /** A valid FIT file that is a planned workout, not a recorded activity. */
     fun workoutFile(): ByteArray = encode(
         listOf(

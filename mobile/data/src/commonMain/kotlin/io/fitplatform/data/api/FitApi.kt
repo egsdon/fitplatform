@@ -2,6 +2,8 @@ package io.fitplatform.data.api
 
 import io.fitplatform.contracts.api.ApiPaths
 import io.fitplatform.contracts.api.ContractsJson
+import io.fitplatform.contracts.api.activity.ActivityDetailDto
+import io.fitplatform.contracts.api.activity.ActivityStreamsDto
 import io.fitplatform.contracts.api.activity.ImportResultDto
 import io.fitplatform.contracts.api.auth.LoginRequest
 import io.fitplatform.contracts.api.auth.LogoutRequest
@@ -147,6 +149,12 @@ class FitApi(engine: HttpClientEngine, config: ApiConfig, private val session: S
             parameter("since", since)
             parameter("limit", limit)
         }.bodyOrThrow()
+
+    suspend fun activityDetail(id: String): ActivityDetailDto = client.get(ApiPaths.activity(id)).bodyOrThrow()
+
+    /** All recorded metrics, reduced to at most [maxPoints] time-aligned samples. */
+    suspend fun activityStreams(id: String, maxPoints: Int): ActivityStreamsDto =
+        client.get(ApiPaths.activityStreams(id)) { parameter("maxPoints", maxPoints) }.bodyOrThrow()
 
     /** Uploads one file as multipart. The server parses it before answering, so allow minutes, not seconds. */
     suspend fun importActivities(fileName: String, bytes: ByteArray): ImportResultDto =

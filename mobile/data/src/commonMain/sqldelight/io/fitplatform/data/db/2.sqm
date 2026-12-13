@@ -1,0 +1,9 @@
+-- Version 2 -> 3 (Phase 2, detail screen): saved activity details for offline reading.
+-- Fresh installs get the same table from CachedActivityDetail.sq.
+CREATE TABLE cached_activity_detail (
+    id TEXT NOT NULL PRIMARY KEY,
+    user_id TEXT NOT NULL,
+    detail_json TEXT NOT NULL,
+    streams_json TEXT,
+    fetched_at_epoch_ms INTEGER NOT NULL
+);

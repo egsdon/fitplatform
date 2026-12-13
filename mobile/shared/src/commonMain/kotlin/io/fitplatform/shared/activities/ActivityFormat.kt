@@ -1,5 +1,6 @@
 package io.fitplatform.shared.activities
 
+import io.fitplatform.contracts.api.activity.EffortType
 import io.fitplatform.contracts.api.activity.Sport
 import io.fitplatform.contracts.api.profile.UnitSystem
 import io.fitplatform.contracts.units.Units
@@ -77,6 +78,53 @@ object ActivityFormat {
         return if (units == UnitSystem.IMPERIAL) "${(meters / METERS_PER_FOOT).roundToLong()} ft" else "${meters.roundToLong()} m"
     }
 
+    /** "+12 m" / "−3 m" / "0 m": the climb or drop across a split. */
+    fun elevationDiff(meters: Double?, units: UnitSystem): String? {
+        if (meters == null) return null
+        val value = if (units == UnitSystem.IMPERIAL) meters / METERS_PER_FOOT else meters
+        val rounded = value.roundToLong()
+        val sign = when {
+            rounded > 0 -> "+"
+            rounded < 0 -> "−"
+            else -> ""
+        }
+        return "$sign${kotlin.math.abs(rounded)} ${if (units == UnitSystem.IMPERIAL) "ft" else "m"}"
+    }
+
+    /** "2.6 km": one decimal, for chart axes. */
+    fun distanceShort(meters: Double, units: UnitSystem): String {
+        val value = if (units == UnitSystem.IMPERIAL) meters / Units.METERS_PER_MILE else meters / Units.METERS_PER_KM
+        return "${fixed(value, 1)} ${if (units == UnitSystem.IMPERIAL) "mi" else "km"}"
+    }
+
+    /** A split's row label: its number, or for a shorter last split its length ("0.20"). */
+    fun splitLabel(index: Int, distanceM: Double, splitLengthM: Double): String =
+        if (distanceM < splitLengthM - 1.0) fixed(distanceM / splitLengthM, 2) else index.toString()
+
+    /** "Garmin FR965" from the FIT file's manufacturer and product names. */
+    fun deviceName(manufacturer: String, product: String?): String {
+        val maker = manufacturer.split('_', ' ').filter { it.isNotBlank() }
+            .joinToString(" ") { w -> w.lowercase().replaceFirstChar { it.uppercase() } }
+        return listOfNotNull(maker.ifBlank { null }, product?.takeIf { it.isNotBlank() }).joinToString(" ")
+    }
+
+    fun effortLabel(type: EffortType): String = when (type) {
+        EffortType.KM_1 -> "1 km"
+        EffortType.MILE_1 -> "1 mile"
+        EffortType.KM_5 -> "5 km"
+        EffortType.KM_10 -> "10 km"
+        EffortType.HALF_MARATHON -> "Half marathon"
+        EffortType.MARATHON -> "Marathon"
+    }
+
+    /** Where this effort ranks among all your runs; null outside your top three. */
+    fun recordLabel(prRank: Int?): String? = when (prRank) {
+        1 -> "Your best"
+        2 -> "2nd best"
+        3 -> "3rd best"
+        else -> null
+    }
+
     /**
      * Local start time where the activity happened (the device's offset), falling back to [fallbackZone].
      * "Today · 07:30", "Yesterday · 18:05", "Mon 1 Dec · 07:30", or with the year when it isn't this year.
@@ -114,10 +162,12 @@ object ActivityFormat {
     private fun fixed(value: Double, decimals: Int): String {
         var factor = 1L
         repeat(decimals) { factor *= 10 }
-        val scaled = (value * factor).roundToLong()
+        val rounded = (value * factor).roundToLong()
+        val sign = if (rounded < 0) "-" else ""
+        val scaled = kotlin.math.abs(rounded)
         val whole = scaled / factor
         val frac = (scaled % factor).toString().padStart(decimals, '0')
-        return if (decimals == 0) whole.toString() else "$whole.$frac"
+        return if (decimals == 0) "$sign$whole" else "$sign$whole.$frac"
     }
 }
 

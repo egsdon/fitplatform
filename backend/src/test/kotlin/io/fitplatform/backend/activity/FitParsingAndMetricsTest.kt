@@ -67,6 +67,33 @@ class FitParsingAndMetricsTest {
     }
 
     @Test
+    fun `an interval session parses into laps, splits and efforts that match its plan`() {
+        val bytes = FitFixtures.intervalRun()
+        // Set FIT_DEMO_OUT to a file path to get this run for importing into the app by hand.
+        System.getenv("FIT_DEMO_OUT")?.let { java.io.File(it).writeBytes(bytes) }
+        val a = FitActivityParser.parse(bytes)
+        assertEquals(7300.0, a.distanceM!!, 0.01)
+        assertEquals(2340.0, a.elapsedS)
+        assertEquals(10, a.laps.size)
+        assertEquals(listOf(1500.0, 800.0, 400.0), a.laps.take(3).map { it.distanceM!! }.map { Math.round(it).toDouble() })
+        assertEquals("SESSION_END", a.laps.last().trigger)
+
+        val s = a.samples
+        assertEquals(2341, s.size)
+        val moving = ActivityMetrics.movingTimeline(s.time, s[StreamMetric.DISTANCE], s[StreamMetric.SPEED])
+        val splits = ActivityMetrics.splits(s.time, moving, s[StreamMetric.DISTANCE], s[StreamMetric.ALTITUDE], s[StreamMetric.HR], 1000.0)
+        assertEquals(8, splits.size) // 7 full km + 300 m
+        assertEquals(1000 / 3.0, splits[0].movingS, 0.2)
+        assertEquals(300.0, splits[7].distanceM, 0.1)
+        // Fastest km: the last 200 m of the warm-up (3.0 m/s) into the first 800 m rep (4.0 m/s).
+        val km = ActivityMetrics.bestEfforts(s.time, s[StreamMetric.DISTANCE]).single { it.type == EffortType.KM_1 }
+        assertEquals(200 / 3.0 + 200, km.elapsedS, 0.5)
+        // Heart rate rises in every rep and falls in every jog.
+        val hr = s[StreamMetric.HR]!!
+        assertTrue(hr[699] > hr[500] && hr[859] < hr[699], "HR ${hr[500]} → ${hr[699]} → ${hr[859]}")
+    }
+
+    @Test
     fun `moving time leaves out the pause`() {
         val s = run.samples
         val moving = assertNotNull(ActivityMetrics.movingTimeline(s.time, s[StreamMetric.DISTANCE], s[StreamMetric.SPEED]))

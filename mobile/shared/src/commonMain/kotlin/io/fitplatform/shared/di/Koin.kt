@@ -5,6 +5,7 @@ import io.fitplatform.data.di.dataModule
 import io.fitplatform.data.di.platformDataModule
 import io.fitplatform.shared.AppViewModel
 import io.fitplatform.shared.HomeViewModel
+import io.fitplatform.shared.activities.ActivitiesViewModel
 import io.fitplatform.shared.auth.LoginViewModel
 import io.fitplatform.shared.auth.RegisterViewModel
 import io.fitplatform.shared.profile.ProfileViewModel
@@ -21,6 +22,7 @@ val sharedModule = module {
     viewModelOf(::LoginViewModel)
     viewModel { RegisterViewModel(get()) }
     viewModelOf(::ProfileViewModel)
+    viewModelOf(::ActivitiesViewModel)
 }
 
 /** Called once per process: from Application.onCreate on Android, from MainViewController on iOS. */

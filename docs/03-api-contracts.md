@@ -26,7 +26,7 @@ Status: **proposal**, except §3.2 auth and profile (**implemented**, Phase 1) a
 
 ## 3.3 Activities
 
-**Implemented (Phase 2, backend):** import, list, detail, streams, delete and `GET /me/records`, as described in "As built" below the table. `PATCH` and `/sync/changes` are not built yet.
+**Implemented (Phase 2, backend):** import, list, detail, streams, delete and `GET /me/records`, as described in "As built" below the table. `/sync/changes` is built too (see §3.4). `PATCH` is not built yet.
 
 | Method | Path | Notes |
 |---|---|---|
@@ -63,6 +63,12 @@ Every metric carries its provenance, so the UI and the coach never present an es
 |---|---|---|
 | GET | `/sync/changes?since=<seq>&limit=500` | `{ changes:[{entityType, id, op: UPSERT|DELETE, data?}], nextSince, hasMore }` |
 | POST | `/devices/push-token` | FCM/APNs token for "data changed" pushes (Phase 7) |
+
+**As built (Phase 2):** activities only so far (`entityType: ACTIVITY`). The payload field is `activity` (the list item, `ActivitySummaryDto`), not a generic `data`. `limit` is 1-1000.
+
+- Every change to an activity takes the next value of one global sequence (`change_seq`). Writes for one user are serialized with a transaction-scoped advisory lock, so a change can never commit behind a `nextSince` that a device has already seen.
+- `since=0` (a new device) leaves out deleted activities. A later page may send a `DELETE` for something the device never had; the device ignores it.
+- `nextSince` is the last change's sequence number, or `since` when nothing changed. The device stores it after applying the page.
 
 ## 3.5 Integrations (Garmin)
 

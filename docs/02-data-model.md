@@ -186,7 +186,10 @@ The activity tables follow the sketch above, with these changes:
 - Streams are stored as gzip-compressed, scaled, delta-encoded varints with an explicit "no value" marker (`StreamCodec`); a 26-minute run's 1 Hz time column packs into a few hundred bytes.
 - Deleting an activity keeps the row as a tombstone (`deleted_at`) for sync, and removes its laps, samples, best efforts and the stored file right away.
 - Measurements are `double precision` rather than `numeric`.
+- `V3__sync_sequence.sql` adds the `sync_seq` sequence and `activity.change_seq`, set on every insert and delete, for `/sync/changes` (§3.4 of the API contracts).
 
 ## 2.4 Mobile cache (SQLDelight)
 
 The mobile database mirrors what the screens need, not the whole server schema: `activity` (summary fields + simplified polyline), `activity_detail_cache` (downsampled streams and laps, LRU-evicted), `scheduled_workout`, `training_plan`, `training_week`, `profile`, `integration_status`, `sync_cursor`, and `pending_mutation` (offline writes with an idempotency key, replayed in order).
+
+**As built in Phase 2:** `cached_activity` (the server's `ActivitySummaryDto` as JSON, plus indexed user, start time and sport) and `sync_cursor` (the last applied `nextSince` per user), next to Phase 1's `cached_profile`. Sync applies each page and moves the cursor in one transaction. Sign-out clears both tables. Existing installs get them through the SQLDelight migration `1.sqm` (schema version 2).

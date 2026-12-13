@@ -73,6 +73,8 @@ class StoredStream(val metric: StreamMetric, val values: DoubleArray)
 
 data class PageCursor(val startAt: Instant, val id: UUID)
 
+class ActivityChange(val seq: Long, val id: UUID, val deleted: Boolean, val summary: ActivitySummaryDto?)
+
 @Repository
 class ActivityRepository(private val jdbc: JdbcClient) {
 
@@ -101,6 +103,7 @@ class ActivityRepository(private val jdbc: JdbcClient) {
     @Transactional
     fun insert(a: NewActivity) {
         val p = a.parsed
+        lockUserChanges(a.userId)
         jdbc.sql(
             """
             insert into activity (
@@ -109,14 +112,14 @@ class ActivityRepository(private val jdbc: JdbcClient) {
               avg_hr, max_hr, avg_cadence, max_cadence, avg_power, max_power, total_ascent_m, total_descent_m, calories,
               training_load, training_load_method, training_load_max_hr, device_training_load,
               start_lat, start_lng, polyline, splits_km, splits_mile,
-              device_manufacturer, device_product, device_software, version, created_at, updated_at
+              device_manufacturer, device_product, device_software, version, created_at, updated_at, change_seq
             ) values (
               :id, :u, :source, :key, :sha, :fileName, :sport, :subSport, :fitSport, :name,
               :startAt, :offset, :elapsed, :timer, :moving, :distance, :avgSpeed, :maxSpeed,
               :avgHr, :maxHr, :avgCadence, :maxCadence, :avgPower, :maxPower, :ascent, :descent, :calories,
               :load, :loadMethod, :loadMaxHr, :deviceLoad,
               :lat, :lng, :polyline, cast(:splitsKm as jsonb), cast(:splitsMile as jsonb),
-              :manufacturer, :product, :software, 0, :now, :now
+              :manufacturer, :product, :software, 0, :now, :now, nextval('sync_seq')
             )
             """,
         )
@@ -294,9 +297,10 @@ class ActivityRepository(private val jdbc: JdbcClient) {
      */
     @Transactional
     fun softDelete(userId: UUID, id: UUID, now: Instant): String? {
+        lockUserChanges(userId)
         val key = jdbc.sql(
             """
-            update activity set deleted_at = :now, updated_at = :now, version = version + 1
+            update activity set deleted_at = :now, updated_at = :now, version = version + 1, change_seq = nextval('sync_seq')
             where id = :id and user_id = :u and deleted_at is null
             returning coalesce(fit_file_key, '') as key
             """,
@@ -338,6 +342,34 @@ class ActivityRepository(private val jdbc: JdbcClient) {
             .query { rs, _ ->
                 LongestActivityDto(rs.getDouble("distance_m"), rs.uuid("id").toString(), rs.getString("name"), rs.instant("start_at"))
             }.optional().orElse(null)
+
+    /**
+     * Serializes this user's activity writes until the transaction ends, so `change_seq` values commit in
+     * the order they were taken and a syncing client never skips one.
+     */
+    private fun lockUserChanges(userId: UUID) {
+        jdbc.sql("select pg_advisory_xact_lock(:key)")
+            .param("key", userId.mostSignificantBits xor userId.leastSignificantBits)
+            .query { _, _ -> }.list()
+    }
+
+    /** Activities changed after [since] (tombstones included unless this is a first sync), oldest change first. */
+    fun changesSince(userId: UUID, since: Long, limit: Int): List<ActivityChange> =
+        jdbc.sql(
+            """
+            select * from activity
+            where user_id = :u and change_seq > :since and (deleted_at is null or :since > 0)
+            order by change_seq limit :limit
+            """,
+        ).param("u", userId).param("since", since).param("limit", limit)
+            .query { rs, _ ->
+                ActivityChange(
+                    seq = rs.getLong("change_seq"),
+                    id = rs.uuid("id"),
+                    deleted = rs.getObject("deleted_at") != null,
+                    summary = if (rs.getObject("deleted_at") == null) rs.toSummary() else null,
+                )
+            }.list()
 
     private fun ResultSet.toSummary(): ActivitySummaryDto {
         val load = doubleOrNull("training_load")

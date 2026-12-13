@@ -34,16 +34,6 @@ import kotlin.time.Clock
 // rather than showing invented numbers.
 
 @Composable
-fun ActivitiesScreen() = TabPage(title = "Activities") {
-    EmptyState(
-        icon = FitIcons.Activity,
-        title = "No activities yet",
-        message = "Your runs, rides and swims will appear here with maps, splits and charts. " +
-            "FIT file import and automatic Garmin sync arrive in upcoming updates.",
-    )
-}
-
-@Composable
 fun CoachScreen() = TabPage(title = "Coach") {
     EmptyState(
         icon = FitIcons.Coach,

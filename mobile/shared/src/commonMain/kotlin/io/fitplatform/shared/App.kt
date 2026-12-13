@@ -41,7 +41,7 @@ import io.fitplatform.domain.ThemeMode
 import io.fitplatform.shared.auth.LoginScreen
 import io.fitplatform.shared.auth.RegisterScreen
 import io.fitplatform.shared.home.HomeScreen
-import io.fitplatform.shared.placeholder.ActivitiesScreen
+import io.fitplatform.shared.activities.ActivitiesScreen
 import io.fitplatform.shared.placeholder.CalendarScreen
 import io.fitplatform.shared.placeholder.CoachScreen
 import io.fitplatform.shared.placeholder.ProgressScreen

@@ -20,8 +20,18 @@ server:
 
 fitplatform:
   storage:
-    # Original FIT files. Local disk for development and a single server.
+    # Original FIT files. local: this server's disk (development, a single server).
+    # s3: an S3-compatible bucket (AWS S3, Cloudflare R2, Backblaze B2, SeaweedFS), needed with more than one server.
+    type: ${STORAGE_TYPE:local}
     local-dir: ${STORAGE_DIR:./data/blobs}
+    s3:
+      endpoint: ${S3_ENDPOINT:}          # empty for AWS S3
+      region: ${S3_REGION:us-east-1}
+      bucket: ${S3_BUCKET:}
+      access-key: ${S3_ACCESS_KEY:}      # empty: the AWS default credential chain
+      secret-key: ${S3_SECRET_KEY:}
+      path-style: ${S3_PATH_STYLE:false} # true for self-hosted servers
+      create-bucket: ${S3_CREATE_BUCKET:false}
   security:
     # Required. Base64 of at least 32 random bytes: `openssl rand -base64 48`.
     jwt-secret: ${JWT_SECRET:}

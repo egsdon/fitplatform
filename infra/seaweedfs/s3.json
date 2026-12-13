@@ -1,0 +1,14 @@
+{
+  "identities": [
+    {
+      "name": "fitplatform-dev",
+      "credentials": [
+        {
+          "accessKey": "fitplatform-dev",
+          "secretKey": "fitplatform-dev-secret"
+        }
+      ],
+      "actions": ["Admin", "Read", "Write", "List", "Tagging"]
+    }
+  ]
+}

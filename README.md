@@ -73,7 +73,7 @@ $token = (Invoke-RestMethod -Method Post -Uri http://localhost:8080/api/v1/auth/
 curl.exe -H "Authorization: Bearer $token" -F "file=@C:\path\to\activity.zip" http://localhost:8080/api/v1/activities/import
 ```
 
-The answer lists each file as imported, duplicate or failed (with the reason). Uploads are limited to 100 MB, so import a full Garmin data export in parts. Original files are kept under `backend/data/blobs` (set `STORAGE_DIR` to change it).
+The answer lists each file as imported, duplicate or failed (with the reason). Uploads are limited to 100 MB, so import a full Garmin data export in parts. Original files are kept under `backend/data/blobs` (set `STORAGE_DIR` to change it). To keep them in an S3-compatible bucket instead (AWS S3, Cloudflare R2, Backblaze B2 or a self-hosted server, needed once more than one backend server runs), set `STORAGE_TYPE=s3` and the `S3_*` settings listed in `infra/.env.example`. The `docker compose` command above also starts a local S3 server (SeaweedFS) to try it with.
 
 ## Run the Android app
 
@@ -103,6 +103,8 @@ Pick an iOS simulator and run. The Xcode build calls Gradle to compile the Kotli
 ```powershell
 ./gradlew :shared-contracts:jvmTest :backend:test
 ```
+
+The S3 storage tests need an S3-compatible server and are skipped without one. To run them, start the `docker compose` stack above and first set `$env:FITPLATFORM_TEST_S3_ENDPOINT = "http://localhost:8333"`.
 
 ```powershell
 ./gradlew :mobile:domain:testAndroidHostTest :mobile:data:testAndroidHostTest :mobile:designsystem:testAndroidHostTest :mobile:shared:testAndroidHostTest

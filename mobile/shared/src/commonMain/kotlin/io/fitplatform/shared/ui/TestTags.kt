@@ -12,6 +12,7 @@ object TestTags {
     const val SCREEN_TITLE = "screen-title"
     const val ACTIVITY_CARD = "activity-card"
     const val SPLITS = "detail-splits"
+    const val ROUTE_MAP = "detail-map"
     const val MAP_EXPAND = "map-expand"
     const val MAP_CLOSE = "map-close"
     const val BACK = "back"

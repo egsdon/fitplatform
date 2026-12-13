@@ -68,7 +68,7 @@ final class SmokeUITests: XCTestCase {
         replaceText(in: weightField, with: weight)
         let save = tagged("profile-save")
         reveal(save, "the Save button for the change")
-        save.tap()
+        save.tap()  // reveal waits until the list has stopped moving
         waitFor(labelled("Profile saved."), "the save confirmation")
 
         // Sign out, sign back in: the weight is still there.
@@ -132,18 +132,36 @@ final class SmokeUITests: XCTestCase {
 
     private func tap(_ element: XCUIElement, waitingFor what: String = "the element to tap") {
         waitFor(element, what)
+        waitUntilStill(element)
         element.tap()
+    }
+
+    /// Waits until the element stops moving. A tap on a list that is still moving only stops it, the way
+    /// a finger on a scrolling list does; it does not press what is under it.
+    private func waitUntilStill(_ element: XCUIElement, timeout: TimeInterval = 5) {
+        var last = element.frame
+        let deadline = Date().addingTimeInterval(timeout)
+        while Date() < deadline {
+            Thread.sleep(forTimeInterval: 0.3)
+            let now = element.frame
+            if now == last { return }
+            last = now
+        }
     }
 
     private enum Direction { case up, down }
 
     /// Scrolls until the element is on screen. Compose lists only create rows as they scroll into view.
+    /// Each drag holds still before lifting, so the list does not keep coasting after it.
     private func reveal(_ element: XCUIElement, _ what: String, direction: Direction = .up) {
         for _ in 0..<12 {
-            if element.exists && element.isHittable { return }
+            if element.exists && element.isHittable {
+                waitUntilStill(element)
+                return
+            }
             let start = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: direction == .up ? 0.7 : 0.3))
             let end = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: direction == .up ? 0.35 : 0.65))
-            start.press(forDuration: 0.05, thenDragTo: end)
+            start.press(forDuration: 0.05, thenDragTo: end, withVelocity: .slow, thenHoldForDuration: 0.5)
         }
         XCTFail("Scrolled but never reached \(what)")
     }

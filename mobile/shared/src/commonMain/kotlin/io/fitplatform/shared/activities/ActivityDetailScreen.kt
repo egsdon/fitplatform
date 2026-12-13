@@ -233,7 +233,7 @@ private fun RouteCard(route: RouteGeometry, points: List<Pair<Double, Double>?>,
     var mapUnavailable by remember { mutableStateOf(false) }
     var fullScreen by rememberSaveable { mutableStateOf(false) }
     var credits by remember { mutableStateOf(emptyList<String>()) }
-    FitCard {
+    FitCard(Modifier.testTag(TestTags.ROUTE_MAP)) {
         Box(Modifier.fillMaxWidth().height(220.dp).clip(MaterialTheme.shapes.medium)) {
             RouteView(
                 route = route,

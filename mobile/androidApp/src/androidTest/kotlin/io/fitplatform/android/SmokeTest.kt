@@ -17,6 +17,7 @@ import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.test.printToLog
+import androidx.test.espresso.Espresso
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import io.fitplatform.shared.ui.TestTags
 import org.junit.Rule
@@ -29,6 +30,8 @@ import org.junit.runner.RunWith
  * emulator at 10.0.2.2:8080. The iOS app runs the same steps in mobile/iosApp/iosAppUITests.
  *
  * The test orchestrator clears the app's data first, so it always starts signed out.
+ *
+ * CI's emulator has a small screen (320 x 640), so the test scrolls to what it taps, as a user would.
  */
 @RunWith(AndroidJUnit4::class)
 class SmokeTest {
@@ -48,9 +51,11 @@ class SmokeTest {
         await(hasTestTag(TestTags.ACTIVITY_CARD), "the seeded run in the list")
         compose.onAllNodesWithTag(TestTags.ACTIVITY_CARD).onFirst().performClick()
 
-        // The map button appears only once the map has loaded its style and tiles from OpenFreeMap.
+        // The map loads once its card is on screen. Its button appears only once the map has its
+        // style and tiles from OpenFreeMap.
+        compose.onNode(hasScrollToNodeAction()).performScrollToNode(hasTestTag(TestTags.ROUTE_MAP))
         await(hasTestTag(TestTags.MAP_EXPAND), "the map to load", MAP_TIMEOUT_MS)
-        compose.onNodeWithTag(TestTags.MAP_EXPAND).performClick()
+        compose.onNodeWithTag(TestTags.MAP_EXPAND).performScrollTo().performClick()
         await(hasTestTag(TestTags.MAP_CLOSE), "the full-screen map")
         compose.onNodeWithTag(TestTags.MAP_CLOSE).performClick()
         awaitGone(hasTestTag(TestTags.MAP_CLOSE), "the full-screen map to close")
@@ -80,7 +85,9 @@ class SmokeTest {
         await(hasTestTag(TestTags.EMAIL), "the sign-in screen")
         compose.onNodeWithTag(TestTags.EMAIL).performTextInput(EMAIL)
         compose.onNodeWithTag(TestTags.PASSWORD).performTextInput(PASSWORD)
-        compose.onNodeWithTag(TestTags.SIGN_IN).performClick()
+        // On a small screen the keyboard covers the button: close it first, as a user would.
+        Espresso.closeSoftKeyboard()
+        compose.onNodeWithTag(TestTags.SIGN_IN).performScrollTo().performClick()
     }
 
     /** Network calls are not something Compose waits for, so wait for what they lead to. */

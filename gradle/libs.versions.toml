@@ -19,6 +19,7 @@ bouncycastle = "1.87"
 zonky-embedded-postgres = "2.2.3"
 zonky-postgres-binaries = "18.7.0"
 garmin-fit = "21.223.0"
+maplibre-compose = "0.21.0"
 android-compileSdk = "37"
 android-targetSdk = "36"
 android-minSdk = "26"
@@ -72,12 +73,19 @@ zonky-embedded-postgres = { module = "io.zonky.test:embedded-postgres", version.
 zonky-postgres-binaries-bom = { module = "io.zonky.test.postgres:embedded-postgres-binaries-bom", version.ref = "zonky-postgres-binaries" }
 garmin-fit = { module = "com.garmin:fit", version.ref = "garmin-fit" }
 
+# Maps (MapLibre: open source, no account or key)
+maplibre-compose = { module = "org.maplibre.compose:maplibre-compose", version.ref = "maplibre-compose" }
+maplibre-compose-material3 = { module = "org.maplibre.compose:maplibre-compose-material3", version.ref = "maplibre-compose" }
+maplibre-compose-runtime-opengl-android = { module = "org.maplibre.compose:maplibre-compose-runtime-opengl-android", version.ref = "maplibre-compose" }
+
 [plugins]
 kotlin-multiplatform = { id = "org.jetbrains.kotlin.multiplatform", version.ref = "kotlin" }
 kotlin-jvm = { id = "org.jetbrains.kotlin.jvm", version.ref = "kotlin" }
 kotlin-serialization = { id = "org.jetbrains.kotlin.plugin.serialization", version.ref = "kotlin" }
 kotlin-spring = { id = "org.jetbrains.kotlin.plugin.spring", version.ref = "kotlin" }
 kotlin-compose = { id = "org.jetbrains.kotlin.plugin.compose", version.ref = "kotlin" }
+# Packs Compose resources of libraries (the map's logo and strings) into the iOS app.
+compose-multiplatform = { id = "org.jetbrains.compose", version.ref = "compose-multiplatform" }
 android-application = { id = "com.android.application", version.ref = "agp" }
 android-kmp-library = { id = "com.android.kotlin.multiplatform.library", version.ref = "agp" }
 sqldelight = { id = "app.cash.sqldelight", version.ref = "sqldelight" }

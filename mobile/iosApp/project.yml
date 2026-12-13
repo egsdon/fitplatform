@@ -45,8 +45,12 @@ targets:
         TARGETED_DEVICE_FAMILY: "1,2"
         CODE_SIGN_STYLE: Automatic
         FRAMEWORK_SEARCH_PATHS: "$(SRCROOT)/../shared/build/xcode-frameworks/$(CONFIGURATION)/$(SDK_NAME)"
-        # The Kotlin framework is static, so the app must link what it uses itself (SQLDelight uses SQLite).
-        OTHER_LDFLAGS: ["$(inherited)", "-framework", "Shared", "-lsqlite3"]
+        # The Kotlin framework is static, so the app must link what it uses itself: SQLite for SQLDelight,
+        # and for MapLibre's map renderer the libraries its iOS setup guide lists.
+        OTHER_LDFLAGS:
+          ["$(inherited)", "-framework", "Shared", "-lsqlite3", "-lc++", "-lz",
+           "-framework", "CoreFoundation", "-framework", "CoreGraphics", "-framework", "CoreText", "-framework", "Foundation",
+           "-framework", "ImageIO", "-framework", "Metal", "-framework", "QuartzCore"]
       configs:
         Debug:
           # The simulator shares the Mac's network, so localhost reaches a backend running on the Mac.

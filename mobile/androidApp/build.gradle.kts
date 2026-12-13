@@ -48,4 +48,6 @@ dependencies {
     implementation(project(":mobile:data"))
     implementation(libs.androidx.activity.compose)
     implementation(libs.koin.android)
+    // MapLibre's native map renderer. OpenGL ES rather than Vulkan: it runs on every device and on the emulator.
+    runtimeOnly(libs.maplibre.compose.runtime.opengl.android)
 }

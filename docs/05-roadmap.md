@@ -46,8 +46,8 @@ Changed from the plan above:
 - FIT upload (single file or Garmin export ZIP) → S3 → FIT SDK parsing → activity/laps/streams/devices. Dedup by hash.
 - Derived metrics: splits (1 km / 1 mi), moving time, PRs, longest run, calculated training load (marked CALCULATED).
 - `/activities` list/detail/streams and `/sync/changes`. The mobile cache with offline reads.
-- UI: activity list with Canvas route thumbnails and filters (type, date). Detail with Mapbox map, pace/HR/elevation/cadence charts with a shared scrub cursor, splits and laps, stats.
-- **Tests:** golden FIT files, downsampling, dedup, PR calculation, repository/sync-engine tests, a map bridge smoke test on both platforms.
+- UI: activity list with Canvas route thumbnails and filters (type, date). Detail with a map, pace/HR/elevation/cadence charts with a shared scrub cursor, splits and laps, stats.
+- **Tests:** golden FIT files, downsampling, dedup, PR calculation, repository/sync-engine tests, a map smoke test on both platforms.
 - **Exit:** your real watch files imported, viewed identically on Android and iOS, and readable offline.
 
 ### Phase 2 status (13 Dec 2026)
@@ -67,12 +67,14 @@ Done: **the app's Activities tab.**
 Done: **the activity detail screen.**
 - **Stats:** distance, moving and elapsed time, average and fastest pace (or speed), elevation gain and loss, average and max heart rate, cadence, power, calories, and both training loads. Calculated values say "Calculated"; the watch's own training load says "From your watch"; a note at the bottom names the recording device and explains each calculation.
 - **Charts:** pace (or speed), heart rate, elevation, cadence and power, one small chart each against distance (time when the file has no complete distance). Touching any chart moves one cursor across all of them and the route, with the value of each at that point. Gaps in the recording stay gaps.
-- **Route shape** from the GPS samples with start, finish and the cursor. It is not a map: there are no tiles until the Mapbox step.
+- **Map** (MapLibre, OpenFreeMap tiles, no account or key) with the route, start, finish and the chart cursor. Tap it for a full-screen map to pan and zoom. Dark or light to match the app. Until the map loads (offline with an area never viewed, or the map service down) the route shape is drawn instead, with a note after 8 seconds; the map replaces it once the connection is back. Map credit (OpenFreeMap, OpenMapTiles, OpenStreetMap) shows under the map.
 - **Splits** per km or mile in your units, **laps** as the watch recorded them, **best efforts** with your top-three ranks.
 - **Offline:** an opened activity is saved on the phone and opens again offline. One never opened shows its list stats and says the rest needs a connection. Deleted elsewhere: removed from the phone on the next sync or when opened.
 - **Tests:** 3 app data tests (saved for offline, removed by a synced delete, removed on 404), 11 chart, formatting and screen-state tests, and a backend test for a generated 7.3 km interval run (hills, 10 laps, changing pace and heart rate) that checks laps, splits and the fastest km against the plan. Checked by hand on the Android emulator with that run: charts, cursor, splits, laps, best efforts, offline (opened and never-opened), a delete synced from the server, and upgrading from the previous build. The iOS build compiles in CI; nobody has opened the screen on an iPhone yet.
 
-Not done yet, in order: the map (needs a Mapbox token), Compose UI tests and the iOS XCUITest smoke test, S3/MinIO storage, OpenAPI. The test files are generated, not recorded on a real watch. Real files from your watch become golden tests once you share some, and the exit check needs them.
+Map checks: 2 route geometry tests. By hand on the Android emulator: card and full-screen map, pan and zoom, the chart cursor on the map, the list still scrolling over the map, offline with a cached and with a never-loaded map style, the map coming back after reconnecting, dark and light. The debug APK grew from 18 MB to 66 MB with MapLibre's renderer for three CPU types; a Play Store bundle ships only one. iOS: CI compiles and links it (the Xcode spec has the linker flags MapLibre lists); nobody has seen the map on an iPhone yet.
+
+Not done yet, in order: Compose UI tests and the iOS XCUITest smoke test, S3/MinIO storage, OpenAPI. The test files are generated, not recorded on a real watch. Real files from your watch become golden tests once you share some, and the exit check needs them.
 
 ## Phase 3: Garmin connection and automatic activity sync
 

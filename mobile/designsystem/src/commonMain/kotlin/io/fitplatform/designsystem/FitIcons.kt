@@ -103,6 +103,23 @@ object FitIcons {
         }
     }
 
+    /** Four corners pointing out: open full screen. */
+    val Expand: ImageVector by lazy {
+        line("Expand") {
+            moveTo(4f, 9.5f); verticalLineTo(4f); horizontalLineTo(9.5f)
+            moveTo(14.5f, 4f); horizontalLineTo(20f); verticalLineTo(9.5f)
+            moveTo(20f, 14.5f); verticalLineTo(20f); horizontalLineTo(14.5f)
+            moveTo(9.5f, 20f); horizontalLineTo(4f); verticalLineTo(14.5f)
+        }
+    }
+
+    val Close: ImageVector by lazy {
+        line("Close") {
+            moveTo(6f, 6f); lineTo(18f, 18f)
+            moveTo(18f, 6f); lineTo(6f, 18f)
+        }
+    }
+
     private fun line(name: String, block: PathBuilder.() -> Unit): ImageVector =
         ImageVector.Builder(name, 24.dp, 24.dp, 24f, 24f).apply {
             path(

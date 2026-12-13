@@ -174,10 +174,14 @@ jobs:
             .devices | to_entries | map(select(.key | contains("iOS"))) | sort_by(.key) | last
             | .value | map(select(.name | startswith("iPhone"))) | first | .udid')
           echo "Simulator: $device"
-          xcodebuild -project mobile/iosApp/iosApp.xcodeproj -scheme iosApp \
-            -configuration Debug -destination "id=$device" \
-            -resultBundlePath build/ios-ui-tests.xcresult \
-            ARCHS=arm64 test
+          # Boot the simulator while the app builds, and test only once it has fully booted: on a cold
+          # simulator the first launch can take longer than the 60 s XCUITest allows it.
+          xcrun simctl boot "$device"
+          xcode=(-project mobile/iosApp/iosApp.xcodeproj -scheme iosApp -configuration Debug
+                 -destination "id=$device" ARCHS=arm64)
+          xcodebuild "${xcode[@]}" build-for-testing
+          time xcrun simctl bootstatus "$device" -b
+          xcodebuild "${xcode[@]}" -resultBundlePath build/ios-ui-tests.xcresult test-without-building
       - uses: actions/upload-artifact@v4
         if: failure()
         with:

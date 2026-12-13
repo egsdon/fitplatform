@@ -1,0 +1,25 @@
+package io.fitplatform.shared.ui
+
+/**
+ * Stable names for the elements the UI smoke tests use, set with `Modifier.testTag`. On Android the
+ * Compose tests find them by tag; on iOS Compose passes them on as the accessibility identifier that
+ * XCUITest queries. Renaming one means changing it in mobile/iosApp/iosAppUITests/SmokeUITests.swift too.
+ */
+object TestTags {
+    const val EMAIL = "auth-email"
+    const val PASSWORD = "auth-password"
+    const val SIGN_IN = "auth-sign-in"
+    const val SCREEN_TITLE = "screen-title"
+    const val ACTIVITY_CARD = "activity-card"
+    const val SPLITS = "detail-splits"
+    const val ROUTE_MAP = "detail-map"
+    const val MAP_EXPAND = "map-expand"
+    const val MAP_CLOSE = "map-close"
+    const val BACK = "back"
+    const val WEIGHT = "profile-weight"
+    const val SAVE_PROFILE = "profile-save"
+    const val MESSAGE = "message"
+    const val SIGN_OUT = "sign-out"
+
+    fun tab(label: String) = "tab-$label"
+}

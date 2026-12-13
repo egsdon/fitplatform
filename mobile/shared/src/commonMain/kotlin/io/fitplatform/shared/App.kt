@@ -23,6 +23,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -48,6 +49,7 @@ import io.fitplatform.shared.placeholder.CalendarScreen
 import io.fitplatform.shared.placeholder.CoachScreen
 import io.fitplatform.shared.placeholder.ProgressScreen
 import io.fitplatform.shared.profile.ProfileScreen
+import io.fitplatform.shared.ui.TestTags
 import kotlinx.serialization.Serializable
 import org.koin.compose.viewmodel.koinViewModel
 import kotlin.reflect.KClass
@@ -145,6 +147,7 @@ private fun MainShellLayout(nav: NavHostController, current: Tab, wide: Boolean)
             NavigationRail {
                 Tab.entries.forEach { tab ->
                     NavigationRailItem(
+                        modifier = Modifier.testTag(TestTags.tab(tab.label)),
                         selected = tab == current,
                         onClick = { nav.selectTab(tab, current) },
                         icon = { Icon(tab.icon, contentDescription = null) },
@@ -160,6 +163,7 @@ private fun MainShellLayout(nav: NavHostController, current: Tab, wide: Boolean)
                 NavigationBar(containerColor = MaterialTheme.colorScheme.surfaceContainerLow) {
                     Tab.entries.forEach { tab ->
                         NavigationBarItem(
+                            modifier = Modifier.testTag(TestTags.tab(tab.label)),
                             selected = tab == current,
                             onClick = { nav.selectTab(tab, current) },
                             icon = { Icon(tab.icon, contentDescription = null) },

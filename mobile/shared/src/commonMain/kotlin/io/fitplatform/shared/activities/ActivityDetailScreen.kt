@@ -36,6 +36,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.style.TextAlign
@@ -56,6 +57,7 @@ import io.fitplatform.designsystem.FitPrimaryButton
 import io.fitplatform.designsystem.MessageBanner
 import io.fitplatform.domain.ActivityDetail
 import io.fitplatform.domain.ActivitySummary
+import io.fitplatform.shared.ui.TestTags
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toLocalDateTime
 import org.koin.compose.viewmodel.koinViewModel
@@ -157,7 +159,7 @@ fun ActivityDetailScreen(id: String, onBack: () -> Unit) {
 @Composable
 private fun Header(summary: ActivitySummary?, zone: TimeZone, onBack: () -> Unit) {
     Row(Modifier.padding(start = 8.dp, end = 20.dp, top = 8.dp, bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-        IconButton(onClick = onBack) { Icon(FitIcons.Back, contentDescription = "Back") }
+        IconButton(onClick = onBack, modifier = Modifier.testTag(TestTags.BACK)) { Icon(FitIcons.Back, contentDescription = "Back") }
         Spacer(Modifier.width(4.dp))
         Column(Modifier.weight(1f)) {
             Text(
@@ -231,7 +233,7 @@ private fun RouteCard(route: RouteGeometry, points: List<Pair<Double, Double>?>,
     var mapUnavailable by remember { mutableStateOf(false) }
     var fullScreen by rememberSaveable { mutableStateOf(false) }
     var credits by remember { mutableStateOf(emptyList<String>()) }
-    FitCard {
+    FitCard(Modifier.testTag(TestTags.ROUTE_MAP)) {
         Box(Modifier.fillMaxWidth().height(220.dp).clip(MaterialTheme.shapes.medium)) {
             RouteView(
                 route = route,
@@ -249,7 +251,7 @@ private fun RouteCard(route: RouteGeometry, points: List<Pair<Double, Double>?>,
             if (mapStatus == MapStatus.READY) {
                 FilledTonalIconButton(
                     onClick = { fullScreen = true },
-                    modifier = Modifier.align(Alignment.TopEnd).padding(8.dp),
+                    modifier = Modifier.align(Alignment.TopEnd).padding(8.dp).testTag(TestTags.MAP_EXPAND),
                 ) { Icon(FitIcons.Expand, contentDescription = "Open the map full screen") }
             }
         }
@@ -303,7 +305,7 @@ private fun SplitsCard(splits: List<SplitDto>, splitLengthM: Double, sport: Spor
     val unit = if (units == UnitSystem.IMPERIAL) "mile" else "km"
     val fastest = splits.mapNotNull { it.avgSpeedMps }.maxOrNull()
     val bar = MaterialTheme.colorScheme.primary
-    FitCard {
+    FitCard(Modifier.testTag(TestTags.SPLITS)) {
         CardTitle("Splits", "Each $unit, calculated from your recording. Moving time only.")
         Row(verticalAlignment = Alignment.CenterVertically) {
             Cell(unit.uppercase(), 44.dp, header = true)

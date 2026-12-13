@@ -13,8 +13,11 @@ targets:
   iosApp:
     type: application
     platform: iOS
-    # Generate a shared scheme so `xcodebuild -scheme iosApp` works on a fresh checkout.
-    scheme: {}
+    # Generate a shared scheme so `xcodebuild -scheme iosApp` works on a fresh checkout;
+    # `xcodebuild test -scheme iosApp` runs the UI smoke test.
+    scheme:
+      testTargets:
+        - iosAppUITests
     sources:
       - iosApp
     info:
@@ -63,3 +66,19 @@ targets:
         script: |
           cd "$SRCROOT/../.."
           ./gradlew :mobile:shared:embedAndSignAppleFrameworkForXcode
+
+  # UI smoke test: launches the app on a simulator and drives it like a user, against the UI test
+  # server running on the Mac (`./gradlew :backend:uiTestServer`). See iosAppUITests/SmokeUITests.swift.
+  iosAppUITests:
+    type: bundle.ui-testing
+    platform: iOS
+    sources:
+      - iosAppUITests
+    dependencies:
+      - target: iosApp
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: io.fitplatform.app.uitests
+        GENERATE_INFOPLIST_FILE: YES
+        CODE_SIGN_STYLE: Automatic
+        TARGETED_DEVICE_FAMILY: "1,2"

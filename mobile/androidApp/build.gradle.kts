@@ -24,6 +24,12 @@ android {
         versionName = "0.1.0"
         buildConfigField("String", "API_BASE_URL", "\"$apiBaseUrl\"")
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+        // With the orchestrator below: every UI test starts from a freshly installed app (signed out, no cache).
+        testInstrumentationRunnerArguments["clearPackageData"] = "true"
+    }
+
+    testOptions {
+        execution = "ANDROIDX_TEST_ORCHESTRATOR"
     }
 
     buildFeatures {
@@ -50,4 +56,11 @@ dependencies {
     implementation(libs.koin.android)
     // MapLibre's native map renderer. OpenGL ES rather than Vulkan: it runs on every device and on the emulator.
     runtimeOnly(libs.maplibre.compose.runtime.opengl.android)
+
+    // UI smoke test (src/androidTest): needs the emulator and the UI test server, see SmokeTest.kt.
+    androidTestImplementation(libs.androidx.compose.ui.test.junit4)
+    androidTestImplementation(libs.androidx.test.runner)
+    androidTestImplementation(libs.androidx.test.ext.junit)
+    androidTestImplementation(libs.androidx.test.espresso.core)
+    androidTestUtil(libs.androidx.test.orchestrator)
 }

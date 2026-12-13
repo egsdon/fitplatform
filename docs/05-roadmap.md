@@ -39,7 +39,7 @@ Changed from the plan above:
 
 - Testcontainers → embedded PostgreSQL (no Docker needed for tests). docker-compose has Postgres only; MinIO joins in Phase 2 with uploads (in the end SeaweedFS, see Phase 2).
 - Gradle convention plugins and ktlint/detekt are deferred to Phase 2; the version catalog carries the shared versions for now.
-- The automated Android UI smoke test is deferred to Phase 2 (Compose UI tests); Phase 1 was checked by hand on the emulator as described above.
+- The automated Android UI smoke test is deferred to Phase 2 (Compose UI tests); Phase 1 was checked by hand on the emulator as described above. Done in Phase 2: see "UI smoke tests" below.
 
 ## Phase 2: Activities (no Garmin needed)
 
@@ -74,6 +74,12 @@ Done: **the activity detail screen.**
 
 Map checks: 2 route geometry tests. By hand on the Android emulator: card and full-screen map, pan and zoom, the chart cursor on the map, the list still scrolling over the map, offline with a cached and with a never-loaded map style, the map coming back after reconnecting, dark and light. The debug APK grew from 18 MB to 66 MB with MapLibre's renderer for three CPU types; a Play Store bundle ships only one. iOS: CI compiles and links it (the Xcode spec has the linker flags MapLibre lists); nobody has seen the map on an iPhone yet.
 
+Done: **UI smoke tests** on both platforms, in CI on every change.
+- **What they do:** the real app, driven like a user, against the real backend: sign in, Home greets you by name, open the run in Activities, wait for the map to load (OpenFreeMap) and open it full screen, scroll to the splits, save a weight in Profile, sign out, sign back in and find the weight kept. Android: a Compose UI test on an emulator (`mobile/androidApp/src/androidTest`). iOS: an XCUITest on a simulator (`mobile/iosApp/iosAppUITests`). Both find elements by the same test tags (`TestTags` in `mobile/shared`), which iOS sees as accessibility identifiers.
+- **Test server:** `./gradlew :backend:uiTestServer` runs the backend on a throwaway embedded PostgreSQL with one test account and the generated interval run. CI starts it on the runner next to the emulator or simulator.
+- **CI:** a new Linux job runs the Android test on an API 34 emulator; the macOS job now builds the iOS app and runs the XCUITest instead of only building. A device problem can make Gradle report success with zero tests, so the job counts the tests that ran and fails at zero.
+- **Checked:** the Android test passes on the local emulator (Pixel 8, API 31), through Gradle with the test orchestrator and repeatedly against the same server, in about 30 seconds. Writing it found one accessibility gap, now fixed: message banners ("Profile saved.") were separate pieces for screen readers; they are now one element, announced when they appear. The iOS test has not run yet: its first run is in CI (no Mac here).
+
 Done: **S3-compatible file storage.**
 - **What it does:** the original files can live in any S3-compatible bucket (AWS S3, Cloudflare R2, Backblaze B2, a self-hosted server) instead of the server's disk: `STORAGE_TYPE=s3` plus endpoint, bucket and keys (`infra/.env.example`). The local disk stays the default. With S3 the backend checks the bucket at startup and stops with a clear message if it is missing or the keys are refused, rather than failing at the first upload.
 - **SeaweedFS instead of MinIO** for local development (`infra/docker-compose.yml`) and tests. MinIO's free edition was archived in 2026, with no more builds or security fixes; SeaweedFS is Apache-2.0 licensed and maintained. The production provider is still open; choosing it changes only settings.
@@ -84,7 +90,7 @@ Done: **OpenAPI document.**
 - **Generated from the code:** routes, parameters and status codes from Spring; JSON schemas from kotlinx.serialization, so field names, always-present fields, enums and date formats match the real JSON. The public paths and the idempotency rule are now named in the code and read by both the app and the generator. Anything the generator cannot describe fails instead of being guessed. `./gradlew :backend:updateOpenApi` rewrites it.
 - **Tests:** 2 backend tests. One fails when the committed document differs from the code. The other sends real requests to all 13 operations (and two errors) and checks every request and response against the document, rejecting undocumented fields. CI also lints it with Redocly: valid, one warning (no license, as the repository has none yet).
 
-Not done yet: Compose UI tests and the iOS XCUITest smoke test. The test files are generated, not recorded on a real watch. Real files from your watch become golden tests once you share some, and the exit check needs them.
+Everything planned for Phase 2 is built. The test files are generated, not recorded on a real watch. Real files from your watch become golden tests once you share some, and the exit check needs them.
 
 ## Phase 3: Garmin connection and automatic activity sync
 

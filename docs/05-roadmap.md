@@ -158,7 +158,26 @@ Done: **matching runs to planned workouts, with a step-by-step comparison** ([§
   - 3 API tests against real PostgreSQL, using generated FIT files: matched on import, suggested then declined, matched by hand, unmatched, every error.
   The exit check above (upload a run and it is matched step by step) passes with generated files; with your watch's files it is still to do.
 
-Not done yet, in order: the Calendar tab and plan screens (with plans and workouts in the sync feed for the offline copy).
+Done: **the Calendar tab and plan screens** (app).
+- **Calendar:** one week at a time, Monday to Sunday. Each week shows the plan's phase and planned (estimated) against done (measured) running time and distance. Each day shows its workouts, runs and rest days. A workout is Planned, Done, Skipped or Missed. A done one shows how it went, and a planned one flags a run the server suggests for it. A total that is not known is shown as unknown, never as 0: without paces, planned workouts have a time but no distance.
+- **Workout page:** the steps, and the estimate marked as an estimate, with anything missing explained. What you can do depends on its state:
+  - match the suggested run or decline it, or match any run of the same sport within a week;
+  - move it, skip it or plan it again, delete it;
+  - unmatch a done one.
+  A done workout has the step-by-step comparison: per step what was planned, what was done, time on target and whether it was done.
+- **Plans:** create a draft (goal, race day or weeks, target time, start, runs a week, long-run day, rest days, and optionally your current running and a recent result). Review it: warnings, every input with where it came from, the paces worked out and how, each week. Then approve, pause, resume, stop or discard it. A list of all plans, drafts included, reachable from the calendar with or without a plan. A draft's week with fewer runs than asked for says why: the generator leaves out easy runs when a week is too short for all of them.
+- **Offline:** each week fetched is kept on the device, and the two weeks either side of the one on screen are fetched with it. Weeks seen before open offline, with their workouts and any comparison already opened. Changes need a connection.
+- **Not in the sync feed:** plans and workouts are read from `/calendar` instead. The server works out rest days, volumes and suggestions, and the app shows them rather than working them out a second time.
+- **Sign-out:** every saved table is now emptied by one cleanup created when the app starts. Before, a table was emptied only if its screen had been opened since the app started.
+- **Tests:**
+  - 5 repository tests: weeks saved and read offline, changes kept in step with the saved weeks, comparisons saved and dropped, the draft request, sign-out;
+  - 15 view-model and format tests;
+  - a Calendar step in both UI smoke tests;
+  - tried by hand on the Android emulator against the real backend: create and approve a half-marathon plan, match a run and see the comparison, unmatch, move, and a general-fitness draft.
+
+Not done yet: a month view of the calendar, and adding or editing a workout's steps in the app (the API has both).
+
+Phase 4's exit check with your watch's files is still to do: generate a half-marathon plan, move and skip workouts, upload a run, and see it matched step by step.
 
 ## Phase 5: Garmin workout publishing (needs Starter approval)
 

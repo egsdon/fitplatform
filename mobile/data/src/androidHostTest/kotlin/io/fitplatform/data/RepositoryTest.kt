@@ -17,6 +17,7 @@ import io.fitplatform.data.auth.TokenStore
 import io.fitplatform.data.db.FitDatabase
 import io.fitplatform.data.repository.AuthRepositoryImpl
 import io.fitplatform.data.repository.ProfileRepositoryImpl
+import io.fitplatform.data.repository.SignOutCleanup
 import io.fitplatform.domain.AppError
 import io.fitplatform.domain.Outcome
 import io.fitplatform.domain.SessionState
@@ -77,6 +78,9 @@ class RepositoryTest {
         val db = FitDatabase(JdbcSqliteDriver(JdbcSqliteDriver.IN_MEMORY).also { FitDatabase.Schema.create(it) })
         val auth = AuthRepositoryImpl(api, session)
         val profiles = ProfileRepositoryImpl(api, db, session, Dispatchers.Unconfined)
+        init {
+            SignOutCleanup(session, db)
+        }
     }
 
     private fun <T> MockRequestHandleScope.json(s: KSerializer<T>, body: T, status: HttpStatusCode = HttpStatusCode.OK) =

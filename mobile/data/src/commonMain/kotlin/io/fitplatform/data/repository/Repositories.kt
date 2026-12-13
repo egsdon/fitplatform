@@ -72,11 +72,6 @@ class ProfileRepositoryImpl(
     private val clock: Clock = Clock.System,
 ) : ProfileRepository {
 
-    init {
-        // Personal data must not outlive the session on a shared device.
-        session.onSignOut { db.cachedProfileQueries.deleteAll() }
-    }
-
     @OptIn(ExperimentalCoroutinesApi::class)
     override fun observe(): Flow<Profile?> = session.state.flatMapLatest { state ->
         if (state !is SessionState.SignedIn) {

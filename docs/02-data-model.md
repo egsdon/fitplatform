@@ -208,3 +208,10 @@ The mobile database mirrors what the screens need, not the whole server schema: 
 **As built in Phase 2:** `cached_activity` (the server's `ActivitySummaryDto` as JSON, plus indexed user, start time and sport) and `sync_cursor` (the last applied `nextSince` per user), next to Phase 1's `cached_profile`. Sync applies each page and moves the cursor in one transaction. Sign-out clears both tables. Existing installs get them through the SQLDelight migration `1.sqm` (schema version 2).
 
 `cached_activity_detail` (schema version 3, migration `2.sqm`) keeps the detail and chart samples (`ActivityDetailDto` and `ActivityStreamsDto` as JSON) of each activity the user has opened, so it opens again offline. It is replaced on every online open, removed with the activity (a sync `DELETE`, or a `404` when opening one deleted elsewhere) and cleared on sign-out. Offline, the header and name come from `cached_activity`, which sync keeps current.
+
+**As built in Phase 4** (schema version 4, migration `3.sqm`): the calendar is kept as the server sends it, not rebuilt from mirrored tables. The `scheduled_workout`, `training_plan` and `training_week` tables above are not built: the server works out rest days, weekly volumes and match suggestions, and the app shows them.
+- `cached_calendar_week`: each week fetched (`CalendarWeekDto` as JSON), keyed by user and Monday. It is replaced on every fetch, and weeks not fetched for 180 days are dropped. A change to a workout (skip, move, match, delete) is written into the saved weeks at once; the week's totals catch up on the next fetch.
+- `cached_training_state`: the current plan as of the last fetch.
+- `cached_workout_comparison`: each step-by-step comparison opened, dropped when the workout is unmatched.
+
+Sign-out empties every table through one cleanup created when the app starts, not through each repository.

@@ -58,6 +58,11 @@ final class SmokeUITests: XCTestCase {
         reveal(labelled("Splits"), "the splits further down")
         tap(tagged("back"))
 
+        // Calendar: this week, fetched from the server. Its totals card is a plain container, which iOS
+        // does not expose by its tag, so wait for one of its texts.
+        tap(tagged("tab-Calendar"))
+        waitFor(labelled("Running done"), "this week on the calendar")
+
         // Profile: save a weight. One that differs from the stored one, so there is a change to save
         // even when the test runs again against the same server.
         tap(tagged("tab-Profile"))

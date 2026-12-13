@@ -25,6 +25,7 @@ import io.fitplatform.data.auth.StoredTokens
 import io.fitplatform.data.auth.TokenStore
 import io.fitplatform.data.db.FitDatabase
 import io.fitplatform.data.repository.ActivityRepositoryImpl
+import io.fitplatform.data.repository.SignOutCleanup
 import io.fitplatform.domain.AppError
 import io.fitplatform.domain.Outcome
 import io.ktor.client.engine.mock.MockEngine
@@ -78,6 +79,9 @@ class ActivityRepositoryTest {
         val api = FitApi(MockEngine { req -> requests += req; server(req) }, ApiConfig("http://test.local/"), session)
         val db = FitDatabase(JdbcSqliteDriver(JdbcSqliteDriver.IN_MEMORY).also { FitDatabase.Schema.create(it) })
         val repo = ActivityRepositoryImpl(api, db, session, Dispatchers.Unconfined)
+        init {
+            SignOutCleanup(session, db)
+        }
 
         suspend fun cachedIds(sport: Sport? = null) = repo.observe(sport).first().map { it.id }
         fun cursor() = db.syncCursorQueries.selectSince(userId).executeAsOneOrNull()

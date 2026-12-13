@@ -1,0 +1,21 @@
+-- Version 3 -> 4 (Phase 4, Calendar tab): saved calendar weeks, current plan and workout comparisons.
+-- Fresh installs get the same tables from CachedCalendar.sq.
+CREATE TABLE cached_calendar_week (
+    user_id TEXT NOT NULL,
+    starts_on TEXT NOT NULL,
+    json TEXT NOT NULL,
+    fetched_at_epoch_ms INTEGER NOT NULL,
+    PRIMARY KEY (user_id, starts_on)
+);
+
+CREATE TABLE cached_training_state (
+    user_id TEXT NOT NULL PRIMARY KEY,
+    current_plan_json TEXT,
+    fetched_at_epoch_ms INTEGER NOT NULL
+);
+
+CREATE TABLE cached_workout_comparison (
+    workout_id TEXT NOT NULL PRIMARY KEY,
+    user_id TEXT NOT NULL,
+    json TEXT NOT NULL
+);

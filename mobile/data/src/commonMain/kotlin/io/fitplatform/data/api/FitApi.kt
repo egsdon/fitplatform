@@ -11,6 +11,14 @@ import io.fitplatform.contracts.api.auth.RefreshRequest
 import io.fitplatform.contracts.api.auth.RegisterRequest
 import io.fitplatform.contracts.api.auth.TokenResponse
 import io.fitplatform.contracts.api.error.ApiProblem
+import io.fitplatform.contracts.api.plan.CalendarDto
+import io.fitplatform.contracts.api.plan.CreatePlanDraftRequest
+import io.fitplatform.contracts.api.plan.MatchActivityRequest
+import io.fitplatform.contracts.api.plan.PlanDto
+import io.fitplatform.contracts.api.plan.PlanListDto
+import io.fitplatform.contracts.api.plan.ScheduledWorkoutDto
+import io.fitplatform.contracts.api.plan.UpdateScheduledWorkoutRequest
+import io.fitplatform.contracts.api.plan.WorkoutComparisonDto
 import io.fitplatform.contracts.api.profile.ProfileDto
 import io.fitplatform.contracts.api.profile.UpdateProfileRequest
 import io.fitplatform.contracts.api.sync.SyncChangesDto
@@ -34,6 +42,8 @@ import io.ktor.client.plugins.timeout
 import io.ktor.client.request.forms.MultiPartFormDataContent
 import io.ktor.client.request.forms.formData
 import io.ktor.client.request.parameter
+import io.ktor.client.request.patch
+import io.ktor.client.request.delete
 import io.ktor.client.request.get
 import io.ktor.client.request.header
 import io.ktor.client.request.post
@@ -49,6 +59,7 @@ import io.ktor.http.contentType
 import io.ktor.http.encodedPath
 import io.ktor.http.isSuccess
 import io.ktor.serialization.kotlinx.json.json
+import kotlinx.datetime.LocalDate
 
 /** A non-2xx response, with the server's problem details when it sent them. */
 class ApiCallException(val status: Int, val problem: ApiProblem?) :
@@ -178,6 +189,55 @@ class FitApi(engine: HttpClientEngine, config: ApiConfig, private val session: S
                 ),
             )
         }.bodyOrThrow()
+
+    /** Whole weeks from [from]'s Monday to [to]'s Sunday. */
+    suspend fun calendar(from: LocalDate, to: LocalDate): CalendarDto =
+        client.get(ApiPaths.CALENDAR) {
+            parameter("from", from.toString())
+            parameter("to", to.toString())
+        }.bodyOrThrow()
+
+    suspend fun scheduledWorkout(id: String): ScheduledWorkoutDto = client.get(ApiPaths.scheduledWorkout(id)).bodyOrThrow()
+
+    suspend fun updateScheduledWorkout(id: String, req: UpdateScheduledWorkoutRequest, expectedVersion: Long): ScheduledWorkoutDto =
+        client.patch(ApiPaths.scheduledWorkout(id)) {
+            header(ApiPaths.HEADER_IF_MATCH, "\"$expectedVersion\"")
+            setBody(req)
+        }.bodyOrThrow()
+
+    suspend fun deleteScheduledWorkout(id: String) {
+        client.delete(ApiPaths.scheduledWorkout(id)).ensureSuccess()
+    }
+
+    suspend fun skipWorkout(id: String): ScheduledWorkoutDto = client.post(ApiPaths.scheduledWorkoutSkip(id)).bodyOrThrow()
+
+    suspend fun unskipWorkout(id: String): ScheduledWorkoutDto = client.post(ApiPaths.scheduledWorkoutUnskip(id)).bodyOrThrow()
+
+    suspend fun matchWorkout(id: String, activityId: String): ScheduledWorkoutDto =
+        client.post(ApiPaths.scheduledWorkoutMatch(id)) { setBody(MatchActivityRequest(activityId)) }.bodyOrThrow()
+
+    suspend fun unmatchWorkout(id: String): ScheduledWorkoutDto = client.post(ApiPaths.scheduledWorkoutUnmatch(id)).bodyOrThrow()
+
+    suspend fun declineMatch(id: String, activityId: String): ScheduledWorkoutDto =
+        client.post(ApiPaths.scheduledWorkoutDecline(id)) { setBody(MatchActivityRequest(activityId)) }.bodyOrThrow()
+
+    suspend fun workoutComparison(id: String): WorkoutComparisonDto = client.get(ApiPaths.scheduledWorkoutComparison(id)).bodyOrThrow()
+
+    suspend fun plans(): PlanListDto = client.get(ApiPaths.PLANS).bodyOrThrow()
+
+    suspend fun plan(id: String): PlanDto = client.get(ApiPaths.plan(id)).bodyOrThrow()
+
+    suspend fun createPlanDraft(req: CreatePlanDraftRequest): PlanDto = client.post(ApiPaths.PLAN_DRAFTS) { setBody(req) }.bodyOrThrow()
+
+    suspend fun approvePlan(id: String): PlanDto = client.post(ApiPaths.planApprove(id)).bodyOrThrow()
+
+    suspend fun pausePlan(id: String): PlanDto = client.post(ApiPaths.planPause(id)).bodyOrThrow()
+
+    suspend fun resumePlan(id: String): PlanDto = client.post(ApiPaths.planResume(id)).bodyOrThrow()
+
+    suspend fun deletePlan(id: String) {
+        client.delete(ApiPaths.plan(id)).ensureSuccess()
+    }
 
     private suspend inline fun <reified T> HttpResponse.bodyOrThrow(): T {
         ensureSuccess()

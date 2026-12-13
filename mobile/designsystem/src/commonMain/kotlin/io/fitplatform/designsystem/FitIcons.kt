@@ -120,6 +120,25 @@ object FitIcons {
         }
     }
 
+    val ChevronLeft: ImageVector by lazy {
+        line("ChevronLeft") { moveTo(14.5f, 5.5f); lineTo(8f, 12f); lineTo(14.5f, 18.5f) }
+    }
+
+    val ChevronRight: ImageVector by lazy {
+        line("ChevronRight") { moveTo(9.5f, 5.5f); lineTo(16f, 12f); lineTo(9.5f, 18.5f) }
+    }
+
+    val Plus: ImageVector by lazy {
+        line("Plus") {
+            moveTo(12f, 5f); verticalLineTo(19f)
+            moveTo(5f, 12f); horizontalLineTo(19f)
+        }
+    }
+
+    val Check: ImageVector by lazy {
+        line("Check") { moveTo(5f, 12.5f); lineTo(10f, 17.5f); lineTo(19f, 7f) }
+    }
+
     private fun line(name: String, block: PathBuilder.() -> Unit): ImageVector =
         ImageVector.Builder(name, 24.dp, 24.dp, 24f, 24f).apply {
             path(

@@ -33,7 +33,6 @@ import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
-import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.toRoute
 import io.fitplatform.designsystem.FitIcons
@@ -45,7 +44,11 @@ import io.fitplatform.shared.auth.RegisterScreen
 import io.fitplatform.shared.home.HomeScreen
 import io.fitplatform.shared.activities.ActivitiesScreen
 import io.fitplatform.shared.activities.ActivityDetailScreen
-import io.fitplatform.shared.placeholder.CalendarScreen
+import io.fitplatform.shared.calendar.CalendarScreen
+import io.fitplatform.shared.calendar.PlanDraftScreen
+import io.fitplatform.shared.calendar.PlanScreen
+import io.fitplatform.shared.calendar.PlansScreen
+import io.fitplatform.shared.calendar.WorkoutScreen
 import io.fitplatform.shared.placeholder.CoachScreen
 import io.fitplatform.shared.placeholder.ProgressScreen
 import io.fitplatform.shared.profile.ProfileScreen
@@ -60,6 +63,10 @@ import kotlin.reflect.KClass
 @Serializable data object ActivitiesRoute
 @Serializable data class ActivityDetailRoute(val id: String)
 @Serializable data object CalendarRoute
+@Serializable data class WorkoutRoute(val id: String)
+@Serializable data class PlanRoute(val id: String)
+@Serializable data object PlansRoute
+@Serializable data object NewPlanRoute
 @Serializable data object CoachRoute
 @Serializable data object ProgressRoute
 @Serializable data object ProfileRoute
@@ -110,12 +117,11 @@ private fun AuthFlow() {
 @Composable
 private fun MainShell() {
     val nav = rememberNavController()
-    val entry by nav.currentBackStackEntryAsState()
-    val destination = entry?.destination
-    val current = when {
-        destination?.hasRoute(ActivityDetailRoute::class) == true -> Tab.ACTIVITIES
-        else -> Tab.entries.firstOrNull { tab -> destination?.hasRoute(tab.routeClass) == true } ?: Tab.HOME
-    }
+    val backStack by nav.currentBackStack.collectAsStateWithLifecycle()
+    // The tab of the nearest tab screen in the back stack: a run opened from the calendar keeps Calendar selected.
+    val current = backStack.lastOrNull { e -> Tab.entries.any { e.destination.hasRoute(it.routeClass) } }
+        ?.let { e -> Tab.entries.first { e.destination.hasRoute(it.routeClass) } }
+        ?: Tab.HOME
 
     BoxWithConstraints(Modifier.fillMaxSize()) {
         MainShellLayout(nav, current, wide = maxWidth >= 600.dp)
@@ -129,12 +135,45 @@ private fun MainShellLayout(nav: NavHostController, current: Tab, wide: Boolean)
             composable<HomeRoute> { HomeScreen(onOpenProfile = { nav.selectTab(Tab.PROFILE, current = Tab.HOME) }) }
             composable<ActivitiesRoute> { ActivitiesScreen(onOpen = { id -> nav.navigate(ActivityDetailRoute(id)) }) }
             composable<ActivityDetailRoute> { entry ->
-                // Only pop while this screen is on top, so a double tap on Back can't also close the list.
-                ActivityDetailScreen(entry.toRoute<ActivityDetailRoute>().id, onBack = {
-                    if (nav.currentDestination?.hasRoute(ActivityDetailRoute::class) == true) nav.popBackStack()
-                })
+                ActivityDetailScreen(entry.toRoute<ActivityDetailRoute>().id, onBack = { nav.popIfOn(ActivityDetailRoute::class) })
             }
-            composable<CalendarRoute> { CalendarScreen() }
+            composable<CalendarRoute> {
+                CalendarScreen(
+                    onOpenWorkout = { id -> nav.navigate(WorkoutRoute(id)) },
+                    onOpenActivity = { id -> nav.navigate(ActivityDetailRoute(id)) },
+                    onOpenPlan = { id -> nav.navigate(PlanRoute(id)) },
+                    onNewPlan = { nav.navigate(NewPlanRoute) },
+                    onAllPlans = { nav.navigate(PlansRoute) },
+                )
+            }
+            composable<WorkoutRoute> { entry ->
+                WorkoutScreen(
+                    entry.toRoute<WorkoutRoute>().id,
+                    onBack = { nav.popIfOn(WorkoutRoute::class) },
+                    onOpenActivity = { id -> nav.navigate(ActivityDetailRoute(id)) },
+                )
+            }
+            composable<PlanRoute> { entry ->
+                PlanScreen(
+                    entry.toRoute<PlanRoute>().id,
+                    onBack = { nav.popIfOn(PlanRoute::class) },
+                    onOpenWorkout = { id -> nav.navigate(WorkoutRoute(id)) },
+                )
+            }
+            composable<PlansRoute> {
+                PlansScreen(
+                    onBack = { nav.popIfOn(PlansRoute::class) },
+                    onOpenPlan = { id -> nav.navigate(PlanRoute(id)) },
+                    onNewPlan = { nav.navigate(NewPlanRoute) },
+                )
+            }
+            composable<NewPlanRoute> {
+                PlanDraftScreen(
+                    onBack = { nav.popIfOn(NewPlanRoute::class) },
+                    // The form gives way to the draft: Back from the draft returns to where the form was opened.
+                    onCreated = { id -> nav.navigate(PlanRoute(id)) { popUpTo<NewPlanRoute> { inclusive = true } } },
+                )
+            }
             composable<CoachRoute> { CoachScreen() }
             composable<ProgressRoute> { ProgressScreen() }
             composable<ProfileRoute> { ProfileScreen() }
@@ -185,6 +224,11 @@ private fun MainShellLayout(nav: NavHostController, current: Tab, wide: Boolean)
             content(Modifier.padding(padding).consumeWindowInsets(padding).imePadding())
         }
     }
+}
+
+/** Pops only while [route] is on top, so a double tap on Back can't also close the screen below. */
+private fun NavHostController.popIfOn(route: KClass<*>) {
+    if (currentDestination?.hasRoute(route) == true) popBackStack()
 }
 
 /** Switches tabs keeping each tab's back stack; tapping the current tab again returns to its first screen. */

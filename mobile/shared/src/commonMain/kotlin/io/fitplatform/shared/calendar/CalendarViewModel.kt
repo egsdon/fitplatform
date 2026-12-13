@@ -15,6 +15,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.flow.updateAndGet
 import kotlinx.coroutines.launch
 import kotlinx.datetime.DatePeriod
 import kotlinx.datetime.LocalDate
@@ -24,10 +25,15 @@ import kotlinx.datetime.plus
 import kotlinx.datetime.todayIn
 import kotlin.time.Clock
 
+enum class CalendarMode { WEEK, MONTH }
+
 data class CalendarUiState(
     val today: LocalDate,
     /** The Monday of the week on screen. */
     val weekStart: LocalDate,
+    val mode: CalendarMode = CalendarMode.WEEK,
+    /** The first day of the month on screen in [CalendarMode.MONTH]. */
+    val month: LocalDate = TrainingFormat.firstOfMonth(today),
     val weeks: Map<LocalDate, CalendarWeek> = emptyMap(),
     val currentPlan: PlanSummary? = null,
     /** False until the saved copy has been read once. */
@@ -39,10 +45,15 @@ data class CalendarUiState(
 ) {
     val week: CalendarWeek? get() = weeks[weekStart]
     val isThisWeek: Boolean get() = weekStart == TrainingFormat.monday(today)
+    val isThisMonth: Boolean get() = month == TrainingFormat.firstOfMonth(today)
+    val isCurrent: Boolean get() = if (mode == CalendarMode.WEEK) isThisWeek else isThisMonth
+
+    /** The Mondays of the month on screen: each row of the month grid. */
+    val monthMondays: List<LocalDate> get() = TrainingFormat.monthMondays(month)
 }
 
 /**
- * One week at a time. Opening a week shows its saved copy at once and fetches it with two weeks either side, so
+ * A week or a month at a time. Opening one shows its saved copy at once and fetches it with weeks either side, so
  * paging nearby is instant and those weeks open offline later.
  */
 class CalendarViewModel(
@@ -70,8 +81,15 @@ class CalendarViewModel(
             }
         }
         // Only the saved copy here: the screen fetches when it appears (refresh).
-        viewModelScope.launch { readSaved(_state.value.weekStart) }
+        viewModelScope.launch { readSaved(_state.value) }
     }
+
+    /** The previous week or month, by mode; likewise [next] and [current]. */
+    fun previous() = if (_state.value.mode == CalendarMode.WEEK) previousWeek() else showMonth(_state.value.month.minus(DatePeriod(months = 1)))
+
+    fun next() = if (_state.value.mode == CalendarMode.WEEK) nextWeek() else showMonth(_state.value.month.plus(DatePeriod(months = 1)))
+
+    fun current() = if (_state.value.mode == CalendarMode.WEEK) thisWeek() else showMonth(_state.value.today)
 
     fun previousWeek() = showWeek(_state.value.weekStart.minus(DatePeriod(days = 7)))
 
@@ -79,20 +97,41 @@ class CalendarViewModel(
 
     fun thisWeek() = showWeek(TrainingFormat.monday(_state.value.today))
 
-    fun showWeek(monday: LocalDate) {
-        _state.update { it.copy(weekStart = monday) }
-        if (monday in fetched) return
-        viewModelScope.launch { readSaved(monday) }
-        fetch(monday)
+    fun showWeek(monday: LocalDate) = show { it.copy(mode = CalendarMode.WEEK, weekStart = monday) }
+
+    /** The month holding [date]. */
+    fun showMonth(date: LocalDate) = show { it.copy(mode = CalendarMode.MONTH, month = TrainingFormat.firstOfMonth(date)) }
+
+    /**
+     * Switches between week and month. A month opens on the one holding most of the week on screen (its Thursday);
+     * a week opens on this week if the month holds today, otherwise on the month's first week.
+     */
+    fun setMode(mode: CalendarMode) {
+        val s = _state.value
+        if (mode == s.mode) return
+        when (mode) {
+            CalendarMode.MONTH -> showMonth(s.weekStart.plus(DatePeriod(days = 3)))
+            CalendarMode.WEEK -> showWeek(TrainingFormat.monday(if (s.isThisMonth) s.today else s.month))
+        }
     }
 
-    /** On resume and pull-to-refresh: fetch the weeks around the one on screen again. */
-    fun refresh() = fetch(_state.value.weekStart)
+    /** A day tapped in the month: its week. */
+    fun openDay(date: LocalDate) = showWeek(TrainingFormat.monday(date))
+
+    /** On resume and pull-to-refresh: fetch the weeks on screen and around them again. */
+    fun refresh() = fetch(_state.value)
+
+    private fun show(change: (CalendarUiState) -> CalendarUiState) {
+        val next = _state.updateAndGet(change)
+        if (mondaysOnScreen(next).all { it in fetched }) return
+        viewModelScope.launch { readSaved(next) }
+        fetch(next)
+    }
 
     fun dismissMessage() = _state.update { it.copy(message = null) }
 
-    private suspend fun readSaved(monday: LocalDate) {
-        val (from, to) = window(monday)
+    private suspend fun readSaved(on: CalendarUiState) {
+        val (from, to) = window(on)
         val saved = training.cachedCalendar(from, to)
         _state.update { s ->
             if (saved == null) {
@@ -108,8 +147,8 @@ class CalendarViewModel(
         }
     }
 
-    private fun fetch(monday: LocalDate) {
-        val (from, to) = window(monday)
+    private fun fetch(on: CalendarUiState) {
+        val (from, to) = window(on)
         fetchJob?.cancel()
         _state.update { it.copy(refreshing = true) }
         fetchJob = viewModelScope.launch {
@@ -138,8 +177,17 @@ class CalendarViewModel(
         }
     }
 
-    /** Two weeks either side of the week starting [monday]. */
-    private fun window(monday: LocalDate) = monday.minus(DatePeriod(days = 14)) to monday.plus(DatePeriod(days = 20))
+    private fun mondaysOnScreen(s: CalendarUiState) = if (s.mode == CalendarMode.WEEK) listOf(s.weekStart) else s.monthMondays
+
+    /**
+     * What to fetch for what is on screen: a week with two weeks either side, or a month's weeks with one either
+     * side (at most 8 weeks, within the server's 100 days).
+     */
+    private fun window(s: CalendarUiState): Pair<LocalDate, LocalDate> {
+        val mondays = mondaysOnScreen(s)
+        val around = if (s.mode == CalendarMode.WEEK) 14 else 7
+        return mondays.first().minus(DatePeriod(days = around)) to mondays.last().plus(DatePeriod(days = 6 + around))
+    }
 
     companion object {
         const val OFFLINE = "Offline. Showing the calendar as last saved on this device."

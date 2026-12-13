@@ -37,7 +37,12 @@ import io.fitplatform.domain.ProfileRepository
 import io.fitplatform.domain.TrainingRepository
 import io.fitplatform.domain.Volume
 import io.fitplatform.domain.WorkoutComparison
+import io.fitplatform.shared.calendar.CalendarMode
 import io.fitplatform.shared.calendar.CalendarViewModel
+import io.fitplatform.shared.calendar.DayMark
+import io.fitplatform.shared.calendar.dayDescription
+import io.fitplatform.shared.calendar.dayMarks
+import io.fitplatform.shared.calendar.weekLine
 import io.fitplatform.shared.calendar.PlanDraftViewModel
 import io.fitplatform.shared.calendar.PlanViewModel
 import io.fitplatform.shared.calendar.ResultDistance
@@ -109,6 +114,54 @@ class TrainingFormatTest {
         // Nothing run is a measured 0.
         assertEquals("0.0 km", TrainingFormat.volumeDistance(Volume(0, 0, complete = true), UnitSystem.METRIC))
         assertEquals("0 min", TrainingFormat.volumeTime(Volume(0, 0, complete = true)))
+    }
+
+    @Test
+    fun monthsAreWholeWeeksFromMonday() {
+        // February 2027 starts on a Monday and ends on a Sunday; August 2027 spans six weeks.
+        assertEquals(
+            listOf(LocalDate(2027, 2, 1), LocalDate(2027, 2, 8), LocalDate(2027, 2, 15), LocalDate(2027, 2, 22)),
+            TrainingFormat.monthMondays(LocalDate(2027, 2, 14)),
+        )
+        val august = TrainingFormat.monthMondays(LocalDate(2027, 8, 31))
+        assertEquals(6, august.size)
+        assertEquals(LocalDate(2027, 7, 26), august.first())
+        assertEquals(LocalDate(2027, 8, 30), august.last())
+        assertEquals(LocalDate(2027, 2, 28), TrainingFormat.lastOfMonth(LocalDate(2027, 2, 3)))
+        assertEquals("December 2026", TrainingFormat.monthTitle(LocalDate(2026, 12, 13)))
+    }
+
+    @Test
+    fun aDayOfTheMonthShowsAndSaysWhatIsOnIt() {
+        val today = LocalDate(2026, 12, 9)
+        val done = workout("d", today, ScheduledWorkoutStatus.COMPLETED).copy(completedActivityId = "a1")
+        val day = CalendarDay(
+            today,
+            listOf(done, workout("p", today)),
+            listOf(aRun("a1", "2026-12-09T06:00:00Z"), aRun("a2", "2026-12-09T17:00:00Z")),
+            restDay = false,
+        )
+        val matched = setOf("a1")
+        assertEquals(listOf(DayMark.DONE, DayMark.PLANNED, DayMark.ACTIVITY), dayMarks(day, today, matched))
+        assertEquals("Wed 9 Dec, today: Easy run, done. Easy run, planned. Run a2", dayDescription(today, day, today, matched))
+
+        val missed = CalendarDay(LocalDate(2026, 12, 8), listOf(workout("m", LocalDate(2026, 12, 8))), emptyList(), restDay = false)
+        assertEquals(listOf(DayMark.MISSED), dayMarks(missed, today, emptySet()))
+        val rest = CalendarDay(LocalDate(2026, 12, 10), emptyList(), emptyList(), restDay = true)
+        assertEquals("Thu 10 Dec: Rest day", dayDescription(rest.date, rest, today, emptySet()))
+        assertEquals("Sat 2 Jan 2027", dayDescription(LocalDate(2027, 1, 2), null, today, emptySet()))
+    }
+
+    @Test
+    fun aWeekOfTheMonthIsDoneAgainstPlannedOrOnlyPlannedAhead() {
+        val today = LocalDate(2026, 12, 9)
+        val thisWeek = LocalDate(2026, 12, 7)
+        val nextWeek = LocalDate(2026, 12, 14)
+        assertEquals("0 min of about 30 min", weekLine(week(thisWeek, workout("a", LocalDate(2026, 12, 9))), thisWeek, today))
+        assertEquals("about 30 min planned", weekLine(week(nextWeek, workout("b", LocalDate(2026, 12, 15))), nextWeek, today))
+        assertEquals("Nothing planned", weekLine(week(nextWeek), nextWeek, today))
+        assertEquals("No running", weekLine(week(LocalDate(2026, 11, 30)), LocalDate(2026, 11, 30), today))
+        assertEquals("Not saved here", weekLine(null, nextWeek, today))
     }
 
     @Test
@@ -317,6 +370,56 @@ class CalendarViewModelTest {
 
         vm.thisWeek()
         assertEquals(thisMonday, vm.state.value.weekStart)
+    }
+
+    @Test
+    fun aMonthFetchesItsWeeksAndADayOpensItsWeek() = runTest {
+        val training = FakeTraining()
+        training.server = { from, to -> snapshot(from, to) }
+        val vm = CalendarViewModel(training, FakeProfiles(), FixedClock)
+        vm.refresh()
+
+        // The month holding most of the week on screen, with a week either side of its grid.
+        vm.setMode(CalendarMode.MONTH)
+        val s = vm.state.value
+        assertEquals(CalendarMode.MONTH, s.mode)
+        assertEquals(LocalDate(2026, 12, 1), s.month)
+        assertEquals(LocalDate(2026, 11, 30), s.monthMondays.first())
+        assertEquals(LocalDate(2026, 12, 28), s.monthMondays.last())
+        assertTrue(s.isCurrent)
+        assertEquals(LocalDate(2026, 11, 23) to LocalDate(2027, 1, 10), training.fetches.last())
+
+        vm.next()
+        assertEquals(LocalDate(2027, 1, 1), vm.state.value.month)
+        assertEquals(LocalDate(2026, 12, 21) to LocalDate(2027, 2, 7), training.fetches.last())
+        assertFalse(vm.state.value.isCurrent)
+
+        // Back to a month already fetched: nothing to fetch.
+        val fetches = training.fetches.size
+        vm.previous()
+        assertEquals(LocalDate(2026, 12, 1), vm.state.value.month)
+        assertEquals(fetches, training.fetches.size)
+
+        // A day opens its week.
+        vm.openDay(LocalDate(2026, 12, 16))
+        assertEquals(CalendarMode.WEEK, vm.state.value.mode)
+        assertEquals(LocalDate(2026, 12, 14), vm.state.value.weekStart)
+        assertEquals(fetches, training.fetches.size)
+
+        // A week across two months opens the month holding most of it; this month's week view opens on this week.
+        vm.showWeek(LocalDate(2026, 11, 30))
+        vm.setMode(CalendarMode.MONTH)
+        assertEquals(LocalDate(2026, 12, 1), vm.state.value.month)
+        vm.setMode(CalendarMode.WEEK)
+        assertEquals(LocalDate(2026, 12, 7), vm.state.value.weekStart)
+
+        // Another month's week view opens on its first week; Today in a month goes to this month.
+        vm.showMonth(LocalDate(2027, 2, 10))
+        vm.setMode(CalendarMode.WEEK)
+        assertEquals(LocalDate(2027, 2, 1), vm.state.value.weekStart)
+        vm.setMode(CalendarMode.MONTH)
+        vm.current()
+        assertEquals(LocalDate(2026, 12, 1), vm.state.value.month)
     }
 
     @Test

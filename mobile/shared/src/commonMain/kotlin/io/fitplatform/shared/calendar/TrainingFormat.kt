@@ -19,6 +19,7 @@ import kotlinx.datetime.DayOfWeek
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.isoDayNumber
 import kotlinx.datetime.minus
+import kotlinx.datetime.plus
 import kotlin.math.roundToInt
 
 /** Words for plans, workouts and the calendar. */
@@ -64,7 +65,7 @@ object TrainingFormat {
 
     /** The workout's role, unless its name already starts with it ("Long run" is not "Long run · Long run"). */
     fun roleUnlessNamed(w: PlannedWorkout): String? =
-        role(w.role)?.takeUnless { w.definition.name?.startsWith(it, ignoreCase = true) == true }
+        role(w.role)?.takeUnless { w.definition.name.startsWith(it, ignoreCase = true) }
 
     fun role(role: WorkoutRole?): String? = when (role) {
         WorkoutRole.EASY -> "Easy"
@@ -110,6 +111,19 @@ object TrainingFormat {
     }
 
     fun monday(date: LocalDate): LocalDate = date.minus(DatePeriod(days = date.dayOfWeek.isoDayNumber - 1))
+
+    fun firstOfMonth(date: LocalDate): LocalDate = LocalDate(date.year, date.month, 1)
+
+    fun lastOfMonth(date: LocalDate): LocalDate = firstOfMonth(date).plus(DatePeriod(months = 1)).minus(DatePeriod(days = 1))
+
+    /** The Mondays of the weeks that hold the month of [date]: 4 to 6 of them. */
+    fun monthMondays(date: LocalDate): List<LocalDate> {
+        val last = monday(lastOfMonth(date))
+        return generateSequence(monday(firstOfMonth(date))) { it.plus(DatePeriod(days = 7)) }.takeWhile { it <= last }.toList()
+    }
+
+    /** "December 2026". */
+    fun monthTitle(date: LocalDate): String = date.month.name.lowercase().replaceFirstChar { it.uppercase() } + " ${date.year}"
 
     /**
      * A week's time, or null when none of it is known. The server counts a missing value as 0 and marks the

@@ -62,6 +62,9 @@ final class SmokeUITests: XCTestCase {
         // does not expose by its tag, so wait for one of its texts.
         tap(tagged("tab-Calendar"))
         waitFor(labelled("Running done"), "this week on the calendar")
+        // The month: each day says what it is, today included.
+        tap(tagged("calendar-mode-month"))
+        waitFor(labelContaining(", today"), "this month on the calendar")
 
         // Profile: save a weight. One that differs from the stored one, so there is a change to save
         // even when the test runs again against the same server.

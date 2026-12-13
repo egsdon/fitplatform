@@ -65,6 +65,8 @@ class SmokeTest {
         // Calendar: this week, fetched from the server.
         compose.onNodeWithTag(TestTags.tab("Calendar")).performClick()
         await(hasTestTag(TestTags.CALENDAR_WEEK), "this week on the calendar")
+        compose.onNodeWithTag(TestTags.MODE_MONTH).performClick()
+        await(hasTestTag(TestTags.CALENDAR_MONTH), "this month on the calendar")
 
         // Profile: save a weight. One that differs from the stored one, so there is a change to save
         // even when the test runs again against the same server.

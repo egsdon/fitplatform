@@ -159,7 +159,8 @@ Done: **matching runs to planned workouts, with a step-by-step comparison** ([§
   The exit check above (upload a run and it is matched step by step) passes with generated files; with your watch's files it is still to do.
 
 Done: **the Calendar tab and plan screens** (app).
-- **Calendar:** one week at a time, Monday to Sunday. Each week shows the plan's phase and planned (estimated) against done (measured) running time and distance. Each day shows its workouts, runs and rest days. A workout is Planned, Done, Skipped or Missed. A done one shows how it went, and a planned one flags a run the server suggests for it. A total that is not known is shown as unknown, never as 0: without paces, planned workouts have a time but no distance.
+- **Calendar:** a week or a month at a time, weeks from Monday to Sunday. Each week shows the plan's phase and planned (estimated) against done (measured) running time and distance. Each day shows its workouts, runs and rest days. A workout is Planned, Done, Skipped or Missed. A done one shows how it went, and a planned one flags a run the server suggests for it. A total that is not known is shown as unknown, never as 0: without paces, planned workouts have a time but no distance.
+- **Month:** a grid of the month's whole weeks. Each day marks its workouts by state (done filled, planned a ring, missed a red ring, skipped a dash) and its runs not matched to a workout (a square), with a key; screen readers hear each day spelled out. Tapping a day opens its week. Below the grid, each week with its phase and done against planned time. A month is fetched with a week either side.
 - **Workout page:** the steps, and the estimate marked as an estimate, with anything missing explained. What you can do depends on its state:
   - match the suggested run or decline it, or match any run of the same sport within a week;
   - move it, skip it or plan it again, delete it;
@@ -171,11 +172,11 @@ Done: **the Calendar tab and plan screens** (app).
 - **Sign-out:** every saved table is now emptied by one cleanup created when the app starts. Before, a table was emptied only if its screen had been opened since the app started.
 - **Tests:**
   - 5 repository tests: weeks saved and read offline, changes kept in step with the saved weeks, comparisons saved and dropped, the draft request, sign-out;
-  - 15 view-model and format tests;
-  - a Calendar step in both UI smoke tests;
+  - 19 view-model and format tests;
+  - a Calendar step in both UI smoke tests, week and month;
   - tried by hand on the Android emulator against the real backend: create and approve a half-marathon plan, match a run and see the comparison, unmatch, move, and a general-fitness draft.
 
-Not done yet: a month view of the calendar, and adding or editing a workout's steps in the app (the API has both).
+Not done yet: adding a workout of your own or changing a workout's steps in the app (the API has both).
 
 Phase 4's exit check with your watch's files is still to do: generate a half-marathon plan, move and skip workouts, upload a run, and see it matched step by step.
 

@@ -104,6 +104,19 @@ Not done yet: Compose UI tests and the iOS XCUITest smoke test. The test files a
 - **Tests:** property-based tests on the plan engine (no week exceeds the cap, taper ends on race day, rest days respected), validator, matcher, timezone/DST cases for calendar dates.
 - **Exit:** generate a half-marathon plan, move and skip workouts, upload a run → it's matched with a step-by-step comparison.
 
+### Phase 4 status (13 Dec 2026)
+
+Started before Phase 3, which waits for a Garmin Personal key. Phase 4 needs nothing from Garmin.
+
+Done: **the workout format** (`shared-contracts/workout`, [§3.6](03-api-contracts.md#36-training-plans-and-calendar)).
+- **What it is:** structured workouts (steps, nested repeats, durations, targets) in one JSON format for the backend, both apps and, later, the Garmin converter.
+- **Validator:** the same rules in the app and on the server, with an error per field. Impossible combinations and runaway repeats are rejected without expanding them.
+- **Estimates:** duration, distance and load, on the same zones and scale as the load calculated for activities. Anything that would need a guess (a lap-button step, an unknown pace) is left empty with the reason.
+- **Text:** a workout as one line or as rows, in metric or imperial, with swim paces per 100 m or 100 yd.
+- **Tests:** 27, on the JVM here and on the iOS simulator in CI. The documented example reads and writes exactly; estimates are checked against values worked out by hand.
+
+Not done yet, in order: the plan generator, plans and calendar on the backend, matching runs to planned workouts with a step-by-step comparison, the Calendar tab and plan screens.
+
 ## Phase 5: Garmin workout publishing (needs Starter approval)
 
 - Converter + capability table from Garmin's docs, the publishing state machine, publish window, reconciliation, create/update/move/delete/skip/pause.

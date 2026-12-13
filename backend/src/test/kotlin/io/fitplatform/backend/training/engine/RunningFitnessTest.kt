@@ -30,6 +30,12 @@ class RunningFitnessTest {
     }
 
     @Test
+    fun zonePacesGetFasterZoneByZone() {
+        // 65 % of 49.81 is 32.38 ml/kg/min: 183.7 m/min, 5:27 per km, worked out by hand.
+        assertEquals(mapOf(1 to 373, 2 to 327, 3 to 291, 4 to 254, 5 to 231), fitness.zonePaces())
+    }
+
+    @Test
     fun resultsOutsideTheEquationsRangeAreRefused() {
         assertNull(RunningFitness.fromPerformance(800.0, 150.0), "800 m is shorter than the equations cover")
         assertNull(RunningFitness.fromPerformance(42_195.0, 6 * 3600.0), "over 5 hours")

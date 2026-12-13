@@ -1,6 +1,6 @@
 # 3. Backend API contracts (v1)
 
-Status: **proposal**, except §3.2 auth and profile (**implemented**, Phase 1) and the §3.3 activity endpoints marked implemented (Phase 2). The DTOs live in `shared-contracts/api` as Kotlin classes.
+Status: **proposal**, except §3.2 auth and profile (**implemented**, Phase 1), the §3.3 activity endpoints marked implemented (Phase 2), and the §3.6 plan, calendar and workout endpoints listed as built (Phase 4). The DTOs live in `shared-contracts/api` as Kotlin classes.
 
 **OpenAPI:** [`backend/openapi.json`](../backend/openapi.json) (OpenAPI 3.1) describes exactly the implemented endpoints. It is generated from the backend's code, not written by hand: routes and parameters from Spring, JSON schemas from kotlinx.serialization (the library that writes the JSON). CI fails when it no longer matches the code, sends real requests to every operation and checks them against it, and checks it against the OpenAPI standard. After an API change, run `./gradlew :backend:updateOpenApi` and commit the file. This page stays the place for conventions and plans.
 
@@ -105,6 +105,26 @@ Every metric carries its provenance, so the UI and the coach never present an es
 | GET | `/scheduled-workouts/{id}/comparison` | Planned steps vs actual laps: per-step target, actual, and in-range % |
 | GET | `/scheduled-workouts/{id}/sync` | `{provider:"GARMIN", state, externalWorkoutId, unsupportedReasons, lastError}` |
 | POST | `/scheduled-workouts/{id}/sync/retry` | |
+
+**As built (Phase 4):** the deterministic plan generator makes plans; the coach (Phase 6) and Garmin publishing (Phase 5) come later. DTOs in `shared-contracts/api/plan`.
+
+| Method | Path | As built |
+|---|---|---|
+| POST | `/plans/drafts` | 201 with the whole draft: generated before the response, so there is no draft id to poll. Inputs left out come from the profile (rest days) or are measured from the last 4 weeks of runs (weekly time, longest run). The `inputs` returned say where each came from. |
+| GET | `/plans`, `/plans/{id}` | Drafts are plans with status `DRAFT`; there is no separate `/plans/drafts/{id}`. A plan has every calendar week from the Monday of its first day to its last day. Each week has its workouts and the planned (estimated) and actual (measured, running only) volume. |
+| POST | `/plans/{id}/approve` | Was `/plans/drafts/{id}/approve`. Deletes the other drafts. `409 PLAN_ALREADY_ACTIVE` while another plan is active or paused; `409 INVALID_STATE` for a plan that is not a draft, or a draft whose first day has passed. |
+| POST | `/plans/{id}/pause` · `/resume` | A race plan keeps its race day: the workouts while it was paused were missed. A general-fitness plan moves the weeks that had not started when it was paused to the first Monday from today; the weeks between have no phase. |
+| DELETE | `/plans/{id}` | Deletes a draft. Abandons an active or paused plan: its planned workouts from today on are removed. |
+| GET | `/calendar?from&to` | Whole weeks covering `from` to `to` (at most 100 days apart). Each day has its workouts, its activities (on their own local date) and whether it is a rest day of the current plan. Each week has its plan phase and planned and actual volume. |
+| POST | `/scheduled-workouts` | A workout of your own, today or later. |
+| GET · PATCH | `/scheduled-workouts/{id}` | PATCH moves it (`scheduledOn`), changes its `definition`, or both, with `If-Match`. Only planned workouts change, to today or later and within their plan's dates. A plan's race stays on the race day. |
+| POST | `/scheduled-workouts/{id}/skip` · `/unskip` | Unskip is new: it takes a skip back. |
+| DELETE | `/scheduled-workouts/{id}` | Not a plan's race: abandon the plan instead. |
+
+- **Not built yet:** `replace` (PATCH edits the definition; templates come later), `comparison` (with matching, next), and `sync` (Phase 5).
+- **Versions and times:** workouts have an `ETag`/`If-Match` version like the profile. Plan actions (approve, pause, resume, abandon) check the plan's status instead. Dates are the user's local days, in the profile's time zone.
+- **Ended plans:** a plan past its last day reads as `COMPLETED` straight away. A paused general-fitness plan does not, because resuming moves its end.
+- **Estimates:** all estimates are calculated. When a plan has a recent result, its zone paces are estimated from it (Daniels–Gilbert: zones 1–3 at 55, 65 and 75 % of VO2max, zone 4 at threshold pace, zone 5 at interval pace). They turn time into distance, for the plan's workouts and for workouts you add while it is current.
 
 ### Workout definition (shared, platform-independent)
 

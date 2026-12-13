@@ -40,5 +40,11 @@ object ErrorCodes {
     const val IDEMPOTENCY_IN_PROGRESS = "IDEMPOTENCY_IN_PROGRESS"
     const val UNSUPPORTED_FILE = "UNSUPPORTED_FILE"
     const val FILE_TOO_LARGE = "FILE_TOO_LARGE"
+
+    /** The action does not fit the thing's current state, e.g. approving a plan that is not a draft. */
+    const val INVALID_STATE = "INVALID_STATE"
+
+    /** Another plan is active or paused: abandon it first. */
+    const val PLAN_ALREADY_ACTIVE = "PLAN_ALREADY_ACTIVE"
     const val INTERNAL_ERROR = "INTERNAL_ERROR"
 }

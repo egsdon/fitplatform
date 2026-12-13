@@ -121,14 +121,29 @@ Done: **the workout format** (`shared-contracts/workout`, [§3.6](03-api-contrac
 - **Text:** a workout as one line or as rows, in metric or imperial, with swim paces per 100 m or 100 yd.
 - **Tests:** 27, on the JVM here and on the iOS simulator in CI. The documented example reads and writes exactly; estimates are checked against values worked out by hand.
 
-Done: **the plan generator** (`backend/…/training/engine`). Not stored or reachable through the API yet: that comes with plans on the backend.
+Done: **the plan generator** (`backend/…/training/engine`).
 - **What it makes:** running plans for a 5K, 10K, half marathon or marathon on a race date, or general fitness for 4 to 24 weeks. Every day from the start to the race is a workout or a rest day, and every workout is a real structured workout in the format above, with its estimate.
 - **Inputs:** current weekly running time, longest recent run, 3 to 6 runs a week, rest days, long-run day, an optional target time and an optional recent race or best effort. Bad inputs get an error per field: a race too soon for the distance says how many weeks there would be, and one too far off gives the earliest start that works.
 - **Rules:** base, build and peak phases, then a taper of 1 to 3 weeks by distance. Three loading weeks to one recovery week. A week grows at most 10 % over the biggest week so far, and a long run at most 15 minutes over the longest so far, within caps per distance. Hard sessions take at most half the week and never land next to each other when the week allows. No AI is involved: the same inputs always give the same plan.
 - **Paces:** from a recent result, with the Daniels–Gilbert equations (VO2max, threshold and interval paces, race predictions). Without one, hard sessions use heart-rate zones and the plan says so. A target well ahead of the prediction gets a warning.
 - **Tests:** 18. The pace model and a 12-week half-marathon plan are checked against values worked out by hand. Hundreds of random plans (every goal, start day, rest-day pattern, volume and fitness, from a fixed seed) are checked against every rule: weekly growth, long-run growth and cap, rest days, recovery weeks, the taper stepping down, the race on race day, valid workouts and the same plan twice.
 
-Not done yet, in order: plans and calendar on the backend, matching runs to planned workouts with a step-by-step comparison, the Calendar tab and plan screens.
+Done: **plans and the calendar on the backend** ([§3.6](03-api-contracts.md#36-training-plans-and-calendar), [data model](02-data-model.md#as-built-in-phase-4-v4__training_planssql)).
+- **Plans:** a draft from the generator, then approve, pause, resume and abandon. One plan is current at a time. Inputs you leave out come from your profile or are measured from your last 4 weeks of runs, and the plan keeps where each came from.
+- **Calendar:** whole weeks of planned workouts, rest days and activities. Activities are placed on the local day they were run. Each week shows its phase, and planned (estimated) against actual (measured) running time and distance.
+- **Workouts:** add your own, move or change one, skip it or take the skip back, delete it. All within the rules: today or later, inside the plan, and the race stays on race day. Each workout has a version, so two devices never overwrite each other.
+- **API document:** the workout format's step, duration and target types are described as `oneOf` with a `type` discriminator, checked against real requests like every other schema.
+- **Tests:** 7 API tests, against real PostgreSQL. They cover:
+  - drafts from measured inputs, off the calendar until approved;
+  - activities on their local day;
+  - one current plan, and ended plans completing;
+  - every workout change and its errors;
+  - pause and resume, both kinds;
+  - abandoning;
+  - errors per field.
+  Every new operation is also called once in the OpenAPI check.
+
+Not done yet, in order: matching runs to planned workouts with a step-by-step comparison, the Calendar tab and plan screens (with plans and workouts in the sync feed for the offline copy).
 
 ## Phase 5: Garmin workout publishing (needs Starter approval)
 

@@ -30,6 +30,22 @@ class SchemaCheck(private val document: JsonObject) {
             if (options.jsonArray.none { errors(value, it.jsonObject, at).isEmpty() }) errors += "$at: matches no anyOf option: $value"
             return
         }
+        schema["oneOf"]?.let { options ->
+            // With a discriminator the field names the option; it must exist and match.
+            val discriminator = schema["discriminator"]?.jsonObject
+            if (discriminator != null) {
+                val field = discriminator.getValue("propertyName").jsonPrimitive.content
+                val tag = (value as? JsonObject)?.get(field)?.jsonPrimitive?.content
+                    ?: return run { errors += "$at: no $field field to choose the variant: $value" }
+                val ref = discriminator["mapping"]?.jsonObject?.get(tag)?.jsonPrimitive?.content
+                    ?: return run { errors += "$at: $field $tag is not one of the documented variants" }
+                return check(value, resolve(ref), at, errors)
+            }
+            val matching = options.jsonArray.count { errors(value, it.jsonObject, at).isEmpty() }
+            if (matching != 1) errors += "$at: matches $matching oneOf options instead of one: $value"
+            return
+        }
+        schema["const"]?.let { expected -> if (value != expected) errors += "$at: expected $expected, got $value" }
         schema["type"]?.let { type ->
             val types = if (type is JsonArray) type.map { it.jsonPrimitive.content } else listOf(type.jsonPrimitive.content)
             if (types.none { hasType(value, it) }) return run { errors += "$at: expected ${types.joinToString(" or ")}, got $value" }

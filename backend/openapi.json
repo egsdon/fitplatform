@@ -25,8 +25,20 @@
       "description": "Accounts, sign-in and tokens."
     },
     {
+      "name": "Calendar",
+      "description": "Planned workouts, rest days and activities by day, with weekly volume."
+    },
+    {
+      "name": "Plan",
+      "description": "Running plans: generate a draft, approve it, pause, resume or abandon it."
+    },
+    {
       "name": "Profile",
       "description": "Your profile: body measurements, heart rate, units and preferences."
+    },
+    {
+      "name": "ScheduledWorkout",
+      "description": "Workouts on the calendar: add, move, change, skip or delete them."
     },
     {
       "name": "Sync",
@@ -463,6 +475,59 @@
         }
       }
     },
+    "/api/v1/calendar": {
+      "get": {
+        "tags": [
+          "Calendar"
+        ],
+        "summary": "Read the calendar",
+        "description": "Whole weeks, Monday to Sunday, covering `from` to `to`: planned workouts (drafts left out), activities on their local day, rest days of the current plan, and each week's phase and running volume.",
+        "operationId": "calendarGet",
+        "parameters": [
+          {
+            "name": "from",
+            "in": "query",
+            "required": true,
+            "description": "The first day, an ISO date such as `2026-12-14`.",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "required": true,
+            "description": "The last day, at most 99 days after `from`.",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CalendarDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        }
+      }
+    },
     "/api/v1/me/profile": {
       "get": {
         "tags": [
@@ -577,6 +642,618 @@
                 }
               }
             }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        }
+      }
+    },
+    "/api/v1/plans": {
+      "get": {
+        "tags": [
+          "Plan"
+        ],
+        "summary": "List your plans",
+        "description": "Newest first, drafts included; at most 100.",
+        "operationId": "planList",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlanListDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        }
+      }
+    },
+    "/api/v1/plans/drafts": {
+      "post": {
+        "tags": [
+          "Plan"
+        ],
+        "summary": "Generate a plan draft",
+        "description": "Makes a running plan from your goal and inputs, worked out before the response; nothing is on the calendar until you approve it. Inputs you leave out come from your profile (rest days) or are measured from your runs of the last 4 weeks (weekly time, longest run); `inputs` says which. `400 VALIDATION_FAILED` explains each input that does not work, e.g. a race too soon for its distance.",
+        "operationId": "planCreateDraft",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/IdempotencyKey"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreatePlanDraftRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlanDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        }
+      }
+    },
+    "/api/v1/plans/{id}": {
+      "get": {
+        "tags": [
+          "Plan"
+        ],
+        "summary": "Read a plan",
+        "description": "Every calendar week from the Monday of its first day to its last day, with its workouts and the planned (estimated) and actual (measured) running volume.",
+        "operationId": "planGet",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "The plan's id.",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlanDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "Plan"
+        ],
+        "summary": "Delete a draft or abandon a plan",
+        "description": "A draft is deleted. An active or paused plan is abandoned: its planned workouts from today on are removed, and the rest stays as history. `409 INVALID_STATE` for a plan that has ended.",
+        "operationId": "planDelete",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "The plan's id.",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/IdempotencyKey"
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        }
+      }
+    },
+    "/api/v1/plans/{id}/approve": {
+      "post": {
+        "tags": [
+          "Plan"
+        ],
+        "summary": "Approve a draft",
+        "description": "Puts its workouts on the calendar and deletes your other drafts. `409 PLAN_ALREADY_ACTIVE` while another plan is active or paused; `409 INVALID_STATE` for a plan that is not a draft, or a draft whose first day has passed.",
+        "operationId": "planApprove",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "The draft's id.",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/IdempotencyKey"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlanDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        }
+      }
+    },
+    "/api/v1/plans/{id}/pause": {
+      "post": {
+        "tags": [
+          "Plan"
+        ],
+        "summary": "Pause a plan",
+        "description": "`409 INVALID_STATE` unless the plan is active.",
+        "operationId": "planPause",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "The plan's id.",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/IdempotencyKey"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlanDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        }
+      }
+    },
+    "/api/v1/plans/{id}/resume": {
+      "post": {
+        "tags": [
+          "Plan"
+        ],
+        "summary": "Resume a paused plan",
+        "description": "A race plan carries on as it was: the race day stays. A general-fitness plan moves the weeks that had not started when it was paused to start on the first Monday from today. `409 INVALID_STATE` unless paused.",
+        "operationId": "planResume",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "The plan's id.",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/IdempotencyKey"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlanDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        }
+      }
+    },
+    "/api/v1/scheduled-workouts": {
+      "post": {
+        "tags": [
+          "ScheduledWorkout"
+        ],
+        "summary": "Add a workout",
+        "description": "A workout of your own on a day, today or later. `400 VALIDATION_FAILED` lists problems in the definition by path, e.g. `definition.steps[1].target`.",
+        "operationId": "scheduledWorkoutCreate",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/IdempotencyKey"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateScheduledWorkoutRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Created",
+            "headers": {
+              "ETag": {
+                "description": "The workout's version, e.g. `\"3\"`. Send it back in `If-Match` when changing it.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ScheduledWorkoutDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        }
+      }
+    },
+    "/api/v1/scheduled-workouts/{id}": {
+      "get": {
+        "tags": [
+          "ScheduledWorkout"
+        ],
+        "summary": "Read a workout",
+        "operationId": "scheduledWorkoutGet",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "The workout's id.",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "headers": {
+              "ETag": {
+                "description": "The workout's version, e.g. `\"3\"`. Send it back in `If-Match` when changing it.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ScheduledWorkoutDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "ScheduledWorkout"
+        ],
+        "summary": "Delete a workout",
+        "description": "A plan's race cannot be deleted (`409 INVALID_STATE`): abandon the plan instead.",
+        "operationId": "scheduledWorkoutDelete",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "The workout's id.",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/IdempotencyKey"
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        }
+      },
+      "patch": {
+        "tags": [
+          "ScheduledWorkout"
+        ],
+        "summary": "Move or change a workout",
+        "description": "Only a planned workout changes, to a day from today on (within its plan's dates); a plan's race stays on the race day. `428 PRECONDITION_REQUIRED` without `If-Match`; `412 VERSION_CONFLICT` when another device changed it first.",
+        "operationId": "scheduledWorkoutUpdate",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "The workout's id.",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "If-Match",
+            "in": "header",
+            "required": true,
+            "description": "The `ETag` of the version you edited: `\"3\"`, `W/\"3\"` or `3`.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/IdempotencyKey"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateScheduledWorkoutRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "headers": {
+              "ETag": {
+                "description": "The new version. The workout's version, e.g. `\"3\"`.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ScheduledWorkoutDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        }
+      }
+    },
+    "/api/v1/scheduled-workouts/{id}/skip": {
+      "post": {
+        "tags": [
+          "ScheduledWorkout"
+        ],
+        "summary": "Skip a workout",
+        "description": "`409 INVALID_STATE` unless it is planned.",
+        "operationId": "scheduledWorkoutSkip",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "The workout's id.",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/IdempotencyKey"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "headers": {
+              "ETag": {
+                "description": "The new version. The workout's version, e.g. `\"3\"`.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ScheduledWorkoutDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        }
+      }
+    },
+    "/api/v1/scheduled-workouts/{id}/unskip": {
+      "post": {
+        "tags": [
+          "ScheduledWorkout"
+        ],
+        "summary": "Plan a skipped workout again",
+        "description": "`409 INVALID_STATE` unless it is skipped.",
+        "operationId": "scheduledWorkoutUnskip",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "The workout's id.",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/IdempotencyKey"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "headers": {
+              "ETag": {
+                "description": "The new version. The workout's version, e.g. `\"3\"`.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ScheduledWorkoutDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
           },
           "401": {
             "$ref": "#/components/responses/Unauthenticated"
@@ -1054,6 +1731,216 @@
           "RPM"
         ]
       },
+      "CalendarDayDto": {
+        "type": "object",
+        "required": [
+          "date",
+          "workouts",
+          "activities",
+          "restDay"
+        ],
+        "properties": {
+          "date": {
+            "type": "string",
+            "format": "date"
+          },
+          "workouts": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ScheduledWorkoutDto"
+            }
+          },
+          "activities": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ActivitySummaryDto"
+            }
+          },
+          "restDay": {
+            "type": "boolean"
+          }
+        }
+      },
+      "CalendarDto": {
+        "type": "object",
+        "required": [
+          "from",
+          "to",
+          "today",
+          "weeks"
+        ],
+        "properties": {
+          "from": {
+            "type": "string",
+            "format": "date"
+          },
+          "to": {
+            "type": "string",
+            "format": "date"
+          },
+          "today": {
+            "type": "string",
+            "format": "date"
+          },
+          "currentPlan": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PlanSummaryDto"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "weeks": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CalendarWeekDto"
+            }
+          }
+        }
+      },
+      "CalendarWeekDto": {
+        "type": "object",
+        "required": [
+          "startsOn",
+          "planned",
+          "actual",
+          "days"
+        ],
+        "properties": {
+          "startsOn": {
+            "type": "string",
+            "format": "date"
+          },
+          "planId": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "phase": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/TrainingPhase"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "planned": {
+            "$ref": "#/components/schemas/VolumeDto"
+          },
+          "actual": {
+            "$ref": "#/components/schemas/VolumeDto"
+          },
+          "days": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CalendarDayDto"
+            }
+          }
+        }
+      },
+      "CreatePlanDraftRequest": {
+        "type": "object",
+        "required": [
+          "goal",
+          "runDaysPerWeek"
+        ],
+        "properties": {
+          "goal": {
+            "$ref": "#/components/schemas/TrainingGoal"
+          },
+          "raceDate": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date"
+          },
+          "weeks": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int32"
+          },
+          "targetTimeSeconds": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int32"
+          },
+          "startDate": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date"
+          },
+          "runDaysPerWeek": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "restDays": {
+            "type": [
+              "array",
+              "null"
+            ],
+            "items": {
+              "type": "integer",
+              "format": "int32"
+            }
+          },
+          "longRunDay": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "currentWeeklySeconds": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int32"
+          },
+          "longestRecentRunSeconds": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int32"
+          },
+          "recentResult": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/RecentResultDto"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        }
+      },
+      "CreateScheduledWorkoutRequest": {
+        "type": "object",
+        "required": [
+          "scheduledOn",
+          "definition"
+        ],
+        "properties": {
+          "scheduledOn": {
+            "type": "string",
+            "format": "date"
+          },
+          "definition": {
+            "$ref": "#/components/schemas/WorkoutDefinition"
+          }
+        }
+      },
       "DeviceDto": {
         "type": "object",
         "required": [
@@ -1086,6 +1973,15 @@
           "KM_10",
           "HALF_MARATHON",
           "MARATHON"
+        ]
+      },
+      "EstimateGap": {
+        "type": "string",
+        "enum": [
+          "OPEN_ENDED_STEP",
+          "NO_ZONE_PACES",
+          "NO_MAX_HR",
+          "UNKNOWN_INTENSITY"
         ]
       },
       "FieldError": {
@@ -1174,6 +2070,14 @@
           "IMPORTED",
           "DUPLICATE",
           "FAILED"
+        ]
+      },
+      "InputSource": {
+        "type": "string",
+        "enum": [
+          "ENTERED",
+          "PROFILE",
+          "ACTIVITIES"
         ]
       },
       "LapDto": {
@@ -1370,6 +2274,285 @@
           }
         }
       },
+      "PlanDto": {
+        "type": "object",
+        "required": [
+          "summary",
+          "inputs",
+          "warnings",
+          "generator",
+          "generatorVersion",
+          "weeks"
+        ],
+        "properties": {
+          "summary": {
+            "$ref": "#/components/schemas/PlanSummaryDto"
+          },
+          "inputs": {
+            "$ref": "#/components/schemas/PlanInputsDto"
+          },
+          "warnings": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PlanWarningDto"
+            }
+          },
+          "generator": {
+            "type": "string"
+          },
+          "generatorVersion": {
+            "type": "string"
+          },
+          "weeks": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PlanWeekDto"
+            }
+          }
+        }
+      },
+      "PlanInputsDto": {
+        "type": "object",
+        "required": [
+          "runDaysPerWeek",
+          "restDays",
+          "restDaysSource",
+          "longRunDay",
+          "currentWeeklySeconds",
+          "currentWeeklySource",
+          "longestRecentRunSeconds",
+          "longestRecentRunSource",
+          "zonePacesSecondsPerKm"
+        ],
+        "properties": {
+          "runDaysPerWeek": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "restDays": {
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "format": "int32"
+            }
+          },
+          "restDaysSource": {
+            "$ref": "#/components/schemas/InputSource"
+          },
+          "longRunDay": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "currentWeeklySeconds": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "currentWeeklySource": {
+            "$ref": "#/components/schemas/InputSource"
+          },
+          "longestRecentRunSeconds": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "longestRecentRunSource": {
+            "$ref": "#/components/schemas/InputSource"
+          },
+          "recentResult": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/RecentResultDto"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "vo2max": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "format": "double"
+          },
+          "zonePacesSecondsPerKm": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "integer",
+              "format": "int32"
+            }
+          },
+          "paceMethod": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "maxHr": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int32"
+          }
+        }
+      },
+      "PlanListDto": {
+        "type": "object",
+        "required": [
+          "items"
+        ],
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PlanSummaryDto"
+            }
+          }
+        }
+      },
+      "PlanStatus": {
+        "type": "string",
+        "enum": [
+          "DRAFT",
+          "ACTIVE",
+          "PAUSED",
+          "COMPLETED",
+          "ABANDONED"
+        ]
+      },
+      "PlanSummaryDto": {
+        "type": "object",
+        "required": [
+          "id",
+          "status",
+          "goal",
+          "startDate",
+          "endDate",
+          "createdAt",
+          "version"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "status": {
+            "$ref": "#/components/schemas/PlanStatus"
+          },
+          "goal": {
+            "$ref": "#/components/schemas/TrainingGoal"
+          },
+          "raceDate": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date"
+          },
+          "targetTimeSeconds": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int32"
+          },
+          "goalPaceSecondsPerKm": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int32"
+          },
+          "startDate": {
+            "type": "string",
+            "format": "date"
+          },
+          "endDate": {
+            "type": "string",
+            "format": "date"
+          },
+          "pausedOn": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "approvedAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "version": {
+            "type": "integer",
+            "format": "int64"
+          }
+        }
+      },
+      "PlanWarningDto": {
+        "type": "object",
+        "required": [
+          "code",
+          "message"
+        ],
+        "properties": {
+          "code": {
+            "type": "string"
+          },
+          "message": {
+            "type": "string"
+          }
+        }
+      },
+      "PlanWeekDto": {
+        "type": "object",
+        "required": [
+          "startsOn",
+          "planned",
+          "actual",
+          "workouts"
+        ],
+        "properties": {
+          "index": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int32"
+          },
+          "startsOn": {
+            "type": "string",
+            "format": "date"
+          },
+          "phase": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/TrainingPhase"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "planned": {
+            "$ref": "#/components/schemas/VolumeDto"
+          },
+          "actual": {
+            "$ref": "#/components/schemas/VolumeDto"
+          },
+          "workouts": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ScheduledWorkoutDto"
+            }
+          }
+        }
+      },
       "ProfileDto": {
         "type": "object",
         "required": [
@@ -1474,6 +2657,23 @@
           }
         }
       },
+      "RecentResultDto": {
+        "type": "object",
+        "required": [
+          "distanceMeters",
+          "durationSeconds"
+        ],
+        "properties": {
+          "distanceMeters": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "durationSeconds": {
+            "type": "integer",
+            "format": "int32"
+          }
+        }
+      },
       "RecordsDto": {
         "type": "object",
         "required": [
@@ -1531,6 +2731,85 @@
             "type": "string"
           }
         }
+      },
+      "ScheduledWorkoutDto": {
+        "type": "object",
+        "required": [
+          "id",
+          "scheduledOn",
+          "kind",
+          "definition",
+          "estimate",
+          "status",
+          "version",
+          "updatedAt"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "planId": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "scheduledOn": {
+            "type": "string",
+            "format": "date"
+          },
+          "kind": {
+            "$ref": "#/components/schemas/ScheduledWorkoutKind"
+          },
+          "role": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/WorkoutRole"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "definition": {
+            "$ref": "#/components/schemas/WorkoutDefinition"
+          },
+          "estimate": {
+            "$ref": "#/components/schemas/WorkoutEstimate"
+          },
+          "status": {
+            "$ref": "#/components/schemas/ScheduledWorkoutStatus"
+          },
+          "completedActivityId": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "version": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "ScheduledWorkoutKind": {
+        "type": "string",
+        "enum": [
+          "WORKOUT",
+          "RACE"
+        ]
+      },
+      "ScheduledWorkoutStatus": {
+        "type": "string",
+        "enum": [
+          "PLANNED",
+          "COMPLETED",
+          "SKIPPED"
+        ]
       },
       "Sex": {
         "type": "string",
@@ -1623,6 +2902,322 @@
           "MULTISPORT",
           "OTHER"
         ]
+      },
+      "StepDuration": {
+        "oneOf": [
+          {
+            "$ref": "#/components/schemas/StepDurationDistance"
+          },
+          {
+            "$ref": "#/components/schemas/StepDurationHrAbove"
+          },
+          {
+            "$ref": "#/components/schemas/StepDurationHrBelow"
+          },
+          {
+            "$ref": "#/components/schemas/StepDurationLapButton"
+          },
+          {
+            "$ref": "#/components/schemas/StepDurationReps"
+          },
+          {
+            "$ref": "#/components/schemas/StepDurationTime"
+          }
+        ],
+        "discriminator": {
+          "propertyName": "type",
+          "mapping": {
+            "DISTANCE": "#/components/schemas/StepDurationDistance",
+            "HR_ABOVE": "#/components/schemas/StepDurationHrAbove",
+            "HR_BELOW": "#/components/schemas/StepDurationHrBelow",
+            "LAP_BUTTON": "#/components/schemas/StepDurationLapButton",
+            "REPS": "#/components/schemas/StepDurationReps",
+            "TIME": "#/components/schemas/StepDurationTime"
+          }
+        }
+      },
+      "StepDurationDistance": {
+        "type": "object",
+        "required": [
+          "type",
+          "meters"
+        ],
+        "properties": {
+          "type": {
+            "type": "string",
+            "const": "DISTANCE"
+          },
+          "meters": {
+            "type": "integer",
+            "format": "int32"
+          }
+        }
+      },
+      "StepDurationHrAbove": {
+        "type": "object",
+        "required": [
+          "type",
+          "bpm"
+        ],
+        "properties": {
+          "type": {
+            "type": "string",
+            "const": "HR_ABOVE"
+          },
+          "bpm": {
+            "type": "integer",
+            "format": "int32"
+          }
+        }
+      },
+      "StepDurationHrBelow": {
+        "type": "object",
+        "required": [
+          "type",
+          "bpm"
+        ],
+        "properties": {
+          "type": {
+            "type": "string",
+            "const": "HR_BELOW"
+          },
+          "bpm": {
+            "type": "integer",
+            "format": "int32"
+          }
+        }
+      },
+      "StepDurationLapButton": {
+        "type": "object",
+        "required": [
+          "type"
+        ],
+        "properties": {
+          "type": {
+            "type": "string",
+            "const": "LAP_BUTTON"
+          }
+        }
+      },
+      "StepDurationReps": {
+        "type": "object",
+        "required": [
+          "type",
+          "count"
+        ],
+        "properties": {
+          "type": {
+            "type": "string",
+            "const": "REPS"
+          },
+          "count": {
+            "type": "integer",
+            "format": "int32"
+          }
+        }
+      },
+      "StepDurationTime": {
+        "type": "object",
+        "required": [
+          "type",
+          "seconds"
+        ],
+        "properties": {
+          "type": {
+            "type": "string",
+            "const": "TIME"
+          },
+          "seconds": {
+            "type": "integer",
+            "format": "int32"
+          }
+        }
+      },
+      "StepIntent": {
+        "type": "string",
+        "enum": [
+          "WARMUP",
+          "ACTIVE",
+          "RECOVERY",
+          "REST",
+          "COOLDOWN",
+          "OTHER"
+        ]
+      },
+      "StepTarget": {
+        "oneOf": [
+          {
+            "$ref": "#/components/schemas/StepTargetCadence"
+          },
+          {
+            "$ref": "#/components/schemas/StepTargetHeartRate"
+          },
+          {
+            "$ref": "#/components/schemas/StepTargetHeartRateZone"
+          },
+          {
+            "$ref": "#/components/schemas/StepTargetOpen"
+          },
+          {
+            "$ref": "#/components/schemas/StepTargetPace"
+          },
+          {
+            "$ref": "#/components/schemas/StepTargetPower"
+          },
+          {
+            "$ref": "#/components/schemas/StepTargetSpeed"
+          }
+        ],
+        "discriminator": {
+          "propertyName": "type",
+          "mapping": {
+            "CADENCE": "#/components/schemas/StepTargetCadence",
+            "HEART_RATE": "#/components/schemas/StepTargetHeartRate",
+            "HEART_RATE_ZONE": "#/components/schemas/StepTargetHeartRateZone",
+            "OPEN": "#/components/schemas/StepTargetOpen",
+            "PACE": "#/components/schemas/StepTargetPace",
+            "POWER": "#/components/schemas/StepTargetPower",
+            "SPEED": "#/components/schemas/StepTargetSpeed"
+          }
+        }
+      },
+      "StepTargetCadence": {
+        "type": "object",
+        "required": [
+          "type",
+          "min",
+          "max"
+        ],
+        "properties": {
+          "type": {
+            "type": "string",
+            "const": "CADENCE"
+          },
+          "min": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "max": {
+            "type": "integer",
+            "format": "int32"
+          }
+        }
+      },
+      "StepTargetHeartRate": {
+        "type": "object",
+        "required": [
+          "type",
+          "minBpm",
+          "maxBpm"
+        ],
+        "properties": {
+          "type": {
+            "type": "string",
+            "const": "HEART_RATE"
+          },
+          "minBpm": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "maxBpm": {
+            "type": "integer",
+            "format": "int32"
+          }
+        }
+      },
+      "StepTargetHeartRateZone": {
+        "type": "object",
+        "required": [
+          "type",
+          "zone"
+        ],
+        "properties": {
+          "type": {
+            "type": "string",
+            "const": "HEART_RATE_ZONE"
+          },
+          "zone": {
+            "type": "integer",
+            "format": "int32"
+          }
+        }
+      },
+      "StepTargetOpen": {
+        "type": "object",
+        "required": [
+          "type"
+        ],
+        "properties": {
+          "type": {
+            "type": "string",
+            "const": "OPEN"
+          }
+        }
+      },
+      "StepTargetPace": {
+        "type": "object",
+        "required": [
+          "type",
+          "secondsPerKm"
+        ],
+        "properties": {
+          "type": {
+            "type": "string",
+            "const": "PACE"
+          },
+          "secondsPerKm": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "toleranceSeconds": {
+            "type": "integer",
+            "format": "int32"
+          }
+        }
+      },
+      "StepTargetPower": {
+        "type": "object",
+        "required": [
+          "type",
+          "minWatts",
+          "maxWatts"
+        ],
+        "properties": {
+          "type": {
+            "type": "string",
+            "const": "POWER"
+          },
+          "minWatts": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "maxWatts": {
+            "type": "integer",
+            "format": "int32"
+          }
+        }
+      },
+      "StepTargetSpeed": {
+        "type": "object",
+        "required": [
+          "type",
+          "minMps",
+          "maxMps"
+        ],
+        "properties": {
+          "type": {
+            "type": "string",
+            "const": "SPEED"
+          },
+          "minMps": {
+            "type": "number",
+            "format": "double"
+          },
+          "maxMps": {
+            "type": "number",
+            "format": "double"
+          }
+        }
       },
       "StreamMetric": {
         "type": "string",
@@ -1733,6 +3328,27 @@
           }
         }
       },
+      "TrainingGoal": {
+        "type": "string",
+        "enum": [
+          "FIVE_K",
+          "TEN_K",
+          "HALF_MARATHON",
+          "MARATHON",
+          "GENERAL_FITNESS"
+        ]
+      },
+      "TrainingPhase": {
+        "type": "string",
+        "enum": [
+          "BASE",
+          "BUILD",
+          "PEAK",
+          "TAPER",
+          "RECOVERY",
+          "RACE"
+        ]
+      },
       "UnitSystem": {
         "type": "string",
         "enum": [
@@ -1804,6 +3420,28 @@
           }
         }
       },
+      "UpdateScheduledWorkoutRequest": {
+        "type": "object",
+        "properties": {
+          "scheduledOn": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date"
+          },
+          "definition": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/WorkoutDefinition"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        }
+      },
       "ValueSource": {
         "type": "string",
         "enum": [
@@ -1811,6 +3449,174 @@
           "CALCULATED",
           "USER_ENTERED"
         ]
+      },
+      "VolumeDto": {
+        "type": "object",
+        "required": [
+          "seconds",
+          "meters",
+          "complete"
+        ],
+        "properties": {
+          "seconds": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "meters": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "complete": {
+            "type": "boolean"
+          }
+        }
+      },
+      "WorkoutDefinition": {
+        "type": "object",
+        "required": [
+          "sport",
+          "name",
+          "steps"
+        ],
+        "properties": {
+          "schemaVersion": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "sport": {
+            "$ref": "#/components/schemas/Sport"
+          },
+          "name": {
+            "type": "string"
+          },
+          "description": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "steps": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/WorkoutStep"
+            }
+          }
+        }
+      },
+      "WorkoutEstimate": {
+        "type": "object",
+        "required": [
+          "gaps"
+        ],
+        "properties": {
+          "durationSeconds": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int32"
+          },
+          "distanceMeters": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int32"
+          },
+          "load": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int32"
+          },
+          "gaps": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/EstimateGap"
+            }
+          }
+        }
+      },
+      "WorkoutRole": {
+        "type": "string",
+        "enum": [
+          "EASY",
+          "LONG",
+          "THRESHOLD",
+          "INTERVALS",
+          "RACE"
+        ]
+      },
+      "WorkoutStep": {
+        "oneOf": [
+          {
+            "$ref": "#/components/schemas/WorkoutStepRepeat"
+          },
+          {
+            "$ref": "#/components/schemas/WorkoutStepStep"
+          }
+        ],
+        "discriminator": {
+          "propertyName": "type",
+          "mapping": {
+            "REPEAT": "#/components/schemas/WorkoutStepRepeat",
+            "STEP": "#/components/schemas/WorkoutStepStep"
+          }
+        }
+      },
+      "WorkoutStepRepeat": {
+        "type": "object",
+        "required": [
+          "type",
+          "count",
+          "steps"
+        ],
+        "properties": {
+          "type": {
+            "type": "string",
+            "const": "REPEAT"
+          },
+          "count": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "steps": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/WorkoutStep"
+            }
+          }
+        }
+      },
+      "WorkoutStepStep": {
+        "type": "object",
+        "required": [
+          "type",
+          "intent",
+          "duration"
+        ],
+        "properties": {
+          "type": {
+            "type": "string",
+            "const": "STEP"
+          },
+          "intent": {
+            "$ref": "#/components/schemas/StepIntent"
+          },
+          "duration": {
+            "$ref": "#/components/schemas/StepDuration"
+          },
+          "target": {
+            "$ref": "#/components/schemas/StepTarget"
+          },
+          "notes": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
       }
     },
     "responses": {

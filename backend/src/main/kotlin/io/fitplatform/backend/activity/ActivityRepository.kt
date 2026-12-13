@@ -4,6 +4,7 @@ import io.fitplatform.backend.activity.fit.ParsedActivity
 import io.fitplatform.backend.common.instant
 import io.fitplatform.backend.common.toOffsetDateTime
 import io.fitplatform.backend.common.uuid
+import io.fitplatform.backend.sync.lockUserChanges
 import io.fitplatform.contracts.api.ContractsJson
 import io.fitplatform.contracts.api.activity.ActivitySource
 import io.fitplatform.contracts.api.activity.ActivitySummaryDto
@@ -75,6 +76,9 @@ data class PageCursor(val startAt: Instant, val id: UUID)
 
 class ActivityChange(val seq: Long, val id: UUID, val deleted: Boolean, val summary: ActivitySummaryDto?)
 
+/** Timer time: elapsed time minus the periods the watch was paused. */
+class TimedActivity(val summary: ActivitySummaryDto, val timerS: Double?)
+
 @Repository
 class ActivityRepository(private val jdbc: JdbcClient) {
 
@@ -103,7 +107,7 @@ class ActivityRepository(private val jdbc: JdbcClient) {
     @Transactional
     fun insert(a: NewActivity) {
         val p = a.parsed
-        lockUserChanges(a.userId)
+        jdbc.lockUserChanges(a.userId)
         jdbc.sql(
             """
             insert into activity (
@@ -205,6 +209,17 @@ class ActivityRepository(private val jdbc: JdbcClient) {
             .list()
     }
 
+    /** Activities that started in [[from], [to]), oldest first, with their timer time (for weekly totals). */
+    fun startedBetween(userId: UUID, from: Instant, to: Instant): List<TimedActivity> =
+        jdbc.sql(
+            """
+            select * from activity where user_id = :u and deleted_at is null and start_at >= :from and start_at < :to
+            order by start_at, id
+            """,
+        ).param("u", userId).param("from", from.toOffsetDateTime()).param("to", to.toOffsetDateTime())
+            .query { rs, _ -> TimedActivity(rs.toSummary(), rs.doubleOrNull("timer_s")) }
+            .list()
+
     fun findDetail(userId: UUID, id: UUID): ActivityDetailRow? =
         jdbc.sql("select * from activity where id = :id and user_id = :u and deleted_at is null")
             .param("id", id).param("u", userId)
@@ -297,7 +312,7 @@ class ActivityRepository(private val jdbc: JdbcClient) {
      */
     @Transactional
     fun softDelete(userId: UUID, id: UUID, now: Instant): String? {
-        lockUserChanges(userId)
+        jdbc.lockUserChanges(userId)
         val key = jdbc.sql(
             """
             update activity set deleted_at = :now, updated_at = :now, version = version + 1, change_seq = nextval('sync_seq')
@@ -342,16 +357,6 @@ class ActivityRepository(private val jdbc: JdbcClient) {
             .query { rs, _ ->
                 LongestActivityDto(rs.getDouble("distance_m"), rs.uuid("id").toString(), rs.getString("name"), rs.instant("start_at"))
             }.optional().orElse(null)
-
-    /**
-     * Serializes this user's activity writes until the transaction ends, so `change_seq` values commit in
-     * the order they were taken and a syncing client never skips one.
-     */
-    private fun lockUserChanges(userId: UUID) {
-        jdbc.sql("select pg_advisory_xact_lock(:key)")
-            .param("key", userId.mostSignificantBits xor userId.leastSignificantBits)
-            .query { _, _ -> }.list()
-    }
 
     /** Activities changed after [since] (tombstones included unless this is a first sync), oldest change first. */
     fun changesSince(userId: UUID, since: Long, limit: Int): List<ActivityChange> =

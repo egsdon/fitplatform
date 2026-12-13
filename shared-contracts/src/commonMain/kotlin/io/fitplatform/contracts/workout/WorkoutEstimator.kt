@@ -1,6 +1,7 @@
 package io.fitplatform.contracts.workout
 
 import io.fitplatform.contracts.api.activity.Sport
+import kotlinx.serialization.Serializable
 import kotlin.math.abs
 import kotlin.math.roundToInt
 
@@ -19,6 +20,7 @@ data class EstimateContext(
 )
 
 /** A planned workout's size: a calculated estimate, never a measurement. */
+@Serializable
 data class WorkoutEstimate(
     val durationSeconds: Int?,
     val distanceMeters: Int?,
@@ -31,6 +33,7 @@ data class WorkoutEstimate(
     val gaps: Set<EstimateGap>,
 )
 
+@Serializable
 enum class EstimateGap {
     /** A step ends on the lap button, a heart rate or a rep count, so how long it lasts is unknown. */
     OPEN_ENDED_STEP,

@@ -21,8 +21,29 @@ object ApiPaths {
 
     const val SYNC_CHANGES = "$BASE/sync/changes"
 
+    const val PLANS = "$BASE/plans"
+    const val PLAN_DRAFTS = "$PLANS/drafts"
+    const val PLAN = "$PLANS/{id}"
+    const val PLAN_APPROVE = "$PLANS/{id}/approve"
+    const val PLAN_PAUSE = "$PLANS/{id}/pause"
+    const val PLAN_RESUME = "$PLANS/{id}/resume"
+
+    const val CALENDAR = "$BASE/calendar"
+
+    const val SCHEDULED_WORKOUTS = "$BASE/scheduled-workouts"
+    const val SCHEDULED_WORKOUT = "$SCHEDULED_WORKOUTS/{id}"
+    const val SCHEDULED_WORKOUT_SKIP = "$SCHEDULED_WORKOUTS/{id}/skip"
+    const val SCHEDULED_WORKOUT_UNSKIP = "$SCHEDULED_WORKOUTS/{id}/unskip"
+
     fun activity(id: String) = "$ACTIVITIES/$id"
     fun activityStreams(id: String) = "$ACTIVITIES/$id/streams"
+    fun plan(id: String) = "$PLANS/$id"
+    fun planApprove(id: String) = "$PLANS/$id/approve"
+    fun planPause(id: String) = "$PLANS/$id/pause"
+    fun planResume(id: String) = "$PLANS/$id/resume"
+    fun scheduledWorkout(id: String) = "$SCHEDULED_WORKOUTS/$id"
+    fun scheduledWorkoutSkip(id: String) = "$SCHEDULED_WORKOUTS/$id/skip"
+    fun scheduledWorkoutUnskip(id: String) = "$SCHEDULED_WORKOUTS/$id/unskip"
 
     const val HEADER_IDEMPOTENCY_KEY = "Idempotency-Key"
     const val HEADER_IF_MATCH = "If-Match"

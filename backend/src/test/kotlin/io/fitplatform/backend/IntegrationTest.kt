@@ -93,8 +93,18 @@ inline fun <reified T> post(path: String, body: T, token: String? = null): MockH
 inline fun <reified T> put(path: String, body: T, token: String? = null): MockHttpServletRequestBuilder =
     MockMvcRequestBuilders.put(path).json(body).bearer(token)
 
+inline fun <reified T> patch(path: String, body: T, token: String? = null): MockHttpServletRequestBuilder =
+    MockMvcRequestBuilders.patch(path).json(body).bearer(token)
+
 fun get(path: String, token: String? = null): MockHttpServletRequestBuilder =
     MockMvcRequestBuilders.get(path).bearer(token)
+
+/** A POST with no body, for actions such as approve or skip. */
+fun postAction(path: String, token: String? = null): MockHttpServletRequestBuilder =
+    MockMvcRequestBuilders.post(path).bearer(token)
+
+fun delete(path: String, token: String? = null): MockHttpServletRequestBuilder =
+    MockMvcRequestBuilders.delete(path).bearer(token)
 
 inline fun <reified T> MockHttpServletRequestBuilder.json(body: T): MockHttpServletRequestBuilder =
     contentType(MediaType.APPLICATION_JSON).content(ContractsJson.encodeToString(serializer<T>(), body))

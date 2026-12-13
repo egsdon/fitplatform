@@ -1,0 +1,221 @@
+package io.fitplatform.contracts.api.plan
+
+import io.fitplatform.contracts.api.IsoInstantSerializer
+import io.fitplatform.contracts.api.activity.ActivitySummaryDto
+import io.fitplatform.contracts.workout.WorkoutDefinition
+import io.fitplatform.contracts.workout.WorkoutEstimate
+import kotlinx.datetime.LocalDate
+import kotlinx.serialization.Serializable
+import kotlin.time.Instant
+
+/** What a running plan prepares for: a race distance on a race day, or general fitness for a number of weeks. */
+@Serializable
+enum class TrainingGoal { FIVE_K, TEN_K, HALF_MARATHON, MARATHON, GENERAL_FITNESS }
+
+/**
+ * `DRAFT`: generated, waiting for approval; its workouts are not on the calendar. `ACTIVE`: on the calendar.
+ * `PAUSED`: on hold (see resume). `COMPLETED`: past its last day. `ABANDONED`: stopped; its future workouts were removed.
+ * At most one plan is `ACTIVE` or `PAUSED` at a time.
+ */
+@Serializable
+enum class PlanStatus { DRAFT, ACTIVE, PAUSED, COMPLETED, ABANDONED }
+
+/** A plan week's phase. `RACE` is the race week. */
+@Serializable
+enum class TrainingPhase { BASE, BUILD, PEAK, TAPER, RECOVERY, RACE }
+
+/** What a workout is for in its plan. Workouts added by hand have none. */
+@Serializable
+enum class WorkoutRole { EASY, LONG, THRESHOLD, INTERVALS, RACE }
+
+@Serializable
+enum class ScheduledWorkoutKind { WORKOUT, RACE }
+
+/**
+ * `PLANNED`: still to do. A planned workout on a day that has passed was missed; the app shows it so, nothing is
+ * stored. `COMPLETED`: matched to an activity. `SKIPPED`: you chose not to do it.
+ */
+@Serializable
+enum class ScheduledWorkoutStatus { PLANNED, COMPLETED, SKIPPED }
+
+/** Where a plan input came from. */
+@Serializable
+enum class InputSource {
+    /** You entered it when creating the plan. */
+    ENTERED,
+
+    /** From your profile. */
+    PROFILE,
+
+    /** Measured from your running activities of the last 4 weeks. */
+    ACTIVITIES,
+}
+
+/** A race or a hard effort: the plan's paces are worked out from it. */
+@Serializable
+data class RecentResultDto(val distanceMeters: Int, val durationSeconds: Int)
+
+/** `POST /plans/drafts`. Days of the week are ISO numbers: 1 is Monday, 7 is Sunday. */
+@Serializable
+data class CreatePlanDraftRequest(
+    val goal: TrainingGoal,
+    /** Race goals: the race day, the plan's last day. */
+    val raceDate: LocalDate? = null,
+    /** General fitness: the number of weeks. */
+    val weeks: Int? = null,
+    /** Race goals, optional: the finish time you aim for. */
+    val targetTimeSeconds: Int? = null,
+    /** The plan's first day; today in your time zone when left out. */
+    val startDate: LocalDate? = null,
+    val runDaysPerWeek: Int,
+    /** Your profile's rest days when left out. */
+    val restDays: List<Int>? = null,
+    val longRunDay: Int = 7,
+    /** Your weekly running time lately; measured from your activities when left out. */
+    val currentWeeklySeconds: Int? = null,
+    /** Your longest run lately; measured from your activities when left out. */
+    val longestRecentRunSeconds: Int? = null,
+    /** For pace targets. Without one, hard sessions use heart-rate zones. */
+    val recentResult: RecentResultDto? = null,
+)
+
+/** The inputs a plan was generated from, with where each came from. Kept with the plan. */
+@Serializable
+data class PlanInputsDto(
+    val runDaysPerWeek: Int,
+    val restDays: List<Int>,
+    val restDaysSource: InputSource,
+    val longRunDay: Int,
+    val currentWeeklySeconds: Int,
+    val currentWeeklySource: InputSource,
+    val longestRecentRunSeconds: Int,
+    val longestRecentRunSource: InputSource,
+    val recentResult: RecentResultDto? = null,
+    /** Estimated from [recentResult] (see [paceMethod]). */
+    val vo2max: Double? = null,
+    /** Estimated pace in heart-rate zones 1 to 5, in seconds per km, from [recentResult]. */
+    val zonePacesSecondsPerKm: Map<Int, Int> = emptyMap(),
+    val paceMethod: String? = null,
+    /** From your profile: places heart-rate targets in zones for the load estimate. */
+    val maxHr: Int? = null,
+)
+
+/** Something about the plan worth knowing, e.g. `LIGHT_PEAK` or `NO_PACES`. */
+@Serializable
+data class PlanWarningDto(val code: String, val message: String)
+
+@Serializable
+data class PlanSummaryDto(
+    val id: String,
+    val status: PlanStatus,
+    val goal: TrainingGoal,
+    val raceDate: LocalDate? = null,
+    val targetTimeSeconds: Int? = null,
+    /** From the target time, or else predicted from the recent result. */
+    val goalPaceSecondsPerKm: Int? = null,
+    val startDate: LocalDate,
+    val endDate: LocalDate,
+    /** While paused: the day it was paused. */
+    val pausedOn: LocalDate? = null,
+    @Serializable(with = IsoInstantSerializer::class)
+    val createdAt: Instant,
+    @Serializable(with = IsoInstantSerializer::class)
+    val approvedAt: Instant? = null,
+    val version: Long,
+)
+
+/**
+ * Time and distance in a week. Planned values are estimates; actual values are measured, from running activities.
+ * [complete] is false when some workout or activity has no value for one of them (it then counts as 0).
+ */
+@Serializable
+data class VolumeDto(val seconds: Int, val meters: Int, val complete: Boolean)
+
+@Serializable
+data class ScheduledWorkoutDto(
+    val id: String,
+    /** Null for a workout you added yourself. */
+    val planId: String? = null,
+    val scheduledOn: LocalDate,
+    val kind: ScheduledWorkoutKind,
+    val role: WorkoutRole? = null,
+    val definition: WorkoutDefinition,
+    /** Calculated from the definition: an estimate, not a measurement. */
+    val estimate: WorkoutEstimate,
+    val status: ScheduledWorkoutStatus,
+    val completedActivityId: String? = null,
+    val version: Long,
+    @Serializable(with = IsoInstantSerializer::class)
+    val updatedAt: Instant,
+)
+
+/**
+ * A calendar week of the plan, Monday to Sunday. [index] and [phase] are null for a week the plan was paused in a
+ * gap it made (see resume).
+ */
+@Serializable
+data class PlanWeekDto(
+    val index: Int? = null,
+    val startsOn: LocalDate,
+    val phase: TrainingPhase? = null,
+    /** The plan's workouts in this week now (moves and skips included). */
+    val planned: VolumeDto,
+    val actual: VolumeDto,
+    val workouts: List<ScheduledWorkoutDto>,
+)
+
+@Serializable
+data class PlanDto(
+    val summary: PlanSummaryDto,
+    val inputs: PlanInputsDto,
+    val warnings: List<PlanWarningDto>,
+    /** The engine that made it, e.g. `fitplatform-periodization` version `1`. */
+    val generator: String,
+    val generatorVersion: String,
+    val weeks: List<PlanWeekDto>,
+)
+
+@Serializable
+data class PlanListDto(val items: List<PlanSummaryDto>)
+
+/** `POST /scheduled-workouts`: a workout of your own on a day. */
+@Serializable
+data class CreateScheduledWorkoutRequest(val scheduledOn: LocalDate, val definition: WorkoutDefinition)
+
+/** `PATCH /scheduled-workouts/{id}`: move it, change it, or both. Fields left out stay as they are. */
+@Serializable
+data class UpdateScheduledWorkoutRequest(val scheduledOn: LocalDate? = null, val definition: WorkoutDefinition? = null)
+
+@Serializable
+data class CalendarDayDto(
+    val date: LocalDate,
+    val workouts: List<ScheduledWorkoutDto>,
+    /** Activities that started on this day, in their own local time. */
+    val activities: List<ActivitySummaryDto>,
+    /** A day of the current plan with nothing planned. */
+    val restDay: Boolean,
+)
+
+@Serializable
+data class CalendarWeekDto(
+    /** Monday. */
+    val startsOn: LocalDate,
+    /** The plan this week belongs to, with its phase. */
+    val planId: String? = null,
+    val phase: TrainingPhase? = null,
+    val planned: VolumeDto,
+    val actual: VolumeDto,
+    val days: List<CalendarDayDto>,
+)
+
+/** `GET /calendar`: whole weeks, Monday to Sunday, covering the dates asked for. */
+@Serializable
+data class CalendarDto(
+    val from: LocalDate,
+    val to: LocalDate,
+    /** Today in your time zone. */
+    val today: LocalDate,
+    /** The plan that is active or paused, if any. */
+    val currentPlan: PlanSummaryDto? = null,
+    val weeks: List<CalendarWeekDto>,
+)

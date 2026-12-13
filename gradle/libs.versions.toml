@@ -19,6 +19,7 @@ bouncycastle = "1.87"
 zonky-embedded-postgres = "2.2.3"
 zonky-postgres-binaries = "18.7.0"
 garmin-fit = "21.223.0"
+aws-sdk = "2.60.4"
 maplibre-compose = "0.21.0"
 android-compileSdk = "37"
 android-targetSdk = "36"
@@ -72,6 +73,10 @@ bouncycastle = { module = "org.bouncycastle:bcprov-jdk18on", version.ref = "boun
 zonky-embedded-postgres = { module = "io.zonky.test:embedded-postgres", version.ref = "zonky-embedded-postgres" }
 zonky-postgres-binaries-bom = { module = "io.zonky.test.postgres:embedded-postgres-binaries-bom", version.ref = "zonky-postgres-binaries" }
 garmin-fit = { module = "com.garmin:fit", version.ref = "garmin-fit" }
+# S3-compatible file storage (AWS S3, Cloudflare R2, Backblaze B2, SeaweedFS...)
+aws-sdk-bom = { module = "software.amazon.awssdk:bom", version.ref = "aws-sdk" }
+aws-s3 = { module = "software.amazon.awssdk:s3" }
+aws-url-connection-client = { module = "software.amazon.awssdk:url-connection-client" }
 
 # Maps (MapLibre: open source, no account or key)
 maplibre-compose = { module = "org.maplibre.compose:maplibre-compose", version.ref = "maplibre-compose" }

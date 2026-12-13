@@ -37,7 +37,7 @@ Not verified yet:
 
 Changed from the plan above:
 
-- Testcontainers → embedded PostgreSQL (no Docker needed for tests). docker-compose has Postgres only; MinIO joins in Phase 2 with uploads.
+- Testcontainers → embedded PostgreSQL (no Docker needed for tests). docker-compose has Postgres only; MinIO joins in Phase 2 with uploads (in the end SeaweedFS, see Phase 2).
 - Gradle convention plugins and ktlint/detekt are deferred to Phase 2; the version catalog carries the shared versions for now.
 - The automated Android UI smoke test is deferred to Phase 2 (Compose UI tests); Phase 1 was checked by hand on the emulator as described above.
 
@@ -74,7 +74,12 @@ Done: **the activity detail screen.**
 
 Map checks: 2 route geometry tests. By hand on the Android emulator: card and full-screen map, pan and zoom, the chart cursor on the map, the list still scrolling over the map, offline with a cached and with a never-loaded map style, the map coming back after reconnecting, dark and light. The debug APK grew from 18 MB to 66 MB with MapLibre's renderer for three CPU types; a Play Store bundle ships only one. iOS: CI compiles and links it (the Xcode spec has the linker flags MapLibre lists); nobody has seen the map on an iPhone yet.
 
-Not done yet, in order: Compose UI tests and the iOS XCUITest smoke test, S3/MinIO storage, OpenAPI. The test files are generated, not recorded on a real watch. Real files from your watch become golden tests once you share some, and the exit check needs them.
+Done: **S3-compatible file storage.**
+- **What it does:** the original files can live in any S3-compatible bucket (AWS S3, Cloudflare R2, Backblaze B2, a self-hosted server) instead of the server's disk: `STORAGE_TYPE=s3` plus endpoint, bucket and keys (`infra/.env.example`). The local disk stays the default. With S3 the backend checks the bucket at startup and stops with a clear message if it is missing or the keys are refused, rather than failing at the first upload.
+- **SeaweedFS instead of MinIO** for local development (`infra/docker-compose.yml`) and tests. MinIO's free edition was archived in 2026, with no more builds or security fixes; SeaweedFS is Apache-2.0 licensed and maintained. The production provider is still open; choosing it changes only settings.
+- **Tests:** 3 backend tests against a real SeaweedFS, which CI starts. They store, read, replace (including a 6 MB file) and delete; check that a missing bucket and refused keys stop startup with a clear message; and run the whole backend with S3 storage, importing a run into the bucket and removing the file with the activity. Without an S3 server they are skipped, and CI fails if they skip there. Checked locally against SeaweedFS 4.57 on Windows.
+
+Not done yet, in order: Compose UI tests and the iOS XCUITest smoke test, OpenAPI. The test files are generated, not recorded on a real watch. Real files from your watch become golden tests once you share some, and the exit check needs them.
 
 ## Phase 3: Garmin connection and automatic activity sync
 

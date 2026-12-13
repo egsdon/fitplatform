@@ -1,0 +1,234 @@
+package io.fitplatform.backend.activity
+
+import io.fitplatform.backend.activity.fit.FitActivityParser
+import io.fitplatform.backend.activity.fit.FitFileException
+import io.fitplatform.backend.activity.fit.ParsedActivity
+import io.fitplatform.backend.common.ApiException
+import io.fitplatform.backend.common.Uuid7
+import io.fitplatform.backend.common.sha256
+import io.fitplatform.backend.profile.ProfileRepository
+import io.fitplatform.backend.storage.BlobStore
+import io.fitplatform.contracts.api.activity.ActivitySource
+import io.fitplatform.contracts.api.activity.ImportItemDto
+import io.fitplatform.contracts.api.activity.ImportResultDto
+import io.fitplatform.contracts.api.activity.ImportStatus
+import io.fitplatform.contracts.api.activity.Sport
+import io.fitplatform.contracts.api.activity.StreamMetric
+import io.fitplatform.contracts.api.error.ErrorCodes
+import io.fitplatform.contracts.units.Units
+import org.slf4j.LoggerFactory
+import org.springframework.dao.DuplicateKeyException
+import org.springframework.http.HttpStatus
+import org.springframework.stereotype.Service
+import java.io.ByteArrayInputStream
+import java.time.Clock
+import java.time.DateTimeException
+import java.time.ZoneId
+import java.time.ZoneOffset
+import java.util.UUID
+import java.util.zip.ZipException
+import java.util.zip.ZipInputStream
+import kotlin.time.Instant
+import kotlin.time.toJavaInstant
+import kotlin.time.toKotlinInstant
+
+/**
+ * Imports FIT files, one at a time or from a ZIP (a Garmin Connect export part, or files zipped by hand).
+ * Each file is checked, parsed and stored on its own, so one bad file never blocks the rest.
+ */
+@Service
+class ActivityImportService(
+    private val activities: ActivityRepository,
+    private val profiles: ProfileRepository,
+    private val blobs: BlobStore,
+    private val clock: Clock,
+) {
+    private val log = LoggerFactory.getLogger(javaClass)
+
+    private class Context(val userId: UUID, val maxHr: Int?, val zone: ZoneId)
+
+    fun import(userId: UUID, fileName: String, bytes: ByteArray): ImportResultDto {
+        val profile = profiles.find(userId)
+        val zone = try {
+            profile?.timezone?.let(ZoneId::of) ?: ZoneOffset.UTC
+        } catch (_: DateTimeException) {
+            ZoneOffset.UTC
+        }
+        val ctx = Context(userId, profile?.maxHr, zone)
+
+        val items = mutableListOf<ImportItemDto>()
+        var skipped = 0
+        when {
+            isZip(bytes) -> skipped = walkZip(bytes, prefix = "", depth = 0, budget = ZipBudget()) { name, entry ->
+                items += importOne(ctx, name, entry)
+            }
+            FitActivityParser.looksLikeFit(bytes) -> items += importOne(ctx, fileName, bytes)
+            else -> throw unsupported("Upload a .fit file, or a .zip that contains .fit files.")
+        }
+        if (items.isEmpty()) throw unsupported("The ZIP contains no FIT files.")
+        return ImportResultDto(
+            imported = items.count { it.status == ImportStatus.IMPORTED },
+            duplicates = items.count { it.status == ImportStatus.DUPLICATE },
+            failed = items.count { it.status == ImportStatus.FAILED },
+            skipped = skipped,
+            items = items,
+        )
+    }
+
+    private fun importOne(ctx: Context, name: String, bytes: ByteArray): ImportItemDto {
+        val sha = sha256(bytes)
+        activities.findActiveIdBySha(ctx.userId, sha)?.let { return duplicate(name, it, ALREADY_IMPORTED) }
+
+        val parsed = try {
+            FitActivityParser.parse(bytes)
+        } catch (e: FitFileException) {
+            return ImportItemDto(name, ImportStatus.FAILED, message = e.message)
+        } catch (e: RuntimeException) {
+            log.warn("FIT parsing failed for an upload of user {}", ctx.userId, e)
+            return ImportItemDto(name, ImportStatus.FAILED, message = "The file could not be read.")
+        }
+        activities.findActiveIdNear(ctx.userId, parsed.sport, parsed.startAt, SAME_START_TOLERANCE_S)
+            ?.let { return duplicate(name, it, "You already have a ${parsed.sport.label()} that started at the same time.") }
+
+        val id = Uuid7.next()
+        val key = "fit/${ctx.userId}/$id.fit"
+        val activity = build(ctx, id, key, sha, name, parsed)
+        blobs.put(key, bytes)
+        try {
+            activities.insert(activity)
+        } catch (e: DuplicateKeyException) {
+            // The same file arrived twice at once; the other request stored it.
+            blobs.delete(key)
+            return duplicate(name, activities.findActiveIdBySha(ctx.userId, sha), ALREADY_IMPORTED)
+        } catch (e: Exception) {
+            blobs.delete(key)
+            throw e
+        }
+        return ImportItemDto(name, ImportStatus.IMPORTED, activityId = id.toString())
+    }
+
+    private fun build(ctx: Context, id: UUID, key: String, sha: ByteArray, fileName: String, p: ParsedActivity): NewActivity {
+        val s = p.samples
+        val distance = s[StreamMetric.DISTANCE]
+        val moving = ActivityMetrics.movingTimeline(s.time, distance, s[StreamMetric.SPEED])
+        val lat = s[StreamMetric.LAT]
+        val lng = s[StreamMetric.LNG]
+        val firstFix = lat?.indices?.firstOrNull { lat[it].isFinite() && lng!![it].isFinite() }
+        val trainingLoad = ActivityMetrics.edwardsTrimp(s.time, s[StreamMetric.HR], ctx.maxHr)
+        fun splits(length: Double) =
+            ActivityMetrics.splits(s.time, moving, distance, s[StreamMetric.ALTITUDE], s[StreamMetric.HR], length)
+        return NewActivity(
+            id = id,
+            userId = ctx.userId,
+            source = ActivitySource.FIT_UPLOAD,
+            fitFileKey = key,
+            fitSha256 = sha,
+            originalFileName = fileName.takeLast(255),
+            parsed = p,
+            name = defaultName(p.sport, p.subSport, p.startAt, p.utcOffsetS, ctx.zone),
+            movingS = moving?.lastOrNull()?.let(ActivityMetrics::round1),
+            trainingLoad = trainingLoad,
+            trainingLoadMaxHr = trainingLoad?.let { ctx.maxHr },
+            startLat = firstFix?.let { lat[it] },
+            startLng = firstFix?.let { lng!![it] },
+            polyline = ActivityMetrics.simplifiedPolyline(lat, lng),
+            splitsKm = splits(Units.METERS_PER_KM),
+            splitsMile = splits(Units.METERS_PER_MILE),
+            bestEfforts = if (p.sport == Sport.RUNNING) ActivityMetrics.bestEfforts(s.time, distance) else emptyList(),
+            now = clock.instant().toKotlinInstant(),
+        )
+    }
+
+    private class ZipBudget(var entries: Int = 0, var bytes: Long = 0)
+
+    /** Calls [onFit] for every FIT file, descending into ZIPs inside the ZIP. Returns the count of other files. */
+    private fun walkZip(
+        zip: ByteArray,
+        prefix: String,
+        depth: Int,
+        budget: ZipBudget,
+        onFit: (String, ByteArray) -> Unit,
+    ): Int {
+        var skipped = 0
+        try {
+            ZipInputStream(ByteArrayInputStream(zip)).use { input ->
+                while (true) {
+                    val entry = input.nextEntry ?: break
+                    if (entry.isDirectory) continue
+                    if (++budget.entries > MAX_ZIP_ENTRIES) throw unsupported("The ZIP has more than $MAX_ZIP_ENTRIES files.")
+                    val data = input.readNBytes(MAX_FILE_BYTES + 1)
+                    budget.bytes += data.size
+                    if (budget.bytes > MAX_UNZIPPED_BYTES) {
+                        throw unsupported("The ZIP unpacks to more than ${MAX_UNZIPPED_BYTES / MIB} MB. Import it in parts.")
+                    }
+                    val name = prefix + entry.name
+                    when {
+                        data.size > MAX_FILE_BYTES -> skipped++
+                        isZip(data) && depth < MAX_ZIP_DEPTH -> skipped += walkZip(data, "$name/", depth + 1, budget, onFit)
+                        FitActivityParser.looksLikeFit(data) -> onFit(name, data)
+                        else -> skipped++
+                    }
+                }
+            }
+        } catch (e: ZipException) {
+            throw unsupported("The ZIP file could not be read: ${e.message}")
+        } catch (e: IllegalArgumentException) {
+            throw unsupported("The ZIP file could not be read (unsupported file-name encoding).")
+        }
+        return skipped
+    }
+
+    private fun duplicate(name: String, existing: UUID?, message: String) =
+        ImportItemDto(name, ImportStatus.DUPLICATE, existing?.toString(), message)
+
+    private fun unsupported(detail: String) =
+        ApiException(HttpStatus.UNPROCESSABLE_CONTENT, ErrorCodes.UNSUPPORTED_FILE, "File not supported", detail)
+
+    companion object {
+        const val SAME_START_TOLERANCE_S = 60
+        private const val ALREADY_IMPORTED = "You already imported this file."
+        private const val MIB = 1024 * 1024
+        private const val MAX_FILE_BYTES = 64 * MIB
+        private const val MAX_UNZIPPED_BYTES = 1024L * MIB
+        private const val MAX_ZIP_ENTRIES = 20_000
+        private const val MAX_ZIP_DEPTH = 2
+
+        private fun isZip(bytes: ByteArray) =
+            bytes.size >= 4 && bytes[0] == 0x50.toByte() && bytes[1] == 0x4B.toByte() &&
+                bytes[2] == 0x03.toByte() && bytes[3] == 0x04.toByte()
+
+        /** Strava-style default name from the local time of day, e.g. "Morning Run". */
+        fun defaultName(sport: Sport, subSport: String?, startAt: Instant, utcOffsetS: Int?, fallbackZone: ZoneId): String {
+            val start = startAt.toJavaInstant()
+            val hour = if (utcOffsetS != null) {
+                start.atOffset(ZoneOffset.ofTotalSeconds(utcOffsetS)).hour
+            } else {
+                start.atZone(fallbackZone).hour
+            }
+            val partOfDay = when (hour) {
+                in 5..10 -> "Morning"
+                in 11..13 -> "Lunch"
+                in 14..16 -> "Afternoon"
+                in 17..20 -> "Evening"
+                else -> "Night"
+            }
+            val what = when (sport) {
+                Sport.RUNNING -> when (subSport) {
+                    "TRAIL" -> "Trail Run"
+                    "TREADMILL" -> "Treadmill Run"
+                    else -> "Run"
+                }
+                Sport.CYCLING -> if (subSport == "INDOOR_CYCLING" || subSport == "VIRTUAL_ACTIVITY") "Indoor Ride" else "Ride"
+                Sport.SWIMMING -> "Swim"
+                Sport.WALKING -> "Walk"
+                Sport.HIKING -> "Hike"
+                Sport.STRENGTH -> "Strength Training"
+                Sport.MULTISPORT -> "Multisport"
+                Sport.OTHER -> "Activity"
+            }
+            return "$partOfDay $what"
+        }
+
+        private fun Sport.label() = name.lowercase().let { if (this == Sport.OTHER) "activity" else "$it activity" }
+    }
+}

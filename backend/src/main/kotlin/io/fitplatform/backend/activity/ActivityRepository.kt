@@ -1,0 +1,380 @@
+package io.fitplatform.backend.activity
+
+import io.fitplatform.backend.activity.fit.ParsedActivity
+import io.fitplatform.backend.common.instant
+import io.fitplatform.backend.common.toOffsetDateTime
+import io.fitplatform.backend.common.uuid
+import io.fitplatform.contracts.api.ContractsJson
+import io.fitplatform.contracts.api.activity.ActivitySource
+import io.fitplatform.contracts.api.activity.ActivitySummaryDto
+import io.fitplatform.contracts.api.activity.BestEffortDto
+import io.fitplatform.contracts.api.activity.CadenceUnit
+import io.fitplatform.contracts.api.activity.DeviceDto
+import io.fitplatform.contracts.api.activity.EffortType
+import io.fitplatform.contracts.api.activity.LapDto
+import io.fitplatform.contracts.api.activity.LongestActivityDto
+import io.fitplatform.contracts.api.activity.MetricSource
+import io.fitplatform.contracts.api.activity.PersonalRecordDto
+import io.fitplatform.contracts.api.activity.SourcedValue
+import io.fitplatform.contracts.api.activity.SplitDto
+import io.fitplatform.contracts.api.activity.Sport
+import io.fitplatform.contracts.api.activity.StreamMetric
+import kotlinx.serialization.builtins.ListSerializer
+import org.springframework.jdbc.core.simple.JdbcClient
+import org.springframework.stereotype.Repository
+import org.springframework.transaction.annotation.Transactional
+import java.sql.ResultSet
+import java.util.UUID
+import kotlin.time.Duration.Companion.seconds
+import kotlin.time.Instant
+
+/** A parsed activity plus everything calculated from it, ready to store. */
+class NewActivity(
+    val id: UUID,
+    val userId: UUID,
+    val source: ActivitySource,
+    val fitFileKey: String?,
+    val fitSha256: ByteArray?,
+    val originalFileName: String?,
+    val parsed: ParsedActivity,
+    val name: String,
+    val movingS: Double?,
+    val trainingLoad: Double?,
+    val trainingLoadMaxHr: Int?,
+    val startLat: Double?,
+    val startLng: Double?,
+    val polyline: String?,
+    val splitsKm: List<SplitDto>,
+    val splitsMile: List<SplitDto>,
+    val bestEfforts: List<BestEffort>,
+    val now: Instant,
+)
+
+data class ActivityDetailRow(
+    val summary: ActivitySummaryDto,
+    val timerS: Double?,
+    val maxSpeedMps: Double?,
+    val maxHr: Int?,
+    val avgCadence: Double?,
+    val maxCadence: Double?,
+    val avgPower: Int?,
+    val maxPower: Int?,
+    val totalDescentM: Double?,
+    val calories: Int?,
+    val deviceTrainingLoad: Double?,
+    val startLat: Double?,
+    val startLng: Double?,
+    val device: DeviceDto?,
+    val splitsKm: List<SplitDto>,
+    val splitsMile: List<SplitDto>,
+)
+
+class StoredStream(val metric: StreamMetric, val values: DoubleArray)
+
+data class PageCursor(val startAt: Instant, val id: UUID)
+
+@Repository
+class ActivityRepository(private val jdbc: JdbcClient) {
+
+    private val splitsSerializer = ListSerializer(SplitDto.serializer())
+
+    fun findActiveIdBySha(userId: UUID, sha: ByteArray): UUID? =
+        jdbc.sql("select id from activity where user_id = :u and fit_sha256 = :sha and deleted_at is null")
+            .param("u", userId).param("sha", sha)
+            .query { rs, _ -> rs.uuid("id") }.optional().orElse(null)
+
+    /** Same sport starting within [tolerance] seconds: the same workout recorded or exported twice. */
+    fun findActiveIdNear(userId: UUID, sport: Sport, startAt: Instant, toleranceS: Int): UUID? =
+        jdbc.sql(
+            """
+            select id from activity
+            where user_id = :u and sport = :sport and deleted_at is null
+              and start_at between :from and :to
+            order by abs(extract(epoch from start_at - :at)) limit 1
+            """,
+        ).param("u", userId).param("sport", sport.name)
+            .param("from", (startAt - toleranceS.seconds).toOffsetDateTime())
+            .param("to", (startAt + toleranceS.seconds).toOffsetDateTime())
+            .param("at", startAt.toOffsetDateTime())
+            .query { rs, _ -> rs.uuid("id") }.optional().orElse(null)
+
+    @Transactional
+    fun insert(a: NewActivity) {
+        val p = a.parsed
+        jdbc.sql(
+            """
+            insert into activity (
+              id, user_id, source, fit_file_key, fit_sha256, original_file_name, sport, sub_sport, fit_sport, name,
+              start_at, utc_offset_s, elapsed_s, timer_s, moving_s, distance_m, avg_speed_mps, max_speed_mps,
+              avg_hr, max_hr, avg_cadence, max_cadence, avg_power, max_power, total_ascent_m, total_descent_m, calories,
+              training_load, training_load_method, training_load_max_hr, device_training_load,
+              start_lat, start_lng, polyline, splits_km, splits_mile,
+              device_manufacturer, device_product, device_software, version, created_at, updated_at
+            ) values (
+              :id, :u, :source, :key, :sha, :fileName, :sport, :subSport, :fitSport, :name,
+              :startAt, :offset, :elapsed, :timer, :moving, :distance, :avgSpeed, :maxSpeed,
+              :avgHr, :maxHr, :avgCadence, :maxCadence, :avgPower, :maxPower, :ascent, :descent, :calories,
+              :load, :loadMethod, :loadMaxHr, :deviceLoad,
+              :lat, :lng, :polyline, cast(:splitsKm as jsonb), cast(:splitsMile as jsonb),
+              :manufacturer, :product, :software, 0, :now, :now
+            )
+            """,
+        )
+            .param("id", a.id).param("u", a.userId).param("source", a.source.name)
+            .param("key", a.fitFileKey).param("sha", a.fitSha256).param("fileName", a.originalFileName)
+            .param("sport", p.sport.name).param("subSport", p.subSport).param("fitSport", p.fitSport).param("name", a.name)
+            .param("startAt", p.startAt.toOffsetDateTime()).param("offset", p.utcOffsetS)
+            .param("elapsed", p.elapsedS).param("timer", p.timerS).param("moving", a.movingS).param("distance", p.distanceM)
+            .param("avgSpeed", p.avgSpeedMps).param("maxSpeed", p.maxSpeedMps)
+            .param("avgHr", p.avgHr).param("maxHr", p.maxHr).param("avgCadence", p.avgCadence).param("maxCadence", p.maxCadence)
+            .param("avgPower", p.avgPower).param("maxPower", p.maxPower)
+            .param("ascent", p.totalAscentM).param("descent", p.totalDescentM).param("calories", p.calories)
+            .param("load", a.trainingLoad).param("loadMethod", a.trainingLoad?.let { TRAINING_LOAD_METHOD })
+            .param("loadMaxHr", a.trainingLoadMaxHr).param("deviceLoad", p.deviceTrainingLoad)
+            .param("lat", a.startLat).param("lng", a.startLng).param("polyline", a.polyline)
+            .param("splitsKm", ContractsJson.encodeToString(splitsSerializer, a.splitsKm))
+            .param("splitsMile", ContractsJson.encodeToString(splitsSerializer, a.splitsMile))
+            .param("manufacturer", p.device?.manufacturer).param("product", p.device?.product)
+            .param("software", p.device?.softwareVersion)
+            .param("now", a.now.toOffsetDateTime())
+            .update()
+
+        p.laps.forEachIndexed { index, lap ->
+            jdbc.sql(
+                """
+                insert into activity_lap (activity_id, lap_index, start_at, elapsed_s, timer_s, distance_m, avg_speed_mps,
+                  max_speed_mps, avg_hr, max_hr, avg_cadence, total_ascent_m, total_descent_m, calories, trigger, workout_step_index)
+                values (:a, :i, :start, :elapsed, :timer, :distance, :avgSpeed, :maxSpeed, :avgHr, :maxHr, :cadence,
+                  :ascent, :descent, :calories, :trigger, :step)
+                """,
+            ).param("a", a.id).param("i", index).param("start", lap.startAt.toOffsetDateTime())
+                .param("elapsed", lap.elapsedS).param("timer", lap.timerS).param("distance", lap.distanceM)
+                .param("avgSpeed", lap.avgSpeedMps).param("maxSpeed", lap.maxSpeedMps)
+                .param("avgHr", lap.avgHr).param("maxHr", lap.maxHr).param("cadence", lap.avgCadence)
+                .param("ascent", lap.totalAscentM).param("descent", lap.totalDescentM).param("calories", lap.calories)
+                .param("trigger", lap.trigger).param("step", lap.workoutStepIndex)
+                .update()
+        }
+
+        val samples = p.samples
+        if (samples.size > 0) {
+            (listOf(StreamMetric.TIME_OFFSET to samples.time) + samples.columns.toList()).forEach { (metric, values) ->
+                val scale = StreamCodec.scaleFor(metric)
+                jdbc.sql(
+                    """
+                    insert into activity_stream (activity_id, metric, encoding, scale, sample_count, data)
+                    values (:a, :m, :enc, :scale, :n, :data)
+                    """,
+                ).param("a", a.id).param("m", metric.name).param("enc", StreamCodec.ENCODING).param("scale", scale)
+                    .param("n", values.size).param("data", StreamCodec.encode(values, scale))
+                    .update()
+            }
+        }
+
+        a.bestEfforts.forEach { e ->
+            jdbc.sql(
+                """
+                insert into activity_best_effort (activity_id, effort_type, user_id, elapsed_s, start_offset_s, achieved_at)
+                values (:a, :type, :u, :elapsed, :offset, :at)
+                """,
+            ).param("a", a.id).param("type", e.type.name).param("u", a.userId)
+                .param("elapsed", e.elapsedS).param("offset", e.startOffsetS)
+                .param("at", (p.startAt + e.startOffsetS.seconds).toOffsetDateTime())
+                .update()
+        }
+    }
+
+    /** Newest first; [after] continues from the last item of the previous page. */
+    fun page(userId: UUID, sport: Sport?, from: Instant?, to: Instant?, after: PageCursor?, limit: Int): List<ActivitySummaryDto> {
+        val where = StringBuilder("user_id = :u and deleted_at is null")
+        val params = mutableMapOf<String, Any>("u" to userId, "limit" to limit)
+        sport?.let { where.append(" and sport = :sport"); params["sport"] = it.name }
+        from?.let { where.append(" and start_at >= :from"); params["from"] = it.toOffsetDateTime() }
+        to?.let { where.append(" and start_at < :to"); params["to"] = it.toOffsetDateTime() }
+        after?.let {
+            where.append(" and (start_at, id) < (:afterStart, :afterId)")
+            params["afterStart"] = it.startAt.toOffsetDateTime()
+            params["afterId"] = it.id
+        }
+        return jdbc.sql("select * from activity where $where order by start_at desc, id desc limit :limit")
+            .params(params)
+            .query { rs, _ -> rs.toSummary() }
+            .list()
+    }
+
+    fun findDetail(userId: UUID, id: UUID): ActivityDetailRow? =
+        jdbc.sql("select * from activity where id = :id and user_id = :u and deleted_at is null")
+            .param("id", id).param("u", userId)
+            .query { rs, _ ->
+                ActivityDetailRow(
+                    summary = rs.toSummary(),
+                    timerS = rs.doubleOrNull("timer_s"),
+                    maxSpeedMps = rs.doubleOrNull("max_speed_mps"),
+                    maxHr = rs.intOrNull("max_hr"),
+                    avgCadence = rs.doubleOrNull("avg_cadence"),
+                    maxCadence = rs.doubleOrNull("max_cadence"),
+                    avgPower = rs.intOrNull("avg_power"),
+                    maxPower = rs.intOrNull("max_power"),
+                    totalDescentM = rs.doubleOrNull("total_descent_m"),
+                    calories = rs.intOrNull("calories"),
+                    deviceTrainingLoad = rs.doubleOrNull("device_training_load"),
+                    startLat = rs.doubleOrNull("start_lat"),
+                    startLng = rs.doubleOrNull("start_lng"),
+                    device = rs.getString("device_manufacturer")?.let {
+                        DeviceDto(it, rs.getString("device_product"), rs.getString("device_software"))
+                    },
+                    splitsKm = rs.splits("splits_km"),
+                    splitsMile = rs.splits("splits_mile"),
+                )
+            }.optional().orElse(null)
+
+    fun laps(activityId: UUID): List<LapDto> =
+        jdbc.sql("select * from activity_lap where activity_id = :a order by lap_index")
+            .param("a", activityId)
+            .query { rs, _ ->
+                LapDto(
+                    index = rs.getInt("lap_index"),
+                    startAt = rs.instant("start_at"),
+                    elapsedS = rs.doubleOrNull("elapsed_s"),
+                    timerS = rs.doubleOrNull("timer_s"),
+                    distanceM = rs.doubleOrNull("distance_m"),
+                    avgSpeedMps = rs.doubleOrNull("avg_speed_mps"),
+                    maxSpeedMps = rs.doubleOrNull("max_speed_mps"),
+                    avgHr = rs.intOrNull("avg_hr"),
+                    maxHr = rs.intOrNull("max_hr"),
+                    avgCadence = rs.doubleOrNull("avg_cadence"),
+                    totalAscentM = rs.doubleOrNull("total_ascent_m"),
+                    totalDescentM = rs.doubleOrNull("total_descent_m"),
+                    calories = rs.intOrNull("calories"),
+                    trigger = rs.getString("trigger"),
+                    workoutStepIndex = rs.intOrNull("workout_step_index"),
+                )
+            }.list()
+
+    /** This activity's best efforts, each ranked against all of the user's activities (1 = fastest ever). */
+    fun bestEfforts(activityId: UUID): List<BestEffortDto> =
+        jdbc.sql(
+            """
+            select e.effort_type, e.elapsed_s, e.start_offset_s,
+              1 + (select count(*) from activity_best_effort o
+                   where o.user_id = e.user_id and o.effort_type = e.effort_type
+                     and (o.elapsed_s < e.elapsed_s or (o.elapsed_s = e.elapsed_s and o.achieved_at < e.achieved_at))) as rank
+            from activity_best_effort e where e.activity_id = :a
+            """,
+        ).param("a", activityId)
+            .query { rs, _ ->
+                val rank = rs.getInt("rank")
+                BestEffortDto(
+                    type = EffortType.valueOf(rs.getString("effort_type")),
+                    elapsedS = rs.getDouble("elapsed_s"),
+                    startOffsetS = rs.getDouble("start_offset_s"),
+                    prRank = rank.takeIf { it <= 3 },
+                )
+            }.list().sortedBy { it.type.ordinal }
+
+    fun streamMetrics(activityId: UUID): List<StreamMetric> =
+        jdbc.sql("select metric from activity_stream where activity_id = :a")
+            .param("a", activityId)
+            .query { rs, _ -> StreamMetric.valueOf(rs.getString("metric")) }.list().sortedBy { it.ordinal }
+
+    fun streams(activityId: UUID, metrics: Set<StreamMetric>): List<StoredStream> =
+        jdbc.sql("select metric, encoding, scale, sample_count, data from activity_stream where activity_id = :a and metric in (:m)")
+            .param("a", activityId).param("m", metrics.map { it.name })
+            .query { rs, _ ->
+                check(rs.getString("encoding") == StreamCodec.ENCODING) { "Unknown stream encoding" }
+                StoredStream(
+                    StreamMetric.valueOf(rs.getString("metric")),
+                    StreamCodec.decode(rs.getBytes("data"), rs.getDouble("scale"), rs.getInt("sample_count")),
+                )
+            }.list()
+
+    /**
+     * Marks the activity deleted (the row stays as a tombstone for sync) and removes its laps, samples and
+     * best efforts. Returns the original file's storage key, "" when it has none, or null if not found.
+     */
+    @Transactional
+    fun softDelete(userId: UUID, id: UUID, now: Instant): String? {
+        val key = jdbc.sql(
+            """
+            update activity set deleted_at = :now, updated_at = :now, version = version + 1
+            where id = :id and user_id = :u and deleted_at is null
+            returning coalesce(fit_file_key, '') as key
+            """,
+        ).param("now", now.toOffsetDateTime()).param("id", id).param("u", userId)
+            .query { rs, _ -> rs.getString("key") }.optional().orElse(null) ?: return null
+        for (table in listOf("activity_lap", "activity_stream", "activity_best_effort")) {
+            jdbc.sql("delete from $table where activity_id = :id").param("id", id).update()
+        }
+        return key
+    }
+
+    fun personalRecords(userId: UUID): List<PersonalRecordDto> =
+        jdbc.sql(
+            """
+            select distinct on (e.effort_type) e.effort_type, e.elapsed_s, e.achieved_at, a.id, a.name
+            from activity_best_effort e join activity a on a.id = e.activity_id
+            where e.user_id = :u and a.deleted_at is null
+            order by e.effort_type, e.elapsed_s, e.achieved_at
+            """,
+        ).param("u", userId)
+            .query { rs, _ ->
+                PersonalRecordDto(
+                    type = EffortType.valueOf(rs.getString("effort_type")),
+                    elapsedS = rs.getDouble("elapsed_s"),
+                    activityId = rs.uuid("id").toString(),
+                    activityName = rs.getString("name"),
+                    achievedAt = rs.instant("achieved_at"),
+                )
+            }.list().sortedBy { it.type.ordinal }
+
+    fun longestRun(userId: UUID): LongestActivityDto? =
+        jdbc.sql(
+            """
+            select id, name, distance_m, start_at from activity
+            where user_id = :u and deleted_at is null and sport = 'RUNNING' and distance_m is not null
+            order by distance_m desc, start_at limit 1
+            """,
+        ).param("u", userId)
+            .query { rs, _ ->
+                LongestActivityDto(rs.getDouble("distance_m"), rs.uuid("id").toString(), rs.getString("name"), rs.instant("start_at"))
+            }.optional().orElse(null)
+
+    private fun ResultSet.toSummary(): ActivitySummaryDto {
+        val load = doubleOrNull("training_load")
+        return ActivitySummaryDto(
+            id = uuid("id").toString(),
+            source = ActivitySource.valueOf(getString("source")),
+            sport = Sport.valueOf(getString("sport")),
+            subSport = getString("sub_sport"),
+            name = getString("name"),
+            startAt = instant("start_at"),
+            utcOffsetS = intOrNull("utc_offset_s"),
+            elapsedS = doubleOrNull("elapsed_s"),
+            movingS = doubleOrNull("moving_s"),
+            distanceM = doubleOrNull("distance_m"),
+            avgSpeedMps = doubleOrNull("avg_speed_mps"),
+            avgHr = intOrNull("avg_hr"),
+            totalAscentM = doubleOrNull("total_ascent_m"),
+            trainingLoad = load?.let { SourcedValue(it, MetricSource.CALCULATED, getString("training_load_method")) },
+            polyline = getString("polyline"),
+            version = getLong("version"),
+        )
+    }
+
+    private fun ResultSet.splits(column: String): List<SplitDto> =
+        getString(column)?.let { ContractsJson.decodeFromString(splitsSerializer, it) } ?: emptyList()
+
+    companion object {
+        const val TRAINING_LOAD_METHOD = "edwards-trimp"
+
+        fun cadenceUnitFor(sport: Sport): CadenceUnit? = when (sport) {
+            Sport.RUNNING, Sport.WALKING, Sport.HIKING -> CadenceUnit.STEPS_PER_MIN
+            Sport.MULTISPORT -> null
+            else -> CadenceUnit.RPM
+        }
+    }
+}
+
+private fun ResultSet.doubleOrNull(column: String): Double? = getDouble(column).takeUnless { wasNull() }
+
+private fun ResultSet.intOrNull(column: String): Int? = getInt(column).takeUnless { wasNull() }

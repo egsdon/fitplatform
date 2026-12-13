@@ -56,6 +56,17 @@ Running and training app for Android and iOS (Kotlin Multiplatform + Compose Mul
 
    Check it: `http://localhost:8080/actuator/health` returns `{"status":"UP"}`.
 
+### Import activities from your watch
+
+The app has no import screen yet; until it does, upload with the API. Export files from Garmin Connect (an activity's ⚙ menu → *Export Original*, or a ZIP of several), then, with an account you registered in the app:
+
+```powershell
+$token = (Invoke-RestMethod -Method Post -Uri http://localhost:8080/api/v1/auth/login -ContentType application/json -Body (@{ email = "<your email>"; password = "<your password>" } | ConvertTo-Json)).accessToken
+curl.exe -H "Authorization: Bearer $token" -F "file=@C:\path\to\activity.zip" http://localhost:8080/api/v1/activities/import
+```
+
+The answer lists each file as imported, duplicate or failed (with the reason). Uploads are limited to 100 MB, so import a full Garmin data export in parts. Original files are kept under `backend/data/blobs` (set `STORAGE_DIR` to change it).
+
 ## Run the Android app
 
 Start an emulator, then:

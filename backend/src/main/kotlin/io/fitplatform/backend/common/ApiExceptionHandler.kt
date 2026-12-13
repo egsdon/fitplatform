@@ -14,6 +14,12 @@ import org.springframework.web.HttpRequestMethodNotSupportedException
 import org.springframework.web.bind.annotation.ExceptionHandler
 import org.springframework.web.bind.annotation.RestControllerAdvice
 import org.springframework.web.servlet.resource.NoResourceFoundException
+import org.springframework.web.bind.annotation.PathVariable
+import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException
+import org.springframework.web.multipart.MaxUploadSizeExceededException
+import org.springframework.web.multipart.MultipartException
+import org.springframework.web.multipart.support.MissingServletRequestPartException
+import io.fitplatform.contracts.api.error.FieldError
 
 @RestControllerAdvice
 class ApiExceptionHandler {
@@ -42,6 +48,45 @@ class ApiExceptionHandler {
     @ExceptionHandler(HttpRequestMethodNotSupportedException::class)
     fun method(req: HttpServletRequest) = respond(
         ApiProblem(title = "Method not allowed", status = 405, code = ErrorCodes.NOT_FOUND, instance = req.requestURI),
+    )
+
+    @ExceptionHandler(MaxUploadSizeExceededException::class)
+    fun tooLarge(req: HttpServletRequest) = respond(
+        ApiProblem(
+            title = "File too large",
+            status = 413,
+            code = ErrorCodes.FILE_TOO_LARGE,
+            detail = "Uploads can be at most 100 MB. Split large exports into parts.",
+            instance = req.requestURI,
+        ),
+    )
+
+    @ExceptionHandler(MultipartException::class, MissingServletRequestPartException::class)
+    fun badUpload(req: HttpServletRequest) = respond(
+        ApiProblem(
+            title = "Malformed upload",
+            status = 400,
+            code = ErrorCodes.MALFORMED_REQUEST,
+            detail = "Send multipart/form-data with the file in a part named \"file\".",
+            instance = req.requestURI,
+        ),
+    )
+
+    /** A path id that is not a UUID can't name anything: 404. A bad query parameter: 400. */
+    @ExceptionHandler(MethodArgumentTypeMismatchException::class)
+    fun typeMismatch(e: MethodArgumentTypeMismatchException, req: HttpServletRequest) = respond(
+        if (e.parameter.hasParameterAnnotation(PathVariable::class.java)) {
+            ApiProblem(title = "Not found", status = 404, code = ErrorCodes.NOT_FOUND, instance = req.requestURI)
+        } else {
+            ApiProblem(
+                title = "Validation failed",
+                status = 400,
+                code = ErrorCodes.VALIDATION_FAILED,
+                detail = "Invalid value for '${e.name}'.",
+                instance = req.requestURI,
+                fieldErrors = listOf(FieldError(e.name, "INVALID", "Invalid value.")),
+            )
+        },
     )
 
     @ExceptionHandler(NoResourceFoundException::class)

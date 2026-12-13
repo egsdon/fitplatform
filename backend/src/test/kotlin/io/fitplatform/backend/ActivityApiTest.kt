@@ -1,0 +1,308 @@
+package io.fitplatform.backend
+
+import com.garmin.fit.Sport as FitSport
+import io.fitplatform.backend.activity.FitFixtures
+import io.fitplatform.contracts.api.ApiPaths
+import io.fitplatform.contracts.api.activity.ActivityDetailDto
+import io.fitplatform.contracts.api.activity.ActivityPageDto
+import io.fitplatform.contracts.api.activity.ActivityStreamsDto
+import io.fitplatform.contracts.api.activity.CadenceUnit
+import io.fitplatform.contracts.api.activity.EffortType
+import io.fitplatform.contracts.api.activity.ImportResultDto
+import io.fitplatform.contracts.api.activity.ImportStatus
+import io.fitplatform.contracts.api.activity.MetricSource
+import io.fitplatform.contracts.api.activity.RecordsDto
+import io.fitplatform.contracts.api.activity.Sport
+import io.fitplatform.contracts.api.activity.StreamMetric
+import io.fitplatform.contracts.api.error.ErrorCodes
+import io.fitplatform.contracts.api.profile.ProfileDto
+import io.fitplatform.contracts.api.profile.UpdateProfileRequest
+import org.junit.jupiter.api.Test
+import org.springframework.beans.factory.annotation.Autowired
+import org.springframework.jdbc.core.simple.JdbcClient
+import org.springframework.mock.web.MockMultipartFile
+import org.springframework.test.web.servlet.MvcResult
+import org.springframework.test.web.servlet.request.MockMvcRequestBuilders
+import org.springframework.test.web.servlet.request.MockMultipartHttpServletRequestBuilder
+import java.io.ByteArrayOutputStream
+import java.nio.file.Files
+import java.time.Instant
+import java.util.UUID
+import java.util.zip.ZipEntry
+import java.util.zip.ZipOutputStream
+import kotlin.test.assertContains
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertNotNull
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
+
+class ActivityApiTest : IntegrationTest() {
+
+    @Autowired
+    private lateinit var jdbc: JdbcClient
+
+    private val run = FitFixtures.activity()
+    private val ride = FitFixtures.activity(
+        FitFixtures.Spec(
+            start = Instant.parse("2026-12-03T16:00:00Z"), sport = FitSport.CYCLING, speedMps = 8.0, distanceM = 12_000.0,
+            pauseAtM = null, gps = false, cadence = 90, fractionalCadence = null, power = 210,
+        ),
+    )
+    private val walk = FitFixtures.activity(
+        FitFixtures.Spec(start = Instant.parse("2026-12-05T09:00:00Z"), sport = FitSport.WALKING, speedMps = 1.25, distanceM = 2000.0, pauseAtM = null),
+    )
+
+    @Test
+    fun `an imported run reads back with splits, best efforts and where each number came from`() {
+        val token = register().accessToken
+        setMaxHr(token, 190)
+        val result = importOk(token, "morning.fit", run)
+        assertEquals(1, result.imported)
+        val id = assertNotNull(result.items.single().activityId)
+
+        val detail = perform(get(ApiPaths.activity(id), token)).decode<ActivityDetailDto>()
+        with(detail.summary) {
+            assertEquals("Morning Run", name) // 07:30 local
+            assertEquals(Sport.RUNNING, sport)
+            assertEquals(3600, utcOffsetS)
+            assertEquals(1621.0, elapsedS)
+            assertEquals(1560.0, movingS)
+            assertEquals(5200.0, distanceM!!, 0.01)
+            assertEquals(91.5, trainingLoad?.value)
+            assertEquals(MetricSource.CALCULATED, trainingLoad?.source)
+            assertEquals("edwards-trimp", trainingLoad?.method)
+            assertNotNull(polyline)
+        }
+        assertEquals(85.0, detail.deviceTrainingLoad?.value)
+        assertEquals(MetricSource.DEVICE, detail.deviceTrainingLoad?.source)
+        assertEquals(CadenceUnit.STEPS_PER_MIN, detail.cadenceUnit)
+        assertEquals(171.0, detail.avgCadence!!, 0.01)
+        assertEquals(1560.0, detail.timerS)
+        assertEquals(2, detail.laps.size)
+        assertEquals(6, detail.splitsKm.size)
+        assertEquals(361.0, detail.splitsKm[2].elapsedS, 0.2)
+        assertEquals(4, detail.splitsMile.size)
+        val km = detail.bestEfforts.single { it.type == EffortType.KM_1 }
+        assertEquals(300.0, km.elapsedS, 0.2)
+        assertEquals(1, km.prRank)
+        assertEquals("19.21", detail.device?.softwareVersion)
+        assertEquals(44.8, detail.startLat!!, 1e-6)
+        assertTrue(StreamMetric.LAT in detail.availableStreams && StreamMetric.CADENCE in detail.availableStreams)
+        assertFalse(StreamMetric.POWER in detail.availableStreams)
+
+        // The original file is kept, byte for byte.
+        val key = jdbc.sql("select fit_file_key from activity where id = :id").param("id", UUID.fromString(id))
+            .query(String::class.java).single()
+        assertTrue(Files.readAllBytes(storageDir.resolve(key)).contentEquals(run))
+    }
+
+    @Test
+    fun `training load stays empty until the profile has a max heart rate`() {
+        val token = register().accessToken
+        val id = importOk(token, "run.fit", run).items.single().activityId!!
+        val detail = perform(get(ApiPaths.activity(id), token)).decode<ActivityDetailDto>()
+        assertNull(detail.summary.trainingLoad)
+        assertEquals(85.0, detail.deviceTrainingLoad?.value) // the watch's own number is still shown
+    }
+
+    @Test
+    fun `the same file twice, or the same workout recorded twice, is imported once`() {
+        val token = register().accessToken
+        val id = importOk(token, "run.fit", run).items.single().activityId
+
+        val again = importOk(token, "run-copy.fit", run).items.single()
+        assertEquals(ImportStatus.DUPLICATE, again.status)
+        assertEquals(id, again.activityId)
+
+        val otherRecording = FitFixtures.activity(FitFixtures.Spec(hrBefore = 141)) // different bytes, same start
+        val sameStart = importOk(token, "from-phone.fit", otherRecording).items.single()
+        assertEquals(ImportStatus.DUPLICATE, sameStart.status)
+        assertEquals(id, sameStart.activityId)
+        assertContains(sameStart.message!!, "same time")
+
+        assertEquals(1, perform(get(ApiPaths.ACTIVITIES, token)).decode<ActivityPageDto>().items.size)
+    }
+
+    @Test
+    fun `a ZIP imports every FIT file in it, including ZIPs inside it, and reports the rest`() {
+        val token = register().accessToken
+        val damaged = run.copyOf().also { it[it.size / 2] = (it[it.size / 2] + 1).toByte() }
+        val archive = zip(
+            "export/run.fit" to run,
+            "export/notes.txt" to "not a fit file".toByteArray(),
+            "export/part2.zip" to zip("ride.fit" to ride, "walk.fit" to walk),
+            "export/workout.fit" to FitFixtures.workoutFile(),
+            "export/broken.fit" to damaged,
+        )
+        val result = importOk(token, "garmin-export.zip", archive)
+        assertEquals(3, result.imported)
+        assertEquals(2, result.failed)
+        assertEquals(1, result.skipped)
+        assertEquals(0, result.duplicates)
+        val byName = result.items.associateBy { it.fileName }
+        assertEquals(ImportStatus.IMPORTED, byName.getValue("export/part2.zip/ride.fit").status)
+        assertContains(byName.getValue("export/workout.fit").message!!, "not an activity")
+        assertContains(byName.getValue("export/broken.fit").message!!, "damaged")
+    }
+
+    @Test
+    fun `the list is newest first, filters by sport and date, and pages with a cursor`() {
+        val token = register().accessToken
+        importOk(token, "all.zip", zip("run.fit" to run, "ride.fit" to ride, "walk.fit" to walk))
+
+        val all = perform(get(ApiPaths.ACTIVITIES, token)).decode<ActivityPageDto>()
+        assertEquals(listOf(Sport.WALKING, Sport.CYCLING, Sport.RUNNING), all.items.map { it.sport })
+        assertNull(all.nextCursor)
+        assertNull(all.items[1].polyline) // the ride has no GPS
+
+        assertEquals(listOf(Sport.CYCLING), list(token, "sport=CYCLING").items.map { it.sport })
+        assertEquals(2, list(token, "from=2026-12-02T00:00:00Z").items.size)
+        assertEquals(1, list(token, "from=2026-12-02T00:00:00Z&to=2026-12-04T00:00:00Z").items.size)
+
+        val seen = mutableListOf<Sport>()
+        var cursor: String? = null
+        do {
+            val page = list(token, "limit=1" + (cursor?.let { "&cursor=$it" } ?: ""))
+            assertEquals(1, page.items.size)
+            seen += page.items.single().sport
+            cursor = page.nextCursor
+        } while (cursor != null)
+        assertEquals(listOf(Sport.WALKING, Sport.CYCLING, Sport.RUNNING), seen)
+
+        assertEquals(ErrorCodes.VALIDATION_FAILED, perform(get("${ApiPaths.ACTIVITIES}?cursor=nonsense", token)).problem(400).code)
+        assertEquals(ErrorCodes.VALIDATION_FAILED, perform(get("${ApiPaths.ACTIVITIES}?limit=0", token)).problem(400).code)
+        assertEquals(ErrorCodes.VALIDATION_FAILED, perform(get("${ApiPaths.ACTIVITIES}?sport=ROWING", token)).problem(400).code)
+        assertEquals(ErrorCodes.VALIDATION_FAILED, perform(get("${ApiPaths.ACTIVITIES}?from=yesterday", token)).problem(400).code)
+    }
+
+    @Test
+    fun `streams are time-aligned and reduced to maxPoints`() {
+        val token = register().accessToken
+        val id = importOk(token, "run.fit", run).items.single().activityId!!
+
+        val reduced = perform(get("${ApiPaths.activityStreams(id)}?maxPoints=100", token)).decode<ActivityStreamsDto>()
+        assertEquals(1562, reduced.originalSampleCount)
+        assertEquals(CadenceUnit.STEPS_PER_MIN, reduced.cadenceUnit)
+        assertTrue(reduced.streams.values.all { it.size == 100 })
+        assertEquals(0.0, reduced.streams.getValue(StreamMetric.TIME_OFFSET).first()!!, 10.0)
+
+        val some = perform(get("${ApiPaths.activityStreams(id)}?metrics=hr,altitude", token)).decode<ActivityStreamsDto>()
+        assertEquals(setOf(StreamMetric.TIME_OFFSET, StreamMetric.HR, StreamMetric.ALTITUDE), some.streams.keys)
+        assertEquals(1000, some.streams.getValue(StreamMetric.HR).size) // the default maxPoints
+    }
+
+    @Test
+    fun `stream requests are validated`() {
+        val token = register().accessToken
+        val id = importOk(token, "run.fit", run).items.single().activityId!!
+        assertEquals(ErrorCodes.VALIDATION_FAILED, perform(get("${ApiPaths.activityStreams(id)}?metrics=FOO", token)).problem(400).code)
+        assertEquals(ErrorCodes.VALIDATION_FAILED, perform(get("${ApiPaths.activityStreams(id)}?maxPoints=5", token)).problem(400).code)
+        val full = perform(get("${ApiPaths.activityStreams(id)}?maxPoints=5000", token)).decode<ActivityStreamsDto>()
+        assertEquals(1562, full.streams.getValue(StreamMetric.HR).size)
+        assertEquals(140.0, full.streams.getValue(StreamMetric.HR)[0]) // below maxPoints: the recorded samples, unchanged
+        assertEquals(811.0, full.streams.getValue(StreamMetric.TIME_OFFSET)[751])
+    }
+
+    @Test
+    fun `activities are private to their owner`() {
+        val owner = register().accessToken
+        val stranger = register().accessToken
+        val id = importOk(owner, "run.fit", run).items.single().activityId!!
+
+        assertEquals(ErrorCodes.NOT_FOUND, perform(get(ApiPaths.activity(id), stranger)).problem(404).code)
+        perform(get(ApiPaths.activityStreams(id), stranger)).problem(404)
+        perform(MockMvcRequestBuilders.delete(ApiPaths.activity(id)).bearer(stranger)).problem(404)
+        assertTrue(perform(get(ApiPaths.ACTIVITIES, stranger)).decode<ActivityPageDto>().items.isEmpty())
+        assertTrue(perform(get(ApiPaths.ME_RECORDS, stranger)).decode<RecordsDto>().bestEfforts.isEmpty())
+        perform(get(ApiPaths.activity("not-a-uuid"), owner)).problem(404)
+
+        // The stranger importing the same file gets their own copy, not the owner's.
+        val theirs = importOk(stranger, "run.fit", run).items.single()
+        assertEquals(ImportStatus.IMPORTED, theirs.status)
+    }
+
+    @Test
+    fun `deleting removes the activity and its file, updates records, and allows importing it again`() {
+        val token = register().accessToken
+        val fast = FitFixtures.activity(
+            FitFixtures.Spec(start = Instant.parse("2026-12-07T06:30:00Z"), speedMps = 4.0, distanceM = 8000.0, pauseAtM = null),
+        )
+        val runId = importOk(token, "run.fit", run).items.single().activityId!!
+        val fastId = importOk(token, "fast.fit", fast).items.single().activityId!!
+
+        val before = perform(get(ApiPaths.ME_RECORDS, token)).decode<RecordsDto>()
+        assertEquals(250.0, before.bestEfforts.single { it.type == EffortType.KM_1 }.elapsedS, 0.2)
+        assertEquals(fastId, before.bestEfforts.single { it.type == EffortType.KM_5 }.activityId)
+        assertEquals(8000.0, before.longestRun!!.distanceM, 0.01)
+        assertEquals(2, kmRank(token, runId))
+
+        val key = jdbc.sql("select fit_file_key from activity where id = :id").param("id", UUID.fromString(fastId))
+            .query(String::class.java).single()
+        val deleted = perform(MockMvcRequestBuilders.delete(ApiPaths.activity(fastId)).bearer(token))
+        assertEquals(204, deleted.response.status)
+        perform(get(ApiPaths.activity(fastId), token)).problem(404)
+        assertFalse(Files.exists(storageDir.resolve(key)))
+        perform(MockMvcRequestBuilders.delete(ApiPaths.activity(fastId)).bearer(token)).problem(404)
+
+        val after = perform(get(ApiPaths.ME_RECORDS, token)).decode<RecordsDto>()
+        assertEquals(300.0, after.bestEfforts.single { it.type == EffortType.KM_1 }.elapsedS, 0.2)
+        assertEquals(runId, after.longestRun!!.activityId)
+        assertEquals(1, kmRank(token, runId))
+
+        val again = importOk(token, "fast.fit", fast).items.single()
+        assertEquals(ImportStatus.IMPORTED, again.status)
+        assertTrue(again.activityId != fastId)
+    }
+
+    @Test
+    fun `uploads that are not FIT or ZIP, or have no file, are refused`() {
+        val token = register().accessToken
+        assertEquals(ErrorCodes.UNSUPPORTED_FILE, upload(token, "notes.txt", "hello".toByteArray()).problem(422).code)
+        assertEquals(ErrorCodes.UNSUPPORTED_FILE, upload(token, "empty.zip", zip("a.txt" to "x".toByteArray())).problem(422).code)
+        perform(MockMvcRequestBuilders.multipart(ApiPaths.ACTIVITIES_IMPORT).param("x", "y").bearer(token)).problem(400)
+        upload(null, "run.fit", run).problem(401)
+    }
+
+    // Spring 7: the multipart builder is not a MockHttpServletRequestBuilder, so the shared helper does not apply.
+    private fun MockMultipartHttpServletRequestBuilder.bearer(token: String?) =
+        apply { if (token != null) header("Authorization", "Bearer $token") }
+
+    private fun kmRank(token: String, id: String) =
+        perform(get(ApiPaths.activity(id), token)).decode<ActivityDetailDto>().bestEfforts.single { it.type == EffortType.KM_1 }.prRank
+
+    private fun list(token: String, query: String) = perform(get("${ApiPaths.ACTIVITIES}?$query", token)).decode<ActivityPageDto>()
+
+    private fun upload(token: String?, name: String, bytes: ByteArray): MvcResult = perform(
+        MockMvcRequestBuilders.multipart(ApiPaths.ACTIVITIES_IMPORT)
+            .file(MockMultipartFile(ApiPaths.IMPORT_FILE_PART, name, "application/octet-stream", bytes))
+            .bearer(token),
+    )
+
+    private fun importOk(token: String, name: String, bytes: ByteArray): ImportResultDto {
+        val res = upload(token, name, bytes)
+        assertEquals(200, res.response.status, res.response.contentAsString)
+        return res.decode()
+    }
+
+    private fun setMaxHr(token: String, maxHr: Int) {
+        val p = perform(get(ApiPaths.ME_PROFILE, token)).decode<ProfileDto>()
+        val update = UpdateProfileRequest(
+            p.displayName, p.timezone, p.unitSystem, p.birthDate, p.sex, p.heightCm, p.weightKg, maxHr, p.restingHr, p.preferredRestDays,
+        )
+        val res = perform(put(ApiPaths.ME_PROFILE, update, token).header("If-Match", "\"${p.version}\""))
+        assertEquals(200, res.response.status, res.response.contentAsString)
+    }
+
+    private fun zip(vararg entries: Pair<String, ByteArray>): ByteArray {
+        val out = ByteArrayOutputStream()
+        ZipOutputStream(out).use { z ->
+            for ((name, bytes) in entries) {
+                z.putNextEntry(ZipEntry(name))
+                z.write(bytes)
+                z.closeEntry()
+            }
+        }
+        return out.toByteArray()
+    }
+}

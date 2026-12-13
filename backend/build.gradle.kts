@@ -34,6 +34,7 @@ dependencies {
     implementation("org.flywaydb:flyway-database-postgresql")
     implementation(libs.kotlin.reflect)
     implementation(libs.bouncycastle) // Argon2 password hashing
+    implementation(libs.garmin.fit) // official Garmin FIT SDK: decodes activity files
     runtimeOnly("org.postgresql:postgresql")
 
     testImplementation(platform(libs.spring.boot.dependencies))

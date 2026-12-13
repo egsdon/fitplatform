@@ -1,3 +1,6 @@
+// Foundation calls with C pointer arguments (the NSError out-parameter, NSData.bytes) need this opt-in.
+@file:OptIn(ExperimentalForeignApi::class)
+
 package io.fitplatform.shared.activities
 
 import androidx.compose.runtime.Composable
@@ -70,7 +73,6 @@ private fun read(url: NSURL): PickedFile? {
     return PickedFile(url.lastPathComponent ?: "upload", data.toByteArray())
 }
 
-@OptIn(ExperimentalForeignApi::class)
 private fun NSData.toByteArray(): ByteArray {
     val out = ByteArray(length.toInt())
     if (out.isNotEmpty()) out.usePinned { memcpy(it.addressOf(0), bytes, length) }

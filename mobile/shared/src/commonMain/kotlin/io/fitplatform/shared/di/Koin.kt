@@ -8,6 +8,11 @@ import io.fitplatform.shared.HomeViewModel
 import io.fitplatform.shared.activities.ActivitiesViewModel
 import io.fitplatform.shared.activities.ActivityDetailViewModel
 import io.fitplatform.shared.auth.LoginViewModel
+import io.fitplatform.shared.calendar.CalendarViewModel
+import io.fitplatform.shared.calendar.PlanDraftViewModel
+import io.fitplatform.shared.calendar.PlanViewModel
+import io.fitplatform.shared.calendar.PlansViewModel
+import io.fitplatform.shared.calendar.WorkoutViewModel
 import io.fitplatform.shared.auth.RegisterViewModel
 import io.fitplatform.shared.profile.ProfileViewModel
 import org.koin.core.KoinApplication
@@ -25,6 +30,11 @@ val sharedModule = module {
     viewModelOf(::ProfileViewModel)
     viewModelOf(::ActivitiesViewModel)
     viewModel { (id: String) -> ActivityDetailViewModel(id, get(), get()) }
+    viewModel { CalendarViewModel(get(), get()) }
+    viewModel { (id: String) -> WorkoutViewModel(id, get(), get(), get()) }
+    viewModel { (id: String) -> PlanViewModel(id, get(), get()) }
+    viewModelOf(::PlansViewModel)
+    viewModelOf(::PlanDraftViewModel)
 }
 
 /** Called once per process: from Application.onCreate on Android, from MainViewController on iOS. */

@@ -1,0 +1,539 @@
+package io.fitplatform.shared
+
+import io.fitplatform.contracts.api.activity.Sport
+import io.fitplatform.contracts.api.plan.ComplianceSummaryDto
+import io.fitplatform.contracts.api.plan.InputSource
+import io.fitplatform.contracts.api.plan.MatchMethod
+import io.fitplatform.contracts.api.plan.PlanInputsDto
+import io.fitplatform.contracts.api.plan.PlanStatus
+import io.fitplatform.contracts.api.plan.ScheduledWorkoutKind
+import io.fitplatform.contracts.api.plan.ScheduledWorkoutStatus
+import io.fitplatform.contracts.api.plan.StepAlignment
+import io.fitplatform.contracts.api.plan.TrainingGoal
+import io.fitplatform.contracts.api.plan.WorkoutRole
+import io.fitplatform.contracts.api.profile.Sex
+import io.fitplatform.contracts.api.profile.UnitSystem
+import io.fitplatform.contracts.workout.StepDuration
+import io.fitplatform.contracts.workout.StepIntent
+import io.fitplatform.contracts.workout.WorkoutDefinition
+import io.fitplatform.contracts.workout.WorkoutEstimate
+import io.fitplatform.contracts.workout.WorkoutStep
+import io.fitplatform.domain.ActivityDetailBundle
+import io.fitplatform.domain.ActivityRepository
+import io.fitplatform.domain.ActivitySummary
+import io.fitplatform.domain.AppError
+import io.fitplatform.domain.CalendarDay
+import io.fitplatform.domain.CalendarSnapshot
+import io.fitplatform.domain.CalendarWeek
+import io.fitplatform.domain.ImportSummary
+import io.fitplatform.domain.Outcome
+import io.fitplatform.domain.Plan
+import io.fitplatform.domain.PlanDraftInput
+import io.fitplatform.domain.PlanSummary
+import io.fitplatform.domain.PlannedWorkout
+import io.fitplatform.domain.Profile
+import io.fitplatform.domain.ProfileDraft
+import io.fitplatform.domain.ProfileRepository
+import io.fitplatform.domain.TrainingRepository
+import io.fitplatform.domain.Volume
+import io.fitplatform.domain.WorkoutComparison
+import io.fitplatform.shared.calendar.CalendarViewModel
+import io.fitplatform.shared.calendar.PlanDraftViewModel
+import io.fitplatform.shared.calendar.PlanViewModel
+import io.fitplatform.shared.calendar.ResultDistance
+import io.fitplatform.shared.calendar.TrainingFormat
+import io.fitplatform.shared.calendar.WorkoutState
+import io.fitplatform.shared.calendar.WorkoutViewModel
+import io.fitplatform.shared.calendar.workoutLine
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
+import kotlinx.coroutines.test.resetMain
+import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.test.setMain
+import kotlinx.datetime.DatePeriod
+import kotlinx.datetime.LocalDate
+import kotlinx.datetime.plus
+import kotlin.test.AfterTest
+import kotlin.test.BeforeTest
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertNotNull
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
+import kotlin.time.Clock
+import kotlin.time.Instant
+
+class TrainingFormatTest {
+
+    @Test
+    fun typedTimes() {
+        assertEquals(6300, TrainingFormat.parseTime("1:45:00"))
+        assertEquals(1470, TrainingFormat.parseTime(" 24:30 "))
+        assertEquals(2700, TrainingFormat.parseTime("45"))
+        assertNull(TrainingFormat.parseTime("24:75"))
+        assertNull(TrainingFormat.parseTime("1:2:3:4"))
+        assertNull(TrainingFormat.parseTime("abc"))
+        assertNull(TrainingFormat.parseTime("0:00"))
+        assertNull(TrainingFormat.parseTime(""))
+    }
+
+    @Test
+    fun datesAndSizes() {
+        assertEquals("7–13 Dec", TrainingFormat.range(LocalDate(2026, 12, 7), LocalDate(2026, 12, 13)))
+        assertEquals("28 Dec 2026 – 3 Jan 2027", TrainingFormat.range(LocalDate(2026, 12, 28), LocalDate(2027, 1, 3)))
+        assertEquals("30 Nov – 6 Dec", TrainingFormat.range(LocalDate(2026, 11, 30), LocalDate(2026, 12, 6)))
+        assertEquals("Wed 9 Dec", TrainingFormat.date(LocalDate(2026, 12, 9), 2026))
+        assertEquals("Sun 14 Mar 2027", TrainingFormat.date(LocalDate(2027, 3, 14), 2026))
+        assertEquals(LocalDate(2026, 12, 7), TrainingFormat.monday(LocalDate(2026, 12, 13)))
+        assertEquals("45 min", TrainingFormat.hoursMinutes(2700))
+        assertEquals("3 h 20 min", TrainingFormat.hoursMinutes(12_010))
+        assertEquals("2 h", TrainingFormat.hoursMinutes(7200))
+        assertEquals("8.5 km", TrainingFormat.distance(8450, UnitSystem.METRIC))
+        assertEquals("5.3 mi", TrainingFormat.distance(8450, UnitSystem.IMPERIAL))
+        assertEquals("4:30 /km", TrainingFormat.pace(270, UnitSystem.METRIC))
+    }
+
+    @Test
+    fun anUnknownTotalIsNeverShownAsZero() {
+        // Planned workouts without paces: time estimated, distance not.
+        val noPaces = Volume(seconds = 4800, meters = 0, complete = false)
+        assertEquals("1 h 20 min", TrainingFormat.volumeTime(noPaces))
+        assertNull(TrainingFormat.volumeDistance(noPaces, UnitSystem.METRIC))
+        // Partly known: the known part is shown.
+        assertEquals("8.0 km", TrainingFormat.volumeDistance(Volume(3000, 8000, complete = false), UnitSystem.METRIC))
+        // Nothing run is a measured 0.
+        assertEquals("0.0 km", TrainingFormat.volumeDistance(Volume(0, 0, complete = true), UnitSystem.METRIC))
+        assertEquals("0 min", TrainingFormat.volumeTime(Volume(0, 0, complete = true)))
+    }
+
+    @Test
+    fun aPlannedWorkoutFromAnEarlierDayWasMissed() {
+        val today = LocalDate(2026, 12, 9)
+        assertEquals(WorkoutState.MISSED, TrainingFormat.state(workout("a", LocalDate(2026, 12, 8)), today))
+        assertEquals(WorkoutState.PLANNED, TrainingFormat.state(workout("a", today), today))
+        assertEquals(WorkoutState.SKIPPED, TrainingFormat.state(workout("a", today, ScheduledWorkoutStatus.SKIPPED), today))
+        assertEquals(WorkoutState.DONE, TrainingFormat.state(workout("a", LocalDate(2026, 12, 1), ScheduledWorkoutStatus.COMPLETED), today))
+    }
+
+    @Test
+    fun aPlannedWorkoutShowsItsEstimateAndADoneOneWhatWasMeasured() {
+        assertEquals("about 30 min · 5.4 km", workoutLine(workout("a", LocalDate(2026, 12, 9)), UnitSystem.METRIC))
+        val named = workout("b", LocalDate(2026, 12, 9)).let { it.copy(definition = it.definition.copy(name = "Hill reps")) }
+        assertEquals("Easy · about 30 min · 5.4 km", workoutLine(named, UnitSystem.METRIC))
+        val done = workout("a", LocalDate(2026, 12, 9), ScheduledWorkoutStatus.COMPLETED)
+            .copy(compliance = ComplianceSummaryDto(StepAlignment.LAPS, 10, 9, 87, 2340.0, 7300.0))
+        assertEquals("39:00 · 7.3 km · 9 of 10 steps · 87 % on target", workoutLine(done, UnitSystem.METRIC))
+    }
+}
+
+internal fun workout(id: String, on: LocalDate, status: ScheduledWorkoutStatus = ScheduledWorkoutStatus.PLANNED) = PlannedWorkout(
+    id = id,
+    planId = "plan",
+    scheduledOn = on,
+    kind = ScheduledWorkoutKind.WORKOUT,
+    role = WorkoutRole.EASY,
+    definition = WorkoutDefinition(sport = Sport.RUNNING, name = "Easy run", steps = listOf(WorkoutStep.Single(StepIntent.ACTIVE, StepDuration.Time(1800)))),
+    estimate = WorkoutEstimate(1800, 5400, 40, emptySet()),
+    status = status,
+    completedActivityId = null,
+    matchedBy = null,
+    compliance = null,
+    suggestedActivityId = null,
+    version = 1,
+)
+
+internal fun week(monday: LocalDate, vararg workouts: PlannedWorkout, activities: List<ActivitySummary> = emptyList()) = CalendarWeek(
+    startsOn = monday,
+    planId = "plan",
+    phase = null,
+    planned = Volume(workouts.sumOf { it.estimate.durationSeconds ?: 0 }, 0, true),
+    actual = Volume(0, 0, true),
+    days = (0 until 7).map { i ->
+        val date = monday.plus(DatePeriod(days = i))
+        CalendarDay(date, workouts.filter { it.scheduledOn == date }, activities.filter { i == 0 }, restDay = false)
+    },
+)
+
+internal fun aRun(id: String, startAt: String, sport: Sport = Sport.RUNNING) = ActivitySummary(
+    id = id, sport = sport, subSport = null, name = "Run $id", startAt = Instant.parse(startAt), utcOffsetS = 3600,
+    elapsedS = 1900.0, movingS = 1850.0, distanceM = 5600.0, avgSpeedMps = 3.0, avgHr = 150, totalAscentM = null,
+    trainingLoad = null, polyline = null,
+)
+
+private val planSummary = PlanSummary(
+    id = "plan", status = PlanStatus.ACTIVE, goal = TrainingGoal.TEN_K, raceDate = LocalDate(2027, 3, 14), targetTimeSeconds = null,
+    goalPaceSecondsPerKm = null, startDate = LocalDate(2026, 12, 7), endDate = LocalDate(2027, 3, 14), pausedOn = null, version = 1,
+)
+
+/** Wednesday 9 December 2026, 10:00 UTC. */
+private object FixedClock : Clock {
+    override fun now() = Instant.parse("2026-12-09T10:00:00Z")
+}
+
+private class FakeProfiles(restDays: Set<Int> = emptySet()) : ProfileRepository {
+    val cache = MutableStateFlow<Profile?>(
+        Profile(
+            userId = "u1", email = "a@b.c", displayName = "Ada", timezone = "Europe/Belgrade", unitSystem = UnitSystem.METRIC,
+            birthDate = null, sex = Sex.UNSPECIFIED, heightCm = null, weightKg = null, maxHr = null, maxHrSource = null,
+            restingHr = null, restingHrSource = null, preferredRestDays = restDays, version = 1,
+            updatedAt = Instant.parse("2026-12-01T00:00:00Z"),
+        ),
+    )
+    override fun observe(): Flow<Profile?> = cache
+    override suspend fun refresh(): Outcome<Profile> = Outcome.Success(cache.value!!)
+    override suspend fun update(draft: ProfileDraft, expectedVersion: Long): Outcome<Profile> = error("unused")
+}
+
+private class FakeActivities(vararg runs: ActivitySummary) : ActivityRepository {
+    val cache = MutableStateFlow(runs.toList())
+    var syncs = 0
+    override fun observe(sport: Sport?): Flow<List<ActivitySummary>> = cache.map { l -> l.filter { sport == null || it.sport == sport } }
+    override fun observeSports(): Flow<Set<Sport>> = cache.map { l -> l.map { it.sport }.toSet() }
+    override suspend fun sync(): Outcome<Int> {
+        syncs++
+        return Outcome.Success(0)
+    }
+    override suspend fun import(fileName: String, bytes: ByteArray): Outcome<ImportSummary> = error("unused")
+    override suspend fun cachedSummary(id: String) = cache.value.firstOrNull { it.id == id }
+    override suspend fun cachedDetail(id: String): ActivityDetailBundle? = null
+    override suspend fun refreshDetail(id: String): Outcome<ActivityDetailBundle> = error("unused")
+}
+
+private open class FakeTraining : TrainingRepository {
+    val saved = mutableMapOf<LocalDate, CalendarWeek>()
+    var server: (LocalDate, LocalDate) -> Outcome<CalendarSnapshot> = { _, _ -> Outcome.Failure(AppError.Network) }
+    val fetches = mutableListOf<Pair<LocalDate, LocalDate>>()
+    val calls = mutableListOf<String>()
+    var workout: PlannedWorkout? = null
+    var onWorkoutCall: (String) -> Outcome<PlannedWorkout> = { Outcome.Success(workout!!) }
+    var comparison: Outcome<WorkoutComparison> = Outcome.Failure(AppError.Network)
+    var plan: Outcome<Plan> = Outcome.Failure(AppError.Network)
+    var draft: Outcome<Plan> = Outcome.Failure(AppError.Network)
+    val drafts = mutableListOf<PlanDraftInput>()
+
+    override suspend fun cachedCalendar(from: LocalDate, to: LocalDate): CalendarSnapshot? {
+        val weeks = saved.values.filter { it.startsOn >= TrainingFormat.monday(from) && it.startsOn <= TrainingFormat.monday(to) }.sortedBy { it.startsOn }
+        return weeks.takeIf { it.isNotEmpty() }?.let { CalendarSnapshot(null, planSummary, it, Instant.parse("2026-12-08T00:00:00Z")) }
+    }
+    override suspend fun refreshCalendar(from: LocalDate, to: LocalDate): Outcome<CalendarSnapshot> {
+        fetches += from to to
+        return server(from, to)
+    }
+    override suspend fun cachedWorkout(id: String) = workout
+    override suspend fun workout(id: String) = call("get")
+    override suspend fun skip(id: String) = call("skip")
+    override suspend fun unskip(id: String) = call("unskip")
+    override suspend fun move(id: String, to: LocalDate, expectedVersion: Long) = call("move $to v$expectedVersion")
+    override suspend fun delete(id: String): Outcome<Unit> {
+        calls += "delete"
+        return Outcome.Success(Unit)
+    }
+    override suspend fun match(id: String, activityId: String) = call("match $activityId")
+    override suspend fun unmatch(id: String) = call("unmatch")
+    override suspend fun decline(id: String, activityId: String) = call("decline $activityId")
+    override suspend fun cachedComparison(id: String): WorkoutComparison? = null
+    override suspend fun comparison(id: String): Outcome<WorkoutComparison> {
+        calls += "comparison"
+        return comparison
+    }
+    override suspend fun plans(): Outcome<List<PlanSummary>> = Outcome.Success(listOf(planSummary))
+    override suspend fun plan(id: String) = plan.also { calls += "plan" }
+    override suspend fun createDraft(input: PlanDraftInput): Outcome<Plan> {
+        drafts += input
+        return draft
+    }
+    override suspend fun approve(id: String) = plan.also { calls += "approve" }
+    override suspend fun pause(id: String) = plan.also { calls += "pause" }
+    override suspend fun resume(id: String) = plan.also { calls += "resume" }
+    override suspend fun stop(id: String): Outcome<Unit> {
+        calls += "stop"
+        return Outcome.Success(Unit)
+    }
+
+    private fun call(name: String): Outcome<PlannedWorkout> {
+        calls += name
+        return onWorkoutCall(name)
+    }
+}
+
+@OptIn(ExperimentalCoroutinesApi::class)
+class CalendarViewModelTest {
+    @BeforeTest
+    fun setUp() = Dispatchers.setMain(UnconfinedTestDispatcher())
+
+    @AfterTest
+    fun tearDown() = Dispatchers.resetMain()
+
+    private val thisMonday = LocalDate(2026, 12, 7)
+
+    private fun snapshot(from: LocalDate, to: LocalDate, plan: PlanSummary? = planSummary): Outcome<CalendarSnapshot> {
+        val weeks = generateSequence(TrainingFormat.monday(from)) { it.plus(DatePeriod(days = 7)) }
+            .takeWhile { it <= to }
+            .map { week(it, workout("w-$it", it.plus(DatePeriod(days = 2)))) }
+            .toList()
+        return Outcome.Success(CalendarSnapshot(LocalDate(2026, 12, 9), plan, weeks, FixedClock.now()))
+    }
+
+    @Test
+    fun theSavedWeekShowsAtOnceAndTheFetchBringsTwoWeeksEitherSide() = runTest {
+        val training = FakeTraining()
+        training.saved[thisMonday] = week(thisMonday, workout("saved", LocalDate(2026, 12, 8)))
+        val vm = CalendarViewModel(training, FakeProfiles(), FixedClock)
+
+        val first = vm.state.value
+        assertTrue(first.loaded)
+        assertEquals(thisMonday, first.weekStart)
+        assertEquals(listOf("saved"), first.week?.days?.flatMap { d -> d.workouts.map { it.id } })
+        assertEquals("plan", first.currentPlan?.id)
+        assertTrue(training.fetches.isEmpty(), "the screen asks for the fetch when it appears")
+
+        training.server = { from, to -> snapshot(from, to, plan = null) }
+        vm.refresh()
+        assertEquals(listOf(LocalDate(2026, 11, 23) to LocalDate(2026, 12, 27)), training.fetches)
+        val s = vm.state.value
+        assertFalse(s.refreshing)
+        assertEquals(LocalDate(2026, 12, 9), s.today)
+        assertNull(s.currentPlan, "the server says there is no plan any more")
+        assertEquals(listOf("w-2026-12-07"), s.week?.days?.flatMap { d -> d.workouts.map { it.id } })
+        assertTrue(s.isThisWeek)
+
+        // Fetched with the week on screen: paging to it costs nothing.
+        vm.nextWeek()
+        assertEquals(LocalDate(2026, 12, 14), vm.state.value.weekStart)
+        assertEquals(1, training.fetches.size)
+        assertFalse(vm.state.value.isThisWeek)
+
+        // Past the fetched weeks: fetched around the new one, which also covers the week after.
+        repeat(2) { vm.nextWeek() }
+        assertEquals(LocalDate(2026, 12, 28), vm.state.value.weekStart)
+        assertEquals(LocalDate(2026, 12, 14) to LocalDate(2027, 1, 17), training.fetches.last())
+        vm.nextWeek()
+        assertEquals(2, training.fetches.size)
+
+        vm.thisWeek()
+        assertEquals(thisMonday, vm.state.value.weekStart)
+    }
+
+    @Test
+    fun offlineKeepsTheSavedWeeksAndSaysSo() = runTest {
+        val training = FakeTraining()
+        training.saved[thisMonday] = week(thisMonday, workout("saved", LocalDate(2026, 12, 8)))
+        val vm = CalendarViewModel(training, FakeProfiles(), FixedClock)
+        vm.refresh()
+        val s = vm.state.value
+        assertEquals(CalendarViewModel.OFFLINE, s.message)
+        assertTrue(s.messageIsError)
+        assertNotNull(s.week)
+
+        // A week never opened has nothing to show.
+        vm.previousWeek()
+        assertNull(vm.state.value.week)
+        assertFalse(vm.state.value.refreshing)
+
+        // Back online: the error goes.
+        training.server = { from, to -> snapshot(from, to) }
+        vm.refresh()
+        assertNull(vm.state.value.message)
+        assertNotNull(vm.state.value.week)
+    }
+}
+
+@OptIn(ExperimentalCoroutinesApi::class)
+class WorkoutViewModelTest {
+    @BeforeTest
+    fun setUp() = Dispatchers.setMain(UnconfinedTestDispatcher())
+
+    @AfterTest
+    fun tearDown() = Dispatchers.resetMain()
+
+    private val wed = LocalDate(2026, 12, 9)
+
+    private fun comparison() = WorkoutComparison(
+        workoutId = "w", activityId = "near", matchedBy = MatchMethod.MANUAL, matchedAt = FixedClock.now(),
+        summary = ComplianceSummaryDto(StepAlignment.WHOLE, 1, 1, 95, 1850.0, 5600.0), steps = emptyList(), repeats = emptyList(), notes = emptyList(),
+    )
+
+    @Test
+    fun aSuggestedRunCanBeMatchedAndThenCompared() = runTest {
+        val training = FakeTraining()
+        training.workout = workout("w", wed).copy(suggestedActivityId = "near")
+        training.comparison = Outcome.Success(comparison())
+        val activities = FakeActivities(aRun("near", "2026-12-09T06:00:00Z"))
+        val vm = WorkoutViewModel("w", training, activities, FakeProfiles(), FixedClock)
+
+        assertEquals("near", vm.state.value.suggested?.id)
+        assertEquals(listOf("get"), training.calls)
+
+        training.onWorkoutCall = { name ->
+            assertEquals("match near", name)
+            Outcome.Success(workout("w", wed, ScheduledWorkoutStatus.COMPLETED).copy(completedActivityId = "near", matchedBy = MatchMethod.MANUAL))
+        }
+        vm.matchSuggested()
+        val s = vm.state.value
+        assertEquals(ScheduledWorkoutStatus.COMPLETED, s.workout?.status)
+        assertNull(s.suggested)
+        assertEquals("near", s.matched?.id)
+        assertEquals(95, s.comparison?.summary?.inTargetPercent)
+        assertFalse(s.messageIsError)
+        assertEquals(listOf("get", "match near", "comparison"), training.calls)
+    }
+
+    @Test
+    fun declineMoveAndConflicts() = runTest {
+        val training = FakeTraining()
+        training.workout = workout("w", wed).copy(suggestedActivityId = "near")
+        val vm = WorkoutViewModel("w", training, FakeActivities(aRun("near", "2026-12-09T06:00:00Z")), FakeProfiles(), FixedClock)
+
+        training.onWorkoutCall = { Outcome.Success(workout("w", wed)) }
+        vm.declineSuggested()
+        assertEquals("decline near", training.calls.last())
+        assertNull(vm.state.value.suggested)
+
+        // Changed on another device: the error shows and the workout is fetched again.
+        training.onWorkoutCall = { name ->
+            if (name.startsWith("move")) Outcome.Failure(AppError.Conflict("Changed elsewhere")) else Outcome.Success(workout("w", wed))
+        }
+        vm.move(LocalDate(2026, 12, 11))
+        assertEquals(listOf("move 2026-12-11 v1", "get"), training.calls.takeLast(2))
+        assertEquals("Changed elsewhere", vm.state.value.message)
+
+        // Moving to the same day sends nothing.
+        val before = training.calls.size
+        vm.move(wed)
+        assertEquals(before, training.calls.size)
+    }
+
+    @Test
+    fun runsToPickAreTheSameSportWithinAWeekClosestFirst() = runTest {
+        val training = FakeTraining()
+        training.workout = workout("w", wed)
+        val activities = FakeActivities(
+            aRun("far", "2026-12-20T06:00:00Z"),
+            aRun("tue", "2026-12-08T06:00:00Z"),
+            aRun("ride", "2026-12-09T06:00:00Z", Sport.CYCLING),
+            aRun("wed", "2026-12-09T17:00:00Z"),
+            aRun("week-before", "2026-12-02T06:00:00Z"),
+        )
+        val vm = WorkoutViewModel("w", training, activities, FakeProfiles(), FixedClock)
+        vm.loadCandidates()
+        assertEquals(listOf("wed", "tue", "week-before"), vm.state.value.candidates?.map { it.id })
+        assertEquals(1, activities.syncs)
+    }
+
+    @Test
+    fun deletedHereOrElsewhereIsGone() = runTest {
+        val training = FakeTraining()
+        training.workout = workout("w", wed)
+        training.onWorkoutCall = { Outcome.Failure(AppError.NotFound) }
+        val vm = WorkoutViewModel("w", training, FakeActivities(), FakeProfiles(), FixedClock)
+        assertTrue(vm.state.value.gone)
+
+        training.onWorkoutCall = { Outcome.Success(workout("w", wed)) }
+        val vm2 = WorkoutViewModel("w", training, FakeActivities(), FakeProfiles(), FixedClock)
+        assertFalse(vm2.state.value.gone)
+        vm2.delete()
+        assertTrue(vm2.state.value.gone)
+        assertEquals("delete", training.calls.last())
+    }
+}
+
+@OptIn(ExperimentalCoroutinesApi::class)
+class PlanViewModelsTest {
+    @BeforeTest
+    fun setUp() = Dispatchers.setMain(UnconfinedTestDispatcher())
+
+    @AfterTest
+    fun tearDown() = Dispatchers.resetMain()
+
+    private fun plan(status: PlanStatus) = Plan(
+        summary = planSummary.copy(status = status),
+        inputs = PlanInputsDto(
+            runDaysPerWeek = 4, restDays = listOf(1, 5), restDaysSource = InputSource.PROFILE, longRunDay = 7,
+            currentWeeklySeconds = 10_800, currentWeeklySource = InputSource.ACTIVITIES, longestRecentRunSeconds = 4200,
+            longestRecentRunSource = InputSource.ACTIVITIES,
+        ),
+        warnings = emptyList(),
+        weeks = emptyList(),
+    )
+
+    @Test
+    fun theFormChecksWhatItCanBeforeSending() = runTest {
+        val training = FakeTraining()
+        val vm = PlanDraftViewModel(training, FakeProfiles(restDays = setOf(1)))
+        assertEquals(setOf(1), vm.state.value.shownRestDays)
+
+        vm.update { it.copy(targetTime = "1:75") }
+        vm.update { it.copy(resultDistance = ResultDistance.FIVE_K) }
+        vm.submit()
+        val errors = vm.state.value.errors
+        assertEquals(setOf("raceDate", "targetTimeSeconds", "recentResult"), errors.keys)
+        assertTrue(training.drafts.isEmpty())
+    }
+
+    @Test
+    fun aDraftSendsOnlyWhatWasEnteredAndOpensWhenCreated() = runTest {
+        val training = FakeTraining()
+        training.draft = Outcome.Success(plan(PlanStatus.DRAFT))
+        val vm = PlanDraftViewModel(training, FakeProfiles(restDays = setOf(1)))
+        vm.update { it.copy(raceDate = LocalDate(2027, 3, 14), targetTime = "45:00", resultDistance = ResultDistance.FIVE_K, resultTime = "21:30") }
+        vm.submit()
+        val sent = training.drafts.single()
+        assertEquals(TrainingGoal.TEN_K, sent.goal)
+        assertEquals(2700, sent.targetTimeSeconds)
+        assertEquals(5_000 to 1290, sent.recentResult)
+        assertNull(sent.restDays, "untouched rest days are the profile's: left to the server")
+        assertNull(sent.currentWeeklySeconds)
+        assertNull(sent.weeks)
+        assertEquals("plan", vm.state.value.createdPlanId)
+
+        vm.opened()
+        vm.toggleRestDay(5)
+        vm.update { it.copy(goal = TrainingGoal.GENERAL_FITNESS, weeklyMinutes = "180") }
+        vm.submit()
+        val second = training.drafts.last()
+        assertEquals(setOf(1, 5), second.restDays)
+        assertNull(second.raceDate)
+        assertNull(second.targetTimeSeconds)
+        assertEquals(12, second.weeks)
+        assertEquals(10_800, second.currentWeeklySeconds)
+    }
+
+    @Test
+    fun theServersFieldErrorsShowOnTheirFields() = runTest {
+        val training = FakeTraining()
+        training.draft = Outcome.Failure(AppError.Validation(mapOf("longRunDay" to "The long run day is one of your rest days"), "Check the plan"))
+        val vm = PlanDraftViewModel(training, FakeProfiles())
+        vm.update { it.copy(raceDate = LocalDate(2027, 3, 14)) }
+        vm.submit()
+        assertEquals("The long run day is one of your rest days", vm.state.value.errors["longRunDay"])
+        assertEquals("Check the plan", vm.state.value.message)
+        assertNull(vm.state.value.createdPlanId)
+    }
+
+    @Test
+    fun discardingADraftLeavesNothingAndStoppingAPlanReloadsIt() = runTest {
+        val training = FakeTraining()
+        training.plan = Outcome.Success(plan(PlanStatus.DRAFT))
+        val draft = PlanViewModel("plan", training, FakeProfiles(), FixedClock)
+        assertEquals(PlanStatus.DRAFT, draft.state.value.plan?.summary?.status)
+        draft.stop()
+        assertTrue(draft.state.value.gone)
+
+        training.plan = Outcome.Success(plan(PlanStatus.ACTIVE))
+        val active = PlanViewModel("plan", training, FakeProfiles(), FixedClock)
+        training.calls.clear()
+        active.stop()
+        assertFalse(active.state.value.gone)
+        assertEquals(listOf("stop", "plan"), training.calls)
+        assertFalse(active.state.value.messageIsError)
+
+        active.pause()
+        assertEquals("pause", training.calls.last())
+        assertEquals("Paused. Resume it when you're ready.", active.state.value.message)
+    }
+}

@@ -1,0 +1,65 @@
+-- Calendar weeks the user has seen, so the calendar opens offline. Each row is the server's CalendarWeekDto JSON,
+-- replaced whenever that week is fetched again. Removed on sign-out.
+CREATE TABLE cached_calendar_week (
+    user_id TEXT NOT NULL,
+    -- ISO date of the week's Monday; ISO dates sort as text.
+    starts_on TEXT NOT NULL,
+    json TEXT NOT NULL,
+    fetched_at_epoch_ms INTEGER NOT NULL,
+    PRIMARY KEY (user_id, starts_on)
+);
+
+-- The plan in progress (or none) as of the last calendar fetch.
+CREATE TABLE cached_training_state (
+    user_id TEXT NOT NULL PRIMARY KEY,
+    current_plan_json TEXT,
+    fetched_at_epoch_ms INTEGER NOT NULL
+);
+
+-- Step-by-step comparisons the user has opened. Removed when the workout is unmatched.
+CREATE TABLE cached_workout_comparison (
+    workout_id TEXT NOT NULL PRIMARY KEY,
+    user_id TEXT NOT NULL,
+    json TEXT NOT NULL
+);
+
+selectWeeks:
+SELECT starts_on, json, fetched_at_epoch_ms FROM cached_calendar_week
+WHERE user_id = ? AND starts_on >= ? AND starts_on <= ?
+ORDER BY starts_on;
+
+-- Weeks whose JSON mentions this text (a workout id), to find a workout without decoding every week.
+selectWeeksContaining:
+SELECT starts_on, json, fetched_at_epoch_ms FROM cached_calendar_week
+WHERE user_id = ? AND instr(json, ?) > 0;
+
+upsertWeek:
+INSERT OR REPLACE INTO cached_calendar_week (user_id, starts_on, json, fetched_at_epoch_ms) VALUES (?, ?, ?, ?);
+
+-- Weeks not fetched for a long time, so the copy doesn't grow without bound.
+deleteWeeksFetchedBefore:
+DELETE FROM cached_calendar_week WHERE user_id = ? AND fetched_at_epoch_ms < ?;
+
+selectState:
+SELECT current_plan_json, fetched_at_epoch_ms FROM cached_training_state WHERE user_id = ?;
+
+upsertState:
+INSERT OR REPLACE INTO cached_training_state (user_id, current_plan_json, fetched_at_epoch_ms) VALUES (?, ?, ?);
+
+selectComparison:
+SELECT json FROM cached_workout_comparison WHERE workout_id = ? AND user_id = ?;
+
+upsertComparison:
+INSERT OR REPLACE INTO cached_workout_comparison (workout_id, user_id, json) VALUES (?, ?, ?);
+
+deleteComparison:
+DELETE FROM cached_workout_comparison WHERE workout_id = ? AND user_id = ?;
+
+deleteAllWeeks:
+DELETE FROM cached_calendar_week;
+
+deleteAllStates:
+DELETE FROM cached_training_state;
+
+deleteAllComparisons:
+DELETE FROM cached_workout_comparison;

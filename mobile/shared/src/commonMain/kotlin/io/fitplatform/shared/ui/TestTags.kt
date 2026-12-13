@@ -20,6 +20,14 @@ object TestTags {
     const val SAVE_PROFILE = "profile-save"
     const val MESSAGE = "message"
     const val SIGN_OUT = "sign-out"
+    const val CALENDAR_WEEK = "calendar-week"
+    const val CALENDAR_DAY = "calendar-day"
+    const val WORKOUT_CARD = "workout-card"
+    const val PREVIOUS_WEEK = "previous-week"
+    const val NEXT_WEEK = "next-week"
+    const val NEW_PLAN = "new-plan"
+    const val CREATE_DRAFT = "create-draft"
+    const val APPROVE_PLAN = "approve-plan"
 
     fun tab(label: String) = "tab-$label"
 }

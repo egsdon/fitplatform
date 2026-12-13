@@ -9,6 +9,8 @@ import io.fitplatform.data.repository.ActivityRepositoryImpl
 import io.fitplatform.data.repository.AuthRepositoryImpl
 import io.fitplatform.data.repository.PreferencesRepositoryImpl
 import io.fitplatform.data.repository.ProfileRepositoryImpl
+import io.fitplatform.data.repository.SignOutCleanup
+import io.fitplatform.data.repository.TrainingRepositoryImpl
 import io.fitplatform.domain.ActivityRepository
 import io.fitplatform.domain.AuthRepository
 import io.fitplatform.domain.LoginUseCase
@@ -16,6 +18,7 @@ import io.fitplatform.domain.PreferencesRepository
 import io.fitplatform.domain.ProfileRepository
 import io.fitplatform.domain.RegisterUseCase
 import io.fitplatform.domain.SaveProfileUseCase
+import io.fitplatform.domain.TrainingRepository
 import app.cash.sqldelight.db.SqlDriver
 import com.russhwolf.settings.Settings
 import io.ktor.client.engine.HttpClientEngine
@@ -32,9 +35,12 @@ fun dataModule(config: ApiConfig): Module = module {
     single { SessionManager(get<TokenStore>()) }
     single { FitApi(get<HttpClientEngine>(), get(), get()) }
     single { FitDatabase(get<SqlDriver>()) }
+    // Created at start: see SignOutCleanup.
+    single(createdAtStart = true) { SignOutCleanup(get(), get()) }
     single<AuthRepository> { AuthRepositoryImpl(get(), get()) }
     single<ProfileRepository> { ProfileRepositoryImpl(get(), get(), get(), Dispatchers.IO) }
     single<ActivityRepository> { ActivityRepositoryImpl(get(), get(), get(), Dispatchers.IO) }
+    single<TrainingRepository> { TrainingRepositoryImpl(get(), get(), get(), Dispatchers.IO) }
     single<PreferencesRepository> { PreferencesRepositoryImpl(get<Settings>()) }
     factory { RegisterUseCase(get()) }
     factory { LoginUseCase(get()) }

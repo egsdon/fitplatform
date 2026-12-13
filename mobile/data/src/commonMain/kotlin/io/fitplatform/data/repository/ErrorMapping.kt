@@ -33,6 +33,11 @@ internal fun ApiCallException.toAppError(): AppError {
         p?.code == ErrorCodes.VERSION_CONFLICT -> AppError.Conflict(
             "This was changed on another device. We loaded the latest version; make your edit again.",
         )
+        // The server's text names the other plan's id, which means nothing to a person.
+        p?.code == ErrorCodes.PLAN_ALREADY_ACTIVE -> AppError.Server(
+            status,
+            "You already have a plan in progress. Stop it from its page before approving this one.",
+        )
         status == 401 -> AppError.SessionExpired
         status == 404 -> AppError.NotFound
         status >= 500 -> AppError.Server(status, null)

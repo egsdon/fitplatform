@@ -48,17 +48,6 @@ class ActivityRepositoryImpl(
 
     private val syncMutex = Mutex()
 
-    init {
-        // Personal data must not outlive the session on a shared device.
-        session.onSignOut {
-            db.transaction {
-                db.cachedActivityQueries.deleteAll()
-                db.cachedActivityDetailQueries.deleteAll()
-                db.syncCursorQueries.deleteAll()
-            }
-        }
-    }
-
     @OptIn(ExperimentalCoroutinesApi::class)
     override fun observe(sport: Sport?): Flow<List<ActivitySummary>> = signedInUser(emptyList()) { userId ->
         val query = if (sport == null) {

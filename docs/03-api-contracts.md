@@ -136,6 +136,12 @@ The brief's example, *10 min warm-up · 6 × (1 km @ 4:20/km, 2 min recovery) ·
 
 Intents: `WARMUP, ACTIVE, RECOVERY, REST, COOLDOWN, OTHER`. Durations: `TIME, DISTANCE, LAP_BUTTON, HR_BELOW, HR_ABOVE, REPS` (strength). Targets: `OPEN, PACE (range), SPEED (range), HEART_RATE (bpm range), HEART_RATE_ZONE, CADENCE, POWER`. The shared validator rejects impossible combinations, such as a pace target on a strength set or a nested repeat deeper than the configured limit.
 
+**As built (Phase 4):** `shared-contracts/workout`, used by the backend and both apps.
+- **Format:** exactly the JSON above. A missing `target` means `OPEN`; a step may also carry `notes`. Other shapes: `PACE {secondsPerKm, toleranceSeconds}` (the range is the pace ± the tolerance), `SPEED {minMps, maxMps}`, `HEART_RATE {minBpm, maxBpm}`, `HEART_RATE_ZONE {zone}`, `CADENCE {min, max}`, `POWER {minWatts, maxWatts}`, and durations `TIME {seconds}`, `DISTANCE {meters}`, `LAP_BUTTON`, `HR_BELOW/HR_ABOVE {bpm}`, `REPS {count}`. Heart-rate zones 1–5 are 50–60 … 90–100 % of max HR, the zones of the Edwards load calculated for activities.
+- **`WorkoutValidation`:** returns field errors with paths such as `steps[1].steps[0].target`. Limits: repeats nest 2 deep and run 2–99 times, at most 50 steps as written and 400 once repeats are expanded, steps up to 12 h or 300 km. Reps are for strength only; pace, speed and cadence targets are not for strength; power targets are for running, cycling and other. Multisport is planned as one workout per sport. A newer `schemaVersion` is reported on its own ("update the app").
+- **`WorkoutEstimator`:** duration, distance and load (Edwards, minutes × zone) for a workout, given the athlete's pace in each zone and max HR. A value it cannot work out is null with the reason (a lap-button step, no zone paces, no max HR, a work step with no target); nothing is guessed. Steps without a target are assumed easy by intent (warm-up and cool-down zone 2, recovery zone 1, rest standing).
+- **`WorkoutText`:** the workout as text in the user's units, as one line (`10 min warm-up, HR zone 2 · 6 × (1 km @ 4:15–4:25/km, 2 min recovery) · 10 min cool-down`) or as indented rows for a list.
+
 ## 3.7 Coach
 
 | Method | Path | Notes |

@@ -128,6 +128,14 @@ object FitIcons {
         line("ChevronRight") { moveTo(9.5f, 5.5f); lineTo(16f, 12f); lineTo(9.5f, 18.5f) }
     }
 
+    val ChevronUp: ImageVector by lazy {
+        line("ChevronUp") { moveTo(5.5f, 14.5f); lineTo(12f, 8f); lineTo(18.5f, 14.5f) }
+    }
+
+    val ChevronDown: ImageVector by lazy {
+        line("ChevronDown") { moveTo(5.5f, 9.5f); lineTo(12f, 16f); lineTo(18.5f, 9.5f) }
+    }
+
     val Plus: ImageVector by lazy {
         line("Plus") {
             moveTo(12f, 5f); verticalLineTo(19f)

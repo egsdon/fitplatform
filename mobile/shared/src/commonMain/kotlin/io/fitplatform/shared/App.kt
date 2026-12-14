@@ -48,11 +48,13 @@ import io.fitplatform.shared.calendar.CalendarScreen
 import io.fitplatform.shared.calendar.PlanDraftScreen
 import io.fitplatform.shared.calendar.PlanScreen
 import io.fitplatform.shared.calendar.PlansScreen
+import io.fitplatform.shared.calendar.WorkoutEditorScreen
 import io.fitplatform.shared.calendar.WorkoutScreen
 import io.fitplatform.shared.placeholder.CoachScreen
 import io.fitplatform.shared.placeholder.ProgressScreen
 import io.fitplatform.shared.profile.ProfileScreen
 import io.fitplatform.shared.ui.TestTags
+import kotlinx.datetime.LocalDate
 import kotlinx.serialization.Serializable
 import org.koin.compose.viewmodel.koinViewModel
 import kotlin.reflect.KClass
@@ -64,6 +66,9 @@ import kotlin.reflect.KClass
 @Serializable data class ActivityDetailRoute(val id: String)
 @Serializable data object CalendarRoute
 @Serializable data class WorkoutRoute(val id: String)
+
+/** A new workout on [date] (ISO), or the planned workout [id]'s steps. */
+@Serializable data class WorkoutEditorRoute(val id: String? = null, val date: String? = null)
 @Serializable data class PlanRoute(val id: String)
 @Serializable data object PlansRoute
 @Serializable data object NewPlanRoute
@@ -144,13 +149,32 @@ private fun MainShellLayout(nav: NavHostController, current: Tab, wide: Boolean)
                     onOpenPlan = { id -> nav.navigate(PlanRoute(id)) },
                     onNewPlan = { nav.navigate(NewPlanRoute) },
                     onAllPlans = { nav.navigate(PlansRoute) },
+                    onNewWorkout = { date -> nav.navigate(WorkoutEditorRoute(date = date.toString())) },
                 )
             }
             composable<WorkoutRoute> { entry ->
+                val id = entry.toRoute<WorkoutRoute>().id
                 WorkoutScreen(
-                    entry.toRoute<WorkoutRoute>().id,
+                    id,
                     onBack = { nav.popIfOn(WorkoutRoute::class) },
-                    onOpenActivity = { id -> nav.navigate(ActivityDetailRoute(id)) },
+                    onOpenActivity = { activityId -> nav.navigate(ActivityDetailRoute(activityId)) },
+                    onEdit = { nav.navigate(WorkoutEditorRoute(id = id)) },
+                )
+            }
+            composable<WorkoutEditorRoute> { entry ->
+                val route = entry.toRoute<WorkoutEditorRoute>()
+                WorkoutEditorScreen(
+                    id = route.id,
+                    date = route.date?.let(LocalDate::parse),
+                    onBack = { nav.popIfOn(WorkoutEditorRoute::class) },
+                    onSaved = { saved ->
+                        if (route.id == null) {
+                            // A new workout opens on its own page, and Back from there returns to the calendar.
+                            nav.navigate(WorkoutRoute(saved)) { popUpTo<WorkoutEditorRoute> { inclusive = true } }
+                        } else {
+                            nav.popIfOn(WorkoutEditorRoute::class)
+                        }
+                    },
                 )
             }
             composable<PlanRoute> { entry ->

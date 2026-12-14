@@ -27,13 +27,16 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.fitplatform.contracts.api.activity.Sport
 import io.fitplatform.contracts.api.plan.MatchMethod
@@ -54,6 +57,7 @@ import io.fitplatform.domain.ActivitySummary
 import io.fitplatform.domain.PlannedWorkout
 import io.fitplatform.domain.WorkoutComparison
 import io.fitplatform.shared.activities.ActivityFormat
+import io.fitplatform.shared.ui.TestTags
 import kotlinx.datetime.DatePeriod
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.plus
@@ -63,9 +67,16 @@ import org.koin.core.parameter.parametersOf
 private enum class WorkoutDialog { MOVE, DELETE, PICK_RUN, UNMATCH }
 
 @Composable
-fun WorkoutScreen(id: String, onBack: () -> Unit, onOpenActivity: (String) -> Unit) {
+fun WorkoutScreen(id: String, onBack: () -> Unit, onOpenActivity: (String) -> Unit, onEdit: () -> Unit) {
     val vm = koinViewModel<WorkoutViewModel> { parametersOf(id) }
     val s by vm.state.collectAsStateWithLifecycle()
+
+    // Back from the editor (or anywhere else): fetch again. Not on the first showing, which the view model loads.
+    var shownBefore by rememberSaveable { mutableStateOf(false) }
+    LifecycleResumeEffect(Unit) {
+        if (shownBefore) vm.refresh() else shownBefore = true
+        onPauseOrDispose { }
+    }
     var dialog by remember { mutableStateOf<WorkoutDialog?>(null) }
     var deleting by remember { mutableStateOf(false) }
     val w = s.workout
@@ -132,7 +143,7 @@ fun WorkoutScreen(id: String, onBack: () -> Unit, onOpenActivity: (String) -> Un
                     item(key = "comparison") { ComparisonCard(w, s.comparison, s.comparisonLoading, s.units) }
                 }
                 item(key = "actions") {
-                    Actions(w, s.busy, open = { dialog = it }, onSkip = vm::skip, onUnskip = vm::unskip)
+                    Actions(w, s.busy, open = { dialog = it }, onSkip = vm::skip, onUnskip = vm::unskip, onEdit = onEdit)
                 }
             }
         }
@@ -366,10 +377,18 @@ private fun StepRow(step: StepComparisonDto, sport: Sport, units: UnitSystem, mo
 }
 
 @Composable
-private fun Actions(w: PlannedWorkout, busy: Boolean, open: (WorkoutDialog) -> Unit, onSkip: () -> Unit, onUnskip: () -> Unit) {
+private fun Actions(
+    w: PlannedWorkout,
+    busy: Boolean,
+    open: (WorkoutDialog) -> Unit,
+    onSkip: () -> Unit,
+    onUnskip: () -> Unit,
+    onEdit: () -> Unit,
+) {
     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         when (w.status) {
             ScheduledWorkoutStatus.PLANNED -> {
+                FitSecondaryButton(text = "Edit", onClick = onEdit, enabled = !busy, modifier = Modifier.testTag(TestTags.EDIT_WORKOUT))
                 FitSecondaryButton(text = "Match a run", onClick = { open(WorkoutDialog.PICK_RUN) }, enabled = !busy)
                 if (w.kind != ScheduledWorkoutKind.RACE) {
                     FitSecondaryButton(text = "Move", onClick = { open(WorkoutDialog.MOVE) }, enabled = !busy)

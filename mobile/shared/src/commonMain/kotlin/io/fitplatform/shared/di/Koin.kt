@@ -12,9 +12,11 @@ import io.fitplatform.shared.calendar.CalendarViewModel
 import io.fitplatform.shared.calendar.PlanDraftViewModel
 import io.fitplatform.shared.calendar.PlanViewModel
 import io.fitplatform.shared.calendar.PlansViewModel
+import io.fitplatform.shared.calendar.WorkoutEditorViewModel
 import io.fitplatform.shared.calendar.WorkoutViewModel
 import io.fitplatform.shared.auth.RegisterViewModel
 import io.fitplatform.shared.profile.ProfileViewModel
+import kotlinx.datetime.LocalDate
 import org.koin.core.KoinApplication
 import org.koin.core.context.startKoin
 import org.koin.core.module.dsl.viewModel
@@ -32,6 +34,8 @@ val sharedModule = module {
     viewModel { (id: String) -> ActivityDetailViewModel(id, get(), get()) }
     viewModel { CalendarViewModel(get(), get()) }
     viewModel { (id: String) -> WorkoutViewModel(id, get(), get(), get()) }
+    // Either may be null: a new workout has a day, an existing one an id. Told apart by type.
+    viewModel { p -> WorkoutEditorViewModel(p.getOrNull<String>(), p.getOrNull<LocalDate>(), get(), get()) }
     viewModel { (id: String) -> PlanViewModel(id, get(), get()) }
     viewModelOf(::PlansViewModel)
     viewModelOf(::PlanDraftViewModel)

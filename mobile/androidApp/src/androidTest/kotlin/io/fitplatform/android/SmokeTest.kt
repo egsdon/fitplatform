@@ -65,6 +65,22 @@ class SmokeTest {
         // Calendar: this week, fetched from the server.
         compose.onNodeWithTag(TestTags.tab("Calendar")).performClick()
         await(hasTestTag(TestTags.CALENDAR_WEEK), "this week on the calendar")
+
+        // A workout of your own: added from the week through the editor, then shown on its own page.
+        compose.onNode(hasScrollToNodeAction()).performScrollToNode(hasTestTag(TestTags.ADD_WORKOUT))
+        compose.onNodeWithTag(TestTags.ADD_WORKOUT).performClick()
+        await(hasTestTag(TestTags.WORKOUT_NAME), "the workout editor")
+        compose.onNodeWithTag(TestTags.WORKOUT_NAME).performTextInput("Smoke test run")
+        // A keyboard closing (or restarting) mid-tap moves the button away from under it.
+        Espresso.closeSoftKeyboard()
+        compose.onNode(hasScrollToNodeAction()).performScrollToNode(hasTestTag(TestTags.SAVE_WORKOUT))
+        compose.onNodeWithTag(TestTags.SAVE_WORKOUT).performClick()
+        await(hasTestTag(TestTags.EDIT_WORKOUT), "the new workout's page")
+        compose.onNodeWithTag(TestTags.BACK).performClick()
+        // The calendar keeps its place near the bottom, where the week's card may not be laid out: wait for the page to go.
+        awaitGone(hasTestTag(TestTags.EDIT_WORKOUT), "the workout's page to close")
+        // Back up to the switch.
+        compose.onNode(hasScrollToNodeAction()).performScrollToNode(hasTestTag(TestTags.MODE_MONTH))
         compose.onNodeWithTag(TestTags.MODE_MONTH).performClick()
         await(hasTestTag(TestTags.CALENDAR_MONTH), "this month on the calendar")
 

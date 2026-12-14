@@ -15,6 +15,7 @@ import io.fitplatform.contracts.api.profile.Sex
 import io.fitplatform.contracts.api.profile.UnitSystem
 import io.fitplatform.contracts.workout.StepDuration
 import io.fitplatform.contracts.workout.StepIntent
+import io.fitplatform.contracts.workout.StepTarget
 import io.fitplatform.contracts.workout.WorkoutDefinition
 import io.fitplatform.contracts.workout.WorkoutEstimate
 import io.fitplatform.contracts.workout.WorkoutStep
@@ -37,9 +38,14 @@ import io.fitplatform.domain.ProfileRepository
 import io.fitplatform.domain.TrainingRepository
 import io.fitplatform.domain.Volume
 import io.fitplatform.domain.WorkoutComparison
+import io.fitplatform.shared.calendar.BlockDraft
 import io.fitplatform.shared.calendar.CalendarMode
 import io.fitplatform.shared.calendar.CalendarViewModel
 import io.fitplatform.shared.calendar.DayMark
+import io.fitplatform.shared.calendar.DurationKind
+import io.fitplatform.shared.calendar.TargetKind
+import io.fitplatform.shared.calendar.WorkoutEditorViewModel
+import io.fitplatform.shared.calendar.errorsUnder
 import io.fitplatform.shared.calendar.dayDescription
 import io.fitplatform.shared.calendar.dayMarks
 import io.fitplatform.shared.calendar.weekLine
@@ -228,10 +234,10 @@ private object FixedClock : Clock {
     override fun now() = Instant.parse("2026-12-09T10:00:00Z")
 }
 
-private class FakeProfiles(restDays: Set<Int> = emptySet()) : ProfileRepository {
+private class FakeProfiles(restDays: Set<Int> = emptySet(), units: UnitSystem = UnitSystem.METRIC) : ProfileRepository {
     val cache = MutableStateFlow<Profile?>(
         Profile(
-            userId = "u1", email = "a@b.c", displayName = "Ada", timezone = "Europe/Belgrade", unitSystem = UnitSystem.METRIC,
+            userId = "u1", email = "a@b.c", displayName = "Ada", timezone = "Europe/Belgrade", unitSystem = units,
             birthDate = null, sex = Sex.UNSPECIFIED, heightCm = null, weightKg = null, maxHr = null, maxHrSource = null,
             restingHr = null, restingHrSource = null, preferredRestDays = restDays, version = 1,
             updatedAt = Instant.parse("2026-12-01T00:00:00Z"),
@@ -282,6 +288,15 @@ private open class FakeTraining : TrainingRepository {
     override suspend fun skip(id: String) = call("skip")
     override suspend fun unskip(id: String) = call("unskip")
     override suspend fun move(id: String, to: LocalDate, expectedVersion: Long) = call("move $to v$expectedVersion")
+    val sent = mutableListOf<WorkoutDefinition>()
+    override suspend fun create(on: LocalDate, definition: WorkoutDefinition, requestKey: String): Outcome<PlannedWorkout> {
+        sent += definition
+        return call("create $on $requestKey")
+    }
+    override suspend fun edit(id: String, definition: WorkoutDefinition, expectedVersion: Long): Outcome<PlannedWorkout> {
+        sent += definition
+        return call("edit v$expectedVersion")
+    }
     override suspend fun delete(id: String): Outcome<Unit> {
         calls += "delete"
         return Outcome.Success(Unit)
@@ -638,5 +653,157 @@ class PlanViewModelsTest {
         active.pause()
         assertEquals("pause", training.calls.last())
         assertEquals("Paused. Resume it when you're ready.", active.state.value.message)
+    }
+}
+
+@OptIn(ExperimentalCoroutinesApi::class)
+class WorkoutEditorTest {
+    @BeforeTest
+    fun setUp() = Dispatchers.setMain(UnconfinedTestDispatcher())
+
+    @AfterTest
+    fun tearDown() = Dispatchers.resetMain()
+
+    private val fri = LocalDate(2026, 12, 11)
+
+    private fun created(on: LocalDate) = workout("new", on).copy(planId = null)
+
+    @Test
+    fun aNewWorkoutIsBuiltFromTheFormAndSentOnce() = runTest {
+        val training = FakeTraining()
+        training.onWorkoutCall = { Outcome.Success(created(fri)) }
+        val vm = WorkoutEditorViewModel(null, fri, training, FakeProfiles(), FixedClock, requestKey = "k1")
+        val form = assertNotNull(vm.state.value.form)
+        assertEquals(fri, form.date)
+        assertTrue(vm.state.value.isNew)
+
+        vm.update { it.copy(name = "Hill reps") }
+        vm.addRepeat()
+        val repeat = vm.state.value.form!!.blocks[1] as BlockDraft.Repeat
+        vm.setRepeatCount(repeat.key, "6x")
+        vm.updateStep(repeat.steps[0].key) {
+            it.copy(durationKind = DurationKind.DISTANCE, duration = "0,2", targetKind = TargetKind.PACE, pace = "4:00", tolerance = "5")
+        }
+        assertNotNull(vm.state.value.preview, "a valid form previews the workout")
+
+        vm.save()
+        assertEquals(listOf("create 2026-12-11 k1"), training.calls)
+        val sent = training.sent.single()
+        assertEquals("Hill reps", sent.name)
+        assertEquals(WorkoutStep.Single(StepIntent.ACTIVE, StepDuration.Time(1800)), sent.steps[0])
+        val sentRepeat = sent.steps[1] as WorkoutStep.Repeat
+        assertEquals(6, sentRepeat.count)
+        assertEquals(
+            WorkoutStep.Single(StepIntent.ACTIVE, StepDuration.Distance(200), StepTarget.Pace(240, 5)),
+            sentRepeat.steps[0],
+        )
+        assertEquals(WorkoutStep.Single(StepIntent.RECOVERY, StepDuration.Time(120)), sentRepeat.steps[1])
+        assertEquals("new", vm.state.value.savedId)
+    }
+
+    @Test
+    fun valuesThatCantBeReadAndBrokenRulesShowOnTheirSteps() = runTest {
+        val training = FakeTraining()
+        val vm = WorkoutEditorViewModel(null, fri, training, FakeProfiles(), FixedClock)
+        val first = (vm.state.value.form!!.blocks[0] as BlockDraft.Step).key
+        vm.updateStep(first) { it.copy(duration = "ten") }
+        vm.addStep()
+        val second = (vm.state.value.form!!.blocks[1] as BlockDraft.Step).key
+        vm.updateStep(second) { it.copy(targetKind = TargetKind.PACE, pace = "fast", tolerance = "5") }
+        vm.save()
+
+        val errors = vm.state.value.errors
+        assertEquals(setOf("steps[0].duration.seconds", "steps[1].target.secondsPerKm", "name"), errors.keys)
+        assertTrue(training.calls.isEmpty())
+        assertEquals(listOf(errors.getValue("steps[1].target.secondsPerKm")), errorsUnder(errors, "steps[1]"))
+
+        // Once a save has been tried, errors follow every change.
+        vm.update { it.copy(name = "Tempo") }
+        vm.updateStep(first) { it.copy(duration = "15") }
+        vm.updateStep(second) { it.copy(pace = "4:10") }
+        assertTrue(vm.state.value.errors.isEmpty())
+
+        // The server's errors land on the same steps.
+        training.onWorkoutCall = {
+            Outcome.Failure(AppError.Validation(mapOf("definition.steps[1].target.secondsPerKm" to "Too fast to be real"), "Check the workout"))
+        }
+        vm.save()
+        assertEquals(mapOf("steps[1].target.secondsPerKm" to "Too fast to be real"), vm.state.value.errors)
+        assertEquals("Check the workout", vm.state.value.message)
+        assertFalse(vm.state.value.busy)
+    }
+
+    @Test
+    fun anEditKeepsWhatWasNotChangedExactly() = runTest {
+        val definition = WorkoutDefinition(
+            sport = Sport.RUNNING,
+            name = "800s",
+            steps = listOf(
+                WorkoutStep.Single(StepIntent.WARMUP, StepDuration.Distance(805)),
+                WorkoutStep.Repeat(
+                    6,
+                    listOf(
+                        WorkoutStep.Single(StepIntent.ACTIVE, StepDuration.Distance(800), StepTarget.Pace(262, 3)),
+                        WorkoutStep.Single(StepIntent.RECOVERY, StepDuration.Time(90), StepTarget.HeartRateZone(1)),
+                    ),
+                ),
+                // An end by heart rate: not editable here, kept as it is.
+                WorkoutStep.Single(StepIntent.COOLDOWN, StepDuration.HeartRateBelow(120)),
+            ),
+        )
+        val training = FakeTraining()
+        training.workout = workout("w", fri).copy(definition = definition)
+        val vm = WorkoutEditorViewModel("w", null, training, FakeProfiles(units = UnitSystem.IMPERIAL), FixedClock)
+
+        val blocks = assertNotNull(vm.state.value.form).blocks
+        assertEquals(listOf(BlockDraft.Step::class, BlockDraft.Repeat::class, BlockDraft.Kept::class), blocks.map { it::class })
+        val repeat = blocks[1] as BlockDraft.Repeat
+        assertEquals("0.5", repeat.steps[0].duration, "800 m in miles")
+        assertEquals("7:02", repeat.steps[0].pace, "262 s/km per mile")
+
+        vm.update { it.copy(name = "Half-mile repeats") }
+        vm.save()
+        assertEquals(definition.copy(name = "Half-mile repeats"), training.sent.single(), "nothing else rounded through miles")
+        assertEquals("edit v1", training.calls.last())
+
+        // A value changed is read in miles.
+        vm.updateStep(repeat.steps[0].key) { it.copy(duration = "1") }
+        vm.save()
+        val rep = training.sent.last().steps[1] as WorkoutStep.Repeat
+        assertEquals(StepDuration.Distance(1609), (rep.steps[0] as WorkoutStep.Single).duration)
+        assertEquals(StepTarget.Pace(262, 3), (rep.steps[0] as WorkoutStep.Single).target)
+    }
+
+    @Test
+    fun onlyAPlannedWorkoutCanBeChanged() = runTest {
+        val training = FakeTraining()
+        training.workout = workout("w", fri, ScheduledWorkoutStatus.COMPLETED)
+        val vm = WorkoutEditorViewModel("w", null, training, FakeProfiles(), FixedClock)
+        assertEquals("Only a planned workout can be changed; this one is done.", vm.state.value.notEditable)
+    }
+
+    @Test
+    fun aChangeFromAnotherDeviceKeepsTheEditsAndTakesTheNewVersion() = runTest {
+        val training = FakeTraining()
+        training.workout = workout("w", fri)
+        var serverVersion = 1L
+        training.onWorkoutCall = { name ->
+            when {
+                name == "get" -> Outcome.Success(workout("w", fri).copy(version = serverVersion))
+                name == "edit v1" -> Outcome.Failure(AppError.Conflict("Changed"))
+                else -> Outcome.Success(workout("w", fri).copy(version = 3))
+            }
+        }
+        val vm = WorkoutEditorViewModel("w", null, training, FakeProfiles(), FixedClock)
+        serverVersion = 2
+        vm.update { it.copy(name = "Mine") }
+        vm.save()
+        assertTrue(vm.state.value.message!!.contains("another device"))
+        assertEquals("Mine", vm.state.value.form?.name)
+        assertNull(vm.state.value.savedId)
+
+        vm.save()
+        assertEquals("edit v2", training.calls.last())
+        assertEquals("w", vm.state.value.savedId)
     }
 }

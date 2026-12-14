@@ -4,6 +4,7 @@ import io.fitplatform.contracts.api.ContractsJson
 import io.fitplatform.contracts.api.plan.CalendarDayDto
 import io.fitplatform.contracts.api.plan.CalendarWeekDto
 import io.fitplatform.contracts.api.plan.CreatePlanDraftRequest
+import io.fitplatform.contracts.api.plan.CreateScheduledWorkoutRequest
 import io.fitplatform.contracts.api.plan.PlanDto
 import io.fitplatform.contracts.api.plan.PlanSummaryDto
 import io.fitplatform.contracts.api.plan.PlanWeekDto
@@ -12,6 +13,7 @@ import io.fitplatform.contracts.api.plan.ScheduledWorkoutDto
 import io.fitplatform.contracts.api.plan.UpdateScheduledWorkoutRequest
 import io.fitplatform.contracts.api.plan.VolumeDto
 import io.fitplatform.contracts.api.plan.WorkoutComparisonDto
+import io.fitplatform.contracts.workout.WorkoutDefinition
 import io.fitplatform.data.api.FitApi
 import io.fitplatform.data.auth.SessionManager
 import io.fitplatform.data.db.FitDatabase
@@ -106,6 +108,17 @@ class TrainingRepositoryImpl(
 
     override suspend fun move(id: String, to: LocalDate, expectedVersion: Long) =
         workoutCall(id) { api.updateScheduledWorkout(id, UpdateScheduledWorkoutRequest(scheduledOn = to), expectedVersion) }
+
+    override suspend fun create(on: LocalDate, definition: WorkoutDefinition, requestKey: String): Outcome<PlannedWorkout> {
+        val userId = session.currentUserId ?: return Outcome.Failure(AppError.SessionExpired)
+        val result = apiCall { api.createScheduledWorkout(CreateScheduledWorkoutRequest(on, definition), requestKey) }
+        // Into its day in the saved weeks, if that week is saved.
+        if (result is Outcome.Success) replaceSaved(userId, result.value.id, result.value)
+        return result.map { it.toDomain() }
+    }
+
+    override suspend fun edit(id: String, definition: WorkoutDefinition, expectedVersion: Long) =
+        workoutCall(id) { api.updateScheduledWorkout(id, UpdateScheduledWorkoutRequest(definition = definition), expectedVersion) }
 
     override suspend fun delete(id: String): Outcome<Unit> {
         val userId = session.currentUserId ?: return Outcome.Failure(AppError.SessionExpired)

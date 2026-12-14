@@ -1,9 +1,13 @@
 package io.fitplatform.shared.calendar
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -15,11 +19,15 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.SegmentedButton
+import androidx.compose.material3.SegmentedButtonDefaults
+import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -28,9 +36,16 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.onClick
+import androidx.compose.ui.semantics.role
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.LifecycleResumeEffect
@@ -43,6 +58,7 @@ import io.fitplatform.designsystem.FitIcons
 import io.fitplatform.designsystem.FitPrimaryButton
 import io.fitplatform.designsystem.FitSecondaryButton
 import io.fitplatform.designsystem.MessageBanner
+import io.fitplatform.designsystem.SectionHeader
 import io.fitplatform.domain.ActivitySummary
 import io.fitplatform.domain.CalendarDay
 import io.fitplatform.domain.CalendarWeek
@@ -53,6 +69,7 @@ import io.fitplatform.shared.activities.ActivityFormat
 import io.fitplatform.shared.ui.TabPage
 import io.fitplatform.shared.ui.TestTags
 import kotlinx.datetime.DatePeriod
+import kotlinx.datetime.DayOfWeek
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.plus
 import org.koin.compose.viewmodel.koinViewModel
@@ -75,21 +92,27 @@ fun CalendarScreen(
     }
 
     val week = s.week
-    val end = s.weekStart.plus(DatePeriod(days = 6))
-    val subtitle = TrainingFormat.range(s.weekStart, end) + if (s.isThisWeek) " · This week" else ""
+    val isMonth = s.mode == CalendarMode.MONTH
+    val subtitle = if (isMonth) {
+        TrainingFormat.monthTitle(s.month) + if (s.isThisMonth) " · This month" else ""
+    } else {
+        TrainingFormat.range(s.weekStart, s.weekStart.plus(DatePeriod(days = 6))) + if (s.isThisWeek) " · This week" else ""
+    }
+    val unit = if (isMonth) "month" else "week"
+    val hasContent = if (isMonth) s.monthMondays.any { it in s.weeks } else week != null
 
-    PullToRefreshBox(isRefreshing = s.refreshing && week != null, onRefresh = vm::refresh, modifier = Modifier.fillMaxSize()) {
+    PullToRefreshBox(isRefreshing = s.refreshing && hasContent, onRefresh = vm::refresh, modifier = Modifier.fillMaxSize()) {
         TabPage(
             title = "Calendar",
             subtitle = subtitle,
             scrollable = false,
             actions = {
-                if (!s.isThisWeek) TextButton(onClick = vm::thisWeek) { Text("Today") }
-                IconButton(onClick = vm::previousWeek, modifier = Modifier.testTag(TestTags.PREVIOUS_WEEK)) {
-                    Icon(FitIcons.ChevronLeft, contentDescription = "Previous week")
+                if (!s.isCurrent) TextButton(onClick = vm::current) { Text("Today") }
+                IconButton(onClick = vm::previous, modifier = Modifier.testTag(TestTags.PREVIOUS_WEEK)) {
+                    Icon(FitIcons.ChevronLeft, contentDescription = "Previous $unit")
                 }
-                IconButton(onClick = vm::nextWeek, modifier = Modifier.testTag(TestTags.NEXT_WEEK)) {
-                    Icon(FitIcons.ChevronRight, contentDescription = "Next week")
+                IconButton(onClick = vm::next, modifier = Modifier.testTag(TestTags.NEXT_WEEK)) {
+                    Icon(FitIcons.ChevronRight, contentDescription = "Next $unit")
                 }
             },
         ) {
@@ -106,9 +129,16 @@ fun CalendarScreen(
                         }
                     }
                 }
-                item(key = "plan") { PlanCard(s.currentPlan, week, onOpenPlan, onNewPlan, onAllPlans) }
+                item(key = "mode") { ModeSwitch(s.mode, vm::setMode) }
+                // In a month, the plan card speaks of this week.
+                val planWeek = if (isMonth) s.weeks[TrainingFormat.monday(s.today)] else week
+                item(key = "plan") { PlanCard(s.currentPlan, planWeek, onOpenPlan, onNewPlan, onAllPlans) }
                 when {
-                    week != null -> {
+                    isMonth && hasContent -> {
+                        item(key = "month") { MonthGrid(s, vm::openDay) }
+                        item(key = "month-weeks") { MonthWeeks(s, vm::showWeek) }
+                    }
+                    !isMonth && week != null -> {
                         item(key = "volume") { WeekVolume(week, s.units) }
                         // A run matched to a workout shows on the workout, not again on its own.
                         val matched = week.days.flatMap { d -> d.workouts.mapNotNull { it.completedActivityId } }.toSet()
@@ -123,7 +153,7 @@ fun CalendarScreen(
                         EmptyState(
                             icon = FitIcons.Calendar,
                             title = "Not saved on this device",
-                            message = "This week hasn't been opened here before, so it needs a connection.",
+                            message = "This $unit hasn't been opened here before, so it needs a connection.",
                             action = { FitPrimaryButton(text = "Try again", onClick = vm::refresh) },
                         )
                     }
@@ -372,3 +402,224 @@ internal fun activityLine(a: ActivitySummary, units: UnitSystem): String = listO
     ActivityFormat.distance(a.distanceM, units),
     ActivityFormat.duration(a.movingS ?: a.elapsedS),
 ).joinToString(" · ")
+
+@Composable
+private fun ModeSwitch(mode: CalendarMode, onMode: (CalendarMode) -> Unit) {
+    SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
+        CalendarMode.entries.forEachIndexed { i, m ->
+            SegmentedButton(
+                selected = mode == m,
+                onClick = { onMode(m) },
+                shape = SegmentedButtonDefaults.itemShape(i, CalendarMode.entries.size),
+                modifier = Modifier.testTag(if (m == CalendarMode.WEEK) TestTags.MODE_WEEK else TestTags.MODE_MONTH),
+                label = { Text(if (m == CalendarMode.WEEK) "Week" else "Month") },
+            )
+        }
+    }
+}
+
+/** What a day of the month shows: one mark per workout, by its state, and one per run not matched to a workout. */
+internal enum class DayMark(val label: String) { DONE("Done"), PLANNED("Planned"), MISSED("Missed"), SKIPPED("Skipped"), ACTIVITY("Activity") }
+
+internal fun dayMarks(day: CalendarDay, today: LocalDate, matched: Set<String>): List<DayMark> =
+    day.workouts.map {
+        when (TrainingFormat.state(it, today)) {
+            WorkoutState.DONE -> DayMark.DONE
+            WorkoutState.PLANNED -> DayMark.PLANNED
+            WorkoutState.MISSED -> DayMark.MISSED
+            WorkoutState.SKIPPED -> DayMark.SKIPPED
+        }
+    } + day.activities.filter { it.id !in matched }.map { DayMark.ACTIVITY }
+
+/** A day of the month for screen readers, which do not see its marks: "Tue 15 Dec: Long run, planned. Evening Run". */
+internal fun dayDescription(date: LocalDate, day: CalendarDay?, today: LocalDate, matched: Set<String>): String {
+    val head = TrainingFormat.date(date, today.year) + if (date == today) ", today" else ""
+    if (day == null) return head
+    val parts = day.workouts.map { "${it.definition.name}, ${TrainingFormat.stateLabel(TrainingFormat.state(it, today)).lowercase()}" } +
+        day.activities.filter { it.id !in matched }.map { it.name }
+    val body = when {
+        parts.isNotEmpty() -> parts.joinToString(". ")
+        day.restDay -> "Rest day"
+        else -> "Nothing planned"
+    }
+    return "$head: $body"
+}
+
+/** A week in the month's list: done against planned, or only planned for a week still to come. */
+internal fun weekLine(week: CalendarWeek?, monday: LocalDate, today: LocalDate): String {
+    if (week == null) return "Not saved here"
+    val hasPlan = week.planned.seconds > 0 || week.days.any { it.workouts.isNotEmpty() }
+    val planned = TrainingFormat.volumeTime(week.planned)
+    val done = TrainingFormat.volumeTime(week.actual)
+    return when {
+        monday > TrainingFormat.monday(today) -> when {
+            !hasPlan -> "Nothing planned"
+            planned == null -> "Planned, time unknown"
+            else -> "about $planned planned"
+        }
+        hasPlan -> "${done ?: "time unknown"} of about ${planned ?: "an unknown time"}"
+        done == null -> "Time unknown"
+        week.actual.seconds == 0 -> "No running"
+        else -> "$done run"
+    }
+}
+
+@Composable
+private fun MonthGrid(s: CalendarUiState, onOpenDay: (LocalDate) -> Unit) {
+    FitCard(Modifier.testTag(TestTags.CALENDAR_MONTH)) {
+        // Day initials: each cell says its own day to screen readers.
+        Row(Modifier.fillMaxWidth().clearAndSetSemantics { }) {
+            DayOfWeek.entries.forEach { d ->
+                Text(
+                    TrainingFormat.shortDayName(d).take(1),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier.weight(1f),
+                )
+            }
+        }
+        s.monthMondays.forEach { monday ->
+            val week = s.weeks[monday]
+            // As in the week: a run matched to a workout shows on the workout.
+            val matched = week?.days.orEmpty().flatMap { d -> d.workouts.mapNotNull { it.completedActivityId } }.toSet()
+            Row(Modifier.fillMaxWidth()) {
+                (0 until 7).forEach { i ->
+                    val date = monday.plus(DatePeriod(days = i))
+                    DayCell(
+                        date = date,
+                        day = week?.days?.firstOrNull { it.date == date },
+                        inMonth = date.month == s.month.month,
+                        today = s.today,
+                        matched = matched,
+                        onOpen = { onOpenDay(date) },
+                        modifier = Modifier.weight(1f),
+                    )
+                }
+            }
+        }
+        FlowRow(
+            Modifier.padding(top = 8.dp),
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            verticalArrangement = Arrangement.spacedBy(4.dp),
+        ) {
+            DayMark.entries.forEach { mark ->
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Mark(mark)
+                    Text(
+                        mark.label,
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(start = 4.dp),
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun DayCell(
+    date: LocalDate,
+    day: CalendarDay?,
+    inMonth: Boolean,
+    today: LocalDate,
+    matched: Set<String>,
+    onOpen: () -> Unit,
+    modifier: Modifier,
+) {
+    val colors = MaterialTheme.colorScheme
+    val isToday = date == today
+    val marks = day?.let { dayMarks(it, today, matched) }.orEmpty()
+    val description = dayDescription(date, day, today, matched)
+    Column(
+        modifier
+            .clip(MaterialTheme.shapes.small)
+            .clickable(onClick = onOpen)
+            .clearAndSetSemantics {
+                contentDescription = description
+                role = Role.Button
+                onClick(label = "Open the week") {
+                    onOpen()
+                    true
+                }
+            }
+            .padding(vertical = 6.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        Box(
+            Modifier.size(28.dp).background(if (isToday) colors.primary else Color.Transparent, CircleShape),
+            contentAlignment = Alignment.Center,
+        ) {
+            Text(
+                date.day.toString(),
+                style = MaterialTheme.typography.bodyMedium,
+                fontWeight = if (isToday) FontWeight.Bold else null,
+                color = when {
+                    isToday -> colors.onPrimary
+                    inMonth -> colors.onSurface
+                    else -> colors.onSurfaceVariant.copy(alpha = 0.6f)
+                },
+            )
+        }
+        Row(
+            Modifier.padding(top = 4.dp).height(8.dp),
+            horizontalArrangement = Arrangement.spacedBy(3.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            marks.take(MAX_MARKS).forEach { Mark(it) }
+            if (marks.size > MAX_MARKS) {
+                Text("+", style = MaterialTheme.typography.labelSmall, color = colors.onSurfaceVariant)
+            }
+        }
+    }
+}
+
+private const val MAX_MARKS = 3
+
+/** Shapes as well as colours: filled is done, a ring is still to do (red once missed), a dash skipped, a square a run. */
+@Composable
+private fun Mark(mark: DayMark) {
+    val c = MaterialTheme.colorScheme
+    val dot = Modifier.size(7.dp)
+    when (mark) {
+        DayMark.DONE -> Box(dot.background(c.primary, CircleShape))
+        DayMark.PLANNED -> Box(dot.border(1.5.dp, c.primary, CircleShape))
+        DayMark.MISSED -> Box(dot.border(1.5.dp, c.error, CircleShape))
+        DayMark.SKIPPED -> Box(Modifier.size(width = 7.dp, height = 2.dp).background(c.outline))
+        DayMark.ACTIVITY -> Box(Modifier.size(6.dp).background(c.tertiary, RoundedCornerShape(1.dp)))
+    }
+}
+
+@Composable
+private fun MonthWeeks(s: CalendarUiState, onOpenWeek: (LocalDate) -> Unit) {
+    FitCard {
+        SectionHeader("Weeks")
+        s.monthMondays.forEach { monday ->
+            val week = s.weeks[monday]
+            Row(
+                Modifier.fillMaxWidth().clip(MaterialTheme.shapes.small).clickable { onOpenWeek(monday) }.padding(vertical = 8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                Column(Modifier.weight(1f)) {
+                    Text(TrainingFormat.range(monday, monday.plus(DatePeriod(days = 6))), style = MaterialTheme.typography.bodyMedium)
+                    val note = listOfNotNull(
+                        week?.phase?.let { "${TrainingFormat.phase(it)} phase" },
+                        "This week".takeIf { monday == TrainingFormat.monday(s.today) },
+                    )
+                    if (note.isNotEmpty()) {
+                        Text(note.joinToString(" · "), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                }
+                Text(
+                    weekLine(week, monday, s.today),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    textAlign = TextAlign.End,
+                )
+                Icon(FitIcons.ChevronRight, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(18.dp))
+            }
+        }
+    }
+}

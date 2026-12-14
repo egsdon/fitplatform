@@ -5,6 +5,7 @@ import io.fitplatform.contracts.api.error.ApiProblem
 import io.fitplatform.contracts.api.error.ErrorCodes
 import jakarta.servlet.http.HttpServletRequest
 import org.slf4j.LoggerFactory
+import org.springframework.http.HttpHeaders
 import org.springframework.http.HttpStatus
 import org.springframework.http.MediaType
 import org.springframework.http.ResponseEntity
@@ -27,7 +28,12 @@ class ApiExceptionHandler {
     private val problemJson = MediaType.parseMediaType(ApiPaths.PROBLEM_CONTENT_TYPE)
 
     @ExceptionHandler(ApiException::class)
-    fun api(e: ApiException, req: HttpServletRequest) = respond(e.toProblem(req.requestURI))
+    fun api(e: ApiException, req: HttpServletRequest): ResponseEntity<ApiProblem> {
+        val problem = e.toProblem(req.requestURI)
+        val builder = ResponseEntity.status(problem.status).contentType(problemJson)
+        e.retryAfterSeconds?.let { builder.header(HttpHeaders.RETRY_AFTER, it.toString()) }
+        return builder.body(problem)
+    }
 
     @ExceptionHandler(HttpMessageNotReadableException::class)
     fun unreadable(e: HttpMessageNotReadableException, req: HttpServletRequest) = respond(

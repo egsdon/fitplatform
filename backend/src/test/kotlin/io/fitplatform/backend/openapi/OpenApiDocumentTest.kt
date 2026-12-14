@@ -44,6 +44,10 @@ import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
+import io.fitplatform.backend.coach.ScriptedCoachModel
+import io.fitplatform.contracts.api.coach.CoachAnswer
+import io.fitplatform.contracts.api.coach.CoachProposalDto
+import io.fitplatform.contracts.api.coach.ProposedChange
 import org.junit.jupiter.api.Test
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.beans.factory.annotation.Qualifier
@@ -73,6 +77,9 @@ class OpenApiDocumentTest : IntegrationTest() {
     @Autowired
     @Qualifier("requestMappingHandlerMapping")
     private lateinit var mappings: RequestMappingHandlerMapping
+
+    @Autowired
+    private lateinit var coachModel: ScriptedCoachModel
 
     private val document: JsonObject by lazy { OpenApiGenerator(mappings).generate() }
 
@@ -227,6 +234,18 @@ class OpenApiDocumentTest : IntegrationTest() {
         // With a profile, runs, a plan and a matched workout, most of the snapshot has values.
         api.call("coachSnapshot", 200, get(ApiPaths.COACH_SNAPSHOT, token))
         api.call("coachSnapshot", 401, get(ApiPaths.COACH_SNAPSHOT))
+
+        // The coach's review, with the test model: one proposal dismissed, one applied.
+        coachModel.reset()
+        val skip = CoachAnswer("Skip the intervals today: rest.", listOf("running.weeksWithRunning"), emptyList(), listOf(ProposedChange.Skip(laps.id, "Rest.")))
+        coachModel.answer(skip, skip)
+        val first = api.call("coachReview", 200, postAction(ApiPaths.COACH_ADAPTATIONS_RUN, token)).decode<CoachProposalDto>()
+        api.call("coachDismiss", 200, postAction(ApiPaths.coachProposalDismiss(first.id), token))
+        val second = api.call("coachReview", 200, postAction(ApiPaths.COACH_ADAPTATIONS_RUN, token)).decode<CoachProposalDto>()
+        api.call("coachProposals", 200, get(ApiPaths.COACH_PROPOSALS, token))
+        api.call("coachApply", 200, postAction(ApiPaths.coachProposalApply(second.id), token))
+        api.call("coachApply", 409, postAction(ApiPaths.coachProposalApply(second.id), token))
+        api.call("coachReview", 401, postAction(ApiPaths.COACH_ADAPTATIONS_RUN))
         api.call("activityDelete", 204, MockMvcRequestBuilders.delete(ApiPaths.activity(id)).header("Authorization", "Bearer $token"))
 
         // Errors have the documented shape too.

@@ -38,6 +38,12 @@ fitplatform:
     issuer: ${JWT_ISSUER:fitplatform}
     access-token-ttl: 15m
     refresh-token-ttl: 60d
+  coach:
+    # The weekly review. Its language model isn't set up yet: until an adapter and its key are configured, the review
+    # answers 503 COACH_NOT_CONNECTED, and the snapshot is all there is.
+    reviews-per-day: 5     # per person, in 24 hours
+    attempts: 2            # the first answer, then one more told what was wrong
+    max-output-tokens: 4000
 
 management:
   endpoints:

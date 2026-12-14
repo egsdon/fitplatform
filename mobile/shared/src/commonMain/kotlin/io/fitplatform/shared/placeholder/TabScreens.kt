@@ -9,16 +9,6 @@ import io.fitplatform.shared.ui.TabPage
 // rather than showing invented numbers.
 
 @Composable
-fun CoachScreen() = TabPage(title = "Coach") {
-    EmptyState(
-        icon = FitIcons.Coach,
-        title = "Your coach is on the way",
-        message = "The AI coach builds training plans from your real history: volume, paces, heart rate " +
-            "and races. It needs activity data first, so it arrives after activity import.",
-    )
-}
-
-@Composable
 fun ProgressScreen() = TabPage(title = "Progress") {
     EmptyState(
         icon = FitIcons.Progress,

@@ -30,6 +30,7 @@ object TestTags {
     const val WORKOUT_NAME = "workout-name"
     const val ADD_STEP = "add-step"
     const val SAVE_WORKOUT = "save-workout"
+    const val COACH_SNAPSHOT = "coach-snapshot"
     const val WORKOUT_CARD = "workout-card"
     const val PREVIOUS_WEEK = "previous-week"
     const val NEXT_WEEK = "next-week"

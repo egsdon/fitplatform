@@ -29,6 +29,10 @@
       "description": "Planned workouts, rest days and activities by day, with weekly volume."
     },
     {
+      "name": "Coach",
+      "description": "What the AI coach knows about you, each number with where it came from."
+    },
+    {
       "name": "Plan",
       "description": "Running plans: generate a draft, approve it, pause, resume or abandon it."
     },
@@ -518,6 +522,34 @@
           },
           "400": {
             "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        }
+      }
+    },
+    "/api/v1/coach/snapshot": {
+      "get": {
+        "tags": [
+          "Coach"
+        ],
+        "summary": "Read the athlete snapshot",
+        "description": "What the coach knows about you, built by fixed rules from your profile, activities, plans and workouts: body, heart rate and zones, the last 8 weeks of running, fitness estimates, training load, records, race results and how planned workouts went. Each number says where it came from: `MEASURED`, `CALCULATED` (with the method), `USER_ENTERED`, or `MISSING` with the reason, never filled in. `missing` lists every missing fact by its path.",
+        "operationId": "coachSnapshot",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AthleteSnapshotDto"
+                }
+              }
+            }
           },
           "401": {
             "$ref": "#/components/responses/Unauthenticated"
@@ -1921,6 +1953,74 @@
           }
         }
       },
+      "AthleteSnapshotDto": {
+        "type": "object",
+        "required": [
+          "asOf",
+          "generatedAt",
+          "body",
+          "heart",
+          "running",
+          "load",
+          "records",
+          "results",
+          "compliance",
+          "missing"
+        ],
+        "properties": {
+          "asOf": {
+            "type": "string",
+            "format": "date"
+          },
+          "generatedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "body": {
+            "$ref": "#/components/schemas/BodySnapshotDto"
+          },
+          "heart": {
+            "$ref": "#/components/schemas/HeartSnapshotDto"
+          },
+          "running": {
+            "$ref": "#/components/schemas/RunningSnapshotDto"
+          },
+          "load": {
+            "$ref": "#/components/schemas/LoadSnapshotDto"
+          },
+          "records": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RecordSnapshotDto"
+            }
+          },
+          "results": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ResultSnapshotDto"
+            }
+          },
+          "compliance": {
+            "$ref": "#/components/schemas/ComplianceSnapshotDto"
+          },
+          "plan": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PlanSummaryDto"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "missing": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MissingFactDto"
+            }
+          }
+        }
+      },
       "BestEffortDto": {
         "type": "object",
         "required": [
@@ -1946,6 +2046,29 @@
               "null"
             ],
             "format": "int32"
+          }
+        }
+      },
+      "BodySnapshotDto": {
+        "type": "object",
+        "required": [
+          "ageYears",
+          "weightKg",
+          "heightCm",
+          "sex"
+        ],
+        "properties": {
+          "ageYears": {
+            "$ref": "#/components/schemas/SnapshotFact"
+          },
+          "weightKg": {
+            "$ref": "#/components/schemas/SnapshotFact"
+          },
+          "heightCm": {
+            "$ref": "#/components/schemas/SnapshotFact"
+          },
+          "sex": {
+            "$ref": "#/components/schemas/Sex"
           }
         }
       },
@@ -2076,6 +2199,47 @@
           "NO_DISTANCE",
           "NO_SAMPLES"
         ]
+      },
+      "ComplianceSnapshotDto": {
+        "type": "object",
+        "required": [
+          "from",
+          "to",
+          "planned",
+          "completed",
+          "skipped",
+          "missed",
+          "completedShare"
+        ],
+        "properties": {
+          "from": {
+            "type": "string",
+            "format": "date"
+          },
+          "to": {
+            "type": "string",
+            "format": "date"
+          },
+          "planned": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "completed": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "skipped": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "missed": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "completedShare": {
+            "$ref": "#/components/schemas/SnapshotFact"
+          }
+        }
       },
       "ComplianceSummaryDto": {
         "type": "object",
@@ -2281,6 +2445,58 @@
           }
         }
       },
+      "HeartRateZoneDto": {
+        "type": "object",
+        "required": [
+          "zone",
+          "minBpm",
+          "maxBpm"
+        ],
+        "properties": {
+          "zone": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "minBpm": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "maxBpm": {
+            "type": "integer",
+            "format": "int32"
+          }
+        }
+      },
+      "HeartSnapshotDto": {
+        "type": "object",
+        "required": [
+          "maxHr",
+          "restingHr",
+          "zones",
+          "zonesSource",
+          "lactateThresholdHr"
+        ],
+        "properties": {
+          "maxHr": {
+            "$ref": "#/components/schemas/SnapshotFact"
+          },
+          "restingHr": {
+            "$ref": "#/components/schemas/SnapshotFact"
+          },
+          "zones": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/HeartRateZoneDto"
+            }
+          },
+          "zonesSource": {
+            "$ref": "#/components/schemas/SnapshotFact"
+          },
+          "lactateThresholdHr": {
+            "$ref": "#/components/schemas/SnapshotFact"
+          }
+        }
+      },
       "ImportItemDto": {
         "type": "object",
         "required": [
@@ -2465,6 +2681,32 @@
           }
         }
       },
+      "LoadSnapshotDto": {
+        "type": "object",
+        "required": [
+          "fitness",
+          "fatigue",
+          "form",
+          "weekly"
+        ],
+        "properties": {
+          "fitness": {
+            "$ref": "#/components/schemas/SnapshotFact"
+          },
+          "fatigue": {
+            "$ref": "#/components/schemas/SnapshotFact"
+          },
+          "form": {
+            "$ref": "#/components/schemas/SnapshotFact"
+          },
+          "weekly": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SnapshotFact"
+            }
+          }
+        }
+      },
       "LoginRequest": {
         "type": "object",
         "required": [
@@ -2540,6 +2782,21 @@
           "DEVICE",
           "CALCULATED"
         ]
+      },
+      "MissingFactDto": {
+        "type": "object",
+        "required": [
+          "path",
+          "reason"
+        ],
+        "properties": {
+          "path": {
+            "type": "string"
+          },
+          "reason": {
+            "type": "string"
+          }
+        }
       },
       "PersonalRecordDto": {
         "type": "object",
@@ -2953,6 +3210,15 @@
           }
         }
       },
+      "Provenance": {
+        "type": "string",
+        "enum": [
+          "MEASURED",
+          "CALCULATED",
+          "USER_ENTERED",
+          "MISSING"
+        ]
+      },
       "RecentResultDto": {
         "type": "object",
         "required": [
@@ -2967,6 +3233,26 @@
           "durationSeconds": {
             "type": "integer",
             "format": "int32"
+          }
+        }
+      },
+      "RecordSnapshotDto": {
+        "type": "object",
+        "required": [
+          "type",
+          "seconds",
+          "achievedOn"
+        ],
+        "properties": {
+          "type": {
+            "$ref": "#/components/schemas/EffortType"
+          },
+          "seconds": {
+            "$ref": "#/components/schemas/SnapshotFact"
+          },
+          "achievedOn": {
+            "type": "string",
+            "format": "date"
           }
         }
       },
@@ -3047,6 +3333,104 @@
           "completed": {
             "type": "integer",
             "format": "int32"
+          }
+        }
+      },
+      "ResultSnapshotDto": {
+        "type": "object",
+        "required": [
+          "on",
+          "distanceMeters",
+          "seconds"
+        ],
+        "properties": {
+          "on": {
+            "type": "string",
+            "format": "date"
+          },
+          "distanceMeters": {
+            "$ref": "#/components/schemas/SnapshotFact"
+          },
+          "seconds": {
+            "$ref": "#/components/schemas/SnapshotFact"
+          }
+        }
+      },
+      "RunningSnapshotDto": {
+        "type": "object",
+        "required": [
+          "weeks",
+          "weeksWithRunning",
+          "runsPerWeek",
+          "longestRunSeconds",
+          "longestRunMeters",
+          "zone2PaceSecondsPerKm",
+          "zone2PacePreviousSecondsPerKm",
+          "vo2maxDevice",
+          "vo2maxEstimate",
+          "thresholdPaceSecondsPerKm"
+        ],
+        "properties": {
+          "weeks": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RunningWeekSnapshotDto"
+            }
+          },
+          "weeksWithRunning": {
+            "$ref": "#/components/schemas/SnapshotFact"
+          },
+          "runsPerWeek": {
+            "$ref": "#/components/schemas/SnapshotFact"
+          },
+          "longestRunSeconds": {
+            "$ref": "#/components/schemas/SnapshotFact"
+          },
+          "longestRunMeters": {
+            "$ref": "#/components/schemas/SnapshotFact"
+          },
+          "zone2PaceSecondsPerKm": {
+            "$ref": "#/components/schemas/SnapshotFact"
+          },
+          "zone2PacePreviousSecondsPerKm": {
+            "$ref": "#/components/schemas/SnapshotFact"
+          },
+          "vo2maxDevice": {
+            "$ref": "#/components/schemas/SnapshotFact"
+          },
+          "vo2maxEstimate": {
+            "$ref": "#/components/schemas/SnapshotFact"
+          },
+          "thresholdPaceSecondsPerKm": {
+            "$ref": "#/components/schemas/SnapshotFact"
+          }
+        }
+      },
+      "RunningWeekSnapshotDto": {
+        "type": "object",
+        "required": [
+          "startsOn",
+          "runs",
+          "seconds",
+          "meters",
+          "paceSecondsPerKm"
+        ],
+        "properties": {
+          "startsOn": {
+            "type": "string",
+            "format": "date"
+          },
+          "runs": {
+            "$ref": "#/components/schemas/SnapshotFact"
+          },
+          "seconds": {
+            "$ref": "#/components/schemas/SnapshotFact"
+          },
+          "meters": {
+            "$ref": "#/components/schemas/SnapshotFact"
+          },
+          "paceSecondsPerKm": {
+            "$ref": "#/components/schemas/SnapshotFact"
           }
         }
       },
@@ -3163,6 +3547,43 @@
           "OTHER",
           "UNSPECIFIED"
         ]
+      },
+      "SnapshotFact": {
+        "type": "object",
+        "required": [
+          "provenance",
+          "activityIds"
+        ],
+        "properties": {
+          "value": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "format": "double"
+          },
+          "provenance": {
+            "$ref": "#/components/schemas/Provenance"
+          },
+          "method": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "note": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "activityIds": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
       },
       "SourcedValue": {
         "type": "object",

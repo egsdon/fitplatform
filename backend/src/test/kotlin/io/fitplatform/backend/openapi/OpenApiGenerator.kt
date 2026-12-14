@@ -343,6 +343,7 @@ class OpenApiGenerator(
             "Plan" to "Running plans: generate a draft, approve it, pause, resume or abandon it.",
             "Calendar" to "Planned workouts, rest days and activities by day, with weekly volume.",
             "ScheduledWorkout" to "Workouts on the calendar: add, move, change, skip or delete them.",
+            "Coach" to "What the AI coach knows about you, each number with where it came from.",
         )
     }
 }

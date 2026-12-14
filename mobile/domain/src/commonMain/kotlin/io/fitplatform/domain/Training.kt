@@ -148,6 +148,15 @@ interface TrainingRepository {
 
     /** Fails with [AppError.Conflict] if the workout changed since [expectedVersion]. */
     suspend fun move(id: String, to: LocalDate, expectedVersion: Long): Outcome<PlannedWorkout>
+
+    /**
+     * A workout of your own on [on]. [requestKey] is the same for every try of one creation, so a retry after a lost
+     * response does not add it twice.
+     */
+    suspend fun create(on: LocalDate, definition: WorkoutDefinition, requestKey: String): Outcome<PlannedWorkout>
+
+    /** Changes a planned workout's name, sport or steps. */
+    suspend fun edit(id: String, definition: WorkoutDefinition, expectedVersion: Long): Outcome<PlannedWorkout>
     suspend fun delete(id: String): Outcome<Unit>
 
     /** Marks the workout done by this run. */

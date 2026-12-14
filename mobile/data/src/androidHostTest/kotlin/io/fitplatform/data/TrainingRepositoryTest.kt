@@ -10,6 +10,7 @@ import io.fitplatform.contracts.api.plan.CalendarDto
 import io.fitplatform.contracts.api.plan.CalendarWeekDto
 import io.fitplatform.contracts.api.plan.ComplianceSummaryDto
 import io.fitplatform.contracts.api.plan.CreatePlanDraftRequest
+import io.fitplatform.contracts.api.plan.CreateScheduledWorkoutRequest
 import io.fitplatform.contracts.api.plan.MatchActivityRequest
 import io.fitplatform.contracts.api.plan.MatchMethod
 import io.fitplatform.contracts.api.plan.PlanStatus
@@ -40,6 +41,7 @@ import io.fitplatform.data.repository.TrainingRepositoryImpl
 import io.fitplatform.domain.AppError
 import io.fitplatform.domain.Outcome
 import io.fitplatform.domain.PlanDraftInput
+import io.fitplatform.domain.PlannedWorkout
 import io.ktor.client.engine.mock.MockEngine
 import io.ktor.client.engine.mock.MockRequestHandleScope
 import io.ktor.client.engine.mock.respond
@@ -197,6 +199,44 @@ class TrainingRepositoryTest {
         h.repo.delete("w2")
         assertTrue(assertNotNull(h.repo.cachedCalendar(monday, monday)).weeks[0].days.all { it.workouts.isEmpty() })
         assertNull(h.repo.cachedWorkout("w2"))
+    }
+
+    @Test
+    fun aNewOrChangedWorkoutIsSavedOnItsDay() = runTest {
+        val thu = LocalDate(2026, 12, 10)
+        val mine = WorkoutDefinition(
+            sport = Sport.RUNNING,
+            name = "Hill reps",
+            steps = listOf(WorkoutStep.Repeat(6, listOf(WorkoutStep.Single(StepIntent.ACTIVE, StepDuration.Time(60))))),
+        )
+        val h = Harness { req ->
+            val path = req.url.encodedPath
+            when {
+                path == ApiPaths.CALENDAR -> json(CalendarDto.serializer(), calendar(week(monday, workout("w1", thu))))
+                req.method == HttpMethod.Post && path == ApiPaths.SCHEDULED_WORKOUTS -> {
+                    assertEquals("key-1", req.headers[ApiPaths.HEADER_IDEMPOTENCY_KEY])
+                    val body = ContractsJson.decodeFromString(CreateScheduledWorkoutRequest.serializer(), req.bodyText())
+                    assertEquals(thu, body.scheduledOn)
+                    json(ScheduledWorkoutDto.serializer(), workout("mine", body.scheduledOn).copy(planId = null, role = null, definition = body.definition))
+                }
+                req.method == HttpMethod.Patch -> {
+                    val body = ContractsJson.decodeFromString(UpdateScheduledWorkoutRequest.serializer(), req.bodyText())
+                    assertNull(body.scheduledOn, "an edit leaves the day alone")
+                    json(ScheduledWorkoutDto.serializer(), workout("w1", thu, version = 1).copy(definition = assertNotNull(body.definition)))
+                }
+                else -> error("unexpected ${req.method} $path")
+            }
+        }
+        h.repo.refreshCalendar(monday, monday)
+
+        val created = assertIs<Outcome.Success<PlannedWorkout>>(h.repo.create(thu, mine, requestKey = "key-1")).value
+        assertNull(created.planId)
+        val day = assertNotNull(h.repo.cachedCalendar(monday, monday)).weeks[0].days[3]
+        assertEquals(listOf("w1", "mine"), day.workouts.map { it.id })
+
+        assertIs<Outcome.Success<*>>(h.repo.edit("w1", mine.copy(name = "Hills, shorter"), expectedVersion = 0))
+        assertEquals("Hills, shorter", h.repo.cachedWorkout("w1")?.definition?.name)
+        assertEquals(listOf("w1", "mine"), assertNotNull(h.repo.cachedCalendar(monday, monday)).weeks[0].days[3].workouts.map { it.id })
     }
 
     @Test

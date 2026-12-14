@@ -62,8 +62,26 @@ final class SmokeUITests: XCTestCase {
         // does not expose by its tag, so wait for one of its texts.
         tap(tagged("tab-Calendar"))
         waitFor(labelled("Running done"), "this week on the calendar")
-        // The month: each day says what it is, today included.
-        tap(tagged("calendar-mode-month"))
+
+        // A workout of your own: added from the week through the editor, then shown on its own page.
+        let addWorkout = tagged("add-workout")
+        reveal(addWorkout, "the Add a workout button")
+        addWorkout.tap()
+        let workoutName = tagged("workout-name")
+        waitFor(workoutName, "the workout editor")
+        workoutName.tap()
+        app.typeText("Smoke test run\n")
+        let saveWorkout = tagged("save-workout")
+        reveal(saveWorkout, "the Add to calendar button")
+        saveWorkout.tap()
+        waitFor(tagged("edit-workout"), "the new workout's page")
+        tap(tagged("back"))
+        awaitGone(tagged("edit-workout"), "the workout's page to close")
+
+        // The month: each day says what it is, today included. The switch is above, scrolled away.
+        let monthMode = tagged("calendar-mode-month")
+        reveal(monthMode, "the week and month switch", direction: .down)
+        monthMode.tap()
         waitFor(labelContaining(", today"), "this month on the calendar")
 
         // Profile: save a weight. One that differs from the stored one, so there is a change to save

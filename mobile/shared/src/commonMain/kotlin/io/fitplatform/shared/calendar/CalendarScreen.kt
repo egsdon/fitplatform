@@ -81,6 +81,7 @@ fun CalendarScreen(
     onOpenPlan: (String) -> Unit,
     onNewPlan: () -> Unit,
     onAllPlans: () -> Unit,
+    onNewWorkout: (LocalDate) -> Unit,
 ) {
     val vm = koinViewModel<CalendarViewModel>()
     val s by vm.state.collectAsStateWithLifecycle()
@@ -144,6 +145,18 @@ fun CalendarScreen(
                         val matched = week.days.flatMap { d -> d.workouts.mapNotNull { it.completedActivityId } }.toSet()
                         items(week.days, key = { it.date.toString() }) { day ->
                             DayRow(day, s.today, s.units, matched, onOpenWorkout, onOpenActivity)
+                        }
+                        // Workouts go on today or later: on this week's today, or a later week's Monday.
+                        val weekEnd = s.weekStart.plus(DatePeriod(days = 6))
+                        if (weekEnd >= s.today) {
+                            item(key = "add-workout") {
+                                FitSecondaryButton(
+                                    text = "Add a workout",
+                                    onClick = { onNewWorkout(maxOf(s.weekStart, s.today)) },
+                                    icon = FitIcons.Plus,
+                                    modifier = Modifier.testTag(TestTags.ADD_WORKOUT),
+                                )
+                            }
                         }
                     }
                     !s.loaded || s.refreshing -> item(key = "loading") {

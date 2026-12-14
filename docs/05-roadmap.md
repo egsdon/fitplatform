@@ -176,7 +176,14 @@ Done: **the Calendar tab and plan screens** (app).
   - a Calendar step in both UI smoke tests, week and month;
   - tried by hand on the Android emulator against the real backend: create and approve a half-marathon plan, match a run and see the comparison, unmatch, move, and a general-fitness draft.
 
-Not done yet: adding a workout of your own or changing a workout's steps in the app (the API has both).
+Done: **adding and editing workouts** (app).
+- **Add:** "Add a workout" under this week or a later one. Pick the day (today up to a year ahead), the sport, a name and the steps.
+- **Edit:** "Edit" on a planned workout changes its name, sport, description and steps. Its day changes with Move, as before. A done, skipped or missed workout can't be edited.
+- **Steps:** each step is a warm-up, active, recovery, rest, cool-down or other step. It ends after a time, a distance, the lap button or, for strength, a number of reps. Its target is none, a pace with give or take, a heart-rate zone or a heart-rate range. Steps can be grouped in a repeat (2 to 99 times), moved up and down, and removed. A line under the steps sums the workout up as it will be shown.
+- **Kept exactly:** distances and paces are typed in the profile's units, but a value you don't change is sent back as it was, not rounded through miles. Steps the editor can't change yet (ends by heart rate, speed, cadence and power targets, a repeat inside a repeat) are kept as they are, and can still be moved or removed.
+- **Checks:** the shared workout rules run in the app as you save, and the server's answers land on the same fields. A value that can't be read ("ten" for a time) is named as such. A workout changed on another device meanwhile is not overwritten: your edits stay, and saving again applies them to the new version.
+- **Sent once:** a new workout is sent with an `Idempotency-Key`, so a retry after a lost answer does not add it twice.
+- **Tests:** a repository test (saved on its day, the key sent), 5 editor tests (building, unreadable values and rule errors, server errors, imperial values kept exact, only planned workouts, a change from another device). Both UI smoke tests add a workout. Tried by hand on the Android emulator: errors shown, a repeat with a pace target added, then edited.
 
 Phase 4's exit check with your watch's files is still to do: generate a half-marathon plan, move and skip workouts, upload a run, and see it matched step by step.
 

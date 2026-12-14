@@ -528,7 +528,7 @@ fun PlanDraftScreen(onBack: () -> Unit, onCreated: (String) -> Unit) {
 }
 
 @Composable
-private fun Field(label: String, error: String?, hint: String? = null, content: @Composable () -> Unit) {
+internal fun Field(label: String, error: String?, hint: String? = null, content: @Composable () -> Unit) {
     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
         Text(label, style = MaterialTheme.typography.titleSmall)
         content()
@@ -541,7 +541,7 @@ private fun Field(label: String, error: String?, hint: String? = null, content: 
 }
 
 @Composable
-private fun <T> Chips(options: List<T>, selected: T, label: (T) -> String, onSelect: (T) -> Unit) {
+internal fun <T> Chips(options: List<T>, selected: T, label: (T) -> String, onSelect: (T) -> Unit) {
     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         options.forEach { option ->
             FilterChip(selected = option == selected, onClick = { onSelect(option) }, label = { Text(label(option)) })

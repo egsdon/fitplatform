@@ -13,6 +13,7 @@ import io.fitplatform.contracts.api.auth.TokenResponse
 import io.fitplatform.contracts.api.error.ApiProblem
 import io.fitplatform.contracts.api.plan.CalendarDto
 import io.fitplatform.contracts.api.plan.CreatePlanDraftRequest
+import io.fitplatform.contracts.api.plan.CreateScheduledWorkoutRequest
 import io.fitplatform.contracts.api.plan.MatchActivityRequest
 import io.fitplatform.contracts.api.plan.PlanDto
 import io.fitplatform.contracts.api.plan.PlanListDto
@@ -198,6 +199,12 @@ class FitApi(engine: HttpClientEngine, config: ApiConfig, private val session: S
         }.bodyOrThrow()
 
     suspend fun scheduledWorkout(id: String): ScheduledWorkoutDto = client.get(ApiPaths.scheduledWorkout(id)).bodyOrThrow()
+
+    suspend fun createScheduledWorkout(req: CreateScheduledWorkoutRequest, idempotencyKey: String): ScheduledWorkoutDto =
+        client.post(ApiPaths.SCHEDULED_WORKOUTS) {
+            header(ApiPaths.HEADER_IDEMPOTENCY_KEY, idempotencyKey)
+            setBody(req)
+        }.bodyOrThrow()
 
     suspend fun updateScheduledWorkout(id: String, req: UpdateScheduledWorkoutRequest, expectedVersion: Long): ScheduledWorkoutDto =
         client.patch(ApiPaths.scheduledWorkout(id)) {

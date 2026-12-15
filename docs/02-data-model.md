@@ -184,7 +184,7 @@ The activity tables follow the sketch above, with these changes:
 - `connected_device` is deferred: the recording device's manufacturer, product and firmware are columns on `activity` until Garmin sync (Phase 3) needs a device list.
 - No `processing_status`: imports are processed before the upload request returns, so an activity row exists only once parsing succeeded.
 - Streams are stored as gzip-compressed, scaled, delta-encoded varints with an explicit "no value" marker (`StreamCodec`); a 26-minute run's 1 Hz time column packs into a few hundred bytes.
-- Deleting an activity keeps the row as a tombstone (`deleted_at`) for sync, and removes its laps, samples, best efforts and the stored file right away.
+- Deleting an activity keeps the row as a tombstone (`deleted_at`) for sync, and removes its laps, samples, best efforts and the stored file right away. The tombstone keeps only the id, sport and start time: the route, start place, name, file name and every measurement are cleared.
 - Measurements are `double precision` rather than `numeric`.
 - `V3__sync_sequence.sql` adds the `sync_seq` sequence and `activity.change_seq`, set on every insert and delete, for `/sync/changes` (§3.4 of the API contracts).
 

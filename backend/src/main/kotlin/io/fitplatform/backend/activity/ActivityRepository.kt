@@ -317,17 +317,27 @@ class ActivityRepository(private val jdbc: JdbcClient) {
             }.list()
 
     /**
-     * Marks the activity deleted (the row stays as a tombstone for sync) and removes its laps, samples and
-     * best efforts. Returns the original file's storage key, "" when it has none, or null if not found.
+     * Marks the activity deleted and removes its laps, samples and best efforts. The row stays as a tombstone for
+     * sync, keeping only its id, sport and start time: route, place, name, file and measurements are cleared. Returns the original file's storage key, "" when it has none, or null if not found.
      */
     @Transactional
     fun softDelete(userId: UUID, id: UUID, now: Instant): String? {
         jdbc.lockUserChanges(userId)
+        // The row stays only so other devices learn of the deletion (sync sends its id): everything personal goes.
+        // The old file key is read in the same statement, before it is cleared, so the caller can delete the file.
         val key = jdbc.sql(
             """
-            update activity set deleted_at = :now, updated_at = :now, version = version + 1, change_seq = nextval('sync_seq')
-            where id = :id and user_id = :u and deleted_at is null
-            returning coalesce(fit_file_key, '') as key
+            update activity a set deleted_at = :now, updated_at = :now, version = a.version + 1, change_seq = nextval('sync_seq'),
+                name = '', fit_file_key = null, fit_sha256 = null, original_file_name = null, sub_sport = null, fit_sport = null,
+                utc_offset_s = null, elapsed_s = null, timer_s = null, moving_s = null, distance_m = null,
+                avg_speed_mps = null, max_speed_mps = null, avg_hr = null, max_hr = null, avg_cadence = null, max_cadence = null,
+                avg_power = null, max_power = null, total_ascent_m = null, total_descent_m = null, calories = null,
+                training_load = null, training_load_method = null, training_load_max_hr = null, device_training_load = null,
+                start_lat = null, start_lng = null, polyline = null, splits_km = null, splits_mile = null,
+                device_manufacturer = null, device_product = null, device_software = null
+            from (select id, fit_file_key from activity where id = :id for update) old
+            where a.id = old.id and a.user_id = :u and a.deleted_at is null
+            returning coalesce(old.fit_file_key, '') as key
             """,
         ).param("now", now.toOffsetDateTime()).param("id", id).param("u", userId)
             .query { rs, _ -> rs.getString("key") }.optional().orElse(null) ?: return null

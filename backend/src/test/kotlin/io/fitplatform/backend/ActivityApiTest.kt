@@ -246,6 +246,17 @@ class ActivityApiTest : IntegrationTest() {
         assertEquals(204, deleted.response.status)
         perform(get(ApiPaths.activity(fastId), token)).problem(404)
         assertFalse(Files.exists(storageDir.resolve(key)))
+        // What stays is a marker for sync: no route, place, name, file or measurements.
+        val left = jdbc.sql(
+            """
+            select concat_ws(',', nullif(name, ''), fit_file_key, original_file_name, start_lat, start_lng, polyline,
+                distance_m, elapsed_s, avg_hr, max_hr, splits_km, device_product) from activity where id = :id
+            """,
+        ).param("id", UUID.fromString(fastId)).query(String::class.java).single()
+        assertEquals("", left)
+        for (table in listOf("activity_lap", "activity_stream", "activity_best_effort")) {
+            assertEquals(0, jdbc.sql("select count(*) from $table where activity_id = :id").param("id", UUID.fromString(fastId)).query(Int::class.java).single())
+        }
         perform(MockMvcRequestBuilders.delete(ApiPaths.activity(fastId)).bearer(token)).problem(404)
 
         val after = perform(get(ApiPaths.ME_RECORDS, token)).decode<RecordsDto>()

@@ -1,0 +1,12 @@
+# The container build compiles from source: leave out build output, local settings and secrets.
+.git
+.gradle
+.kotlin
+.idea
+**/build
+local.properties
+**/*.env
+infra/.env
+backend/data
+mobile/iosApp/*.xcodeproj
+*.hprof

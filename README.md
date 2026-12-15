@@ -57,6 +57,17 @@ Running and training app for Android and iOS (Kotlin Multiplatform + Compose Mul
 
    Check it: `http://localhost:8080/actuator/health` returns `{"status":"UP"}`.
 
+### As a container
+
+`backend/Dockerfile` builds the backend from source into one image (no Android SDK needed). Its settings are the same environment variables, listed in `infra/.env.example`:
+
+```powershell
+docker build -f backend/Dockerfile -t fitplatform-backend .
+docker run --env-file infra/.env -p 8080:8080 -v fitplatform-data:/app/data fitplatform-backend
+```
+
+Inside a container, `localhost` is the container itself: point `DB_URL` at the database's own address (`host.docker.internal` for one on your computer). The volume keeps uploaded files when they are stored locally. CI builds the image on every change and checks that it starts and creates an account.
+
 ### Import activities from your watch
 
 Export files from Garmin Connect (an activity's ⚙ menu → *Export Original*, or a ZIP of several). In the app, open **Activities**, tap the upload icon (or **Import file** while the list is empty) and pick the `.fit` or `.zip` file. On the emulator, copy the file over first with `adb push activity.fit /sdcard/Download/`. Tap an activity for its detail: stats, pace/heart rate/elevation/cadence charts, splits, laps and best efforts. An activity you have opened once stays readable offline.

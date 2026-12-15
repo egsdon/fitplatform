@@ -59,7 +59,7 @@ Everything else is built, or being built, so that these are the last steps. Each
   - an S3-compatible bucket for the original FIT files;
   - a domain with HTTPS.
 - **Where it goes:** the variables in [infra/.env.example](../infra/.env.example), and the apps' server address.
-- **Ready on our side:** the backend builds as one runnable jar configured by those variables. A container image, so most hosts can run it as is, is being prepared. Choosing and paying for a host is yours.
+- **Ready on our side:** the backend builds as one runnable jar, or as a container image from `backend/Dockerfile` that most hosts can build and run as is ([README](../README.md#as-a-container)). Both are configured by those variables. CI builds the image on every change and checks that it starts and creates an account. Choosing and paying for a host is yours.
 
 ## Give me
 

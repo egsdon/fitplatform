@@ -49,6 +49,38 @@ jobs:
           echo "Backend tests: $run run, $skipped skipped, $failed failed" | tee -a "$GITHUB_STEP_SUMMARY"
           [ "$run" -gt 0 ] && [ "$skipped" -eq 0 ] && [ "$failed" -eq 0 ]
 
+  container:
+    name: Backend container image
+    # backend/Dockerfile builds from source with no Android SDK, and the image starts against PostgreSQL.
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build the image
+        run: docker build -f backend/Dockerfile -t fitplatform-backend .
+      - name: Start it next to PostgreSQL and wait until it is healthy
+        run: |
+          docker network create fit
+          docker run -d --name db --network fit -e POSTGRES_DB=fitplatform -e POSTGRES_USER=fitplatform \
+            -e POSTGRES_PASSWORD=ci-only-password postgres:18
+          # Over TCP: the image's first-start server listens only on its socket.
+          for _ in $(seq 1 60); do docker exec db pg_isready -h 127.0.0.1 -U fitplatform -d fitplatform && break; sleep 1; done
+          docker run -d --name backend --network fit -p 8080:8080 \
+            -e DB_URL=jdbc:postgresql://db:5432/fitplatform -e DB_USER=fitplatform -e DB_PASSWORD=ci-only-password \
+            -e JWT_SECRET="$(openssl rand -base64 48)" fitplatform-backend
+          for _ in $(seq 1 90); do
+            if curl -fsS http://localhost:8080/actuator/health | grep -q '"UP"'; then echo "Healthy"; exit 0; fi
+            sleep 2
+          done
+          docker logs backend
+          exit 1
+      - name: Create an account through it
+        run: |
+          status=$(curl -s -o response.json -w "%{http_code}" -H "Content-Type: application/json" \
+            -d '{"email":"ci@example.test","password":"correct horse battery","displayName":"CI","timezone":"UTC"}' \
+            http://localhost:8080/api/v1/auth/register)
+          echo "Register: $status"
+          [ "$status" = 201 ] && grep -q accessToken response.json || { cat response.json; docker logs backend; exit 1; }
+
   android:
     name: Android + shared mobile code
     runs-on: ubuntu-latest

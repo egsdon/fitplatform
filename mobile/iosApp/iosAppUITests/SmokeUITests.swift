@@ -12,6 +12,7 @@ final class SmokeUITests: XCTestCase {
     private let password = "smoke-test-password"
 
     private var app: XCUIApplication!
+    private var reported = Set<String>()
     private let firstSignInTimeout: TimeInterval = 60
 
     override func setUpWithError() throws {
@@ -50,16 +51,16 @@ final class SmokeUITests: XCTestCase {
         // Today, from the calendar: the test account has no plan and its run was two days ago, so nothing; or, when
         // this test ran before against the same server, the workout it added below.
         let today = NSPredicate(format: "label == %@ OR label CONTAINS %@", "No plan yet", "Smoke test run")
-        waitFor(app.descendants(matching: .any).matching(today).firstMatch, "today on Home")
+        waitFor(app.descendants(matching: .any).matching(today).firstMatch, "today on Home", audit: true)
 
         // Activities: the seeded run and its detail screen.
         tap(tagged("tab-Activities"))
-        tap(tagged("activity-card"), waitingFor: "the seeded run in the list")
+        tap(tagged("activity-card"), waitingFor: "the seeded run in the list", audit: true)
 
         // The map button appears only once the map has loaded its style and tiles from OpenFreeMap.
-        waitFor(tagged("map-expand"), "the map to load", timeout: 60)
+        waitFor(tagged("map-expand"), "the map to load", timeout: 60, audit: true)
         tap(tagged("map-expand"))
-        tap(tagged("map-close"), waitingFor: "the full-screen map")
+        tap(tagged("map-close"), waitingFor: "the full-screen map", audit: true)
         awaitGone(tagged("map-close"), "the full-screen map to close")
         reveal(labelled("Splits"), "the splits further down")
         tap(tagged("back"))
@@ -67,20 +68,20 @@ final class SmokeUITests: XCTestCase {
         // Calendar: this week, fetched from the server. Its totals card is a plain container, which iOS
         // does not expose by its tag, so wait for one of its texts.
         tap(tagged("tab-Calendar"))
-        waitFor(labelled("Running done"), "this week on the calendar")
+        waitFor(labelled("Running done"), "this week on the calendar", audit: true)
 
         // A workout of your own: added from the week through the editor, then shown on its own page.
         let addWorkout = tagged("add-workout")
         reveal(addWorkout, "the Add a workout button")
         addWorkout.tap()
         let workoutName = tagged("workout-name")
-        waitFor(workoutName, "the workout editor")
+        waitFor(workoutName, "the workout editor", audit: true)
         workoutName.tap()
         app.typeText("Smoke test run\n")
         let saveWorkout = tagged("save-workout")
         reveal(saveWorkout, "the Add to calendar button")
         saveWorkout.tap()
-        waitFor(tagged("edit-workout"), "the new workout's page")
+        waitFor(tagged("edit-workout"), "the new workout's page", audit: true)
         tap(tagged("back"))
         awaitGone(tagged("edit-workout"), "the workout's page to close")
 
@@ -88,23 +89,23 @@ final class SmokeUITests: XCTestCase {
         let monthMode = tagged("calendar-mode-month")
         reveal(monthMode, "the week and month switch", direction: .down)
         monthMode.tap()
-        waitFor(labelContaining(", today"), "this month on the calendar")
+        waitFor(labelContaining(", today"), "this month on the calendar", audit: true)
 
         // Coach: a review now. The test server's coach answers with a note.
         tap(tagged("tab-Coach"))
         waitFor(tagged("coach-review"), "the review button")
         tap(tagged("coach-review"))
-        waitFor(labelContaining("Your week looks on track"), "the coach's note")
+        waitFor(labelContaining("Your week looks on track"), "the coach's note", audit: true)
 
         // Progress: weekly running from the server, this week picked to begin with.
         tap(tagged("tab-Progress"))
-        waitFor(labelContaining("This week, so far"), "this week on the running chart")
+        waitFor(labelContaining("This week, so far"), "this week on the running chart", audit: true)
 
         // Profile: save a weight. One that differs from the stored one, so there is a change to save
         // even when the test runs again against the same server.
         tap(tagged("tab-Profile"))
         let weightField = tagged("profile-weight")
-        waitFor(weightField, "the profile form")
+        waitFor(weightField, "the profile form", audit: true)
         let stored = (weightField.value as? String) ?? ""
         let weight = stored.hasPrefix("70") ? "71" : "70"
         replaceText(in: weightField, with: weight)
@@ -129,7 +130,7 @@ final class SmokeUITests: XCTestCase {
         tagged("sign-out").tap()
         tap(tagged("auth-go-register"), waitingFor: "the sign-in screen")
         let newEmail = "smoke-\(Int(Date().timeIntervalSince1970))@fitplatform.test"
-        tap(tagged("register-name"), waitingFor: "the register screen")
+        tap(tagged("register-name"), waitingFor: "the register screen", audit: true)
         app.typeText("Deletable")
         tagged("register-email").tap()
         app.typeText(newEmail)
@@ -142,7 +143,7 @@ final class SmokeUITests: XCTestCase {
         waitFor(tagged("profile-weight"), "the profile form")
         reveal(delete, "the delete button")
         delete.tap()
-        tap(tagged("delete-password"), waitingFor: "the delete dialog")
+        tap(tagged("delete-password"), waitingFor: "the delete dialog", audit: true)
         app.typeText(password + "\n")
         tap(tagged("delete-confirm"))
         // It is gone: signing in with it fails.
@@ -152,7 +153,7 @@ final class SmokeUITests: XCTestCase {
         app.typeText(newEmail)
         tagged("auth-password").tap()
         app.typeText(password + "\n")
-        waitFor(labelContaining("Invalid email or password"), "the sign-in error")
+        waitFor(labelContaining("Invalid email or password"), "the sign-in error", audit: true)
     }
 
     // MARK: - Steps
@@ -191,9 +192,32 @@ final class SmokeUITests: XCTestCase {
         app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@", text)).firstMatch
     }
 
-    /// Network calls are not something XCUITest waits for, so wait for what they lead to.
-    private func waitFor(_ element: XCUIElement, _ what: String, timeout: TimeInterval = 15) {
+    /// Network calls are not something XCUITest waits for, so wait for what they lead to. With [audit], then audit the
+    /// screen: once per distinct screen, since each audit takes seconds.
+    private func waitFor(_ element: XCUIElement, _ what: String, timeout: TimeInterval = 15, audit shouldAudit: Bool = false) {
         XCTAssertTrue(element.waitForExistence(timeout: timeout), "Waited \(Int(timeout)) s for \(what)")
+        if shouldAudit { audit(what) }
+    }
+
+    /// Apple's accessibility audit of the screen as it is (iOS 17+): contrast, element descriptions, hit regions,
+    /// clipped text, Dynamic Type and more. For now it reports and doesn't fail: each issue goes to the log as a line
+    /// starting "A11Y", once, then a line with the count so far.
+    private func audit(_ what: String) {
+        guard #available(iOS 17.0, *) else { return }
+        do {
+            try app.performAccessibilityAudit { issue in
+                var at = "-"
+                if let e = issue.element {
+                    at = "type \(e.elementType.rawValue) id \"\(e.identifier)\" label \"\(e.label)\" frame \(e.frame)"
+                }
+                let line = "\(issue.compactDescription) | \(issue.detailedDescription) | \(at)"
+                if self.reported.insert(line).inserted { print("A11Y \(what) | \(line)") }
+                return true  // reported, not failed
+            }
+            print("A11Y \(what) | audit done, \(reported.count) issue(s)")
+        } catch {
+            print("A11Y \(what) | the audit could not run: \(error)")
+        }
     }
 
     private func awaitGone(_ element: XCUIElement, _ what: String, timeout: TimeInterval = 15) {
@@ -201,8 +225,8 @@ final class SmokeUITests: XCTestCase {
         XCTAssertEqual(XCTWaiter.wait(for: [gone], timeout: timeout), .completed, "Waited \(Int(timeout)) s for \(what)")
     }
 
-    private func tap(_ element: XCUIElement, waitingFor what: String = "the element to tap") {
-        waitFor(element, what)
+    private func tap(_ element: XCUIElement, waitingFor what: String = "the element to tap", audit shouldAudit: Bool = false) {
+        waitFor(element, what, audit: shouldAudit)
         waitUntilStill(element)
         element.tap()
     }

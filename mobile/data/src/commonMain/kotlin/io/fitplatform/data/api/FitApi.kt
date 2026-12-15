@@ -28,6 +28,7 @@ import io.fitplatform.contracts.api.plan.UpdateScheduledWorkoutRequest
 import io.fitplatform.contracts.api.plan.WorkoutComparisonDto
 import io.fitplatform.contracts.api.profile.ProfileDto
 import io.fitplatform.contracts.api.profile.UpdateProfileRequest
+import io.fitplatform.contracts.api.push.PushDeviceDto
 import io.fitplatform.contracts.api.sync.SyncChangesDto
 import io.fitplatform.data.auth.SessionManager
 import io.fitplatform.data.auth.StoredTokens
@@ -157,8 +158,12 @@ class FitApi(engine: HttpClientEngine, config: ApiConfig, private val session: S
     suspend fun login(req: LoginRequest): TokenResponse =
         client.post(ApiPaths.AUTH_LOGIN) { setBody(req) }.bodyOrThrow()
 
-    suspend fun logout(refreshToken: String) {
-        client.post(ApiPaths.AUTH_LOGOUT) { setBody(LogoutRequest(refreshToken)) }.ensureSuccess()
+    suspend fun logout(refreshToken: String, pushToken: String? = null) {
+        client.post(ApiPaths.AUTH_LOGOUT) { setBody(LogoutRequest(refreshToken, pushToken)) }.ensureSuccess()
+    }
+
+    suspend fun registerPushDevice(device: PushDeviceDto) {
+        client.put(ApiPaths.ME_PUSH_DEVICES) { setBody(device) }.ensureSuccess()
     }
 
     suspend fun getProfile(): ProfileDto = client.get(ApiPaths.ME_PROFILE).bodyOrThrow()

@@ -89,12 +89,15 @@ Everything else is built, or being built, so that these are the last steps. Each
 - **How:**
   - Android: in the [Firebase console](https://console.firebase.google.com), create a project and add an Android app with the package `io.fitplatform.app`. Then Project settings → Service accounts → Generate new private key: a JSON file.
   - iOS: in your Apple Developer account (item 3), Certificates, Identifiers & Profiles → Keys → add a key with "Apple Push Notifications service (APNs)". Download its `.p8` file (Apple offers it once) and note its Key ID and your Team ID (Membership details). Turn on Push Notifications for the App ID `io.fitplatform.app`.
-- **Where it goes:** the backend's environment, never the repository or a chat (names in `infra/.env.example`):
-  - `FCM_CREDENTIALS_FILE`: the path to the Firebase JSON key on the server;
-  - `APNS_KEY_ID`, `APNS_TEAM_ID`, and `APNS_KEY_FILE`, the path to the `.p8` file. `APNS_ENVIRONMENT=SANDBOX` only for builds run from Xcode.
+- **Where it goes:** never the repository or a chat.
+  - The backend's environment (names in `infra/.env.example`): `FCM_CREDENTIALS_FILE`, the path to the Firebase JSON key on the server; `APNS_KEY_ID`, `APNS_TEAM_ID`, and `APNS_KEY_FILE`, the path to the `.p8` file. `APNS_ENVIRONMENT=SANDBOX` only for builds run from Xcode.
+  - The Android build: the Firebase app's `google-services.json` (Project settings → Your apps), at `mobile/androidApp/google-services.json` on the machine that builds the release. Git ignores it there. A build without it works, with no pushes.
+  - iOS needs nothing more: the app asks Apple for its address once it is signed with your team and the App ID has Push Notifications.
 
   Each platform works without the other. The server logs which are on when it starts.
-- **Ready on our side:** the backend. It keeps each phone's push address and sends through Firebase and Apple, checked against stand-ins for both. The apps' side is being added.
+- **Ready on our side:**
+  - the backend keeps each phone's push address and sends through Firebase and Apple, checked against stand-ins for both;
+  - the apps register their address while someone is signed in, refresh when a push comes, and stop pushes on signing out. Pushes are silent, so neither app asks for permission to notify.
 
 ### 9. Store listings and testers
 
@@ -111,4 +114,5 @@ Everything else is built, or being built, so that these are the last steps. Each
 - **An iPad:** the tablet layout has been tested on Android only. iOS runs in CI on an iPhone simulator.
 - **Screen readers:** a pass with TalkBack and VoiceOver. The automated checks find size, label and contrast problems. Only a person can tell if the order and wording make sense. The iOS audit also flags two elements it doesn't name; VoiceOver would find them.
 - **Startup speed on a real Android phone:** connect the phone over USB with developer options on, start `./gradlew :backend:uiTestServer`, then run `adb reverse tcp:8080 tcp:8080` and `./gradlew :mobile:baselineprofile:connectedBenchmarkReleaseAndroidTest -Pfitplatform.apiBaseUrl=http://localhost:8080/`. It compares cold starts with and without the baseline profile; on the emulator the difference was within noise ([05-roadmap.md](05-roadmap.md), Phase 7, performance).
+- **Pushes on real phones,** once item 8's keys are in place: sign in on the phone, then put the app in the background and import a `.FIT` file from another device. The phone's Activities list should have it on opening, without a pull to refresh, usually within a minute. Android delivers to the emulator too; iOS needs a real iPhone, or a Mac's simulator with the sandbox environment.
 - **A second language, if you want one:** a translator. The app's text is in `strings.xml`, ready for a `values-<language>` file ([01-architecture.md](01-architecture.md) §1.6).

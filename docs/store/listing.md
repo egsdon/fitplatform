@@ -1,6 +1,6 @@
 # Store listings (draft)
 
-Text for Google Play and the App Store, and the answers to their privacy questions. Like the [privacy policy](../legal/privacy-policy.md), the answers describe what the code does as of 15 Dec 2026. They change when it does, for example once Garmin sync or push notifications arrive.
+Text for Google Play and the App Store, and the answers to their privacy questions. Like the [privacy policy](../legal/privacy-policy.md), the answers describe what the code does as of 15 Dec 2026. They change when it does, for example once Garmin sync arrives.
 
 The text names only features that work today. Automatic Garmin sync and the AI coach are described as coming until they are switched on.
 
@@ -70,11 +70,13 @@ Before publishing, check Garmin's brand guidelines if the text names Garmin. "Ga
 | Health and fitness → Fitness info | Yes (activities, plans) | No | Optional | App functionality |
 | Location → Precise location | Yes: GPS routes inside the files you import, not the phone's location | No | Optional | App functionality |
 | Files and docs | Yes (the imported .FIT files) | No | Optional | App functionality |
+| Device or other IDs | Yes: the push address Firebase gives the app, and the Firebase installation ID it is made from | No | Required | App functionality |
 
-Everything else is "not collected": app activity, app info and performance (no crash reporting), device or other IDs, contacts, photos, messages, audio, financial info.
+Everything else is "not collected": app activity, app info and performance (no crash reporting), contacts, photos, messages, audio, financial info.
 
-**Sharing.** "Shared" means given to a third party. Neither of these counts:
+**Sharing.** "Shared" means given to a third party. None of these counts:
 - the AI provider, which processes data on our behalf as a service provider;
+- Google's and Apple's push services, which deliver the app's pushes for us;
 - Garmin, a connection the user starts themselves.
 
 Re-check this when the coach's provider is chosen, against Google's current definitions.
@@ -95,6 +97,8 @@ Re-check this when the coach's provider is chosen, against Google's current defi
 | Location | Precise Location (from imported files) | App Functionality |
 | User Content | Other User Content (imported files, plans) | App Functionality |
 | Identifiers | User ID | App Functionality |
+
+[Decide whether the push address counts as a Device ID under Apple's current definitions: it is a token Apple issues to deliver the app's pushes, used for nothing else.]
 
 **Data not collected:**
 - Usage Data;

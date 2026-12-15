@@ -40,7 +40,7 @@ class SmokeTest {
     val compose = createAndroidComposeRule<MainActivity>()
 
     @Test
-    fun signInOpenTheRunAndItsMapSaveTheProfileAndSignOut() {
+    fun signInOpenTheRunAndItsMapSaveTheProfileSignOutAndDeleteAnAccount() {
         signIn()
 
         // Home greets the account holder once the profile has loaded.
@@ -116,6 +116,32 @@ class SmokeTest {
         await(hasTestTag(TestTags.SCREEN_TITLE) and hasText("Robin", substring = true), "Home after signing in again")
         compose.onNodeWithTag(TestTags.tab("Profile")).performClick()
         await(hasTestTag(TestTags.WEIGHT) and hasText(weight), "the saved weight after signing in again")
+
+        // Delete an account: a new one, so the seeded account is there for the next run.
+        compose.onNodeWithTag(TestTags.SIGN_OUT).performScrollTo().performClick()
+        await(hasTestTag(TestTags.GO_REGISTER), "the sign-in screen")
+        compose.onNodeWithTag(TestTags.GO_REGISTER).performScrollTo().performClick()
+        await(hasTestTag(TestTags.REGISTER_EMAIL), "the register screen")
+        val email = "smoke-${System.currentTimeMillis()}@fitplatform.test"
+        compose.onNodeWithTag(TestTags.REGISTER_NAME).performTextInput("Deletable")
+        compose.onNodeWithTag(TestTags.REGISTER_EMAIL).performTextInput(email)
+        compose.onNodeWithTag(TestTags.REGISTER_PASSWORD).performTextInput(PASSWORD)
+        Espresso.closeSoftKeyboard()
+        compose.onNodeWithTag(TestTags.CREATE_ACCOUNT).performScrollTo().performClick()
+        await(hasTestTag(TestTags.SCREEN_TITLE) and hasText("Deletable", substring = true), "Home for the new account")
+        compose.onNodeWithTag(TestTags.tab("Profile")).performClick()
+        await(hasTestTag(TestTags.DELETE_ACCOUNT), "the delete button")
+        compose.onNodeWithTag(TestTags.DELETE_ACCOUNT).performScrollTo().performClick()
+        await(hasTestTag(TestTags.DELETE_PASSWORD), "the delete dialog")
+        compose.onNodeWithTag(TestTags.DELETE_PASSWORD).performTextInput(PASSWORD)
+        compose.onNodeWithTag(TestTags.CONFIRM_DELETE).performClick()
+        await(hasTestTag(TestTags.EMAIL), "the sign-in screen after deleting")
+        // It is gone: signing in with it fails.
+        compose.onNodeWithTag(TestTags.EMAIL).performTextInput(email)
+        compose.onNodeWithTag(TestTags.PASSWORD).performTextInput(PASSWORD)
+        Espresso.closeSoftKeyboard()
+        compose.onNodeWithTag(TestTags.SIGN_IN).performScrollTo().performClick()
+        await(hasTestTag(TestTags.MESSAGE) and hasText("Invalid email or password"), "the sign-in error")
     }
 
     private fun signIn() {

@@ -11,6 +11,10 @@ object ApiPaths {
 
     const val ME_PROFILE = "$BASE/me/profile"
     const val ME_RECORDS = "$BASE/me/records"
+    /** A ZIP of everything stored about you: see `AccountExportDto`. */
+    const val ME_EXPORT = "$BASE/me/export"
+    /** Deletes the account and everything in it, files included. Asks for the password again. */
+    const val ME_DELETE = "$BASE/me/delete"
 
     const val ACTIVITIES = "$BASE/activities"
     /** `multipart/form-data` with one part named [IMPORT_FILE_PART]: a `.fit` file or a `.zip` of them. */

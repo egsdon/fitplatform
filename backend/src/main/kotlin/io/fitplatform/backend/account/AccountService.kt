@@ -1,0 +1,242 @@
+package io.fitplatform.backend.account
+
+import io.fitplatform.backend.activity.ActivityRepository
+import io.fitplatform.backend.activity.ActivityService
+import io.fitplatform.backend.coach.proposal.CoachRepository
+import io.fitplatform.backend.common.ApiException
+import io.fitplatform.backend.common.instant
+import io.fitplatform.backend.common.userId
+import io.fitplatform.backend.common.uuid
+import io.fitplatform.backend.profile.ProfileRepository
+import io.fitplatform.backend.storage.BlobStore
+import io.fitplatform.backend.training.PlanRepository
+import io.fitplatform.backend.training.PlanService
+import io.fitplatform.contracts.api.ApiPaths
+import io.fitplatform.contracts.api.ContractsJson
+import io.fitplatform.contracts.api.account.AccountExportDto
+import io.fitplatform.contracts.api.account.DeleteAccountRequest
+import io.fitplatform.contracts.api.account.ExportedAccountDto
+import io.fitplatform.contracts.api.account.ExportedActivityDto
+import io.fitplatform.contracts.api.account.ExportedActivityFilesDto
+import io.fitplatform.contracts.api.account.ExportedModelCallDto
+import io.fitplatform.contracts.api.activity.StreamMetric
+import io.fitplatform.contracts.api.error.ErrorCodes
+import jakarta.servlet.http.HttpServletResponse
+import kotlinx.datetime.LocalDate
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonPrimitive
+import org.slf4j.LoggerFactory
+import org.springframework.http.HttpHeaders
+import org.springframework.http.HttpStatus
+import org.springframework.jdbc.core.simple.JdbcClient
+import org.springframework.security.core.annotation.AuthenticationPrincipal
+import org.springframework.security.crypto.password.PasswordEncoder
+import org.springframework.security.oauth2.jwt.Jwt
+import org.springframework.stereotype.Repository
+import org.springframework.stereotype.Service
+import org.springframework.transaction.annotation.Transactional
+import org.springframework.web.bind.annotation.GetMapping
+import org.springframework.web.bind.annotation.PostMapping
+import org.springframework.web.bind.annotation.RequestBody
+import org.springframework.web.bind.annotation.ResponseStatus
+import org.springframework.web.bind.annotation.RestController
+import java.io.OutputStream
+import java.time.Clock
+import java.util.UUID
+import java.util.zip.ZipEntry
+import java.util.zip.ZipOutputStream
+import kotlin.time.Instant
+import kotlin.time.toKotlinInstant
+
+class AccountRow(val id: UUID, val email: String, val passwordHash: String, val createdAt: Instant)
+
+/** An activity in the export: its files are named by date and id, never by the uploaded name. */
+class ActivityFile(val id: UUID, val startAt: Instant, val name: String, val fileKey: String?, val originalFileName: String?)
+
+@Repository
+class AccountRepository(private val jdbc: JdbcClient) {
+    fun find(userId: UUID): AccountRow? =
+        jdbc.sql("select id, email, password_hash, created_at from user_account where id = :u")
+            .param("u", userId)
+            .query { rs, _ -> AccountRow(rs.uuid("id"), rs.getString("email"), rs.getString("password_hash"), rs.instant("created_at")) }
+            .optional().orElse(null)
+
+    fun activities(userId: UUID): List<ActivityFile> =
+        jdbc.sql(
+            """
+            select id, start_at, name, fit_file_key, original_file_name from activity
+            where user_id = :u and deleted_at is null order by start_at, id
+            """,
+        ).param("u", userId)
+            .query { rs, _ ->
+                ActivityFile(rs.uuid("id"), rs.instant("start_at"), rs.getString("name"), rs.getString("fit_file_key"), rs.getString("original_file_name"))
+            }.list()
+
+    fun modelCalls(userId: UUID): List<ExportedModelCallDto> =
+        jdbc.sql("select * from coach_model_call where user_id = :u order by created_at, attempt")
+            .param("u", userId)
+            .query { rs, _ ->
+                val request = rs.getString("request")
+                ExportedModelCallDto(
+                    createdAt = rs.instant("created_at"),
+                    purpose = rs.getString("purpose"),
+                    model = rs.getString("model"),
+                    promptVersion = rs.getString("prompt_version"),
+                    attempt = rs.getInt("attempt"),
+                    outcome = rs.getString("outcome"),
+                    request = runCatching { Json.parseToJsonElement(request) }.getOrElse { JsonPrimitive(request) },
+                    response = rs.getString("response"),
+                )
+            }.list()
+
+    /**
+     * Deletes the account; every table cascades from it. Returns the stored files' keys, tombstoned activities' too,
+     * for the caller to remove once this commits. The account row is locked first: an import still running holds a
+     * key-share lock on it, so this waits for it and its file is in the list; one that starts later fails on the
+     * missing account and removes its own file.
+     */
+    @Transactional
+    fun delete(userId: UUID): List<String>? {
+        val found = jdbc.sql("select id from user_account where id = :u for update").param("u", userId).query(UUID::class.java).optional()
+        if (found.isEmpty) return null
+        val keys = jdbc.sql("select fit_file_key from activity where user_id = :u and fit_file_key is not null")
+            .param("u", userId).query(String::class.java).list().filterNotNull()
+        jdbc.sql("delete from user_account where id = :u").param("u", userId).update()
+        return keys
+    }
+}
+
+@Service
+class AccountService(
+    private val accounts: AccountRepository,
+    private val profiles: ProfileRepository,
+    private val activities: ActivityRepository,
+    private val activityService: ActivityService,
+    private val plans: PlanRepository,
+    private val planService: PlanService,
+    private val coach: CoachRepository,
+    private val blobs: BlobStore,
+    private val passwordEncoder: PasswordEncoder,
+    private val clock: Clock,
+) {
+    private val log = LoggerFactory.getLogger(javaClass)
+
+    /** Deletes the account and all its data if [password] is the account's. Stored files go after the rows. */
+    fun delete(userId: UUID, password: String) {
+        val account = accounts.find(userId) ?: throw notFound()
+        if (!passwordEncoder.matches(password, account.passwordHash)) {
+            // 403, not 401: the session is fine, and a 401 would make the app refresh its tokens for nothing.
+            throw ApiException(HttpStatus.FORBIDDEN, ErrorCodes.INVALID_CREDENTIALS, "That password isn't right")
+        }
+        val keys = accounts.delete(userId) ?: throw notFound()
+        var failed = 0
+        keys.forEach { key ->
+            try {
+                blobs.delete(key)
+            } catch (e: Exception) {
+                failed++
+                log.warn("Could not delete stored file {} of a deleted account", key, e)
+            }
+        }
+        log.info("Deleted an account: {} stored files removed, {} left to clean up", keys.size - failed, failed)
+    }
+
+    /** Checks the account exists, so a missing one gets a problem response before the ZIP starts. */
+    fun requireAccount(userId: UUID): AccountRow = accounts.find(userId) ?: throw notFound()
+
+    /** Writes the export ZIP to [out]: account.json, a README, and each activity's data and original file. */
+    fun export(account: AccountRow, out: OutputStream) {
+        val userId = account.id
+        val now = clock.instant().toKotlinInstant()
+        val list = accounts.activities(userId)
+        ZipOutputStream(out).use { zip ->
+            fun put(path: String, bytes: ByteArray) {
+                zip.putNextEntry(ZipEntry(path))
+                zip.write(bytes)
+                zip.closeEntry()
+            }
+            put(AccountExportDto.README_FILE, README.toByteArray())
+
+            val files = list.map { a ->
+                val base = "${AccountExportDto.ACTIVITIES_FOLDER}/${a.startAt.toString().take(10)}_${a.id}"
+                val detail = activityService.detail(userId, a.id)
+                val stored = activities.streams(a.id, StreamMetric.entries.toSet())
+                val data = ExportedActivityDto(
+                    activity = detail,
+                    cadenceUnit = if (stored.any { it.metric == StreamMetric.CADENCE }) ActivityRepository.cadenceUnitFor(detail.summary.sport) else null,
+                    streams = stored.sortedBy { it.metric.ordinal }
+                        .associate { s -> s.metric to s.values.map { v -> v.takeUnless(Double::isNaN) } },
+                )
+                put("$base.json", ContractsJson.encodeToString(ExportedActivityDto.serializer(), data).toByteArray())
+                val original = a.fileKey?.let { key ->
+                    blobs.get(key)?.let { bytes ->
+                        val extension = a.originalFileName?.substringAfterLast('.', "")?.lowercase()?.takeIf { it.matches(Regex("[a-z0-9]{1,5}")) } ?: "fit"
+                        "$base.$extension".also { put(it, bytes) }
+                    }
+                }
+                ExportedActivityFilesDto(a.id.toString(), a.startAt, a.name, "$base.json", original, a.originalFileName)
+            }
+
+            val farFuture = LocalDate(9999, 12, 31)
+            val document = AccountExportDto(
+                exportedAt = now,
+                account = ExportedAccountDto(userId.toString(), account.email, account.createdAt),
+                profile = profiles.find(userId),
+                records = activityService.records(userId),
+                plans = plans.listPlans(userId).map { planService.get(userId, it.id) },
+                workouts = plans.workoutsBetween(userId, LocalDate(1900, 1, 1), farFuture).filter { it.planId == null },
+                coachProposals = coach.listProposals(userId, Int.MAX_VALUE),
+                coachModelCalls = accounts.modelCalls(userId),
+                activities = files,
+            )
+            put(AccountExportDto.ACCOUNT_FILE, ContractsJson.encodeToString(AccountExportDto.serializer(), document).toByteArray())
+        }
+    }
+
+    private fun notFound() = ApiException(HttpStatus.NOT_FOUND, ErrorCodes.NOT_FOUND, "Account not found")
+
+    private companion object {
+        val README = """
+            Your FitPlatform data
+            =====================
+
+            account.json   Your account, profile, records, plans (with their weeks and workouts), workouts you
+                           added yourself, the coach's proposals, and every request to the coach's language
+                           model: what it was sent about you and what it answered.
+            activities/    For each activity: <date>_<id>.json, the activity as its page shows it (summary,
+                           laps, splits, best efforts) and every recorded sample; and, if you imported a file,
+                           that file exactly as you uploaded it.
+
+            Values are as stored. Where the app says whether a value was measured by your device, calculated
+            by the app, or entered by you, the files say so too ("source"). Nothing is filled in.
+
+            Not included: your password (only a one-way hash of it is stored), sign-in tokens, and records
+            the server keeps to avoid doing a request twice.
+
+            The files are JSON. Times are UTC (ISO 8601). Distances are in meters, durations in seconds and
+            speeds in meters per second, unless a field's name says otherwise.
+        """.trimIndent() + "\n"
+    }
+}
+
+@RestController
+class AccountController(private val accounts: AccountService) {
+    /** A ZIP of everything stored about you. */
+    @GetMapping(ApiPaths.ME_EXPORT)
+    fun export(@AuthenticationPrincipal jwt: Jwt, response: HttpServletResponse) {
+        val account = accounts.requireAccount(jwt.userId())
+        response.contentType = AccountExportDto.MEDIA_TYPE
+        response.setHeader(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=\"${exportFileName()}\"")
+        response.setHeader(HttpHeaders.CACHE_CONTROL, "no-store")
+        accounts.export(account, response.outputStream)
+    }
+
+    /** Deletes your account and everything in it. */
+    @PostMapping(ApiPaths.ME_DELETE)
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    fun delete(@AuthenticationPrincipal jwt: Jwt, @RequestBody req: DeleteAccountRequest) {
+        accounts.delete(jwt.userId(), req.password)
+    }
+
+    private fun exportFileName() = "fitplatform-export-${java.time.LocalDate.now(java.time.ZoneOffset.UTC)}.zip"
+}

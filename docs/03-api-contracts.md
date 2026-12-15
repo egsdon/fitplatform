@@ -24,7 +24,8 @@ Status: **proposal**, except §3.2 auth and profile (**implemented**, Phase 1), 
 | POST | `/auth/logout` | `{refreshToken}` → `204`; revokes that device's token family only |
 | GET | `/me/profile` | `ProfileDto` + `ETag: "<version>"`. HR values carry a source: `MEASURED`, `CALCULATED` or `USER_ENTERED` |
 | PUT | `/me/profile` | Full `UpdateProfileRequest` (display name, timezone, units, birth date, sex, height, weight, max/resting HR, rest days). Requires `If-Match`. Body measurements are stored and sent in metric (cm, kg); the app currently edits them in metric too, even for imperial users (imperial entry is a planned polish item). HR zones and availability arrive with the training engine (Phase 4) |
-| DELETE | `/me` | *Planned (with Garmin, Phase 3).* Account deletion: deregisters from Garmin and purges data (store requirement) |
+| GET | `/me/export` | A ZIP (`Content-Disposition: attachment`) of everything stored about you: `README.txt`; `account.json` (`AccountExportDto`: account, profile, records, plans with their weeks and workouts, your own workouts, the coach's proposals and every model request); and per activity `activities/<date>_<id>.json` (`ExportedActivityDto`: the detail and every recorded sample) plus the file you imported, as uploaded. Streamed, never held in memory. Not included: the password hash, tokens, idempotency records |
+| POST | `/me/delete` | `{password}` → `204`: deletes the account; every table cascades from it, then its stored files are removed. `403 INVALID_CREDENTIALS` for a wrong password (403, not 401, so the app doesn't refresh tokens for nothing); `404` if already deleted, which the app treats as done. Ignores `Idempotency-Key`, so no fingerprint of a request with a password is stored. **Not built yet:** once Garmin is connected (Phase 3), deletion must also deregister the user from Garmin |
 
 ## 3.3 Activities
 

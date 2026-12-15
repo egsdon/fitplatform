@@ -108,11 +108,13 @@ class IdempotencyFilter(
         /**
          * Which requests honour `Idempotency-Key` (when the caller is signed in). The OpenAPI document reads this too.
          * Auth responses carry fresh tokens that must not be replayed. Uploads are deduplicated by content
-         * instead, and caching a multipart body would break part parsing.
+         * instead, and caching a multipart body would break part parsing. Deleting the account sends the password,
+         * and a fingerprint of it must not be stored (nor could it be: the record goes with the account).
          */
         fun appliesTo(method: String, path: String, contentType: String?): Boolean =
             method in setOf("POST", "PUT", "PATCH", "DELETE") &&
                 !path.startsWith("${ApiPaths.BASE}/auth/") &&
+                path != ApiPaths.ME_DELETE &&
                 contentType?.startsWith("multipart/", ignoreCase = true) != true
     }
 }

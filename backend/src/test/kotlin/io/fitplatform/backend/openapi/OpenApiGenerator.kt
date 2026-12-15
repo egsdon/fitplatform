@@ -39,6 +39,7 @@ import org.springframework.web.bind.annotation.ResponseStatus
 import org.springframework.web.bind.annotation.ValueConstants
 import org.springframework.web.method.HandlerMethod
 import org.springframework.web.multipart.MultipartFile
+import jakarta.servlet.http.HttpServletResponse
 import org.springframework.web.servlet.mvc.method.RequestMappingInfo
 import org.springframework.web.servlet.mvc.method.annotation.RequestMappingHandlerMapping
 import org.springframework.web.util.pattern.PathPatternParser
@@ -176,6 +177,9 @@ class OpenApiGenerator(
             fun named(name: String, value: String) = name.ifEmpty { value }.ifEmpty { param.name!! }.also { described += it }
             when {
                 javaParam.has<AuthenticationPrincipal>() -> Unit
+                param.type.jvmErasure == HttpServletResponse::class -> require(note.fileResponse != null) {
+                    "$id writes the response itself: say what it is in OperationNotes.fileResponse"
+                }
                 javaParam.has<PathVariable>() -> javaParam.get<PathVariable>().let {
                     parameters += parameter(named(it.name, it.value), "path", true, param.type, null, note)
                 }
@@ -231,7 +235,7 @@ class OpenApiGenerator(
         val returned = function.returnType.let {
             if (it.jvmErasure == ResponseEntity::class) it.arguments.single().type!! else it
         }.takeUnless { it.jvmErasure == Unit::class || it.jvmErasure == Void::class }
-        val code = status?.value() ?: if (returned == null) 204 else 200
+        val code = status?.value() ?: if (returned == null && note.fileResponse == null) 204 else 200
 
         val json = buildJsonObject {
             putJsonArray("tags") { add(tag) }
@@ -258,6 +262,13 @@ class OpenApiGenerator(
                         putJsonObject("content") {
                             putJsonObject("application/json") {
                                 put("schema", schemas.schemaFor(serializer(it).descriptor, Direction.RESPONSE))
+                            }
+                        }
+                    }
+                    note.fileResponse?.let { type ->
+                        putJsonObject("content") {
+                            putJsonObject(type) {
+                                putJsonObject("schema") { put("type", "string"); put("contentMediaType", type) }
                             }
                         }
                     }
@@ -345,6 +356,7 @@ class OpenApiGenerator(
             "ScheduledWorkout" to "Workouts on the calendar: add, move, change, skip or delete them.",
             "Coach" to "What the AI coach knows about you, each number with where it came from.",
             "Progress" to "Your running over weeks: volume, consistency, load, the VO2max estimate, predictions and records.",
+            "Account" to "Your account: export everything stored about you, or delete it all.",
         )
     }
 }

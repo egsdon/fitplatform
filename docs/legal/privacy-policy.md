@@ -55,6 +55,8 @@ Section 3 says exactly what the model receives.
 
 Activities that arrive from Garmin are treated like imported ones. *(Automatic import from Garmin isn't available yet; this section will say what it brings when it is.)*
 
+**Push addresses.** So the app can refresh by itself when an activity arrives or is deleted, we keep the push address that Google (on Android) or Apple (on iOS) gave the app on your phone, which of the two it is, and when it was registered and last seen. The pushes say only "refresh": nothing shows on your phone.
+
 **Technical records.**
 - For 24 hours after each change you make, we keep a fingerprint of the request and our answer. This is so that a request your phone retries on a bad connection isn't carried out twice.
 - [Our hosting provider may keep standard server logs, such as IP addresses and request times, for [period]. Fill in or remove.]
@@ -94,6 +96,7 @@ We don't sell or rent your data. It goes to:
   - your calendar for the review's weeks.
 
   It does **not** receive your name, email address, GPS positions or files. [Describe the provider's data retention and whether it trains on API data, from its current terms.]
+- **Google (Firebase Cloud Messaging) on Android, and Apple (Apple Push Notification service) on iOS**, which deliver those pushes. They receive your phone's push address and a message that says only "refresh": no activity, name or other data of yours. On Android, the app uses Google's Firebase Messaging library to get its push address. [Describe what that library itself collects, from Google's current Firebase privacy information, e.g. the Firebase installation ID.]
 - **Garmin**, if you connect it. Signing in happens on Garmin's own page; we never see your Garmin password. Garmin's own handling of your data is governed by Garmin's privacy policy. You can disconnect in the app at any time. Also remove the app's access in Garmin Connect's settings.
 - **Authorities**, only when the law requires it.
 
@@ -105,12 +108,13 @@ We don't sell or rent your data. It goes to:
 - **An activity you delete:** its recordings, laps and original file are removed at once. A marker with no route, place, name or measurements stays until you delete your account. It lets your other devices learn of the deletion.
 - **When you delete your account** (Profile → Delete account): everything above is deleted at once from our database and file storage, and the app signs out. [Backups are kept for [period] and then deleted.]
 - **Request records:** 24 hours.
+- **A push address:** until you sign out on that phone, or 60 days after the phone was last seen.
 
 ## 5. Your rights and choices
 
 From the app, at any time:
 - **See and correct** your profile, activities and plans.
-- **Export** everything we store about you: Profile → Export your data. You get a ZIP with your account, profile, records, plans, workouts, the coach's proposals, every request to the coach's model, your connections, and each activity with its original file.
+- **Export** everything we store about you: Profile → Export your data. You get a ZIP with your account, profile, records, plans, workouts, the coach's proposals, every request to the coach's model, your connections, the phones that get pushes (not their addresses), and each activity with its original file.
 - **Delete** single activities, or your whole account.
 - **Disconnect** Garmin.
 

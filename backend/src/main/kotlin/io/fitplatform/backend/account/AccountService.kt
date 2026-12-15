@@ -10,6 +10,7 @@ import io.fitplatform.backend.common.instant
 import io.fitplatform.backend.common.userId
 import io.fitplatform.backend.common.uuid
 import io.fitplatform.backend.profile.ProfileRepository
+import io.fitplatform.backend.push.PushDeviceRepository
 import io.fitplatform.backend.storage.BlobStore
 import io.fitplatform.backend.training.PlanRepository
 import io.fitplatform.backend.training.PlanService
@@ -119,6 +120,7 @@ class AccountService(
     private val coach: CoachRepository,
     private val integrations: IntegrationRepository,
     private val garmin: GarminConnectionService,
+    private val pushDevices: PushDeviceRepository,
     private val blobs: BlobStore,
     private val passwordEncoder: PasswordEncoder,
     private val clock: Clock,
@@ -193,6 +195,7 @@ class AccountService(
                 coachModelCalls = accounts.modelCalls(userId),
                 activities = files,
                 integrations = integrations.findAll(userId).map(garmin::toDto),
+                pushDevices = pushDevices.export(userId),
             )
             put(AccountExportDto.ACCOUNT_FILE, ContractsJson.encodeToString(AccountExportDto.serializer(), document).toByteArray())
         }

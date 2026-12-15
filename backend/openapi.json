@@ -53,6 +53,10 @@
       "description": "Your running over weeks: volume, consistency, load, the VO2max estimate, predictions and records."
     },
     {
+      "name": "PushDevice",
+      "description": "Phones that receive silent pushes, which make the app refresh."
+    },
+    {
       "name": "ScheduledWorkout",
       "description": "Workouts on the calendar: add, move, change, skip or delete them."
     },
@@ -387,7 +391,7 @@
           "Auth"
         ],
         "summary": "Sign out this device",
-        "description": "Revokes this device's refresh token. Other devices stay signed in.",
+        "description": "Revokes this device's refresh token. Other devices stay signed in. With `pushToken`, this phone also stops getting pushes, if the address is this account's.",
         "operationId": "authLogout",
         "security": [],
         "requestBody": {
@@ -1035,6 +1039,45 @@
                 }
               }
             }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        }
+      }
+    },
+    "/api/v1/me/push-devices": {
+      "put": {
+        "tags": [
+          "PushDevice"
+        ],
+        "summary": "Receive pushes on this phone",
+        "description": "Registers the address Firebase (Android) or Apple (iOS) gave the app. The server sends it only silent messages that make the app refresh, at most one per 20 minutes, after an activity arrives or is deleted. Registering again keeps it current; an address registered by another account moves to this one. Accepted but not kept while the server has no keys for that platform. `400 VALIDATION_FAILED` on `token` if it isn't an address of that platform's form. Addresses not registered again for 60 days are dropped; signing out with `pushToken` drops it at once.",
+        "operationId": "pushDeviceRegister",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/IdempotencyKey"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PushDeviceDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "No Content"
           },
           "400": {
             "$ref": "#/components/responses/BadRequest"
@@ -3444,6 +3487,12 @@
         "properties": {
           "refreshToken": {
             "type": "string"
+          },
+          "pushToken": {
+            "type": [
+              "string",
+              "null"
+            ]
           }
         }
       },
@@ -4218,6 +4267,28 @@
           "CALCULATED",
           "USER_ENTERED",
           "MISSING"
+        ]
+      },
+      "PushDeviceDto": {
+        "type": "object",
+        "required": [
+          "platform",
+          "token"
+        ],
+        "properties": {
+          "platform": {
+            "$ref": "#/components/schemas/PushPlatform"
+          },
+          "token": {
+            "type": "string"
+          }
+        }
+      },
+      "PushPlatform": {
+        "type": "string",
+        "enum": [
+          "ANDROID",
+          "IOS"
         ]
       },
       "RecentResultDto": {

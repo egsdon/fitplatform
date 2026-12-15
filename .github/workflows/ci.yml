@@ -57,6 +57,7 @@ jobs:
       - uses: actions/setup-java@v4
         with: { distribution: temurin, java-version: "21" }
       - uses: gradle/actions/setup-gradle@v4
+      # assembleRelease keeps the store build (R8, resource shrinking) buildable; it is unsigned here.
       - run: >
           ./gradlew
           :mobile:domain:testAndroidHostTest
@@ -64,6 +65,7 @@ jobs:
           :mobile:designsystem:testAndroidHostTest
           :mobile:shared:testAndroidHostTest
           :mobile:androidApp:assembleDebug
+          :mobile:androidApp:assembleRelease
       - uses: actions/upload-artifact@v4
         with:
           name: android-debug-apk

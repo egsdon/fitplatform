@@ -132,8 +132,8 @@ final class SmokeUITests: XCTestCase {
         tagged("register-email").tap()
         app.typeText(newEmail)
         tagged("register-password").tap()
+        // Return sends the form, as the keyboard's Go key does.
         app.typeText(password + "\n")
-        tap(tagged("register-create"))
         waitFor(labelContaining("Deletable"), "Home for the new account")
         tap(tagged("tab-Profile"))
         let delete = tagged("delete-account")
@@ -150,7 +150,6 @@ final class SmokeUITests: XCTestCase {
         app.typeText(newEmail)
         tagged("auth-password").tap()
         app.typeText(password + "\n")
-        tap(tagged("auth-sign-in"))
         waitFor(labelContaining("Invalid email or password"), "the sign-in error")
     }
 
@@ -162,9 +161,8 @@ final class SmokeUITests: XCTestCase {
         emailField.tap()
         app.typeText(email)
         tagged("auth-password").tap()
-        // Return closes the keyboard so it cannot cover the button.
+        // Return signs in, as the keyboard's Go key does. (In the delete dialog it only closes the keyboard.)
         app.typeText(password + "\n")
-        tap(tagged("auth-sign-in"))
     }
 
     private func replaceText(in field: XCUIElement, with text: String) {

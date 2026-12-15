@@ -27,7 +27,7 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.pulltorefresh.PullToRefreshBox
+import io.fitplatform.designsystem.FitPullToRefreshBox
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -94,7 +94,7 @@ fun ActivityDetailScreen(id: String, onBack: () -> Unit) {
         Column(Modifier.widthIn(max = 720.dp).fillMaxWidth()) {
             // Pinned above the list, so Back is always reachable (iPhones have no system back button).
             Header(summary, zone, onBack)
-            PullToRefreshBox(isRefreshing = s.refreshing && !s.loading, onRefresh = vm::refresh, modifier = Modifier.weight(1f)) {
+            FitPullToRefreshBox(isRefreshing = s.refreshing && !s.loading, onRefresh = vm::refresh, modifier = Modifier.weight(1f)) {
                 LazyColumn(
                     modifier = Modifier.fillMaxSize(),
                     contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 4.dp, bottom = 32.dp),

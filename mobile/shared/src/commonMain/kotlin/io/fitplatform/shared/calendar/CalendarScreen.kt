@@ -32,7 +32,7 @@ import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.pulltorefresh.PullToRefreshBox
+import io.fitplatform.designsystem.FitPullToRefreshBox
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
@@ -101,7 +101,7 @@ fun CalendarScreen(
     val unit = if (isMonth) "month" else "week"
     val hasContent = if (isMonth) s.monthMondays.any { it in s.weeks } else week != null
 
-    PullToRefreshBox(isRefreshing = s.refreshing && hasContent, onRefresh = vm::refresh, modifier = Modifier.fillMaxSize()) {
+    FitPullToRefreshBox(isRefreshing = s.refreshing && hasContent, onRefresh = vm::refresh, modifier = Modifier.fillMaxSize()) {
         TabPage(
             title = "Calendar",
             subtitle = subtitle,

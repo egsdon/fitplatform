@@ -21,7 +21,7 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.pulltorefresh.PullToRefreshBox
+import io.fitplatform.designsystem.FitPullToRefreshBox
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
@@ -79,7 +79,7 @@ fun ActivitiesScreen(onOpen: (String) -> Unit, modifier: Modifier = Modifier, ch
         s.activities.groupBy { ActivityFormat.monthHeader(it.startAt, it.utcOffsetS, zone) }.toList()
     }
 
-    PullToRefreshBox(isRefreshing = s.syncing, onRefresh = vm::sync, modifier = modifier.fillMaxSize()) {
+    FitPullToRefreshBox(isRefreshing = s.syncing, onRefresh = vm::sync, modifier = modifier.fillMaxSize()) {
         TabPage(
             title = "Activities",
             scrollable = false,

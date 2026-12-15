@@ -29,7 +29,6 @@ import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextMeasurer
@@ -79,7 +78,9 @@ fun niceTicks(min: Double, max: Double, count: Int = 3): List<Double> {
 
 /**
  * Bars, one per period, anchored to a zero baseline with rounded tops. Tap or drag across to pick one: the screen
- * says what the picked bar is. Each bar is also a screen-reader element with [barDescription].
+ * says what the picked bar is. For screen readers each bar is an element that reads [barDescription], which
+ * should say all that picking it would, so the elements aren't tappable: twelve weeks across a phone leaves each
+ * one half the 48dp a tap target needs.
  *
  * [outlinedLast] draws the last bar as an outline: a period still in progress.
  */
@@ -141,14 +142,13 @@ fun FitBarChart(
                 drawText(laid, topLeft = Offset(cx.coerceIn(left, size.width - laid.size.width), bottom + 3.dp.toPx()))
             }
         }
-        // One element per bar for screen readers, over the plot.
+        // One element per bar for screen readers, over the plot; only read, never tapped (see above).
         Row(Modifier.fillMaxSize().padding(start = gutter, bottom = labelsHeight)) {
             values.indices.forEach { i ->
                 Box(
                     Modifier.weight(1f).fillMaxHeight().semantics {
                         contentDescription = barDescription(i)
                         this.selected = i == selected
-                        onClick { onSelect(i); true }
                     },
                 )
             }

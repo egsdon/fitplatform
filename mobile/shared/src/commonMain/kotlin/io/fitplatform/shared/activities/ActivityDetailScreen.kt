@@ -71,7 +71,8 @@ private const val FROM_WATCH = "From your watch"
 
 @Composable
 fun ActivityDetailScreen(id: String, onBack: () -> Unit) {
-    val vm = koinViewModel<ActivityDetailViewModel> { parametersOf(id) }
+    // Keyed by the activity: beside the list (ActivitiesPanes) one screen shows one activity after another.
+    val vm = koinViewModel<ActivityDetailViewModel>(key = "activity-$id") { parametersOf(id) }
     val s by vm.state.collectAsStateWithLifecycle()
     // One cursor for every chart and the route, so they all read the same moment.
     var cursorState by rememberSaveable(id) { mutableStateOf<Int?>(null) }

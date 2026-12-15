@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -603,8 +604,13 @@ private fun MonthWeeks(s: CalendarUiState, onOpenWeek: (LocalDate) -> Unit) {
         SectionHeader("Weeks")
         s.monthMondays.forEach { monday ->
             val week = s.weeks[monday]
+            // At least 48dp tall, the size of a tap target: a week with no note is a single line.
             Row(
-                Modifier.fillMaxWidth().clip(MaterialTheme.shapes.small).clickable { onOpenWeek(monday) }.padding(vertical = 8.dp),
+                Modifier.fillMaxWidth()
+                    .heightIn(min = 48.dp)
+                    .clip(MaterialTheme.shapes.small)
+                    .clickable(onClickLabel = "Open the week", role = Role.Button) { onOpenWeek(monday) }
+                    .padding(vertical = 8.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
             ) {

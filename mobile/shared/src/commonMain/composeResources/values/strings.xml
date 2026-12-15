@@ -2,7 +2,7 @@
 <!--
   The app's text in English, the default. Another language is a values-<code>/strings.xml beside this one
   (values-de, values-sr), with the same names; anything it leaves out falls back to this file.
-  Moved here so far: the tab bar, sign-in and register. The rest of the app still has its text in code;
+  Moved here so far: the tab bar, sign-in and register, the Activities side-by-side view. The rest of the app still has its text in code;
   see docs/01-architecture.md, "Text and languages".
 -->
 <resources>
@@ -13,6 +13,10 @@
     <string name="tab_coach">Coach</string>
     <string name="tab_progress">Progress</string>
     <string name="tab_profile">Profile</string>
+
+    <!-- Activities -->
+    <!-- Beside the list on a tablet, before an activity is chosen -->
+    <string name="activities_choose_one">Choose an activity to see it here.</string>
 
     <!-- Sign-in and register -->
     <string name="auth_email">Email</string>

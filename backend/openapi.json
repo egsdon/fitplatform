@@ -532,6 +532,160 @@
         }
       }
     },
+    "/api/v1/coach/adaptations/run": {
+      "post": {
+        "tags": [
+          "Coach"
+        ],
+        "summary": "Run the weekly review now",
+        "description": "The coach's language model reads your snapshot and your calendar from last Monday to the end of next week, and answers with a summary, the facts it relied on (`citations`), what it doesn't know (`unknowns`) and changes for the coming days, if any. The answer must follow the schema and the training rules (weekly volume, long run, hard sessions, rest and recovery, taper); one that doesn't is sent back once with what was wrong. The result is `PENDING` with changes, or a `NOTE` without; a newer review makes a waiting one `STALE`. Nothing changes until you apply it. `503 COACH_NOT_CONNECTED` when no model is set up; `502 COACH_UNAVAILABLE` when the model fails or no answer passes; `429 RATE_LIMITED` (with `Retry-After`) after a few reviews in 24 hours.",
+        "operationId": "coachReview",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/IdempotencyKey"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CoachProposalDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        }
+      }
+    },
+    "/api/v1/coach/proposals": {
+      "get": {
+        "tags": [
+          "Coach"
+        ],
+        "summary": "List the coach's proposals",
+        "description": "Your latest proposals, newest first. A pending one whose days have passed is shown `STALE`.",
+        "operationId": "coachProposals",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CoachProposalListDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        }
+      }
+    },
+    "/api/v1/coach/proposals/{id}/apply": {
+      "post": {
+        "tags": [
+          "Coach"
+        ],
+        "summary": "Apply a proposal",
+        "description": "Makes its changes to your calendar, all or none. A workout it changes must be as it was when proposed, and the result must still keep the training rules; otherwise the proposal becomes `STALE` and the answer is `409` saying why.",
+        "operationId": "coachApply",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/IdempotencyKey"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CoachProposalDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        }
+      }
+    },
+    "/api/v1/coach/proposals/{id}/dismiss": {
+      "post": {
+        "tags": [
+          "Coach"
+        ],
+        "summary": "Dismiss a proposal",
+        "description": "Nothing changes; it stays listed as `DISMISSED`.",
+        "operationId": "coachDismiss",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/IdempotencyKey"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CoachProposalDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        }
+      }
+    },
     "/api/v1/coach/snapshot": {
       "get": {
         "tags": [
@@ -2191,6 +2345,106 @@
           }
         }
       },
+      "CitedFactDto": {
+        "type": "object",
+        "required": [
+          "path",
+          "fact"
+        ],
+        "properties": {
+          "path": {
+            "type": "string"
+          },
+          "fact": {
+            "$ref": "#/components/schemas/SnapshotFact"
+          }
+        }
+      },
+      "CoachProposalDto": {
+        "type": "object",
+        "required": [
+          "id",
+          "status",
+          "summary",
+          "changes",
+          "citations",
+          "unknowns",
+          "basedOn",
+          "model",
+          "promptVersion",
+          "createdAt"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "status": {
+            "$ref": "#/components/schemas/ProposalStatus"
+          },
+          "summary": {
+            "type": "string"
+          },
+          "changes": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ProposalChangeDto"
+            }
+          },
+          "citations": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CitedFactDto"
+            }
+          },
+          "unknowns": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MissingFactDto"
+            }
+          },
+          "basedOn": {
+            "type": "string",
+            "format": "date"
+          },
+          "model": {
+            "type": "string"
+          },
+          "promptVersion": {
+            "type": "string"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "decidedAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "staleReason": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      },
+      "CoachProposalListDto": {
+        "type": "object",
+        "required": [
+          "items"
+        ],
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CoachProposalDto"
+            }
+          }
+        }
+      },
       "ComparisonNote": {
         "type": "string",
         "enum": [
@@ -3207,6 +3461,166 @@
           "updatedAt": {
             "type": "string",
             "format": "date-time"
+          }
+        }
+      },
+      "ProposalChangeDto": {
+        "type": "object",
+        "required": [
+          "change"
+        ],
+        "properties": {
+          "change": {
+            "$ref": "#/components/schemas/ProposedChange"
+          },
+          "before": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ScheduledWorkoutDto"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "estimate": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/WorkoutEstimate"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        }
+      },
+      "ProposalStatus": {
+        "type": "string",
+        "enum": [
+          "PENDING",
+          "APPLIED",
+          "DISMISSED",
+          "STALE",
+          "NOTE"
+        ]
+      },
+      "ProposedChange": {
+        "oneOf": [
+          {
+            "$ref": "#/components/schemas/ProposedChangeAdd"
+          },
+          {
+            "$ref": "#/components/schemas/ProposedChangeMove"
+          },
+          {
+            "$ref": "#/components/schemas/ProposedChangeReplace"
+          },
+          {
+            "$ref": "#/components/schemas/ProposedChangeSkip"
+          }
+        ],
+        "discriminator": {
+          "propertyName": "type",
+          "mapping": {
+            "ADD": "#/components/schemas/ProposedChangeAdd",
+            "MOVE": "#/components/schemas/ProposedChangeMove",
+            "REPLACE": "#/components/schemas/ProposedChangeReplace",
+            "SKIP": "#/components/schemas/ProposedChangeSkip"
+          }
+        }
+      },
+      "ProposedChangeAdd": {
+        "type": "object",
+        "required": [
+          "type",
+          "on",
+          "definition",
+          "reason"
+        ],
+        "properties": {
+          "type": {
+            "type": "string",
+            "const": "ADD"
+          },
+          "on": {
+            "type": "string",
+            "format": "date"
+          },
+          "definition": {
+            "$ref": "#/components/schemas/WorkoutDefinition"
+          },
+          "reason": {
+            "type": "string"
+          }
+        }
+      },
+      "ProposedChangeMove": {
+        "type": "object",
+        "required": [
+          "type",
+          "workoutId",
+          "to",
+          "reason"
+        ],
+        "properties": {
+          "type": {
+            "type": "string",
+            "const": "MOVE"
+          },
+          "workoutId": {
+            "type": "string"
+          },
+          "to": {
+            "type": "string",
+            "format": "date"
+          },
+          "reason": {
+            "type": "string"
+          }
+        }
+      },
+      "ProposedChangeReplace": {
+        "type": "object",
+        "required": [
+          "type",
+          "workoutId",
+          "definition",
+          "reason"
+        ],
+        "properties": {
+          "type": {
+            "type": "string",
+            "const": "REPLACE"
+          },
+          "workoutId": {
+            "type": "string"
+          },
+          "definition": {
+            "$ref": "#/components/schemas/WorkoutDefinition"
+          },
+          "reason": {
+            "type": "string"
+          }
+        }
+      },
+      "ProposedChangeSkip": {
+        "type": "object",
+        "required": [
+          "type",
+          "workoutId",
+          "reason"
+        ],
+        "properties": {
+          "type": {
+            "type": "string",
+            "const": "SKIP"
+          },
+          "workoutId": {
+            "type": "string"
+          },
+          "reason": {
+            "type": "string"
           }
         }
       },

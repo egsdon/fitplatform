@@ -40,6 +40,10 @@ object ApiPaths {
     const val SCHEDULED_WORKOUT_COMPARISON = "$SCHEDULED_WORKOUTS/{id}/comparison"
 
     const val COACH_SNAPSHOT = "$BASE/coach/snapshot"
+    const val COACH_ADAPTATIONS_RUN = "$BASE/coach/adaptations/run"
+    const val COACH_PROPOSALS = "$BASE/coach/proposals"
+    const val COACH_PROPOSAL_APPLY = "$COACH_PROPOSALS/{id}/apply"
+    const val COACH_PROPOSAL_DISMISS = "$COACH_PROPOSALS/{id}/dismiss"
 
     fun activity(id: String) = "$ACTIVITIES/$id"
     fun activityStreams(id: String) = "$ACTIVITIES/$id/streams"
@@ -47,6 +51,8 @@ object ApiPaths {
     fun planApprove(id: String) = "$PLANS/$id/approve"
     fun planPause(id: String) = "$PLANS/$id/pause"
     fun planResume(id: String) = "$PLANS/$id/resume"
+    fun coachProposalApply(id: String) = "$COACH_PROPOSALS/$id/apply"
+    fun coachProposalDismiss(id: String) = "$COACH_PROPOSALS/$id/dismiss"
     fun scheduledWorkout(id: String) = "$SCHEDULED_WORKOUTS/$id"
     fun scheduledWorkoutSkip(id: String) = "$SCHEDULED_WORKOUTS/$id/skip"
     fun scheduledWorkoutUnskip(id: String) = "$SCHEDULED_WORKOUTS/$id/unskip"

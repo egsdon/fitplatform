@@ -220,7 +220,21 @@ Done: **the athlete snapshot** (backend and app). The coach's model isn't connec
   - planned workouts of the last 4 weeks: done, skipped, missed.
 - **Coach tab:** shows the snapshot: each number in your units with where it came from (as a word, not only a color), its note, and what's not known, grouped by reason. Fetched each time the tab opens; not kept offline.
 - **Tests:** 7 builder tests (everything missing when nothing is known, profile sources, measured weeks and what a run lacks, zone-2 pace, fitness from efforts, races and entered results, load averages and notes, compliance and results), 2 API tests against real PostgreSQL with an imported run, the OpenAPI check, 4 app tests, and a Coach step in both UI smoke tests. Tried on the Android emulator against the seeded account: the fastest 5 km of its run gives a VO2max estimate and threshold pace, and every missing fact gives its reason.
-- **Next, still doable without you:** the proposal schema and guardrails (volume cap, recovery, taper), the `CoachModel` port with a mocked model in tests, prompt versions, the call log, rate limits. The model itself waits for your provider choice and key.
+Done: **the weekly review, proposals and their rules** (backend). Everything around the model, without the model: it waits for your provider choice and key.
+- **`CoachModel` port:** one adapter per provider; none is set up. Without one, `POST /coach/adaptations/run` answers `503 COACH_NOT_CONNECTED`. Tests use a scripted model that exists only in the test code.
+- **The answer:** `CoachAnswer`, a summary, `citations` (snapshot paths it relies on), `unknowns` (missing paths it names), and `changes`: `MOVE`, `REPLACE`, `SKIP` or `ADD`, each with a reason. It is read strictly: an unknown or missing field is an error. The JSON Schema sent to the model is made from the class itself (`JsonSchemas`), so the two can't drift apart.
+- **The rules (`ProposalGuard`):**
+  - Citations must be known facts, and `unknowns` must be facts that are actually missing.
+  - Changes may touch only planned workouts from today to the end of next week, never the race, each once, within the plan. Definitions must pass the shared validator, with a length that can be known.
+  - No week may get worse than planned: running time grows to at most 1.10 × the last 4 measured weeks (not at all in recovery, taper and race weeks), and no run longer than the week's long run or the recent longest + 15 min.
+  - At most 2 hard sessions a week (none added in base, recovery, taper or race weeks), no more back-to-back demanding days, and a rest day kept.
+  - "Hard" is read from the workout itself (`WorkoutIntensity`): at least 5 minutes at threshold or faster. Unknown counts as hard.
+  - The limits for this week and next are given to the model, and the same numbers are checked.
+- **Review:** the versioned instructions (`coach/prompts/weekly-review-1.md`), the snapshot, the calendar from last Monday to next Sunday, and the week limits. An answer that fails is sent back once with what was wrong; if none passes, `502 COACH_UNAVAILABLE` and nothing is proposed.
+- **Proposals:** a passing answer is `PENDING` (or a `NOTE` when it changes nothing); a newer review makes a waiting one `STALE`. Applying it checks that each workout is unchanged since and that the rules still hold (else `STALE`, `409`), then changes the calendar all at once. Proposals can also be dismissed and listed.
+- **Call log and limits:** every call is logged (`coach_model_call`): prompt version, model, attempt, what was sent and returned, outcome, problems, tokens, cost and time. Keys are never stored, and the log is deleted with the account. Up to 5 reviews per person in 24 hours (`429` with `Retry-After`); the count is taken under a lock, before the model is asked.
+- **Tests:** 8 rule tests, 3 schema and prompt tests, 5 API tests with the scripted model (apply, retry then give up, stale and dismissed, rate limit, not connected), and the OpenAPI check.
+- **Next, still doable without you:** the Coach tab shows proposals with apply and dismiss (tested against the scripted model), and a weekly run on Monday mornings. **Waiting for you:** an AI provider and key. Its adapter is then one class, plus a small offline set of real-history scenarios to try it on.
 
 ## Phase 7: Polish and release
 

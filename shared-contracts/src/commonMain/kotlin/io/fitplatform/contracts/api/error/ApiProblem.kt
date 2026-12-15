@@ -49,5 +49,14 @@ object ErrorCodes {
 
     /** The activity already completes another workout: unmatch it there first. */
     const val ALREADY_MATCHED = "ALREADY_MATCHED"
+
+    /** The coach's language model isn't set up on this server. */
+    const val COACH_NOT_CONNECTED = "COACH_NOT_CONNECTED"
+
+    /** The coach's model failed, or its answers broke the training rules: nothing was proposed. Try again later. */
+    const val COACH_UNAVAILABLE = "COACH_UNAVAILABLE"
+
+    /** Too many requests of this kind for now; `Retry-After` says when to try again. */
+    const val RATE_LIMITED = "RATE_LIMITED"
     const val INTERNAL_ERROR = "INTERNAL_ERROR"
 }

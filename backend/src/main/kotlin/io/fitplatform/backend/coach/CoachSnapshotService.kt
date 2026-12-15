@@ -7,7 +7,10 @@ import io.fitplatform.backend.training.TrainingSupport
 import io.fitplatform.backend.training.effectiveStatus
 import io.fitplatform.backend.training.summaryOn
 import io.fitplatform.contracts.api.ApiPaths
+import io.fitplatform.backend.coach.proposal.CoachReviewService
 import io.fitplatform.contracts.api.coach.AthleteSnapshotDto
+import io.fitplatform.contracts.api.coach.CoachProposalDto
+import io.fitplatform.contracts.api.coach.CoachProposalListDto
 import io.fitplatform.contracts.api.plan.PlanStatus
 import kotlinx.datetime.DateTimeUnit
 import kotlinx.datetime.atStartOfDayIn
@@ -19,6 +22,8 @@ import org.springframework.security.oauth2.jwt.Jwt
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
 import org.springframework.web.bind.annotation.GetMapping
+import org.springframework.web.bind.annotation.PathVariable
+import org.springframework.web.bind.annotation.PostMapping
 import org.springframework.web.bind.annotation.RestController
 import java.util.UUID
 
@@ -78,7 +83,20 @@ class CoachSnapshotService(
 }
 
 @RestController
-class CoachController(private val snapshots: CoachSnapshotService) {
+class CoachController(private val snapshots: CoachSnapshotService, private val reviews: CoachReviewService) {
     @GetMapping(ApiPaths.COACH_SNAPSHOT)
     fun snapshot(@AuthenticationPrincipal jwt: Jwt): AthleteSnapshotDto = snapshots.snapshot(jwt.userId())
+
+    /** The weekly review, now: the coach's model reads your snapshot and calendar, and may propose changes. */
+    @PostMapping(ApiPaths.COACH_ADAPTATIONS_RUN)
+    fun review(@AuthenticationPrincipal jwt: Jwt): CoachProposalDto = reviews.review(jwt.userId())
+
+    @GetMapping(ApiPaths.COACH_PROPOSALS)
+    fun proposals(@AuthenticationPrincipal jwt: Jwt) = CoachProposalListDto(reviews.list(jwt.userId()))
+
+    @PostMapping(ApiPaths.COACH_PROPOSAL_APPLY)
+    fun apply(@AuthenticationPrincipal jwt: Jwt, @PathVariable id: UUID): CoachProposalDto = reviews.apply(jwt.userId(), id)
+
+    @PostMapping(ApiPaths.COACH_PROPOSAL_DISMISS)
+    fun dismiss(@AuthenticationPrincipal jwt: Jwt, @PathVariable id: UUID): CoachProposalDto = reviews.dismiss(jwt.userId(), id)
 }

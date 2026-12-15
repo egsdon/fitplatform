@@ -20,12 +20,14 @@ import kotlin.time.toJavaInstant
 import kotlin.time.toKotlinInstant
 
 /** Thrown by services; turned into problem+json by [ApiExceptionHandler]. */
-class ApiException(
+open class ApiException(
     val status: HttpStatus,
     val code: String,
     val title: String,
     val detail: String? = null,
     val fieldErrors: List<FieldError> = emptyList(),
+    /** Sent as `Retry-After`, in seconds. */
+    val retryAfterSeconds: Long? = null,
 ) : RuntimeException("$code: ${detail ?: title}") {
     fun toProblem(instance: String? = null) = ApiProblem(
         title = title,

@@ -3,6 +3,7 @@ package io.fitplatform.shared.profile
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.material3.AlertDialog
@@ -119,6 +120,7 @@ fun GarminCard(vm: GarminViewModel) {
                 stringResource(Res.string.garmin_nothing_syncs_yet),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(top = 8.dp),
             )
         }
         s.note?.let { note ->

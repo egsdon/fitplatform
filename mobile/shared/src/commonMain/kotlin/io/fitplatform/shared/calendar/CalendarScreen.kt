@@ -42,8 +42,6 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.onClick
-import androidx.compose.ui.semantics.role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -496,7 +494,13 @@ private fun MonthGrid(s: CalendarUiState, onOpenDay: (LocalDate) -> Unit) {
             val week = s.weeks[monday]
             // As in the week: a run matched to a workout shows on the workout.
             val matched = week?.days.orEmpty().flatMap { d -> d.workouts.mapNotNull { it.completedActivityId } }.toSet()
-            Row(Modifier.fillMaxWidth()) {
+            // A tap anywhere in a week opens it, so the week is the tap target: a day is a seventh of the width, short of
+            // the 48dp a target needs on narrower phones. Screen readers read the row as its days, one after another.
+            Row(
+                Modifier.fillMaxWidth()
+                    .clip(MaterialTheme.shapes.small)
+                    .clickable(onClickLabel = "Open the week", role = Role.Button) { onOpenDay(monday) },
+            ) {
                 (0 until 7).forEach { i ->
                     val date = monday.plus(DatePeriod(days = i))
                     DayCell(
@@ -505,7 +509,6 @@ private fun MonthGrid(s: CalendarUiState, onOpenDay: (LocalDate) -> Unit) {
                         inMonth = date.month == s.month.month,
                         today = s.today,
                         matched = matched,
-                        onOpen = { onOpenDay(date) },
                         modifier = Modifier.weight(1f),
                     )
                 }
@@ -538,7 +541,6 @@ private fun DayCell(
     inMonth: Boolean,
     today: LocalDate,
     matched: Set<String>,
-    onOpen: () -> Unit,
     modifier: Modifier,
 ) {
     val colors = MaterialTheme.colorScheme
@@ -547,16 +549,7 @@ private fun DayCell(
     val description = dayDescription(date, day, today, matched)
     Column(
         modifier
-            .clip(MaterialTheme.shapes.small)
-            .clickable(onClick = onOpen)
-            .clearAndSetSemantics {
-                contentDescription = description
-                role = Role.Button
-                onClick(label = "Open the week") {
-                    onOpen()
-                    true
-                }
-            }
+            .clearAndSetSemantics { contentDescription = description }
             .padding(vertical = 6.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {

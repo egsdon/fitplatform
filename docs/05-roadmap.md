@@ -277,11 +277,15 @@ Done: **data export and account deletion** (backend and app; both app stores req
 
 Done: **accessibility checks on Android** (app).
 - The Android smoke test checks every screen it waits for with Google's Accessibility Test Framework (`AccessibilityAudit`): touch target sizes, labels, contrast. It reads what a screen reader gets, Compose's elements included (the view-based hook Compose's test rule offers sees none of them), with a screenshot for contrast. An error fails the test and names the element; warnings go to the log (tag `A11y`).
-- Fixed what it found: the screen edge cut the full-screen map's MapLibre logo (a link) to a 43 dp tap area; the Progress chart's bars were tappable for screen readers at 24 dp wide, and are now only read (each already says what picking it shows).
+- Fixed what it found:
+  - the screen edge cut the full-screen map's MapLibre logo (a link) to a 43 dp tap area;
+  - the Progress chart's bars were tappable for screen readers at 24 dp wide, and are now only read (each already says what picking it shows);
+  - on a 320 dp phone (CI's emulator) a day of the month calendar is 36 dp wide: a week row is now the tap target (a tap on any day opened its week anyway), read as its days;
+  - also at 320 dp, or with large text, tab labels lost their ends ("Calenda"): all six now shrink together to fit.
 - Left as warnings, each looked at on screen: contrast estimates the screen doesn't bear out (text fields' outlines taken for their text), MapLibre's logo (logos are exempt), and an "Other" chip in two groups of the workout editor (each group is introduced by its label).
 - Test tags are resource ids on Android now, so the checks, UI Automator and Play's pre-launch report can name elements.
 - **Not done:** the same audit on iOS (XCUITest's `performAccessibilityAudit`), and a pass by hand with TalkBack and VoiceOver.
-- **Test:** the check fails on a planted unlabeled 16 dp button, and passes on the app.
+- **Test:** the check fails on a planted unlabeled 16 dp button, and passes on the app at 412 dp and 320 dp wide.
 
 Still to do:
 - Silent pushes (FCM/APNs) for new activities and sync failures.

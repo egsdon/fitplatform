@@ -4,7 +4,7 @@ import io.fitplatform.data.api.ApiConfig
 import io.fitplatform.data.di.dataModule
 import io.fitplatform.data.di.platformDataModule
 import io.fitplatform.shared.AppViewModel
-import io.fitplatform.shared.HomeViewModel
+import io.fitplatform.shared.home.HomeViewModel
 import io.fitplatform.shared.activities.ActivitiesViewModel
 import io.fitplatform.shared.activities.ActivityDetailViewModel
 import io.fitplatform.shared.auth.LoginViewModel
@@ -27,7 +27,7 @@ import org.koin.dsl.module
 
 val sharedModule = module {
     viewModelOf(::AppViewModel)
-    viewModelOf(::HomeViewModel)
+    viewModel { HomeViewModel(get(), get()) }
     viewModelOf(::LoginViewModel)
     viewModel { RegisterViewModel(get()) }
     viewModelOf(::ProfileViewModel)

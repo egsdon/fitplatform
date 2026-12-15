@@ -21,6 +21,8 @@ object TestTags {
     const val MESSAGE = "message"
     const val SIGN_OUT = "sign-out"
     const val CALENDAR_WEEK = "calendar-week"
+    const val HOME_TODAY = "home-today"
+    const val HOME_WEEK = "home-week"
     const val CALENDAR_DAY = "calendar-day"
     const val CALENDAR_MONTH = "calendar-month"
     const val MODE_WEEK = "calendar-mode-week"

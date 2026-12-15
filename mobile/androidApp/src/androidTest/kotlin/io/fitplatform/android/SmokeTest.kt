@@ -45,6 +45,9 @@ class SmokeTest {
 
         // Home greets the account holder once the profile has loaded.
         await(hasTestTag(TestTags.SCREEN_TITLE) and hasText("Robin", substring = true), "the greeting on Home")
+        // Today, from the calendar: the test account has no plan and its run was two days ago, so nothing; or, when
+        // this test ran before against the same server, the workout it added below.
+        await(hasText("No plan yet") or hasText("Smoke test run", substring = true), "today on Home")
 
         // Activities: the seeded run and its detail screen.
         compose.onNodeWithTag(TestTags.tab("Activities")).performClick()

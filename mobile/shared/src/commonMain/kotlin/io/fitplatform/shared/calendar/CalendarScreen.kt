@@ -224,9 +224,9 @@ private fun PlanCard(
 
 /** Planned (an estimate) against done (measured), for running. */
 @Composable
-private fun WeekVolume(week: CalendarWeek, units: UnitSystem) {
+internal fun WeekVolume(week: CalendarWeek, units: UnitSystem, modifier: Modifier = Modifier.testTag(TestTags.CALENDAR_WEEK)) {
     val hasPlan = week.planned.seconds > 0 || week.days.any { it.workouts.isNotEmpty() }
-    FitCard(Modifier.testTag(TestTags.CALENDAR_WEEK)) {
+    FitCard(modifier) {
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
             if (hasPlan) {
                 VolumeColumn("Planned (estimate)", week.planned, units, Modifier.weight(1f))
@@ -310,7 +310,7 @@ private fun DateBadge(date: LocalDate, isToday: Boolean) {
 }
 
 @Composable
-private fun WorkoutCard(w: PlannedWorkout, today: LocalDate, units: UnitSystem, onClick: () -> Unit) {
+internal fun WorkoutCard(w: PlannedWorkout, today: LocalDate, units: UnitSystem, onClick: () -> Unit) {
     val state = TrainingFormat.state(w, today)
     val colors = MaterialTheme.colorScheme
     val faded = state == WorkoutState.SKIPPED || state == WorkoutState.MISSED
@@ -393,7 +393,7 @@ internal fun StatePill(state: WorkoutState) {
 }
 
 @Composable
-private fun ActivityRow(a: ActivitySummary, units: UnitSystem, onClick: () -> Unit) {
+internal fun ActivityRow(a: ActivitySummary, units: UnitSystem, onClick: () -> Unit) {
     Surface(
         onClick = onClick,
         modifier = Modifier.fillMaxWidth(),

@@ -4,6 +4,7 @@ import io.fitplatform.contracts.api.ApiPaths
 import io.fitplatform.contracts.api.coach.AthleteSnapshotDto
 import io.fitplatform.contracts.api.coach.CoachProposalDto
 import io.fitplatform.contracts.api.coach.CoachProposalListDto
+import io.fitplatform.contracts.api.progress.ProgressDto
 import io.fitplatform.contracts.api.ContractsJson
 import io.fitplatform.contracts.api.activity.ActivityDetailDto
 import io.fitplatform.contracts.api.activity.ActivityStreamsDto
@@ -210,6 +211,8 @@ class FitApi(engine: HttpClientEngine, config: ApiConfig, private val session: S
         }.bodyOrThrow()
 
     suspend fun coachSnapshot(): AthleteSnapshotDto = client.get(ApiPaths.COACH_SNAPSHOT).bodyOrThrow()
+
+    suspend fun progress(weeks: Int): ProgressDto = client.get(ApiPaths.PROGRESS) { parameter("weeks", weeks) }.bodyOrThrow()
 
     suspend fun coachProposals(): CoachProposalListDto = client.get(ApiPaths.COACH_PROPOSALS).bodyOrThrow()
 

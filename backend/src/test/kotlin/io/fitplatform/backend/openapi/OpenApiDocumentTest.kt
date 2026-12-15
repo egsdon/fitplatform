@@ -232,6 +232,9 @@ class OpenApiDocumentTest : IntegrationTest() {
         api.call("scheduledWorkoutUnmatch", 200, postAction(ApiPaths.scheduledWorkoutUnmatch(mine.id), token))
         api.call("scheduledWorkoutMatch", 400, post(ApiPaths.scheduledWorkoutMatch(mine.id), MatchActivityRequest("not-an-id"), token))
         // With a profile, runs, a plan and a matched workout, most of the snapshot has values.
+        api.call("progressProgress", 200, get("${ApiPaths.PROGRESS}?weeks=12", token))
+        api.call("progressProgress", 400, get("${ApiPaths.PROGRESS}?weeks=7", token))
+        api.call("progressProgress", 401, get(ApiPaths.PROGRESS))
         api.call("coachSnapshot", 200, get(ApiPaths.COACH_SNAPSHOT, token))
         api.call("coachSnapshot", 401, get(ApiPaths.COACH_SNAPSHOT))
 

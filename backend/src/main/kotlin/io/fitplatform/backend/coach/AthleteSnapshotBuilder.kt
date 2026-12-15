@@ -74,8 +74,8 @@ object AthleteSnapshotBuilder {
     const val EFFORT_DAYS = 84
     const val COMPLIANCE_DAYS = 28
     private const val RECENT_DAYS = 28
-    private const val FITNESS_DAYS = 42.0
-    private const val FATIGUE_DAYS = 7.0
+    const val FITNESS_DAYS = 42.0
+    const val FATIGUE_DAYS = 7.0
 
     /** Edwards zones, as activity loads use them: shares of max heart rate. */
     private val ZONE_SHARES = listOf(0.5, 0.6, 0.7, 0.8, 0.9, 1.0)
@@ -237,18 +237,20 @@ object AthleteSnapshotBuilder {
         )
     }
 
-    private class FitnessSource(val note: String, val ids: List<String>)
+    class FitnessSource(val note: String, val ids: List<String>)
 
-    /** The best fitness the last 12 weeks show: from efforts in runs, races, and results entered for a plan. */
-    private fun fitness(input: SnapshotInput): Pair<RunningFitness, FitnessSource>? {
-        val since = input.today.minus(EFFORT_DAYS, DateTimeUnit.DAY)
+    private fun fitness(input: SnapshotInput) = fitness(input.today, input.efforts, input.races, input.entered)
+
+    /** The best fitness the 12 weeks up to [on] show: from efforts in runs, races, and results entered for a plan. */
+    fun fitness(on: LocalDate, efforts: List<EffortInput>, races: List<RaceDone>, entered: List<EnteredResult>): Pair<RunningFitness, FitnessSource>? {
+        val since = on.minus(EFFORT_DAYS, DateTimeUnit.DAY)
         val candidates = buildList {
-            input.efforts.filter { it.on > since && it.on <= input.today }.forEach { e ->
+            efforts.filter { it.on > since && it.on <= on }.forEach { e ->
                 RunningFitness.fromPerformance(e.type.distanceM, e.seconds)?.let {
                     add(it to FitnessSource("From your fastest ${effortName(e.type)} in a run, on ${day(e.on)}.", listOf(e.activityId)))
                 }
             }
-            input.races.filter { it.on > since }.forEach { r ->
+            races.filter { it.on > since && it.on <= on }.forEach { r ->
                 val meters = r.activity.summary.distanceM
                 val seconds = r.activity.summary.elapsedS
                 if (meters != null && seconds != null) {
@@ -257,7 +259,7 @@ object AthleteSnapshotBuilder {
                     }
                 }
             }
-            input.entered.filter { it.enteredOn > since }.forEach { e ->
+            entered.filter { it.enteredOn > since && it.enteredOn <= on }.forEach { e ->
                 RunningFitness.fromPerformance(e.meters.toDouble(), e.seconds.toDouble())?.let {
                     add(it to FitnessSource("From a result you entered for a plan on ${day(e.enteredOn)}.", emptyList()))
                 }
@@ -373,7 +375,7 @@ object AthleteSnapshotBuilder {
         },
     )
 
-    private fun time(a: TimedActivity): Double? = a.timerS ?: a.summary.elapsedS
+    fun time(a: TimedActivity): Double? = a.timerS ?: a.summary.elapsedS
 
     private fun ageOn(birth: LocalDate, today: LocalDate): Int {
         val years = today.year - birth.year

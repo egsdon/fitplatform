@@ -23,6 +23,12 @@ object TestTags {
     const val CALENDAR_WEEK = "calendar-week"
     const val HOME_TODAY = "home-today"
     const val HOME_WEEK = "home-week"
+    const val PROGRESS_RUNNING = "progress-running"
+    const val PROGRESS_LOAD = "progress-load"
+    const val PROGRESS_FITNESS = "progress-fitness"
+    const val PROGRESS_RECORDS = "progress-records"
+
+    fun progressRange(weeks: Int) = "progress-range-$weeks"
     const val CALENDAR_DAY = "calendar-day"
     const val CALENDAR_MONTH = "calendar-month"
     const val MODE_WEEK = "calendar-mode-week"

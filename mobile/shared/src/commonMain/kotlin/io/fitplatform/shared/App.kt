@@ -51,7 +51,7 @@ import io.fitplatform.shared.calendar.PlanScreen
 import io.fitplatform.shared.calendar.PlansScreen
 import io.fitplatform.shared.calendar.WorkoutEditorScreen
 import io.fitplatform.shared.calendar.WorkoutScreen
-import io.fitplatform.shared.placeholder.ProgressScreen
+import io.fitplatform.shared.progress.ProgressScreen
 import io.fitplatform.shared.profile.ProfileScreen
 import io.fitplatform.shared.ui.TestTags
 import kotlinx.datetime.LocalDate
@@ -206,7 +206,7 @@ private fun MainShellLayout(nav: NavHostController, current: Tab, wide: Boolean)
                 )
             }
             composable<CoachRoute> { CoachScreen() }
-            composable<ProgressRoute> { ProgressScreen() }
+            composable<ProgressRoute> { ProgressScreen(onOpenActivity = { id -> nav.navigate(ActivityDetailRoute(id)) }) }
             composable<ProfileRoute> { ProfileScreen() }
         }
     }

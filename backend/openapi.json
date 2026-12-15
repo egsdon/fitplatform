@@ -41,6 +41,10 @@
       "description": "Your profile: body measurements, heart rate, units and preferences."
     },
     {
+      "name": "Progress",
+      "description": "Your running over weeks: volume, consistency, load, the VO2max estimate, predictions and records."
+    },
+    {
       "name": "ScheduledWorkout",
       "description": "Workouts on the calendar: add, move, change, skip or delete them."
     },
@@ -1114,6 +1118,50 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/PlanDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        }
+      }
+    },
+    "/api/v1/progress": {
+      "get": {
+        "tags": [
+          "Progress"
+        ],
+        "summary": "Read your progress",
+        "description": "Your running over the last 12, 26 or 52 weeks, oldest first and this week last: runs, time, distance and pace a week (measured; pace calculated), weeks with running and streaks, daily fitness, fatigue and form from activity loads, the VO2max the best effort of the 12 weeks before each week implies, race times predicted from today's estimate, and your records. Calculated values name their method; what can't be known is empty, and `notes` say why.",
+        "operationId": "progressProgress",
+        "parameters": [
+          {
+            "name": "weeks",
+            "in": "query",
+            "required": false,
+            "description": "12 (the default), 26 or 52.",
+            "schema": {
+              "type": "integer",
+              "format": "int32",
+              "default": 12
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProgressDto"
                 }
               }
             }
@@ -2543,6 +2591,33 @@
           }
         }
       },
+      "ConsistencyDto": {
+        "type": "object",
+        "required": [
+          "weeksWithRunning",
+          "fullWeeks",
+          "currentStreakWeeks",
+          "longestStreakWeeks"
+        ],
+        "properties": {
+          "weeksWithRunning": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "fullWeeks": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "currentStreakWeeks": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "longestStreakWeeks": {
+            "type": "integer",
+            "format": "int32"
+          }
+        }
+      },
       "CreatePlanDraftRequest": {
         "type": "object",
         "required": [
@@ -2936,6 +3011,33 @@
               "null"
             ],
             "format": "int32"
+          }
+        }
+      },
+      "LoadPointDto": {
+        "type": "object",
+        "required": [
+          "date",
+          "fitness",
+          "fatigue",
+          "form"
+        ],
+        "properties": {
+          "date": {
+            "type": "string",
+            "format": "date"
+          },
+          "fitness": {
+            "type": "number",
+            "format": "double"
+          },
+          "fatigue": {
+            "type": "number",
+            "format": "double"
+          },
+          "form": {
+            "type": "number",
+            "format": "double"
           }
         }
       },
@@ -3364,6 +3466,23 @@
           }
         }
       },
+      "PredictionDto": {
+        "type": "object",
+        "required": [
+          "distanceMeters",
+          "seconds"
+        ],
+        "properties": {
+          "distanceMeters": {
+            "type": "number",
+            "format": "double"
+          },
+          "seconds": {
+            "type": "integer",
+            "format": "int32"
+          }
+        }
+      },
       "ProfileDto": {
         "type": "object",
         "required": [
@@ -3465,6 +3584,116 @@
           "updatedAt": {
             "type": "string",
             "format": "date-time"
+          }
+        }
+      },
+      "ProgressDto": {
+        "type": "object",
+        "required": [
+          "asOf",
+          "weeks",
+          "consistency",
+          "load",
+          "vo2max",
+          "predictions",
+          "records",
+          "notes"
+        ],
+        "properties": {
+          "asOf": {
+            "type": "string",
+            "format": "date"
+          },
+          "weeks": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ProgressWeekDto"
+            }
+          },
+          "consistency": {
+            "$ref": "#/components/schemas/ConsistencyDto"
+          },
+          "load": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/LoadPointDto"
+            }
+          },
+          "vo2max": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Vo2maxPointDto"
+            }
+          },
+          "predictions": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PredictionDto"
+            }
+          },
+          "predictionSource": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "records": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PersonalRecordDto"
+            }
+          },
+          "notes": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      "ProgressWeekDto": {
+        "type": "object",
+        "required": [
+          "startsOn",
+          "runs",
+          "seconds",
+          "meters",
+          "incomplete"
+        ],
+        "properties": {
+          "startsOn": {
+            "type": "string",
+            "format": "date"
+          },
+          "runs": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "seconds": {
+            "type": "number",
+            "format": "double"
+          },
+          "meters": {
+            "type": "number",
+            "format": "double"
+          },
+          "paceSecondsPerKm": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "format": "double"
+          },
+          "incomplete": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "load": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "format": "double"
           }
         }
       },
@@ -4811,6 +5040,23 @@
           "CALCULATED",
           "USER_ENTERED"
         ]
+      },
+      "Vo2maxPointDto": {
+        "type": "object",
+        "required": [
+          "weekOf",
+          "vo2max"
+        ],
+        "properties": {
+          "weekOf": {
+            "type": "string",
+            "format": "date"
+          },
+          "vo2max": {
+            "type": "number",
+            "format": "double"
+          }
+        }
       },
       "VolumeDto": {
         "type": "object",

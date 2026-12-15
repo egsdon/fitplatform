@@ -95,6 +95,10 @@ class SmokeTest {
         compose.onNodeWithTag(TestTags.COACH_REVIEW).performClick()
         await(hasText("Your week looks on track", substring = true), "the coach's note")
 
+        // Progress: weekly running from the server, this week picked to begin with.
+        compose.onNodeWithTag(TestTags.tab("Progress")).performClick()
+        await(hasText("This week, so far", substring = true), "this week on the running chart")
+
         // Profile: save a weight. One that differs from the stored one, so there is a change to save
         // even when the test runs again against the same server.
         compose.onNodeWithTag(TestTags.tab("Profile")).performClick()

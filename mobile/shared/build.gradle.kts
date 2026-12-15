@@ -9,7 +9,10 @@ plugins {
 kotlin {
     android {
         namespace = "io.fitplatform.shared"
-        compileSdk = libs.versions.android.compileSdk.get().toInt()
+        // As in androidApp: Compose 1.13 needs the Android 17 SDK at minor level 37.1+ (release builds check it).
+        compileSdk {
+            version = release(libs.versions.android.compileSdk.get().toInt()) { minorApiLevel = 2 }
+        }
         minSdk = libs.versions.android.minSdk.get().toInt()
         withHostTest { }
         // The app's text (composeResources) reaches the APK as Android assets only with this on.

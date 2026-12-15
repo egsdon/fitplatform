@@ -1,6 +1,7 @@
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.compose)
+    alias(libs.plugins.androidx.baselineprofile)
 }
 
 // Backend URL baked into the build. Default: the host machine as seen from the Android emulator.
@@ -51,6 +52,23 @@ android {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
     }
+
+    // The build types the baseline profile plugin adds to measure and profile a release-like app
+    // (nonMinifiedRelease, benchmarkRelease) are signed with the debug key so they can be installed, and talk to
+    // the UI test server over plain HTTP, like debug builds. They are never shipped; release stays HTTPS-only.
+    buildTypes.configureEach {
+        if (name == "nonMinifiedRelease" || name == "benchmarkRelease") signingConfig = signingConfigs.getByName("debug")
+    }
+}
+
+// (continued) The plugin creates those build types late, so their extra sources are added per variant.
+androidComponents {
+    onVariants { variant ->
+        if (variant.buildType == "nonMinifiedRelease" || variant.buildType == "benchmarkRelease") {
+            variant.sources.manifests.addStaticManifestFile("src/debug/AndroidManifest.xml")
+            variant.sources.res?.addStaticSourceDirectory("src/debug/res")
+        }
+    }
 }
 
 dependencies {
@@ -58,6 +76,9 @@ dependencies {
     implementation(project(":mobile:data"))
     implementation(libs.androidx.activity.compose)
     implementation(libs.koin.android)
+    // Installs the baseline profile on devices where the store doesn't, e.g. a sideloaded APK.
+    implementation(libs.androidx.profileinstaller)
+    baselineProfile(project(":mobile:baselineprofile"))
     // MapLibre's native map renderer. OpenGL ES rather than Vulkan: it runs on every device and on the emulator.
     runtimeOnly(libs.maplibre.compose.runtime.opengl.android)
 

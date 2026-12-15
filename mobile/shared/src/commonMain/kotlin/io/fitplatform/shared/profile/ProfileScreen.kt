@@ -2,6 +2,7 @@ package io.fitplatform.shared.profile
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
@@ -11,6 +12,8 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
@@ -23,6 +26,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -36,6 +40,7 @@ import io.fitplatform.contracts.api.profile.UnitSystem
 import io.fitplatform.contracts.api.profile.ValueSource
 import io.fitplatform.designsystem.FitCard
 import io.fitplatform.designsystem.FitIcons
+import io.fitplatform.designsystem.FitPasswordField
 import io.fitplatform.designsystem.FitPrimaryButton
 import io.fitplatform.designsystem.FitSecondaryButton
 import io.fitplatform.designsystem.FitTextField
@@ -176,6 +181,8 @@ fun ProfileScreen() {
                     FitSecondaryButton("Connect", onClick = {}, enabled = false)
                 }
             }
+
+            YourData(s.data, vm)
             Spacer(Modifier.height(24.dp))
         }
     }
@@ -208,4 +215,81 @@ private fun sourceLabel(source: ValueSource?) = when (source) {
     ValueSource.CALCULATED -> "estimated"
     ValueSource.USER_ENTERED -> "entered by you"
     null -> "not set"
+}
+
+@Composable
+private fun YourData(d: YourDataState, vm: ProfileViewModel) {
+    val save = rememberFileSaver(onDone = vm::exportHandled)
+    // Once downloaded, ask where it goes; the view model hears back from the saver.
+    LaunchedEffect(d.export) { d.export?.let(save) }
+
+    SectionHeader("Your data")
+    FitCard {
+        Text("Export your data", style = MaterialTheme.typography.titleMedium)
+        Text(
+            "A ZIP of everything stored about you: your profile, each activity with every recorded sample and the " +
+                "file you imported, your plans, and what the coach was told.",
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        Spacer(Modifier.height(12.dp))
+        FitSecondaryButton(
+            if (d.exporting) "Preparing…" else "Export",
+            onClick = vm::exportData,
+            modifier = Modifier.testTag(TestTags.EXPORT_DATA),
+            enabled = !d.exporting && d.export == null,
+        )
+        d.exportMessage?.let {
+            Spacer(Modifier.height(8.dp))
+            Text(
+                it,
+                style = MaterialTheme.typography.bodySmall,
+                color = if (d.exportFailed) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+    }
+    Spacer(Modifier.height(12.dp))
+    FitCard {
+        Text("Delete account", style = MaterialTheme.typography.titleMedium)
+        Text(
+            "Deletes your account and everything in it. It can't be undone.",
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        Spacer(Modifier.height(4.dp))
+        TextButton(
+            onClick = vm::openDelete,
+            modifier = Modifier.testTag(TestTags.DELETE_ACCOUNT),
+            colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error),
+        ) { Text("Delete account…") }
+    }
+
+    if (d.deleteOpen) {
+        AlertDialog(
+            onDismissRequest = vm::closeDelete,
+            title = { Text("Delete your account?") },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Text(
+                        "This deletes your account and everything in it: your profile, activities and the files you " +
+                            "imported, plans, and the coach's history. It can't be undone. To keep a copy, export your data first.",
+                    )
+                    FitPasswordField(
+                        d.password, vm::onDeletePassword, "Your password",
+                        Modifier.fillMaxWidth().testTag(TestTags.DELETE_PASSWORD),
+                        error = d.deleteError,
+                    )
+                }
+            },
+            confirmButton = {
+                TextButton(
+                    onClick = vm::deleteAccount,
+                    enabled = !d.deleting,
+                    modifier = Modifier.testTag(TestTags.CONFIRM_DELETE),
+                    colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error),
+                ) { Text(if (d.deleting) "Deleting…" else "Delete account") }
+            },
+            dismissButton = { TextButton(onClick = vm::closeDelete, enabled = !d.deleting) { Text("Cancel") } },
+        )
+    }
 }

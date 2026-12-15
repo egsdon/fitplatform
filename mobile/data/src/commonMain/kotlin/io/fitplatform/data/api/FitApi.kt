@@ -34,6 +34,13 @@ import io.ktor.client.HttpClientConfig
 import io.ktor.client.call.body
 import io.ktor.client.engine.HttpClientEngine
 import io.ktor.client.plugins.HttpTimeout
+import io.ktor.client.request.prepareGet
+import io.ktor.client.statement.bodyAsChannel
+import io.ktor.utils.io.readAvailable
+import kotlinx.io.buffered
+import kotlinx.io.files.Path
+import kotlinx.io.files.SystemFileSystem
+import io.fitplatform.contracts.api.account.DeleteAccountRequest
 import io.ktor.client.plugins.auth.Auth
 import io.ktor.client.plugins.auth.authProviders
 import io.ktor.client.plugins.auth.providers.BearerAuthProvider
@@ -213,6 +220,32 @@ class FitApi(engine: HttpClientEngine, config: ApiConfig, private val session: S
     suspend fun coachSnapshot(): AthleteSnapshotDto = client.get(ApiPaths.COACH_SNAPSHOT).bodyOrThrow()
 
     suspend fun progress(weeks: Int): ProgressDto = client.get(ApiPaths.PROGRESS) { parameter("weeks", weeks) }.bodyOrThrow()
+
+    /** Streams the export ZIP into [path], never holding it in memory: with every original file it can be large. */
+    suspend fun exportAccount(path: Path) {
+        client.prepareGet(ApiPaths.ME_EXPORT) {
+            timeout {
+                requestTimeoutMillis = UPLOAD_TIMEOUT_MS
+                socketTimeoutMillis = UPLOAD_TIMEOUT_MS
+            }
+        }.execute { response ->
+            response.ensureSuccess()
+            val channel = response.bodyAsChannel()
+            SystemFileSystem.sink(path).buffered().use { sink ->
+                val buffer = ByteArray(64 * 1024)
+                while (true) {
+                    val n = channel.readAvailable(buffer, 0, buffer.size)
+                    if (n < 0) break
+                    sink.write(buffer, 0, n)
+                }
+            }
+        }
+    }
+
+    /** No `Idempotency-Key`: the server keeps no fingerprint of a request carrying a password. */
+    suspend fun deleteAccount(password: String) {
+        client.post(ApiPaths.ME_DELETE) { setBody(DeleteAccountRequest(password)) }.ensureSuccess()
+    }
 
     suspend fun coachProposals(): CoachProposalListDto = client.get(ApiPaths.COACH_PROPOSALS).bodyOrThrow()
 

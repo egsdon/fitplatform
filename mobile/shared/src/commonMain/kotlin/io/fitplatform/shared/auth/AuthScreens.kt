@@ -43,7 +43,7 @@ fun LoginScreen(onCreateAccount: () -> Unit) {
         FitPasswordField(s.password, vm::onPassword, "Password", Modifier.testTag(TestTags.PASSWORD), error = s.fieldErrors["password"])
         s.message?.let { MessageBanner(it, Modifier.testTag(TestTags.MESSAGE), isError = true) }
         FitPrimaryButton("Sign in", vm::submit, Modifier.fillMaxWidth().testTag(TestTags.SIGN_IN), loading = s.loading)
-        TextButton(onClick = onCreateAccount, modifier = Modifier.align(Alignment.CenterHorizontally)) {
+        TextButton(onClick = onCreateAccount, modifier = Modifier.align(Alignment.CenterHorizontally).testTag(TestTags.GO_REGISTER)) {
             Text("New here? Create an account")
         }
     }
@@ -54,10 +54,10 @@ fun RegisterScreen(onBackToLogin: () -> Unit) {
     val vm = koinViewModel<RegisterViewModel>()
     val s by vm.state.collectAsStateWithLifecycle()
     AuthScaffold(title = "Create your account", subtitle = "One account for your phone, tablet and watch data.") {
-        FitTextField(s.displayName, vm::onDisplayName, "Name", error = s.fieldErrors["displayName"])
-        FitTextField(s.email, vm::onEmail, "Email", error = s.fieldErrors["email"], keyboardType = KeyboardType.Email)
+        FitTextField(s.displayName, vm::onDisplayName, "Name", Modifier.testTag(TestTags.REGISTER_NAME), error = s.fieldErrors["displayName"])
+        FitTextField(s.email, vm::onEmail, "Email", Modifier.testTag(TestTags.REGISTER_EMAIL), error = s.fieldErrors["email"], keyboardType = KeyboardType.Email)
         FitPasswordField(
-            s.password, vm::onPassword, "Password",
+            s.password, vm::onPassword, "Password", Modifier.testTag(TestTags.REGISTER_PASSWORD),
             error = s.fieldErrors["password"],
             placeholder = "At least ${Validation.PASSWORD_MIN} characters",
         )
@@ -67,7 +67,7 @@ fun RegisterScreen(onBackToLogin: () -> Unit) {
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
         s.message?.let { MessageBanner(it, isError = true) }
-        FitPrimaryButton("Create account", vm::submit, Modifier.fillMaxWidth(), loading = s.loading)
+        FitPrimaryButton("Create account", vm::submit, Modifier.fillMaxWidth().testTag(TestTags.CREATE_ACCOUNT), loading = s.loading)
         TextButton(onClick = onBackToLogin, modifier = Modifier.align(Alignment.CenterHorizontally)) {
             Text("I already have an account")
         }

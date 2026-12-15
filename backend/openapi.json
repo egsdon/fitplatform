@@ -17,6 +17,10 @@
   ],
   "tags": [
     {
+      "name": "Account",
+      "description": "Your account: export everything stored about you, or delete it all."
+    },
+    {
       "name": "Activity",
       "description": "Imported activities: list, detail, time series, records."
     },
@@ -705,6 +709,77 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/AthleteSnapshotDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        }
+      }
+    },
+    "/api/v1/me/delete": {
+      "post": {
+        "tags": [
+          "Account"
+        ],
+        "summary": "Delete your account",
+        "description": "Deletes the account and everything in it, files included; it can't be undone. Asks for the password again: `403 INVALID_CREDENTIALS` if it isn't right. Sign-in tokens stop working for anything. Not idempotent by `Idempotency-Key`, so no fingerprint of a request with a password is stored; repeating it after success gets `404`.",
+        "operationId": "accountDelete",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DeleteAccountRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        }
+      }
+    },
+    "/api/v1/me/export": {
+      "get": {
+        "tags": [
+          "Account"
+        ],
+        "summary": "Export your data",
+        "description": "A ZIP of everything stored about you: `account.json` (account, profile, records, plans, workouts, the coach's proposals and every request to its model), a README, and for each activity a JSON file with its detail and every recorded sample, plus the file you imported, as uploaded.",
+        "operationId": "accountExport",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "headers": {
+              "Content-Disposition": {
+                "description": "`attachment` with a file name for the ZIP.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "application/zip": {
+                "schema": {
+                  "type": "string",
+                  "contentMediaType": "application/zip"
                 }
               }
             }
@@ -2713,6 +2788,17 @@
           },
           "definition": {
             "$ref": "#/components/schemas/WorkoutDefinition"
+          }
+        }
+      },
+      "DeleteAccountRequest": {
+        "type": "object",
+        "required": [
+          "password"
+        ],
+        "properties": {
+          "password": {
+            "type": "string"
           }
         }
       },

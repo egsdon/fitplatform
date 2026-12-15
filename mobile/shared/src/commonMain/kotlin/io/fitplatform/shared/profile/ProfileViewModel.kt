@@ -5,7 +5,9 @@ import androidx.lifecycle.viewModelScope
 import io.fitplatform.contracts.api.profile.Sex
 import io.fitplatform.contracts.api.profile.UnitSystem
 import io.fitplatform.domain.AppError
+import io.fitplatform.domain.AccountRepository
 import io.fitplatform.domain.AuthRepository
+import io.fitplatform.domain.LocalFile
 import io.fitplatform.domain.Outcome
 import io.fitplatform.domain.PreferencesRepository
 import io.fitplatform.domain.Profile
@@ -88,6 +90,20 @@ data class ProfileUiState(
     val fieldErrors: Map<String, String> = emptyMap(),
     val message: String? = null,
     val messageIsError: Boolean = false,
+    val data: YourDataState = YourDataState(),
+)
+
+/** Exporting your data and deleting the account. */
+data class YourDataState(
+    val exporting: Boolean = false,
+    /** A downloaded export waiting for the user to pick where it goes. */
+    val export: LocalFile? = null,
+    val exportMessage: String? = null,
+    val exportFailed: Boolean = false,
+    val deleteOpen: Boolean = false,
+    val password: String = "",
+    val deleting: Boolean = false,
+    val deleteError: String? = null,
 )
 
 class ProfileViewModel(
@@ -95,6 +111,7 @@ class ProfileViewModel(
     private val saveProfile: SaveProfileUseCase,
     private val auth: AuthRepository,
     private val preferences: PreferencesRepository,
+    private val account: AccountRepository,
 ) : ViewModel() {
     private val _state = MutableStateFlow(ProfileUiState())
     val state: StateFlow<ProfileUiState> = _state.asStateFlow()
@@ -180,5 +197,51 @@ class ProfileViewModel(
 
     fun signOut() {
         viewModelScope.launch { auth.logout() }
+    }
+
+    private fun data(change: YourDataState.() -> YourDataState) = _state.update { it.copy(data = it.data.change()) }
+
+    /** Downloads the export; the screen then asks where to save it and reports back with [exportHandled]. */
+    fun exportData() {
+        if (_state.value.data.exporting || _state.value.data.export != null) return
+        data { copy(exporting = true, exportMessage = null, exportFailed = false) }
+        viewModelScope.launch {
+            when (val result = account.export()) {
+                is Outcome.Success -> data { copy(exporting = false, export = result.value) }
+                is Outcome.Failure -> data { copy(exporting = false, exportMessage = result.error.userMessage(), exportFailed = true) }
+            }
+        }
+    }
+
+    /** [error] if saving failed; nothing if the user cancelled. */
+    fun exportHandled(saved: Boolean, error: String? = null) = data {
+        copy(
+            export = null,
+            exportMessage = error ?: "Saved: ${export?.name}".takeIf { saved },
+            exportFailed = error != null,
+        )
+    }
+
+    fun openDelete() = data { copy(deleteOpen = true, password = "", deleteError = null) }
+
+    fun closeDelete() = data { if (deleting) this else copy(deleteOpen = false, password = "", deleteError = null) }
+
+    fun onDeletePassword(v: String) = data { copy(password = v, deleteError = null) }
+
+    /** On success the session ends, which takes the app back to sign-in; nothing else to show. */
+    fun deleteAccount() {
+        val d = _state.value.data
+        if (d.deleting) return
+        if (d.password.isEmpty()) {
+            data { copy(deleteError = "Enter your password.") }
+            return
+        }
+        data { copy(deleting = true, deleteError = null) }
+        viewModelScope.launch {
+            when (val result = account.delete(d.password)) {
+                is Outcome.Success -> data { YourDataState() }
+                is Outcome.Failure -> data { copy(deleting = false, deleteError = result.error.userMessage()) }
+            }
+        }
     }
 }

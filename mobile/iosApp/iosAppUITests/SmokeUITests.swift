@@ -40,7 +40,7 @@ final class SmokeUITests: XCTestCase {
         }
     }
 
-    func testSignInOpenTheRunAndItsMapSaveTheProfileAndSignOut() throws {
+    func testSignInOpenTheRunAndItsMapSaveTheProfileSignOutAndDeleteAnAccount() throws {
         signIn()
 
         // Home greets the account holder once the profile has loaded.
@@ -121,6 +121,37 @@ final class SmokeUITests: XCTestCase {
         waitFor(tagged("profile-weight"), "the profile form after signing in again")
         let kept = (tagged("profile-weight").value as? String) ?? ""
         XCTAssertTrue(kept.hasPrefix(weight), "Expected the saved weight \(weight) after signing in again, found \"\(kept)\"")
+
+        // Delete an account: a new one, so the seeded account is there for the next run.
+        reveal(tagged("sign-out"), "the sign-out button", direction: .down)
+        tagged("sign-out").tap()
+        tap(tagged("auth-go-register"), waitingFor: "the sign-in screen")
+        let newEmail = "smoke-\(Int(Date().timeIntervalSince1970))@fitplatform.test"
+        tap(tagged("register-name"), waitingFor: "the register screen")
+        app.typeText("Deletable")
+        tagged("register-email").tap()
+        app.typeText(newEmail)
+        tagged("register-password").tap()
+        app.typeText(password + "\n")
+        tap(tagged("register-create"))
+        waitFor(labelContaining("Deletable"), "Home for the new account")
+        tap(tagged("tab-Profile"))
+        let delete = tagged("delete-account")
+        waitFor(tagged("profile-weight"), "the profile form")
+        reveal(delete, "the delete button")
+        delete.tap()
+        tap(tagged("delete-password"), waitingFor: "the delete dialog")
+        app.typeText(password + "\n")
+        tap(tagged("delete-confirm"))
+        // It is gone: signing in with it fails.
+        let emailField = tagged("auth-email")
+        waitFor(emailField, "the sign-in screen after deleting")
+        emailField.tap()
+        app.typeText(newEmail)
+        tagged("auth-password").tap()
+        app.typeText(password + "\n")
+        tap(tagged("auth-sign-in"))
+        waitFor(labelContaining("Invalid email or password"), "the sign-in error")
     }
 
     // MARK: - Steps

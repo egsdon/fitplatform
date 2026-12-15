@@ -15,6 +15,8 @@ data class OperationNotes(
     val description: String? = null,
     val params: Map<String, ParamNote> = emptyMap(),
     val responseHeaders: Map<String, String> = emptyMap(),
+    /** The media type of a `200` that is a file, not JSON; the handler writes it to the response itself. */
+    val fileResponse: String? = null,
 )
 
 data class ParamNote(
@@ -49,6 +51,21 @@ val operationNotes: Map<String, OperationNotes> = mapOf(
     "authLogout" to OperationNotes(
         summary = "Sign out this device",
         description = "Revokes this device's refresh token. Other devices stay signed in.",
+    ),
+    "accountExport" to OperationNotes(
+        summary = "Export your data",
+        description = "A ZIP of everything stored about you: `account.json` (account, profile, records, " +
+            "plans, workouts, the coach's proposals and every request to its model), a README, and for each " +
+            "activity a JSON file with its detail and every recorded sample, plus the file you imported, as uploaded.",
+        responseHeaders = mapOf("Content-Disposition" to "`attachment` with a file name for the ZIP."),
+        fileResponse = "application/zip",
+    ),
+    "accountDelete" to OperationNotes(
+        summary = "Delete your account",
+        description = "Deletes the account and everything in it, files included; it can't be undone. Asks for the " +
+            "password again: `403 INVALID_CREDENTIALS` if it isn't right. Sign-in tokens stop working for anything. " +
+            "Not idempotent by `Idempotency-Key`, so no fingerprint of a request with a password is stored; repeating " +
+            "it after success gets `404`.",
     ),
     "profileGet" to OperationNotes(
         summary = "Read your profile",

@@ -3,7 +3,9 @@ package io.fitplatform.shared
 import io.fitplatform.contracts.api.profile.Sex
 import io.fitplatform.contracts.api.profile.UnitSystem
 import io.fitplatform.contracts.api.profile.ValueSource
+import io.fitplatform.domain.AccountRepository
 import io.fitplatform.domain.AppError
+import io.fitplatform.domain.LocalFile
 import io.fitplatform.domain.AuthRepository
 import io.fitplatform.domain.LoginUseCase
 import io.fitplatform.domain.Outcome
@@ -90,8 +92,58 @@ class ViewModelTest {
         override fun setThemeMode(mode: ThemeMode) { themeMode.value = mode }
     }
 
-    private fun profileVm(repo: FakeProfiles, auth: FakeAuth = FakeAuth()) =
-        ProfileViewModel(repo, SaveProfileUseCase(repo), auth, FakePrefs())
+    private class FakeAccount : AccountRepository {
+        var exportResult: Outcome<LocalFile> = Outcome.Success(LocalFile("/tmp/export.zip", "fitplatform-export-2026-12-15.zip", "application/zip"))
+        var deleteResult: Outcome<Unit> = Outcome.Success(Unit)
+        val deletedWith = mutableListOf<String>()
+        override suspend fun export() = exportResult
+        override suspend fun delete(password: String): Outcome<Unit> {
+            deletedWith += password
+            return deleteResult
+        }
+    }
+
+    private fun profileVm(repo: FakeProfiles, auth: FakeAuth = FakeAuth(), account: FakeAccount = FakeAccount()) =
+        ProfileViewModel(repo, SaveProfileUseCase(repo), auth, FakePrefs(), account)
+
+    @Test
+    fun anExportIsHandedToTheSaverOnceAndSayWhereItWent() = runTest {
+        val account = FakeAccount()
+        val vm = profileVm(FakeProfiles(saved), account = account)
+        vm.exportData()
+        val file = vm.state.value.data.export
+        assertEquals("fitplatform-export-2026-12-15.zip", file?.name)
+        vm.exportHandled(saved = true)
+        assertNull(vm.state.value.data.export)
+        assertEquals("Saved: fitplatform-export-2026-12-15.zip", vm.state.value.data.exportMessage)
+
+        account.exportResult = Outcome.Failure(AppError.Network)
+        vm.exportData()
+        assertTrue(vm.state.value.data.exportFailed)
+        assertNull(vm.state.value.data.export)
+    }
+
+    @Test
+    fun deletingNeedsThePasswordAndKeepsTheDialogOnAWrongOne() = runTest {
+        val account = FakeAccount()
+        val vm = profileVm(FakeProfiles(saved), account = account)
+        vm.openDelete()
+        vm.deleteAccount()
+        assertEquals("Enter your password.", vm.state.value.data.deleteError)
+        assertTrue(account.deletedWith.isEmpty(), "nothing sent without a password")
+
+        account.deleteResult = Outcome.Failure(AppError.InvalidCredentials("That password isn't right"))
+        vm.onDeletePassword("wrong")
+        vm.deleteAccount()
+        assertEquals("That password isn't right", vm.state.value.data.deleteError)
+        assertTrue(vm.state.value.data.deleteOpen)
+
+        account.deleteResult = Outcome.Success(Unit)
+        vm.onDeletePassword("right")
+        vm.deleteAccount()
+        assertEquals(listOf("wrong", "right"), account.deletedWith)
+        assertFalse(vm.state.value.data.deleteOpen, "the session ends; the app goes back to sign-in")
+    }
 
     @Test
     fun formIsFilledFromTheCachedProfile() = runTest {

@@ -267,10 +267,17 @@ Done: **the Progress tab** (backend and app).
   - Every calculated value says so and how.
 - **Charts** (`FitBarChart`, `FitLineChart` in the design system): thin marks, rounded bar tops on a zero baseline, recessive grid, round axis ticks, 8 dp markers ringed with the surface, each bar a screen-reader element. Two series colors per mode, checked with a palette validator (lightness, chroma, color-vision separation, contrast) against the card surface.
 - **Tests:** 5 builder tests, 1 API test, the OpenAPI check, 2 chart, 2 format and 1 view-model tests, and a Progress step in both UI smoke tests. Tried on the Android emulator.
+
+Done: **data export and account deletion** (backend and app; both app stores require deletion in the app).
+- **`GET /me/export`:** a ZIP streamed from the server: a README, `account.json` (account, profile, records, plans, workouts, the coach's proposals and every request to its model), and for each activity its detail with every sample plus the file you imported.
+- **`POST /me/delete`:** asks for the password again, locks the account row (so an import in flight finishes first, or fails and removes its own file), deletes it with everything that cascades from it, then the stored files.
+- **App, Profile → Your data:** Export downloads to a temporary file, then the system "save as" (Android: Storage Access Framework; iOS: the Files export sheet) puts it where you choose; no storage permission. Delete account asks for your password in a dialog that says what goes; on success the app signs out and clears its offline copy.
+- **Not built yet:** deregistering from Garmin on deletion, which waits for the Garmin connection (Phase 3).
+- **Tests:** 2 API tests (the ZIP's contents and original file; wrong password, files gone, tokens dead, other users untouched, the address reusable), the OpenAPI check (now with file responses), 3 data tests, 2 view-model tests, and both UI smoke tests now register a throwaway account and delete it. Tried on the Android emulator, saving to Downloads.
 - Silent pushes (FCM/APNs) for new activities and sync failures.
 - Performance: stream downsampling caches, DB indexes, app startup, list virtualization.
 - Accessibility, tablet layouts, localization scaffolding.
-- Account deletion, data export, privacy policy and terms, Garmin attribution audit, store listings, TestFlight + Play internal testing.
+- Privacy policy and terms, Garmin attribution audit, store listings, TestFlight + Play internal testing.
 
 ## Rough sequencing
 

@@ -10,6 +10,7 @@ import io.fitplatform.backend.post
 import io.fitplatform.backend.postAction
 import io.fitplatform.backend.put
 import io.fitplatform.contracts.api.ApiPaths
+import io.fitplatform.contracts.api.account.DeleteAccountRequest
 import io.fitplatform.contracts.api.activity.ImportResultDto
 import io.fitplatform.contracts.api.activity.Sport
 import io.fitplatform.contracts.api.auth.LoginRequest
@@ -257,6 +258,14 @@ class OpenApiDocumentTest : IntegrationTest() {
 
         api.call("authLogout", 204, post(ApiPaths.AUTH_LOGOUT, LogoutRequest(tokens.refreshToken)))
 
+        // Last, as it ends the account: its access token still verifies until it expires, but finds nothing.
+        api.call("accountExport", 200, get(ApiPaths.ME_EXPORT, token))
+        api.call("accountExport", 401, get(ApiPaths.ME_EXPORT))
+        api.call("accountDelete", 403, post(ApiPaths.ME_DELETE, DeleteAccountRequest("not-the-password"), token))
+        api.call("accountDelete", 204, post(ApiPaths.ME_DELETE, DeleteAccountRequest(password), token))
+        api.call("accountDelete", 404, post(ApiPaths.ME_DELETE, DeleteAccountRequest(password), token))
+        api.call("accountExport", 404, get(ApiPaths.ME_EXPORT, token))
+
         assertEquals(api.operations.keys, api.exercised, "Every operation in the document is exercised here")
     }
 
@@ -296,7 +305,11 @@ class OpenApiDocumentTest : IntegrationTest() {
                 val type = received.contentType?.substringBefore(';')
                 val schema = type?.let { content[it] }?.jsonObject?.getValue("schema")?.jsonObject
                     ?: fail("$id: $status is documented as ${content.keys}, got $type")
-                check("$id $status response", body, schema)
+                if (schema["contentMediaType"] != null) {
+                    assertTrue(received.contentAsByteArray.isNotEmpty(), "$id: an empty file")
+                } else {
+                    check("$id $status response", body, schema)
+                }
             }
             documented["headers"]?.jsonObject?.keys?.forEach { assertNotNull(received.getHeader(it), "$id: header $it is documented") }
 

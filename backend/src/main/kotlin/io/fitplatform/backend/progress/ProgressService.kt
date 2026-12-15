@@ -1,0 +1,74 @@
+package io.fitplatform.backend.progress
+
+import io.fitplatform.backend.activity.ActivityRepository
+import io.fitplatform.backend.coach.AthleteSnapshotBuilder
+import io.fitplatform.backend.coach.DatedActivity
+import io.fitplatform.backend.coach.EffortInput
+import io.fitplatform.backend.coach.EnteredResult
+import io.fitplatform.backend.coach.RaceDone
+import io.fitplatform.backend.common.ApiException
+import io.fitplatform.backend.common.userId
+import io.fitplatform.backend.training.PlanRepository
+import io.fitplatform.backend.training.TrainingSupport
+import io.fitplatform.backend.training.monday
+import io.fitplatform.contracts.api.ApiPaths
+import io.fitplatform.contracts.api.error.ErrorCodes
+import io.fitplatform.contracts.api.progress.ProgressDto
+import kotlinx.datetime.DateTimeUnit
+import kotlinx.datetime.atStartOfDayIn
+import kotlinx.datetime.minus
+import kotlinx.datetime.plus
+import kotlinx.datetime.toLocalDateTime
+import org.springframework.http.HttpStatus
+import org.springframework.security.core.annotation.AuthenticationPrincipal
+import org.springframework.security.oauth2.jwt.Jwt
+import org.springframework.stereotype.Service
+import org.springframework.transaction.annotation.Transactional
+import org.springframework.web.bind.annotation.GetMapping
+import org.springframework.web.bind.annotation.RequestParam
+import org.springframework.web.bind.annotation.RestController
+import java.util.UUID
+
+@Service
+class ProgressService(
+    private val support: TrainingSupport,
+    private val activities: ActivityRepository,
+    private val plans: PlanRepository,
+) {
+    @Transactional(readOnly = true)
+    fun progress(userId: UUID, weeks: Int): ProgressDto {
+        if (weeks !in ProgressDto.RANGES) {
+            throw ApiException(HttpStatus.BAD_REQUEST, ErrorCodes.VALIDATION_FAILED, "Unsupported range", "weeks must be one of ${ProgressDto.RANGES.joinToString()}.")
+        }
+        val time = support.userTime(userId)
+        val today = time.today
+        val zone = time.zone
+        val first = monday(today).minus(7 * (weeks - 1), DateTimeUnit.DAY)
+
+        val dated = support.activitiesByDay(userId, zone, first.minus(ProgressBuilder.LOAD_WARM_UP_DAYS, DateTimeUnit.DAY), today)
+            .flatMap { (date, list) -> list.map { DatedActivity(date, it) } }
+            .sortedBy { it.activity.summary.startAt }
+
+        // A day either side, as for activities by day; the builder keeps the days it counts.
+        val effortsFrom = first.minus(AthleteSnapshotBuilder.EFFORT_DAYS + 1, DateTimeUnit.DAY).atStartOfDayIn(zone)
+        val efforts = activities.bestEffortsBetween(userId, effortsFrom, today.plus(2, DateTimeUnit.DAY).atStartOfDayIn(zone)).map {
+            EffortInput(it.type, it.elapsedS, it.activityId, it.runStartAt.toLocalDateTime(zone).date)
+        }
+        val workouts = plans.workoutsBetween(userId, first.minus(AthleteSnapshotBuilder.EFFORT_DAYS, DateTimeUnit.DAY), today)
+        val races = AthleteSnapshotBuilder.racesDone(workouts).mapNotNull { w ->
+            activities.findTimed(userId, UUID.fromString(w.completedActivityId))?.let { RaceDone(w.scheduledOn, it) }
+        }
+        val entered = plans.listPlans(userId).mapNotNull { plan ->
+            plan.inputs.recentResult?.let { EnteredResult(plan.createdAt.toLocalDateTime(zone).date, it.distanceMeters, it.durationSeconds) }
+        }
+        return ProgressBuilder.build(ProgressInput(today, weeks, dated, efforts, races, entered, activities.personalRecords(userId)))
+    }
+}
+
+@RestController
+class ProgressController(private val progress: ProgressService) {
+    /** Your progress over 12, 26 or 52 weeks: weekly running, consistency, load, the VO2max estimate, predictions and records. */
+    @GetMapping(ApiPaths.PROGRESS)
+    fun progress(@AuthenticationPrincipal jwt: Jwt, @RequestParam(defaultValue = "12") weeks: Int): ProgressDto =
+        progress.progress(jwt.userId(), weeks)
+}

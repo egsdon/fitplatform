@@ -1,0 +1,115 @@
+package io.fitplatform.shared
+
+import io.fitplatform.contracts.api.activity.EffortType
+import io.fitplatform.contracts.api.activity.PersonalRecordDto
+import io.fitplatform.contracts.api.profile.UnitSystem
+import io.fitplatform.contracts.api.progress.ConsistencyDto
+import io.fitplatform.contracts.api.progress.LoadPointDto
+import io.fitplatform.contracts.api.progress.ProgressDto
+import io.fitplatform.contracts.api.progress.ProgressWeekDto
+import io.fitplatform.domain.AppError
+import io.fitplatform.domain.Outcome
+import io.fitplatform.domain.Profile
+import io.fitplatform.domain.ProfileDraft
+import io.fitplatform.domain.ProfileRepository
+import io.fitplatform.domain.ProgressRepository
+import io.fitplatform.domain.userMessage
+import io.fitplatform.shared.progress.ProgressFormat
+import io.fitplatform.shared.progress.ProgressViewModel
+import io.fitplatform.shared.progress.VolumeMeasure
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
+import kotlinx.coroutines.test.resetMain
+import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.test.setMain
+import kotlinx.datetime.LocalDate
+import kotlinx.datetime.TimeZone
+import kotlin.test.AfterTest
+import kotlin.test.BeforeTest
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertNull
+import kotlin.time.Instant
+
+private val aWeek = ProgressWeekDto(LocalDate(2026, 12, 7), runs = 3, seconds = 7800.0, meters = 24_100.0, paceSecondsPerKm = 324.0)
+
+private fun aProgress(weeks: Int = 12) = ProgressDto(
+    asOf = LocalDate(2026, 12, 15),
+    weeks = List(weeks) { aWeek },
+    consistency = ConsistencyDto(1, weeks - 1, 1, 1),
+    load = emptyList(), vo2max = emptyList(), predictions = emptyList(), records = emptyList(),
+)
+
+class ProgressFormatTest {
+    @Test
+    fun weeksReadAsOneLineInYourUnits() {
+        assertEquals("3 runs · 2:10:00 · 24.10 km · 5:24 /km", ProgressFormat.weekLine(aWeek, UnitSystem.METRIC))
+        assertEquals("7–13 Dec: 3 runs · 2:10:00 · 24.10 km · 5:24 /km", ProgressFormat.weekDescription(aWeek, UnitSystem.METRIC, thisWeek = false))
+        assertEquals("This week, so far: No runs", ProgressFormat.weekDescription(aWeek.copy(runs = 0, seconds = 0.0, meters = 0.0), UnitSystem.METRIC, thisWeek = true))
+        assertEquals(15.0, ProgressFormat.volume(aWeek, VolumeMeasure.DISTANCE, UnitSystem.IMPERIAL), 0.1)
+        assertEquals(2.1667, ProgressFormat.volume(aWeek, VolumeMeasure.TIME, UnitSystem.METRIC), 0.001)
+        assertEquals("1 h 30 min", ProgressFormat.volumeTick(1.5, VolumeMeasure.TIME, UnitSystem.METRIC))
+        assertEquals("20 mi", ProgressFormat.volumeTick(20.0, VolumeMeasure.DISTANCE, UnitSystem.IMPERIAL))
+    }
+
+    @Test
+    fun loadPredictionsAndRecordsSayWhatTheyAre() {
+        assertEquals("Fitness 48.2 · Fatigue 50.0 · Form −1.8", ProgressFormat.loadLine(LoadPointDto(LocalDate(2026, 12, 15), 48.2, 50.0, -1.8)))
+        assertEquals("5 km", ProgressFormat.raceName(5_000.0, UnitSystem.METRIC))
+        assertEquals("Half marathon", ProgressFormat.raceName(21_097.5, UnitSystem.METRIC))
+        assertEquals("22:00 · 4:24 /km", ProgressFormat.prediction(5_000.0, 1320, UnitSystem.METRIC))
+        val record = PersonalRecordDto(EffortType.KM_5, 1330.0, "a1", "Morning run", Instant.parse("2026-12-13T07:00:00Z"))
+        assertEquals("22:10 · Morning run · 13 Dec 2026", ProgressFormat.record(record, TimeZone.of("Europe/Belgrade")))
+    }
+
+    private fun assertEquals(expected: Double, actual: Double, tolerance: Double) =
+        kotlin.test.assertTrue(kotlin.math.abs(expected - actual) <= tolerance, "$actual is not $expected ± $tolerance")
+}
+
+@OptIn(ExperimentalCoroutinesApi::class)
+class ProgressViewModelTest {
+    @BeforeTest
+    fun setUp() = Dispatchers.setMain(UnconfinedTestDispatcher())
+
+    @AfterTest
+    fun tearDown() = Dispatchers.resetMain()
+
+    private class FakeProgress : ProgressRepository {
+        val asked = mutableListOf<Int>()
+        var result: (Int) -> Outcome<ProgressDto> = { Outcome.Success(aProgress(it)) }
+        override suspend fun progress(weeks: Int): Outcome<ProgressDto> {
+            asked += weeks
+            return result(weeks)
+        }
+    }
+
+    private class NoProfiles : ProfileRepository {
+        override fun observe(): Flow<Profile?> = MutableStateFlow(null)
+        override suspend fun refresh(): Outcome<Profile> = error("unused")
+        override suspend fun update(draft: ProfileDraft, expectedVersion: Long): Outcome<Profile> = error("unused")
+    }
+
+    @Test
+    fun aRangeFetchesItsWeeksAndAFailureKeepsWhatWasShown() = runTest {
+        val repo = FakeProgress()
+        val vm = ProgressViewModel(repo, NoProfiles())
+        assertEquals(12, vm.state.value.progress?.weeks?.size)
+
+        vm.selectWeek(3)
+        vm.setRange(26)
+        assertEquals(listOf(12, 26), repo.asked)
+        assertEquals(26, vm.state.value.progress?.weeks?.size)
+        assertNull(vm.state.value.selectedWeek, "a new range starts on its last week")
+
+        vm.setRange(7)
+        assertEquals(listOf(12, 26), repo.asked, "only 12, 26 or 52")
+
+        repo.result = { Outcome.Failure(AppError.Network) }
+        vm.setRange(52)
+        assertEquals(26, vm.state.value.progress?.weeks?.size, "the last one stays shown")
+        assertEquals(AppError.Network.userMessage(), vm.state.value.error)
+    }
+}

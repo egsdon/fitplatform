@@ -211,4 +211,4 @@ object TrainingFormat {
 
 enum class WorkoutState { PLANNED, DONE, SKIPPED, MISSED }
 
-private fun month(date: LocalDate) = date.month.name.take(3).lowercase().replaceFirstChar { it.uppercase() }
+internal fun month(date: LocalDate) = date.month.name.take(3).lowercase().replaceFirstChar { it.uppercase() }

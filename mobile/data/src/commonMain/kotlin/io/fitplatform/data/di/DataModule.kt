@@ -8,6 +8,7 @@ import io.fitplatform.data.db.FitDatabase
 import io.fitplatform.data.repository.ActivityRepositoryImpl
 import io.fitplatform.data.repository.AuthRepositoryImpl
 import io.fitplatform.data.repository.CoachRepositoryImpl
+import io.fitplatform.data.repository.ProgressRepositoryImpl
 import io.fitplatform.data.repository.PreferencesRepositoryImpl
 import io.fitplatform.data.repository.ProfileRepositoryImpl
 import io.fitplatform.data.repository.SignOutCleanup
@@ -15,6 +16,7 @@ import io.fitplatform.data.repository.TrainingRepositoryImpl
 import io.fitplatform.domain.ActivityRepository
 import io.fitplatform.domain.AuthRepository
 import io.fitplatform.domain.CoachRepository
+import io.fitplatform.domain.ProgressRepository
 import io.fitplatform.domain.LoginUseCase
 import io.fitplatform.domain.PreferencesRepository
 import io.fitplatform.domain.ProfileRepository
@@ -45,6 +47,7 @@ fun dataModule(config: ApiConfig): Module = module {
     single<TrainingRepository> { TrainingRepositoryImpl(get(), get(), get(), Dispatchers.IO) }
     single<PreferencesRepository> { PreferencesRepositoryImpl(get<Settings>()) }
     single<CoachRepository> { CoachRepositoryImpl(get()) }
+    single<ProgressRepository> { ProgressRepositoryImpl(get()) }
     factory { RegisterUseCase(get()) }
     factory { LoginUseCase(get()) }
     factory { SaveProfileUseCase(get()) }

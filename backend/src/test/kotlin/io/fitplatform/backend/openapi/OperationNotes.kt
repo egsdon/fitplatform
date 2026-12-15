@@ -250,6 +250,15 @@ val operationNotes: Map<String, OperationNotes> = mapOf(
             "unless the workout is completed.",
         params = mapOf("id" to ParamNote("The workout's id.")),
     ),
+    "progressProgress" to OperationNotes(
+        summary = "Read your progress",
+        description = "Your running over the last 12, 26 or 52 weeks, oldest first and this week last: runs, time, " +
+            "distance and pace a week (measured; pace calculated), weeks with running and streaks, daily fitness, fatigue " +
+            "and form from activity loads, the VO2max the best effort of the 12 weeks before each week implies, race times " +
+            "predicted from today's estimate, and your records. Calculated values name their method; what can't be " +
+            "known is empty, and `notes` say why.",
+        params = mapOf("weeks" to ParamNote("12 (the default), 26 or 52.")),
+    ),
     "coachSnapshot" to OperationNotes(
         summary = "Read the athlete snapshot",
         description = "What the coach knows about you, built by fixed rules from your profile, activities, plans and " +

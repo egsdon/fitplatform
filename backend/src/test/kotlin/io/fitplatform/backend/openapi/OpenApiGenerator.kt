@@ -344,6 +344,7 @@ class OpenApiGenerator(
             "Calendar" to "Planned workouts, rest days and activities by day, with weekly volume.",
             "ScheduledWorkout" to "Workouts on the calendar: add, move, change, skip or delete them.",
             "Coach" to "What the AI coach knows about you, each number with where it came from.",
+            "Progress" to "Your running over weeks: volume, consistency, load, the VO2max estimate, predictions and records.",
         )
     }
 }

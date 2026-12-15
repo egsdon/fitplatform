@@ -253,6 +253,20 @@ Done: **Home shows today and this week** (app).
 - **This week:** planned (estimate) against running done, as on the calendar.
 - The saved copy shows at once and opens offline, then the server's; offline, Home says so. The Garmin card says what connecting waits for, and that .FIT files can be imported meanwhile.
 - **Tests:** 1 app test (saved copy, offline, then the server's), and a Home step in both UI smoke tests. Tried on the Android emulator.
+
+Done: **the Progress tab** (backend and app).
+- **`GET /progress?weeks=12|26|52`** (`ProgressBuilder`): by the same rules and methods as the athlete snapshot.
+  - Each week: runs, time and distance (measured), pace (time over distance), runs left out for lacking a value, and the week's load from every sport.
+  - Consistency: weeks with running of the full weeks, the current streak and the longest.
+  - Daily fitness (42 days), fatigue (7 days) and form, warmed up on the 90 days before, so the first week doesn't start from zero.
+  - The VO2max estimate week by week (Daniels–Gilbert, best effort, race or entered result of the 12 weeks before), race predictions from today's, and all-time records.
+  - What can't be known is empty, and `notes` say why.
+- **App:** 12 weeks, 6 months or 1 year.
+  - A bar chart of weekly time or distance; tap or drag to pick a week, which is then described under the chart. This week, not over, is outlined.
+  - Consistency tiles; fitness and fatigue as two lines (one dashed, with a legend); the VO2max estimate with its trend; predictions with time and pace; records (tap to open the run).
+  - Every calculated value says so and how.
+- **Charts** (`FitBarChart`, `FitLineChart` in the design system): thin marks, rounded bar tops on a zero baseline, recessive grid, round axis ticks, 8 dp markers ringed with the surface, each bar a screen-reader element. Two series colors per mode, checked with a palette validator (lightness, chroma, color-vision separation, contrast) against the card surface.
+- **Tests:** 5 builder tests, 1 API test, the OpenAPI check, 2 chart, 2 format and 1 view-model tests, and a Progress step in both UI smoke tests. Tried on the Android emulator.
 - Silent pushes (FCM/APNs) for new activities and sync failures.
 - Performance: stream downsampling caches, DB indexes, app startup, list virtualization.
 - Accessibility, tablet layouts, localization scaffolding.

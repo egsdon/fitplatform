@@ -90,7 +90,7 @@ mobile/designsystem/         theme, icons, components (KMP + Compose)
 mobile/shared/               ViewModels, screens, navigation, Koin wiring; the iOS "Shared" framework
 mobile/androidApp/           Android application shell
 mobile/iosApp/               XcodeGen spec + SwiftUI host for the shared UI
-infra/                       docker-compose with Postgres and SeaweedFS (S3)
+infra/                       docker-compose with Postgres and SeaweedFS (S3); the backend's image is backend/Dockerfile
 ```
 
 There is no `build-logic/` yet: the version catalog (`gradle/libs.versions.toml`) covers the shared settings, and convention plugins plus ktlint/detekt come in when module count makes the duplication worth it (Phase 2).

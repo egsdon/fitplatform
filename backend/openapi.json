@@ -391,7 +391,7 @@
           "Auth"
         ],
         "summary": "Sign out this device",
-        "description": "Revokes this device's refresh token. Other devices stay signed in.",
+        "description": "Revokes this device's refresh token. Other devices stay signed in. With `pushToken`, this phone also stops getting pushes, if the address is this account's.",
         "operationId": "authLogout",
         "security": [],
         "requestBody": {
@@ -1058,7 +1058,7 @@
           "PushDevice"
         ],
         "summary": "Receive pushes on this phone",
-        "description": "Registers the address Firebase (Android) or Apple (iOS) gave the app. The server sends it only silent messages that make the app refresh, at most one per 20 minutes, after an activity arrives or is deleted. Registering again keeps it current; an address registered by another account moves to this one. Accepted but not kept while the server has no keys for that platform. `400 VALIDATION_FAILED` on `token` if it isn't an address of that platform's form. Addresses not registered again for 60 days are dropped.",
+        "description": "Registers the address Firebase (Android) or Apple (iOS) gave the app. The server sends it only silent messages that make the app refresh, at most one per 20 minutes, after an activity arrives or is deleted. Registering again keeps it current; an address registered by another account moves to this one. Accepted but not kept while the server has no keys for that platform. `400 VALIDATION_FAILED` on `token` if it isn't an address of that platform's form. Addresses not registered again for 60 days are dropped; signing out with `pushToken` drops it at once.",
         "operationId": "pushDeviceRegister",
         "parameters": [
           {
@@ -1071,45 +1071,6 @@
             "application/json": {
               "schema": {
                 "$ref": "#/components/schemas/PushDeviceDto"
-              }
-            }
-          }
-        },
-        "responses": {
-          "204": {
-            "description": "No Content"
-          },
-          "400": {
-            "$ref": "#/components/responses/BadRequest"
-          },
-          "401": {
-            "$ref": "#/components/responses/Unauthenticated"
-          },
-          "default": {
-            "$ref": "#/components/responses/Problem"
-          }
-        }
-      }
-    },
-    "/api/v1/me/push-devices/remove": {
-      "post": {
-        "tags": [
-          "PushDevice"
-        ],
-        "summary": "Stop pushes to this phone",
-        "description": "As on signing out. Only removes the address if it is this account's; `204` either way. The address goes in the body rather than the URL, so it stays out of logs.",
-        "operationId": "pushDeviceRemove",
-        "parameters": [
-          {
-            "$ref": "#/components/parameters/IdempotencyKey"
-          }
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/RemovePushDeviceDto"
               }
             }
           }
@@ -3526,6 +3487,12 @@
         "properties": {
           "refreshToken": {
             "type": "string"
+          },
+          "pushToken": {
+            "type": [
+              "string",
+              "null"
+            ]
           }
         }
       },
@@ -4415,17 +4382,6 @@
             "type": "string"
           },
           "timezone": {
-            "type": "string"
-          }
-        }
-      },
-      "RemovePushDeviceDto": {
-        "type": "object",
-        "required": [
-          "token"
-        ],
-        "properties": {
-          "token": {
             "type": "string"
           }
         }

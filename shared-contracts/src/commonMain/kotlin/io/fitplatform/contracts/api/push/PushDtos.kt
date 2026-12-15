@@ -9,7 +9,8 @@ enum class PushPlatform { ANDROID, IOS }
 
 /**
  * This phone's push address, as Firebase or Apple gave it to the app. Registering it again updates it, and moves it
- * to whoever is signed in now. The server only sends silent messages that tell the app to refresh.
+ * to whoever is signed in now. Signing out (`LogoutRequest.pushToken`) stops it. The server only sends silent
+ * messages that tell the app to refresh.
  */
 @Serializable
 data class PushDeviceDto(val platform: PushPlatform, val token: String) {
@@ -22,10 +23,6 @@ data class PushDeviceDto(val platform: PushPlatform, val token: String) {
         const val DATA_SYNC = "sync"
     }
 }
-
-/** Stops pushes to this phone, as on signing out. */
-@Serializable
-data class RemovePushDeviceDto(val token: String)
 
 /** A phone that receives pushes, as the export shows it: never its address. */
 @Serializable

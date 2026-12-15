@@ -21,7 +21,7 @@ Status: **proposal**, except §3.2 auth and profile (**implemented**, Phase 1), 
 | POST | `/auth/register` | `{email, password, displayName, timezone}` → `201` + `TokenResponse`. `409 EMAIL_TAKEN` |
 | POST | `/auth/login` | `{email, password}` → `TokenResponse {userId, accessToken, accessTokenExpiresInSeconds, refreshToken, refreshTokenExpiresInSeconds}`. `401 INVALID_CREDENTIALS` |
 | POST | `/auth/refresh` | `{refreshToken}` → new `TokenResponse`; the old refresh token is revoked. Reusing a revoked token revokes the whole token family (stolen-token defence) → `401 INVALID_REFRESH_TOKEN` |
-| POST | `/auth/logout` | `{refreshToken}` → `204`; revokes that device's token family only |
+| POST | `/auth/logout` | `{refreshToken, pushToken?}` → `204`; revokes that device's token family only, and stops pushes to `pushToken` (§3.4) |
 | GET | `/me/profile` | `ProfileDto` + `ETag: "<version>"`. HR values carry a source: `MEASURED`, `CALCULATED` or `USER_ENTERED` |
 | PUT | `/me/profile` | Full `UpdateProfileRequest` (display name, timezone, units, birth date, sex, height, weight, max/resting HR, rest days). Requires `If-Match`. Body measurements are stored and sent in metric (cm, kg); the app currently edits them in metric too, even for imperial users (imperial entry is a planned polish item). HR zones and availability arrive with the training engine (Phase 4) |
 | GET | `/me/export` | A ZIP (`Content-Disposition: attachment`) of everything stored about you: `README.txt`; `account.json` (`AccountExportDto`: account, profile, records, plans with their weeks and workouts, your own workouts, the coach's proposals and every model request); and per activity `activities/<date>_<id>.json` (`ExportedActivityDto`: the detail and every recorded sample) plus the file you imported, as uploaded. Streamed, never held in memory. Not included: the password hash, tokens, idempotency records |
@@ -66,7 +66,6 @@ Every metric carries its provenance, so the UI and the coach never present an es
 |---|---|---|
 | GET | `/sync/changes?since=<seq>&limit=500` | `{ changes:[{entityType, id, op: UPSERT|DELETE, data?}], nextSince, hasMore }` |
 | PUT | `/me/push-devices` | `{platform: ANDROID|IOS, token}`: this phone gets silent "refresh" pushes (Phase 7) |
-| POST | `/me/push-devices/remove` | `{token}`: no more pushes to this phone, as on signing out |
 
 **As built (Phase 2):** activities only so far (`entityType: ACTIVITY`). The payload field is `activity` (the list item, `ActivitySummaryDto`), not a generic `data`. `limit` is 1-1000.
 
@@ -78,6 +77,7 @@ Every metric carries its provenance, so the UI and the coach never present an es
 - When: after an activity is imported or deleted. Changes within 30 seconds go out as one push, and a person gets at most one per 20 minutes; Apple asks for no more than two or three background pushes an hour.
 - Android: an FCM v1 data message with `collapse_key: "sync"` and a day's time to live. iOS: an APNs background notification (`apns-push-type: background`, priority 5, `content-available: 1`), expiring after a day.
 - An address Firebase calls `UNREGISTERED` (404), or Apple calls gone (410, `BadDeviceToken`, `DeviceTokenNotForTopic`), is deleted. One not registered again for 60 days gets no more pushes and is deleted. An account keeps its 10 most recent phones.
+- Signing out stops them: `POST /auth/logout` takes the phone's `pushToken` alongside the refresh token, as the app no longer has an access token by then. Only an address of that account is removed.
 - Each platform is off until the server has its keys (`fitplatform.push.*`); while off, `PUT` answers `204` and keeps nothing.
 - The pacing is per server process and in memory: a push lost to a restart is made up when the app next opens.
 

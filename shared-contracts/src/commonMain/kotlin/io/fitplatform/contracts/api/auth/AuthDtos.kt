@@ -21,7 +21,11 @@ data class LoginRequest(
 data class RefreshRequest(val refreshToken: String)
 
 @Serializable
-data class LogoutRequest(val refreshToken: String)
+data class LogoutRequest(
+    val refreshToken: String,
+    /** This phone's push address (`PushDeviceDto.token`), if it registered one: it stops getting pushes. */
+    val pushToken: String? = null,
+)
 
 @Serializable
 data class TokenResponse(

@@ -8,7 +8,6 @@ import io.fitplatform.contracts.api.ApiPaths
 import io.fitplatform.contracts.api.error.FieldError
 import io.fitplatform.contracts.api.push.PushDeviceDto
 import io.fitplatform.contracts.api.push.PushPlatform
-import io.fitplatform.contracts.api.push.RemovePushDeviceDto
 import org.slf4j.LoggerFactory
 import org.springframework.beans.factory.DisposableBean
 import org.springframework.http.HttpStatus
@@ -17,7 +16,6 @@ import org.springframework.security.oauth2.jwt.Jwt
 import org.springframework.stereotype.Component
 import org.springframework.stereotype.Service
 import org.springframework.transaction.event.TransactionalEventListener
-import org.springframework.web.bind.annotation.PostMapping
 import org.springframework.web.bind.annotation.PutMapping
 import org.springframework.web.bind.annotation.RequestBody
 import org.springframework.web.bind.annotation.ResponseStatus
@@ -58,10 +56,6 @@ class PushService(
         validate(device.platform, device.token)
         if (device.platform !in transports) return
         devices.register(userId, device.platform, device.token, clock.instant().toKotlinInstant())
-    }
-
-    fun remove(userId: UUID, token: String) {
-        devices.remove(userId, token)
     }
 
     /** Something [userId]'s phones sync has changed: they refresh soon. */
@@ -129,12 +123,5 @@ class PushDeviceController(private val push: PushService) {
     @ResponseStatus(HttpStatus.NO_CONTENT)
     fun register(@AuthenticationPrincipal jwt: Jwt, @RequestBody req: PushDeviceDto) {
         push.register(jwt.userId(), req)
-    }
-
-    /** No more pushes to this phone. */
-    @PostMapping(ApiPaths.ME_PUSH_DEVICES_REMOVE)
-    @ResponseStatus(HttpStatus.NO_CONTENT)
-    fun remove(@AuthenticationPrincipal jwt: Jwt, @RequestBody req: RemovePushDeviceDto) {
-        push.remove(jwt.userId(), req.token)
     }
 }

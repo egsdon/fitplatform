@@ -10,10 +10,10 @@ import io.fitplatform.backend.put
 import io.fitplatform.contracts.api.ApiPaths
 import io.fitplatform.contracts.api.ContractsJson
 import io.fitplatform.contracts.api.account.AccountExportDto
+import io.fitplatform.contracts.api.auth.LogoutRequest
 import io.fitplatform.contracts.api.error.ErrorCodes
 import io.fitplatform.contracts.api.push.PushDeviceDto
 import io.fitplatform.contracts.api.push.PushPlatform
-import io.fitplatform.contracts.api.push.RemovePushDeviceDto
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.buildJsonObject
@@ -132,7 +132,7 @@ class PushTest : IntegrationTest() {
     }
 
     @Test
-    fun `an address belongs to whoever registered it last, and only its owner can remove it`() {
+    fun `an address belongs to whoever registered it last, and signing out stops only your own`() {
         val first = register()
         val second = register()
         perform(put(ApiPaths.ME_PUSH_DEVICES, PushDeviceDto(PushPlatform.IOS, APNS_OK), first.accessToken)).expect(204)
@@ -144,9 +144,11 @@ class PushTest : IntegrationTest() {
         assertEquals(setOf(APNS_OTHER), tokens(UUID.fromString(first.userId)))
         assertEquals(setOf(APNS_OK), tokens(UUID.fromString(second.userId)))
 
-        perform(post(ApiPaths.ME_PUSH_DEVICES_REMOVE, RemovePushDeviceDto(APNS_OK), first.accessToken)).expect(204)
+        // Signing out the first account with that address doesn't touch the second's.
+        perform(post(ApiPaths.AUTH_LOGOUT, LogoutRequest(first.refreshToken, pushToken = APNS_OK))).expect(204)
         assertEquals(setOf(APNS_OK), tokens(UUID.fromString(second.userId)), "Not the first account's to remove")
-        perform(post(ApiPaths.ME_PUSH_DEVICES_REMOVE, RemovePushDeviceDto(APNS_OK), second.accessToken)).expect(204)
+        assertEquals(setOf(APNS_OTHER), tokens(UUID.fromString(first.userId)))
+        perform(post(ApiPaths.AUTH_LOGOUT, LogoutRequest(second.refreshToken, pushToken = APNS_OK))).expect(204)
         assertEquals(emptySet(), tokens(UUID.fromString(second.userId)))
 
         perform(put(ApiPaths.ME_PUSH_DEVICES, PushDeviceDto(PushPlatform.IOS, APNS_OK))).expect(401)

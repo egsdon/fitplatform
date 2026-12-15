@@ -38,7 +38,7 @@ class PushDeviceRepository(private val jdbc: JdbcClient) {
         ).param("u", userId).param("keep", keep).update()
     }
 
-    /** Only the account's own: another account can't stop pushes to a phone it doesn't have. */
+    /** On signing out. Only the account's own: another account can't stop pushes to a phone it doesn't have. */
     fun remove(userId: UUID, token: String): Int =
         jdbc.sql("delete from push_device where user_id = :u and token = :t").param("u", userId).param("t", token).update()
 

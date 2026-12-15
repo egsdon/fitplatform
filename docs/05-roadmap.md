@@ -345,7 +345,7 @@ Done: **performance** (backend and app).
 - **Not needed:** a server-side cache for downsampled streams. The app keeps each activity's streams on the device after the first load. Long lists are already lazy.
 
 Done: **silent pushes, on the backend** (off until the keys exist: [06-your-part.md](06-your-part.md), item 8).
-- **`PUT /me/push-devices`** keeps a phone's push address (`V10__push_device.sql`); **`POST /me/push-devices/remove`** drops it, as on signing out. An address moves to whoever registered it last.
+- **`PUT /me/push-devices`** keeps a phone's push address (`V10__push_device.sql`); signing out with it (`pushToken` in `POST /auth/logout`) drops it. An address moves to whoever registered it last.
 - **After an activity is imported or deleted**, each of the person's phones gets a push that says only "refresh": Android through Firebase Cloud Messaging (HTTP v1, signed in as a service account), iOS through APNs (a background notification, with a token signed by the `.p8` key). Changes within 30 seconds make one push, and at most one per 20 minutes.
 - **Addresses Firebase or Apple call gone are deleted**, as are ones not seen for 60 days. The export lists the phones, without their addresses.
 - **Tests:** 7 API tests against stand-ins for Google and Apple that check the signatures, headers and payloads: delivery, gone addresses, pacing, ownership, validation, the export, and a server without keys. Plus the OpenAPI check.

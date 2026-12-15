@@ -43,7 +43,6 @@ final class SmokeUITests: XCTestCase {
     }
 
     func testSignInOpenTheRunAndItsMapSaveTheProfileSignOutAndDeleteAnAccount() throws {
-        startSignedOut()
         signIn()
 
         // Home greets the account holder once the profile has loaded. The first sign-in meets a cold server on a
@@ -157,95 +156,7 @@ final class SmokeUITests: XCTestCase {
         waitFor(labelContaining("Invalid email or password"), "the sign-in error")
     }
 
-    // MARK: - Accessibility audits, one screen each
-
-    // After an audit XCUITest no longer sees the app's screens change (Home was on screen and never found), so each
-    // audit is the last step of its own test. Each test starts from whatever the one before left: signed in or out.
-
-    func testAuditSignIn() throws {
-        startSignedOut()
-        audit("sign-in")
-    }
-
-    func testAuditRegister() throws {
-        startSignedOut()
-        tap(tagged("auth-go-register"))
-        waitFor(tagged("register-name"), "the register screen")
-        audit("register")
-    }
-
-    func testAuditHome() throws {
-        startSignedIn()
-        audit("Home")
-    }
-
-    func testAuditActivities() throws {
-        startSignedIn()
-        tap(tagged("tab-Activities"))
-        waitFor(tagged("activity-card"), "the seeded run in the list")
-        audit("Activities")
-    }
-
-    func testAuditActivity() throws {
-        startSignedIn()
-        tap(tagged("tab-Activities"))
-        tap(tagged("activity-card"), waitingFor: "the seeded run in the list")
-        waitFor(tagged("map-expand"), "the map to load", timeout: 60)
-        audit("the run")
-    }
-
-    func testAuditCalendar() throws {
-        startSignedIn()
-        tap(tagged("tab-Calendar"))
-        waitFor(labelled("Running done"), "this week on the calendar")
-        audit("Calendar")
-    }
-
-    func testAuditCoach() throws {
-        startSignedIn()
-        tap(tagged("tab-Coach"))
-        waitFor(tagged("coach-review"), "the review button")
-        audit("Coach")
-    }
-
-    func testAuditProgress() throws {
-        startSignedIn()
-        tap(tagged("tab-Progress"))
-        waitFor(labelContaining("This week, so far"), "this week on the running chart")
-        audit("Progress")
-    }
-
-    func testAuditProfile() throws {
-        startSignedIn()
-        tap(tagged("tab-Profile"))
-        waitFor(tagged("profile-weight"), "the profile form")
-        audit("Profile")
-    }
-
     // MARK: - Steps
-
-    /// Waits for the app to open on the sign-in screen or on Home, whichever an earlier test left.
-    private func signedIn() -> Bool {
-        let either = app.descendants(matching: .any)
-            .matching(NSPredicate(format: "identifier == %@ OR label CONTAINS %@", "auth-email", "Robin")).firstMatch
-        waitFor(either, "the sign-in screen or Home", timeout: firstSignInTimeout)
-        return !tagged("auth-email").exists
-    }
-
-    private func startSignedOut() {
-        if signedIn() {
-            tap(tagged("tab-Profile"))
-            let signOut = tagged("sign-out")
-            reveal(signOut, "the sign-out button", direction: .down)
-            signOut.tap()
-        }
-        waitFor(tagged("auth-email"), "the sign-in screen")
-    }
-
-    private func startSignedIn() {
-        if !signedIn() { signIn() }
-        waitFor(labelContaining("Robin"), "the greeting on Home", timeout: firstSignInTimeout)
-    }
 
     private func signIn() {
         let emailField = tagged("auth-email")
@@ -281,14 +192,15 @@ final class SmokeUITests: XCTestCase {
         app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@", text)).firstMatch
     }
 
-    /// Network calls are not something XCUITest waits for, so wait for what they lead to.
+    /// Network calls are not something XCUITest waits for, so wait for what they lead to; then audit the screen.
     private func waitFor(_ element: XCUIElement, _ what: String, timeout: TimeInterval = 15) {
         XCTAssertTrue(element.waitForExistence(timeout: timeout), "Waited \(Int(timeout)) s for \(what)")
+        audit(what)
     }
 
     /// Apple's accessibility audit of the screen as it is (iOS 17+): contrast, element descriptions, hit regions,
     /// clipped text, Dynamic Type and more. For now it reports and doesn't fail: each issue goes to the log as a line
-    /// starting "A11Y", once, then a line with the count. Call it last in a test (see the audit tests above).
+    /// starting "A11Y", once, then a line with the count so far.
     private func audit(_ what: String) {
         guard #available(iOS 17.0, *) else { return }
         do {

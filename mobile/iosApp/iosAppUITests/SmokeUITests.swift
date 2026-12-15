@@ -12,6 +12,7 @@ final class SmokeUITests: XCTestCase {
     private let password = "smoke-test-password"
 
     private var app: XCUIApplication!
+    private var reported = Set<String>()
 
     override func setUpWithError() throws {
         continueAfterFailure = false
@@ -189,9 +190,30 @@ final class SmokeUITests: XCTestCase {
         app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@", text)).firstMatch
     }
 
-    /// Network calls are not something XCUITest waits for, so wait for what they lead to.
+    /// Network calls are not something XCUITest waits for, so wait for what they lead to; then audit the screen.
     private func waitFor(_ element: XCUIElement, _ what: String, timeout: TimeInterval = 15) {
         XCTAssertTrue(element.waitForExistence(timeout: timeout), "Waited \(Int(timeout)) s for \(what)")
+        audit(what)
+    }
+
+    /// Apple's accessibility audit of the screen as it is (iOS 17+): contrast, element descriptions, hit regions,
+    /// clipped text, Dynamic Type and more. For now it reports and doesn't fail: each issue goes to the log as a line
+    /// starting "A11Y", once.
+    private func audit(_ what: String) {
+        guard #available(iOS 17.0, *) else { return }
+        do {
+            try app.performAccessibilityAudit { issue in
+                var at = "-"
+                if let e = issue.element {
+                    at = "type \(e.elementType.rawValue) id \"\(e.identifier)\" label \"\(e.label)\" frame \(e.frame)"
+                }
+                let line = "\(issue.compactDescription) | \(issue.detailedDescription) | \(at)"
+                if self.reported.insert(line).inserted { print("A11Y \(what) | \(line)") }
+                return true  // reported, not failed
+            }
+        } catch {
+            print("A11Y \(what) | the audit could not run: \(error)")
+        }
     }
 
     private func awaitGone(_ element: XCUIElement, _ what: String, timeout: TimeInterval = 15) {

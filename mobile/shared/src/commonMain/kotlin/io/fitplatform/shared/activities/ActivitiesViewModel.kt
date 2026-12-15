@@ -11,6 +11,16 @@ import io.fitplatform.domain.ImportSummary
 import io.fitplatform.domain.Outcome
 import io.fitplatform.domain.ProfileRepository
 import io.fitplatform.domain.userMessage
+import io.fitplatform.shared.UiText
+import io.fitplatform.shared.resources.Res
+import io.fitplatform.shared.resources.activities_importing
+import io.fitplatform.shared.resources.activities_offline
+import io.fitplatform.shared.resources.import_duplicates
+import io.fitplatform.shared.resources.import_failed
+import io.fitplatform.shared.resources.import_imported
+import io.fitplatform.shared.resources.import_nothing
+import io.fitplatform.shared.resources.import_skipped
+import io.fitplatform.shared.uiText
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -30,7 +40,7 @@ data class ActivitiesUiState(
     val timezone: String? = null,
     val syncing: Boolean = false,
     val importing: Boolean = false,
-    val message: String? = null,
+    val message: UiText? = null,
     val messageIsError: Boolean = false,
 )
 
@@ -79,7 +89,7 @@ class ActivitiesViewModel(
                     is Outcome.Success -> s.copy(syncing = false, message = s.message.takeUnless { s.messageIsError && it == OFFLINE })
                     is Outcome.Failure -> s.copy(
                         syncing = false,
-                        message = if (result.error == AppError.Network) OFFLINE else result.error.userMessage(),
+                        message = if (result.error == AppError.Network) OFFLINE else UiText.Plain(result.error.userMessage()),
                         messageIsError = true,
                     )
                 }
@@ -89,7 +99,7 @@ class ActivitiesViewModel(
 
     fun import(file: PickedFile) {
         if (_state.value.importing) return
-        _state.update { it.copy(importing = true, message = "Importing ${file.name}…", messageIsError = false) }
+        _state.update { it.copy(importing = true, message = uiText(Res.string.activities_importing, file.name), messageIsError = false) }
         viewModelScope.launch {
             val result = activities.import(file.name, file.bytes)
             _state.update { s ->
@@ -98,38 +108,35 @@ class ActivitiesViewModel(
                         val (text, isError) = importMessage(result.value)
                         s.copy(importing = false, message = text, messageIsError = isError)
                     }
-                    is Outcome.Failure -> s.copy(importing = false, message = result.error.userMessage(), messageIsError = true)
+                    is Outcome.Failure -> s.copy(importing = false, message = UiText.Plain(result.error.userMessage()), messageIsError = true)
                 }
             }
         }
     }
 
-    fun showError(message: String) = _state.update { it.copy(message = message, messageIsError = true) }
+    fun showError(message: UiText) = _state.update { it.copy(message = message, messageIsError = true) }
 
     fun dismissMessage() = _state.update { it.copy(message = null) }
 
     companion object {
-        const val OFFLINE = "Offline. Showing your saved activities."
+        val OFFLINE: UiText = uiText(Res.string.activities_offline)
 
-        /** What happened to each file, in one or two sentences; an error only if nothing new came in. */
-        fun importMessage(s: ImportSummary): Pair<String, Boolean> {
+        /**
+         * What happened to each file, in one or two sentences; an error only if nothing new came in. The first file
+         * that failed is named, with the server's reason (in English).
+         */
+        fun importMessage(s: ImportSummary): Pair<UiText, Boolean> {
             val parts = buildList {
-                if (s.imported > 0) add("Imported ${plural(s.imported, "activity", "activities")}.")
-                if (s.duplicates > 0) add("${plural(s.duplicates, "was", "were", withCount = true)} already in your list.")
+                if (s.imported > 0) add(UiText.Counted(Res.plurals.import_imported, s.imported))
+                if (s.duplicates > 0) add(UiText.Counted(Res.plurals.import_duplicates, s.duplicates))
                 if (s.failed > 0) {
-                    val first = s.problems.firstOrNull()
-                    val detail = first?.let { " ${it.fileName}: ${it.message}" }.orEmpty()
-                    add("${plural(s.failed, "file", "files")} couldn't be imported.$detail")
+                    add(UiText.Counted(Res.plurals.import_failed, s.failed))
+                    s.problems.firstOrNull()?.let { add(UiText.Plain("${it.fileName}: ${it.message}")) }
                 }
-                if (s.skipped > 0) add("Skipped ${plural(s.skipped, "file that isn't", "files that aren't")} FIT.")
+                if (s.skipped > 0) add(UiText.Counted(Res.plurals.import_skipped, s.skipped))
             }
-            val text = parts.joinToString(" ").ifEmpty { "Nothing to import." }
+            val text = if (parts.isEmpty()) uiText(Res.string.import_nothing) else UiText.Joined(parts)
             return text to (s.imported == 0 && s.failed > 0)
-        }
-
-        private fun plural(n: Int, one: String, many: String, withCount: Boolean = true): String {
-            val word = if (n == 1) one else many
-            return if (withCount) "$n $word" else word
         }
     }
 }

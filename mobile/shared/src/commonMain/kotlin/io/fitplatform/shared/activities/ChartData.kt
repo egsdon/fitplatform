@@ -5,18 +5,26 @@ import io.fitplatform.contracts.api.activity.Sport
 import io.fitplatform.contracts.api.activity.StreamMetric
 import io.fitplatform.contracts.api.profile.UnitSystem
 import io.fitplatform.domain.ActivityStreams
+import io.fitplatform.shared.resources.Res
+import io.fitplatform.shared.resources.metric_cadence
+import io.fitplatform.shared.resources.metric_elevation
+import io.fitplatform.shared.resources.metric_heart_rate
+import io.fitplatform.shared.resources.metric_pace
+import io.fitplatform.shared.resources.metric_power
+import io.fitplatform.shared.resources.metric_speed
 import kotlin.math.roundToLong
+import org.jetbrains.compose.resources.StringResource
 
 /** What the charts are drawn against. Distance when every sample has one, otherwise time. */
 enum class XAxis { DISTANCE, TIME }
 
-enum class ChartMetric(val title: String) {
-    PACE("Pace"),
-    SPEED("Speed"),
-    HEART_RATE("Heart rate"),
-    ELEVATION("Elevation"),
-    CADENCE("Cadence"),
-    POWER("Power"),
+enum class ChartMetric(val title: StringResource) {
+    PACE(Res.string.metric_pace),
+    SPEED(Res.string.metric_speed),
+    HEART_RATE(Res.string.metric_heart_rate),
+    ELEVATION(Res.string.metric_elevation),
+    CADENCE(Res.string.metric_cadence),
+    POWER(Res.string.metric_power),
 }
 
 /**

@@ -37,9 +37,21 @@ import io.fitplatform.contracts.api.profile.UnitSystem
 import io.fitplatform.designsystem.FitCard
 import io.fitplatform.domain.ActivityDetail
 import io.fitplatform.domain.ActivitySummary
+import io.fitplatform.shared.resources.Res
+import io.fitplatform.shared.resources.action_clear
+import io.fitplatform.shared.resources.charts_after_start
+import io.fitplatform.shared.resources.charts_at
+import io.fitplatform.shared.resources.charts_avg
+import io.fitplatform.shared.resources.charts_description
+import io.fitplatform.shared.resources.charts_gain
+import io.fitplatform.shared.resources.charts_hint
+import io.fitplatform.shared.resources.charts_no_data
+import io.fitplatform.shared.resources.charts_title
+import io.fitplatform.shared.resources.route_shape
 import kotlin.math.PI
 import kotlin.math.cos
 import kotlin.math.max
+import org.jetbrains.compose.resources.stringResource
 
 private val AxisLabelWidth = 68.dp
 
@@ -60,14 +72,14 @@ fun ChartsCard(
         Row(verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
                 if (cursor == null) {
-                    Text("Charts", style = MaterialTheme.typography.titleMedium)
+                    Text(stringResource(Res.string.charts_title), style = MaterialTheme.typography.titleMedium)
                     Text(
-                        "Touch a chart and slide along it to read all of them at that point.",
+                        stringResource(Res.string.charts_hint),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 } else {
-                    Text("At ${cursorPlace(charts, cursor, units)}", style = MaterialTheme.typography.titleMedium)
+                    Text(stringResource(Res.string.charts_at, cursorPlace(charts, cursor, units)), style = MaterialTheme.typography.titleMedium)
                     Text(
                         cursorTime(charts, cursor, units),
                         style = MaterialTheme.typography.bodySmall,
@@ -75,12 +87,12 @@ fun ChartsCard(
                     )
                 }
             }
-            if (cursor != null) TextButton(onClick = { onCursor(null) }) { Text("Clear") }
+            if (cursor != null) TextButton(onClick = { onCursor(null) }) { Text(stringResource(Res.string.action_clear)) }
         }
         charts.series.forEach { series ->
             Spacer(Modifier.height(16.dp))
             val readout = if (cursor != null) {
-                Charts.format(series.metric, series.ys[cursor], units, charts.cadenceUnit) ?: "No data here"
+                Charts.format(series.metric, series.ys[cursor], units, charts.cadenceUnit) ?: stringResource(Res.string.charts_no_data)
             } else {
                 overall(series.metric, summary, detail, units, charts)
             }
@@ -101,22 +113,26 @@ fun ChartsCard(
 private fun cursorPlace(charts: ChartData, i: Int, units: UnitSystem): String =
     if (charts.xAxis == XAxis.DISTANCE) ActivityFormat.distance(charts.xs[i], units)!! else ActivityFormat.duration(charts.xs[i])!!
 
+@Composable
 private fun cursorTime(charts: ChartData, i: Int, units: UnitSystem): String {
-    val elapsed = charts.time[i]?.let { "${ActivityFormat.duration(it)} after the start" }
+    val elapsed = charts.time[i]?.let { stringResource(Res.string.charts_after_start, ActivityFormat.duration(it)!!) }
     val distance = charts.distance?.get(i)?.takeIf { charts.xAxis == XAxis.TIME }?.let { ActivityFormat.distance(it, units) }
     return listOfNotNull(elapsed, distance).joinToString(" · ")
 }
 
 /** With no cursor: the whole activity's value, as the watch recorded it. */
-private fun overall(metric: ChartMetric, s: ActivitySummary, d: ActivityDetail?, units: UnitSystem, charts: ChartData): String? =
-    when (metric) {
-        ChartMetric.PACE -> ActivityFormat.pace(s.avgSpeedMps, units)?.let { "Avg $it" }
-        ChartMetric.SPEED -> ActivityFormat.speed(s.avgSpeedMps, units)?.let { "Avg $it" }
-        ChartMetric.HEART_RATE -> s.avgHr?.let { "Avg $it bpm" }
-        ChartMetric.ELEVATION -> ActivityFormat.elevation(s.totalAscentM, units)?.let { "Gain $it" }
-        ChartMetric.CADENCE -> Charts.format(metric, d?.avgCadence, units, charts.cadenceUnit)?.let { "Avg $it" }
-        ChartMetric.POWER -> d?.avgPower?.let { "Avg $it W" }
-    }
+@Composable
+private fun overall(metric: ChartMetric, s: ActivitySummary, d: ActivityDetail?, units: UnitSystem, charts: ChartData): String? {
+    val value = when (metric) {
+        ChartMetric.PACE -> ActivityFormat.pace(s.avgSpeedMps, units)
+        ChartMetric.SPEED -> ActivityFormat.speed(s.avgSpeedMps, units)
+        ChartMetric.HEART_RATE -> s.avgHr?.let { "$it bpm" }
+        ChartMetric.ELEVATION -> ActivityFormat.elevation(s.totalAscentM, units)
+        ChartMetric.CADENCE -> Charts.format(metric, d?.avgCadence, units, charts.cadenceUnit)
+        ChartMetric.POWER -> d?.avgPower?.let { "$it W" }
+    } ?: return null
+    return stringResource(if (metric == ChartMetric.ELEVATION) Res.string.charts_gain else Res.string.charts_avg, value)
+}
 
 @Composable
 private fun AxisText(text: String, align: TextAlign, modifier: Modifier = Modifier) {
@@ -147,10 +163,12 @@ private fun SeriesChart(
     val ring = MaterialTheme.colorScheme.surfaceContainer
     val top = Charts.format(series.metric, series.yMax, units, charts.cadenceUnit).orEmpty()
     val bottom = Charts.format(series.metric, series.yMin, units, charts.cadenceUnit).orEmpty()
+    val title = stringResource(series.metric.title)
+    val description = stringResource(Res.string.charts_description, title, bottom, top, readout.orEmpty()).trimEnd()
 
     Column {
         Row(verticalAlignment = Alignment.Bottom) {
-            Text(series.metric.title, style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f))
+            Text(title, style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f))
             readout?.let { Text(it, style = MaterialTheme.typography.titleSmall) }
         }
         Spacer(Modifier.height(6.dp))
@@ -159,7 +177,7 @@ private fun SeriesChart(
                 Modifier
                     .weight(1f)
                     .fillMaxHeight()
-                    .semantics { contentDescription = "${series.metric.title} chart, from $bottom to $top. ${readout.orEmpty()}" }
+                    .semantics { contentDescription = description }
                     .pointerInput(charts) {
                         detectTapGestures { o -> setCursor(charts.indexAtFraction(o.x / size.width.toDouble())) }
                     }
@@ -257,7 +275,8 @@ fun RouteShape(points: List<Pair<Double, Double>?>, cursor: Int?, modifier: Modi
     val line = MaterialTheme.colorScheme.primary
     val ring = MaterialTheme.colorScheme.surfaceContainer
     val finish = MaterialTheme.colorScheme.onSurface
-    Canvas(modifier.semantics { contentDescription = "Route shape" }) {
+    val description = stringResource(Res.string.route_shape)
+    Canvas(modifier.semantics { contentDescription = description }) {
         // Equirectangular projection: accurate enough across one activity.
         val midLat = (fixes.minOf { it.first } + fixes.maxOf { it.first }) / 2
         val kx = cos(midLat * PI / 180)

@@ -141,11 +141,17 @@ The app's text lives in `mobile/shared/src/commonMain/composeResources/values/st
 - **Placeholders** are numbered (`%1$s`, `%1$d`), so a translation can move them. `TranslationsTest` (`:mobile:shared`, host tests) fails if a translation names a string the English file lacks or changes its placeholders.
 - **Test tags stay English.** The UI tests find elements by test tags, which never come from these files, so the tests run in any language. A tab, for example, has a translatable title and a fixed key for its tag (`tab-Home`).
 
-**How far it goes.** Moved so far: the tab bar and rail, sign-in and register, Home, and the Activities side-by-side view. Most screens still have their English text in code, and so do:
+**How far it goes.** Moved so far: the tab bar and rail, sign-in and register, Home, and Activities (the list, an activity's page, its charts and map, and the import and offline messages). Calendar, Coach, Progress and Profile still have their English text in code, and so do:
 - errors shown from the server, which come in English;
-- dates and units: `domain` formats them in English.
+- sport names, dates and units: `ActivityFormat` and `domain` format them in English.
 
 Moving a screen means:
 1. Move its strings into the file.
 2. Swap each literal for `stringResource`.
-3. For text built in a ViewModel, pass the `StringResource` and its arguments up rather than a finished `String`.
+3. For text built in a ViewModel, hand the screen a `UiText` rather than a finished `String`. It is one of:
+   - a string with its arguments (`uiText(Res.string.x, arg)`);
+   - one of a `<plurals>` chosen by a count (`UiText.Counted`), for "1 file" and "2 files" (languages differ in how many forms they need);
+   - text that comes finished, such as a server error (`UiText.Plain`);
+   - several of these shown together (`UiText.Joined`).
+
+   The screen calls `resolve()`, so the text is in the phone's language when it is drawn. `UiText` values compare by content, so view-model tests check which message was chosen.

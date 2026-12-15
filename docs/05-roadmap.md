@@ -284,7 +284,13 @@ Done: **accessibility checks on Android** (app).
   - also at 320 dp, or with large text, tab labels lost their ends ("Calenda"): all six now shrink together to fit.
 - Left as warnings, each looked at on screen: contrast estimates the screen doesn't bear out (text fields' outlines taken for their text), MapLibre's logo (logos are exempt), and an "Other" chip in two groups of the workout editor (each group is introduced by its label).
 - Test tags are resource ids on Android now, so the checks, UI Automator and Play's pre-launch report can name elements.
-- **Not done:** the same audit on iOS (XCUITest's `performAccessibilityAudit`), and a pass by hand with TalkBack and VoiceOver.
+- **iOS:** Apple's audit (`performAccessibilityAudit`) runs on 14 distinct screens of the iOS smoke test. It reports in the job log (lines starting `A11Y`) and doesn't fail the test yet. It adds about 2 minutes to the test (222 s → 351 s). Its findings vary a little from run to run, and Apple often names no element:
+  - Material's pull-to-refresh indicator was exposed while hidden above the list. Fixed: `FitPullToRefreshBox` hides it until it is pulled.
+  - A hit area too small on a run's page and on Calendar's week. Apple doesn't name the element. On Calendar it is likely the same indicator; on a run's page, possibly a native MapLibre control.
+  - "Potentially inaccessible text" on a workout's page. Element not named.
+  - The Progress chart's axis labels are drawn, not text. Accepted: each bar is read with its value and week.
+  - An email address taken for an unreadable label. Accepted: a false positive.
+- **Not done:** making the iOS audit fail the test, finding the elements Apple doesn't name, and a pass by hand with TalkBack and VoiceOver.
 - **Test:** the check fails on a planted unlabeled 16 dp button, and passes on the app at 412 dp and 320 dp wide.
 
 Done: **languages, the groundwork** (app). The app's text can come from `strings.xml` files, one per language, on Android and iOS; see [01-architecture.md](01-architecture.md) §1.6.
@@ -301,10 +307,24 @@ Done: **tablets** (app). Beside the navigation rail, from 600 dp, every screen i
 - **Month calendar.** Its Weeks rows are at least 48 dp tall. A one-line week was 36 dp, a target too small to tap reliably. Phones never had those rows on screen during the check; tablets do.
 - **Test:** the Android smoke test, with its accessibility check, passes at 1280×800 dp as well as phone sizes, going through the side-by-side view. It doesn't run at tablet size in CI.
 
+Done: **performance** (backend and app).
+- **Database:** every foreign key has an index (`V8__foreign_key_indexes.sql`), so deleting an activity, a plan or a proposal no longer scans the tables that point to it. `SchemaIndexTest` fails if a foreign key lacks one.
+- **Android release:** R8 with resource shrinking. The APK went from 67 MB to 48 MB.
+- **Cold start on the emulator:**
+
+  | Build | Cold start |
+  |---|---|
+  | Debug | 2.7 s |
+  | Release, as installed | 1.35 s |
+  | Release, profile-compiled | 0.63 s |
+
+- **CI** builds the release APK, so shrinking problems show up in the pull request.
+- **Not needed:** a server-side cache for downsampled streams. The app keeps each activity's streams on the device after the first load. Long lists are already lazy.
+
 Still to do:
 - Silent pushes (FCM/APNs) for new activities and sync failures.
-- Performance: stream downsampling caches, DB indexes, app startup, list virtualization.
-- Accessibility on iOS and by hand with screen readers.
+- Performance: a baseline profile, so a fresh install starts about as fast as a profile-compiled one.
+- Accessibility: make the iOS audit fail the test; a pass by hand with TalkBack and VoiceOver.
 - Languages: move the remaining screens' text into `strings.xml`, then dates and units (see [01-architecture.md](01-architecture.md) §1.6).
 - Privacy policy and terms, Garmin attribution audit, store listings, TestFlight + Play internal testing.
 

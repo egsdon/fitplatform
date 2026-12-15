@@ -2434,7 +2434,8 @@
       "CoachProposalListDto": {
         "type": "object",
         "required": [
-          "items"
+          "items",
+          "modelConnected"
         ],
         "properties": {
           "items": {
@@ -2442,6 +2443,9 @@
             "items": {
               "$ref": "#/components/schemas/CoachProposalDto"
             }
+          },
+          "modelConnected": {
+            "type": "boolean"
           }
         }
       },

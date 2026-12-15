@@ -29,6 +29,8 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.fitplatform.contracts.api.coach.AthleteSnapshotDto
+import io.fitplatform.contracts.api.coach.CoachProposalDto
+import io.fitplatform.contracts.api.coach.ProposalStatus
 import io.fitplatform.contracts.api.coach.Provenance
 import io.fitplatform.contracts.api.coach.SnapshotFact
 import io.fitplatform.contracts.api.profile.UnitSystem
@@ -36,6 +38,7 @@ import io.fitplatform.designsystem.EmptyState
 import io.fitplatform.designsystem.FitCard
 import io.fitplatform.designsystem.FitIcons
 import io.fitplatform.designsystem.FitPrimaryButton
+import io.fitplatform.designsystem.FitSecondaryButton
 import io.fitplatform.designsystem.MessageBanner
 import io.fitplatform.designsystem.SectionHeader
 import io.fitplatform.shared.activities.ActivityFormat
@@ -46,7 +49,7 @@ import kotlinx.datetime.DatePeriod
 import kotlinx.datetime.plus
 import org.koin.compose.viewmodel.koinViewModel
 
-/** The Coach tab: until the AI coach is connected, what it will be told about you, and what is missing. */
+/** The Coach tab: the weekly review and its proposals, then everything the coach is told about you and what is missing. */
 @Composable
 fun CoachScreen() {
     val vm = koinViewModel<CoachViewModel>()
@@ -62,6 +65,7 @@ fun CoachScreen() {
     TabPage(title = "Coach", subtitle = "What your coach knows") {
         val snapshot = s.snapshot
         s.error?.let { MessageBanner(it, isError = true) }
+        Review(s, onReview = vm::review, onApply = vm::apply, onDismiss = vm::dismiss)
         when {
             snapshot != null -> Snapshot(snapshot, s.units)
             s.loading -> Box(Modifier.fillMaxWidth().padding(48.dp), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
@@ -77,11 +81,11 @@ fun CoachScreen() {
 
 @Composable
 private fun ColumnScope.Snapshot(s: AthleteSnapshotDto, units: UnitSystem) {
+    SectionHeader("What it knows")
     FitCard(Modifier.testTag(TestTags.COACH_SNAPSHOT)) {
-        Text("The AI coach isn't connected yet", style = MaterialTheme.typography.titleMedium)
+        Text("Everything it's told about you", style = MaterialTheme.typography.titleMedium)
         Text(
-            "When it is, this is everything it will be told about you, and it must not use a number that isn't here. " +
-                "Each number says where it came from:",
+            "The coach must not use a number that isn't here. Each number says where it came from:",
             style = MaterialTheme.typography.bodyMedium,
             modifier = Modifier.padding(top = 6.dp, bottom = 10.dp),
         )
@@ -196,6 +200,105 @@ private fun ColumnScope.Snapshot(s: AthleteSnapshotDto, units: UnitSystem) {
                 Text(names.joinToString(" · "), style = MaterialTheme.typography.titleSmall)
                 Text(reason, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
+        }
+    }
+}
+
+/**
+ * The weekly review: until the coach is connected, that it isn't; then the newest proposal, with what it would change,
+ * what it is based on and what it doesn't know, and a button to ask for a review now.
+ */
+@Composable
+private fun ColumnScope.Review(s: CoachState, onReview: () -> Unit, onApply: (String) -> Unit, onDismiss: (String) -> Unit) {
+    val connected = s.modelConnected ?: return
+    SectionHeader("Weekly review")
+    FitCard(Modifier.testTag(TestTags.COACH_REVIEW_CARD)) {
+        if (!connected) {
+            Text("The AI coach isn't connected yet", style = MaterialTheme.typography.titleMedium)
+            Text(
+                "Once it is, it reviews your week here and may propose changes for the coming days, which you apply or " +
+                    "dismiss. Below is everything it will be told about you.",
+                style = MaterialTheme.typography.bodyMedium,
+                modifier = Modifier.padding(top = 6.dp),
+            )
+            return@FitCard
+        }
+        val p = s.latest
+        if (p == null) {
+            Text(
+                "No review yet. The coach reads what's below and your calendar, and may propose changes for the coming " +
+                    "days. Nothing changes until you apply them.",
+                style = MaterialTheme.typography.bodyMedium,
+            )
+        } else {
+            Proposal(p, s.snapshot, s.units, acting = s.acting == p.id, onApply = { onApply(p.id) }, onDismiss = { onDismiss(p.id) })
+        }
+        s.reviewError?.let { MessageBanner(it, isError = true, modifier = Modifier.padding(top = 10.dp)) }
+        FitSecondaryButton(
+            text = if (s.reviewing) "Reviewing…" else "Review my week",
+            onClick = onReview,
+            enabled = !s.reviewing && s.acting == null,
+            modifier = Modifier.padding(top = 12.dp).fillMaxWidth().testTag(TestTags.COACH_REVIEW),
+        )
+    }
+}
+
+@Composable
+private fun Proposal(
+    p: CoachProposalDto,
+    snapshot: AthleteSnapshotDto?,
+    units: UnitSystem,
+    acting: Boolean,
+    onApply: () -> Unit,
+    onDismiss: () -> Unit,
+) {
+    val year = p.basedOn.year
+    Note(CoachFormat.status(p, year))
+    Text(p.summary, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.padding(top = 8.dp))
+    if (p.changes.isNotEmpty()) {
+        Text("It proposes", style = MaterialTheme.typography.titleSmall, modifier = Modifier.padding(top = 14.dp))
+        p.changes.forEach { c ->
+            val line = CoachFormat.change(c, year)
+            // Its own text, not merged children's: VoiceOver reads nothing for those.
+            Column(Modifier.fillMaxWidth().padding(top = 6.dp).clearAndSetSemantics { contentDescription = "$line. ${c.change.reason}" }) {
+                Text(line, style = MaterialTheme.typography.bodyMedium)
+                Note(c.change.reason)
+            }
+        }
+    }
+    if (p.citations.isNotEmpty()) {
+        Text("Based on", style = MaterialTheme.typography.titleSmall, modifier = Modifier.padding(top = 14.dp))
+        p.citations.forEach { cited ->
+            val name = snapshot?.let { CoachFormat.name(cited.path, it) } ?: cited.path
+            Fact(name, cited.fact, CoachFormat.kind(cited.path), units)
+        }
+    }
+    if (p.unknowns.isNotEmpty()) {
+        Text("Not known", style = MaterialTheme.typography.titleSmall, modifier = Modifier.padding(top = 14.dp))
+        p.unknowns.forEach { u ->
+            val name = snapshot?.let { CoachFormat.name(u.path, it) } ?: u.path
+            Column(Modifier.fillMaxWidth().padding(top = 6.dp).clearAndSetSemantics { contentDescription = "$name: not known. ${u.reason}" }) {
+                Text(name, style = MaterialTheme.typography.bodyMedium)
+                Note(u.reason)
+            }
+        }
+    }
+    Text(
+        "Written by ${p.model}, instructions ${p.promptVersion}.",
+        style = MaterialTheme.typography.labelSmall,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        modifier = Modifier.padding(top = 14.dp),
+    )
+    if (p.status == ProposalStatus.PENDING) {
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(top = 12.dp)) {
+            FitPrimaryButton(
+                text = "Apply changes",
+                onClick = onApply,
+                enabled = !acting,
+                loading = acting,
+                modifier = Modifier.weight(1f).testTag(TestTags.COACH_APPLY),
+            )
+            FitSecondaryButton(text = "Dismiss", onClick = onDismiss, enabled = !acting, modifier = Modifier.weight(1f).testTag(TestTags.COACH_DISMISS))
         }
     }
 }

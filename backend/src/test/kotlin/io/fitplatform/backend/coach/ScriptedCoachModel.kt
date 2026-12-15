@@ -18,9 +18,13 @@ class ScriptedCoachModel : CoachModel {
     override val name = "test/scripted"
 
     private val replies = ConcurrentLinkedQueue<String>()
+
+    /** Answered when nothing is scripted; null fails instead. The UI test server sets one. */
+    @Volatile var fallback: String? = null
     val requests = ConcurrentLinkedQueue<ModelRequest>()
 
     fun reset() {
+        fallback = null
         replies.clear()
         requests.clear()
     }
@@ -31,7 +35,7 @@ class ScriptedCoachModel : CoachModel {
 
     override fun complete(request: ModelRequest): ModelReply {
         requests += request
-        val text = replies.poll() ?: throw CoachModelException("Nothing scripted")
+        val text = replies.poll() ?: fallback ?: throw CoachModelException("Nothing scripted")
         return ModelReply(text, inputTokens = request.messages.sumOf { it.text.length } / 4, outputTokens = text.length / 4, costMicros = 10)
     }
 }

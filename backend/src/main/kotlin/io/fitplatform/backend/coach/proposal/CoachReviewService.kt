@@ -68,6 +68,8 @@ class CoachReviewService(
     private val coach: CoachRepository,
     private val tx: TransactionTemplate,
 ) {
+    val connected: Boolean get() = models.ifAvailable != null
+
     fun review(userId: UUID): CoachProposalDto {
         val model = models.ifAvailable ?: throw ApiException(
             HttpStatus.SERVICE_UNAVAILABLE,

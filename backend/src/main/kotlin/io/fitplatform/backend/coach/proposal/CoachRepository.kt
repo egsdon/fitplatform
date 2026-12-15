@@ -10,6 +10,7 @@ import io.fitplatform.contracts.api.coach.CoachProposalDto
 import io.fitplatform.contracts.api.coach.MissingFactDto
 import io.fitplatform.contracts.api.coach.ProposalChangeDto
 import io.fitplatform.contracts.api.coach.ProposalStatus
+import kotlinx.datetime.LocalDate
 import kotlinx.datetime.toJavaLocalDate
 import kotlinx.datetime.toKotlinLocalDate
 import kotlinx.serialization.builtins.ListSerializer
@@ -90,6 +91,34 @@ class CoachRepository(private val jdbc: JdbcClient) {
         jdbc.sql("select created_at from coach_model_call where user_id = :u and attempt = 1 and created_at > :since order by created_at")
             .param("u", userId).param("since", since.toOffsetDateTime())
             .query { rs, _ -> rs.instant("created_at") }.list()
+
+    /** Who has an active plan: the people the Monday review is for. */
+    fun activePlanUsers(): List<UUID> =
+        jdbc.sql("select user_id from training_plan where status = 'ACTIVE'").query { rs, _ -> rs.getObject("user_id", UUID::class.java) }.list()
+
+    /** Claims [userId]'s review for the week of [monday]; false if it was claimed already. */
+    fun claimWeek(userId: UUID, monday: LocalDate, now: Instant): Boolean =
+        jdbc.sql("insert into coach_weekly_review (user_id, week_of, claimed_at) values (:u, :w, :now) on conflict do nothing")
+            .param("u", userId).param("w", monday.toJavaLocalDate()).param("now", now.toOffsetDateTime()).update() == 1
+
+    fun finishWeek(userId: UUID, monday: LocalDate, outcome: String) {
+        jdbc.sql("update coach_weekly_review set outcome = :o where user_id = :u and week_of = :w")
+            .param("o", outcome).param("u", userId).param("w", monday.toJavaLocalDate()).update()
+    }
+
+    /** Gives the claim back, so the review is tried again. */
+    fun releaseWeek(userId: UUID, monday: LocalDate) {
+        jdbc.sql("delete from coach_weekly_review where user_id = :u and week_of = :w").param("u", userId).param("w", monday.toJavaLocalDate()).update()
+    }
+
+    fun weekOutcome(userId: UUID, monday: LocalDate): String? =
+        jdbc.sql("select outcome from coach_weekly_review where user_id = :u and week_of = :w")
+            .param("u", userId).param("w", monday.toJavaLocalDate()).query { rs, _ -> rs.getString("outcome") ?: "" }.optional().orElse(null)
+
+    /** Whether a review was given since [since], asked for or not. */
+    fun reviewedSince(userId: UUID, since: Instant): Boolean =
+        jdbc.sql("select exists (select 1 from coach_proposal where user_id = :u and created_at >= :since)")
+            .param("u", userId).param("since", since.toOffsetDateTime()).query(Boolean::class.java).single()
 
     fun startCall(id: UUID, userId: UUID, purpose: String, promptVersion: String, model: String, attempt: Int, request: String, now: Instant) {
         jdbc.sql(

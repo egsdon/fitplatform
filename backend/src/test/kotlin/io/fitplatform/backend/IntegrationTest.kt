@@ -33,8 +33,9 @@ import kotlin.test.assertEquals
 /**
  * Boots the full application against a real PostgreSQL (embedded binaries, no Docker needed),
  * with Flyway migrations applied. One database is shared by all test classes; tests use unique emails.
+ * The Monday-morning review doesn't run on its own here: tests call it with the time they need.
  */
-@SpringBootTest
+@SpringBootTest(properties = ["fitplatform.coach.weekly-review=false"])
 abstract class IntegrationTest {
 
     @Autowired

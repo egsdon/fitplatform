@@ -569,4 +569,39 @@
     <string name="plan_recent_race_hint">Used to work out your training paces.</string>
     <string name="plan_your_time">Your time</string>
     <string name="plan_create_draft">Create draft</string>
+    <!-- Calendar: messages after an action, and checks of what was typed -->
+    <string name="calendar_offline">Offline. Showing the calendar as last saved on this device.</string>
+    <string name="workout_offline">Offline. Showing the workout as last saved on this device.</string>
+    <!-- %1$s: the new day, such as Thu 17 Dec -->
+    <string name="workout_moved_to">Moved to %1$s.</string>
+    <string name="workout_matched">Matched. Here's how it went.</string>
+    <string name="workout_declined">OK, that run won't be suggested for this workout again.</string>
+    <string name="workout_unmatched">Unmatched. The workout is planned again.</string>
+    <string name="editor_enter_count">Enter how many times</string>
+    <string name="editor_enter_time">Enter a time like 10:00, or minutes like 45</string>
+    <string name="editor_enter_distance">Enter a distance like 1.5</string>
+    <string name="editor_enter_reps">Enter a number of reps</string>
+    <string name="editor_enter_pace">Enter a pace like 4:30</string>
+    <string name="editor_enter_tolerance">Enter seconds, like 5</string>
+    <string name="editor_enter_both_ends">Enter both ends, like 140 and 155</string>
+    <string name="editor_not_editable_done">Only a planned workout can be changed; this one is done.</string>
+    <string name="editor_not_editable_skipped">Only a planned workout can be changed; this one is skipped.</string>
+    <string name="editor_check_values">Some values need a look; they're marked below.</string>
+    <string name="editor_conflict">This workout was changed on another device since you opened it. Save again to replace that change with yours.</string>
+    <string name="editor_deleted">This workout was deleted, here or on another device.</string>
+    <string name="plan_approved">Approved. Its workouts are on your calendar.</string>
+    <string name="plan_paused">Paused. Resume it when you're ready.</string>
+    <string name="plan_resumed">Resumed.</string>
+    <string name="plan_stopped">Plan stopped. Its workouts from today on are off your calendar.</string>
+    <!-- Race distances for a recent result -->
+    <string name="plan_result_5k">5K</string>
+    <string name="plan_result_10k">10K</string>
+    <string name="plan_result_half_marathon">Half marathon</string>
+    <string name="plan_result_marathon">Marathon</string>
+    <string name="plan_choose_race_date">Choose the race date</string>
+    <string name="plan_enter_weeks">Enter a number of weeks</string>
+    <string name="plan_enter_target_time">Use h:mm:ss, for example 1:45:00</string>
+    <string name="plan_enter_result_time">Enter your time, for example 24:30</string>
+    <string name="plan_check_fields">Check the highlighted fields.</string>
+    <string name="plan_enter_minutes">Enter whole minutes</string>
 </resources>

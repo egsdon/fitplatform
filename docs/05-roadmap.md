@@ -308,7 +308,7 @@ Done: **accessibility checks on Android** (app).
 - **Test:** the check fails on a planted unlabeled 16 dp button, and passes on the app at 412 dp and 320 dp wide.
 
 Done: **languages, the groundwork** (app). The app's text can come from `strings.xml` files, one per language, on Android and iOS; see [01-architecture.md](01-architecture.md) §1.6.
-- **Moved so far:** the tab bar, sign-in and register, Home, Activities, Progress, Calendar and Coach. Profile, the format objects and some messages built in view models are still English in code.
+- **Moved so far:** the tab bar, sign-in and register, Home, Activities, Progress, Calendar and Coach. Profile and the format objects are still English in code.
 - **No second language yet.** A translation needs a translator.
 - **Test:**
   - a throwaway German file switched those screens on a German emulator, English filling the gaps, with the tests' tags unchanged;

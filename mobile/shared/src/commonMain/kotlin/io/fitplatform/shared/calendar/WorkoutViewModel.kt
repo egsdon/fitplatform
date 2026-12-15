@@ -13,7 +13,15 @@ import io.fitplatform.domain.ProfileRepository
 import io.fitplatform.domain.TrainingRepository
 import io.fitplatform.domain.WorkoutComparison
 import io.fitplatform.domain.userMessage
+import io.fitplatform.shared.UiText
 import io.fitplatform.shared.activities.ActivityFormat
+import io.fitplatform.shared.resources.Res
+import io.fitplatform.shared.resources.workout_declined
+import io.fitplatform.shared.resources.workout_matched
+import io.fitplatform.shared.resources.workout_moved_to
+import io.fitplatform.shared.resources.workout_offline
+import io.fitplatform.shared.resources.workout_unmatched
+import io.fitplatform.shared.uiText
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -47,7 +55,7 @@ data class WorkoutUiState(
     val timezone: String? = null,
     /** Deleted, here or on another device. */
     val gone: Boolean = false,
-    val message: String? = null,
+    val message: UiText? = null,
     val messageIsError: Boolean = false,
 )
 
@@ -100,7 +108,7 @@ class WorkoutViewModel(
     fun move(to: LocalDate) {
         val workout = _state.value.workout ?: return
         if (to == workout.scheduledOn) return
-        change(done = "Moved to ${TrainingFormat.date(to)}.") { training.move(id, to, workout.version) }
+        change(done = uiText(Res.string.workout_moved_to, TrainingFormat.date(to))) { training.move(id, to, workout.version) }
     }
 
     fun delete() {
@@ -122,15 +130,15 @@ class WorkoutViewModel(
         match(run.id)
     }
 
-    fun match(activityId: String) = change(done = "Matched. Here's how it went.") { training.match(id, activityId) }
+    fun match(activityId: String) = change(done = uiText(Res.string.workout_matched)) { training.match(id, activityId) }
 
     /** Not this run: it won't be suggested for this workout again. */
     fun declineSuggested() {
         val run = _state.value.suggested ?: return
-        change(done = "OK, that run won't be suggested for this workout again.") { training.decline(id, run.id) }
+        change(done = uiText(Res.string.workout_declined)) { training.decline(id, run.id) }
     }
 
-    fun unmatch() = change(done = "Unmatched. The workout is planned again.") { training.unmatch(id) }
+    fun unmatch() = change(done = uiText(Res.string.workout_unmatched)) { training.unmatch(id) }
 
     /** For the run picker: brings the activity list up to date, then lists the runs that could be matched. */
     fun loadCandidates() {
@@ -149,7 +157,7 @@ class WorkoutViewModel(
 
     fun dismissMessage() = _state.update { it.copy(message = null) }
 
-    private fun change(done: String? = null, call: suspend () -> Outcome<PlannedWorkout>) {
+    private fun change(done: UiText? = null, call: suspend () -> Outcome<PlannedWorkout>) {
         if (_state.value.busy) return
         _state.update { it.copy(busy = true) }
         viewModelScope.launch {
@@ -201,15 +209,15 @@ class WorkoutViewModel(
             activities.cachedSummary(id)
         }
 
-    private fun fail(error: AppError, offline: String? = null) {
+    private fun fail(error: AppError, offline: UiText? = null) {
         if (error == AppError.NotFound) {
             _state.update { it.copy(gone = true) }
             return
         }
         val text = when {
             error == AppError.Network && offline != null -> offline
-            error is AppError.Validation -> error.fieldErrors.values.firstOrNull() ?: error.userMessage()
-            else -> error.userMessage()
+            error is AppError.Validation -> UiText.Plain(error.fieldErrors.values.firstOrNull() ?: error.userMessage())
+            else -> UiText.Plain(error.userMessage())
         }
         _state.update { it.copy(message = text, messageIsError = true) }
     }
@@ -217,6 +225,6 @@ class WorkoutViewModel(
     companion object {
         /** How far apart a run and a workout can be to match by hand, as the server allows. */
         const val MAX_DAYS_APART = 7
-        const val OFFLINE = "Offline. Showing the workout as last saved on this device."
+        val OFFLINE: UiText = uiText(Res.string.workout_offline)
     }
 }

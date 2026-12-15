@@ -4,6 +4,10 @@ import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.only
+import androidx.compose.foundation.layout.systemBars
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.imePadding
@@ -17,6 +21,7 @@ import androidx.compose.material3.NavigationBarItemDefaults
 import androidx.compose.material3.NavigationRail
 import androidx.compose.material3.NavigationRailItem
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.ScaffoldDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -43,7 +48,7 @@ import io.fitplatform.domain.ThemeMode
 import io.fitplatform.shared.auth.LoginScreen
 import io.fitplatform.shared.auth.RegisterScreen
 import io.fitplatform.shared.home.HomeScreen
-import io.fitplatform.shared.activities.ActivitiesScreen
+import io.fitplatform.shared.activities.ActivitiesPanes
 import io.fitplatform.shared.activities.ActivityDetailScreen
 import io.fitplatform.shared.calendar.CalendarScreen
 import io.fitplatform.shared.coach.CoachScreen
@@ -156,7 +161,7 @@ private fun MainShellLayout(nav: NavHostController, current: Tab, wide: Boolean)
                     onOpenActivity = { id -> nav.navigate(ActivityDetailRoute(id)) },
                 )
             }
-            composable<ActivitiesRoute> { ActivitiesScreen(onOpen = { id -> nav.navigate(ActivityDetailRoute(id)) }) }
+            composable<ActivitiesRoute> { ActivitiesPanes(onOpen = { id -> nav.navigate(ActivityDetailRoute(id)) }) }
             composable<ActivityDetailRoute> { entry ->
                 ActivityDetailScreen(entry.toRoute<ActivityDetailRoute>().id, onBack = { nav.popIfOn(ActivityDetailRoute::class) })
             }
@@ -222,9 +227,11 @@ private fun MainShellLayout(nav: NavHostController, current: Tab, wide: Boolean)
         }
     }
 
-    if (wide) {
-        // Tablets and landscape: navigation rail instead of a bottom bar.
-        Row(Modifier.fillMaxSize()) {
+    // One tree for both, so the NavHost keeps its place when the window crosses 600 dp (rotation, split screen,
+    // a foldable opening) and each screen keeps what it remembers, such as the activity chosen beside the list.
+    Row(Modifier.fillMaxSize()) {
+        if (wide) {
+            // Tablets and landscape: navigation rail instead of a bottom bar.
             NavigationRail {
                 Tab.entries.forEach { tab ->
                     NavigationRailItem(
@@ -236,27 +243,35 @@ private fun MainShellLayout(nav: NavHostController, current: Tab, wide: Boolean)
                     )
                 }
             }
-            content(Modifier.fillMaxSize().imePadding())
         }
-    } else {
         Scaffold(
+            modifier = Modifier.weight(1f),
             bottomBar = {
-                NavigationBar(containerColor = MaterialTheme.colorScheme.surfaceContainerLow) {
-                    Tab.entries.forEach { tab ->
-                        NavigationBarItem(
-                            modifier = Modifier.testTag(TestTags.tab(tab.key)),
-                            selected = tab == current,
-                            onClick = { nav.selectTab(tab, current) },
-                            icon = { Icon(tab.icon, contentDescription = null) },
-                            label = { TabLabel(tab) },
-                            colors = NavigationBarItemDefaults.colors(
-                                selectedIconColor = MaterialTheme.colorScheme.onPrimary,
-                                indicatorColor = MaterialTheme.colorScheme.primary,
-                                selectedTextColor = MaterialTheme.colorScheme.primary,
-                            ),
-                        )
+                if (!wide) {
+                    NavigationBar(containerColor = MaterialTheme.colorScheme.surfaceContainerLow) {
+                        Tab.entries.forEach { tab ->
+                            NavigationBarItem(
+                                modifier = Modifier.testTag(TestTags.tab(tab.key)),
+                                selected = tab == current,
+                                onClick = { nav.selectTab(tab, current) },
+                                icon = { Icon(tab.icon, contentDescription = null) },
+                                label = { TabLabel(tab) },
+                                colors = NavigationBarItemDefaults.colors(
+                                    selectedIconColor = MaterialTheme.colorScheme.onPrimary,
+                                    indicatorColor = MaterialTheme.colorScheme.primary,
+                                    selectedTextColor = MaterialTheme.colorScheme.primary,
+                                ),
+                            )
+                        }
                     }
                 }
+            },
+            // Beside the rail, which takes the start side, the page stays clear of the system bars, so a list's last item
+            // can scroll out from under a 3-button navigation bar.
+            contentWindowInsets = if (wide) {
+                WindowInsets.systemBars.only(WindowInsetsSides.Vertical + WindowInsetsSides.End)
+            } else {
+                ScaffoldDefaults.contentWindowInsets
             },
         ) { padding ->
             // Shrink the page when the keyboard is up so the focused field scrolls into view;

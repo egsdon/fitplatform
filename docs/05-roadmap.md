@@ -294,10 +294,17 @@ Done: **languages, the groundwork** (app). The app's text can come from `strings
   - a throwaway German file switched those screens on a German emulator, English filling the gaps, with the tests' tags unchanged;
   - `TranslationsTest` catches a translation with an unknown name or changed placeholders.
 
+Done: **tablets** (app). Beside the navigation rail, from 600 dp, every screen is a column of at most 720 dp.
+- **Activities side by side.** With room for both (840 dp windows and up), the list and the chosen activity sit side by side; the chosen card is outlined, and screen readers hear it as selected. If the window narrows, the chosen activity moves to its own page.
+- **Crossing 600 dp keeps screen state.** Rotation, split screen or a foldable opening no longer drop what screens remember: the rail and the bottom bar now share one layout.
+- **Navigation bar.** Beside the rail, pages stay clear of the system navigation bar, so a list's last item can scroll out from under a 3-button bar.
+- **Month calendar.** Its Weeks rows are at least 48 dp tall. A one-line week was 36 dp, a target too small to tap reliably. Phones never had those rows on screen during the check; tablets do.
+- **Test:** the Android smoke test, with its accessibility check, passes at 1280×800 dp as well as phone sizes, going through the side-by-side view. It doesn't run at tablet size in CI.
+
 Still to do:
 - Silent pushes (FCM/APNs) for new activities and sync failures.
 - Performance: stream downsampling caches, DB indexes, app startup, list virtualization.
-- Accessibility on iOS and by hand with screen readers, tablet layouts.
+- Accessibility on iOS and by hand with screen readers.
 - Languages: move the remaining screens' text into `strings.xml`, then dates and units (see [01-architecture.md](01-architecture.md) §1.6).
 - Privacy policy and terms, Garmin attribution audit, store listings, TestFlight + Play internal testing.
 

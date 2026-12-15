@@ -1,5 +1,6 @@
 package io.fitplatform.designsystem
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -39,6 +40,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.text
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.AnnotatedString
@@ -180,14 +183,23 @@ fun FitPasswordField(
 
 /** Card surface used for grouped content; tappable as a whole when [onClick] is given. */
 @Composable
-fun FitCard(modifier: Modifier = Modifier, onClick: (() -> Unit)? = null, content: @Composable ColumnScope.() -> Unit) {
+fun FitCard(
+    modifier: Modifier = Modifier,
+    onClick: (() -> Unit)? = null,
+    /** For a card that is one of a set to choose from: true draws it outlined and tells screen readers it is chosen. */
+    selected: Boolean? = null,
+    content: @Composable ColumnScope.() -> Unit,
+) {
     val inner: @Composable () -> Unit = { Column(Modifier.padding(LocalSpacing.current.lg), content = content) }
     if (onClick != null) {
         Surface(
             onClick = onClick,
-            modifier = modifier.fillMaxWidth(),
+            modifier = modifier.fillMaxWidth().then(
+                if (selected != null) Modifier.semantics { this.selected = selected } else Modifier,
+            ),
             shape = MaterialTheme.shapes.large,
             color = MaterialTheme.colorScheme.surfaceContainer,
+            border = if (selected == true) BorderStroke(2.dp, MaterialTheme.colorScheme.primary) else null,
             tonalElevation = 0.dp,
             content = inner,
         )

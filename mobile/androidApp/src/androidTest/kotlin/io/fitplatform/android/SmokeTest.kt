@@ -60,13 +60,13 @@ class SmokeTest {
 
         // The map loads once its card is on screen. Its button appears only once the map has its
         // style and tiles from OpenFreeMap.
-        compose.onNode(hasScrollToNodeAction()).performScrollToNode(hasTestTag(TestTags.ROUTE_MAP))
+        scrollTo(TestTags.ROUTE_MAP)
         await(hasTestTag(TestTags.MAP_EXPAND), "the map to load", MAP_TIMEOUT_MS)
         compose.onNodeWithTag(TestTags.MAP_EXPAND).performScrollTo().performClick()
         await(hasTestTag(TestTags.MAP_CLOSE), "the full-screen map")
         compose.onNodeWithTag(TestTags.MAP_CLOSE).performClick()
         awaitGone(hasTestTag(TestTags.MAP_CLOSE), "the full-screen map to close")
-        compose.onNode(hasScrollToNodeAction()).performScrollToNode(hasTestTag(TestTags.SPLITS))
+        scrollTo(TestTags.SPLITS)
         compose.onNodeWithTag(TestTags.BACK).performClick()
 
         // Calendar: this week, fetched from the server.
@@ -74,20 +74,20 @@ class SmokeTest {
         await(hasTestTag(TestTags.CALENDAR_WEEK), "this week on the calendar")
 
         // A workout of your own: added from the week through the editor, then shown on its own page.
-        compose.onNode(hasScrollToNodeAction()).performScrollToNode(hasTestTag(TestTags.ADD_WORKOUT))
+        scrollTo(TestTags.ADD_WORKOUT)
         compose.onNodeWithTag(TestTags.ADD_WORKOUT).performClick()
         await(hasTestTag(TestTags.WORKOUT_NAME), "the workout editor")
         compose.onNodeWithTag(TestTags.WORKOUT_NAME).performTextInput("Smoke test run")
         // A keyboard closing (or restarting) mid-tap moves the button away from under it.
         Espresso.closeSoftKeyboard()
-        compose.onNode(hasScrollToNodeAction()).performScrollToNode(hasTestTag(TestTags.SAVE_WORKOUT))
+        scrollTo(TestTags.SAVE_WORKOUT)
         compose.onNodeWithTag(TestTags.SAVE_WORKOUT).performClick()
         await(hasTestTag(TestTags.EDIT_WORKOUT), "the new workout's page")
         compose.onNodeWithTag(TestTags.BACK).performClick()
         // The calendar keeps its place near the bottom, where the week's card may not be laid out: wait for the page to go.
         awaitGone(hasTestTag(TestTags.EDIT_WORKOUT), "the workout's page to close")
         // Back up to the switch.
-        compose.onNode(hasScrollToNodeAction()).performScrollToNode(hasTestTag(TestTags.MODE_MONTH))
+        scrollTo(TestTags.MODE_MONTH)
         compose.onNodeWithTag(TestTags.MODE_MONTH).performClick()
         await(hasTestTag(TestTags.CALENDAR_MONTH), "this month on the calendar")
 
@@ -160,6 +160,22 @@ class SmokeTest {
     }
 
     /** Network calls are not something Compose waits for, so wait for what they lead to. */
+    /** Scrolls until [tag] shows, in whichever list holds it: on a tablet a run's page sits beside the activities list. */
+    private fun scrollTo(tag: String) {
+        val lists = compose.onAllNodes(hasScrollToNodeAction())
+        val count = lists.fetchSemanticsNodes().size
+        var last: AssertionError? = null
+        for (i in 0 until count) {
+            try {
+                lists[i].performScrollToNode(hasTestTag(tag))
+                return
+            } catch (e: AssertionError) {
+                last = e
+            }
+        }
+        throw AssertionError("No list on screen holds $tag", last)
+    }
+
     private fun await(matcher: SemanticsMatcher, what: String, timeoutMs: Long = TIMEOUT_MS) {
         waitFor(what, timeoutMs) { compose.onAllNodes(matcher).fetchSemanticsNodes().isNotEmpty() }
         compose.waitForIdle()

@@ -55,8 +55,12 @@ import kotlin.math.cos
 import kotlin.math.max
 import kotlin.time.Clock
 
+/**
+ * The list of activities. [chosen] is set beside a detail pane (see [ActivitiesPanes]): the card of the activity
+ * that pane shows, if any, is outlined.
+ */
 @Composable
-fun ActivitiesScreen(onOpen: (String) -> Unit) {
+fun ActivitiesScreen(onOpen: (String) -> Unit, modifier: Modifier = Modifier, chosen: Chosen? = null) {
     val vm = koinViewModel<ActivitiesViewModel>()
     val s by vm.state.collectAsStateWithLifecycle()
     val pickFile = rememberFilePicker(onPicked = vm::import, onError = vm::showError)
@@ -75,7 +79,7 @@ fun ActivitiesScreen(onOpen: (String) -> Unit) {
         s.activities.groupBy { ActivityFormat.monthHeader(it.startAt, it.utcOffsetS, zone) }.toList()
     }
 
-    PullToRefreshBox(isRefreshing = s.syncing, onRefresh = vm::sync, modifier = Modifier.fillMaxSize()) {
+    PullToRefreshBox(isRefreshing = s.syncing, onRefresh = vm::sync, modifier = modifier.fillMaxSize()) {
         TabPage(
             title = "Activities",
             scrollable = false,
@@ -131,7 +135,9 @@ fun ActivitiesScreen(onOpen: (String) -> Unit) {
                     }
                     else -> months.forEach { (month, list) ->
                         item(key = "h-$month") { SectionHeader(month) }
-                        items(list, key = { it.id }) { a -> ActivityCard(a, s.units, zone, today, onClick = { onOpen(a.id) }) }
+                        items(list, key = { it.id }) { a ->
+                            ActivityCard(a, s.units, zone, today, selected = chosen?.let { it.id == a.id }, onClick = { onOpen(a.id) })
+                        }
                     }
                 }
             }
@@ -140,8 +146,15 @@ fun ActivitiesScreen(onOpen: (String) -> Unit) {
 }
 
 @Composable
-private fun ActivityCard(a: ActivitySummary, units: UnitSystem, zone: TimeZone, today: LocalDate, onClick: () -> Unit) {
-    FitCard(Modifier.testTag(TestTags.ACTIVITY_CARD), onClick = onClick) {
+private fun ActivityCard(
+    a: ActivitySummary,
+    units: UnitSystem,
+    zone: TimeZone,
+    today: LocalDate,
+    selected: Boolean?,
+    onClick: () -> Unit,
+) {
+    FitCard(Modifier.testTag(TestTags.ACTIVITY_CARD), onClick = onClick, selected = selected) {
         Row(horizontalArrangement = Arrangement.spacedBy(14.dp), verticalAlignment = Alignment.CenterVertically) {
             a.polyline?.let { RouteThumbnail(it, Modifier.size(64.dp)) }
             Column(Modifier.weight(1f)) {

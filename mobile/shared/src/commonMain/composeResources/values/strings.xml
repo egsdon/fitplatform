@@ -37,6 +37,8 @@
     <string name="home_resting_hr">RESTING HR</string>
     <!-- Beats per minute, after a heart rate -->
     <string name="unit_bpm">bpm</string>
+    <!-- Minutes, after a number -->
+    <string name="unit_minutes_short">min</string>
     <!-- Where a value came from, after its label: %1$s the label, %2$s one of source_* -->
     <string name="value_with_source">%1$s · %2$s</string>
     <string name="source_measured">MEASURED</string>
@@ -57,6 +59,8 @@
     <string name="action_try_again">Try again</string>
     <string name="action_back">Back</string>
     <string name="action_clear">Clear</string>
+    <string name="action_cancel">Cancel</string>
+    <string name="action_delete">Delete</string>
 
     <!-- Activities: the list -->
     <!-- Beside the list on a tablet, before an activity is chosen -->
@@ -328,5 +332,307 @@
     <string name="garmin_result_denied">You didn't allow access at Garmin, so nothing changed.</string>
     <string name="garmin_result_expired">That sign-in took too long or was already used. Connect again.</string>
     <string name="garmin_result_failed">Garmin's sign-in didn't finish. Try again in a moment.</string>
-    <string name="action_cancel">Cancel</string>
+
+    <!-- Coach: what the coach knows, and its weekly review -->
+    <string name="coach_subtitle">What your coach knows</string>
+    <string name="coach_error_title">Couldn't load it</string>
+    <string name="coach_error_message">What your coach knows comes from the server, so it needs a connection.</string>
+    <string name="coach_what_it_knows">What it knows</string>
+    <string name="coach_everything_told">Everything it's told about you</string>
+    <string name="coach_must_not_use">The coach must not use a number that isn't here. Each number says where it came from:</string>
+    <!-- %1$d: how many weeks -->
+    <plurals name="coach_running_weeks">
+        <item quantity="one">Running, last %1$d week</item>
+        <item quantity="other">Running, last %1$d weeks</item>
+    </plurals>
+    <string name="coach_running_note">Time and distance as your watch recorded them; pace worked out from them.</string>
+    <string name="coach_weeks_with_running">Weeks with running</string>
+    <string name="coach_runs_a_week">Runs a week</string>
+    <string name="coach_longest_run_time">Longest run in 4 weeks (time)</string>
+    <string name="coach_longest_run_distance">Longest run in 4 weeks (distance)</string>
+    <string name="coach_zone2_pace_last">Zone 2 pace (last 4 weeks)</string>
+    <string name="coach_zone2_pace_before">Zone 2 pace (4 weeks before)</string>
+    <string name="coach_vo2max_estimate">VO2max estimate</string>
+    <string name="coach_threshold_pace">Threshold pace</string>
+    <string name="coach_vo2max_watch">VO2max from a watch</string>
+    <string name="coach_heart_rate">Heart rate</string>
+    <string name="coach_max_hr">Max heart rate</string>
+    <string name="coach_resting_hr">Resting heart rate</string>
+    <string name="coach_zones">Zones</string>
+    <string name="coach_zones_note">Shares of your max heart rate: 50–60 % up to 90–100 %.</string>
+    <string name="coach_lthr">Lactate threshold heart rate</string>
+    <string name="coach_training_load">Training load</string>
+    <!-- When none of these is known, for one reason: said once -->
+    <string name="coach_load_all">Fitness, fatigue, form and weekly load</string>
+    <string name="coach_fitness">Fitness (42-day average)</string>
+    <string name="coach_fatigue">Fatigue (7-day average)</string>
+    <string name="coach_form">Form (fitness − fatigue)</string>
+    <string name="coach_load_this_week">This week</string>
+    <string name="coach_load_last_week">Last week</string>
+    <!-- A week's load, 2 or more weeks back. %1$d: how many weeks -->
+    <plurals name="coach_load_weeks_ago">
+        <item quantity="one">%1$d week ago</item>
+        <item quantity="other">%1$d weeks ago</item>
+    </plurals>
+    <string name="coach_load_note">From every sport: each activity's Edwards load, from heart rate.</string>
+    <string name="coach_records_races">Records and races</string>
+    <!-- %1$s: the distance, such as "5 km"; %2$s: the day it was run -->
+    <string name="coach_fastest">Fastest %1$s, %2$s</string>
+    <!-- A race result of unknown distance -->
+    <string name="coach_race">Race</string>
+    <!-- %1$s: the race's distance (or "Race"); %2$s: its day -->
+    <string name="coach_result_line">%1$s, %2$s</string>
+    <string name="coach_planned_workouts">Planned workouts, last 4 weeks</string>
+    <string name="coach_none_planned">None planned, so there's nothing to say about how they went.</string>
+    <!-- %1$d done of %2$d planned; %3$d skipped; %4$d missed -->
+    <string name="coach_compliance">%1$d of %2$d done · %3$d skipped · %4$d missed</string>
+    <string name="coach_done">Done</string>
+    <string name="coach_you">You</string>
+    <string name="coach_age">Age</string>
+    <string name="coach_weight">Weight</string>
+    <string name="coach_height">Height</string>
+    <string name="coach_sex">Sex</string>
+    <!-- %1$d: how many values aren't known -->
+    <string name="coach_all_not_known">All that's not known (%1$d)</string>
+    <string name="coach_weekly_review">Weekly review</string>
+    <string name="coach_not_connected_title">The AI coach isn't connected yet</string>
+    <string name="coach_not_connected_text">Once it is, it reviews your week here and may propose changes for the coming days, which you apply or dismiss. Below is everything it will be told about you.</string>
+    <string name="coach_no_review">No review yet. The coach reads what's below and your calendar, and may propose changes for the coming days. Nothing changes until you apply them.</string>
+    <string name="coach_reviewing">Reviewing…</string>
+    <string name="coach_review_my_week">Review my week</string>
+    <string name="coach_it_proposes">It proposes</string>
+    <string name="coach_based_on">Based on</string>
+    <string name="coach_not_known">Not known</string>
+    <!-- Read by screen readers. %1$s: what isn't known; %2$s: why -->
+    <string name="coach_unknown_description">%1$s: not known. %2$s</string>
+    <!-- %1$s: the model's name; %2$s: the version of its instructions -->
+    <string name="coach_written_by">Written by %1$s, instructions %2$s.</string>
+    <string name="coach_apply">Apply changes</string>
+    <!-- Read by screen readers in place of a missing number -->
+    <string name="coach_value_not_known">not known</string>
+    <!-- Calendar -->
+    <!-- %1$s: the month, such as "December 2026" -->
+    <string name="calendar_this_month_title">%1$s · This month</string>
+    <!-- %1$s: the week's days, such as "14–20 Dec" -->
+    <string name="calendar_this_week_title">%1$s · This week</string>
+    <string name="calendar_today">Today</string>
+    <string name="calendar_previous_week">Previous week</string>
+    <string name="calendar_next_week">Next week</string>
+    <string name="calendar_previous_month">Previous month</string>
+    <string name="calendar_next_month">Next month</string>
+    <string name="calendar_add_workout">Add a workout</string>
+    <string name="calendar_not_saved_title">Not saved on this device</string>
+    <string name="calendar_not_saved_week">This week hasn't been opened here before, so it needs a connection.</string>
+    <string name="calendar_not_saved_month">This month hasn't been opened here before, so it needs a connection.</string>
+    <string name="calendar_no_plan">No training plan</string>
+    <string name="calendar_no_plan_text">Get a running plan for a race or for general fitness, built from your recent runs. It starts as a draft you review; nothing goes on the calendar until you approve it.</string>
+    <string name="calendar_create_plan">Create a plan</string>
+    <string name="calendar_your_plans">Your plans</string>
+    <!-- %1$s: the race's day -->
+    <string name="calendar_plan_race">Race %1$s</string>
+    <!-- %1$s: the plan's last day -->
+    <string name="calendar_plan_until">Until %1$s</string>
+    <!-- %1$s: a training phase, such as "Base" or "Taper" -->
+    <string name="calendar_phase">%1$s phase</string>
+    <!-- %1$s: the day the plan was paused -->
+    <string name="calendar_paused_since">Paused since %1$s. Open the plan to resume it.</string>
+    <string name="calendar_paused_recently">Paused recently. Open the plan to resume it.</string>
+    <string name="calendar_planned_estimate">Planned (estimate)</string>
+    <string name="calendar_running_done">Running done</string>
+    <string name="calendar_totals_incomplete">Some workouts or runs have no time or distance, so the totals leave them out.</string>
+    <string name="calendar_time_unknown">Time unknown</string>
+    <string name="calendar_distance_unknown">Distance unknown</string>
+    <string name="calendar_rest_day">Rest day</string>
+    <string name="calendar_nothing_planned">Nothing planned</string>
+    <string name="calendar_run_may_match">A run may match this workout. Tap to check.</string>
+    <string name="calendar_mode_week">Week</string>
+    <string name="calendar_mode_month">Month</string>
+    <!-- The month's legend: what a day's marks mean -->
+    <string name="calendar_mark_done">Done</string>
+    <string name="calendar_mark_planned">Planned</string>
+    <string name="calendar_mark_missed">Missed</string>
+    <string name="calendar_mark_skipped">Skipped</string>
+    <string name="calendar_mark_activity">Activity</string>
+    <!-- What tapping a week does, said by screen readers -->
+    <string name="calendar_open_week">Open the week</string>
+    <string name="calendar_weeks">Weeks</string>
+    <string name="calendar_this_week">This week</string>
+    <!-- A planned workout's page -->
+    <string name="workout_title">Workout</string>
+    <string name="workout_removed">Workout removed</string>
+    <string name="workout_removed_text">It was deleted, here or on another device.</string>
+    <string name="workout_back_to_calendar">Back to calendar</string>
+    <string name="workout_not_saved">This workout needs a connection the first time it opens.</string>
+    <string name="workout_is_this_the_run">Is this the run?</string>
+    <string name="workout_suggestion_text">This run looks like the workout. Match it to mark the workout done and compare them step by step.</string>
+    <string name="workout_its_this_run">It's this run</string>
+    <string name="workout_not_this_one">Not this one</string>
+    <string name="workout_delete_title">Delete this workout?</string>
+    <string name="workout_delete_text">It comes off your calendar. This can't be undone.</string>
+    <string name="workout_unmatch_title">Unmatch this run?</string>
+    <string name="workout_unmatch_text">The workout goes back to planned, and this run won't be suggested for it again. The run itself stays.</string>
+    <string name="workout_unmatch">Unmatch</string>
+    <string name="workout_matched_automatically">Matched automatically</string>
+    <string name="workout_matched_by_you">Matched by you</string>
+    <string name="workout_not_done_on_the_day">Not done on the day</string>
+    <string name="workout_you_skipped_it">You skipped it</string>
+    <string name="workout_race_day">Race day</string>
+    <!-- Labels under a workout's numbers -->
+    <string name="workout_metric_time">Time</string>
+    <string name="workout_metric_distance">Distance</string>
+    <string name="workout_metric_steps_done">Steps done</string>
+    <string name="workout_metric_on_target">On target</string>
+    <string name="workout_metric_training_load">Training load</string>
+    <!-- %1$d steps done of %2$d -->
+    <string name="workout_steps_of">%1$d of %2$d</string>
+    <!-- %1$d: a share in percent -->
+    <string name="workout_percent">%1$d %</string>
+    <string name="workout_measured_note">Measured from the run. On target is the share of time within each step's target.</string>
+    <string name="workout_estimated_note">Estimated from the steps and your paces, not measured.</string>
+    <string name="workout_steps">Steps</string>
+    <string name="workout_step_by_step">Step by step</string>
+    <string name="workout_comparison_not_saved">The comparison isn't saved on this device yet. Pull down to load it.</string>
+    <!-- %1$d rounds done of %2$d -->
+    <string name="workout_repeat_rounds">Repeat: %1$d of %2$d rounds done</string>
+    <!-- %1$d: which round of a repeat -->
+    <string name="workout_round">Round %1$d</string>
+    <string name="workout_not_reached">Not reached: the run ended before this step.</string>
+    <!-- %1$d: a share in percent -->
+    <string name="workout_step_on_target">%1$d % on target</string>
+    <!-- %1$s: why it can't be said, such as "no heart rate" -->
+    <string name="workout_step_on_target_gap">On target: %1$s</string>
+    <string name="workout_step_done">Done</string>
+    <!-- A step stopped short of its length -->
+    <string name="workout_step_short">Short</string>
+    <string name="workout_edit">Edit</string>
+    <string name="workout_match_a_run">Match a run</string>
+    <string name="workout_move">Move</string>
+    <string name="workout_skip">Skip</string>
+    <string name="workout_plan_again">Plan it again</string>
+    <string name="workout_unmatch_run">Unmatch run</string>
+    <string name="workout_which_run">Which run was it?</string>
+    <string name="workout_no_candidates">No runs of this sport within a week of the planned day. Import the run in Activities first.</string>
+    <!-- The workout editor -->
+    <string name="editor_new_workout">New workout</string>
+    <string name="editor_edit_workout">Edit workout</string>
+    <string name="editor_cant_be_changed">Can't be changed</string>
+    <string name="editor_name">Name</string>
+    <!-- An example workout name -->
+    <string name="editor_name_placeholder">Hill repeats</string>
+    <string name="editor_day">Day</string>
+    <string name="editor_sport">Sport</string>
+    <string name="editor_description">Description (optional)</string>
+    <string name="editor_add_step">Add a step</string>
+    <string name="editor_add_repeat">Add a repeat</string>
+    <string name="editor_add_to_calendar">Add to calendar</string>
+    <string name="editor_save_changes">Save changes</string>
+    <string name="editor_estimated_once_saved">Time, distance and load are estimated once it's saved.</string>
+    <string name="editor_repeat">Repeat</string>
+    <!-- %1$d: the step's place in the workout -->
+    <string name="editor_step_n">Step %1$d</string>
+    <string name="editor_move_up">Move up</string>
+    <string name="editor_move_down">Move down</string>
+    <string name="editor_remove">Remove</string>
+    <!-- How many times a repeat runs -->
+    <string name="editor_times">Times</string>
+    <!-- A step inside a repeat. %1$s: its letter, a, b, c… -->
+    <string name="editor_substep">Step %1$s</string>
+    <string name="editor_remove_substep">Remove step %1$s</string>
+    <string name="editor_add_step_to_repeat">Add a step to the repeat</string>
+    <string name="editor_kept_step">Kept as it is: this kind of step can't be changed in the app yet. You can move or remove it.</string>
+    <string name="editor_ends_after">Ends after</string>
+    <string name="editor_lap_button">Lap button</string>
+    <string name="editor_reps">Reps</string>
+    <string name="editor_lap_button_note">Ends when you press Lap on the watch.</string>
+    <string name="editor_target">Target</string>
+    <string name="editor_target_none">None</string>
+    <string name="editor_pace">Pace</string>
+    <string name="editor_hr_zone">HR zone</string>
+    <string name="editor_heart_rate">Heart rate</string>
+    <!-- How far from the pace still counts, in seconds -->
+    <string name="editor_give_or_take">Give or take</string>
+    <!-- %1$d: a heart-rate zone, 1 to 5 -->
+    <string name="editor_zone_n">Zone %1$d</string>
+    <!-- A heart-rate range: from … to … -->
+    <string name="editor_from">From</string>
+    <string name="editor_to">To</string>
+    <string name="editor_zones_note">Zones are shares of your max heart rate: 1 is 50–60 %, 5 is 90–100 %.</string>
+    <string name="editor_notes">Notes (optional)</string>
+    <!-- What a step is for -->
+    <string name="editor_intent_warmup">Warm-up</string>
+    <string name="editor_intent_active">Active</string>
+    <string name="editor_intent_recovery">Recovery</string>
+    <string name="editor_intent_rest">Rest</string>
+    <string name="editor_intent_cooldown">Cool-down</string>
+    <string name="editor_intent_other">Other</string>
+    <!-- Training plans: a plan's page, the list, and a new plan -->
+    <string name="plan_title">Plan</string>
+    <string name="plan_removed">Plan removed</string>
+    <string name="plan_removed_text">This draft was discarded, here or on another device.</string>
+    <string name="plan_not_loaded">Plan not loaded</string>
+    <string name="plan_not_loaded_text">Plans need a connection.</string>
+    <string name="plan_discard_title">Discard this draft?</string>
+    <string name="plan_discard_text">The draft is deleted. You can create another one at any time.</string>
+    <string name="plan_discard">Discard</string>
+    <string name="plan_stop_title">Stop this plan?</string>
+    <string name="plan_stop_text">Its workouts from today on come off your calendar. Workouts already done stay, with your runs. This can't be undone.</string>
+    <string name="plan_stop">Stop plan</string>
+    <string name="plan_goal">Goal</string>
+    <string name="plan_race_day">Race day</string>
+    <string name="plan_target_time">Target time</string>
+    <!-- %1$s: a pace, such as "5:00 /km" -->
+    <string name="plan_race_pace">Race pace %1$s, calculated from the target time.</string>
+    <!-- %1$s: the day the plan was paused -->
+    <string name="plan_paused_since">Paused since %1$s.</string>
+    <string name="plan_paused_recently">Paused recently.</string>
+    <string name="plan_resume_fitness">When you resume, the weeks not started yet move to start next Monday.</string>
+    <string name="plan_resume_race">The race day stays: when you resume, workouts planned during the pause count as missed.</string>
+    <!-- %1$s: the draft's first day -->
+    <string name="plan_draft_passed">This draft started on %1$s, which has passed. Discard it and create a new one.</string>
+    <string name="plan_draft_text">Nothing is on your calendar yet. Review the weeks below, then approve to add the workouts.</string>
+    <string name="plan_approve">Approve and add to calendar</string>
+    <string name="plan_discard_draft">Discard draft</string>
+    <string name="plan_pause">Pause</string>
+    <string name="plan_resume">Resume</string>
+    <!-- What a plan was built from -->
+    <string name="plan_built_from">Built from</string>
+    <string name="plan_none">None</string>
+    <string name="plan_runs_a_week">Runs a week</string>
+    <string name="plan_rest_days">Rest days</string>
+    <string name="plan_long_run">Long run</string>
+    <string name="plan_running_a_week_now">Running a week now</string>
+    <string name="plan_longest_recent_run">Longest recent run</string>
+    <string name="plan_recent_result">Recent result</string>
+    <!-- %1$s: a distance; %2$s: the time it took -->
+    <string name="plan_result_value">%1$s in %2$s</string>
+    <string name="plan_you_entered_this">You entered this</string>
+    <string name="plan_fitness_vo2max">Fitness (VO₂max)</string>
+    <string name="plan_calculated_from_result">Calculated from your result</string>
+    <!-- %1$s: the method's name, such as "Daniels–Gilbert" -->
+    <string name="plan_calculated_from_result_method">Calculated from your result (%1$s)</string>
+    <string name="plan_training_paces">Training paces</string>
+    <!-- %1$d: a heart-rate zone; %2$s: its pace -->
+    <string name="plan_zone_pace">Zone %1$d: %2$s</string>
+    <string name="plan_no_paces">Workouts use heart-rate zones. Add a recent result to get paces.</string>
+    <string name="plan_not_set">Not set</string>
+    <string name="plan_from_your_profile">From your profile</string>
+    <string name="plan_set_max_hr">Set it in Profile for heart-rate targets</string>
+    <!-- %1$d: the week's number in the plan -->
+    <string name="plan_week_n">Week %1$d</string>
+    <string name="plan_no_plans">No plans yet</string>
+    <string name="plan_no_plans_text">Create a plan for a race or for general fitness.</string>
+    <string name="plan_new">New plan</string>
+    <string name="plan_new_subtitle">Built as a draft you review</string>
+    <string name="plan_choose_date">Choose the date</string>
+    <string name="plan_target_time_optional">Target time (optional)</string>
+    <string name="plan_weeks">Weeks</string>
+    <string name="plan_starts">Starts</string>
+    <string name="plan_long_run_day">Long run day</string>
+    <string name="plan_running_now">Your running now (optional)</string>
+    <string name="plan_running_now_text">Leave these empty to measure them from your runs of the last 4 weeks.</string>
+    <string name="plan_running_a_week">Running a week</string>
+    <string name="plan_recent_race">Recent race or time trial (optional)</string>
+    <string name="plan_recent_race_hint">Used to work out your training paces.</string>
+    <string name="plan_your_time">Your time</string>
+    <string name="plan_create_draft">Create draft</string>
 </resources>

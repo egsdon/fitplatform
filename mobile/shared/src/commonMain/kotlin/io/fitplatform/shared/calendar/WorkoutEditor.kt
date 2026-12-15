@@ -19,6 +19,21 @@ import io.fitplatform.domain.PlannedWorkout
 import io.fitplatform.domain.ProfileRepository
 import io.fitplatform.domain.TrainingRepository
 import io.fitplatform.domain.userMessage
+import io.fitplatform.shared.resources.Res
+import io.fitplatform.shared.resources.editor_heart_rate
+import io.fitplatform.shared.resources.editor_hr_zone
+import io.fitplatform.shared.resources.editor_intent_active
+import io.fitplatform.shared.resources.editor_intent_cooldown
+import io.fitplatform.shared.resources.editor_intent_other
+import io.fitplatform.shared.resources.editor_intent_recovery
+import io.fitplatform.shared.resources.editor_intent_rest
+import io.fitplatform.shared.resources.editor_intent_warmup
+import io.fitplatform.shared.resources.editor_lap_button
+import io.fitplatform.shared.resources.editor_pace
+import io.fitplatform.shared.resources.editor_reps
+import io.fitplatform.shared.resources.editor_target_none
+import io.fitplatform.shared.resources.workout_metric_distance
+import io.fitplatform.shared.resources.workout_metric_time
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -33,12 +48,23 @@ import kotlin.math.roundToLong
 import kotlin.time.Clock
 import kotlin.uuid.ExperimentalUuidApi
 import kotlin.uuid.Uuid
+import org.jetbrains.compose.resources.StringResource
 
 /** How a step in the editor ends. */
-enum class DurationKind(val label: String) { TIME("Time"), DISTANCE("Distance"), LAP_BUTTON("Lap button"), REPS("Reps") }
+enum class DurationKind(val label: StringResource) {
+    TIME(Res.string.workout_metric_time),
+    DISTANCE(Res.string.workout_metric_distance),
+    LAP_BUTTON(Res.string.editor_lap_button),
+    REPS(Res.string.editor_reps),
+}
 
 /** What a step in the editor aims for. */
-enum class TargetKind(val label: String) { OPEN("None"), PACE("Pace"), HR_ZONE("HR zone"), HEART_RATE("Heart rate") }
+enum class TargetKind(val label: StringResource) {
+    OPEN(Res.string.editor_target_none),
+    PACE(Res.string.editor_pace),
+    HR_ZONE(Res.string.editor_hr_zone),
+    HEART_RATE(Res.string.editor_heart_rate),
+}
 
 /**
  * One step as typed. Values stay text until saving, so a half-typed value is never lost or rewritten. A step read
@@ -104,13 +130,13 @@ object WorkoutDrafts {
 
     private val PACED = setOf(Sport.RUNNING, Sport.WALKING, Sport.HIKING, Sport.CYCLING, Sport.SWIMMING, Sport.OTHER)
 
-    fun intentLabel(intent: StepIntent): String = when (intent) {
-        StepIntent.WARMUP -> "Warm-up"
-        StepIntent.ACTIVE -> "Active"
-        StepIntent.RECOVERY -> "Recovery"
-        StepIntent.REST -> "Rest"
-        StepIntent.COOLDOWN -> "Cool-down"
-        StepIntent.OTHER -> "Other"
+    fun intentLabel(intent: StepIntent): StringResource = when (intent) {
+        StepIntent.WARMUP -> Res.string.editor_intent_warmup
+        StepIntent.ACTIVE -> Res.string.editor_intent_active
+        StepIntent.RECOVERY -> Res.string.editor_intent_recovery
+        StepIntent.REST -> Res.string.editor_intent_rest
+        StepIntent.COOLDOWN -> Res.string.editor_intent_cooldown
+        StepIntent.OTHER -> Res.string.editor_intent_other
     }
 
     /** The ends a step of [sport] can have, plus [current] even if it does not fit (the check then says why). */

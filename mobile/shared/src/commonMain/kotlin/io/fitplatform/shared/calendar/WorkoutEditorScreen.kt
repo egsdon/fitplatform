@@ -39,10 +39,51 @@ import io.fitplatform.designsystem.FitSecondaryButton
 import io.fitplatform.designsystem.FitTextField
 import io.fitplatform.designsystem.SectionHeader
 import io.fitplatform.shared.activities.ActivityFormat
+import io.fitplatform.shared.resources.Res
+import io.fitplatform.shared.resources.action_back
+import io.fitplatform.shared.resources.editor_add_repeat
+import io.fitplatform.shared.resources.editor_add_step
+import io.fitplatform.shared.resources.editor_add_step_to_repeat
+import io.fitplatform.shared.resources.editor_add_to_calendar
+import io.fitplatform.shared.resources.editor_cant_be_changed
+import io.fitplatform.shared.resources.editor_day
+import io.fitplatform.shared.resources.editor_description
+import io.fitplatform.shared.resources.editor_edit_workout
+import io.fitplatform.shared.resources.editor_ends_after
+import io.fitplatform.shared.resources.editor_estimated_once_saved
+import io.fitplatform.shared.resources.editor_from
+import io.fitplatform.shared.resources.editor_give_or_take
+import io.fitplatform.shared.resources.editor_kept_step
+import io.fitplatform.shared.resources.editor_lap_button_note
+import io.fitplatform.shared.resources.editor_move_down
+import io.fitplatform.shared.resources.editor_move_up
+import io.fitplatform.shared.resources.editor_name
+import io.fitplatform.shared.resources.editor_name_placeholder
+import io.fitplatform.shared.resources.editor_new_workout
+import io.fitplatform.shared.resources.editor_notes
+import io.fitplatform.shared.resources.editor_pace
+import io.fitplatform.shared.resources.editor_remove
+import io.fitplatform.shared.resources.editor_remove_substep
+import io.fitplatform.shared.resources.editor_repeat
+import io.fitplatform.shared.resources.editor_reps
+import io.fitplatform.shared.resources.editor_save_changes
+import io.fitplatform.shared.resources.editor_sport
+import io.fitplatform.shared.resources.editor_step_n
+import io.fitplatform.shared.resources.editor_substep
+import io.fitplatform.shared.resources.editor_target
+import io.fitplatform.shared.resources.editor_times
+import io.fitplatform.shared.resources.editor_to
+import io.fitplatform.shared.resources.editor_zone_n
+import io.fitplatform.shared.resources.editor_zones_note
+import io.fitplatform.shared.resources.unit_bpm
+import io.fitplatform.shared.resources.workout_metric_distance
+import io.fitplatform.shared.resources.workout_metric_time
+import io.fitplatform.shared.resources.workout_steps
 import io.fitplatform.shared.ui.TestTags
 import kotlinx.datetime.DatePeriod
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.plus
+import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
 import org.koin.core.parameter.parametersOf
 
@@ -62,7 +103,7 @@ fun WorkoutEditorScreen(id: String?, date: LocalDate?, onBack: () -> Unit, onSav
 
     val form = s.form
     DetailPage(
-        title = if (s.isNew) "New workout" else "Edit workout",
+        title = stringResource(if (s.isNew) Res.string.editor_new_workout else Res.string.editor_edit_workout),
         // A new workout's day is in the form; an existing one's is fixed here (it moves from its own page).
         subtitle = form?.takeUnless { s.isNew }?.let { TrainingFormat.date(it.date, s.today.year) },
         onBack = onBack,
@@ -72,9 +113,9 @@ fun WorkoutEditorScreen(id: String?, date: LocalDate?, onBack: () -> Unit, onSav
             s.notEditable != null -> item(key = "not-editable") {
                 EmptyState(
                     icon = FitIcons.Calendar,
-                    title = "Can't be changed",
+                    title = stringResource(Res.string.editor_cant_be_changed),
                     message = s.notEditable!!,
-                    action = { FitPrimaryButton(text = "Back", onClick = onBack) },
+                    action = { FitPrimaryButton(text = stringResource(Res.string.action_back), onClick = onBack) },
                 )
             }
             form == null -> item(key = "loading") {
@@ -87,23 +128,23 @@ fun WorkoutEditorScreen(id: String?, date: LocalDate?, onBack: () -> Unit, onSav
                             FitTextField(
                                 value = form.name,
                                 onValueChange = { v -> vm.update { it.copy(name = v) } },
-                                label = "Name",
-                                placeholder = "Hill repeats",
+                                label = stringResource(Res.string.editor_name),
+                                placeholder = stringResource(Res.string.editor_name_placeholder),
                                 error = s.errors["name"],
                                 modifier = Modifier.testTag(TestTags.WORKOUT_NAME),
                             )
                             if (s.isNew) {
-                                Field("Day", error = s.errors["scheduledOn"]) {
+                                Field(stringResource(Res.string.editor_day), error = s.errors["scheduledOn"]) {
                                     FitSecondaryButton(text = TrainingFormat.date(form.date, s.today.year), onClick = { pickingDate = true }, icon = FitIcons.Calendar)
                                 }
                             }
-                            Field("Sport", error = s.errors["sport"]) {
-                                Chips(WorkoutDrafts.SPORTS, form.sport, ActivityFormat::sportLabel) { sport -> vm.update { it.copy(sport = sport) } }
+                            Field(stringResource(Res.string.editor_sport), error = s.errors["sport"]) {
+                                Chips(WorkoutDrafts.SPORTS, form.sport, { ActivityFormat.sportLabel(it) }) { sport -> vm.update { it.copy(sport = sport) } }
                             }
                             FitTextField(
                                 value = form.description,
                                 onValueChange = { v -> vm.update { it.copy(description = v) } },
-                                label = "Description (optional)",
+                                label = stringResource(Res.string.editor_description),
                                 error = s.errors["description"],
                             )
                         }
@@ -111,7 +152,7 @@ fun WorkoutEditorScreen(id: String?, date: LocalDate?, onBack: () -> Unit, onSav
                 }
                 item(key = "steps-header") {
                     Column {
-                        SectionHeader("Steps")
+                        SectionHeader(stringResource(Res.string.workout_steps))
                         s.errors["steps"]?.let { ErrorText(it) }
                     }
                 }
@@ -128,8 +169,8 @@ fun WorkoutEditorScreen(id: String?, date: LocalDate?, onBack: () -> Unit, onSav
                 }
                 item(key = "add") {
                     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        FitSecondaryButton(text = "Add a step", onClick = vm::addStep, icon = FitIcons.Plus, modifier = Modifier.testTag(TestTags.ADD_STEP))
-                        FitSecondaryButton(text = "Add a repeat", onClick = vm::addRepeat, icon = FitIcons.Plus)
+                        FitSecondaryButton(text = stringResource(Res.string.editor_add_step), onClick = vm::addStep, icon = FitIcons.Plus, modifier = Modifier.testTag(TestTags.ADD_STEP))
+                        FitSecondaryButton(text = stringResource(Res.string.editor_add_repeat), onClick = vm::addRepeat, icon = FitIcons.Plus)
                     }
                 }
                 item(key = "save") {
@@ -138,14 +179,14 @@ fun WorkoutEditorScreen(id: String?, date: LocalDate?, onBack: () -> Unit, onSav
                             Text(it, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         }
                         FitPrimaryButton(
-                            text = if (s.isNew) "Add to calendar" else "Save changes",
+                            text = stringResource(if (s.isNew) Res.string.editor_add_to_calendar else Res.string.editor_save_changes),
                             onClick = vm::save,
                             enabled = !s.busy,
                             loading = s.busy,
                             modifier = Modifier.fillMaxWidth().testTag(TestTags.SAVE_WORKOUT),
                         )
                         Text(
-                            "Time, distance and load are estimated once it's saved.",
+                            stringResource(Res.string.editor_estimated_once_saved),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
@@ -180,18 +221,18 @@ private fun BlockEditor(
     FitCard {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(
-                if (block is BlockDraft.Repeat) "Repeat" else "Step ${index + 1}",
+                if (block is BlockDraft.Repeat) stringResource(Res.string.editor_repeat) else stringResource(Res.string.editor_step_n, index + 1),
                 style = MaterialTheme.typography.titleSmall,
                 modifier = Modifier.weight(1f),
             )
             IconButton(onClick = { vm.move(block.key, -1) }, enabled = index > 0) {
-                Icon(FitIcons.ChevronUp, contentDescription = "Move up")
+                Icon(FitIcons.ChevronUp, contentDescription = stringResource(Res.string.editor_move_up))
             }
             IconButton(onClick = { vm.move(block.key, 1) }, enabled = index < count - 1) {
-                Icon(FitIcons.ChevronDown, contentDescription = "Move down")
+                Icon(FitIcons.ChevronDown, contentDescription = stringResource(Res.string.editor_move_down))
             }
             IconButton(onClick = { vm.remove(block.key) }) {
-                Icon(FitIcons.Close, contentDescription = "Remove")
+                Icon(FitIcons.Close, contentDescription = stringResource(Res.string.editor_remove))
             }
         }
         when (block) {
@@ -200,28 +241,28 @@ private fun BlockEditor(
                 FitTextField(
                     value = block.count,
                     onValueChange = { vm.setRepeatCount(block.key, it) },
-                    label = "Times",
+                    label = stringResource(Res.string.editor_times),
                     keyboardType = KeyboardType.Number,
                     error = errors["$at.count"] ?: errors[at] ?: errors["$at.steps"],
                 )
                 block.steps.forEachIndexed { j, step ->
                     HorizontalDivider(Modifier.padding(vertical = 12.dp))
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text("Step ${'a' + j}", style = MaterialTheme.typography.labelLarge, modifier = Modifier.weight(1f))
+                        Text(stringResource(Res.string.editor_substep, "${'a' + j}"), style = MaterialTheme.typography.labelLarge, modifier = Modifier.weight(1f))
                         IconButton(onClick = { vm.remove(step.key) }) {
-                            Icon(FitIcons.Close, contentDescription = "Remove step ${'a' + j}")
+                            Icon(FitIcons.Close, contentDescription = stringResource(Res.string.editor_remove_substep, "${'a' + j}"))
                         }
                     }
                     StepFields(step, "$at.steps[$j]", sport, units, errors) { change -> vm.updateStep(step.key, change) }
                 }
                 TextButton(onClick = { vm.addStepToRepeat(block.key) }, modifier = Modifier.padding(top = 4.dp)) {
-                    Text("Add a step to the repeat")
+                    Text(stringResource(Res.string.editor_add_step_to_repeat))
                 }
             }
             is BlockDraft.Kept -> {
                 Text(WorkoutText.step(block.step, sport, units), style = MaterialTheme.typography.bodyMedium)
                 Text(
-                    "Kept as it is: this kind of step can't be changed in the app yet. You can move or remove it.",
+                    stringResource(Res.string.editor_kept_step),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.padding(top = 4.dp),
@@ -243,23 +284,23 @@ private fun StepFields(
 ) {
     val unit = WorkoutDrafts.unitLabel(units)
     Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
-        Chips(StepIntent.entries, step.intent, WorkoutDrafts::intentLabel) { intent -> onChange { it.copy(intent = intent) } }
+        Chips(StepIntent.entries, step.intent, { stringResource(WorkoutDrafts.intentLabel(it)) }) { intent -> onChange { it.copy(intent = intent) } }
 
-        Field("Ends after", error = errorsUnder(errors, "$at.duration").firstOrNull()) {
-            Chips(WorkoutDrafts.durationKinds(sport, step.durationKind), step.durationKind, DurationKind::label) { kind ->
+        Field(stringResource(Res.string.editor_ends_after), error = errorsUnder(errors, "$at.duration").firstOrNull()) {
+            Chips(WorkoutDrafts.durationKinds(sport, step.durationKind), step.durationKind, { stringResource(it.label) }) { kind ->
                 onChange { it.copy(durationKind = kind, duration = if (kind == it.durationKind) it.duration else "") }
             }
             when (step.durationKind) {
                 DurationKind.TIME -> FitTextField(
                     value = step.duration,
                     onValueChange = { v -> onChange { it.copy(duration = v) } },
-                    label = "Time",
+                    label = stringResource(Res.string.workout_metric_time),
                     placeholder = "10:00",
                 )
                 DurationKind.DISTANCE -> FitTextField(
                     value = step.duration,
                     onValueChange = { v -> onChange { it.copy(duration = v) } },
-                    label = "Distance",
+                    label = stringResource(Res.string.workout_metric_distance),
                     placeholder = "1.5",
                     suffix = unit,
                     keyboardType = KeyboardType.Decimal,
@@ -267,26 +308,26 @@ private fun StepFields(
                 DurationKind.REPS -> FitTextField(
                     value = step.duration,
                     onValueChange = { v -> onChange { it.copy(duration = v.filter(Char::isDigit).take(4)) } },
-                    label = "Reps",
+                    label = stringResource(Res.string.editor_reps),
                     keyboardType = KeyboardType.Number,
                 )
                 DurationKind.LAP_BUTTON -> Text(
-                    "Ends when you press Lap on the watch.",
+                    stringResource(Res.string.editor_lap_button_note),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
         }
 
-        Field("Target", error = errorsUnder(errors, "$at.target").firstOrNull()) {
-            Chips(WorkoutDrafts.targetKinds(sport, step.targetKind), step.targetKind, TargetKind::label) { kind -> onChange { it.copy(targetKind = kind) } }
+        Field(stringResource(Res.string.editor_target), error = errorsUnder(errors, "$at.target").firstOrNull()) {
+            Chips(WorkoutDrafts.targetKinds(sport, step.targetKind), step.targetKind, { stringResource(it.label) }) { kind -> onChange { it.copy(targetKind = kind) } }
             when (step.targetKind) {
                 TargetKind.OPEN -> Unit
                 TargetKind.PACE -> Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     FitTextField(
                         value = step.pace,
                         onValueChange = { v -> onChange { it.copy(pace = v) } },
-                        label = "Pace",
+                        label = stringResource(Res.string.editor_pace),
                         placeholder = "4:30",
                         suffix = "/$unit",
                         modifier = Modifier.weight(1f),
@@ -294,28 +335,28 @@ private fun StepFields(
                     FitTextField(
                         value = step.tolerance,
                         onValueChange = { v -> onChange { it.copy(tolerance = v.filter(Char::isDigit).take(3)) } },
-                        label = "Give or take",
+                        label = stringResource(Res.string.editor_give_or_take),
                         placeholder = "0",
                         suffix = "s",
                         keyboardType = KeyboardType.Number,
                         modifier = Modifier.weight(1f),
                     )
                 }
-                TargetKind.HR_ZONE -> Chips((1..5).toList(), step.zone, { "Zone $it" }) { zone -> onChange { it.copy(zone = zone) } }
+                TargetKind.HR_ZONE -> Chips((1..5).toList(), step.zone, { stringResource(Res.string.editor_zone_n, it) }) { zone -> onChange { it.copy(zone = zone) } }
                 TargetKind.HEART_RATE -> Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     FitTextField(
                         value = step.hrLow,
                         onValueChange = { v -> onChange { it.copy(hrLow = v.filter(Char::isDigit).take(3)) } },
-                        label = "From",
-                        suffix = "bpm",
+                        label = stringResource(Res.string.editor_from),
+                        suffix = stringResource(Res.string.unit_bpm),
                         keyboardType = KeyboardType.Number,
                         modifier = Modifier.weight(1f),
                     )
                     FitTextField(
                         value = step.hrHigh,
                         onValueChange = { v -> onChange { it.copy(hrHigh = v.filter(Char::isDigit).take(3)) } },
-                        label = "To",
-                        suffix = "bpm",
+                        label = stringResource(Res.string.editor_to),
+                        suffix = stringResource(Res.string.unit_bpm),
                         keyboardType = KeyboardType.Number,
                         modifier = Modifier.weight(1f),
                     )
@@ -323,7 +364,7 @@ private fun StepFields(
             }
             if (step.targetKind == TargetKind.HR_ZONE) {
                 Text(
-                    "Zones are shares of your max heart rate: 1 is 50–60 %, 5 is 90–100 %.",
+                    stringResource(Res.string.editor_zones_note),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -333,7 +374,7 @@ private fun StepFields(
         FitTextField(
             value = step.notes,
             onValueChange = { v -> onChange { it.copy(notes = v) } },
-            label = "Notes (optional)",
+            label = stringResource(Res.string.editor_notes),
             error = errors["$at.notes"],
         )
     }

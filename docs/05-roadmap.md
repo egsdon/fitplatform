@@ -308,7 +308,7 @@ Done: **accessibility checks on Android** (app).
 - **Test:** the check fails on a planted unlabeled 16 dp button, and passes on the app at 412 dp and 320 dp wide.
 
 Done: **languages, the groundwork** (app). The app's text can come from `strings.xml` files, one per language, on Android and iOS; see [01-architecture.md](01-architecture.md) §1.6.
-- **Moved so far:** the tab bar, sign-in and register, Home, Activities, Progress and Profile. Calendar and Coach are still English in code.
+- **Moved so far:** the tab bar, sign-in and register, Home, Activities, Progress, Calendar, Coach and Profile. The format objects and some messages built in view models are still English in code.
 - **No second language yet.** A translation needs a translator.
 - **Test:**
   - a throwaway German file switched those screens on a German emulator, English filling the gaps, with the tests' tags unchanged;
@@ -333,11 +333,20 @@ Done: **performance** (backend and app).
   | Release, profile-compiled | 0.63 s |
 
 - **CI** builds the release APK, so shrinking problems show up in the pull request.
+- **Baseline profile.** The release APK carries one (`mobile/androidApp/src/release/generated/baselineProfiles/`), so a fresh install has the code it needs compiled ahead of time. `:mobile:baselineprofile` makes it: against `:backend:uiTestServer`, it signs in and goes through every tab, a run's page and its splits. It is rerun by hand (`generateBaselineProfile`, about 20 minutes on an emulator) and committed. A separate startup profile lays out the code needed at launch first in the APK.
+- **Measured on the emulator, the profile's gain can't be told from noise.** `StartupBenchmark` times 10 cold starts to the first frame with no compiled code, then with the profile. Medians from two runs:
+
+  | Run | No compiled code | With the profile |
+  |---|---|---|
+  | 1 | 1.31 s | 1.46 s |
+  | 2 | 1.44 s | 1.33 s |
+
+  An emulator doesn't run ART like a phone, and the benchmark library reports its numbers as unreliable there. A real phone settles it ([06-your-part.md](06-your-part.md), checks).
 - **Not needed:** a server-side cache for downsampled streams. The app keeps each activity's streams on the device after the first load. Long lists are already lazy.
 
 Still to do:
 - Silent pushes (FCM/APNs) for new activities and sync failures.
-- Performance: a baseline profile, so a fresh install starts about as fast as a profile-compiled one.
+- Performance: measure the baseline profile on a real Android phone.
 - Accessibility: make the iOS audit fail the test; a pass by hand with TalkBack and VoiceOver.
 - Languages: move the remaining screens' text into `strings.xml`, then dates and units (see [01-architecture.md](01-architecture.md) §1.6).
 - Privacy policy and terms, Garmin attribution audit, store listings, TestFlight + Play internal testing.

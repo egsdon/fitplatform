@@ -43,10 +43,75 @@ import io.fitplatform.designsystem.MessageBanner
 import io.fitplatform.designsystem.SectionHeader
 import io.fitplatform.shared.activities.ActivityFormat
 import io.fitplatform.shared.calendar.TrainingFormat
+import io.fitplatform.shared.resources.Res
+import io.fitplatform.shared.resources.action_dismiss
+import io.fitplatform.shared.resources.action_try_again
+import io.fitplatform.shared.resources.coach_age
+import io.fitplatform.shared.resources.coach_all_not_known
+import io.fitplatform.shared.resources.coach_apply
+import io.fitplatform.shared.resources.coach_based_on
+import io.fitplatform.shared.resources.coach_compliance
+import io.fitplatform.shared.resources.coach_done
+import io.fitplatform.shared.resources.coach_error_message
+import io.fitplatform.shared.resources.coach_error_title
+import io.fitplatform.shared.resources.coach_everything_told
+import io.fitplatform.shared.resources.coach_fastest
+import io.fitplatform.shared.resources.coach_fatigue
+import io.fitplatform.shared.resources.coach_fitness
+import io.fitplatform.shared.resources.coach_form
+import io.fitplatform.shared.resources.coach_heart_rate
+import io.fitplatform.shared.resources.coach_height
+import io.fitplatform.shared.resources.coach_it_proposes
+import io.fitplatform.shared.resources.coach_load_all
+import io.fitplatform.shared.resources.coach_load_last_week
+import io.fitplatform.shared.resources.coach_load_note
+import io.fitplatform.shared.resources.coach_load_this_week
+import io.fitplatform.shared.resources.coach_load_weeks_ago
+import io.fitplatform.shared.resources.coach_longest_run_distance
+import io.fitplatform.shared.resources.coach_longest_run_time
+import io.fitplatform.shared.resources.coach_lthr
+import io.fitplatform.shared.resources.coach_max_hr
+import io.fitplatform.shared.resources.coach_must_not_use
+import io.fitplatform.shared.resources.coach_no_review
+import io.fitplatform.shared.resources.coach_none_planned
+import io.fitplatform.shared.resources.coach_not_connected_text
+import io.fitplatform.shared.resources.coach_not_connected_title
+import io.fitplatform.shared.resources.coach_not_known
+import io.fitplatform.shared.resources.coach_planned_workouts
+import io.fitplatform.shared.resources.coach_race
+import io.fitplatform.shared.resources.coach_records_races
+import io.fitplatform.shared.resources.coach_resting_hr
+import io.fitplatform.shared.resources.coach_result_line
+import io.fitplatform.shared.resources.coach_review_my_week
+import io.fitplatform.shared.resources.coach_reviewing
+import io.fitplatform.shared.resources.coach_running_note
+import io.fitplatform.shared.resources.coach_running_weeks
+import io.fitplatform.shared.resources.coach_runs_a_week
+import io.fitplatform.shared.resources.coach_sex
+import io.fitplatform.shared.resources.coach_subtitle
+import io.fitplatform.shared.resources.coach_threshold_pace
+import io.fitplatform.shared.resources.coach_training_load
+import io.fitplatform.shared.resources.coach_unknown_description
+import io.fitplatform.shared.resources.coach_value_not_known
+import io.fitplatform.shared.resources.coach_vo2max_estimate
+import io.fitplatform.shared.resources.coach_vo2max_watch
+import io.fitplatform.shared.resources.coach_weekly_review
+import io.fitplatform.shared.resources.coach_weeks_with_running
+import io.fitplatform.shared.resources.coach_weight
+import io.fitplatform.shared.resources.coach_what_it_knows
+import io.fitplatform.shared.resources.coach_written_by
+import io.fitplatform.shared.resources.coach_you
+import io.fitplatform.shared.resources.coach_zone2_pace_before
+import io.fitplatform.shared.resources.coach_zone2_pace_last
+import io.fitplatform.shared.resources.coach_zones
+import io.fitplatform.shared.resources.coach_zones_note
+import io.fitplatform.shared.resources.tab_coach
 import io.fitplatform.shared.ui.TabPage
 import io.fitplatform.shared.ui.TestTags
 import kotlinx.datetime.DatePeriod
 import kotlinx.datetime.plus
+import org.jetbrains.compose.resources.pluralStringResource
+import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
 
 /** The Coach tab: the weekly review and its proposals, then everything the coach is told about you and what is missing. */
@@ -62,7 +127,7 @@ fun CoachScreen() {
         onPauseOrDispose { }
     }
 
-    TabPage(title = "Coach", subtitle = "What your coach knows") {
+    TabPage(title = stringResource(Res.string.tab_coach), subtitle = stringResource(Res.string.coach_subtitle)) {
         val snapshot = s.snapshot
         s.error?.let { MessageBanner(it, isError = true) }
         Review(s, onReview = vm::review, onApply = vm::apply, onDismiss = vm::dismiss)
@@ -71,9 +136,9 @@ fun CoachScreen() {
             s.loading -> Box(Modifier.fillMaxWidth().padding(48.dp), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
             else -> EmptyState(
                 icon = FitIcons.Coach,
-                title = "Couldn't load it",
-                message = "What your coach knows comes from the server, so it needs a connection.",
-                action = { FitPrimaryButton(text = "Try again", onClick = vm::refresh) },
+                title = stringResource(Res.string.coach_error_title),
+                message = stringResource(Res.string.coach_error_message),
+                action = { FitPrimaryButton(text = stringResource(Res.string.action_try_again), onClick = vm::refresh) },
             )
         }
     }
@@ -81,11 +146,11 @@ fun CoachScreen() {
 
 @Composable
 private fun ColumnScope.Snapshot(s: AthleteSnapshotDto, units: UnitSystem) {
-    SectionHeader("What it knows")
+    SectionHeader(stringResource(Res.string.coach_what_it_knows))
     FitCard(Modifier.testTag(TestTags.COACH_SNAPSHOT)) {
-        Text("Everything it's told about you", style = MaterialTheme.typography.titleMedium)
+        Text(stringResource(Res.string.coach_everything_told), style = MaterialTheme.typography.titleMedium)
         Text(
-            "The coach must not use a number that isn't here. Each number says where it came from:",
+            stringResource(Res.string.coach_must_not_use),
             style = MaterialTheme.typography.bodyMedium,
             modifier = Modifier.padding(top = 6.dp, bottom = 10.dp),
         )
@@ -103,7 +168,7 @@ private fun ColumnScope.Snapshot(s: AthleteSnapshotDto, units: UnitSystem) {
         }
     }
 
-    SectionHeader("Running, last ${s.running.weeks.size} weeks")
+    SectionHeader(pluralStringResource(Res.plurals.coach_running_weeks, s.running.weeks.size, s.running.weeks.size))
     FitCard {
         s.running.weeks.asReversed().forEach { w ->
             Row(Modifier.fillMaxWidth().padding(vertical = 4.dp)) {
@@ -112,88 +177,93 @@ private fun ColumnScope.Snapshot(s: AthleteSnapshotDto, units: UnitSystem) {
             }
             listOfNotNull(w.seconds.note, w.meters.note).distinct().forEach { Note(it) }
         }
-        Note("Time and distance as your watch recorded them; pace worked out from them.")
+        Note(stringResource(Res.string.coach_running_note))
         HorizontalDivider(Modifier.padding(vertical = 10.dp))
-        Fact("Weeks with running", s.running.weeksWithRunning, FactKind.COUNT, units)
-        Fact("Runs a week", s.running.runsPerWeek, FactKind.DECIMAL, units)
-        Fact("Longest run in 4 weeks (time)", s.running.longestRunSeconds, FactKind.SECONDS, units)
-        Fact("Longest run in 4 weeks (distance)", s.running.longestRunMeters, FactKind.METERS, units)
-        Fact("Zone 2 pace (last 4 weeks)", s.running.zone2PaceSecondsPerKm, FactKind.PACE, units)
-        Fact("Zone 2 pace (4 weeks before)", s.running.zone2PacePreviousSecondsPerKm, FactKind.PACE, units)
-        Fact("VO2max estimate", s.running.vo2maxEstimate, FactKind.DECIMAL, units)
-        Fact("Threshold pace", s.running.thresholdPaceSecondsPerKm, FactKind.PACE, units)
-        Fact("VO2max from a watch", s.running.vo2maxDevice, FactKind.DECIMAL, units)
+        Fact(stringResource(Res.string.coach_weeks_with_running), s.running.weeksWithRunning, FactKind.COUNT, units)
+        Fact(stringResource(Res.string.coach_runs_a_week), s.running.runsPerWeek, FactKind.DECIMAL, units)
+        Fact(stringResource(Res.string.coach_longest_run_time), s.running.longestRunSeconds, FactKind.SECONDS, units)
+        Fact(stringResource(Res.string.coach_longest_run_distance), s.running.longestRunMeters, FactKind.METERS, units)
+        Fact(stringResource(Res.string.coach_zone2_pace_last), s.running.zone2PaceSecondsPerKm, FactKind.PACE, units)
+        Fact(stringResource(Res.string.coach_zone2_pace_before), s.running.zone2PacePreviousSecondsPerKm, FactKind.PACE, units)
+        Fact(stringResource(Res.string.coach_vo2max_estimate), s.running.vo2maxEstimate, FactKind.DECIMAL, units)
+        Fact(stringResource(Res.string.coach_threshold_pace), s.running.thresholdPaceSecondsPerKm, FactKind.PACE, units)
+        Fact(stringResource(Res.string.coach_vo2max_watch), s.running.vo2maxDevice, FactKind.DECIMAL, units)
     }
 
-    SectionHeader("Heart rate")
+    SectionHeader(stringResource(Res.string.coach_heart_rate))
     FitCard {
-        Fact("Max heart rate", s.heart.maxHr, FactKind.BPM, units)
-        Fact("Resting heart rate", s.heart.restingHr, FactKind.BPM, units)
+        Fact(stringResource(Res.string.coach_max_hr), s.heart.maxHr, FactKind.BPM, units)
+        Fact(stringResource(Res.string.coach_resting_hr), s.heart.restingHr, FactKind.BPM, units)
         if (s.heart.zones.isNotEmpty()) {
-            Text("Zones", style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(top = 8.dp))
+            Text(stringResource(Res.string.coach_zones), style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(top = 8.dp))
             FlowRow(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 s.heart.zones.forEach { z ->
                     Text("${z.zone}: ${z.minBpm}–${z.maxBpm}", style = MaterialTheme.typography.bodySmall)
                 }
             }
-            Note("Shares of your max heart rate: 50–60 % up to 90–100 %.")
+            Note(stringResource(Res.string.coach_zones_note))
         }
-        Fact("Lactate threshold heart rate", s.heart.lactateThresholdHr, FactKind.BPM, units)
+        Fact(stringResource(Res.string.coach_lthr), s.heart.lactateThresholdHr, FactKind.BPM, units)
     }
 
-    SectionHeader("Training load")
+    SectionHeader(stringResource(Res.string.coach_training_load))
     FitCard {
         val all = listOf(s.load.fitness, s.load.fatigue, s.load.form) + s.load.weekly
         if (all.all { it.provenance == Provenance.MISSING } && all.map { it.note }.distinct().size == 1) {
             // One reason for all of it: said once.
-            Fact("Fitness, fatigue, form and weekly load", s.load.fitness, FactKind.DECIMAL, units)
+            Fact(stringResource(Res.string.coach_load_all), s.load.fitness, FactKind.DECIMAL, units)
         } else {
-            Fact("Fitness (42-day average)", s.load.fitness, FactKind.DECIMAL, units)
-            Fact("Fatigue (7-day average)", s.load.fatigue, FactKind.DECIMAL, units)
-            Fact("Form (fitness − fatigue)", s.load.form, FactKind.DECIMAL, units)
+            Fact(stringResource(Res.string.coach_fitness), s.load.fitness, FactKind.DECIMAL, units)
+            Fact(stringResource(Res.string.coach_fatigue), s.load.fatigue, FactKind.DECIMAL, units)
+            Fact(stringResource(Res.string.coach_form), s.load.form, FactKind.DECIMAL, units)
             s.load.weekly.asReversed().forEachIndexed { back, fact ->
-                Fact(if (back == 0) "This week" else if (back == 1) "Last week" else "$back weeks ago", fact, FactKind.LOAD, units)
+                val label = when (back) {
+                    0 -> stringResource(Res.string.coach_load_this_week)
+                    1 -> stringResource(Res.string.coach_load_last_week)
+                    else -> pluralStringResource(Res.plurals.coach_load_weeks_ago, back, back)
+                }
+                Fact(label, fact, FactKind.LOAD, units)
             }
         }
-        Note("From every sport: each activity's Edwards load, from heart rate.")
+        Note(stringResource(Res.string.coach_load_note))
     }
 
     if (s.records.isNotEmpty() || s.results.isNotEmpty()) {
-        SectionHeader("Records and races")
+        SectionHeader(stringResource(Res.string.coach_records_races))
         FitCard {
             s.records.forEach { r ->
-                Fact("Fastest ${ActivityFormat.effortLabel(r.type).lowercase()}, ${TrainingFormat.date(r.achievedOn, s.asOf.year)}", r.seconds, FactKind.SECONDS, units)
+                Fact(stringResource(Res.string.coach_fastest, ActivityFormat.effortLabel(r.type).lowercase(), TrainingFormat.date(r.achievedOn, s.asOf.year)), r.seconds, FactKind.SECONDS, units)
             }
             s.results.forEach { r ->
-                val distance = CoachFormat.value(r.distanceMeters, FactKind.METERS, units) ?: "Race"
-                Fact("$distance, ${TrainingFormat.date(r.on, s.asOf.year)}", r.seconds, FactKind.SECONDS, units)
+                val distance = CoachFormat.value(r.distanceMeters, FactKind.METERS, units) ?: stringResource(Res.string.coach_race)
+                Fact(stringResource(Res.string.coach_result_line, distance, TrainingFormat.date(r.on, s.asOf.year)), r.seconds, FactKind.SECONDS, units)
             }
         }
     }
 
-    SectionHeader("Planned workouts, last 4 weeks")
+    SectionHeader(stringResource(Res.string.coach_planned_workouts))
     FitCard {
         val c = s.compliance
         if (c.planned == 0) {
-            Text("None planned, so there's nothing to say about how they went.", style = MaterialTheme.typography.bodyMedium)
+            Text(stringResource(Res.string.coach_none_planned), style = MaterialTheme.typography.bodyMedium)
         } else {
-            Text("${c.completed} of ${c.planned} done · ${c.skipped} skipped · ${c.missed} missed", style = MaterialTheme.typography.bodyMedium)
-            Fact("Done", c.completedShare, FactKind.SHARE, units)
+            Text(stringResource(Res.string.coach_compliance, c.completed, c.planned, c.skipped, c.missed), style = MaterialTheme.typography.bodyMedium)
+            Fact(stringResource(Res.string.coach_done), c.completedShare, FactKind.SHARE, units)
         }
     }
 
-    SectionHeader("You")
+    SectionHeader(stringResource(Res.string.coach_you))
     FitCard {
-        Fact("Age", s.body.ageYears, FactKind.YEARS, units)
-        Fact("Weight", s.body.weightKg, FactKind.KG, units)
-        Fact("Height", s.body.heightCm, FactKind.CM, units)
-        CoachFormat.sex(s.body.sex)?.let { Fact("Sex", SnapshotFact(provenance = Provenance.USER_ENTERED), FactKind.COUNT, units, valueText = it) }
+        Fact(stringResource(Res.string.coach_age), s.body.ageYears, FactKind.YEARS, units)
+        Fact(stringResource(Res.string.coach_weight), s.body.weightKg, FactKind.KG, units)
+        Fact(stringResource(Res.string.coach_height), s.body.heightCm, FactKind.CM, units)
+        CoachFormat.sex(s.body.sex)?.let { Fact(stringResource(Res.string.coach_sex), SnapshotFact(provenance = Provenance.USER_ENTERED), FactKind.COUNT, units, valueText = it) }
     }
 
     // Each card marks its own; here they are together, one reason at a time.
     val missing = CoachFormat.missingByReason(s)
     if (missing.isNotEmpty()) {
-        SectionHeader("All that's not known (${s.missing.size})")
+        SectionHeader(stringResource(Res.string.coach_all_not_known, s.missing.size))
         FitCard {
             missing.forEachIndexed { i, (reason, names) ->
                 if (i > 0) HorizontalDivider(Modifier.padding(vertical = 10.dp))
@@ -211,13 +281,12 @@ private fun ColumnScope.Snapshot(s: AthleteSnapshotDto, units: UnitSystem) {
 @Composable
 private fun ColumnScope.Review(s: CoachState, onReview: () -> Unit, onApply: (String) -> Unit, onDismiss: (String) -> Unit) {
     val connected = s.modelConnected ?: return
-    SectionHeader("Weekly review")
+    SectionHeader(stringResource(Res.string.coach_weekly_review))
     FitCard(Modifier.testTag(TestTags.COACH_REVIEW_CARD)) {
         if (!connected) {
-            Text("The AI coach isn't connected yet", style = MaterialTheme.typography.titleMedium)
+            Text(stringResource(Res.string.coach_not_connected_title), style = MaterialTheme.typography.titleMedium)
             Text(
-                "Once it is, it reviews your week here and may propose changes for the coming days, which you apply or " +
-                    "dismiss. Below is everything it will be told about you.",
+                stringResource(Res.string.coach_not_connected_text),
                 style = MaterialTheme.typography.bodyMedium,
                 modifier = Modifier.padding(top = 6.dp),
             )
@@ -226,8 +295,7 @@ private fun ColumnScope.Review(s: CoachState, onReview: () -> Unit, onApply: (St
         val p = s.latest
         if (p == null) {
             Text(
-                "No review yet. The coach reads what's below and your calendar, and may propose changes for the coming " +
-                    "days. Nothing changes until you apply them.",
+                stringResource(Res.string.coach_no_review),
                 style = MaterialTheme.typography.bodyMedium,
             )
         } else {
@@ -235,7 +303,7 @@ private fun ColumnScope.Review(s: CoachState, onReview: () -> Unit, onApply: (St
         }
         s.reviewError?.let { MessageBanner(it, isError = true, modifier = Modifier.padding(top = 10.dp)) }
         FitSecondaryButton(
-            text = if (s.reviewing) "Reviewing…" else "Review my week",
+            text = stringResource(if (s.reviewing) Res.string.coach_reviewing else Res.string.coach_review_my_week),
             onClick = onReview,
             enabled = !s.reviewing && s.acting == null,
             modifier = Modifier.padding(top = 12.dp).fillMaxWidth().testTag(TestTags.COACH_REVIEW),
@@ -256,7 +324,7 @@ private fun Proposal(
     Note(CoachFormat.status(p, year))
     Text(p.summary, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.padding(top = 8.dp))
     if (p.changes.isNotEmpty()) {
-        Text("It proposes", style = MaterialTheme.typography.titleSmall, modifier = Modifier.padding(top = 14.dp))
+        Text(stringResource(Res.string.coach_it_proposes), style = MaterialTheme.typography.titleSmall, modifier = Modifier.padding(top = 14.dp))
         p.changes.forEach { c ->
             val line = CoachFormat.change(c, year)
             // Its own text, not merged children's: VoiceOver reads nothing for those.
@@ -267,24 +335,25 @@ private fun Proposal(
         }
     }
     if (p.citations.isNotEmpty()) {
-        Text("Based on", style = MaterialTheme.typography.titleSmall, modifier = Modifier.padding(top = 14.dp))
+        Text(stringResource(Res.string.coach_based_on), style = MaterialTheme.typography.titleSmall, modifier = Modifier.padding(top = 14.dp))
         p.citations.forEach { cited ->
             val name = snapshot?.let { CoachFormat.name(cited.path, it) } ?: cited.path
             Fact(name, cited.fact, CoachFormat.kind(cited.path), units)
         }
     }
     if (p.unknowns.isNotEmpty()) {
-        Text("Not known", style = MaterialTheme.typography.titleSmall, modifier = Modifier.padding(top = 14.dp))
+        Text(stringResource(Res.string.coach_not_known), style = MaterialTheme.typography.titleSmall, modifier = Modifier.padding(top = 14.dp))
         p.unknowns.forEach { u ->
             val name = snapshot?.let { CoachFormat.name(u.path, it) } ?: u.path
-            Column(Modifier.fillMaxWidth().padding(top = 6.dp).clearAndSetSemantics { contentDescription = "$name: not known. ${u.reason}" }) {
+            val description = stringResource(Res.string.coach_unknown_description, name, u.reason)
+            Column(Modifier.fillMaxWidth().padding(top = 6.dp).clearAndSetSemantics { contentDescription = description }) {
                 Text(name, style = MaterialTheme.typography.bodyMedium)
                 Note(u.reason)
             }
         }
     }
     Text(
-        "Written by ${p.model}, instructions ${p.promptVersion}.",
+        stringResource(Res.string.coach_written_by, p.model, p.promptVersion),
         style = MaterialTheme.typography.labelSmall,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
         modifier = Modifier.padding(top = 14.dp),
@@ -292,13 +361,13 @@ private fun Proposal(
     if (p.status == ProposalStatus.PENDING) {
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(top = 12.dp)) {
             FitPrimaryButton(
-                text = "Apply changes",
+                text = stringResource(Res.string.coach_apply),
                 onClick = onApply,
                 enabled = !acting,
                 loading = acting,
                 modifier = Modifier.weight(1f).testTag(TestTags.COACH_APPLY),
             )
-            FitSecondaryButton(text = "Dismiss", onClick = onDismiss, enabled = !acting, modifier = Modifier.weight(1f).testTag(TestTags.COACH_DISMISS))
+            FitSecondaryButton(text = stringResource(Res.string.action_dismiss), onClick = onDismiss, enabled = !acting, modifier = Modifier.weight(1f).testTag(TestTags.COACH_DISMISS))
         }
     }
 }
@@ -308,9 +377,10 @@ private fun Proposal(
 private fun Fact(label: String, fact: SnapshotFact, kind: FactKind, units: UnitSystem, valueText: String? = null) {
     val value = valueText ?: CoachFormat.value(fact, kind, units)
     val source = CoachFormat.source(fact.provenance)
+    val notKnown = stringResource(Res.string.coach_value_not_known)
     Column(
         Modifier.fillMaxWidth().padding(vertical = 6.dp).semantics(mergeDescendants = true) {
-            contentDescription = listOfNotNull(label, value ?: "not known", source, fact.note).joinToString(", ")
+            contentDescription = listOfNotNull(label, value ?: notKnown, source, fact.note).joinToString(", ")
         },
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {

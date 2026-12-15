@@ -2,7 +2,7 @@
 <!--
   The app's text in English, the default. Another language is a values-<code>/strings.xml beside this one
   (values-de, values-sr), with the same names; anything it leaves out falls back to this file.
-  Moved here so far: the tab bar, sign-in and register, the Activities side-by-side view. The rest of the app still has its text in code;
+  Moved here so far: the tab bar, sign-in and register, Home, the Activities side-by-side view. The rest of the app still has its text in code;
   see docs/01-architecture.md, "Text and languages".
 -->
 <resources>
@@ -13,6 +13,41 @@
     <string name="tab_coach">Coach</string>
     <string name="tab_progress">Progress</string>
     <string name="tab_profile">Profile</string>
+
+    <!-- Home -->
+    <string name="greeting_hello">Hello</string>
+    <!-- %1$s: the account holder's first name -->
+    <string name="greeting_morning">Good morning, %1$s</string>
+    <string name="greeting_afternoon">Good afternoon, %1$s</string>
+    <string name="greeting_evening">Good evening, %1$s</string>
+    <string name="home_today">Today</string>
+    <string name="home_no_plan_title">No plan yet</string>
+    <string name="home_no_plan_text">Make a training plan in Calendar, or add a workout to any day.</string>
+    <string name="home_rest_day_title">Rest day</string>
+    <string name="home_rest_day_text">Nothing planned today: recovery is part of the plan.</string>
+    <string name="home_nothing_today_title">Nothing planned today</string>
+    <string name="home_nothing_today_text">Your plan has nothing on today.</string>
+    <!-- %1$s: a date, such as Thu 17 Dec; %2$s: the workout's name -->
+    <string name="home_next">Next: %1$s, %2$s</string>
+    <string name="home_open_calendar">Open Calendar</string>
+    <string name="home_this_week">This week</string>
+    <string name="home_offline">Offline: today and this week as last saved on this device.</string>
+    <string name="home_your_numbers">Your numbers</string>
+    <string name="home_max_hr">MAX HR</string>
+    <string name="home_resting_hr">RESTING HR</string>
+    <!-- Beats per minute, after a heart rate -->
+    <string name="unit_bpm">bpm</string>
+    <!-- Where a value came from, after its label: %1$s the label, %2$s one of source_* -->
+    <string name="value_with_source">%1$s · %2$s</string>
+    <string name="source_measured">MEASURED</string>
+    <string name="source_estimated">ESTIMATED</string>
+    <string name="source_entered">ENTERED</string>
+    <string name="home_add_hr">Add your heart-rate values in Profile</string>
+    <string name="home_devices">Devices</string>
+    <string name="home_garmin_not_connected">Not connected yet: syncing needs Garmin's approval of this app. Until then, import your watch's .FIT files in Activities.</string>
+    <!-- %1$s: an IANA time zone, such as Europe/Belgrade -->
+    <string name="home_units_metric">Units: metric (km) · Time zone: %1$s</string>
+    <string name="home_units_imperial">Units: imperial (mi) · Time zone: %1$s</string>
 
     <!-- Activities -->
     <!-- Beside the list on a tablet, before an activity is chosen -->

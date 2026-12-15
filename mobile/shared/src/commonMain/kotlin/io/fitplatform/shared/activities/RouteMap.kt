@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.calculateEndPadding
 import androidx.compose.foundation.layout.calculateStartPadding
+import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
@@ -14,6 +15,7 @@ import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -47,11 +49,15 @@ import org.maplibre.compose.map.CameraConstraints
 import org.maplibre.compose.map.MaplibreMap
 import org.maplibre.compose.map.StyleLoadState
 import org.maplibre.compose.map.rememberMapState
-import org.maplibre.compose.material3.Material3Full
+import org.maplibre.compose.material3.DisappearingCompassButton
+import org.maplibre.compose.material3.DisappearingScaleBar
+import org.maplibre.compose.material3.ExpandingAttributionButton
+import org.maplibre.compose.material3.ZoomButtons
+import org.maplibre.compose.map.MapState
+import org.maplibre.compose.overlay.LocalViewportInsets
 import org.maplibre.compose.overlay.MapOverlay
 import org.maplibre.compose.overlay.MaplibreLogo
 import org.maplibre.compose.overlay.attributions
-import org.maplibre.compose.overlay.include
 import org.maplibre.compose.sources.GeoJsonData
 import org.maplibre.compose.sources.rememberGeoJsonSource
 import org.maplibre.compose.style.BaseStyle
@@ -264,9 +270,9 @@ private fun RouteMap(
         },
         overlay = {
             if (interactive) {
-                include(MapOverlay.Material3Full)
+                FullControls(state)
             } else {
-                Box(Modifier.fillMaxSize().padding(8.dp)) { MaplibreLogo(Modifier.align(Alignment.BottomStart)) }
+                Box(Modifier.fillMaxSize().padding(MapOverlay.Spacing)) { Logo(Modifier.align(Alignment.BottomStart)) }
             }
         },
     )
@@ -307,3 +313,33 @@ fun FullScreenRouteMap(
         }
     }
 }
+
+/**
+ * MapLibre's Material3Full overlay, rebuilt for one change: [Logo]. The stock one puts the logo 8dp off the
+ * bottom, so the screen edge cut its tap area to 43dp.
+ */
+@Composable
+private fun FullControls(state: MapState) {
+    val insets = LocalViewportInsets.current
+    Box(
+        Modifier.fillMaxSize()
+            .padding(insets)
+            .consumeWindowInsets(insets)
+            .windowInsetsPadding(WindowInsets.safeDrawing)
+            .padding(MapOverlay.Spacing),
+    ) {
+        DisappearingScaleBar(
+            metersPerDp = { state.viewport?.metersPerDpAtCenter ?: 0.0 },
+            zoom = { state.cameraPosition.zoom },
+            modifier = Modifier.align(Alignment.TopStart),
+        )
+        DisappearingCompassButton(modifier = Modifier.align(Alignment.TopEnd))
+        ZoomButtons(Modifier.align(Alignment.CenterEnd))
+        Logo(Modifier.align(Alignment.BottomStart))
+        ExpandingAttributionButton(Modifier.align(Alignment.BottomEnd))
+    }
+}
+
+/** MapLibre's 23dp-high logo, a link to its website, laid out at the 48dp a tap target needs. */
+@Composable
+private fun Logo(modifier: Modifier) = MaplibreLogo(modifier.minimumInteractiveComponentSize())

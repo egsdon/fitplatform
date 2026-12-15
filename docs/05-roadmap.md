@@ -274,9 +274,23 @@ Done: **data export and account deletion** (backend and app; both app stores req
 - **App, Profile → Your data:** Export downloads to a temporary file, then the system "save as" (Android: Storage Access Framework; iOS: the Files export sheet) puts it where you choose; no storage permission. Delete account asks for your password in a dialog that says what goes; on success the app signs out and clears its offline copy.
 - **Not built yet:** deregistering from Garmin on deletion, which waits for the Garmin connection (Phase 3).
 - **Tests:** 2 API tests (the ZIP's contents and original file; wrong password, files gone, tokens dead, other users untouched, the address reusable), the OpenAPI check (now with file responses), 3 data tests, 2 view-model tests, and both UI smoke tests now register a throwaway account and delete it. Tried on the Android emulator, saving to Downloads.
+
+Done: **accessibility checks on Android** (app).
+- The Android smoke test checks every screen it waits for with Google's Accessibility Test Framework (`AccessibilityAudit`): touch target sizes, labels, contrast. It reads what a screen reader gets, Compose's elements included (the view-based hook Compose's test rule offers sees none of them), with a screenshot for contrast. An error fails the test and names the element; warnings go to the log (tag `A11y`).
+- Fixed what it found:
+  - the screen edge cut the full-screen map's MapLibre logo (a link) to a 43 dp tap area;
+  - the Progress chart's bars were tappable for screen readers at 24 dp wide, and are now only read (each already says what picking it shows);
+  - on a 320 dp phone (CI's emulator) a day of the month calendar is 36 dp wide: a week row is now the tap target (a tap on any day opened its week anyway), read as its days;
+  - also at 320 dp, or with large text, tab labels lost their ends ("Calenda"): all six now shrink together to fit.
+- Left as warnings, each looked at on screen: contrast estimates the screen doesn't bear out (text fields' outlines taken for their text), MapLibre's logo (logos are exempt), and an "Other" chip in two groups of the workout editor (each group is introduced by its label).
+- Test tags are resource ids on Android now, so the checks, UI Automator and Play's pre-launch report can name elements.
+- **Not done:** the same audit on iOS (XCUITest's `performAccessibilityAudit`), and a pass by hand with TalkBack and VoiceOver.
+- **Test:** the check fails on a planted unlabeled 16 dp button, and passes on the app at 412 dp and 320 dp wide.
+
+Still to do:
 - Silent pushes (FCM/APNs) for new activities and sync failures.
 - Performance: stream downsampling caches, DB indexes, app startup, list virtualization.
-- Accessibility, tablet layouts, localization scaffolding.
+- Accessibility on iOS and by hand with screen readers, tablet layouts, localization scaffolding.
 - Privacy policy and terms, Garmin attribution audit, store listings, TestFlight + Play internal testing.
 
 ## Rough sequencing

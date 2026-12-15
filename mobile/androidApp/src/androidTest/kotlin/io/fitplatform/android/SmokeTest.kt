@@ -39,6 +39,9 @@ class SmokeTest {
     @get:Rule
     val compose = createAndroidComposeRule<MainActivity>()
 
+    /** Each screen the test waits for is checked for accessibility too: see [AccessibilityAudit]. */
+    private val audit = AccessibilityAudit()
+
     @Test
     fun signInOpenTheRunAndItsMapSaveTheProfileSignOutAndDeleteAnAccount() {
         signIn()
@@ -106,6 +109,8 @@ class SmokeTest {
         val stored = compose.onNodeWithTag(TestTags.WEIGHT).fetchSemanticsNode().config[SemanticsProperties.EditableText].text
         val weight = if (stored == "70") "71" else "70"
         compose.onNodeWithTag(TestTags.WEIGHT).performScrollTo().performTextReplacement(weight)
+        // The keyboard resizes the screen as it goes: close it, as a user would, so the button stays put.
+        Espresso.closeSoftKeyboard()
         await(hasTestTag(TestTags.SAVE_PROFILE), "the Save button for the change")
         compose.onNodeWithTag(TestTags.SAVE_PROFILE).performScrollTo().performClick()
         await(hasTestTag(TestTags.MESSAGE) and hasText("Profile saved."), "the save confirmation")
@@ -134,6 +139,7 @@ class SmokeTest {
         compose.onNodeWithTag(TestTags.DELETE_ACCOUNT).performScrollTo().performClick()
         await(hasTestTag(TestTags.DELETE_PASSWORD), "the delete dialog")
         compose.onNodeWithTag(TestTags.DELETE_PASSWORD).performTextInput(PASSWORD)
+        Espresso.closeSoftKeyboard()
         compose.onNodeWithTag(TestTags.CONFIRM_DELETE).performClick()
         await(hasTestTag(TestTags.EMAIL), "the sign-in screen after deleting")
         // It is gone: signing in with it fails.
@@ -154,8 +160,11 @@ class SmokeTest {
     }
 
     /** Network calls are not something Compose waits for, so wait for what they lead to. */
-    private fun await(matcher: SemanticsMatcher, what: String, timeoutMs: Long = TIMEOUT_MS) =
+    private fun await(matcher: SemanticsMatcher, what: String, timeoutMs: Long = TIMEOUT_MS) {
         waitFor(what, timeoutMs) { compose.onAllNodes(matcher).fetchSemanticsNodes().isNotEmpty() }
+        compose.waitForIdle()
+        audit.check(what)
+    }
 
     private fun awaitGone(matcher: SemanticsMatcher, what: String) =
         waitFor(what, TIMEOUT_MS) { compose.onAllNodes(matcher).fetchSemanticsNodes().isEmpty() }

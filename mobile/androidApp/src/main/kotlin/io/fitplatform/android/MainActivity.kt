@@ -6,7 +6,7 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import io.fitplatform.data.api.ApiConfig
-import io.fitplatform.shared.App
+import io.fitplatform.shared.AndroidApp
 import io.fitplatform.shared.di.initKoin
 import org.koin.android.ext.koin.androidContext
 
@@ -23,6 +23,6 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
-        setContent { App() }
+        setContent { AndroidApp() }
     }
 }

@@ -21,11 +21,12 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavDestination.Companion.hasRoute
@@ -237,9 +238,7 @@ private fun MainShellLayout(nav: NavHostController, current: Tab, wide: Boolean)
                             selected = tab == current,
                             onClick = { nav.selectTab(tab, current) },
                             icon = { Icon(tab.icon, contentDescription = null) },
-                            label = {
-                                Text(tab.label, maxLines = 1, overflow = TextOverflow.Clip, style = MaterialTheme.typography.labelSmall)
-                            },
+                            label = { TabLabel(tab) },
                             colors = NavigationBarItemDefaults.colors(
                                 selectedIconColor = MaterialTheme.colorScheme.onPrimary,
                                 indicatorColor = MaterialTheme.colorScheme.primary,
@@ -254,6 +253,25 @@ private fun MainShellLayout(nav: NavHostController, current: Tab, wide: Boolean)
             // consumeWindowInsets stops the bottom bar height from being counted twice.
             content(Modifier.padding(padding).consumeWindowInsets(padding).imePadding())
         }
+    }
+}
+
+/**
+ * A bottom-bar label in Material's style, made smaller when the longest of the six wouldn't fit a tab (a narrow phone,
+ * or large text), so none loses its end. Every tab is as wide as the others, so all six come out the same size.
+ */
+@Composable
+private fun TabLabel(tab: Tab) {
+    val base = MaterialTheme.typography.labelSmall
+    val measurer = rememberTextMeasurer()
+    BoxWithConstraints {
+        val room = constraints.maxWidth.toFloat()
+        val widest = remember(base, measurer) {
+            Tab.entries.maxOf { measurer.measure(it.label, base, softWrap = false).size.width }.toFloat()
+        }
+        val scale = if (widest <= room) 1f else room / widest
+        val style = if (scale == 1f) base else base.copy(fontSize = base.fontSize * scale, letterSpacing = base.letterSpacing * scale)
+        Text(tab.label, maxLines = 1, softWrap = false, style = style)
     }
 }
 

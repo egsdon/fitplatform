@@ -56,6 +56,7 @@ import io.fitplatform.shared.calendar.TrainingFormat
 import io.fitplatform.shared.calendar.WorkoutState
 import io.fitplatform.shared.calendar.WorkoutViewModel
 import io.fitplatform.shared.calendar.workoutLine
+import io.fitplatform.shared.home.HomeViewModel
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
@@ -805,5 +806,50 @@ class WorkoutEditorTest {
         vm.save()
         assertEquals("edit v2", training.calls.last())
         assertEquals("w", vm.state.value.savedId)
+    }
+}
+
+class HomeViewModelTest {
+    @BeforeTest
+    fun setUp() = Dispatchers.setMain(UnconfinedTestDispatcher())
+
+    @AfterTest
+    fun tearDown() = Dispatchers.resetMain()
+
+    private val monday = LocalDate(2026, 12, 7)
+
+    @Test
+    fun todayAndThisWeekShowFromTheSavedCopyThenTheServer() = runTest {
+        val training = FakeTraining()
+        training.saved[monday] = week(monday, workout("today", LocalDate(2026, 12, 9)), workout("friday", LocalDate(2026, 12, 11)))
+        val vm = HomeViewModel(FakeProfiles(), training, FixedClock)
+        val saved = vm.state.value
+        assertTrue(saved.loaded)
+        assertEquals(LocalDate(2026, 12, 9), saved.today)
+        assertEquals(listOf("today"), saved.todayDay?.workouts?.map { it.id })
+        assertEquals("friday", saved.next?.id)
+        assertEquals("plan", saved.currentPlan?.id)
+
+        // Offline: the saved copy stays, and says so.
+        vm.refresh()
+        assertEquals(listOf(monday to LocalDate(2026, 12, 13)), training.fetches)
+        assertTrue(vm.state.value.offline)
+        assertEquals("friday", vm.state.value.next?.id)
+
+        // The server's copy replaces it: the plan ended, Friday's workout was done.
+        training.server = { _, _ ->
+            Outcome.Success(
+                CalendarSnapshot(
+                    LocalDate(2026, 12, 9), null,
+                    listOf(week(monday, workout("friday", LocalDate(2026, 12, 11), ScheduledWorkoutStatus.COMPLETED))), null,
+                ),
+            )
+        }
+        vm.refresh()
+        val fetched = vm.state.value
+        assertFalse(fetched.offline)
+        assertNull(fetched.currentPlan)
+        assertEquals(emptyList(), fetched.todayDay?.workouts)
+        assertNull(fetched.next, "a done workout isn't next")
     }
 }

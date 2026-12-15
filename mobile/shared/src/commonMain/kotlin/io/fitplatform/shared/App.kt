@@ -137,7 +137,14 @@ private fun MainShell() {
 private fun MainShellLayout(nav: NavHostController, current: Tab, wide: Boolean) {
     val content: @Composable (Modifier) -> Unit = { modifier ->
         NavHost(nav, startDestination = HomeRoute, modifier = modifier) {
-            composable<HomeRoute> { HomeScreen(onOpenProfile = { nav.selectTab(Tab.PROFILE, current = Tab.HOME) }) }
+            composable<HomeRoute> {
+                HomeScreen(
+                    onOpenProfile = { nav.selectTab(Tab.PROFILE, current = Tab.HOME) },
+                    onOpenCalendar = { nav.selectTab(Tab.CALENDAR, current = Tab.HOME) },
+                    onOpenWorkout = { id -> nav.navigate(WorkoutRoute(id)) },
+                    onOpenActivity = { id -> nav.navigate(ActivityDetailRoute(id)) },
+                )
+            }
             composable<ActivitiesRoute> { ActivitiesScreen(onOpen = { id -> nav.navigate(ActivityDetailRoute(id)) }) }
             composable<ActivityDetailRoute> { entry ->
                 ActivityDetailScreen(entry.toRoute<ActivityDetailRoute>().id, onBack = { nav.popIfOn(ActivityDetailRoute::class) })

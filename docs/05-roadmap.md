@@ -247,6 +247,12 @@ Done: **the Monday-morning review.**
 ## Phase 7: Polish and release
 
 - Analytics screens complete (volume, trends, VO2max, predictions, consistency, load). Home dashboard.
+
+Done: **Home shows today and this week** (app).
+- **Today:** today's workouts, each as on the calendar (tap to open), and runs not matched to one. With none: "No plan yet" with a way to Calendar, "Rest day", or "Nothing planned today"; and the next workout this week.
+- **This week:** planned (estimate) against running done, as on the calendar.
+- The saved copy shows at once and opens offline, then the server's; offline, Home says so. The Garmin card says what connecting waits for, and that .FIT files can be imported meanwhile.
+- **Tests:** 1 app test (saved copy, offline, then the server's), and a Home step in both UI smoke tests. Tried on the Android emulator.
 - Silent pushes (FCM/APNs) for new activities and sync failures.
 - Performance: stream downsampling caches, DB indexes, app startup, list virtualization.
 - Accessibility, tablet layouts, localization scaffolding.

@@ -13,6 +13,7 @@ final class SmokeUITests: XCTestCase {
 
     private var app: XCUIApplication!
     private var reported = Set<String>()
+    private let firstSignInTimeout: TimeInterval = 60
 
     override func setUpWithError() throws {
         continueAfterFailure = false
@@ -45,8 +46,9 @@ final class SmokeUITests: XCTestCase {
         startSignedOut()
         signIn()
 
-        // Home greets the account holder once the profile has loaded.
-        waitFor(labelContaining("Robin"), "the greeting on Home")
+        // Home greets the account holder once the profile has loaded. The first sign-in meets a cold server on a
+        // runner still busy from the build: in CI it has taken 14 s, so this wait allows more.
+        waitFor(labelContaining("Robin"), "the greeting on Home", timeout: firstSignInTimeout)
         // Today, from the calendar: the test account has no plan and its run was two days ago, so nothing; or, when
         // this test ran before against the same server, the workout it added below.
         let today = NSPredicate(format: "label == %@ OR label CONTAINS %@", "No plan yet", "Smoke test run")
@@ -226,7 +228,7 @@ final class SmokeUITests: XCTestCase {
     private func signedIn() -> Bool {
         let either = app.descendants(matching: .any)
             .matching(NSPredicate(format: "identifier == %@ OR label CONTAINS %@", "auth-email", "Robin")).firstMatch
-        waitFor(either, "the sign-in screen or Home")
+        waitFor(either, "the sign-in screen or Home", timeout: firstSignInTimeout)
         return !tagged("auth-email").exists
     }
 
@@ -242,7 +244,7 @@ final class SmokeUITests: XCTestCase {
 
     private func startSignedIn() {
         if !signedIn() { signIn() }
-        waitFor(labelContaining("Robin"), "the greeting on Home")
+        waitFor(labelContaining("Robin"), "the greeting on Home", timeout: firstSignInTimeout)
     }
 
     private func signIn() {

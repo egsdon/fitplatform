@@ -2,8 +2,12 @@ package io.fitplatform.shared.profile
 
 import androidx.compose.runtime.Composable
 import io.fitplatform.domain.LocalFile
+import io.fitplatform.shared.UiText
+import io.fitplatform.shared.resources.Res
+import io.fitplatform.shared.resources.profile_file_not_saved
+import io.fitplatform.shared.uiText
 
-const val FILE_NOT_SAVED_MESSAGE = "The file could not be saved. Try again, or pick another place."
+val FILE_NOT_SAVED_MESSAGE: UiText = uiText(Res.string.profile_file_not_saved)
 
 /**
  * Returns a function that asks where to keep a file this device has (Android: the system "save as", which offers
@@ -11,4 +15,4 @@ const val FILE_NOT_SAVED_MESSAGE = "The file could not be saved. Try again, or p
  * and a message if saving failed; cancelling is not saved, without a message. The temporary file is removed either way.
  */
 @Composable
-expect fun rememberFileSaver(onDone: (saved: Boolean, error: String?) -> Unit): (LocalFile) -> Unit
+expect fun rememberFileSaver(onDone: (saved: Boolean, error: UiText?) -> Unit): (LocalFile) -> Unit

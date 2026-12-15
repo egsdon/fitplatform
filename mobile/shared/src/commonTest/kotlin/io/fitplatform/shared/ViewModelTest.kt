@@ -18,6 +18,10 @@ import io.fitplatform.domain.SessionState
 import io.fitplatform.domain.ThemeMode
 import io.fitplatform.shared.auth.LoginViewModel
 import io.fitplatform.shared.profile.ProfileViewModel
+import io.fitplatform.shared.resources.Res
+import io.fitplatform.shared.resources.profile_enter_password
+import io.fitplatform.shared.resources.profile_export_saved
+import io.fitplatform.shared.resources.profile_saved
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
@@ -115,7 +119,7 @@ class ViewModelTest {
         assertEquals("fitplatform-export-2026-12-15.zip", file?.name)
         vm.exportHandled(saved = true)
         assertNull(vm.state.value.data.export)
-        assertEquals("Saved: fitplatform-export-2026-12-15.zip", vm.state.value.data.exportMessage)
+        assertEquals(uiText(Res.string.profile_export_saved, "fitplatform-export-2026-12-15.zip"), vm.state.value.data.exportMessage)
 
         account.exportResult = Outcome.Failure(AppError.Network)
         vm.exportData()
@@ -129,13 +133,13 @@ class ViewModelTest {
         val vm = profileVm(FakeProfiles(saved), account = account)
         vm.openDelete()
         vm.deleteAccount()
-        assertEquals("Enter your password.", vm.state.value.data.deleteError)
+        assertEquals(uiText(Res.string.profile_enter_password), vm.state.value.data.deleteError)
         assertTrue(account.deletedWith.isEmpty(), "nothing sent without a password")
 
         account.deleteResult = Outcome.Failure(AppError.InvalidCredentials("That password isn't right"))
         vm.onDeletePassword("wrong")
         vm.deleteAccount()
-        assertEquals("That password isn't right", vm.state.value.data.deleteError)
+        assertEquals(UiText.Plain("That password isn't right"), vm.state.value.data.deleteError)
         assertTrue(vm.state.value.data.deleteOpen)
 
         account.deleteResult = Outcome.Success(Unit)
@@ -195,7 +199,7 @@ class ViewModelTest {
         assertEquals(57.5, sent?.first?.weightKg)
         assertEquals(3L, sent?.second)
         assertFalse(vm.state.value.dirty)
-        assertEquals("Profile saved.", vm.state.value.message)
+        assertEquals(uiText(Res.string.profile_saved), vm.state.value.message)
     }
 
     @Test

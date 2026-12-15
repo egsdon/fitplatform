@@ -38,6 +38,19 @@ fitplatform:
     issuer: ${JWT_ISSUER:fitplatform}
     access-token-ttl: 15m
     refresh-token-ttl: 60d
+    # Encrypts other services' tokens (Garmin) at rest. Base64 of 32 random bytes: `openssl rand -base64 32`.
+    # Required once Garmin is set up. Changing it makes saved Garmin connections unreadable: people connect again.
+    token-encryption-key: ${TOKEN_ENCRYPTION_KEY:}
+  garmin:
+    # Garmin Connect Developer Program (docs/06-your-part.md, items 1 and 2). Empty: connecting answers
+    # 503 GARMIN_NOT_CONFIGURED. Set all four of client id, the two URLs and the redirect, or none.
+    client-id: ${GARMIN_CLIENT_ID:}
+    client-secret: ${GARMIN_CLIENT_SECRET:}
+    authorize-url: ${GARMIN_AUTHORIZE_URL:}  # from Garmin's OAuth 2.0 PKCE spec
+    token-url: ${GARMIN_TOKEN_URL:}          # from Garmin's OAuth 2.0 PKCE spec
+    redirect-uri: ${GARMIN_REDIRECT_URI:}    # https://<this server>/api/v1/integrations/garmin/callback, as registered with Garmin
+    scopes: ${GARMIN_SCOPES:}
+    access-tier: ${GARMIN_ACCESS_TIER:PERSONAL}  # PERSONAL until the Starter tier is approved
   coach:
     # The weekly review. Its language model isn't set up yet: until an adapter and its key are configured, the review
     # answers 503 COACH_NOT_CONNECTED, and the snapshot is all there is.

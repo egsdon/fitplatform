@@ -201,6 +201,15 @@ The training tables follow the sketch above, with these changes:
 - `training_plan` and `scheduled_workout` take a `change_seq` on every write, under the same per-user lock as activities, ready for the Calendar tab's offline copy.
 - `V5__workout_matching.sql` adds to `scheduled_workout` `matched_by` (`AUTOMATIC` or `MANUAL`) and `matched_at`. A unique index lets an activity complete one workout at most. `compliance` holds the whole comparison; workout reads take only its `summary`. `workout_match_dismissal` remembers the (workout, activity) pairs the user unmatched or declined, so they are not suggested again. There is no `activity.scheduled_workout_id`: the link lives on the workout only.
 
+### As built in Phase 3 (`V9__external_integration.sql`)
+
+The connection tables follow the sketch above, with these changes:
+
+- `external_user_id` is nullable: Garmin's user id comes from its API, read once the API client exists (it needs Garmin's documentation). The unique `(provider, external_user_id)` still holds for rows that have one.
+- Tokens are AES-256-GCM with a key from the environment (`TOKEN_ENCRYPTION_KEY`): a random nonce, then the ciphertext and tag. Each value is bound to its column and its person as associated data, so a token copied to another row or column fails to decrypt.
+- `oauth_pending_auth` has no `redirect_after`: the browser always goes back to the app's own link. Its code verifier is encrypted the same way. A state is deleted when used, and expired ones are swept when a new sign-in starts.
+- `connected_device`, `inbound_event`, `sync_job` and `synchronization_history` come with the sync itself, when there is something to queue and record.
+
 ## 2.4 Mobile cache (SQLDelight)
 
 The mobile database mirrors what the screens need, not the whole server schema: `activity` (summary fields + simplified polyline), `activity_detail_cache` (downsampled streams and laps, LRU-evicted), `scheduled_workout`, `training_plan`, `training_week`, `profile`, `integration_status`, `sync_cursor`, and `pending_mutation` (offline writes with an idempotency key, replayed in order).

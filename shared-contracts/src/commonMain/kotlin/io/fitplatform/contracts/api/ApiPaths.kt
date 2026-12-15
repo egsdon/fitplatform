@@ -50,6 +50,12 @@ object ApiPaths {
     const val COACH_PROPOSAL_APPLY = "$COACH_PROPOSALS/{id}/apply"
     const val COACH_PROPOSAL_DISMISS = "$COACH_PROPOSALS/{id}/dismiss"
 
+    const val INTEGRATIONS = "$BASE/integrations"
+    const val INTEGRATION_GARMIN = "$INTEGRATIONS/garmin"
+    const val GARMIN_CONNECT = "$INTEGRATION_GARMIN/connect"
+    /** Where Garmin sends the browser after sign-in; not called by the apps. Public: the state ties it to an account. */
+    const val GARMIN_CALLBACK = "$INTEGRATION_GARMIN/callback"
+
     fun activity(id: String) = "$ACTIVITIES/$id"
     fun activityStreams(id: String) = "$ACTIVITIES/$id/streams"
     fun plan(id: String) = "$PLANS/$id"

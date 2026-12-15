@@ -37,6 +37,10 @@
       "description": "What the AI coach knows about you, each number with where it came from."
     },
     {
+      "name": "Integration",
+      "description": "Connections to other services: Garmin. Connecting works; nothing syncs through it yet."
+    },
+    {
       "name": "Plan",
       "description": "Running plans: generate a draft, approve it, pause, resume or abandon it."
     },
@@ -722,6 +726,161 @@
         }
       }
     },
+    "/api/v1/integrations": {
+      "get": {
+        "tags": [
+          "Integration"
+        ],
+        "summary": "List connections to other services",
+        "description": "One entry per service, connected or not. `configured` is whether this server has the service's keys; `capabilities` says what works through it today (for Garmin, nothing yet: its API client comes with the key). Tokens are never sent.",
+        "operationId": "integrationList",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/IntegrationDto"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        }
+      }
+    },
+    "/api/v1/integrations/garmin": {
+      "delete": {
+        "tags": [
+          "Integration"
+        ],
+        "summary": "Disconnect Garmin",
+        "description": "Forgets the tokens; activities already imported stay. Also remove the app's access in Garmin Connect's settings: telling Garmin comes with its API client.",
+        "operationId": "integrationDisconnectGarmin",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/IdempotencyKey"
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        }
+      }
+    },
+    "/api/v1/integrations/garmin/callback": {
+      "get": {
+        "tags": [
+          "Integration"
+        ],
+        "summary": "Finish connecting Garmin",
+        "description": "Garmin's redirect target, opened by the browser, not called by the apps. Exchanges the code for tokens and sends the browser back to the app: `?result=connected`, or `?result=error&reason=` `denied`, `expired`, `exchange_failed`, `provider_error` or `not_configured`. No token is needed: the `state` names the account.",
+        "operationId": "integrationGarminCallback",
+        "security": [],
+        "parameters": [
+          {
+            "name": "state",
+            "in": "query",
+            "required": false,
+            "description": "The `state` from the sign-in address.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "code",
+            "in": "query",
+            "required": false,
+            "description": "The authorization code, when you allowed access.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "error",
+            "in": "query",
+            "required": false,
+            "description": "Garmin's OAuth error, e.g. `access_denied`, when you didn't.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "302": {
+            "description": "Found",
+            "headers": {
+              "Location": {
+                "description": "The app's own link, with the result.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        }
+      }
+    },
+    "/api/v1/integrations/garmin/connect": {
+      "post": {
+        "tags": [
+          "Integration"
+        ],
+        "summary": "Start connecting Garmin",
+        "description": "Answers the address of Garmin's sign-in page, with a PKCE challenge (S256) and a `state` that works once, for 10 minutes. Open it in the system browser; Garmin then sends it to the callback. `503 GARMIN_NOT_CONFIGURED` when this server has no Garmin key.",
+        "operationId": "integrationConnectGarmin",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/IdempotencyKey"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConnectIntegrationDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        }
+      }
+    },
     "/api/v1/me/delete": {
       "post": {
         "tags": [
@@ -762,7 +921,7 @@
           "Account"
         ],
         "summary": "Export your data",
-        "description": "A ZIP of everything stored about you: `account.json` (account, profile, records, plans, workouts, the coach's proposals and every request to its model), a README, and for each activity a JSON file with its detail and every recorded sample, plus the file you imported, as uploaded.",
+        "description": "A ZIP of everything stored about you: `account.json` (account, profile, records, plans, workouts, the coach's proposals, every request to its model, and connections to other services without their tokens), a README, and for each activity a JSON file with its detail and every recorded sample, plus the file you imported, as uploaded.",
         "operationId": "accountExport",
         "responses": {
           "200": {
@@ -1859,6 +2018,14 @@
   },
   "components": {
     "schemas": {
+      "AccessTier": {
+        "type": "string",
+        "enum": [
+          "PERSONAL",
+          "STARTER",
+          "ENTERPRISE"
+        ]
+      },
       "ActivityDetailDto": {
         "type": "object",
         "required": [
@@ -2666,6 +2833,17 @@
           }
         }
       },
+      "ConnectIntegrationDto": {
+        "type": "object",
+        "required": [
+          "authorizeUrl"
+        ],
+        "properties": {
+          "authorizeUrl": {
+            "type": "string"
+          }
+        }
+      },
       "ConsistencyDto": {
         "type": "object",
         "required": [
@@ -2991,6 +3169,96 @@
           "ENTERED",
           "PROFILE",
           "ACTIVITIES"
+        ]
+      },
+      "IntegrationCapabilitiesDto": {
+        "type": "object",
+        "required": [
+          "activityImport",
+          "workoutPublish"
+        ],
+        "properties": {
+          "activityImport": {
+            "type": "boolean"
+          },
+          "workoutPublish": {
+            "type": "boolean"
+          }
+        }
+      },
+      "IntegrationDto": {
+        "type": "object",
+        "required": [
+          "provider",
+          "configured",
+          "status",
+          "grantedScopes",
+          "capabilities"
+        ],
+        "properties": {
+          "provider": {
+            "$ref": "#/components/schemas/IntegrationProvider"
+          },
+          "configured": {
+            "type": "boolean"
+          },
+          "status": {
+            "$ref": "#/components/schemas/IntegrationStatus"
+          },
+          "accessTier": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AccessTier"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "grantedScopes": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "connectedAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "lastSuccessfulSyncAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "lastError": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "capabilities": {
+            "$ref": "#/components/schemas/IntegrationCapabilitiesDto"
+          }
+        }
+      },
+      "IntegrationProvider": {
+        "type": "string",
+        "enum": [
+          "GARMIN"
+        ]
+      },
+      "IntegrationStatus": {
+        "type": "string",
+        "enum": [
+          "NOT_CONNECTED",
+          "CONNECTED",
+          "NEEDS_REAUTH",
+          "REVOKED_BY_USER"
         ]
       },
       "LapDto": {

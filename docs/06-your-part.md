@@ -26,10 +26,12 @@ Everything else is built, or being built, so that these are the last steps. Each
 
 - **Why:** to develop and test activity sync (Phase 3) on your own account. It's self-serve, free, for your own data only, and pull-only.
 - **How:** create it in the Garmin Connect developer portal. Save the program's API documentation where you can open it, **outside this public repository**: it describes the endpoints, and Garmin's terms may not allow publishing it. Point me to it when you hand over the key.
-- **Where it goes:** the backend's environment (names in [infra/.env.example](../infra/.env.example) once the groundwork lands):
+- **Where it goes:** the backend's environment (names and notes in [infra/.env.example](../infra/.env.example)):
   - `GARMIN_CLIENT_ID` and `GARMIN_CLIENT_SECRET`;
-  - the authorization and token URLs from Garmin's OAuth 2.0 PKCE spec.
-- **Ready on our side:** being prepared: the standard parts that don't depend on Garmin's own API (sign-in with PKCE, encrypted tokens, the sync queue, the connection screen). What talks to Garmin's endpoints gets written from their docs once you have the key. Writing it from guesses would mean inventing their API, which the brief rules out.
+  - `GARMIN_AUTHORIZE_URL` and `GARMIN_TOKEN_URL`, from Garmin's OAuth 2.0 PKCE spec;
+  - `GARMIN_REDIRECT_URI`: the server's public address of `/api/v1/integrations/garmin/callback`, registered in the portal exactly as written;
+  - `TOKEN_ENCRYPTION_KEY`, which you make yourself: `openssl rand -base64 32`. Keep it: changing it means connecting Garmin again.
+- **Ready on our side:** connecting is built on the backend (sign-in with PKCE, encrypted tokens, refresh, disconnect, status), and tested against a standard OAuth stand-in, not yet against Garmin. Still to come: the connection screen in the app, then, from Garmin's docs once you have the key, what talks to Garmin's endpoints (activities, the user id, deregistration) and the sync queue. Writing those from guesses would mean inventing their API, which the brief rules out.
 
 ### 3. Apple Developer Program and Google Play Console accounts
 

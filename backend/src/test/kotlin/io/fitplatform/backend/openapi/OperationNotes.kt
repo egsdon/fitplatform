@@ -55,8 +55,8 @@ val operationNotes: Map<String, OperationNotes> = mapOf(
     "accountExport" to OperationNotes(
         summary = "Export your data",
         description = "A ZIP of everything stored about you: `account.json` (account, profile, records, " +
-            "plans, workouts, the coach's proposals and every request to its model), a README, and for each " +
-            "activity a JSON file with its detail and every recorded sample, plus the file you imported, as uploaded.",
+            "plans, workouts, the coach's proposals, every request to its model, and connections to other services " +
+            "without their tokens), a README, and for each activity a JSON file with its detail and every recorded sample, plus the file you imported, as uploaded.",
         responseHeaders = mapOf("Content-Disposition" to "`attachment` with a file name for the ZIP."),
         fileResponse = "application/zip",
     ),
@@ -306,4 +306,34 @@ val operationNotes: Map<String, OperationNotes> = mapOf(
             "the answer is `409` saying why.",
     ),
     "coachDismiss" to OperationNotes(summary = "Dismiss a proposal", description = "Nothing changes; it stays listed as `DISMISSED`."),
+    "integrationList" to OperationNotes(
+        summary = "List connections to other services",
+        description = "One entry per service, connected or not. `configured` is whether this server has the service's " +
+            "keys; `capabilities` says what works through it today (for Garmin, nothing yet: its API client comes with " +
+            "the key). Tokens are never sent.",
+    ),
+    "integrationConnectGarmin" to OperationNotes(
+        summary = "Start connecting Garmin",
+        description = "Answers the address of Garmin's sign-in page, with a PKCE challenge (S256) and a `state` that " +
+            "works once, for 10 minutes. Open it in the system browser; Garmin then sends it to the callback. " +
+            "`503 GARMIN_NOT_CONFIGURED` when this server has no Garmin key.",
+    ),
+    "integrationGarminCallback" to OperationNotes(
+        summary = "Finish connecting Garmin",
+        description = "Garmin's redirect target, opened by the browser, not called by the apps. Exchanges the code " +
+            "for tokens and sends the browser back to the app: `?result=connected`, or `?result=error&reason=` " +
+            "`denied`, `expired`, `exchange_failed`, `provider_error` or `not_configured`. No token is needed: the " +
+            "`state` names the account.",
+        params = mapOf(
+            "state" to ParamNote("The `state` from the sign-in address."),
+            "code" to ParamNote("The authorization code, when you allowed access."),
+            "error" to ParamNote("Garmin's OAuth error, e.g. `access_denied`, when you didn't."),
+        ),
+        responseHeaders = mapOf("Location" to "The app's own link, with the result."),
+    ),
+    "integrationDisconnectGarmin" to OperationNotes(
+        summary = "Disconnect Garmin",
+        description = "Forgets the tokens; activities already imported stay. Also remove the app's access in Garmin " +
+            "Connect's settings: telling Garmin comes with its API client.",
+    ),
 )

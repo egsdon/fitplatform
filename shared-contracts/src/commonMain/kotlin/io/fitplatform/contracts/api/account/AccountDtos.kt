@@ -5,6 +5,7 @@ import io.fitplatform.contracts.api.activity.CadenceUnit
 import io.fitplatform.contracts.api.activity.RecordsDto
 import io.fitplatform.contracts.api.activity.StreamMetric
 import io.fitplatform.contracts.api.coach.CoachProposalDto
+import io.fitplatform.contracts.api.integration.IntegrationDto
 import io.fitplatform.contracts.api.plan.PlanDto
 import io.fitplatform.contracts.api.plan.ScheduledWorkoutDto
 import io.fitplatform.contracts.api.profile.ProfileDto
@@ -37,6 +38,8 @@ data class AccountExportDto(
     val coachModelCalls: List<ExportedModelCallDto>,
     /** The activities, oldest first, and their files in this ZIP. */
     val activities: List<ExportedActivityFilesDto>,
+    /** Connections to other services, such as Garmin: their status, never their tokens. */
+    val integrations: List<IntegrationDto> = emptyList(),
 ) {
     companion object {
         const val FORMAT = 1

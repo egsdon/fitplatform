@@ -132,3 +132,20 @@ Modules talk through published interfaces and domain events (`ActivityImported`,
 1. **iOS needs a Mac.** You're on Windows. The shared Kotlin code and the Android app can be fully developed and tested here, but compiling the iOS app requires Xcode on macOS. Options: (a) a Mac you own (simplest for running on a simulator or iPhone), (b) GitHub Actions macOS runners for compile and simulator tests, about 10× the cost of Linux minutes, (c) a cloud Mac. Installing on a real iPhone or using TestFlight also needs an Apple Developer account. **I cannot verify the iOS build from this machine;** every phase's iOS check will run in macOS CI or on your Mac.
 2. **Garmin's Training API needs approved business access.** This is the biggest risk to the core goal. See [04-garmin-integration.md](04-garmin-integration.md) §4.1.
 3. **The backend needs a public HTTPS URL** for Garmin push notifications. Locally this means a tunnel (Cloudflare Tunnel or ngrok); later, a hosted environment.
+
+## 1.6 Text and languages
+
+The app's text lives in `mobile/shared/src/commonMain/composeResources/values/strings.xml`, English, and reaches screens through Compose Multiplatform resources: `stringResource(Res.string.sign_in)`. The generated `Res` class is internal to `:mobile:shared`.
+
+- **A new language** is a `values-<code>/strings.xml` beside it (`values-de`, `values-sr`), with the same names. Any string it leaves out shows in English. Android and iOS pick the language from the phone's settings.
+- **Placeholders** are numbered (`%1$s`, `%1$d`), so a translation can move them. `TranslationsTest` (`:mobile:shared`, host tests) fails if a translation names a string the English file lacks or changes its placeholders.
+- **Test tags stay English.** The UI tests find elements by test tags, which never come from these files, so the tests run in any language. A tab, for example, has a translatable title and a fixed key for its tag (`tab-Home`).
+
+**How far it goes.** Moved so far: the tab bar and rail, sign-in and register. Most screens still have their English text in code, and so do:
+- errors shown from the server, which come in English;
+- dates and units: `domain` formats them in English.
+
+Moving a screen means:
+1. Move its strings into the file.
+2. Swap each literal for `stringResource`.
+3. For text built in a ViewModel, pass the `StringResource` and its arguments up rather than a finished `String`.

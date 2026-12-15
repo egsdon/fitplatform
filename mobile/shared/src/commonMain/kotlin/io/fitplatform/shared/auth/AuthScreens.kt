@@ -32,19 +32,34 @@ import io.fitplatform.designsystem.FitPrimaryButton
 import io.fitplatform.designsystem.FitTextField
 import io.fitplatform.designsystem.MessageBanner
 import io.fitplatform.shared.ui.TestTags
+import io.fitplatform.shared.resources.Res
+import io.fitplatform.shared.resources.auth_email
+import io.fitplatform.shared.resources.auth_password
+import io.fitplatform.shared.resources.register_create
+import io.fitplatform.shared.resources.register_go_sign_in
+import io.fitplatform.shared.resources.register_name
+import io.fitplatform.shared.resources.register_password_hint
+import io.fitplatform.shared.resources.register_subtitle
+import io.fitplatform.shared.resources.register_time_zone
+import io.fitplatform.shared.resources.register_title
+import io.fitplatform.shared.resources.sign_in
+import io.fitplatform.shared.resources.sign_in_go_register
+import io.fitplatform.shared.resources.sign_in_subtitle
+import io.fitplatform.shared.resources.sign_in_title
+import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
 
 @Composable
 fun LoginScreen(onCreateAccount: () -> Unit) {
     val vm = koinViewModel<LoginViewModel>()
     val s by vm.state.collectAsStateWithLifecycle()
-    AuthScaffold(title = "Welcome back", subtitle = "Sign in to see your training.") {
-        FitTextField(s.email, vm::onEmail, "Email", Modifier.testTag(TestTags.EMAIL), error = s.fieldErrors["email"], keyboardType = KeyboardType.Email, next = true)
-        FitPasswordField(s.password, vm::onPassword, "Password", Modifier.testTag(TestTags.PASSWORD), error = s.fieldErrors["password"], onGo = vm::submit)
+    AuthScaffold(title = stringResource(Res.string.sign_in_title), subtitle = stringResource(Res.string.sign_in_subtitle)) {
+        FitTextField(s.email, vm::onEmail, stringResource(Res.string.auth_email), Modifier.testTag(TestTags.EMAIL), error = s.fieldErrors["email"], keyboardType = KeyboardType.Email, next = true)
+        FitPasswordField(s.password, vm::onPassword, stringResource(Res.string.auth_password), Modifier.testTag(TestTags.PASSWORD), error = s.fieldErrors["password"], onGo = vm::submit)
         s.message?.let { MessageBanner(it, Modifier.testTag(TestTags.MESSAGE), isError = true) }
-        FitPrimaryButton("Sign in", vm::submit, Modifier.fillMaxWidth().testTag(TestTags.SIGN_IN), loading = s.loading)
+        FitPrimaryButton(stringResource(Res.string.sign_in), vm::submit, Modifier.fillMaxWidth().testTag(TestTags.SIGN_IN), loading = s.loading)
         TextButton(onClick = onCreateAccount, modifier = Modifier.align(Alignment.CenterHorizontally).testTag(TestTags.GO_REGISTER)) {
-            Text("New here? Create an account")
+            Text(stringResource(Res.string.sign_in_go_register))
         }
     }
 }
@@ -53,24 +68,24 @@ fun LoginScreen(onCreateAccount: () -> Unit) {
 fun RegisterScreen(onBackToLogin: () -> Unit) {
     val vm = koinViewModel<RegisterViewModel>()
     val s by vm.state.collectAsStateWithLifecycle()
-    AuthScaffold(title = "Create your account", subtitle = "One account for your phone, tablet and watch data.") {
-        FitTextField(s.displayName, vm::onDisplayName, "Name", Modifier.testTag(TestTags.REGISTER_NAME), error = s.fieldErrors["displayName"], next = true)
-        FitTextField(s.email, vm::onEmail, "Email", Modifier.testTag(TestTags.REGISTER_EMAIL), error = s.fieldErrors["email"], keyboardType = KeyboardType.Email, next = true)
+    AuthScaffold(title = stringResource(Res.string.register_title), subtitle = stringResource(Res.string.register_subtitle)) {
+        FitTextField(s.displayName, vm::onDisplayName, stringResource(Res.string.register_name), Modifier.testTag(TestTags.REGISTER_NAME), error = s.fieldErrors["displayName"], next = true)
+        FitTextField(s.email, vm::onEmail, stringResource(Res.string.auth_email), Modifier.testTag(TestTags.REGISTER_EMAIL), error = s.fieldErrors["email"], keyboardType = KeyboardType.Email, next = true)
         FitPasswordField(
-            s.password, vm::onPassword, "Password", Modifier.testTag(TestTags.REGISTER_PASSWORD),
+            s.password, vm::onPassword, stringResource(Res.string.auth_password), Modifier.testTag(TestTags.REGISTER_PASSWORD),
             error = s.fieldErrors["password"],
-            placeholder = "At least ${Validation.PASSWORD_MIN} characters",
+            placeholder = stringResource(Res.string.register_password_hint, Validation.PASSWORD_MIN),
             onGo = vm::submit,
         )
         Text(
-            "Time zone: ${s.timezone}" + (s.fieldErrors["timezone"]?.let { " ($it)" } ?: ""),
+            stringResource(Res.string.register_time_zone, s.timezone) + (s.fieldErrors["timezone"]?.let { " ($it)" } ?: ""),
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
         s.message?.let { MessageBanner(it, isError = true) }
-        FitPrimaryButton("Create account", vm::submit, Modifier.fillMaxWidth().testTag(TestTags.CREATE_ACCOUNT), loading = s.loading)
+        FitPrimaryButton(stringResource(Res.string.register_create), vm::submit, Modifier.fillMaxWidth().testTag(TestTags.CREATE_ACCOUNT), loading = s.loading)
         TextButton(onClick = onBackToLogin, modifier = Modifier.align(Alignment.CenterHorizontally)) {
-            Text("I already have an account")
+            Text(stringResource(Res.string.register_go_sign_in))
         }
     }
 }

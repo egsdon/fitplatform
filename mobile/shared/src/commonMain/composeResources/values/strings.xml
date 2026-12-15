@@ -2,7 +2,7 @@
 <!--
   The app's text in English, the default. Another language is a values-<code>/strings.xml beside this one
   (values-de, values-sr), with the same names; anything it leaves out falls back to this file.
-  Moved here so far: the tab bar, sign-in and register, Home, and Activities. The rest of the app still has its text in code;
+  Moved here so far: the tab bar, sign-in and register, Home, Activities and Progress. The rest of the app still has its text in code;
   see docs/01-architecture.md, "Text and languages".
 -->
 <resources>
@@ -171,6 +171,54 @@
     <string name="metric_elevation">Elevation</string>
     <string name="metric_cadence">Cadence</string>
     <string name="metric_power">Power</string>
+
+    <!-- Progress -->
+    <string name="progress_subtitle">Your running, week by week</string>
+    <string name="progress_error_title">Couldn't load it</string>
+    <string name="progress_error_text">Your progress is worked out on the server, so it needs a connection.</string>
+    <string name="progress_empty_title">No runs in these weeks</string>
+    <string name="progress_empty_text">Import runs in Activities: weekly volume, trends, predictions and records appear here.</string>
+    <string name="progress_running">Running</string>
+    <!-- What the weekly bars show -->
+    <string name="progress_measure_time">Time</string>
+    <string name="progress_measure_distance">Distance</string>
+    <string name="progress_running_note">Measured: what your runs recorded. Pace is time over distance. This week, outlined, isn't over.</string>
+    <string name="progress_consistency">Consistency</string>
+    <string name="progress_weeks_with_runs">WEEKS WITH RUNS</string>
+    <!-- After the number of weeks with runs. %1$d: the full weeks in the range -->
+    <string name="progress_of_weeks">of %1$d</string>
+    <string name="progress_streak_now">STREAK NOW</string>
+    <string name="progress_longest">LONGEST</string>
+    <!-- Short for weeks, after a number -->
+    <string name="unit_weeks_short">wk</string>
+    <string name="progress_consistency_note">Of the full weeks; this week counts once it has a run.</string>
+    <string name="progress_load">Fitness and fatigue</string>
+    <string name="progress_not_known">Not known</string>
+    <string name="progress_fitness">Fitness</string>
+    <string name="progress_fatigue">Fatigue</string>
+    <string name="progress_fitness_legend">Fitness (42 days)</string>
+    <string name="progress_fatigue_legend">Fatigue (7 days)</string>
+    <!-- For screen readers. %1$s: today's fitness, fatigue and form -->
+    <string name="progress_load_description">Fitness and fatigue, daily. Today: %1$s.</string>
+    <string name="progress_today">Today</string>
+    <!-- %1$s: a day (Today, or a date); %2$s: its fitness, fatigue and form -->
+    <string name="progress_load_on">%1$s: %2$s</string>
+    <string name="progress_load_note">Calculated from each activity's load (Edwards, from heart rate): fitness is its 42-day average, fatigue its 7-day average, form the difference. Positive form: fresher than your usual training; negative: more tired.</string>
+    <string name="progress_fitness_estimate">Fitness estimate</string>
+    <string name="progress_vo2max_label">VO2MAX ESTIMATE</string>
+    <string name="progress_vo2max_series">VO2max estimate</string>
+    <!-- For screen readers. %1$s, %2$s: the first and latest estimates -->
+    <string name="progress_vo2max_description">VO2max estimate by week, from %1$s to %2$s.</string>
+    <string name="progress_vo2max_note">Calculated (Daniels–Gilbert) from the best effort, race or entered result of the 12 weeks before each week. Not a lab test, and not your watch's figure.</string>
+    <string name="progress_predictions">Race predictions</string>
+    <!-- For screen readers. %1$s: a race, such as 10 km; %2$s: its predicted time and pace -->
+    <string name="progress_prediction_description">%1$s: %2$s, predicted</string>
+    <!-- %1$s: which result the estimate came from, a sentence from the server -->
+    <string name="progress_predictions_note">Calculated from today's estimate. %1$s A prediction assumes training for that distance.</string>
+    <string name="progress_records">Records</string>
+    <!-- %1$s: a distance, such as 5 km or half marathon -->
+    <string name="progress_fastest">Fastest %1$s</string>
+    <string name="progress_records_note">Measured: the fastest stretch of each distance within a run, of all time. Tap one to open its run.</string>
 
     <!-- Sign-in and register -->
     <string name="auth_email">Email</string>

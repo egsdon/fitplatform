@@ -48,9 +48,51 @@ import io.fitplatform.designsystem.SectionHeader
 import io.fitplatform.designsystem.StatTile
 import io.fitplatform.designsystem.chartColors
 import io.fitplatform.shared.activities.ActivityFormat
+import io.fitplatform.shared.resources.Res
+import io.fitplatform.shared.resources.action_try_again
+import io.fitplatform.shared.resources.progress_consistency
+import io.fitplatform.shared.resources.progress_consistency_note
+import io.fitplatform.shared.resources.progress_empty_text
+import io.fitplatform.shared.resources.progress_empty_title
+import io.fitplatform.shared.resources.progress_error_text
+import io.fitplatform.shared.resources.progress_error_title
+import io.fitplatform.shared.resources.progress_fastest
+import io.fitplatform.shared.resources.progress_fatigue
+import io.fitplatform.shared.resources.progress_fatigue_legend
+import io.fitplatform.shared.resources.progress_fitness
+import io.fitplatform.shared.resources.progress_fitness_estimate
+import io.fitplatform.shared.resources.progress_fitness_legend
+import io.fitplatform.shared.resources.progress_load
+import io.fitplatform.shared.resources.progress_load_description
+import io.fitplatform.shared.resources.progress_load_note
+import io.fitplatform.shared.resources.progress_load_on
+import io.fitplatform.shared.resources.progress_longest
+import io.fitplatform.shared.resources.progress_measure_distance
+import io.fitplatform.shared.resources.progress_measure_time
+import io.fitplatform.shared.resources.progress_not_known
+import io.fitplatform.shared.resources.progress_of_weeks
+import io.fitplatform.shared.resources.progress_prediction_description
+import io.fitplatform.shared.resources.progress_predictions
+import io.fitplatform.shared.resources.progress_predictions_note
+import io.fitplatform.shared.resources.progress_records
+import io.fitplatform.shared.resources.progress_records_note
+import io.fitplatform.shared.resources.progress_running
+import io.fitplatform.shared.resources.progress_running_note
+import io.fitplatform.shared.resources.progress_streak_now
+import io.fitplatform.shared.resources.progress_subtitle
+import io.fitplatform.shared.resources.progress_today
+import io.fitplatform.shared.resources.progress_vo2max_description
+import io.fitplatform.shared.resources.progress_vo2max_label
+import io.fitplatform.shared.resources.progress_vo2max_note
+import io.fitplatform.shared.resources.progress_vo2max_series
+import io.fitplatform.shared.resources.progress_weeks_with_runs
+import io.fitplatform.shared.resources.stat_calculated
+import io.fitplatform.shared.resources.tab_progress
+import io.fitplatform.shared.resources.unit_weeks_short
 import io.fitplatform.shared.ui.TabPage
 import io.fitplatform.shared.ui.TestTags
 import kotlinx.datetime.TimeZone
+import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
 
 /** The Progress tab: weekly running, consistency, load, the VO2max estimate, race predictions and records. */
@@ -66,7 +108,7 @@ fun ProgressScreen(onOpenActivity: (String) -> Unit) {
         onPauseOrDispose { }
     }
 
-    TabPage(title = "Progress", subtitle = "Your running, week by week") {
+    TabPage(title = stringResource(Res.string.tab_progress), subtitle = stringResource(Res.string.progress_subtitle)) {
         RangeSwitch(s.weeks, vm::setRange)
         s.error?.let { MessageBanner(it, isError = true) }
         val p = s.progress
@@ -75,9 +117,9 @@ fun ProgressScreen(onOpenActivity: (String) -> Unit) {
             s.loading -> Box(Modifier.fillMaxWidth().padding(48.dp), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
             else -> EmptyState(
                 icon = FitIcons.Progress,
-                title = "Couldn't load it",
-                message = "Your progress is worked out on the server, so it needs a connection.",
-                action = { FitPrimaryButton(text = "Try again", onClick = vm::refresh) },
+                title = stringResource(Res.string.progress_error_title),
+                message = stringResource(Res.string.progress_error_text),
+                action = { FitPrimaryButton(text = stringResource(Res.string.action_try_again), onClick = vm::refresh) },
             )
         }
     }
@@ -88,8 +130,8 @@ private fun ColumnScope.Progress(p: ProgressDto, s: ProgressState, vm: ProgressV
     if (p.weeks.none { it.runs > 0 } && p.records.isEmpty()) {
         EmptyState(
             icon = FitIcons.Progress,
-            title = "No runs in these weeks",
-            message = "Import runs in Activities: weekly volume, trends, predictions and records appear here.",
+            title = stringResource(Res.string.progress_empty_title),
+            message = stringResource(Res.string.progress_empty_text),
         )
         return
     }
@@ -119,7 +161,7 @@ private fun RangeSwitch(weeks: Int, onRange: (Int) -> Unit) {
 private fun Running(p: ProgressDto, s: ProgressState, vm: ProgressViewModel) {
     val selected = (s.selectedWeek ?: p.weeks.lastIndex).coerceIn(0, p.weeks.lastIndex)
     val values = p.weeks.map { ProgressFormat.volume(it, s.measure, s.units) }
-    SectionHeader("Running")
+    SectionHeader(stringResource(Res.string.progress_running))
     FitCard(Modifier.testTag(TestTags.PROGRESS_RUNNING)) {
         SingleChoiceSegmentedButtonRow(Modifier.padding(bottom = 12.dp)) {
             VolumeMeasure.entries.forEachIndexed { i, m ->
@@ -127,7 +169,9 @@ private fun Running(p: ProgressDto, s: ProgressState, vm: ProgressViewModel) {
                     selected = s.measure == m,
                     onClick = { vm.setMeasure(m) },
                     shape = SegmentedButtonDefaults.itemShape(i, VolumeMeasure.entries.size),
-                    label = { Text(if (m == VolumeMeasure.TIME) "Time" else "Distance") },
+                    label = {
+                        Text(stringResource(if (m == VolumeMeasure.TIME) Res.string.progress_measure_time else Res.string.progress_measure_distance))
+                    },
                 )
             }
         }
@@ -145,7 +189,7 @@ private fun Running(p: ProgressDto, s: ProgressState, vm: ProgressViewModel) {
             style = MaterialTheme.typography.bodyMedium,
             modifier = Modifier.padding(top = 10.dp),
         )
-        Note("Measured: what your runs recorded. Pace is time over distance. This week, outlined, isn't over.")
+        Note(stringResource(Res.string.progress_running_note))
         p.notes["weeks"]?.let { Note(it) }
     }
 }
@@ -157,51 +201,62 @@ private fun weekLabels(p: ProgressDto): Map<Int, String> =
 @Composable
 private fun Consistency(p: ProgressDto) {
     val c = p.consistency
-    SectionHeader("Consistency")
+    val weeks = stringResource(Res.string.unit_weeks_short)
+    SectionHeader(stringResource(Res.string.progress_consistency))
     FitCard {
         Row(horizontalArrangement = Arrangement.spacedBy(20.dp)) {
-            StatTile("${c.weeksWithRunning}", "WEEKS WITH RUNS", unit = "of ${c.fullWeeks}")
-            StatTile("${c.currentStreakWeeks}", "STREAK NOW", unit = "wk")
-            StatTile("${c.longestStreakWeeks}", "LONGEST", unit = "wk")
+            StatTile(
+                "${c.weeksWithRunning}",
+                stringResource(Res.string.progress_weeks_with_runs),
+                unit = stringResource(Res.string.progress_of_weeks, c.fullWeeks),
+            )
+            StatTile("${c.currentStreakWeeks}", stringResource(Res.string.progress_streak_now), unit = weeks)
+            StatTile("${c.longestStreakWeeks}", stringResource(Res.string.progress_longest), unit = weeks)
         }
-        Note("Of the full weeks; this week counts once it has a run.")
+        Note(stringResource(Res.string.progress_consistency_note))
     }
 }
 
 @Composable
 private fun Load(p: ProgressDto, s: ProgressState, vm: ProgressViewModel) {
-    SectionHeader("Fitness and fatigue")
+    SectionHeader(stringResource(Res.string.progress_load))
     FitCard(Modifier.testTag(TestTags.PROGRESS_LOAD)) {
         if (p.load.isEmpty()) {
-            Text("Not known", style = MaterialTheme.typography.titleMedium)
+            Text(stringResource(Res.string.progress_not_known), style = MaterialTheme.typography.titleMedium)
             p.notes["load"]?.let { Note(it) }
             return@FitCard
         }
         val colors = chartColors()
         val selected = (s.selectedDay ?: p.load.lastIndex).coerceIn(0, p.load.lastIndex)
         val point = p.load[selected]
-        Legend(listOf("Fitness (42 days)" to (colors[0] to false), "Fatigue (7 days)" to (colors[1] to true)))
+        Legend(
+            listOf(
+                stringResource(Res.string.progress_fitness_legend) to (colors[0] to false),
+                stringResource(Res.string.progress_fatigue_legend) to (colors[1] to true),
+            ),
+        )
         FitLineChart(
             series = listOf(
-                ChartSeries("Fitness", p.load.map { it.fitness }, colors[0]),
-                ChartSeries("Fatigue", p.load.map { it.fatigue }, colors[1], dashed = true),
+                ChartSeries(stringResource(Res.string.progress_fitness), p.load.map { it.fitness }, colors[0]),
+                ChartSeries(stringResource(Res.string.progress_fatigue), p.load.map { it.fatigue }, colors[1], dashed = true),
             ),
             selected = selected,
             onSelect = vm::selectDay,
             tickLabel = { ProgressFormat.decimal(it).removeSuffix(".0") },
             xLabels = listOf(0, p.load.lastIndex / 2, p.load.lastIndex).distinct().associateWith { ProgressFormat.shortDate(p.load[it].date) },
-            description = "Fitness and fatigue, daily. Today: ${ProgressFormat.loadLine(p.load.last())}.",
+            description = stringResource(Res.string.progress_load_description, ProgressFormat.loadLine(p.load.last())),
             modifier = Modifier.padding(top = 8.dp),
         )
         Text(
-            "${if (selected == p.load.lastIndex) "Today" else ProgressFormat.shortDate(point.date)}: ${ProgressFormat.loadLine(point)}",
+            stringResource(
+                Res.string.progress_load_on,
+                if (selected == p.load.lastIndex) stringResource(Res.string.progress_today) else ProgressFormat.shortDate(point.date),
+                ProgressFormat.loadLine(point),
+            ),
             style = MaterialTheme.typography.bodyMedium,
             modifier = Modifier.padding(top = 10.dp),
         )
-        Note(
-            "Calculated from each activity's load (Edwards, from heart rate): fitness is its 42-day average, fatigue its " +
-                "7-day average, form the difference. Positive form: fresher than your usual training; negative: more tired.",
-        )
+        Note(stringResource(Res.string.progress_load_note))
         p.notes["load"]?.let { Note(it) }
     }
 }
@@ -226,47 +281,52 @@ private fun Legend(items: List<Pair<String, Pair<Color, Boolean>>>) {
 
 @Composable
 private fun Fitness(p: ProgressDto, units: UnitSystem) {
-    SectionHeader("Fitness estimate")
+    SectionHeader(stringResource(Res.string.progress_fitness_estimate))
     FitCard(Modifier.testTag(TestTags.PROGRESS_FITNESS)) {
         val latest = p.vo2max.lastOrNull()
         if (latest == null) {
-            Text("Not known", style = MaterialTheme.typography.titleMedium)
+            Text(stringResource(Res.string.progress_not_known), style = MaterialTheme.typography.titleMedium)
             p.notes["vo2max"]?.let { Note(it) }
         } else {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                StatTile(ProgressFormat.decimal(latest.vo2max), "VO2MAX ESTIMATE", unit = "ml/kg/min", modifier = Modifier.weight(1f))
+                StatTile(ProgressFormat.decimal(latest.vo2max), stringResource(Res.string.progress_vo2max_label), unit = "ml/kg/min", modifier = Modifier.weight(1f))
                 CalculatedPill()
             }
             if (p.vo2max.size > 1) {
                 val byWeek = p.weeks.map { w -> p.vo2max.firstOrNull { it.weekOf == w.startsOn }?.vo2max }
                 FitLineChart(
-                    series = listOf(ChartSeries("VO2max estimate", byWeek, chartColors()[0])),
+                    series = listOf(ChartSeries(stringResource(Res.string.progress_vo2max_series), byWeek, chartColors()[0])),
                     selected = null,
                     onSelect = {},
                     tickLabel = { ProgressFormat.decimal(it).removeSuffix(".0") },
                     xLabels = weekLabels(p),
-                    description = "VO2max estimate by week, from ${ProgressFormat.decimal(p.vo2max.first().vo2max)} to ${ProgressFormat.decimal(latest.vo2max)}.",
+                    description = stringResource(
+                        Res.string.progress_vo2max_description,
+                        ProgressFormat.decimal(p.vo2max.first().vo2max),
+                        ProgressFormat.decimal(latest.vo2max),
+                    ),
                     zeroBased = false,
                     height = 120.dp,
                     modifier = Modifier.padding(top = 8.dp),
                 )
             }
-            Note("Calculated (Daniels–Gilbert) from the best effort, race or entered result of the 12 weeks before each week. Not a lab test, and not your watch's figure.")
+            Note(stringResource(Res.string.progress_vo2max_note))
         }
 
-        Text("Race predictions", style = MaterialTheme.typography.titleSmall, modifier = Modifier.padding(top = 16.dp))
+        Text(stringResource(Res.string.progress_predictions), style = MaterialTheme.typography.titleSmall, modifier = Modifier.padding(top = 16.dp))
         if (p.predictions.isEmpty()) {
             p.notes["predictions"]?.let { Note(it) }
         } else {
             p.predictions.forEach { r ->
                 val name = ProgressFormat.raceName(r.distanceMeters, units)
                 val value = ProgressFormat.prediction(r.distanceMeters, r.seconds, units)
-                Row(Modifier.fillMaxWidth().padding(top = 6.dp).semantics(mergeDescendants = true) { contentDescription = "$name: $value, predicted" }) {
+                val description = stringResource(Res.string.progress_prediction_description, name, value)
+                Row(Modifier.fillMaxWidth().padding(top = 6.dp).semantics(mergeDescendants = true) { contentDescription = description }) {
                     Text(name, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
                     Text(value, style = MaterialTheme.typography.titleSmall)
                 }
             }
-            p.predictionSource?.let { Note("Calculated from today's estimate. $it A prediction assumes training for that distance.") }
+            p.predictionSource?.let { Note(stringResource(Res.string.progress_predictions_note, it)) }
         }
     }
 }
@@ -274,18 +334,18 @@ private fun Fitness(p: ProgressDto, units: UnitSystem) {
 @Composable
 private fun CalculatedPill() {
     Surface(shape = MaterialTheme.shapes.small, color = MaterialTheme.colorScheme.secondaryContainer, modifier = Modifier.clearAndSetSemantics { }) {
-        Text("Calculated", style = MaterialTheme.typography.labelSmall, modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp))
+        Text(stringResource(Res.string.stat_calculated), style = MaterialTheme.typography.labelSmall, modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp))
     }
 }
 
 @Composable
 private fun Records(p: ProgressDto, onOpenActivity: (String) -> Unit) {
     if (p.records.isEmpty()) return
-    SectionHeader("Records")
+    SectionHeader(stringResource(Res.string.progress_records))
     FitCard(Modifier.testTag(TestTags.PROGRESS_RECORDS)) {
         Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
             p.records.forEach { r ->
-                val name = "Fastest ${ActivityFormat.effortLabel(r.type).lowercase()}"
+                val name = stringResource(Res.string.progress_fastest, ActivityFormat.effortLabel(r.type).lowercase())
                 Surface(
                     onClick = { onOpenActivity(r.activityId) },
                     shape = MaterialTheme.shapes.medium,
@@ -300,7 +360,7 @@ private fun Records(p: ProgressDto, onOpenActivity: (String) -> Unit) {
                 }
             }
         }
-        Note("Measured: the fastest stretch of each distance within a run, of all time. Tap one to open its run.")
+        Note(stringResource(Res.string.progress_records_note))
     }
 }
 

@@ -54,6 +54,7 @@ fun main() {
         "fitplatform.storage.local-dir" to Files.createTempDirectory("fitplatform-uitest-blobs").toString(),
         // The smoke tests ask for a review on every run, and may run many times against one server.
         "fitplatform.coach.reviews-per-day" to "1000",
+        "fitplatform.coach.weekly-review" to "false",
     )
     val context = SpringApplicationBuilder(FitPlatformApplication::class.java)
         .run(*settings.map { (key, value) -> "--$key=$value" }.toTypedArray())

@@ -44,6 +44,8 @@ fitplatform:
     reviews-per-day: 5     # per person, in 24 hours
     attempts: 2            # the first answer, then one more told what was wrong
     max-output-tokens: 4000
+    weekly-review: true    # on Monday mornings, for everyone with an active plan; nothing runs while no model is set up
+    weekly-review-hour: 6  # in each person's own time zone
 
 management:
   endpoints:

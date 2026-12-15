@@ -238,7 +238,11 @@ Done: **the weekly review in the app.**
 - **Coach tab:** a "Weekly review" card comes first. Until a model is set up it says the coach isn't connected (`modelConnected` in `GET /coach/proposals`). Once one is, "Review my week" asks for a review. The newest proposal shows its state, summary, each change in one line with its reason ("Move “Tempo” from Wed 16 Dec to Fri 18 Dec"), the facts it is based on with their source, and what it doesn't know. "Apply changes" and "Dismiss" act on a waiting one; if it went out of date meanwhile, the reason is shown and so is the proposal as it is now.
 - **Errors say what happened:** not connected, no valid answer this time, or enough reviews for today.
 - **Tests:** 3 app tests (change lines and states, cited facts named and shown as what they are, review then apply then a stale dismiss), and a review step in both UI smoke tests: the UI test server's scripted coach answers with a note. Tried on the Android emulator.
-- **Next, still doable without you:** a weekly run on Monday mornings. **Waiting for you:** an AI provider and key. Its adapter is then one class, plus a small offline set of real-history scenarios to try it on.
+Done: **the Monday-morning review.**
+- **When:** every hour, the server looks for whom it is Monday, from 6:00 in their own time zone (`fitplatform.coach.weekly-review-hour`). Everyone with an active plan gets a review, as if they had asked; its proposal waits on the Coach tab. Nothing runs while no model is set up.
+- **Once a week:** each person's week is claimed first (`coach_weekly_review`), so servers running side by side never review someone twice. Someone who already asked for a review that day isn't asked again. A review the model couldn't give is given back and tried the next hour; the daily limit on reviews bounds how often.
+- **Tests:** 3 (when it is due, everyone with an active plan reviewed once and not those who asked or have no plan, a failed review tried again). Tests and the UI test server turn the schedule off (`fitplatform.coach.weekly-review: false`) and run it with the time they need.
+- **Waiting for you:** an AI provider and key. Its adapter is then one class, plus a small offline set of real-history scenarios to try it on.
 
 ## Phase 7: Polish and release
 

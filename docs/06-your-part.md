@@ -85,14 +85,16 @@ Everything else is built, or being built, so that these are the last steps. Each
 
 ### 8. Push notifications
 
-- **Why:** a silent push when a new activity arrives or a sync fails, so the app refreshes without being opened.
+- **Why:** a silent push when an activity arrives or is deleted, so the app refreshes without being opened. Nothing shows on the phone, and the app never asks for permission to notify.
 - **How:**
-  - Android: a Firebase project with an Android app `io.fitplatform.app`. Hand over its `google-services.json` and a service-account key for sending.
-  - iOS: an APNs key from your Apple Developer account (item 3), with its key id and team id.
-- **Where it goes:**
-  - `google-services.json` into the Android build, through a CI secret;
-  - the sending keys into the backend's environment.
-- **Ready on our side:** being prepared. The app will register for push, and the backend will store device tokens and send through a port that's off until keys exist.
+  - Android: in the [Firebase console](https://console.firebase.google.com), create a project and add an Android app with the package `io.fitplatform.app`. Then Project settings → Service accounts → Generate new private key: a JSON file.
+  - iOS: in your Apple Developer account (item 3), Certificates, Identifiers & Profiles → Keys → add a key with "Apple Push Notifications service (APNs)". Download its `.p8` file (Apple offers it once) and note its Key ID and your Team ID (Membership details). Turn on Push Notifications for the App ID `io.fitplatform.app`.
+- **Where it goes:** the backend's environment, never the repository or a chat (names in `infra/.env.example`):
+  - `FCM_CREDENTIALS_FILE`: the path to the Firebase JSON key on the server;
+  - `APNS_KEY_ID`, `APNS_TEAM_ID`, and `APNS_KEY_FILE`, the path to the `.p8` file. `APNS_ENVIRONMENT=SANDBOX` only for builds run from Xcode.
+
+  Each platform works without the other. The server logs which are on when it starts.
+- **Ready on our side:** the backend. It keeps each phone's push address and sends through Firebase and Apple, checked against stand-ins for both. The apps' side is being added.
 
 ### 9. Store listings and testers
 

@@ -358,6 +358,7 @@ class OpenApiGenerator(
             "Progress" to "Your running over weeks: volume, consistency, load, the VO2max estimate, predictions and records.",
             "Account" to "Your account: export everything stored about you, or delete it all.",
             "Integration" to "Connections to other services: Garmin. Connecting works; nothing syncs through it yet.",
+            "PushDevice" to "Phones that receive silent pushes, which make the app refresh.",
         )
     }
 }

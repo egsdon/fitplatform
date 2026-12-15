@@ -67,6 +67,19 @@ val operationNotes: Map<String, OperationNotes> = mapOf(
             "Not idempotent by `Idempotency-Key`, so no fingerprint of a request with a password is stored; repeating " +
             "it after success gets `404`.",
     ),
+    "pushDeviceRegister" to OperationNotes(
+        summary = "Receive pushes on this phone",
+        description = "Registers the address Firebase (Android) or Apple (iOS) gave the app. The server sends it only " +
+            "silent messages that make the app refresh, at most one per 20 minutes, after an activity arrives or is " +
+            "deleted. Registering again keeps it current; an address registered by another account moves to this one. " +
+            "Accepted but not kept while the server has no keys for that platform. `400 VALIDATION_FAILED` on `token` " +
+            "if it isn't an address of that platform's form. Addresses not registered again for 60 days are dropped.",
+    ),
+    "pushDeviceRemove" to OperationNotes(
+        summary = "Stop pushes to this phone",
+        description = "As on signing out. Only removes the address if it is this account's; `204` either way. The " +
+            "address goes in the body rather than the URL, so it stays out of logs.",
+    ),
     "profileGet" to OperationNotes(
         summary = "Read your profile",
         responseHeaders = mapOf("ETag" to "$ETAG_FORMAT Send it back in `If-Match` when saving."),

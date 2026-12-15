@@ -39,8 +39,8 @@ fun LoginScreen(onCreateAccount: () -> Unit) {
     val vm = koinViewModel<LoginViewModel>()
     val s by vm.state.collectAsStateWithLifecycle()
     AuthScaffold(title = "Welcome back", subtitle = "Sign in to see your training.") {
-        FitTextField(s.email, vm::onEmail, "Email", Modifier.testTag(TestTags.EMAIL), error = s.fieldErrors["email"], keyboardType = KeyboardType.Email)
-        FitPasswordField(s.password, vm::onPassword, "Password", Modifier.testTag(TestTags.PASSWORD), error = s.fieldErrors["password"])
+        FitTextField(s.email, vm::onEmail, "Email", Modifier.testTag(TestTags.EMAIL), error = s.fieldErrors["email"], keyboardType = KeyboardType.Email, next = true)
+        FitPasswordField(s.password, vm::onPassword, "Password", Modifier.testTag(TestTags.PASSWORD), error = s.fieldErrors["password"], onGo = vm::submit)
         s.message?.let { MessageBanner(it, Modifier.testTag(TestTags.MESSAGE), isError = true) }
         FitPrimaryButton("Sign in", vm::submit, Modifier.fillMaxWidth().testTag(TestTags.SIGN_IN), loading = s.loading)
         TextButton(onClick = onCreateAccount, modifier = Modifier.align(Alignment.CenterHorizontally).testTag(TestTags.GO_REGISTER)) {
@@ -54,12 +54,13 @@ fun RegisterScreen(onBackToLogin: () -> Unit) {
     val vm = koinViewModel<RegisterViewModel>()
     val s by vm.state.collectAsStateWithLifecycle()
     AuthScaffold(title = "Create your account", subtitle = "One account for your phone, tablet and watch data.") {
-        FitTextField(s.displayName, vm::onDisplayName, "Name", Modifier.testTag(TestTags.REGISTER_NAME), error = s.fieldErrors["displayName"])
-        FitTextField(s.email, vm::onEmail, "Email", Modifier.testTag(TestTags.REGISTER_EMAIL), error = s.fieldErrors["email"], keyboardType = KeyboardType.Email)
+        FitTextField(s.displayName, vm::onDisplayName, "Name", Modifier.testTag(TestTags.REGISTER_NAME), error = s.fieldErrors["displayName"], next = true)
+        FitTextField(s.email, vm::onEmail, "Email", Modifier.testTag(TestTags.REGISTER_EMAIL), error = s.fieldErrors["email"], keyboardType = KeyboardType.Email, next = true)
         FitPasswordField(
             s.password, vm::onPassword, "Password", Modifier.testTag(TestTags.REGISTER_PASSWORD),
             error = s.fieldErrors["password"],
             placeholder = "At least ${Validation.PASSWORD_MIN} characters",
+            onGo = vm::submit,
         )
         Text(
             "Time zone: ${s.timezone}" + (s.fieldErrors["timezone"]?.let { " ($it)" } ?: ""),

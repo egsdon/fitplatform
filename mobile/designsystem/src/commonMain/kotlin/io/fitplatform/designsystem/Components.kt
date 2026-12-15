@@ -43,6 +43,7 @@ import androidx.compose.ui.semantics.text
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.focus.FocusDirection
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextAlign
@@ -109,8 +110,10 @@ fun FitTextField(
     suffix: String? = null,
     keyboardType: KeyboardType = KeyboardType.Text,
     enabled: Boolean = true,
+    next: Boolean = false,
 ) {
-    // "Done" closes the keyboard and drops focus, so the keyboard does not reappear when the app resumes.
+    // The keyboard's action key: with [next], on to the field below (a form filled in one go); otherwise "Done", which
+    // closes the keyboard and drops focus, so the keyboard does not reappear when the app resumes.
     val focusManager = LocalFocusManager.current
     OutlinedTextField(
         value = value,
@@ -122,8 +125,11 @@ fun FitTextField(
         supportingText = error?.let { { Text(it) } },
         singleLine = true,
         enabled = enabled,
-        keyboardOptions = KeyboardOptions(keyboardType = keyboardType, imeAction = ImeAction.Done),
-        keyboardActions = KeyboardActions(onDone = { focusManager.clearFocus() }),
+        keyboardOptions = KeyboardOptions(keyboardType = keyboardType, imeAction = if (next) ImeAction.Next else ImeAction.Done),
+        keyboardActions = KeyboardActions(
+            onDone = { focusManager.clearFocus() },
+            onNext = { focusManager.moveFocus(FocusDirection.Down) },
+        ),
         shape = MaterialTheme.shapes.medium,
         modifier = modifier.fillMaxWidth(),
     )
@@ -132,6 +138,9 @@ fun FitTextField(
 /**
  * Password input backed by the secure text field (no copy, masked, not offered to the
  * clipboard). Bridges the state-based field to a plain String for ViewModels.
+ *
+ * [onGo]: the keyboard's action key sends the form, as its button would. Leave it out where that would be too easy
+ * (confirming something that can't be undone); the key then just closes the keyboard.
  */
 @Composable
 fun FitPasswordField(
@@ -141,8 +150,10 @@ fun FitPasswordField(
     modifier: Modifier = Modifier,
     error: String? = null,
     placeholder: String? = null,
+    onGo: (() -> Unit)? = null,
 ) {
     val state = rememberTextFieldState(value)
+    val focusManager = LocalFocusManager.current
     val echoes = remember { EchoTracker() }
     val latestOnChange by rememberUpdatedState(onValueChange)
     LaunchedEffect(state) {
@@ -160,6 +171,8 @@ fun FitPasswordField(
         placeholder = placeholder?.let { { Text(it) } },
         isError = error != null,
         supportingText = error?.let { { Text(it) } },
+        keyboardOptions = KeyboardOptions(imeAction = if (onGo != null) ImeAction.Go else ImeAction.Done),
+        onKeyboardAction = { if (onGo != null) onGo() else focusManager.clearFocus() },
         shape = MaterialTheme.shapes.medium,
         modifier = modifier.fillMaxWidth(),
     )

@@ -12,6 +12,7 @@ import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performImeAction
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performTextInput
@@ -142,11 +143,10 @@ class SmokeTest {
         Espresso.closeSoftKeyboard()
         compose.onNodeWithTag(TestTags.CONFIRM_DELETE).performClick()
         await(hasTestTag(TestTags.EMAIL), "the sign-in screen after deleting")
-        // It is gone: signing in with it fails.
+        // It is gone: signing in with it fails. Sent with the keyboard's action key this time, as people do.
         compose.onNodeWithTag(TestTags.EMAIL).performTextInput(email)
         compose.onNodeWithTag(TestTags.PASSWORD).performTextInput(PASSWORD)
-        Espresso.closeSoftKeyboard()
-        compose.onNodeWithTag(TestTags.SIGN_IN).performScrollTo().performClick()
+        compose.onNodeWithTag(TestTags.PASSWORD).performImeAction()
         await(hasTestTag(TestTags.MESSAGE) and hasText("Invalid email or password"), "the sign-in error")
     }
 

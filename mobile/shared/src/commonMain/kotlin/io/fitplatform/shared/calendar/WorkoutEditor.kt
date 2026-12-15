@@ -19,7 +19,18 @@ import io.fitplatform.domain.PlannedWorkout
 import io.fitplatform.domain.ProfileRepository
 import io.fitplatform.domain.TrainingRepository
 import io.fitplatform.domain.userMessage
+import io.fitplatform.shared.UiText
 import io.fitplatform.shared.resources.Res
+import io.fitplatform.shared.resources.editor_check_values
+import io.fitplatform.shared.resources.editor_conflict
+import io.fitplatform.shared.resources.editor_deleted
+import io.fitplatform.shared.resources.editor_enter_both_ends
+import io.fitplatform.shared.resources.editor_enter_count
+import io.fitplatform.shared.resources.editor_enter_distance
+import io.fitplatform.shared.resources.editor_enter_pace
+import io.fitplatform.shared.resources.editor_enter_reps
+import io.fitplatform.shared.resources.editor_enter_time
+import io.fitplatform.shared.resources.editor_enter_tolerance
 import io.fitplatform.shared.resources.editor_heart_rate
 import io.fitplatform.shared.resources.editor_hr_zone
 import io.fitplatform.shared.resources.editor_intent_active
@@ -29,11 +40,14 @@ import io.fitplatform.shared.resources.editor_intent_recovery
 import io.fitplatform.shared.resources.editor_intent_rest
 import io.fitplatform.shared.resources.editor_intent_warmup
 import io.fitplatform.shared.resources.editor_lap_button
+import io.fitplatform.shared.resources.editor_not_editable_done
+import io.fitplatform.shared.resources.editor_not_editable_skipped
 import io.fitplatform.shared.resources.editor_pace
 import io.fitplatform.shared.resources.editor_reps
 import io.fitplatform.shared.resources.editor_target_none
 import io.fitplatform.shared.resources.workout_metric_distance
 import io.fitplatform.shared.resources.workout_metric_time
+import io.fitplatform.shared.uiText
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -121,7 +135,7 @@ data class WorkoutForm(
 )
 
 /** A workout built from the form, or the errors keyed by the server's field paths (`steps[1].duration.seconds`). */
-data class BuiltWorkout(val definition: WorkoutDefinition?, val errors: Map<String, String>)
+data class BuiltWorkout(val definition: WorkoutDefinition?, val errors: Map<String, UiText>)
 
 /** Between the workout format and the editor's form. */
 object WorkoutDrafts {
@@ -191,14 +205,14 @@ object WorkoutDrafts {
 
     /** The workout the form describes, checked with the same rules as the server. */
     fun build(form: WorkoutForm, units: UnitSystem): BuiltWorkout {
-        val errors = linkedMapOf<String, String>()
+        val errors = linkedMapOf<String, UiText>()
         val steps = form.blocks.mapIndexed { i, block ->
             val at = "steps[$i]"
             when (block) {
                 is BlockDraft.Step -> single(block.step, at, units, errors)
                 is BlockDraft.Repeat -> {
                     val count = block.count.trim().toIntOrNull()
-                    if (count == null) errors["$at.count"] = "Enter how many times"
+                    if (count == null) errors["$at.count"] = uiText(Res.string.editor_enter_count)
                     WorkoutStep.Repeat(count ?: 0, block.steps.mapIndexed { j, s -> single(s, "$at.steps[$j]", units, errors) })
                 }
                 is BlockDraft.Kept -> block.step
@@ -213,7 +227,7 @@ object WorkoutDrafts {
         // Values that could not be read are reported as such; the rules then apply to the rest, not to the stand-ins
         // put in their place (a pace that could not be read would also make its tolerance look too large).
         val unread = errors.keys.map(::area).toSet()
-        WorkoutValidation.validate(definition).forEach { e -> if (area(e.field) !in unread && e.field !in errors) errors[e.field] = e.message }
+        WorkoutValidation.validate(definition).forEach { e -> if (area(e.field) !in unread && e.field !in errors) errors[e.field] = UiText.Plain(e.message) }
         return BuiltWorkout(definition.takeIf { errors.isEmpty() }, errors)
     }
 
@@ -226,32 +240,32 @@ object WorkoutDrafts {
         return field
     }
 
-    private fun single(s: StepDraft, at: String, units: UnitSystem, errors: MutableMap<String, String>): WorkoutStep.Single {
+    private fun single(s: StepDraft, at: String, units: UnitSystem, errors: MutableMap<String, UiText>): WorkoutStep.Single {
         val duration: StepDuration = when {
             s.durationAsShown && s.source != null -> s.source.duration
             s.durationKind == DurationKind.TIME -> TrainingFormat.parseTime(s.duration)?.let { StepDuration.Time(it) }
-                ?: StepDuration.Time(0).also { errors["$at.duration.seconds"] = "Enter a time like 10:00, or minutes like 45" }
+                ?: StepDuration.Time(0).also { errors["$at.duration.seconds"] = uiText(Res.string.editor_enter_time) }
             s.durationKind == DurationKind.DISTANCE -> parseDistance(s.duration, units)?.let { StepDuration.Distance(it) }
-                ?: StepDuration.Distance(0).also { errors["$at.duration.meters"] = "Enter a distance like 1.5" }
+                ?: StepDuration.Distance(0).also { errors["$at.duration.meters"] = uiText(Res.string.editor_enter_distance) }
             s.durationKind == DurationKind.LAP_BUTTON -> StepDuration.LapButton
             else -> s.duration.trim().toIntOrNull()?.let { StepDuration.Reps(it) }
-                ?: StepDuration.Reps(0).also { errors["$at.duration.count"] = "Enter a number of reps" }
+                ?: StepDuration.Reps(0).also { errors["$at.duration.count"] = uiText(Res.string.editor_enter_reps) }
         }
         val target: StepTarget = when {
             s.targetAsShown && s.source != null -> s.source.target
             s.targetKind == TargetKind.OPEN -> StepTarget.Open
             s.targetKind == TargetKind.PACE -> {
                 val pace = TrainingFormat.parseTime(s.pace)?.let { perKm(it.toDouble(), units).roundToInt() }
-                if (pace == null) errors["$at.target.secondsPerKm"] = "Enter a pace like 4:30"
+                if (pace == null) errors["$at.target.secondsPerKm"] = uiText(Res.string.editor_enter_pace)
                 val tolerance = if (s.tolerance.isBlank()) 0 else s.tolerance.trim().toIntOrNull()?.let { perKm(it.toDouble(), units).roundToInt() }
-                if (tolerance == null) errors["$at.target.toleranceSeconds"] = "Enter seconds, like 5"
+                if (tolerance == null) errors["$at.target.toleranceSeconds"] = uiText(Res.string.editor_enter_tolerance)
                 StepTarget.Pace(pace ?: 0, tolerance ?: 0)
             }
             s.targetKind == TargetKind.HR_ZONE -> StepTarget.HeartRateZone(s.zone)
             else -> {
                 val low = s.hrLow.trim().toIntOrNull()
                 val high = s.hrHigh.trim().toIntOrNull()
-                if (low == null || high == null) errors["$at.target"] = "Enter both ends, like 140 and 155"
+                if (low == null || high == null) errors["$at.target"] = uiText(Res.string.editor_enter_both_ends)
                 StepTarget.HeartRate(low ?: 0, high ?: 0)
             }
         }
@@ -295,13 +309,13 @@ data class WorkoutEditorState(
     val units: UnitSystem = UnitSystem.METRIC,
     val busy: Boolean = false,
     /** By the server's field paths: `name`, `scheduledOn`, `steps[1].duration.seconds`. */
-    val errors: Map<String, String> = emptyMap(),
+    val errors: Map<String, UiText> = emptyMap(),
     /** The workout as one line, when the form makes a valid one. */
     val preview: String? = null,
-    val message: String? = null,
+    val message: UiText? = null,
     val messageIsError: Boolean = false,
     /** Why this workout can't be changed here, when it can't. */
-    val notEditable: String? = null,
+    val notEditable: UiText? = null,
     /** Set once saved: the workout to show. */
     val savedId: String? = null,
 )
@@ -364,8 +378,8 @@ class WorkoutEditorViewModel(
                 when (val r = training.workout(id)) {
                     is Outcome.Success -> if (!touched) fill(r.value) else version = r.value.version
                     is Outcome.Failure -> when {
-                        r.error == AppError.NotFound -> _state.update { it.copy(notEditable = "This workout was deleted, here or on another device.") }
-                        _state.value.form == null -> _state.update { it.copy(message = r.error.userMessage(), messageIsError = true) }
+                        r.error == AppError.NotFound -> _state.update { it.copy(notEditable = DELETED) }
+                        _state.value.form == null -> _state.update { it.copy(message = UiText.Plain(r.error.userMessage()), messageIsError = true) }
                     }
                 }
             }
@@ -376,8 +390,8 @@ class WorkoutEditorViewModel(
         version = w.version
         loaded = w
         if (w.status != ScheduledWorkoutStatus.PLANNED) {
-            val what = if (w.status == ScheduledWorkoutStatus.COMPLETED) "done" else "skipped"
-            _state.update { it.copy(notEditable = "Only a planned workout can be changed; this one is $what.") }
+            val why = if (w.status == ScheduledWorkoutStatus.COMPLETED) Res.string.editor_not_editable_done else Res.string.editor_not_editable_skipped
+            _state.update { it.copy(notEditable = uiText(why)) }
             return
         }
         val units = _state.value.units
@@ -465,7 +479,7 @@ class WorkoutEditorViewModel(
         val built = WorkoutDrafts.build(form, s.units)
         val definition = built.definition
         if (definition == null) {
-            _state.update { it.copy(errors = built.errors, message = "Some values need a look; they're marked below.", messageIsError = true) }
+            _state.update { it.copy(errors = built.errors, message = CHECK_VALUES, messageIsError = true) }
             return
         }
         _state.update { it.copy(busy = true, errors = emptyMap(), message = null) }
@@ -491,8 +505,8 @@ class WorkoutEditorViewModel(
                 it.copy(
                     busy = false,
                     // The server names fields of the workout as `definition.steps[0]...`; the form as `steps[0]...`.
-                    errors = error.fieldErrors.mapKeys { (k, _) -> k.removePrefix("definition.") },
-                    message = error.message ?: "Some values need a look; they're marked below.",
+                    errors = error.fieldErrors.entries.associate { (k, v) -> k.removePrefix("definition.") to UiText.Plain(v) },
+                    message = error.message?.let(UiText::Plain) ?: CHECK_VALUES,
                     messageIsError = true,
                 )
             }
@@ -502,13 +516,13 @@ class WorkoutEditorViewModel(
                 _state.update {
                     it.copy(
                         busy = false,
-                        message = "This workout was changed on another device since you opened it. Save again to replace that change with yours.",
+                        message = uiText(Res.string.editor_conflict),
                         messageIsError = true,
                     )
                 }
             }
-            AppError.NotFound -> _state.update { it.copy(busy = false, notEditable = "This workout was deleted, here or on another device.") }
-            else -> _state.update { it.copy(busy = false, message = error.userMessage(), messageIsError = true) }
+            AppError.NotFound -> _state.update { it.copy(busy = false, notEditable = DELETED) }
+            else -> _state.update { it.copy(busy = false, message = UiText.Plain(error.userMessage()), messageIsError = true) }
         }
     }
 
@@ -527,5 +541,10 @@ class WorkoutEditorViewModel(
                 errors = if (checked) built.errors else s.errors,
             )
         }
+    }
+
+    private companion object {
+        val CHECK_VALUES: UiText = uiText(Res.string.editor_check_values)
+        val DELETED: UiText = uiText(Res.string.editor_deleted)
     }
 }

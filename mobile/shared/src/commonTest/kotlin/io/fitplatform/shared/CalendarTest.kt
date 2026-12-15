@@ -62,6 +62,10 @@ import io.fitplatform.shared.calendar.WorkoutState
 import io.fitplatform.shared.calendar.WorkoutViewModel
 import io.fitplatform.shared.calendar.workoutLine
 import io.fitplatform.shared.home.HomeViewModel
+import io.fitplatform.shared.resources.Res
+import io.fitplatform.shared.resources.editor_conflict
+import io.fitplatform.shared.resources.editor_not_editable_done
+import io.fitplatform.shared.resources.plan_paused
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
@@ -536,7 +540,7 @@ class WorkoutViewModelTest {
         }
         vm.move(LocalDate(2026, 12, 11))
         assertEquals(listOf("move 2026-12-11 v1", "get"), training.calls.takeLast(2))
-        assertEquals("Changed elsewhere", vm.state.value.message)
+        assertEquals(UiText.Plain("Changed elsewhere"), vm.state.value.message)
 
         // Moving to the same day sends nothing.
         val before = training.calls.size
@@ -646,8 +650,8 @@ class PlanViewModelsTest {
         val vm = PlanDraftViewModel(training, FakeProfiles())
         vm.update { it.copy(raceDate = LocalDate(2027, 3, 14)) }
         vm.submit()
-        assertEquals("The long run day is one of your rest days", vm.state.value.errors["longRunDay"])
-        assertEquals("Check the plan", vm.state.value.message)
+        assertEquals(UiText.Plain("The long run day is one of your rest days"), vm.state.value.errors["longRunDay"])
+        assertEquals(UiText.Plain("Check the plan"), vm.state.value.message)
         assertNull(vm.state.value.createdPlanId)
     }
 
@@ -670,7 +674,7 @@ class PlanViewModelsTest {
 
         active.pause()
         assertEquals("pause", training.calls.last())
-        assertEquals("Paused. Resume it when you're ready.", active.state.value.message)
+        assertEquals(uiText(Res.string.plan_paused), active.state.value.message)
     }
 }
 
@@ -746,8 +750,8 @@ class WorkoutEditorTest {
             Outcome.Failure(AppError.Validation(mapOf("definition.steps[1].target.secondsPerKm" to "Too fast to be real"), "Check the workout"))
         }
         vm.save()
-        assertEquals(mapOf("steps[1].target.secondsPerKm" to "Too fast to be real"), vm.state.value.errors)
-        assertEquals("Check the workout", vm.state.value.message)
+        assertEquals(mapOf("steps[1].target.secondsPerKm" to UiText.Plain("Too fast to be real")), vm.state.value.errors)
+        assertEquals(UiText.Plain("Check the workout"), vm.state.value.message)
         assertFalse(vm.state.value.busy)
     }
 
@@ -797,7 +801,7 @@ class WorkoutEditorTest {
         val training = FakeTraining()
         training.workout = workout("w", fri, ScheduledWorkoutStatus.COMPLETED)
         val vm = WorkoutEditorViewModel("w", null, training, FakeProfiles(), FixedClock)
-        assertEquals("Only a planned workout can be changed; this one is done.", vm.state.value.notEditable)
+        assertEquals(uiText(Res.string.editor_not_editable_done), vm.state.value.notEditable)
     }
 
     @Test
@@ -816,7 +820,7 @@ class WorkoutEditorTest {
         serverVersion = 2
         vm.update { it.copy(name = "Mine") }
         vm.save()
-        assertTrue(vm.state.value.message!!.contains("another device"))
+        assertEquals(uiText(Res.string.editor_conflict), vm.state.value.message)
         assertEquals("Mine", vm.state.value.form?.name)
         assertNull(vm.state.value.savedId)
 

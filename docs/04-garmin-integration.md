@@ -42,7 +42,7 @@ GarminCapabilities        per-tier and per-scope feature flags exposed to the ap
 
 A `GarminAccess` strategy (`PersonalPullAccess`, `DeveloperProgramAccess`) hides the tier difference from the rest of the system. Ingestion sees only "here is an activity summary/FIT file for user X".
 
-**Built so far** (`backend/…/integration`): `GarminConnectionService`, without the deregistration call. It does the sign-in with PKCE (S256), exchanges the code, stores the tokens encrypted, refreshes them when they are about to expire (a refused refresh makes the connection `NEEDS_REAUTH`) and forgets them on disconnect. Its token calls are plain OAuth 2.0 (RFC 6749 and 7636) to the URLs in its settings, so nothing in it guesses at Garmin's API. The rest of the list is written from Garmin's documentation, which the Personal key comes with ([06-your-part.md](06-your-part.md), item 2).
+**Built so far** (`backend/…/integration`): `GarminConnectionService`, without the deregistration call. It does the sign-in with PKCE (S256), exchanges the code, stores the tokens encrypted, refreshes them when they are about to expire (a refused refresh makes the connection `NEEDS_REAUTH`) and forgets them on disconnect. Its token calls are plain OAuth 2.0 (RFC 6749 and 7636) to the URLs in its settings, so nothing in it guesses at Garmin's API. In the app, the Garmin card on Profile (`GarminCard`, `GarminViewModel`) starts the sign-in in the browser and takes the result from the server's redirect back to the app (`AppLinks`). The rest of the list is written from Garmin's documentation, which the Personal key comes with ([06-your-part.md](06-your-part.md), item 2).
 
 ## 4.3 Activity sync flow (Garmin → app)
 

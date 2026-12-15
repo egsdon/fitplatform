@@ -32,6 +32,9 @@ import io.fitplatform.shared.calendar.ActivityRow
 import io.fitplatform.shared.calendar.TrainingFormat
 import io.fitplatform.shared.calendar.WeekVolume
 import io.fitplatform.shared.calendar.WorkoutCard
+import io.fitplatform.shared.resources.home_garmin_connected
+import io.fitplatform.shared.resources.home_garmin_open
+import io.fitplatform.shared.resources.home_garmin_reconnect
 import io.fitplatform.shared.ui.TestTags
 import io.fitplatform.shared.ui.TabPage
 import io.fitplatform.shared.resources.Res
@@ -67,6 +70,8 @@ import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toLocalDateTime
+import io.fitplatform.contracts.api.integration.IntegrationDto
+import io.fitplatform.contracts.api.integration.IntegrationStatus
 import org.koin.compose.viewmodel.koinViewModel
 import kotlin.time.Clock
 
@@ -117,10 +122,16 @@ fun HomeScreen(
                 Column(Modifier.weight(1f)) {
                     Text("Garmin", style = MaterialTheme.typography.titleMedium)  // a name: the same in every language
                     Text(
-                        stringResource(Res.string.home_garmin_not_connected),
+                        stringResource(garminLine(s.garmin)),
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
+                }
+            }
+            // Connecting is on Profile, once the server has Garmin set up.
+            if (s.garmin?.configured == true) {
+                TextButton(onClick = onOpenProfile, contentPadding = PaddingValues(0.dp)) {
+                    Text(stringResource(Res.string.home_garmin_open))
                 }
             }
         }
@@ -203,3 +214,9 @@ private fun unitsLine(p: Profile) = stringResource(
     if (p.unitSystem == UnitSystem.METRIC) Res.string.home_units_metric else Res.string.home_units_imperial,
     p.timezone,
 )
+
+private fun garminLine(garmin: IntegrationDto?): StringResource = when (garmin?.status) {
+    IntegrationStatus.CONNECTED -> Res.string.home_garmin_connected
+    IntegrationStatus.NEEDS_REAUTH, IntegrationStatus.REVOKED_BY_USER -> Res.string.home_garmin_reconnect
+    IntegrationStatus.NOT_CONNECTED, null -> Res.string.home_garmin_not_connected
+}

@@ -2,10 +2,12 @@ package io.fitplatform.shared.home
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import io.fitplatform.contracts.api.integration.IntegrationDto
 import io.fitplatform.contracts.api.profile.UnitSystem
 import io.fitplatform.domain.AppError
 import io.fitplatform.domain.CalendarDay
 import io.fitplatform.domain.CalendarWeek
+import io.fitplatform.domain.IntegrationRepository
 import io.fitplatform.domain.Outcome
 import io.fitplatform.domain.PlanSummary
 import io.fitplatform.domain.PlannedWorkout
@@ -38,6 +40,8 @@ data class HomeState(
     /** The last fetch failed for want of a connection: what is shown is as last saved. */
     val offline: Boolean = false,
     val units: UnitSystem = UnitSystem.METRIC,
+    /** Garmin's connection as last read; null until read, or when it couldn't be. */
+    val garmin: IntegrationDto? = null,
 ) {
     val todayDay: CalendarDay? get() = week?.days?.firstOrNull { it.date == today }
 
@@ -46,10 +50,14 @@ data class HomeState(
         .firstOrNull { TrainingFormat.state(it, today) == io.fitplatform.shared.calendar.WorkoutState.PLANNED }
 }
 
-/** Home: today's training and this week's, from the calendar, and the profile's numbers. The saved copy shows at once. */
+/**
+ * Home: today's training and this week's, from the calendar, the profile's numbers and Garmin's connection.
+ * The saved copy of the calendar shows at once.
+ */
 class HomeViewModel(
     private val profiles: ProfileRepository,
     private val training: TrainingRepository,
+    private val integrations: IntegrationRepository,
     private val clock: Clock = Clock.System,
 ) : ViewModel() {
     val profile: StateFlow<Profile?> = profiles.observe().stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
@@ -75,6 +83,10 @@ class HomeViewModel(
 
     fun refresh() {
         viewModelScope.launch { profiles.refresh() }
+        viewModelScope.launch {
+            // Not saved on the device: offline, the line says what it says when nothing is known.
+            (integrations.garmin() as? Outcome.Success)?.let { r -> _state.update { it.copy(garmin = r.value) } }
+        }
         fetchJob?.cancel()
         fetchJob = viewModelScope.launch {
             val (from, to) = window()

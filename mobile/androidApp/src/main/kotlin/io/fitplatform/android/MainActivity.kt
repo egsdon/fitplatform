@@ -1,12 +1,14 @@
 package io.fitplatform.android
 
 import android.app.Application
+import android.content.Intent
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import io.fitplatform.data.api.ApiConfig
 import io.fitplatform.shared.AndroidApp
+import io.fitplatform.shared.AppLinks
 import io.fitplatform.shared.di.initKoin
 import org.koin.android.ext.koin.androidContext
 
@@ -19,10 +21,22 @@ class FitApplication : Application() {
     }
 }
 
+/** `singleTask` in the manifest: the browser coming back with an app link reaches this activity in [onNewIntent]. */
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
+        // A recreated activity gets its old intent again: that link was already handled.
+        if (savedInstanceState == null) handleLink(intent)
         setContent { AndroidApp() }
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        handleLink(intent)
+    }
+
+    private fun handleLink(intent: Intent?) {
+        if (intent?.action == Intent.ACTION_VIEW) intent.dataString?.let(AppLinks::handle)
     }
 }

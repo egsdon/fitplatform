@@ -58,6 +58,11 @@ object TestTags {
     const val NEW_PLAN = "new-plan"
     const val CREATE_DRAFT = "create-draft"
     const val APPROVE_PLAN = "approve-plan"
+    const val GARMIN_CARD = "garmin-card"
+    const val GARMIN_CONNECT = "garmin-connect"
+    const val GARMIN_DISCONNECT = "garmin-disconnect"
+    const val GARMIN_DISCONNECT_CONFIRM = "garmin-disconnect-confirm"
+    const val GARMIN_NOTE = "garmin-note"
 
     fun tab(label: String) = "tab-$label"
 }

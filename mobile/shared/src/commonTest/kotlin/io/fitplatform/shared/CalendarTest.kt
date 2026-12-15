@@ -1,6 +1,10 @@
 package io.fitplatform.shared
 
 import io.fitplatform.contracts.api.activity.Sport
+import io.fitplatform.contracts.api.integration.IntegrationCapabilitiesDto
+import io.fitplatform.contracts.api.integration.IntegrationDto
+import io.fitplatform.contracts.api.integration.IntegrationProvider
+import io.fitplatform.contracts.api.integration.IntegrationStatus
 import io.fitplatform.contracts.api.plan.ComplianceSummaryDto
 import io.fitplatform.contracts.api.plan.InputSource
 import io.fitplatform.contracts.api.plan.MatchMethod
@@ -26,6 +30,7 @@ import io.fitplatform.domain.AppError
 import io.fitplatform.domain.CalendarDay
 import io.fitplatform.domain.CalendarSnapshot
 import io.fitplatform.domain.CalendarWeek
+import io.fitplatform.domain.IntegrationRepository
 import io.fitplatform.domain.ImportSummary
 import io.fitplatform.domain.Outcome
 import io.fitplatform.domain.Plan
@@ -247,6 +252,18 @@ private class FakeProfiles(restDays: Set<Int> = emptySet(), units: UnitSystem = 
     override fun observe(): Flow<Profile?> = cache
     override suspend fun refresh(): Outcome<Profile> = Outcome.Success(cache.value!!)
     override suspend fun update(draft: ProfileDraft, expectedVersion: Long): Outcome<Profile> = error("unused")
+}
+
+private class FakeIntegrations : IntegrationRepository {
+    var result: Outcome<IntegrationDto> = Outcome.Success(
+        IntegrationDto(
+            IntegrationProvider.GARMIN, configured = true, status = IntegrationStatus.CONNECTED,
+            capabilities = IntegrationCapabilitiesDto(activityImport = false, workoutPublish = false),
+        ),
+    )
+    override suspend fun garmin() = result
+    override suspend fun startGarminConnect(): Outcome<String> = error("unused")
+    override suspend fun disconnectGarmin(): Outcome<Unit> = error("unused")
 }
 
 private class FakeActivities(vararg runs: ActivitySummary) : ActivityRepository {
@@ -822,7 +839,7 @@ class HomeViewModelTest {
     fun todayAndThisWeekShowFromTheSavedCopyThenTheServer() = runTest {
         val training = FakeTraining()
         training.saved[monday] = week(monday, workout("today", LocalDate(2026, 12, 9)), workout("friday", LocalDate(2026, 12, 11)))
-        val vm = HomeViewModel(FakeProfiles(), training, FixedClock)
+        val vm = HomeViewModel(FakeProfiles(), training, FakeIntegrations(), FixedClock)
         val saved = vm.state.value
         assertTrue(saved.loaded)
         assertEquals(LocalDate(2026, 12, 9), saved.today)
@@ -851,5 +868,20 @@ class HomeViewModelTest {
         assertNull(fetched.currentPlan)
         assertEquals(emptyList(), fetched.todayDay?.workouts)
         assertNull(fetched.next, "a done workout isn't next")
+    }
+
+    @Test
+    fun garminsConnectionIsReadOnRefreshAndKeptWhenItCantBe() = runTest {
+        val integrations = FakeIntegrations()
+        val vm = HomeViewModel(FakeProfiles(), FakeTraining(), integrations, FixedClock)
+        assertNull(vm.state.value.garmin, "unknown until read")
+
+        vm.refresh()
+        assertEquals(IntegrationStatus.CONNECTED, vm.state.value.garmin?.status)
+
+        // Offline: what was read stays.
+        integrations.result = Outcome.Failure(AppError.Network)
+        vm.refresh()
+        assertEquals(IntegrationStatus.CONNECTED, vm.state.value.garmin?.status)
     }
 }

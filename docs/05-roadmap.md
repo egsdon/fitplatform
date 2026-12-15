@@ -110,7 +110,9 @@ Done: **connecting a Garmin account on the backend** ([§3.5](03-api-contracts.m
 - **Settings:** the client id, secret and Garmin's two URLs come from the environment. Without them, connecting answers `503 GARMIN_NOT_CONFIGURED`; with only some of them, the server doesn't start and says which are missing.
 - **Tests:** 15, against a stand-in token endpoint that answers as the OAuth RFCs describe: the challenge matches the verifier sent with the code, a state can't be used twice or late, a declined or failed sign-in, refresh, a refused refresh, disconnect, and the settings. The RFC 7636 example is checked exactly. Not yet checked against Garmin itself.
 
-Still to do, from Garmin's documentation once the key is here: the API client (activity summaries and files, the user id, deregistration), the pull scheduler, the job queue and sync history, and the connection screen in the app.
+Done: **the Garmin card on Profile**, on Android and iOS. It shows the connection (not set up on the server, not connected, connected since, needs connecting again, removed in Garmin Connect), opens the sign-in in the browser, and reads the result when the server sends the browser back to the app (`fitplatform://integrations/garmin?result=…`). Disconnecting asks first. It says plainly that nothing syncs yet. Checked on the Android emulator against the stand-in: connect, a declined sign-in, disconnect.
+
+Still to do, from Garmin's documentation once the key is here: the API client (activity summaries and files, the user id, deregistration), the pull scheduler, the job queue and sync history.
 
 ## Phase 4: Training engine and calendar
 
@@ -263,7 +265,7 @@ Done: **the Monday-morning review.**
 Done: **Home shows today and this week** (app).
 - **Today:** today's workouts, each as on the calendar (tap to open), and runs not matched to one. With none: "No plan yet" with a way to Calendar, "Rest day", or "Nothing planned today"; and the next workout this week.
 - **This week:** planned (estimate) against running done, as on the calendar.
-- The saved copy shows at once and opens offline, then the server's; offline, Home says so. The Garmin card says what connecting waits for, and that .FIT files can be imported meanwhile.
+- The saved copy shows at once and opens offline, then the server's; offline, Home says so. The Devices card follows Garmin's connection, links to Profile once the server has Garmin set up, and says .FIT files can be imported meanwhile.
 - **Tests:** 1 app test (saved copy, offline, then the server's), and a Home step in both UI smoke tests. Tried on the Android emulator.
 
 Done: **the Progress tab** (backend and app).

@@ -58,6 +58,7 @@ private val dayLabels = listOf("Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun")
 @Composable
 fun ProfileScreen() {
     val vm = koinViewModel<ProfileViewModel>()
+    val garmin = koinViewModel<GarminViewModel>()
     val s by vm.state.collectAsStateWithLifecycle()
     val theme by vm.themeMode.collectAsStateWithLifecycle()
 
@@ -65,6 +66,7 @@ fun ProfileScreen() {
     // another device show up without restarting the app.
     LifecycleResumeEffect(Unit) {
         vm.refresh()
+        garmin.refresh()
         onPauseOrDispose { }
     }
 
@@ -81,7 +83,11 @@ fun ProfileScreen() {
     }
     val err = s.fieldErrors
 
-    FitPullToRefreshBox(isRefreshing = s.refreshing, onRefresh = vm::refresh, modifier = Modifier.fillMaxSize()) {
+    FitPullToRefreshBox(
+        isRefreshing = s.refreshing,
+        onRefresh = { vm.refresh(); garmin.refresh() },
+        modifier = Modifier.fillMaxSize(),
+    ) {
         TabPage(
             title = "Profile",
             subtitle = s.profile?.email,
@@ -170,17 +176,7 @@ fun ProfileScreen() {
             }
 
             SectionHeader("Connections")
-            FitCard {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Icon(FitIcons.Watch, contentDescription = null, modifier = Modifier.size(28.dp), tint = MaterialTheme.colorScheme.primary)
-                    Spacer(Modifier.width(12.dp))
-                    androidx.compose.foundation.layout.Column(Modifier.weight(1f)) {
-                        Text("Garmin Connect", style = MaterialTheme.typography.titleMedium)
-                        Text("Not available yet", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    }
-                    FitSecondaryButton("Connect", onClick = {}, enabled = false)
-                }
-            }
+            GarminCard(garmin)
 
             YourData(s.data, vm)
             Spacer(Modifier.height(24.dp))

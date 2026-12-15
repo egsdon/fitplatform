@@ -50,6 +50,9 @@ object ErrorCodes {
     /** The activity already completes another workout: unmatch it there first. */
     const val ALREADY_MATCHED = "ALREADY_MATCHED"
 
+    /** This server doesn't have Garmin's keys yet, so connecting to Garmin isn't possible. */
+    const val GARMIN_NOT_CONFIGURED = "GARMIN_NOT_CONFIGURED"
+
     /** The coach's language model isn't set up on this server. */
     const val COACH_NOT_CONNECTED = "COACH_NOT_CONNECTED"
 

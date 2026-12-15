@@ -3,6 +3,8 @@ package io.fitplatform.backend.account
 import io.fitplatform.backend.activity.ActivityRepository
 import io.fitplatform.backend.activity.ActivityService
 import io.fitplatform.backend.coach.proposal.CoachRepository
+import io.fitplatform.backend.integration.IntegrationRepository
+import io.fitplatform.backend.integration.garmin.GarminConnectionService
 import io.fitplatform.backend.common.ApiException
 import io.fitplatform.backend.common.instant
 import io.fitplatform.backend.common.userId
@@ -115,6 +117,8 @@ class AccountService(
     private val plans: PlanRepository,
     private val planService: PlanService,
     private val coach: CoachRepository,
+    private val integrations: IntegrationRepository,
+    private val garmin: GarminConnectionService,
     private val blobs: BlobStore,
     private val passwordEncoder: PasswordEncoder,
     private val clock: Clock,
@@ -188,6 +192,7 @@ class AccountService(
                 coachProposals = coach.listProposals(userId, Int.MAX_VALUE),
                 coachModelCalls = accounts.modelCalls(userId),
                 activities = files,
+                integrations = integrations.findAll(userId).map(garmin::toDto),
             )
             put(AccountExportDto.ACCOUNT_FILE, ContractsJson.encodeToString(AccountExportDto.serializer(), document).toByteArray())
         }
@@ -201,8 +206,9 @@ class AccountService(
             =====================
 
             account.json   Your account, profile, records, plans (with their weeks and workouts), workouts you
-                           added yourself, the coach's proposals, and every request to the coach's language
-                           model: what it was sent about you and what it answered.
+                           added yourself, the coach's proposals, every request to the coach's language
+                           model (what it was sent about you and what it answered), and your connections to
+                           other services, such as Garmin.
             activities/    For each activity: <date>_<id>.json, the activity as its page shows it (summary,
                            laps, splits, best efforts) and every recorded sample; and, if you imported a file,
                            that file exactly as you uploaded it.
@@ -210,8 +216,8 @@ class AccountService(
             Values are as stored. Where the app says whether a value was measured by your device, calculated
             by the app, or entered by you, the files say so too ("source"). Nothing is filled in.
 
-            Not included: your password (only a one-way hash of it is stored), sign-in tokens, and records
-            the server keeps to avoid doing a request twice.
+            Not included: your password (only a one-way hash of it is stored), sign-in tokens (ours, and
+            those of services you connected), and records the server keeps to avoid doing a request twice.
 
             The files are JSON. Times are UTC (ISO 8601). Distances are in meters, durations in seconds and
             speeds in meters per second, unless a field's name says otherwise.

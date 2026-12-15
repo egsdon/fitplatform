@@ -252,6 +252,13 @@ class OpenApiDocumentTest : IntegrationTest() {
         api.call("coachReview", 401, postAction(ApiPaths.COACH_ADAPTATIONS_RUN))
         api.call("activityDelete", 204, MockMvcRequestBuilders.delete(ApiPaths.activity(id)).header("Authorization", "Bearer $token"))
 
+        // Garmin, on a server without its key: GarminConnectionTest covers a configured one.
+        api.call("integrationList", 200, get(ApiPaths.INTEGRATIONS, token))
+        api.call("integrationList", 401, get(ApiPaths.INTEGRATIONS))
+        api.call("integrationConnectGarmin", 503, postAction(ApiPaths.GARMIN_CONNECT, token))
+        api.call("integrationGarminCallback", 302, get(ApiPaths.GARMIN_CALLBACK).param("state", "unknown").param("code", "x"))
+        api.call("integrationDisconnectGarmin", 204, MockMvcRequestBuilders.delete(ApiPaths.INTEGRATION_GARMIN).header("Authorization", "Bearer $token"))
+
         // Errors have the documented shape too.
         api.call("activityList", 401, get(ApiPaths.ACTIVITIES))
         api.call("syncChanges", 400, get(ApiPaths.SYNC_CHANGES, token).param("limit", "0"))

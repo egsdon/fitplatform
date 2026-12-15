@@ -38,6 +38,8 @@ data class SecurityProperties(
     val issuer: String = "fitplatform",
     val accessTokenTtl: Duration = Duration.ofMinutes(15),
     val refreshTokenTtl: Duration = Duration.ofDays(60),
+    /** Base64 of 32 random bytes: encrypts tokens from other services (Garmin) at rest. Required once Garmin is set up. */
+    val tokenEncryptionKey: String = "",
 )
 
 @Configuration
@@ -102,6 +104,6 @@ class SecurityConfig(private val props: SecurityProperties) {
 
     companion object {
         /** Reachable without a token. Everything else needs a valid access token. The OpenAPI document reads this too. */
-        val PUBLIC_PATHS = arrayOf("${ApiPaths.BASE}/auth/**", "/actuator/health", "/error")
+        val PUBLIC_PATHS = arrayOf("${ApiPaths.BASE}/auth/**", ApiPaths.GARMIN_CALLBACK, "/actuator/health", "/error")
     }
 }

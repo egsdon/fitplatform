@@ -100,6 +100,18 @@ Everything planned for Phase 2 is built. The test files are generated, not recor
 - **Tests:** WireMock tests on recorded real responses, webhook idempotency (deliver twice → one activity), crash mid-job → resumes, token expiry → NEEDS_REAUTH.
 - **Exit:** run with your watch → the activity appears in the app with no action from you (on the Personal tier: within one pull interval).
 
+### Phase 3 status (15 Dec 2026)
+
+Waiting for a Garmin Personal key ([06-your-part.md](06-your-part.md), item 2). Built meanwhile: the parts that are standard OAuth and need nothing of Garmin's own API.
+
+Done: **connecting a Garmin account on the backend** ([§3.5](03-api-contracts.md#35-integrations-garmin), [data model](02-data-model.md#as-built-in-phase-3-v9__external_integrationsql)).
+- **Sign-in:** OAuth 2.0 with PKCE. The server makes the sign-in address; Garmin sends the browser back to the server, which exchanges the code and sends it on to the app with the result. A sign-in works once, within 10 minutes.
+- **Tokens:** AES-256-GCM at rest, with a key from the environment, each bound to its person and column. Refreshed before they expire; a refused refresh asks you to connect again. Never sent to the apps or put in an export.
+- **Settings:** the client id, secret and Garmin's two URLs come from the environment. Without them, connecting answers `503 GARMIN_NOT_CONFIGURED`; with only some of them, the server doesn't start and says which are missing.
+- **Tests:** 15, against a stand-in token endpoint that answers as the OAuth RFCs describe: the challenge matches the verifier sent with the code, a state can't be used twice or late, a declined or failed sign-in, refresh, a refused refresh, disconnect, and the settings. The RFC 7636 example is checked exactly. Not yet checked against Garmin itself.
+
+Still to do, from Garmin's documentation once the key is here: the API client (activity summaries and files, the user id, deregistration), the pull scheduler, the job queue and sync history, and the connection screen in the app.
+
 ## Phase 4: Training engine and calendar
 
 - `shared-contracts/workout`: definition model, validator, estimator (time/distance/load), human-readable rendering.

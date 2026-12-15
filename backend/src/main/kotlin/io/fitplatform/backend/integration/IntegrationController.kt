@@ -1,0 +1,40 @@
+package io.fitplatform.backend.integration
+
+import io.fitplatform.backend.common.userId
+import io.fitplatform.backend.integration.garmin.GarminConnectionService
+import io.fitplatform.contracts.api.ApiPaths
+import io.fitplatform.contracts.api.integration.ConnectIntegrationDto
+import io.fitplatform.contracts.api.integration.IntegrationDto
+import org.springframework.http.HttpStatus
+import org.springframework.http.ResponseEntity
+import org.springframework.security.core.annotation.AuthenticationPrincipal
+import org.springframework.security.oauth2.jwt.Jwt
+import org.springframework.web.bind.annotation.DeleteMapping
+import org.springframework.web.bind.annotation.GetMapping
+import org.springframework.web.bind.annotation.PostMapping
+import org.springframework.web.bind.annotation.RequestParam
+import org.springframework.web.bind.annotation.ResponseStatus
+import org.springframework.web.bind.annotation.RestController
+
+@RestController
+class IntegrationController(private val garmin: GarminConnectionService) {
+
+    @GetMapping(ApiPaths.INTEGRATIONS)
+    fun list(@AuthenticationPrincipal jwt: Jwt): List<IntegrationDto> = listOf(garmin.status(jwt.userId()))
+
+    @PostMapping(ApiPaths.GARMIN_CONNECT)
+    fun connectGarmin(@AuthenticationPrincipal jwt: Jwt): ConnectIntegrationDto = garmin.start(jwt.userId())
+
+    /** The browser lands here from Garmin; it is sent on to the app. */
+    @GetMapping(ApiPaths.GARMIN_CALLBACK)
+    @ResponseStatus(HttpStatus.FOUND)
+    fun garminCallback(
+        @RequestParam(required = false) state: String?,
+        @RequestParam(required = false) code: String?,
+        @RequestParam(required = false) error: String?,
+    ): ResponseEntity<Void> = ResponseEntity.status(HttpStatus.FOUND).location(garmin.finish(state, code, error)).build()
+
+    @DeleteMapping(ApiPaths.INTEGRATION_GARMIN)
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    fun disconnectGarmin(@AuthenticationPrincipal jwt: Jwt) = garmin.disconnect(jwt.userId())
+}

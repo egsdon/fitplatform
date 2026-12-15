@@ -11,6 +11,13 @@ import io.fitplatform.domain.AppError
 import io.fitplatform.domain.Outcome
 import io.fitplatform.domain.ProfileRepository
 import io.fitplatform.domain.userMessage
+import io.fitplatform.shared.UiText
+import io.fitplatform.shared.resources.Res
+import io.fitplatform.shared.resources.activity_deleted
+import io.fitplatform.shared.resources.activity_offline_nothing
+import io.fitplatform.shared.resources.activity_offline_saved
+import io.fitplatform.shared.resources.activity_offline_summary_only
+import io.fitplatform.shared.uiText
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -27,7 +34,7 @@ data class ActivityDetailUiState(
     val refreshing: Boolean = false,
     val units: UnitSystem = UnitSystem.METRIC,
     val timezone: String? = null,
-    val message: String? = null,
+    val message: UiText? = null,
     val messageIsError: Boolean = false,
     /** The activity no longer exists (deleted, possibly on another device). */
     val deleted: Boolean = false,
@@ -80,7 +87,7 @@ class ActivityDetailViewModel(
                             },
                             messageIsError = s.detail == null,
                         )
-                        else -> s.copy(refreshing = false, message = result.error.userMessage(), messageIsError = true)
+                        else -> s.copy(refreshing = false, message = UiText.Plain(result.error.userMessage()), messageIsError = true)
                     }
                 }
             }
@@ -96,10 +103,9 @@ class ActivityDetailViewModel(
     }
 
     companion object {
-        const val OFFLINE_SAVED = "Offline. Showing the copy saved on this phone."
-        const val OFFLINE_SUMMARY_ONLY =
-            "Offline. Charts, splits and laps appear once you open this activity with a connection."
-        const val OFFLINE_NOTHING = "You're offline, and this activity isn't saved on this phone yet."
-        const val DELETED = "This activity was deleted, possibly on another device."
+        val OFFLINE_SAVED: UiText = uiText(Res.string.activity_offline_saved)
+        val OFFLINE_SUMMARY_ONLY: UiText = uiText(Res.string.activity_offline_summary_only)
+        val OFFLINE_NOTHING: UiText = uiText(Res.string.activity_offline_nothing)
+        val DELETED: UiText = uiText(Res.string.activity_deleted)
     }
 }

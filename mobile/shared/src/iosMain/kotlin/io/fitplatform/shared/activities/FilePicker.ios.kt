@@ -9,6 +9,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.uikit.LocalUIViewController
+import io.fitplatform.shared.UiText
 import kotlinx.cinterop.ExperimentalForeignApi
 import kotlinx.cinterop.addressOf
 import kotlinx.cinterop.usePinned
@@ -28,7 +29,7 @@ import platform.darwin.NSObject
 import platform.posix.memcpy
 
 @Composable
-actual fun rememberFilePicker(onPicked: (PickedFile) -> Unit, onError: (String) -> Unit): () -> Unit {
+actual fun rememberFilePicker(onPicked: (PickedFile) -> Unit, onError: (UiText) -> Unit): () -> Unit {
     val controller = LocalUIViewController.current
     val scope = rememberCoroutineScope()
     val picked by rememberUpdatedState(onPicked)
@@ -39,8 +40,8 @@ actual fun rememberFilePicker(onPicked: (PickedFile) -> Unit, onError: (String) 
             scope.launch {
                 val result = withContext(Dispatchers.Default) { runCatching { read(url) } }
                 result.fold(
-                    onSuccess = { file -> if (file == null) failed(FILE_TOO_LARGE_MESSAGE) else picked(file) },
-                    onFailure = { failed(FILE_UNREADABLE_MESSAGE) },
+                    onSuccess = { file -> if (file == null) failed(FILE_TOO_LARGE) else picked(file) },
+                    onFailure = { failed(FILE_UNREADABLE) },
                 )
             }
         }

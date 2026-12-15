@@ -34,8 +34,12 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import io.fitplatform.designsystem.FitIcons
+import io.fitplatform.shared.resources.Res
+import io.fitplatform.shared.resources.map_close
+import io.fitplatform.shared.resources.map_of_route
 import io.fitplatform.shared.ui.TestTags
 import kotlinx.coroutines.delay
+import org.jetbrains.compose.resources.stringResource
 import org.maplibre.compose.camera.CameraFit
 import org.maplibre.compose.camera.CameraPosition
 import org.maplibre.compose.expressions.dsl.const
@@ -255,9 +259,10 @@ private fun RouteMap(
     LaunchedEffect(status) { onStatus(status) }
     val attributions = if (status == MapStatus.READY) state.style.attributions() else emptyList()
     LaunchedEffect(attributions) { onAttributions(attributions) }
+    val description = stringResource(Res.string.map_of_route)
 
     MaplibreMap(
-        modifier = modifier.semantics { contentDescription = "Map of the route" },
+        modifier = modifier.semantics { contentDescription = description },
         state = state,
         viewportInsets = viewportInsets,
         cameraConstraints = remember { CameraConstraints { maxZoom = 18.0 } },
@@ -308,7 +313,7 @@ fun FullScreenRouteMap(
                 FilledTonalIconButton(
                     onClick = onClose,
                     modifier = Modifier.align(Alignment.TopStart).windowInsetsPadding(WindowInsets.safeDrawing).padding(12.dp).testTag(TestTags.MAP_CLOSE),
-                ) { Icon(FitIcons.Close, contentDescription = "Close map") }
+                ) { Icon(FitIcons.Close, contentDescription = stringResource(Res.string.map_close)) }
             }
         }
     }

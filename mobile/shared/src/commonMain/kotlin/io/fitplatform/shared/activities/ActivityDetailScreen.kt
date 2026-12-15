@@ -57,17 +57,70 @@ import io.fitplatform.designsystem.FitPrimaryButton
 import io.fitplatform.designsystem.MessageBanner
 import io.fitplatform.domain.ActivityDetail
 import io.fitplatform.domain.ActivitySummary
+import io.fitplatform.shared.resolve
+import io.fitplatform.shared.resources.Res
+import io.fitplatform.shared.resources.action_back
+import io.fitplatform.shared.resources.action_dismiss
+import io.fitplatform.shared.resources.action_try_again
+import io.fitplatform.shared.resources.activity_back_to_list
+import io.fitplatform.shared.resources.activity_deleted_title
+import io.fitplatform.shared.resources.activity_not_loaded
+import io.fitplatform.shared.resources.activity_unavailable_title
+import io.fitplatform.shared.resources.activity_untitled
+import io.fitplatform.shared.resources.column_distance
+import io.fitplatform.shared.resources.column_elevation
+import io.fitplatform.shared.resources.column_hr
+import io.fitplatform.shared.resources.column_km
+import io.fitplatform.shared.resources.column_lap
+import io.fitplatform.shared.resources.column_mile
+import io.fitplatform.shared.resources.column_pace
+import io.fitplatform.shared.resources.column_speed
+import io.fitplatform.shared.resources.column_time
+import io.fitplatform.shared.resources.efforts_text
+import io.fitplatform.shared.resources.efforts_title
+import io.fitplatform.shared.resources.laps_text
+import io.fitplatform.shared.resources.laps_title
+import io.fitplatform.shared.resources.map_finish
+import io.fitplatform.shared.resources.map_open_full_screen
+import io.fitplatform.shared.resources.map_shape_only
+import io.fitplatform.shared.resources.map_start
+import io.fitplatform.shared.resources.sources_calculated
+import io.fitplatform.shared.resources.sources_device
+import io.fitplatform.shared.resources.sources_software
+import io.fitplatform.shared.resources.sources_watch
+import io.fitplatform.shared.resources.splits_text_km
+import io.fitplatform.shared.resources.splits_text_mile
+import io.fitplatform.shared.resources.splits_title
+import io.fitplatform.shared.resources.stat_avg_cadence
+import io.fitplatform.shared.resources.stat_avg_hr
+import io.fitplatform.shared.resources.stat_avg_pace
+import io.fitplatform.shared.resources.stat_avg_power
+import io.fitplatform.shared.resources.stat_avg_speed
+import io.fitplatform.shared.resources.stat_calculated
+import io.fitplatform.shared.resources.stat_calories
+import io.fitplatform.shared.resources.stat_distance
+import io.fitplatform.shared.resources.stat_elapsed_time
+import io.fitplatform.shared.resources.stat_elevation_gain
+import io.fitplatform.shared.resources.stat_elevation_loss
+import io.fitplatform.shared.resources.stat_fastest_pace
+import io.fitplatform.shared.resources.stat_from_watch
+import io.fitplatform.shared.resources.stat_max_hr
+import io.fitplatform.shared.resources.stat_max_power
+import io.fitplatform.shared.resources.stat_max_speed
+import io.fitplatform.shared.resources.stat_moving_time
+import io.fitplatform.shared.resources.stat_training_load
 import io.fitplatform.shared.ui.TestTags
+import io.fitplatform.shared.uiText
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toLocalDateTime
+import org.jetbrains.compose.resources.StringResource
+import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
 import org.koin.core.parameter.parametersOf
 import org.maplibre.compose.overlay.AttributionLinks
 import kotlin.math.roundToLong
 import kotlin.time.Clock
 
-private const val CALCULATED = "Calculated"
-private const val FROM_WATCH = "From your watch"
 
 @Composable
 fun ActivityDetailScreen(id: String, onBack: () -> Unit) {
@@ -103,8 +156,10 @@ fun ActivityDetailScreen(id: String, onBack: () -> Unit) {
                     s.message?.takeUnless { s.deleted }?.let { text ->
                         item(key = "message") {
                             Column {
-                                MessageBanner(text, isError = s.messageIsError)
-                                TextButton(onClick = vm::dismissMessage, modifier = Modifier.align(Alignment.End)) { Text("Dismiss") }
+                                MessageBanner(text.resolve(), isError = s.messageIsError)
+                                TextButton(onClick = vm::dismissMessage, modifier = Modifier.align(Alignment.End)) {
+                                    Text(stringResource(Res.string.action_dismiss))
+                                }
                             }
                         }
                     }
@@ -112,9 +167,9 @@ fun ActivityDetailScreen(id: String, onBack: () -> Unit) {
                         s.deleted -> item(key = "deleted") {
                             EmptyState(
                                 icon = FitIcons.Activity,
-                                title = "Activity deleted",
-                                message = ActivityDetailViewModel.DELETED,
-                                action = { FitPrimaryButton(text = "Back to activities", onClick = onBack) },
+                                title = stringResource(Res.string.activity_deleted_title),
+                                message = ActivityDetailViewModel.DELETED.resolve(),
+                                action = { FitPrimaryButton(text = stringResource(Res.string.activity_back_to_list), onClick = onBack) },
                             )
                         }
                         summary == null && (s.loading || s.refreshing) -> item(key = "loading") {
@@ -123,9 +178,9 @@ fun ActivityDetailScreen(id: String, onBack: () -> Unit) {
                         summary == null -> item(key = "unavailable") {
                             EmptyState(
                                 icon = FitIcons.Activity,
-                                title = "Not available offline",
-                                message = s.message ?: "This activity couldn't be loaded.",
-                                action = { FitPrimaryButton(text = "Try again", onClick = vm::refresh) },
+                                title = stringResource(Res.string.activity_unavailable_title),
+                                message = (s.message ?: uiText(Res.string.activity_not_loaded)).resolve(),
+                                action = { FitPrimaryButton(text = stringResource(Res.string.action_try_again), onClick = vm::refresh) },
                             )
                         }
                         else -> {
@@ -160,11 +215,11 @@ fun ActivityDetailScreen(id: String, onBack: () -> Unit) {
 @Composable
 private fun Header(summary: ActivitySummary?, zone: TimeZone, onBack: () -> Unit) {
     Row(Modifier.padding(start = 8.dp, end = 20.dp, top = 8.dp, bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-        IconButton(onClick = onBack, modifier = Modifier.testTag(TestTags.BACK)) { Icon(FitIcons.Back, contentDescription = "Back") }
+        IconButton(onClick = onBack, modifier = Modifier.testTag(TestTags.BACK)) { Icon(FitIcons.Back, contentDescription = stringResource(Res.string.action_back)) }
         Spacer(Modifier.width(4.dp))
         Column(Modifier.weight(1f)) {
             Text(
-                summary?.name ?: "Activity",
+                summary?.name ?: stringResource(Res.string.activity_untitled),
                 style = MaterialTheme.typography.headlineSmall,
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
@@ -181,28 +236,29 @@ private fun Header(summary: ActivitySummary?, zone: TimeZone, onBack: () -> Unit
     }
 }
 
-private class Stat(val value: String, val label: String, val note: String? = null)
+private class Stat(val value: String, val label: StringResource, val note: StringResource? = null)
 
 private fun stats(s: ActivitySummary, d: ActivityDetail?, units: UnitSystem): List<Stat> = buildList {
     val pace = ActivityFormat.usesPace(s.sport)
-    ActivityFormat.distance(s.distanceM, units)?.let { add(Stat(it, "Distance")) }
-    ActivityFormat.duration(s.movingS)?.let { add(Stat(it, "Moving time", CALCULATED)) }
-    ActivityFormat.duration(s.elapsedS)?.let { add(Stat(it, "Elapsed time")) }
-    ActivityFormat.paceOrSpeed(s.sport, s.avgSpeedMps, units)?.let { add(Stat(it, if (pace) "Avg pace" else "Avg speed")) }
-    ActivityFormat.paceOrSpeed(s.sport, d?.maxSpeedMps, units)?.let { add(Stat(it, if (pace) "Fastest pace" else "Max speed")) }
-    ActivityFormat.elevation(s.totalAscentM, units)?.let { add(Stat(it, "Elevation gain")) }
-    ActivityFormat.elevation(d?.totalDescentM, units)?.let { add(Stat(it, "Elevation loss")) }
-    s.avgHr?.let { add(Stat("$it bpm", "Avg heart rate")) }
-    d?.maxHr?.let { add(Stat("$it bpm", "Max heart rate")) }
-    Charts.format(ChartMetric.CADENCE, d?.avgCadence, units, d?.cadenceUnit)?.let { add(Stat(it, "Avg cadence")) }
-    d?.avgPower?.let { add(Stat("$it W", "Avg power")) }
-    d?.maxPower?.let { add(Stat("$it W", "Max power")) }
-    d?.calories?.let { add(Stat("$it kcal", "Calories")) }
-    s.trainingLoad?.let { add(Stat(it.value.roundToLong().toString(), "Training load", sourceNote(it.source))) }
-    d?.deviceTrainingLoad?.let { add(Stat(it.value.roundToLong().toString(), "Training load", sourceNote(it.source))) }
+    ActivityFormat.distance(s.distanceM, units)?.let { add(Stat(it, Res.string.stat_distance)) }
+    ActivityFormat.duration(s.movingS)?.let { add(Stat(it, Res.string.stat_moving_time, Res.string.stat_calculated)) }
+    ActivityFormat.duration(s.elapsedS)?.let { add(Stat(it, Res.string.stat_elapsed_time)) }
+    ActivityFormat.paceOrSpeed(s.sport, s.avgSpeedMps, units)?.let { add(Stat(it, if (pace) Res.string.stat_avg_pace else Res.string.stat_avg_speed)) }
+    ActivityFormat.paceOrSpeed(s.sport, d?.maxSpeedMps, units)?.let { add(Stat(it, if (pace) Res.string.stat_fastest_pace else Res.string.stat_max_speed)) }
+    ActivityFormat.elevation(s.totalAscentM, units)?.let { add(Stat(it, Res.string.stat_elevation_gain)) }
+    ActivityFormat.elevation(d?.totalDescentM, units)?.let { add(Stat(it, Res.string.stat_elevation_loss)) }
+    s.avgHr?.let { add(Stat("$it bpm", Res.string.stat_avg_hr)) }
+    d?.maxHr?.let { add(Stat("$it bpm", Res.string.stat_max_hr)) }
+    Charts.format(ChartMetric.CADENCE, d?.avgCadence, units, d?.cadenceUnit)?.let { add(Stat(it, Res.string.stat_avg_cadence)) }
+    d?.avgPower?.let { add(Stat("$it W", Res.string.stat_avg_power)) }
+    d?.maxPower?.let { add(Stat("$it W", Res.string.stat_max_power)) }
+    d?.calories?.let { add(Stat("$it kcal", Res.string.stat_calories)) }
+    s.trainingLoad?.let { add(Stat(it.value.roundToLong().toString(), Res.string.stat_training_load, sourceNote(it.source))) }
+    d?.deviceTrainingLoad?.let { add(Stat(it.value.roundToLong().toString(), Res.string.stat_training_load, sourceNote(it.source))) }
 }
 
-private fun sourceNote(source: MetricSource) = if (source == MetricSource.CALCULATED) CALCULATED else FROM_WATCH
+private fun sourceNote(source: MetricSource) =
+    if (source == MetricSource.CALCULATED) Res.string.stat_calculated else Res.string.stat_from_watch
 
 @Composable
 private fun StatsCard(summary: ActivitySummary, detail: ActivityDetail?, units: UnitSystem) {
@@ -215,9 +271,9 @@ private fun StatsCard(summary: ActivitySummary, detail: ActivityDetail?, units: 
                     row.forEach { stat ->
                         Column(Modifier.weight(1f)) {
                             Text(stat.value, style = MaterialTheme.typography.titleLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                            Text(stat.label, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            Text(stringResource(stat.label), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                             stat.note?.let {
-                                Text(it, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                Text(stringResource(it), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                             }
                         }
                     }
@@ -253,18 +309,18 @@ private fun RouteCard(route: RouteGeometry, points: List<Pair<Double, Double>?>,
                 FilledTonalIconButton(
                     onClick = { fullScreen = true },
                     modifier = Modifier.align(Alignment.TopEnd).padding(8.dp).testTag(TestTags.MAP_EXPAND),
-                ) { Icon(FitIcons.Expand, contentDescription = "Open the map full screen") }
+                ) { Icon(FitIcons.Expand, contentDescription = stringResource(Res.string.map_open_full_screen)) }
             }
         }
         Row(Modifier.padding(top = 10.dp), verticalAlignment = Alignment.CenterVertically) {
             Dot(MaterialTheme.colorScheme.primary)
-            Text(" Start", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(" " + stringResource(Res.string.map_start), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
             Spacer(Modifier.width(16.dp))
             Dot(MaterialTheme.colorScheme.onSurface)
-            Text(" Finish", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(" " + stringResource(Res.string.map_finish), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
             if (mapUnavailable) {
                 Spacer(Modifier.weight(1f))
-                Text("No map right now, route shape only", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(stringResource(Res.string.map_shape_only), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
         if (mapStatus == MapStatus.READY && credits.isNotEmpty()) {
@@ -282,9 +338,9 @@ private fun RouteCard(route: RouteGeometry, points: List<Pair<Double, Double>?>,
 private fun Dot(color: Color) = Box(Modifier.size(10.dp).background(color, CircleShape))
 
 @Composable
-private fun CardTitle(title: String, subtitle: String) {
-    Text(title, style = MaterialTheme.typography.titleMedium)
-    Text(subtitle, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+private fun CardTitle(title: StringResource, subtitle: StringResource) {
+    Text(stringResource(title), style = MaterialTheme.typography.titleMedium)
+    Text(stringResource(subtitle), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
     Spacer(Modifier.height(12.dp))
 }
 
@@ -303,17 +359,17 @@ private fun Cell(text: String, width: Dp?, modifier: Modifier = Modifier, header
 @Composable
 private fun SplitsCard(splits: List<SplitDto>, splitLengthM: Double, sport: Sport, units: UnitSystem) {
     val pace = ActivityFormat.usesPace(sport)
-    val unit = if (units == UnitSystem.IMPERIAL) "mile" else "km"
+    val imperial = units == UnitSystem.IMPERIAL
     val fastest = splits.mapNotNull { it.avgSpeedMps }.maxOrNull()
     val bar = MaterialTheme.colorScheme.primary
     FitCard(Modifier.testTag(TestTags.SPLITS)) {
-        CardTitle("Splits", "Each $unit, calculated from your recording. Moving time only.")
+        CardTitle(Res.string.splits_title, if (imperial) Res.string.splits_text_mile else Res.string.splits_text_km)
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Cell(unit.uppercase(), 44.dp, header = true)
-            Cell(if (pace) "PACE" else "SPEED", 84.dp, header = true)
+            Cell(stringResource(if (imperial) Res.string.column_mile else Res.string.column_km), 44.dp, header = true)
+            Cell(stringResource(if (pace) Res.string.column_pace else Res.string.column_speed), 84.dp, header = true)
             Spacer(Modifier.weight(1f))
-            Cell("ELEV", 60.dp, header = true, align = TextAlign.End)
-            Cell("HR", 48.dp, header = true, align = TextAlign.End)
+            Cell(stringResource(Res.string.column_elevation), 60.dp, header = true, align = TextAlign.End)
+            Cell(stringResource(Res.string.column_hr), 48.dp, header = true, align = TextAlign.End)
         }
         splits.forEach { split ->
             Row(Modifier.padding(top = 10.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -337,13 +393,13 @@ private fun SplitsCard(splits: List<SplitDto>, splitLengthM: Double, sport: Spor
 private fun LapsCard(laps: List<LapDto>, sport: Sport, units: UnitSystem) {
     val pace = ActivityFormat.usesPace(sport)
     FitCard {
-        CardTitle("Laps", "As your watch recorded them.")
+        CardTitle(Res.string.laps_title, Res.string.laps_text)
         Row {
-            Cell("LAP", 40.dp, header = true)
-            Cell("DISTANCE", null, Modifier.weight(1f), header = true)
-            Cell("TIME", 64.dp, header = true, align = TextAlign.End)
-            Cell(if (pace) "PACE" else "SPEED", 84.dp, header = true, align = TextAlign.End)
-            Cell("HR", 44.dp, header = true, align = TextAlign.End)
+            Cell(stringResource(Res.string.column_lap), 40.dp, header = true)
+            Cell(stringResource(Res.string.column_distance), null, Modifier.weight(1f), header = true)
+            Cell(stringResource(Res.string.column_time), 64.dp, header = true, align = TextAlign.End)
+            Cell(stringResource(if (pace) Res.string.column_pace else Res.string.column_speed), 84.dp, header = true, align = TextAlign.End)
+            Cell(stringResource(Res.string.column_hr), 44.dp, header = true, align = TextAlign.End)
         }
         laps.forEach { lap ->
             Row(Modifier.padding(top = 10.dp)) {
@@ -360,7 +416,7 @@ private fun LapsCard(laps: List<LapDto>, sport: Sport, units: UnitSystem) {
 @Composable
 private fun BestEffortsCard(detail: ActivityDetail) {
     FitCard {
-        CardTitle("Best efforts", "Calculated: your fastest stretch of each distance in this run.")
+        CardTitle(Res.string.efforts_title, Res.string.efforts_text)
         detail.bestEfforts.forEach { effort ->
             Row(Modifier.padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                 Cell(ActivityFormat.effortLabel(effort.type), null, Modifier.weight(1f))
@@ -385,13 +441,12 @@ private fun BestEffortsCard(detail: ActivityDetail) {
 @Composable
 private fun SourcesNote(detail: ActivityDetail?) {
     val device = detail?.device?.let { ActivityFormat.deviceName(it.manufacturer, it.product) }
-    val text = buildString {
-        append(if (device != null) "Recorded by your $device" else "Recorded by your watch")
-        append(" unless marked Calculated. Calculated values come from your recorded samples: moving time leaves out ")
-        append("pauses and standing still, splits and best efforts use the distance and time samples, and training ")
-        append("load uses your heart rate and max heart rate (Edwards' method).")
-        if (detail?.device?.softwareVersion != null) append(" Watch software ${detail.device!!.softwareVersion}.")
-    }
+    val software = detail?.device?.softwareVersion
+    val text = listOfNotNull(
+        if (device != null) stringResource(Res.string.sources_device, device) else stringResource(Res.string.sources_watch),
+        stringResource(Res.string.sources_calculated),
+        software?.let { stringResource(Res.string.sources_software, it) },
+    ).joinToString(" ")
     Text(
         text,
         style = MaterialTheme.typography.bodySmall,

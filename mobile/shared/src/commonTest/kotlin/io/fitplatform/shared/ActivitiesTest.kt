@@ -17,6 +17,12 @@ import io.fitplatform.shared.activities.ActivitiesViewModel
 import io.fitplatform.shared.activities.ActivityFormat
 import io.fitplatform.shared.activities.PickedFile
 import io.fitplatform.shared.activities.decodePolyline
+import io.fitplatform.shared.resources.Res
+import io.fitplatform.shared.resources.import_duplicates
+import io.fitplatform.shared.resources.import_failed
+import io.fitplatform.shared.resources.import_imported
+import io.fitplatform.shared.resources.import_nothing
+import io.fitplatform.shared.resources.import_skipped
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
@@ -182,7 +188,16 @@ class ActivitiesViewModelTest {
         repo.importResult = Outcome.Success(ImportSummary(2, 1, 0, 3, emptyList()))
         vm.import(PickedFile("export.zip", byteArrayOf(1)))
         assertEquals(listOf("export.zip"), repo.imported)
-        assertEquals("Imported 2 activities. 1 was already in your list. Skipped 3 files that aren't FIT.", vm.state.value.message)
+        assertEquals(
+            UiText.Joined(
+                listOf(
+                    UiText.Counted(Res.plurals.import_imported, 2),
+                    UiText.Counted(Res.plurals.import_duplicates, 1),
+                    UiText.Counted(Res.plurals.import_skipped, 3),
+                ),
+            ),
+            vm.state.value.message,
+        )
         assertFalse(vm.state.value.messageIsError)
         assertFalse(vm.state.value.importing)
     }
@@ -191,10 +206,18 @@ class ActivitiesViewModelTest {
     fun importMessagesAreErrorsOnlyWhenNothingCameIn() {
         val failed = ImportSummary(0, 0, 1, 0, listOf(ImportProblem("course.fit", "This FIT file is not an activity.")))
         assertEquals(
-            "1 file couldn't be imported. course.fit: This FIT file is not an activity." to true,
+            UiText.Joined(
+                listOf(
+                    UiText.Counted(Res.plurals.import_failed, 1),
+                    UiText.Plain("course.fit: This FIT file is not an activity."),
+                ),
+            ) to true,
             ActivitiesViewModel.importMessage(failed),
         )
-        assertEquals("1 was already in your list." to false, ActivitiesViewModel.importMessage(ImportSummary(0, 1, 0, 0, emptyList())))
-        assertEquals("Nothing to import." to false, ActivitiesViewModel.importMessage(ImportSummary(0, 0, 0, 0, emptyList())))
+        assertEquals(
+            UiText.Joined(listOf(UiText.Counted(Res.plurals.import_duplicates, 1))) to false,
+            ActivitiesViewModel.importMessage(ImportSummary(0, 1, 0, 0, emptyList())),
+        )
+        assertEquals(uiText(Res.string.import_nothing) to false, ActivitiesViewModel.importMessage(ImportSummary(0, 0, 0, 0, emptyList())))
     }
 }

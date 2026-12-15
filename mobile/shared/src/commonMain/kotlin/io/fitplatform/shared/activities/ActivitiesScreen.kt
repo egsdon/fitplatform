@@ -45,11 +45,27 @@ import io.fitplatform.designsystem.FitPrimaryButton
 import io.fitplatform.designsystem.MessageBanner
 import io.fitplatform.designsystem.SectionHeader
 import io.fitplatform.domain.ActivitySummary
+import io.fitplatform.shared.resolve
+import io.fitplatform.shared.resources.Res
+import io.fitplatform.shared.resources.action_dismiss
+import io.fitplatform.shared.resources.activities_empty_text
+import io.fitplatform.shared.resources.activities_empty_title
+import io.fitplatform.shared.resources.activities_filter_all
+import io.fitplatform.shared.resources.activities_import_file
+import io.fitplatform.shared.resources.activities_import_icon
+import io.fitplatform.shared.resources.stat_avg_hr_short
+import io.fitplatform.shared.resources.stat_avg_pace
+import io.fitplatform.shared.resources.stat_avg_speed
+import io.fitplatform.shared.resources.stat_distance
+import io.fitplatform.shared.resources.stat_moving_time
+import io.fitplatform.shared.resources.stat_time
+import io.fitplatform.shared.resources.tab_activities
 import io.fitplatform.shared.ui.TabPage
 import io.fitplatform.shared.ui.TestTags
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toLocalDateTime
+import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
 import kotlin.math.cos
 import kotlin.math.max
@@ -81,14 +97,14 @@ fun ActivitiesScreen(onOpen: (String) -> Unit, modifier: Modifier = Modifier, ch
 
     FitPullToRefreshBox(isRefreshing = s.syncing, onRefresh = vm::sync, modifier = modifier.fillMaxSize()) {
         TabPage(
-            title = "Activities",
+            title = stringResource(Res.string.tab_activities),
             scrollable = false,
             actions = {
                 if (s.importing) {
                     CircularProgressIndicator(Modifier.padding(12.dp).size(24.dp), strokeWidth = 2.dp)
                 } else {
                     IconButton(onClick = pickFile) {
-                        Icon(FitIcons.Upload, contentDescription = "Import FIT or ZIP file")
+                        Icon(FitIcons.Upload, contentDescription = stringResource(Res.string.activities_import_icon))
                     }
                 }
             },
@@ -101,15 +117,17 @@ fun ActivitiesScreen(onOpen: (String) -> Unit, modifier: Modifier = Modifier, ch
                 s.message?.let { text ->
                     item(key = "message") {
                         Column {
-                            MessageBanner(text, isError = s.messageIsError)
-                            TextButton(onClick = vm::dismissMessage, modifier = Modifier.align(Alignment.End)) { Text("Dismiss") }
+                            MessageBanner(text.resolve(), isError = s.messageIsError)
+                            TextButton(onClick = vm::dismissMessage, modifier = Modifier.align(Alignment.End)) {
+                                Text(stringResource(Res.string.action_dismiss))
+                            }
                         }
                     }
                 }
                 if (s.sports.size > 1) {
                     item(key = "filters") {
                         LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            item { FilterChip(selected = s.filter == null, onClick = { vm.setFilter(null) }, label = { Text("All") }) }
+                            item { FilterChip(selected = s.filter == null, onClick = { vm.setFilter(null) }, label = { Text(stringResource(Res.string.activities_filter_all)) }) }
                             items(s.sports, key = { it.name }) { sport ->
                                 FilterChip(
                                     selected = s.filter == sport,
@@ -127,10 +145,11 @@ fun ActivitiesScreen(onOpen: (String) -> Unit, modifier: Modifier = Modifier, ch
                     s.activities.isEmpty() -> item(key = "empty") {
                         EmptyState(
                             icon = FitIcons.Activity,
-                            title = "No activities yet",
-                            message = "Import a .fit file from your watch, or a ZIP of them (for example a Garmin Connect " +
-                                "data export). Automatic Garmin sync comes in a later update.",
-                            action = { FitPrimaryButton(text = "Import file", onClick = pickFile, loading = s.importing) },
+                            title = stringResource(Res.string.activities_empty_title),
+                            message = stringResource(Res.string.activities_empty_text),
+                            action = {
+                                FitPrimaryButton(text = stringResource(Res.string.activities_import_file), onClick = pickFile, loading = s.importing)
+                            },
                         )
                     }
                     else -> months.forEach { (month, list) ->
@@ -167,19 +186,21 @@ private fun ActivityCard(
             }
         }
         val stats = buildList {
-            ActivityFormat.distance(a.distanceM, units)?.let { add(it to "Distance") }
-            ActivityFormat.duration(a.movingS ?: a.elapsedS)?.let { add(it to if (a.movingS != null) "Moving time" else "Time") }
-            ActivityFormat.paceOrSpeed(a.sport, a.avgSpeedMps, units)?.let {
-                add(it to if (ActivityFormat.usesPace(a.sport)) "Avg pace" else "Avg speed")
+            ActivityFormat.distance(a.distanceM, units)?.let { add(it to Res.string.stat_distance) }
+            ActivityFormat.duration(a.movingS ?: a.elapsedS)?.let {
+                add(it to if (a.movingS != null) Res.string.stat_moving_time else Res.string.stat_time)
             }
-            a.avgHr?.let { add("$it bpm" to "Avg HR") }
+            ActivityFormat.paceOrSpeed(a.sport, a.avgSpeedMps, units)?.let {
+                add(it to if (ActivityFormat.usesPace(a.sport)) Res.string.stat_avg_pace else Res.string.stat_avg_speed)
+            }
+            a.avgHr?.let { add("$it bpm" to Res.string.stat_avg_hr_short) }
         }
         if (stats.isNotEmpty()) {
             Row(Modifier.fillMaxWidth().padding(top = 12.dp), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
                 stats.forEach { (value, label) ->
                     Column(Modifier.weight(1f)) {
                         Text(value, style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                        Text(label, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Text(stringResource(label), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                 }
             }

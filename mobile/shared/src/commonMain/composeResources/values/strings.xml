@@ -2,7 +2,7 @@
 <!--
   The app's text in English, the default. Another language is a values-<code>/strings.xml beside this one
   (values-de, values-sr), with the same names; anything it leaves out falls back to this file.
-  Moved here so far: the tab bar, sign-in and register, Home, the Activities side-by-side view. The rest of the app still has its text in code;
+  Moved here so far: the tab bar, sign-in and register, Home, and Activities. The rest of the app still has its text in code;
   see docs/01-architecture.md, "Text and languages".
 -->
 <resources>
@@ -49,9 +49,128 @@
     <string name="home_units_metric">Units: metric (km) · Time zone: %1$s</string>
     <string name="home_units_imperial">Units: imperial (mi) · Time zone: %1$s</string>
 
-    <!-- Activities -->
+    <!-- Used on several screens -->
+    <string name="action_dismiss">Dismiss</string>
+    <string name="action_try_again">Try again</string>
+    <string name="action_back">Back</string>
+    <string name="action_clear">Clear</string>
+
+    <!-- Activities: the list -->
     <!-- Beside the list on a tablet, before an activity is chosen -->
     <string name="activities_choose_one">Choose an activity to see it here.</string>
+    <string name="activities_import_icon">Import FIT or ZIP file</string>
+    <string name="activities_filter_all">All</string>
+    <string name="activities_empty_title">No activities yet</string>
+    <string name="activities_empty_text">Import a .fit file from your watch, or a ZIP of them (for example a Garmin Connect data export). Automatic Garmin sync comes in a later update.</string>
+    <string name="activities_import_file">Import file</string>
+    <string name="activities_offline">Offline. Showing your saved activities.</string>
+    <!-- %1$s: the file name -->
+    <string name="activities_importing">Importing %1$s…</string>
+    <!-- After an import, these sentences are shown together. %1$d: how many -->
+    <plurals name="import_imported">
+        <item quantity="one">Imported %1$d activity.</item>
+        <item quantity="other">Imported %1$d activities.</item>
+    </plurals>
+    <plurals name="import_duplicates">
+        <item quantity="one">%1$d was already in your list.</item>
+        <item quantity="other">%1$d were already in your list.</item>
+    </plurals>
+    <plurals name="import_failed">
+        <item quantity="one">%1$d file couldn't be imported.</item>
+        <item quantity="other">%1$d files couldn't be imported.</item>
+    </plurals>
+    <plurals name="import_skipped">
+        <item quantity="one">Skipped %1$d file that isn't FIT.</item>
+        <item quantity="other">Skipped %1$d files that aren't FIT.</item>
+    </plurals>
+    <string name="import_nothing">Nothing to import.</string>
+    <string name="import_too_large">This file is larger than 100 MB. Split the export into smaller ZIPs and import them one by one.</string>
+    <string name="import_unreadable">The file could not be read.</string>
+
+    <!-- Activities: one activity -->
+    <!-- The title of an activity without a name -->
+    <string name="activity_untitled">Activity</string>
+    <string name="activity_deleted_title">Activity deleted</string>
+    <string name="activity_deleted">This activity was deleted, possibly on another device.</string>
+    <string name="activity_back_to_list">Back to activities</string>
+    <string name="activity_unavailable_title">Not available offline</string>
+    <string name="activity_not_loaded">This activity couldn't be loaded.</string>
+    <string name="activity_offline_saved">Offline. Showing the copy saved on this phone.</string>
+    <string name="activity_offline_summary_only">Offline. Charts, splits and laps appear once you open this activity with a connection.</string>
+    <string name="activity_offline_nothing">You're offline, and this activity isn't saved on this phone yet.</string>
+    <!-- Stat labels, under each value -->
+    <string name="stat_distance">Distance</string>
+    <string name="stat_moving_time">Moving time</string>
+    <string name="stat_time">Time</string>
+    <string name="stat_elapsed_time">Elapsed time</string>
+    <string name="stat_avg_pace">Avg pace</string>
+    <string name="stat_avg_speed">Avg speed</string>
+    <string name="stat_fastest_pace">Fastest pace</string>
+    <string name="stat_max_speed">Max speed</string>
+    <string name="stat_elevation_gain">Elevation gain</string>
+    <string name="stat_elevation_loss">Elevation loss</string>
+    <!-- Short, on a card in the list -->
+    <string name="stat_avg_hr_short">Avg HR</string>
+    <string name="stat_avg_hr">Avg heart rate</string>
+    <string name="stat_max_hr">Max heart rate</string>
+    <string name="stat_avg_cadence">Avg cadence</string>
+    <string name="stat_avg_power">Avg power</string>
+    <string name="stat_max_power">Max power</string>
+    <string name="stat_calories">Calories</string>
+    <string name="stat_training_load">Training load</string>
+    <!-- Under a stat: where its value came from -->
+    <string name="stat_calculated">Calculated</string>
+    <string name="stat_from_watch">From your watch</string>
+    <string name="map_open_full_screen">Open the map full screen</string>
+    <string name="map_start">Start</string>
+    <string name="map_finish">Finish</string>
+    <string name="map_shape_only">No map right now, route shape only</string>
+    <string name="map_of_route">Map of the route</string>
+    <string name="map_close">Close map</string>
+    <string name="route_shape">Route shape</string>
+    <string name="splits_title">Splits</string>
+    <string name="splits_text_km">Each km, calculated from your recording. Moving time only.</string>
+    <string name="splits_text_mile">Each mile, calculated from your recording. Moving time only.</string>
+    <!-- Table column headings -->
+    <string name="column_km">KM</string>
+    <string name="column_mile">MILE</string>
+    <string name="column_pace">PACE</string>
+    <string name="column_speed">SPEED</string>
+    <string name="column_elevation">ELEV</string>
+    <string name="column_hr">HR</string>
+    <string name="column_lap">LAP</string>
+    <string name="column_distance">DISTANCE</string>
+    <string name="column_time">TIME</string>
+    <string name="laps_title">Laps</string>
+    <string name="laps_text">As your watch recorded them.</string>
+    <string name="efforts_title">Best efforts</string>
+    <string name="efforts_text">Calculated: your fastest stretch of each distance in this run.</string>
+    <!-- %1$s: the device, such as Forerunner 965 -->
+    <string name="sources_device">Recorded by your %1$s unless marked Calculated.</string>
+    <string name="sources_watch">Recorded by your watch unless marked Calculated.</string>
+    <string name="sources_calculated">Calculated values come from your recorded samples: moving time leaves out pauses and standing still, splits and best efforts use the distance and time samples, and training load uses your heart rate and max heart rate (Edwards' method).</string>
+    <!-- %1$s: a software version, such as 21.19 -->
+    <string name="sources_software">Watch software %1$s.</string>
+
+    <!-- Activities: charts -->
+    <string name="charts_title">Charts</string>
+    <string name="charts_hint">Touch a chart and slide along it to read all of them at that point.</string>
+    <!-- %1$s: a point in the activity, a distance or a time -->
+    <string name="charts_at">At %1$s</string>
+    <string name="charts_no_data">No data here</string>
+    <!-- %1$s: a time, such as 26:00 -->
+    <string name="charts_after_start">%1$s after the start</string>
+    <!-- %1$s: a value with its unit, such as 5:21 /km -->
+    <string name="charts_avg">Avg %1$s</string>
+    <string name="charts_gain">Gain %1$s</string>
+    <!-- For screen readers. %1$s: the chart, one of metric_*; %2$s, %3$s: its lowest and highest values; %4$s: the value read out -->
+    <string name="charts_description">%1$s chart, from %2$s to %3$s. %4$s</string>
+    <string name="metric_pace">Pace</string>
+    <string name="metric_speed">Speed</string>
+    <string name="metric_heart_rate">Heart rate</string>
+    <string name="metric_elevation">Elevation</string>
+    <string name="metric_cadence">Cadence</string>
+    <string name="metric_power">Power</string>
 
     <!-- Sign-in and register -->
     <string name="auth_email">Email</string>

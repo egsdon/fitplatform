@@ -92,7 +92,7 @@ class CoachController(private val snapshots: CoachSnapshotService, private val r
     fun review(@AuthenticationPrincipal jwt: Jwt): CoachProposalDto = reviews.review(jwt.userId())
 
     @GetMapping(ApiPaths.COACH_PROPOSALS)
-    fun proposals(@AuthenticationPrincipal jwt: Jwt) = CoachProposalListDto(reviews.list(jwt.userId()))
+    fun proposals(@AuthenticationPrincipal jwt: Jwt) = CoachProposalListDto(reviews.list(jwt.userId()), reviews.connected)
 
     @PostMapping(ApiPaths.COACH_PROPOSAL_APPLY)
     fun apply(@AuthenticationPrincipal jwt: Jwt, @PathVariable id: UUID): CoachProposalDto = reviews.apply(jwt.userId(), id)

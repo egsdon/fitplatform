@@ -97,7 +97,9 @@ class CoachReviewApiTest : IntegrationTest() {
         assertTrue(run.id in request.messages.single().text && "\"lastDay\"" in request.messages.single().text)
         assertTrue(request.schema.toString().contains("\"REPLACE\""))
 
-        assertEquals(listOf(proposal.id), perform(get(ApiPaths.COACH_PROPOSALS, token)).decode<CoachProposalListDto>().items.map { it.id })
+        val list = perform(get(ApiPaths.COACH_PROPOSALS, token)).decode<CoachProposalListDto>()
+        assertEquals(listOf(proposal.id), list.items.map { it.id })
+        assertTrue(list.modelConnected)
 
         // Nothing changed until you apply it.
         assertEquals(1800, perform(get(ApiPaths.scheduledWorkout(run.id), token)).decode<ScheduledWorkoutDto>().estimate.durationSeconds)

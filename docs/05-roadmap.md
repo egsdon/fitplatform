@@ -234,7 +234,11 @@ Done: **the weekly review, proposals and their rules** (backend). Everything aro
 - **Proposals:** a passing answer is `PENDING` (or a `NOTE` when it changes nothing); a newer review makes a waiting one `STALE`. Applying it checks that each workout is unchanged since and that the rules still hold (else `STALE`, `409`), then changes the calendar all at once. Proposals can also be dismissed and listed.
 - **Call log and limits:** every call is logged (`coach_model_call`): prompt version, model, attempt, what was sent and returned, outcome, problems, tokens, cost and time. Keys are never stored, and the log is deleted with the account. Up to 5 reviews per person in 24 hours (`429` with `Retry-After`); the count is taken under a lock, before the model is asked.
 - **Tests:** 8 rule tests, 3 schema and prompt tests, 5 API tests with the scripted model (apply, retry then give up, stale and dismissed, rate limit, not connected), and the OpenAPI check.
-- **Next, still doable without you:** the Coach tab shows proposals with apply and dismiss (tested against the scripted model), and a weekly run on Monday mornings. **Waiting for you:** an AI provider and key. Its adapter is then one class, plus a small offline set of real-history scenarios to try it on.
+Done: **the weekly review in the app.**
+- **Coach tab:** a "Weekly review" card comes first. Until a model is set up it says the coach isn't connected (`modelConnected` in `GET /coach/proposals`). Once one is, "Review my week" asks for a review. The newest proposal shows its state, summary, each change in one line with its reason ("Move “Tempo” from Wed 16 Dec to Fri 18 Dec"), the facts it is based on with their source, and what it doesn't know. "Apply changes" and "Dismiss" act on a waiting one; if it went out of date meanwhile, the reason is shown and so is the proposal as it is now.
+- **Errors say what happened:** not connected, no valid answer this time, or enough reviews for today.
+- **Tests:** 3 app tests (change lines and states, cited facts named and shown as what they are, review then apply then a stale dismiss), and a review step in both UI smoke tests: the UI test server's scripted coach answers with a note. Tried on the Android emulator.
+- **Next, still doable without you:** a weekly run on Monday mornings. **Waiting for you:** an AI provider and key. Its adapter is then one class, plus a small offline set of real-history scenarios to try it on.
 
 ## Phase 7: Polish and release
 

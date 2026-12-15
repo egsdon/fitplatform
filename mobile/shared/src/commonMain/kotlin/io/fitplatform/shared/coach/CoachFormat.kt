@@ -1,12 +1,18 @@
 package io.fitplatform.shared.coach
 
 import io.fitplatform.contracts.api.coach.AthleteSnapshotDto
+import io.fitplatform.contracts.api.coach.CoachProposalDto
+import io.fitplatform.contracts.api.coach.ProposalChangeDto
+import io.fitplatform.contracts.api.coach.ProposalStatus
+import io.fitplatform.contracts.api.coach.ProposedChange
 import io.fitplatform.contracts.api.coach.Provenance
 import io.fitplatform.contracts.api.coach.RunningWeekSnapshotDto
 import io.fitplatform.contracts.api.coach.SnapshotFact
 import io.fitplatform.contracts.api.profile.Sex
 import io.fitplatform.contracts.api.profile.UnitSystem
+import io.fitplatform.contracts.workout.WorkoutText
 import io.fitplatform.shared.activities.ActivityFormat
+import io.fitplatform.shared.calendar.TrainingFormat
 import kotlin.math.roundToInt
 
 /** What a fact's number is, for showing it. */
@@ -69,7 +75,16 @@ object CoachFormat {
     fun name(path: String, snapshot: AthleteSnapshotDto): String {
         WEEK.matchEntire(path)?.let { m ->
             val week = snapshot.running.weeks.getOrNull(m.groupValues[1].toInt())
-            return "Pace, week of ${week?.startsOn?.let { "${it.day} ${month(it.month.ordinal)}" } ?: "?"}"
+            val what = WEEK_FIELDS[m.groupValues[2]] ?: m.groupValues[2]
+            return "$what, week of ${week?.startsOn?.let { "${it.day} ${month(it.month.ordinal)}" } ?: "?"}"
+        }
+        RECORD.matchEntire(path)?.let { m ->
+            snapshot.records.getOrNull(m.groupValues[1].toInt())?.let { return "Fastest ${ActivityFormat.effortLabel(it.type).lowercase()}" }
+        }
+        RESULT.matchEntire(path)?.let { m ->
+            snapshot.results.getOrNull(m.groupValues[1].toInt())?.let { r ->
+                return "Race ${if (m.groupValues[2] == "seconds") "time" else "distance"}, ${TrainingFormat.date(r.on, snapshot.asOf.year)}"
+            }
         }
         WEEKLY_LOAD.matchEntire(path)?.let { m ->
             return when (val back = 3 - m.groupValues[1].toInt()) {
@@ -79,6 +94,52 @@ object CoachFormat {
             }
         }
         return NAMES[path] ?: path
+    }
+
+    /** What kind of number the fact at [path] is, for [value]. */
+    fun kind(path: String): FactKind {
+        val leaf = path.substringAfterLast(".")
+        return when {
+            path.startsWith("load.weekly") -> FactKind.LOAD
+            leaf.startsWith("pace") || "Pace" in leaf -> FactKind.PACE
+            leaf == "maxHr" || leaf == "restingHr" || leaf == "lactateThresholdHr" -> FactKind.BPM
+            leaf == "seconds" || leaf.endsWith("Seconds") -> FactKind.SECONDS
+            leaf == "meters" || leaf.endsWith("Meters") -> FactKind.METERS
+            leaf == "runs" || leaf == "weeksWithRunning" -> FactKind.COUNT
+            leaf == "completedShare" -> FactKind.SHARE
+            leaf == "weightKg" -> FactKind.KG
+            leaf == "heightCm" -> FactKind.CM
+            leaf == "ageYears" -> FactKind.YEARS
+            else -> FactKind.DECIMAL
+        }
+    }
+
+    /**
+     * A proposed change in a line: "Move “Easy run” from Tue 15 Dec to Fri 18 Dec", "Skip “Tempo” on Wed 16 Dec",
+     * "Change “Tempo” on Wed 16 Dec to “Easy run”, 30 min", "Add “Easy run”, 20 min, on Thu 17 Dec".
+     */
+    fun change(c: ProposalChangeDto, thisYear: Int): String {
+        val name = c.before?.let { "“${it.definition.name}”" } ?: "a workout"
+        val on = c.before?.let { TrainingFormat.date(it.scheduledOn, thisYear) }
+        val length = c.estimate?.durationSeconds?.let { ", ${WorkoutText.time(it)}" }.orEmpty()
+        return when (val ch = c.change) {
+            is ProposedChange.Move -> "Move $name${on?.let { " from $it" }.orEmpty()} to ${TrainingFormat.date(ch.to, thisYear)}"
+            is ProposedChange.Skip -> "Skip $name${on?.let { " on $it" }.orEmpty()}"
+            is ProposedChange.Replace -> "Change $name${on?.let { " on $it" }.orEmpty()} to “${ch.definition.name}”$length"
+            is ProposedChange.Add -> "Add “${ch.definition.name}”$length, on ${TrainingFormat.date(ch.on, thisYear)}"
+        }
+    }
+
+    /** What a proposal's state means for you. */
+    fun status(p: CoachProposalDto, thisYear: Int): String {
+        val day = TrainingFormat.date(p.basedOn, thisYear)
+        return when (p.status) {
+            ProposalStatus.PENDING -> "Proposed $day: nothing changes until you apply it."
+            ProposalStatus.NOTE -> "Review of $day: no changes proposed."
+            ProposalStatus.APPLIED -> "Proposed $day, and applied."
+            ProposalStatus.DISMISSED -> "Proposed $day, and dismissed."
+            ProposalStatus.STALE -> "Proposed $day; out of date${p.staleReason?.let { ": $it" } ?: "."}"
+        }
     }
 
     /** Missing facts grouped by reason, so one reason is said once: (reason, names). */
@@ -94,6 +155,7 @@ object CoachFormat {
         "heart.maxHr" to "Max heart rate",
         "heart.restingHr" to "Resting heart rate",
         "heart.zones" to "Heart-rate zones",
+        "heart.zonesSource" to "Heart-rate zones",
         "heart.lactateThresholdHr" to "Lactate threshold heart rate",
         "running.weeksWithRunning" to "Weeks with running",
         "running.runsPerWeek" to "Runs a week",
@@ -110,7 +172,10 @@ object CoachFormat {
         "compliance.completedShare" to "Planned workouts done",
     )
 
-    private val WEEK = Regex("""running\.weeks\[(\d+)]\.paceSecondsPerKm""")
+    private val WEEK = Regex("""running\.weeks\[(\d+)]\.(\w+)""")
+    private val WEEK_FIELDS = mapOf("runs" to "Runs", "seconds" to "Running time", "meters" to "Distance", "paceSecondsPerKm" to "Pace")
+    private val RECORD = Regex("""records\[(\d+)]\.seconds""")
+    private val RESULT = Regex("""results\[(\d+)]\.(seconds|distanceMeters)""")
     private val WEEKLY_LOAD = Regex("""load\.weekly\[(\d+)]""")
     private const val POUNDS_PER_KG = 2.20462
 

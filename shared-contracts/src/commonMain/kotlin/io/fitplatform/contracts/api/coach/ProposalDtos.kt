@@ -98,4 +98,8 @@ data class CoachProposalDto(
 )
 
 @Serializable
-data class CoachProposalListDto(val items: List<CoachProposalDto>)
+data class CoachProposalListDto(
+    val items: List<CoachProposalDto>,
+    /** Whether the coach's language model is set up on the server: without it there are no reviews. */
+    val modelConnected: Boolean,
+)

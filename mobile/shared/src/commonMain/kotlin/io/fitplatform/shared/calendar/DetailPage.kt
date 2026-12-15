@@ -36,8 +36,13 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import io.fitplatform.designsystem.FitIcons
 import io.fitplatform.designsystem.MessageBanner
+import io.fitplatform.shared.resources.Res
+import io.fitplatform.shared.resources.action_back
+import io.fitplatform.shared.resources.action_cancel
+import io.fitplatform.shared.resources.action_dismiss
 import io.fitplatform.shared.ui.TestTags
 import kotlinx.datetime.LocalDate
+import org.jetbrains.compose.resources.stringResource
 
 /** A pushed screen: Back and a title pinned on top, a list below that pulls to refresh. */
 @Composable
@@ -53,7 +58,7 @@ internal fun DetailPage(
         Column(Modifier.widthIn(max = 720.dp).fillMaxWidth()) {
             // Pinned above the list, so Back is always reachable (iPhones have no system back button).
             Row(Modifier.padding(start = 8.dp, end = 20.dp, top = 8.dp, bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-                IconButton(onClick = onBack, modifier = Modifier.testTag(TestTags.BACK)) { Icon(FitIcons.Back, contentDescription = "Back") }
+                IconButton(onClick = onBack, modifier = Modifier.testTag(TestTags.BACK)) { Icon(FitIcons.Back, contentDescription = stringResource(Res.string.action_back)) }
                 Spacer(Modifier.width(4.dp))
                 Column(Modifier.weight(1f)) {
                     Text(title, style = MaterialTheme.typography.headlineSmall, maxLines = 2, overflow = TextOverflow.Ellipsis)
@@ -87,7 +92,7 @@ internal fun LazyListScope.messageItem(text: String?, isError: Boolean, onDismis
     item(key = "message") {
         Column(Modifier.testTag(TestTags.MESSAGE)) {
             MessageBanner(text, isError = isError)
-            TextButton(onClick = onDismiss, modifier = Modifier.align(Alignment.End)) { Text("Dismiss") }
+            TextButton(onClick = onDismiss, modifier = Modifier.align(Alignment.End)) { Text(stringResource(Res.string.action_dismiss)) }
         }
     }
 }
@@ -126,7 +131,7 @@ internal fun PickDateDialog(
                 enabled = state.selectedDateMillis != null,
             ) { Text("OK") }
         },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(Res.string.action_cancel)) } },
     ) {
         DatePicker(state)
     }
@@ -145,6 +150,6 @@ internal fun ConfirmDialog(title: String, text: String, confirm: String, onConfi
                 onDismiss()
             }) { Text(confirm) }
         },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(Res.string.action_cancel)) } },
     )
 }

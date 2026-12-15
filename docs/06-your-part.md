@@ -1,0 +1,105 @@
+# 6. What only you can provide
+
+Everything else is built, or being built, so that these are the last steps. Each item says:
+- why it's needed;
+- how to get it;
+- where it goes;
+- what's ready on our side.
+
+**Secrets never go in the repository, the apps or a chat.** Keys and passwords go in the backend's environment (`infra/.env` locally, which git ignores; the host's secret settings in production), or in GitHub Actions secrets for CI.
+
+## Start these now: they take days or weeks
+
+### 1. Garmin Starter application
+
+- **Why:** publishing workouts to the Garmin calendar needs the Training API. Only the approved Starter tier has it ([04-garmin-integration.md](04-garmin-integration.md) §4.1). It is also the production path for activity sync, by push.
+- **How:** apply through the Garmin Connect Developer Program. The form asks for:
+  - an organization name;
+  - a privacy policy URL (item 7 gives you a draft to publish);
+  - your business model and expected user numbers.
+
+  Garmin quotes 1–4 weeks of integration work after approval.
+- **Where it goes:** like the Personal key (item 2), and the backend needs a public address for Garmin's webhooks (item 5).
+- **Ready on our side:** Phase 5 waits on this approval, and nothing of it is built yet. Its API is only documented to approved developers.
+
+### 2. Garmin Personal key (development)
+
+- **Why:** to develop and test activity sync (Phase 3) on your own account. It's self-serve, free, for your own data only, and pull-only.
+- **How:** create it in the Garmin Connect developer portal. Save the program's API documentation where you can open it, **outside this public repository**: it describes the endpoints, and Garmin's terms may not allow publishing it. Point me to it when you hand over the key.
+- **Where it goes:** the backend's environment (names in [infra/.env.example](../infra/.env.example) once the groundwork lands):
+  - `GARMIN_CLIENT_ID` and `GARMIN_CLIENT_SECRET`;
+  - the authorization and token URLs from Garmin's OAuth 2.0 PKCE spec.
+- **Ready on our side:** being prepared: the standard parts that don't depend on Garmin's own API (sign-in with PKCE, encrypted tokens, the sync queue, the connection screen). What talks to Garmin's endpoints gets written from their docs once you have the key. Writing it from guesses would mean inventing their API, which the brief rules out.
+
+### 3. Apple Developer Program and Google Play Console accounts
+
+- **Why:** TestFlight, the App Store and Google Play, and Apple push notifications. Apple's enrollment can take a few days to verify.
+- **How:** Apple Developer Program (USD 99 a year) and Google Play Console (USD 25 once), as an individual or an organization. Use the same organization as the Garmin application if you have one.
+- **Where it goes:**
+  - App ids, already set: `io.fitplatform.app` on both platforms. Tell me if you want a different one before the first upload, since it can't change afterwards.
+  - Apple: a signing certificate and an App Store Connect API key, as GitHub Actions secrets, so CI can upload builds to TestFlight.
+  - Google: an upload key and a service account for Play, the same way.
+- **Ready on our side:** the release build exists and CI builds it. The upload steps get written once the accounts exist.
+
+## Decide
+
+### 4. The AI coach's provider and key
+
+- **Why:** the coach's weekly review needs a language model. Everything around the model is built: the athlete snapshot, the rules every proposal must pass, schema checks, the call log, limits. Until a model is set up, the app says the coach isn't connected.
+- **How:** choose Claude (Anthropic) or OpenAI. Create an API key in that provider's console, with a spending limit. A review is one or two model calls, at most 5 a day per person (configurable).
+- **Where it goes:** the backend's environment. The variable names will be in `infra/.env.example` once the adapter is built.
+- **Ready on our side:** the adapter for your choice gets built as soon as you say which.
+
+### 5. Hosting
+
+- **Why:** for the app to work away from your computer, and for Garmin's webhooks, which need a public HTTPS address.
+- **What it needs:**
+  - a server or container host for the backend (Java 21);
+  - PostgreSQL;
+  - an S3-compatible bucket for the original FIT files;
+  - a domain with HTTPS.
+- **Where it goes:** the variables in [infra/.env.example](../infra/.env.example), and the apps' server address.
+- **Ready on our side:** the backend builds as one runnable jar configured by those variables. A container image, so most hosts can run it as is, is being prepared. Choosing and paying for a host is yours.
+
+## Give me
+
+### 6. FIT files from your watch
+
+- **Why:** real files are the test fixtures for parsing and for planned-versus-done matching. A file from your own watch catches what generated ones don't.
+- **What:**
+  - an easy run;
+  - an interval session done from a planned workout;
+  - a trail run;
+  - a swim, ride or strength session if you do them.
+
+  Garmin Connect: an activity's ⚙ menu → Export Original.
+- **Where it goes:** a folder on your computer; tell me where. **They hold your GPS tracks, often starting at home, and this repository is public.** Before any goes in, I'll move the track elsewhere or cut its start and end, and show you what's committed.
+
+### 7. Privacy policy and terms
+
+- **Why:** both app stores and the Garmin application require a privacy policy at a public URL.
+- **How:** I'll draft both from what the app actually collects and does (accounts, training data, the coach's model calls, Garmin data and its attribution, export and deletion). You review them, change what's yours to decide (who you are, your contact, your jurisdiction) and publish them.
+- **Ready on our side:** drafts coming in `docs/legal/`.
+
+### 8. Push notifications
+
+- **Why:** a silent push when a new activity arrives or a sync fails, so the app refreshes without being opened.
+- **How:**
+  - Android: a Firebase project with an Android app `io.fitplatform.app`. Hand over its `google-services.json` and a service-account key for sending.
+  - iOS: an APNs key from your Apple Developer account (item 3), with its key id and team id.
+- **Where it goes:**
+  - `google-services.json` into the Android build, through a CI secret;
+  - the sending keys into the backend's environment.
+- **Ready on our side:** being prepared. The app will register for push, and the backend will store device tokens and send through a port that's off until keys exist.
+
+### 9. Store listings and testers
+
+- **Store listings:** I'll draft the text from the app's features, and take screenshots on the emulator and simulator. You approve them and choose the name and category.
+- **Testers:** email addresses for TestFlight and for Play internal testing.
+
+## Checks that need you or your devices
+
+- **A real watch, end to end:** run → the activity appears in the app with no action from you (Phase 3); a planned interval workout → on the watch → run it → matched step by step (Phase 5).
+- **An iPad:** the tablet layout has been tested on Android only. iOS runs in CI on an iPhone simulator.
+- **Screen readers:** a pass with TalkBack and VoiceOver. The automated checks find size, label and contrast problems. Only a person can tell if the order and wording make sense. The iOS audit also flags two elements it doesn't name; VoiceOver would find them.
+- **A second language, if you want one:** a translator. The app's text is in `strings.xml`, ready for a `values-<language>` file ([01-architecture.md](01-architecture.md) §1.6).

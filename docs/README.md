@@ -11,6 +11,7 @@ Cross-platform (Android + iOS) running and training app with a Spring Boot backe
 | 3 | [API contracts](03-api-contracts.md) | Backend REST contracts, workout definition format |
 | 4 | [Garmin integration](04-garmin-integration.md) | Garmin access, limitations and integration design |
 | 5 | [Roadmap](05-roadmap.md) | Phases, tests and exit criteria per phase |
+| 6 | [What only you can provide](06-your-part.md) | Keys, accounts, files and checks the project waits on, and where each goes |
 
 ## Decisions needed before or during Phase 1
 

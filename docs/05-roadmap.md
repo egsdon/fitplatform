@@ -287,10 +287,18 @@ Done: **accessibility checks on Android** (app).
 - **Not done:** the same audit on iOS (XCUITest's `performAccessibilityAudit`), and a pass by hand with TalkBack and VoiceOver.
 - **Test:** the check fails on a planted unlabeled 16 dp button, and passes on the app at 412 dp and 320 dp wide.
 
+Done: **languages, the groundwork** (app). The app's text can come from `strings.xml` files, one per language, on Android and iOS; see [01-architecture.md](01-architecture.md) §1.6.
+- **Moved so far:** the tab bar and sign-in and register. The rest of the app is still English in code.
+- **No second language yet.** A translation needs a translator.
+- **Test:**
+  - a throwaway German file switched those screens on a German emulator, English filling the gaps, with the tests' tags unchanged;
+  - `TranslationsTest` catches a translation with an unknown name or changed placeholders.
+
 Still to do:
 - Silent pushes (FCM/APNs) for new activities and sync failures.
 - Performance: stream downsampling caches, DB indexes, app startup, list virtualization.
-- Accessibility on iOS and by hand with screen readers, tablet layouts, localization scaffolding.
+- Accessibility on iOS and by hand with screen readers, tablet layouts.
+- Languages: move the remaining screens' text into `strings.xml`, then dates and units (see [01-architecture.md](01-architecture.md) §1.6).
 - Privacy policy and terms, Garmin attribution audit, store listings, TestFlight + Play internal testing.
 
 ## Rough sequencing

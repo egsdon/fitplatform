@@ -55,6 +55,15 @@ import io.fitplatform.shared.calendar.WorkoutScreen
 import io.fitplatform.shared.progress.ProgressScreen
 import io.fitplatform.shared.profile.ProfileScreen
 import io.fitplatform.shared.ui.TestTags
+import io.fitplatform.shared.resources.Res
+import io.fitplatform.shared.resources.tab_activities
+import io.fitplatform.shared.resources.tab_calendar
+import io.fitplatform.shared.resources.tab_coach
+import io.fitplatform.shared.resources.tab_home
+import io.fitplatform.shared.resources.tab_profile
+import io.fitplatform.shared.resources.tab_progress
+import org.jetbrains.compose.resources.StringResource
+import org.jetbrains.compose.resources.stringResource
 import kotlinx.datetime.LocalDate
 import kotlinx.serialization.Serializable
 import org.koin.compose.viewmodel.koinViewModel
@@ -77,13 +86,14 @@ import kotlin.reflect.KClass
 @Serializable data object ProgressRoute
 @Serializable data object ProfileRoute
 
-private enum class Tab(val route: Any, val routeClass: KClass<*>, val label: String, val icon: ImageVector) {
-    HOME(HomeRoute, HomeRoute::class, "Home", FitIcons.Home),
-    ACTIVITIES(ActivitiesRoute, ActivitiesRoute::class, "Activities", FitIcons.Activity),
-    CALENDAR(CalendarRoute, CalendarRoute::class, "Calendar", FitIcons.Calendar),
-    COACH(CoachRoute, CoachRoute::class, "Coach", FitIcons.Coach),
-    PROGRESS(ProgressRoute, ProgressRoute::class, "Progress", FitIcons.Progress),
-    PROFILE(ProfileRoute, ProfileRoute::class, "Profile", FitIcons.Profile),
+/** A tab: [title] is what it says, in the reader's language; [key] names it for the UI tests, in any language. */
+private enum class Tab(val route: Any, val routeClass: KClass<*>, val key: String, val title: StringResource, val icon: ImageVector) {
+    HOME(HomeRoute, HomeRoute::class, "Home", Res.string.tab_home, FitIcons.Home),
+    ACTIVITIES(ActivitiesRoute, ActivitiesRoute::class, "Activities", Res.string.tab_activities, FitIcons.Activity),
+    CALENDAR(CalendarRoute, CalendarRoute::class, "Calendar", Res.string.tab_calendar, FitIcons.Calendar),
+    COACH(CoachRoute, CoachRoute::class, "Coach", Res.string.tab_coach, FitIcons.Coach),
+    PROGRESS(ProgressRoute, ProgressRoute::class, "Progress", Res.string.tab_progress, FitIcons.Progress),
+    PROFILE(ProfileRoute, ProfileRoute::class, "Profile", Res.string.tab_profile, FitIcons.Profile),
 }
 
 /** Root composable shared by Android and iOS. */
@@ -218,11 +228,11 @@ private fun MainShellLayout(nav: NavHostController, current: Tab, wide: Boolean)
             NavigationRail {
                 Tab.entries.forEach { tab ->
                     NavigationRailItem(
-                        modifier = Modifier.testTag(TestTags.tab(tab.label)),
+                        modifier = Modifier.testTag(TestTags.tab(tab.key)),
                         selected = tab == current,
                         onClick = { nav.selectTab(tab, current) },
                         icon = { Icon(tab.icon, contentDescription = null) },
-                        label = { Text(tab.label) },
+                        label = { Text(stringResource(tab.title)) },
                     )
                 }
             }
@@ -234,7 +244,7 @@ private fun MainShellLayout(nav: NavHostController, current: Tab, wide: Boolean)
                 NavigationBar(containerColor = MaterialTheme.colorScheme.surfaceContainerLow) {
                     Tab.entries.forEach { tab ->
                         NavigationBarItem(
-                            modifier = Modifier.testTag(TestTags.tab(tab.label)),
+                            modifier = Modifier.testTag(TestTags.tab(tab.key)),
                             selected = tab == current,
                             onClick = { nav.selectTab(tab, current) },
                             icon = { Icon(tab.icon, contentDescription = null) },
@@ -264,14 +274,15 @@ private fun MainShellLayout(nav: NavHostController, current: Tab, wide: Boolean)
 private fun TabLabel(tab: Tab) {
     val base = MaterialTheme.typography.labelSmall
     val measurer = rememberTextMeasurer()
+    val titles = Tab.entries.map { stringResource(it.title) }
     BoxWithConstraints {
         val room = constraints.maxWidth.toFloat()
-        val widest = remember(base, measurer) {
-            Tab.entries.maxOf { measurer.measure(it.label, base, softWrap = false).size.width }.toFloat()
+        val widest = remember(base, measurer, titles) {
+            titles.maxOf { measurer.measure(it, base, softWrap = false).size.width }.toFloat()
         }
         val scale = if (widest <= room) 1f else room / widest
         val style = if (scale == 1f) base else base.copy(fontSize = base.fontSize * scale, letterSpacing = base.letterSpacing * scale)
-        Text(tab.label, maxLines = 1, softWrap = false, style = style)
+        Text(titles[tab.ordinal], maxLines = 1, softWrap = false, style = style)
     }
 }
 

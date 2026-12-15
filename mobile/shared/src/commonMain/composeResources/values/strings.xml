@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  The app's text in English, the default. Another language is a values-<code>/strings.xml beside this one
+  (values-de, values-sr), with the same names; anything it leaves out falls back to this file.
+  Moved here so far: the tab bar, sign-in and register. The rest of the app still has its text in code;
+  see docs/01-architecture.md, "Text and languages".
+-->
+<resources>
+    <!-- Tab bar and rail -->
+    <string name="tab_home">Home</string>
+    <string name="tab_activities">Activities</string>
+    <string name="tab_calendar">Calendar</string>
+    <string name="tab_coach">Coach</string>
+    <string name="tab_progress">Progress</string>
+    <string name="tab_profile">Profile</string>
+
+    <!-- Sign-in and register -->
+    <string name="auth_email">Email</string>
+    <string name="auth_password">Password</string>
+    <string name="sign_in_title">Welcome back</string>
+    <string name="sign_in_subtitle">Sign in to see your training.</string>
+    <string name="sign_in">Sign in</string>
+    <string name="sign_in_go_register">New here? Create an account</string>
+    <string name="register_title">Create your account</string>
+    <string name="register_subtitle">One account for your phone, tablet and watch data.</string>
+    <string name="register_name">Name</string>
+    <!-- %1$d: the fewest characters a password may have -->
+    <string name="register_password_hint">At least %1$d characters</string>
+    <!-- %1$s: an IANA time zone, such as Europe/Belgrade -->
+    <string name="register_time_zone">Time zone: %1$s</string>
+    <string name="register_create">Create account</string>
+    <string name="register_go_sign_in">I already have an account</string>
+</resources>

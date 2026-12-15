@@ -12,6 +12,8 @@ kotlin {
         compileSdk = libs.versions.android.compileSdk.get().toInt()
         minSdk = libs.versions.android.minSdk.get().toInt()
         withHostTest { }
+        // The app's text (composeResources) reaches the APK as Android assets only with this on.
+        androidResources { enable = true }
     }
     listOf(iosArm64(), iosSimulatorArm64()).forEach { target ->
         target.binaries.framework {
@@ -49,6 +51,7 @@ kotlin {
             implementation(libs.kotlinx.serialization.json)
             implementation(libs.maplibre.compose)
             implementation(libs.maplibre.compose.material3)
+            implementation(libs.compose.components.resources)
         }
         androidMain.dependencies {
             implementation(libs.koin.android)
@@ -60,4 +63,12 @@ kotlin {
             implementation(libs.turbine)
         }
     }
+}
+
+// The app's text, in src/commonMain/composeResources/values*/strings.xml (see docs/01-architecture.md, "Text and
+// languages"). The generated Res class stays inside this module.
+compose.resources {
+    packageOfResClass = "io.fitplatform.shared.resources"
+    publicResClass = false
+    generateResClass = always
 }

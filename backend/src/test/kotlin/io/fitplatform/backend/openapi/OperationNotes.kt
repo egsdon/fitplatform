@@ -250,4 +250,12 @@ val operationNotes: Map<String, OperationNotes> = mapOf(
             "unless the workout is completed.",
         params = mapOf("id" to ParamNote("The workout's id.")),
     ),
+    "coachSnapshot" to OperationNotes(
+        summary = "Read the athlete snapshot",
+        description = "What the coach knows about you, built by fixed rules from your profile, activities, plans and " +
+            "workouts: body, heart rate and zones, the last 8 weeks of running, fitness estimates, training load, records, " +
+            "race results and how planned workouts went. Each number says where it came from: `MEASURED`, `CALCULATED` " +
+            "(with the method), `USER_ENTERED`, or `MISSING` with the reason, never filled in. `missing` lists every " +
+            "missing fact by its path.",
+    ),
 )

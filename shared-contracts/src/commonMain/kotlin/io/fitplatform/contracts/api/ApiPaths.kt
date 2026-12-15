@@ -39,6 +39,8 @@ object ApiPaths {
     const val SCHEDULED_WORKOUT_DECLINE = "$SCHEDULED_WORKOUTS/{id}/decline"
     const val SCHEDULED_WORKOUT_COMPARISON = "$SCHEDULED_WORKOUTS/{id}/comparison"
 
+    const val COACH_SNAPSHOT = "$BASE/coach/snapshot"
+
     fun activity(id: String) = "$ACTIVITIES/$id"
     fun activityStreams(id: String) = "$ACTIVITIES/$id/streams"
     fun plan(id: String) = "$PLANS/$id"

@@ -17,6 +17,7 @@ import io.fitplatform.shared.calendar.WorkoutViewModel
 import io.fitplatform.shared.auth.RegisterViewModel
 import io.fitplatform.shared.profile.ProfileViewModel
 import kotlinx.datetime.LocalDate
+import io.fitplatform.shared.coach.CoachViewModel
 import org.koin.core.KoinApplication
 import org.koin.core.context.startKoin
 import org.koin.core.module.dsl.viewModel
@@ -30,6 +31,7 @@ val sharedModule = module {
     viewModelOf(::LoginViewModel)
     viewModel { RegisterViewModel(get()) }
     viewModelOf(::ProfileViewModel)
+    viewModelOf(::CoachViewModel)
     viewModelOf(::ActivitiesViewModel)
     viewModel { (id: String) -> ActivityDetailViewModel(id, get(), get()) }
     viewModel { CalendarViewModel(get(), get()) }

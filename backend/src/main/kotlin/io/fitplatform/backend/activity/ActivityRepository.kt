@@ -79,6 +79,9 @@ class ActivityChange(val seq: Long, val id: UUID, val deleted: Boolean, val summ
 /** Timer time: elapsed time minus the periods the watch was paused. */
 class TimedActivity(val summary: ActivitySummaryDto, val timerS: Double?)
 
+/** A best effort and the run it is from. */
+class RecentEffort(val type: EffortType, val elapsedS: Double, val activityId: String, val runStartAt: Instant)
+
 @Repository
 class ActivityRepository(private val jdbc: JdbcClient) {
 
@@ -352,6 +355,19 @@ class ActivityRepository(private val jdbc: JdbcClient) {
                     achievedAt = rs.instant("achieved_at"),
                 )
             }.list().sortedBy { it.type.ordinal }
+
+    /** Best efforts of runs that started in [[from], [to]), for fitness from recent running. */
+    fun bestEffortsBetween(userId: UUID, from: Instant, to: Instant): List<RecentEffort> =
+        jdbc.sql(
+            """
+            select e.effort_type, e.elapsed_s, a.id, a.start_at from activity_best_effort e join activity a on a.id = e.activity_id
+            where e.user_id = :u and a.deleted_at is null and a.start_at >= :from and a.start_at < :to
+            order by a.start_at, e.effort_type
+            """,
+        ).param("u", userId).param("from", from.toOffsetDateTime()).param("to", to.toOffsetDateTime())
+            .query { rs, _ ->
+                RecentEffort(EffortType.valueOf(rs.getString("effort_type")), rs.getDouble("elapsed_s"), rs.uuid("id").toString(), rs.instant("start_at"))
+            }.list()
 
     fun longestRun(userId: UUID): LongestActivityDto? =
         jdbc.sql(

@@ -84,6 +84,10 @@ class SmokeTest {
         compose.onNodeWithTag(TestTags.MODE_MONTH).performClick()
         await(hasTestTag(TestTags.CALENDAR_MONTH), "this month on the calendar")
 
+        // Coach: what it knows about you, from the server.
+        compose.onNodeWithTag(TestTags.tab("Coach")).performClick()
+        await(hasTestTag(TestTags.COACH_SNAPSHOT), "what the coach knows")
+
         // Profile: save a weight. One that differs from the stored one, so there is a change to save
         // even when the test runs again against the same server.
         compose.onNodeWithTag(TestTags.tab("Profile")).performClick()

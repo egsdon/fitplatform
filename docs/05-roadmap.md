@@ -207,6 +207,21 @@ Design rules:
 - **Tests:** snapshot builder (provenance correctness), guardrail rejection, schema validation, a mocked model in CI, and a small offline evaluation set of real-history scenarios run manually.
 - **Exit:** the coach builds a plan from your real history, cites its data sources, flags missing metrics, and adapts next week after a missed workout.
 
+Done: **the athlete snapshot** (backend and app). The coach's model isn't connected yet: it needs an AI provider and key, which only you can choose and pay for.
+- **`GET /coach/snapshot`:** built by fixed rules (`AthleteSnapshotBuilder`) from your profile, activities, plans and workouts. Every number is a fact tagged `MEASURED`, `CALCULATED` (with the method's name), `USER_ENTERED` or `MISSING` (with the reason, and no value). A `missing` list names each missing fact by its path.
+- **What's in it:**
+  - you: age, weight, height, sex;
+  - heart rate: max and resting with their profile source, zones from max heart rate, and lactate threshold (missing until Garmin sync);
+  - running, 8 weeks: runs, time and distance per week (measured), pace, weeks with running, runs a week, the longest run of the last 4 weeks;
+  - the trend of zone-2 pace (this 4 weeks against the 4 before);
+  - VO2max from a watch (missing until Garmin sync), and a VO2max estimate and threshold pace (Daniels–Gilbert) from the best effort, race or entered result of the last 12 weeks, named;
+  - load: fitness (42-day average), fatigue (7-day), form, and weekly load, from each activity's Edwards load; activities without a load are counted and said;
+  - records; race results, measured (races on the calendar done with a run) or entered (for a plan);
+  - planned workouts of the last 4 weeks: done, skipped, missed.
+- **Coach tab:** shows the snapshot: each number in your units with where it came from (as a word, not only a color), its note, and what's not known, grouped by reason. Fetched each time the tab opens; not kept offline.
+- **Tests:** 7 builder tests (everything missing when nothing is known, profile sources, measured weeks and what a run lacks, zone-2 pace, fitness from efforts, races and entered results, load averages and notes, compliance and results), 2 API tests against real PostgreSQL with an imported run, the OpenAPI check, 4 app tests, and a Coach step in both UI smoke tests. Tried on the Android emulator against the seeded account: the fastest 5 km of its run gives a VO2max estimate and threshold pace, and every missing fact gives its reason.
+- **Next, still doable without you:** the proposal schema and guardrails (volume cap, recovery, taper), the `CoachModel` port with a mocked model in tests, prompt versions, the call log, rate limits. The model itself waits for your provider choice and key.
+
 ## Phase 7: Polish and release
 
 - Analytics screens complete (volume, trends, VO2max, predictions, consistency, load). Home dashboard.

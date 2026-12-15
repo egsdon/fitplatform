@@ -45,12 +45,12 @@ import io.fitplatform.shared.home.HomeScreen
 import io.fitplatform.shared.activities.ActivitiesScreen
 import io.fitplatform.shared.activities.ActivityDetailScreen
 import io.fitplatform.shared.calendar.CalendarScreen
+import io.fitplatform.shared.coach.CoachScreen
 import io.fitplatform.shared.calendar.PlanDraftScreen
 import io.fitplatform.shared.calendar.PlanScreen
 import io.fitplatform.shared.calendar.PlansScreen
 import io.fitplatform.shared.calendar.WorkoutEditorScreen
 import io.fitplatform.shared.calendar.WorkoutScreen
-import io.fitplatform.shared.placeholder.CoachScreen
 import io.fitplatform.shared.placeholder.ProgressScreen
 import io.fitplatform.shared.profile.ProfileScreen
 import io.fitplatform.shared.ui.TestTags

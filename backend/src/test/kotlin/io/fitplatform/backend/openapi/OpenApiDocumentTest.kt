@@ -224,6 +224,9 @@ class OpenApiDocumentTest : IntegrationTest() {
         api.call("calendarGet", 200, get(ApiPaths.CALENDAR, token).param("from", "$today").param("to", "$today"))
         api.call("scheduledWorkoutUnmatch", 200, postAction(ApiPaths.scheduledWorkoutUnmatch(mine.id), token))
         api.call("scheduledWorkoutMatch", 400, post(ApiPaths.scheduledWorkoutMatch(mine.id), MatchActivityRequest("not-an-id"), token))
+        // With a profile, runs, a plan and a matched workout, most of the snapshot has values.
+        api.call("coachSnapshot", 200, get(ApiPaths.COACH_SNAPSHOT, token))
+        api.call("coachSnapshot", 401, get(ApiPaths.COACH_SNAPSHOT))
         api.call("activityDelete", 204, MockMvcRequestBuilders.delete(ApiPaths.activity(id)).header("Authorization", "Bearer $token"))
 
         // Errors have the documented shape too.

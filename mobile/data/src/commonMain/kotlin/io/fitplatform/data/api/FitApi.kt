@@ -1,6 +1,7 @@
 package io.fitplatform.data.api
 
 import io.fitplatform.contracts.api.ApiPaths
+import io.fitplatform.contracts.api.coach.AthleteSnapshotDto
 import io.fitplatform.contracts.api.ContractsJson
 import io.fitplatform.contracts.api.activity.ActivityDetailDto
 import io.fitplatform.contracts.api.activity.ActivityStreamsDto
@@ -205,6 +206,8 @@ class FitApi(engine: HttpClientEngine, config: ApiConfig, private val session: S
             header(ApiPaths.HEADER_IDEMPOTENCY_KEY, idempotencyKey)
             setBody(req)
         }.bodyOrThrow()
+
+    suspend fun coachSnapshot(): AthleteSnapshotDto = client.get(ApiPaths.COACH_SNAPSHOT).bodyOrThrow()
 
     suspend fun updateScheduledWorkout(id: String, req: UpdateScheduledWorkoutRequest, expectedVersion: Long): ScheduledWorkoutDto =
         client.patch(ApiPaths.scheduledWorkout(id)) {

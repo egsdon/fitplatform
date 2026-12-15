@@ -84,6 +84,10 @@ final class SmokeUITests: XCTestCase {
         monthMode.tap()
         waitFor(labelContaining(", today"), "this month on the calendar")
 
+        // Coach: what it knows about you, from the server. Its card is a plain container, so wait for its title.
+        tap(tagged("tab-Coach"))
+        waitFor(labelled("The AI coach isn't connected yet"), "what the coach knows")
+
         // Profile: save a weight. One that differs from the stored one, so there is a change to save
         // even when the test runs again against the same server.
         tap(tagged("tab-Profile"))

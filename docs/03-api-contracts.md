@@ -176,6 +176,8 @@ Intents: `WARMUP, ACTIVE, RECOVERY, REST, COOLDOWN, OTHER`. Durations: `TIME, DI
 | POST | `/coach/adaptations/run` | Weekly adaptive review (also runs on a schedule) → proposals |
 | POST | `/coach/proposals/{id}/apply` · `/dismiss` | |
 
+**As built (Phase 6, snapshot).** `GET /coach/snapshot` returns `AthleteSnapshotDto` (`shared-contracts/api/coach`). Each number is a `SnapshotFact` `{value, provenance, method, note, activityIds}`: `provenance` is `MEASURED`, `CALCULATED` (`method` names the calculation, e.g. `daniels-gilbert`, `exponential-average-42d-7d`, `zone-2-runs-average`), `USER_ENTERED` or `MISSING` (no `value`; `note` says why). The unit is in the field name (`secondsPerKm`, `meters`, `bpm`). `missing[]` lists each missing fact as `{path, reason}`, e.g. `heart.maxHr`. A week without runs has no pace, and that is not listed. Conversations, adaptations and proposals come with the model.
+
 ## 3.8 Analytics
 
 | Method | Path | Notes |

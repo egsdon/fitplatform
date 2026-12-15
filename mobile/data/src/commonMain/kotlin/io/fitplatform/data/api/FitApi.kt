@@ -4,6 +4,8 @@ import io.fitplatform.contracts.api.ApiPaths
 import io.fitplatform.contracts.api.coach.AthleteSnapshotDto
 import io.fitplatform.contracts.api.coach.CoachProposalDto
 import io.fitplatform.contracts.api.coach.CoachProposalListDto
+import io.fitplatform.contracts.api.integration.ConnectIntegrationDto
+import io.fitplatform.contracts.api.integration.IntegrationDto
 import io.fitplatform.contracts.api.progress.ProgressDto
 import io.fitplatform.contracts.api.ContractsJson
 import io.fitplatform.contracts.api.activity.ActivityDetailDto
@@ -248,6 +250,14 @@ class FitApi(engine: HttpClientEngine, config: ApiConfig, private val session: S
     }
 
     suspend fun coachProposals(): CoachProposalListDto = client.get(ApiPaths.COACH_PROPOSALS).bodyOrThrow()
+
+    suspend fun integrations(): List<IntegrationDto> = client.get(ApiPaths.INTEGRATIONS).bodyOrThrow()
+
+    suspend fun connectGarmin(): ConnectIntegrationDto = client.post(ApiPaths.GARMIN_CONNECT).bodyOrThrow()
+
+    suspend fun disconnectGarmin() {
+        client.delete(ApiPaths.INTEGRATION_GARMIN).ensureSuccess()
+    }
 
     suspend fun coachReview(): CoachProposalDto = client.post(ApiPaths.COACH_ADAPTATIONS_RUN).bodyOrThrow()
 

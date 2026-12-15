@@ -24,6 +24,10 @@ targets:
       path: iosApp/Info.plist
       properties:
         CFBundleDisplayName: FitPlatform
+        # The browser coming back from Garmin's sign-in: fitplatform://integrations/garmin?result=…
+        CFBundleURLTypes:
+          - CFBundleURLName: io.fitplatform.app
+            CFBundleURLSchemes: [fitplatform]
         APIBaseURL: $(API_BASE_URL)
         UILaunchScreen: {}
         CADisableMinimumFrameDurationOnPhone: true

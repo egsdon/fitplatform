@@ -31,7 +31,7 @@ Everything else is built, or being built, so that these are the last steps. Each
   - `GARMIN_AUTHORIZE_URL` and `GARMIN_TOKEN_URL`, from Garmin's OAuth 2.0 PKCE spec;
   - `GARMIN_REDIRECT_URI`: the server's public address of `/api/v1/integrations/garmin/callback`, registered in the portal exactly as written;
   - `TOKEN_ENCRYPTION_KEY`, which you make yourself: `openssl rand -base64 32`. Keep it: changing it means connecting Garmin again.
-- **Ready on our side:** connecting is built on the backend (sign-in with PKCE, encrypted tokens, refresh, disconnect, status), and tested against a standard OAuth stand-in, not yet against Garmin. Still to come: the connection screen in the app, then, from Garmin's docs once you have the key, what talks to Garmin's endpoints (activities, the user id, deregistration) and the sync queue. Writing those from guesses would mean inventing their API, which the brief rules out.
+- **Ready on our side:** connecting is built on the backend (sign-in with PKCE, encrypted tokens, refresh, disconnect, status), and tested against a standard OAuth stand-in, not yet against Garmin. The app's Garmin card (Profile) connects and disconnects. Still to come, from Garmin's docs once you have the key, what talks to Garmin's endpoints (activities, the user id, deregistration) and the sync queue. Writing those from guesses would mean inventing their API, which the brief rules out.
 
 ### 3. Apple Developer Program and Google Play Console accounts
 

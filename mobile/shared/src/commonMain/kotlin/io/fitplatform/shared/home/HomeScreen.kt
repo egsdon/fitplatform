@@ -34,6 +34,37 @@ import io.fitplatform.shared.calendar.WeekVolume
 import io.fitplatform.shared.calendar.WorkoutCard
 import io.fitplatform.shared.ui.TestTags
 import io.fitplatform.shared.ui.TabPage
+import io.fitplatform.shared.resources.Res
+import io.fitplatform.shared.resources.greeting_afternoon
+import io.fitplatform.shared.resources.greeting_evening
+import io.fitplatform.shared.resources.greeting_hello
+import io.fitplatform.shared.resources.greeting_morning
+import io.fitplatform.shared.resources.home_add_hr
+import io.fitplatform.shared.resources.home_devices
+import io.fitplatform.shared.resources.home_garmin_not_connected
+import io.fitplatform.shared.resources.home_max_hr
+import io.fitplatform.shared.resources.home_next
+import io.fitplatform.shared.resources.home_no_plan_text
+import io.fitplatform.shared.resources.home_no_plan_title
+import io.fitplatform.shared.resources.home_nothing_today_text
+import io.fitplatform.shared.resources.home_nothing_today_title
+import io.fitplatform.shared.resources.home_offline
+import io.fitplatform.shared.resources.home_open_calendar
+import io.fitplatform.shared.resources.home_rest_day_text
+import io.fitplatform.shared.resources.home_rest_day_title
+import io.fitplatform.shared.resources.home_resting_hr
+import io.fitplatform.shared.resources.home_this_week
+import io.fitplatform.shared.resources.home_today
+import io.fitplatform.shared.resources.home_units_imperial
+import io.fitplatform.shared.resources.home_units_metric
+import io.fitplatform.shared.resources.home_your_numbers
+import io.fitplatform.shared.resources.source_entered
+import io.fitplatform.shared.resources.source_estimated
+import io.fitplatform.shared.resources.source_measured
+import io.fitplatform.shared.resources.unit_bpm
+import io.fitplatform.shared.resources.value_with_source
+import org.jetbrains.compose.resources.StringResource
+import org.jetbrains.compose.resources.stringResource
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toLocalDateTime
 import org.koin.compose.viewmodel.koinViewModel
@@ -58,34 +89,35 @@ fun HomeScreen(
         if (s.loaded) {
             Today(s, onOpenCalendar, onOpenWorkout, onOpenActivity)
             s.week?.takeIf { s.currentPlan != null || it.days.any { d -> d.workouts.isNotEmpty() || d.activities.isNotEmpty() } }?.let { week ->
-                SectionHeader("This week")
+                SectionHeader(stringResource(Res.string.home_this_week))
                 WeekVolume(week, s.units, Modifier.testTag(TestTags.HOME_WEEK))
             }
-            if (s.offline) Text(OFFLINE, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            if (s.offline) Text(stringResource(Res.string.home_offline), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
 
-        SectionHeader("Your numbers")
+        SectionHeader(stringResource(Res.string.home_your_numbers))
         FitCard {
             Row(horizontalArrangement = Arrangement.spacedBy(24.dp)) {
-                StatTile(profile?.maxHr?.toString() ?: "—", "MAX HR" + sourceSuffix(profile?.maxHrSource), unit = "bpm")
-                StatTile(profile?.restingHr?.toString() ?: "—", "RESTING HR" + sourceSuffix(profile?.restingHrSource), unit = "bpm")
+                val bpm = stringResource(Res.string.unit_bpm)
+                StatTile(profile?.maxHr?.toString() ?: "—", withSource(Res.string.home_max_hr, profile?.maxHrSource), unit = bpm)
+                StatTile(profile?.restingHr?.toString() ?: "—", withSource(Res.string.home_resting_hr, profile?.restingHrSource), unit = bpm)
             }
             if (profile?.maxHr == null || profile?.restingHr == null) {
                 TextButton(onClick = onOpenProfile, contentPadding = PaddingValues(0.dp)) {
-                    Text("Add your heart-rate values in Profile")
+                    Text(stringResource(Res.string.home_add_hr))
                 }
             }
         }
 
-        SectionHeader("Devices")
+        SectionHeader(stringResource(Res.string.home_devices))
         FitCard {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Icon(FitIcons.Watch, contentDescription = null, modifier = Modifier.size(28.dp), tint = MaterialTheme.colorScheme.primary)
                 Spacer(Modifier.width(12.dp))
                 Column(Modifier.weight(1f)) {
-                    Text("Garmin", style = MaterialTheme.typography.titleMedium)
+                    Text("Garmin", style = MaterialTheme.typography.titleMedium)  // a name: the same in every language
                     Text(
-                        "Not connected yet: syncing needs Garmin's approval of this app. Until then, import your watch's .FIT files in Activities.",
+                        stringResource(Res.string.home_garmin_not_connected),
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
@@ -103,19 +135,19 @@ private fun ColumnScope.Today(s: HomeState, onOpenCalendar: () -> Unit, onOpenWo
     val workouts = day?.workouts.orEmpty()
     val matched = workouts.mapNotNull { it.completedActivityId }.toSet()
     val runs = day?.activities.orEmpty().filter { it.id !in matched }
-    SectionHeader("Today")
+    SectionHeader(stringResource(Res.string.home_today))
     if (workouts.isEmpty() && runs.isEmpty()) {
         FitCard(Modifier.testTag(TestTags.HOME_TODAY)) {
             val (title, text) = when {
-                s.currentPlan == null -> "No plan yet" to "Make a training plan in Calendar, or add a workout to any day."
-                day?.restDay == true -> "Rest day" to "Nothing planned today: recovery is part of the plan."
-                else -> "Nothing planned today" to "Your plan has nothing on today."
+                s.currentPlan == null -> Res.string.home_no_plan_title to Res.string.home_no_plan_text
+                day?.restDay == true -> Res.string.home_rest_day_title to Res.string.home_rest_day_text
+                else -> Res.string.home_nothing_today_title to Res.string.home_nothing_today_text
             }
-            Text(title, style = MaterialTheme.typography.titleMedium)
-            Text(text, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            s.next?.let { Note("Next: ${TrainingFormat.date(it.scheduledOn)}, ${it.definition.name}") }
+            Text(stringResource(title), style = MaterialTheme.typography.titleMedium)
+            Text(stringResource(text), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            s.next?.let { Note(stringResource(Res.string.home_next, TrainingFormat.date(it.scheduledOn), it.definition.name)) }
             if (s.currentPlan == null) {
-                TextButton(onClick = onOpenCalendar, contentPadding = PaddingValues(0.dp)) { Text("Open Calendar") }
+                TextButton(onClick = onOpenCalendar, contentPadding = PaddingValues(0.dp)) { Text(stringResource(Res.string.home_open_calendar)) }
             }
         }
         return
@@ -123,7 +155,7 @@ private fun ColumnScope.Today(s: HomeState, onOpenCalendar: () -> Unit, onOpenWo
     Column(Modifier.testTag(TestTags.HOME_TODAY), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         workouts.forEach { w -> WorkoutCard(w, s.today, s.units) { onOpenWorkout(w.id) } }
         runs.forEach { a -> ActivityRow(a, s.units) { onOpenActivity(a.id) } }
-        s.next?.let { Note("Next: ${TrainingFormat.date(it.scheduledOn)}, ${it.definition.name}") }
+        s.next?.let { Note(stringResource(Res.string.home_next, TrainingFormat.date(it.scheduledOn), it.definition.name)) }
     }
 }
 
@@ -132,17 +164,16 @@ private fun Note(text: String) {
     Text(text, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 6.dp))
 }
 
-private const val OFFLINE = "Offline: today and this week as last saved on this device."
-
+@Composable
 private fun greeting(p: Profile?): String {
-    val name = p?.displayName?.substringBefore(' ') ?: return "Hello"
+    val name = p?.displayName?.substringBefore(' ') ?: return stringResource(Res.string.greeting_hello)
     val hour = Clock.System.now().toLocalDateTime(zoneOf(p)).hour
-    val part = when (hour) {
-        in 5..11 -> "Good morning"
-        in 12..17 -> "Good afternoon"
-        else -> "Good evening"
+    val greeting = when (hour) {
+        in 5..11 -> Res.string.greeting_morning
+        in 12..17 -> Res.string.greeting_afternoon
+        else -> Res.string.greeting_evening
     }
-    return "$part, $name"
+    return stringResource(greeting, name)
 }
 
 private fun todayLabel(p: Profile?): String {
@@ -154,12 +185,21 @@ private fun todayLabel(p: Profile?): String {
 
 private fun zoneOf(p: Profile?) = p?.timezone?.let { runCatching { TimeZone.of(it) }.getOrNull() } ?: TimeZone.currentSystemDefault()
 
-private fun sourceSuffix(source: ValueSource?) = when (source) {
-    ValueSource.MEASURED -> " · MEASURED"
-    ValueSource.CALCULATED -> " · ESTIMATED"
-    ValueSource.USER_ENTERED -> " · ENTERED"
-    null -> ""
+/** A value's label, and where the value came from when that is known: "MAX HR · MEASURED". */
+@Composable
+private fun withSource(label: StringResource, source: ValueSource?): String {
+    val text = stringResource(label)
+    val from = when (source) {
+        ValueSource.MEASURED -> Res.string.source_measured
+        ValueSource.CALCULATED -> Res.string.source_estimated
+        ValueSource.USER_ENTERED -> Res.string.source_entered
+        null -> return text
+    }
+    return stringResource(Res.string.value_with_source, text, stringResource(from))
 }
 
-private fun unitsLine(p: Profile) =
-    "Units: ${if (p.unitSystem == UnitSystem.METRIC) "metric (km)" else "imperial (mi)"} · Time zone: ${p.timezone}"
+@Composable
+private fun unitsLine(p: Profile) = stringResource(
+    if (p.unitSystem == UnitSystem.METRIC) Res.string.home_units_metric else Res.string.home_units_imperial,
+    p.timezone,
+)

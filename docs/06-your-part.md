@@ -79,7 +79,7 @@ Everything else is built, or being built, so that these are the last steps. Each
 
 - **Why:** both app stores and the Garmin application require a privacy policy at a public URL.
 - **How:** I'll draft both from what the app actually collects and does (accounts, training data, the coach's model calls, Garmin data and its attribution, export and deletion). You review them, change what's yours to decide (who you are, your contact, your jurisdiction) and publish them.
-- **Ready on our side:** drafts coming in `docs/legal/`.
+- **Ready on our side:** drafts of both, in [legal/](legal/README.md). Fill in the bracketed parts (who you are, contact, country, minimum age, providers, backup period), have them reviewed, and publish them at a public URL. Send me the URL for the apps' sign-up and Profile screens.
 
 ### 8. Push notifications
 
@@ -94,7 +94,11 @@ Everything else is built, or being built, so that these are the last steps. Each
 
 ### 9. Store listings and testers
 
-- **Store listings:** I'll draft the text from the app's features, and take screenshots on the emulator and simulator. You approve them and choose the name and category.
+- **Store listings:** drafted in [store/listing.md](store/listing.md):
+  - name, subtitle, short and full descriptions, keywords and category;
+  - the answers to Google Play's data-safety form and Apple's privacy labels.
+
+  You approve or change them. Screenshots come once the text is final.
 - **Testers:** email addresses for TestFlight and for Play internal testing.
 
 ## Checks that need you or your devices

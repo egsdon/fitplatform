@@ -12,6 +12,7 @@ import io.fitplatform.data.api.FitApi
 import io.fitplatform.data.auth.SessionManager
 import io.fitplatform.data.auth.StoredTokens
 import io.fitplatform.data.db.FitDatabase
+import io.fitplatform.data.push.PushTokens
 import io.fitplatform.domain.AppError
 import io.fitplatform.domain.AuthRepository
 import io.fitplatform.domain.Outcome
@@ -39,6 +40,7 @@ import kotlin.time.Clock
 class AuthRepositoryImpl(
     private val api: FitApi,
     private val sessionManager: SessionManager,
+    private val pushTokens: PushTokens = PushTokens(),
 ) : AuthRepository {
     override val session: StateFlow<SessionState> get() = sessionManager.state
 
@@ -54,7 +56,8 @@ class AuthRepositoryImpl(
         sessionManager.signedOut()
         api.resetAuthCache()
         if (refresh != null) {
-            withContext(NonCancellable) { apiCall { api.logout(refresh) } } // best effort
+            // Best effort. With this phone's push address, which stops pushes to it for this account.
+            withContext(NonCancellable) { apiCall { api.logout(refresh, pushTokens.token.value) } }
         }
     }
 

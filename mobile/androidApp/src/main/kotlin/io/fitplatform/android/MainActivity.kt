@@ -18,6 +18,7 @@ class FitApplication : Application() {
         initKoin(ApiConfig(baseUrl = BuildConfig.API_BASE_URL, logging = BuildConfig.DEBUG)) {
             androidContext(this@FitApplication)
         }
+        AndroidPush.start(this)
     }
 }
 

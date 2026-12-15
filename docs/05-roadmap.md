@@ -344,15 +344,16 @@ Done: **performance** (backend and app).
   An emulator doesn't run ART like a phone, and the benchmark library reports its numbers as unreliable there. A real phone settles it ([06-your-part.md](06-your-part.md), checks).
 - **Not needed:** a server-side cache for downsampled streams. The app keeps each activity's streams on the device after the first load. Long lists are already lazy.
 
-Done: **silent pushes, on the backend** (off until the keys exist: [06-your-part.md](06-your-part.md), item 8).
+Done: **silent pushes** (backend and apps; off until the keys exist: [06-your-part.md](06-your-part.md), item 8).
 - **`PUT /me/push-devices`** keeps a phone's push address (`V10__push_device.sql`); signing out with it (`pushToken` in `POST /auth/logout`) drops it. An address moves to whoever registered it last.
 - **After an activity is imported or deleted**, each of the person's phones gets a push that says only "refresh": Android through Firebase Cloud Messaging (HTTP v1, signed in as a service account), iOS through APNs (a background notification, with a token signed by the `.p8` key). Changes within 30 seconds make one push, and at most one per 20 minutes.
 - **Addresses Firebase or Apple call gone are deleted**, as are ones not seen for 60 days. The export lists the phones, without their addresses.
 - **Tests:** 7 API tests against stand-ins for Google and Apple that check the signatures, headers and payloads: delivery, gone addresses, pacing, ownership, validation, the export, and a server without keys. Plus the OpenAPI check.
-- **Not checked:** delivery to a real phone, which needs the keys.
+- **Apps:** each registers its push address while someone is signed in: on start, on signing in, and when the address changes; registering on each start keeps it from going stale. A push runs the same sync as opening the app, and nothing shows. Android gets the address from Firebase, set up from `google-services.json` at build time rather than with Google's Gradle plugin; without that file the app has no pushes. The notification permission Firebase's library asks for is removed: the app never shows one. iOS asks Apple at launch, as a background notification needs no permission; the app now starts its services before any screen, as a push can wake it without one.
+- **App tests:** 2 data tests: registering while signed in, again after signing back in, the address sent on signing out; a push syncs only while signed in, and only for its own kind.
+- **Not checked:** delivery to a real phone, which needs the keys ([06-your-part.md](06-your-part.md), checks). The iOS code builds only in CI.
 
 Still to do:
-- Push: the apps register their push address and refresh when one arrives.
 - Performance: measure the baseline profile on a real Android phone.
 - Accessibility: make the iOS audit fail the test; a pass by hand with TalkBack and VoiceOver.
 - Languages: move the remaining screens' text into `strings.xml`, then dates and units (see [01-architecture.md](01-architecture.md) §1.6).

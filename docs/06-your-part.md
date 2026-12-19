@@ -5,18 +5,18 @@ The app is for you alone. It runs on your phone, talks to a server you run, and 
 | Goal | What it needs from you | Item |
 |---|---|---|
 | The app on your iPhone | A friend's Mac (free, but again every 7 days) or the Apple Developer Program (USD 99 a year, no Mac) | 3 |
-| Activities from your watch show up in the app | A Garmin Personal API key, and the server running somewhere | 1, 4 |
+| Activities from your watch show up in the app | A Garmin Personal API key, and your server | 1, 4 |
 | Workouts and plans in the Garmin calendar | Garmin's approval of a business tier, or one of two workarounds | 2 |
 
 Each item says why it's needed, how to get it, where it goes, and what's ready on our side.
 
-**Secrets never go in the repository, the apps or a chat.** Keys and passwords go in `infra/.env` on the computer that runs the server (git ignores it), or in GitHub Actions secrets for CI.
+**Secrets never go in the repository, the apps or a chat.** Keys and passwords go in the server's settings file (`/etc/fitplatform/server.env`), or in GitHub Actions secrets for CI.
 
 ## 1. Garmin Personal API key: do this first
 
 - **Why:** activities from your watch come through it. Garmin made this tier for people building tools for their own data. It's free, self-serve, with no application. It covers activities (summaries and FIT files) and health data, but not the Training API (item 2). It is pull only: the server asks Garmin for new activities on a schedule, within Garmin's rate limits.
 - **How:** sign in at [connect.garmin.com](https://connect.garmin.com), then Settings → Personal API token (`connect.garmin.com/app/settings/personalApiToken`). Create the key. Save the API documentation Garmin shows you **outside this public repository**, since Garmin's terms may not allow publishing it, and tell me where it is.
-- **Where it goes:** `infra/.env` on the server's computer. The variable names get added to [infra/.env.example](../infra/.env.example) when the sync is built.
+- **Where it goes:** the server's settings file (item 4). You add it yourself over SSH; the variable names get added to [infra/.env.example](../infra/.env.example) when the sync is built.
 - **Ready on our side:**
   - the backend's Garmin module, with tokens encrypted at rest;
   - FIT parsing, which turns a file into an activity with its laps, splits and best efforts;
@@ -34,7 +34,7 @@ Putting a workout in Garmin Connect's calendar, and from there on the watch, tak
   - Garmin's overview says the program supports "individual developers", but describes Starter as for organizations, so Garmin may say no.
   - The form asks for an organization name, a privacy policy URL, a business model and expected users. Answer honestly: a personal app, one user.
   - For the privacy policy, the draft in [legal/](legal/README.md) can be published for free, for example with GitHub Pages. I can prepare that.
-  - If approved, activities also arrive the moment Garmin has them, by push, which needs the server reachable from the internet (item 4).
+  - If approved, activities also arrive the moment Garmin has them, by push, to your server's address (item 4).
 - **b. Workout files on the watch by USB, no approval needed.**
   - The app would save a workout as a FIT workout file, and you copy it into the watch's `GARMIN/NewFiles` folder with a cable.
   - It appears in the watch's list of workouts, not in Garmin Connect's calendar.
@@ -67,20 +67,23 @@ Apple lets you install your own app in only two ways: from a Mac with Xcode, or 
 - **Not recommended:** Windows tools that install apps with a free Apple ID (such as Sideloadly). The app stops opening every 7 days until you install it again from this computer, and the tool needs your Apple ID password.
 - **If you also want it on an Android phone:** that's free, as a signed APK installed directly. No Google account needed.
 
-## 4. Where the server runs
+## 4. Your server
 
-The app talks to your own server (the backend and PostgreSQL). The server also does the Garmin pulls, so syncing happens only while it's on.
+The app talks to your own server: the backend and its database. The server also asks Garmin for new activities, so it has to be always on. You chose a small cloud server (about USD 5–7 a month).
 
-- **a. This computer, with Tailscale (free).**
-  - The server runs here; PostgreSQL is already installed.
-  - Tailscale is a free private-network app. Installed on the computer and the phone, it lets the phone reach the server from anywhere, over HTTPS, with no domain.
-  - Syncing stops while the computer is off or asleep.
-- **b. A small always-on server,** about USD 4–6 a month from any provider that runs a container or Java 21. It always syncs. The backend already builds as a container image ([README](../README.md#as-a-container)).
+- **How:** the steps are in [infra/server/README.md](../infra/server/README.md):
+  1. Buy a domain (about USD 10–15 a year).
+  2. Create an Ubuntu 24.04 server with 4 GB of memory, pasting the SSH key `fitplatform_server.pub` from your `.ssh` folder.
+  3. Point the domain at the server.
+  4. Send me the server's IP address, the domain and your email. None of them is secret.
+- **Where it goes:** nothing from you except the Garmin key later. The server's own secrets (database password, sign-in secret, encryption key) are made on the server when it's set up, and stay there in `/etc/fitplatform/server.env`.
+- **Ready on our side:** one command sets up a fresh server:
+  - Docker, a firewall that opens only SSH, HTTP and HTTPS, and swap;
+  - PostgreSQL, the backend, and HTTPS through Caddy, which renews the certificate itself;
+  - only your email can create an account;
+  - a backup every night.
 
-Starter's push (item 2a) needs a public HTTPS address: Tailscale Funnel (free) or the server's own.
-
-- **Where it goes:** the database password, the sign-in secret (`JWT_SECRET`) and the Garmin key, in `infra/.env` on that machine.
-- **Ready on our side:** the backend runs as one jar or a container. Activity files are kept on the server's own disk by default, so no cloud storage bucket is needed.
+  CI starts the same stack on every change and checks HTTPS, the sign-up rule and a backup.
 
 ## Optional
 
@@ -98,7 +101,6 @@ The following are not needed for an app only you use:
 - store listings and screenshots;
 - testers;
 - terms of use;
-- a domain;
 - a cloud storage bucket.
 
 The drafts in [legal/](legal/README.md) and [store/](store/listing.md) stay, in case you change your mind. The privacy policy is still needed if you apply for Starter (item 2a).

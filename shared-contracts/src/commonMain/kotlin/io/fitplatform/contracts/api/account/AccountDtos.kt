@@ -9,6 +9,7 @@ import io.fitplatform.contracts.api.integration.IntegrationDto
 import io.fitplatform.contracts.api.plan.PlanDto
 import io.fitplatform.contracts.api.plan.ScheduledWorkoutDto
 import io.fitplatform.contracts.api.profile.ProfileDto
+import io.fitplatform.contracts.api.push.ExportedPushDeviceDto
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.JsonElement
 import kotlin.time.Instant
@@ -40,6 +41,8 @@ data class AccountExportDto(
     val activities: List<ExportedActivityFilesDto>,
     /** Connections to other services, such as Garmin: their status, never their tokens. */
     val integrations: List<IntegrationDto> = emptyList(),
+    /** Phones that receive the app's silent pushes: which platform, and when; never their push addresses. */
+    val pushDevices: List<ExportedPushDeviceDto> = emptyList(),
 ) {
     companion object {
         const val FORMAT = 1

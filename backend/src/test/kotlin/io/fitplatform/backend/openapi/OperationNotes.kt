@@ -50,7 +50,8 @@ val operationNotes: Map<String, OperationNotes> = mapOf(
     ),
     "authLogout" to OperationNotes(
         summary = "Sign out this device",
-        description = "Revokes this device's refresh token. Other devices stay signed in.",
+        description = "Revokes this device's refresh token. Other devices stay signed in. With `pushToken`, this " +
+            "phone also stops getting pushes, if the address is this account's.",
     ),
     "accountExport" to OperationNotes(
         summary = "Export your data",
@@ -66,6 +67,15 @@ val operationNotes: Map<String, OperationNotes> = mapOf(
             "password again: `403 INVALID_CREDENTIALS` if it isn't right. Sign-in tokens stop working for anything. " +
             "Not idempotent by `Idempotency-Key`, so no fingerprint of a request with a password is stored; repeating " +
             "it after success gets `404`.",
+    ),
+    "pushDeviceRegister" to OperationNotes(
+        summary = "Receive pushes on this phone",
+        description = "Registers the address Firebase (Android) or Apple (iOS) gave the app. The server sends it only " +
+            "silent messages that make the app refresh, at most one per 20 minutes, after an activity arrives or is " +
+            "deleted. Registering again keeps it current; an address registered by another account moves to this one. " +
+            "Accepted but not kept while the server has no keys for that platform. `400 VALIDATION_FAILED` on `token` " +
+            "if it isn't an address of that platform's form. Addresses not registered again for 60 days are dropped; " +
+            "signing out with `pushToken` drops it at once.",
     ),
     "profileGet" to OperationNotes(
         summary = "Read your profile",

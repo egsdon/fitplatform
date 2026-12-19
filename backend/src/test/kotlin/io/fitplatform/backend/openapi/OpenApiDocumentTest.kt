@@ -31,6 +31,8 @@ import io.fitplatform.contracts.api.plan.WorkoutRole
 import io.fitplatform.contracts.api.profile.ProfileDto
 import io.fitplatform.contracts.api.profile.Sex
 import io.fitplatform.contracts.api.profile.UpdateProfileRequest
+import io.fitplatform.contracts.api.push.PushDeviceDto
+import io.fitplatform.contracts.api.push.PushPlatform
 import io.fitplatform.contracts.workout.StepDuration
 import io.fitplatform.contracts.workout.StepIntent
 import io.fitplatform.contracts.workout.StepTarget
@@ -258,6 +260,11 @@ class OpenApiDocumentTest : IntegrationTest() {
         api.call("integrationConnectGarmin", 503, postAction(ApiPaths.GARMIN_CONNECT, token))
         api.call("integrationGarminCallback", 302, get(ApiPaths.GARMIN_CALLBACK).param("state", "unknown").param("code", "x"))
         api.call("integrationDisconnectGarmin", 204, MockMvcRequestBuilders.delete(ApiPaths.INTEGRATION_GARMIN).header("Authorization", "Bearer $token"))
+
+        // Push, on a server without its keys: PushTest covers one with them.
+        api.call("pushDeviceRegister", 204, put(ApiPaths.ME_PUSH_DEVICES, PushDeviceDto(PushPlatform.ANDROID, "fcm:APA91bH-0123456789abcdef"), token))
+        api.call("pushDeviceRegister", 400, put(ApiPaths.ME_PUSH_DEVICES, PushDeviceDto(PushPlatform.IOS, "not hex"), token))
+        api.call("pushDeviceRegister", 401, put(ApiPaths.ME_PUSH_DEVICES, PushDeviceDto(PushPlatform.IOS, "a1".repeat(32))))
 
         // Errors have the documented shape too.
         api.call("activityList", 401, get(ApiPaths.ACTIVITIES))

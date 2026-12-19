@@ -13,6 +13,23 @@ import io.fitplatform.domain.PlanSummary
 import io.fitplatform.domain.ProfileRepository
 import io.fitplatform.domain.TrainingRepository
 import io.fitplatform.domain.userMessage
+import io.fitplatform.shared.UiText
+import io.fitplatform.shared.resources.Res
+import io.fitplatform.shared.resources.plan_approved
+import io.fitplatform.shared.resources.plan_check_fields
+import io.fitplatform.shared.resources.plan_choose_race_date
+import io.fitplatform.shared.resources.plan_enter_minutes
+import io.fitplatform.shared.resources.plan_enter_result_time
+import io.fitplatform.shared.resources.plan_enter_target_time
+import io.fitplatform.shared.resources.plan_enter_weeks
+import io.fitplatform.shared.resources.plan_paused
+import io.fitplatform.shared.resources.plan_result_10k
+import io.fitplatform.shared.resources.plan_result_5k
+import io.fitplatform.shared.resources.plan_result_half_marathon
+import io.fitplatform.shared.resources.plan_result_marathon
+import io.fitplatform.shared.resources.plan_resumed
+import io.fitplatform.shared.resources.plan_stopped
+import io.fitplatform.shared.uiText
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -22,6 +39,7 @@ import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.todayIn
 import kotlin.time.Clock
+import org.jetbrains.compose.resources.StringResource
 
 data class PlanUiState(
     val today: LocalDate,
@@ -31,7 +49,7 @@ data class PlanUiState(
     val units: UnitSystem = UnitSystem.METRIC,
     /** A discarded draft, or deleted elsewhere: nothing left to show. */
     val gone: Boolean = false,
-    val message: String? = null,
+    val message: UiText? = null,
     val messageIsError: Boolean = false,
 )
 
@@ -68,11 +86,11 @@ class PlanViewModel(
         }
     }
 
-    fun approve() = change("Approved. Its workouts are on your calendar.") { training.approve(id) }
+    fun approve() = change(uiText(Res.string.plan_approved)) { training.approve(id) }
 
-    fun pause() = change("Paused. Resume it when you're ready.") { training.pause(id) }
+    fun pause() = change(uiText(Res.string.plan_paused)) { training.pause(id) }
 
-    fun resume() = change("Resumed.") { training.resume(id) }
+    fun resume() = change(uiText(Res.string.plan_resumed)) { training.resume(id) }
 
     /** Discards a draft; ends a plan in progress, removing its workouts from today on. */
     fun stop() {
@@ -86,7 +104,7 @@ class PlanViewModel(
                 is Outcome.Success -> if (plan.summary.status == PlanStatus.DRAFT) {
                     _state.update { it.copy(gone = true) }
                 } else {
-                    _state.update { it.copy(message = "Plan stopped. Its workouts from today on are off your calendar.", messageIsError = false) }
+                    _state.update { it.copy(message = uiText(Res.string.plan_stopped), messageIsError = false) }
                     load()
                 }
                 is Outcome.Failure -> fail(result.error)
@@ -96,7 +114,7 @@ class PlanViewModel(
 
     fun dismissMessage() = _state.update { it.copy(message = null) }
 
-    private fun change(done: String, call: suspend () -> Outcome<Plan>) {
+    private fun change(done: UiText, call: suspend () -> Outcome<Plan>) {
         if (_state.value.busy) return
         _state.update { it.copy(busy = true) }
         viewModelScope.launch {
@@ -114,14 +132,14 @@ class PlanViewModel(
             _state.update { it.copy(gone = true) }
             return
         }
-        _state.update { it.copy(message = error.userMessage(), messageIsError = true) }
+        _state.update { it.copy(message = UiText.Plain(error.userMessage()), messageIsError = true) }
     }
 }
 
 data class PlansUiState(
     val plans: List<PlanSummary> = emptyList(),
     val loading: Boolean = true,
-    val message: String? = null,
+    val message: UiText? = null,
 )
 
 /** Every plan, newest first: drafts not yet approved and plans that have ended. Needs a connection. */
@@ -136,7 +154,7 @@ class PlansViewModel(private val training: TrainingRepository) : ViewModel() {
             _state.update { s ->
                 when (result) {
                     is Outcome.Success -> s.copy(plans = result.value, loading = false, message = null)
-                    is Outcome.Failure -> s.copy(loading = false, message = result.error.userMessage())
+                    is Outcome.Failure -> s.copy(loading = false, message = UiText.Plain(result.error.userMessage()))
                 }
             }
         }
@@ -144,11 +162,11 @@ class PlansViewModel(private val training: TrainingRepository) : ViewModel() {
 }
 
 /** A recent race or time trial, for the plan's paces. */
-enum class ResultDistance(val meters: Int, val label: String) {
-    FIVE_K(5_000, "5K"),
-    TEN_K(10_000, "10K"),
-    HALF_MARATHON(21_097, "Half marathon"),
-    MARATHON(42_195, "Marathon"),
+enum class ResultDistance(val meters: Int, val label: StringResource) {
+    FIVE_K(5_000, Res.string.plan_result_5k),
+    TEN_K(10_000, Res.string.plan_result_10k),
+    HALF_MARATHON(21_097, Res.string.plan_result_half_marathon),
+    MARATHON(42_195, Res.string.plan_result_marathon),
 }
 
 data class PlanFormState(
@@ -170,9 +188,9 @@ data class PlanFormState(
     val resultDistance: ResultDistance? = null,
     val resultTime: String = "",
     /** By the server's field names. */
-    val errors: Map<String, String> = emptyMap(),
+    val errors: Map<String, UiText> = emptyMap(),
     val submitting: Boolean = false,
-    val message: String? = null,
+    val message: UiText? = null,
     /** The draft just created, to open. */
     val createdPlanId: String? = null,
 ) {
@@ -202,22 +220,22 @@ class PlanDraftViewModel(private val training: TrainingRepository, profiles: Pro
     fun submit() {
         val s = _state.value
         if (s.submitting) return
-        val errors = mutableMapOf<String, String>()
+        val errors = mutableMapOf<String, UiText>()
         val race = TrainingFormat.isRace(s.goal)
-        if (race && s.raceDate == null) errors["raceDate"] = "Choose the race date"
-        val weeks = if (race) null else s.weeks.trim().toIntOrNull().also { if (it == null) errors["weeks"] = "Enter a number of weeks" }
+        if (race && s.raceDate == null) errors["raceDate"] = uiText(Res.string.plan_choose_race_date)
+        val weeks = if (race) null else s.weeks.trim().toIntOrNull().also { if (it == null) errors["weeks"] = uiText(Res.string.plan_enter_weeks) }
         val target = s.targetTime.takeIf { race && it.isNotBlank() }?.let { text ->
-            TrainingFormat.parseTime(text).also { if (it == null) errors["targetTimeSeconds"] = "Use h:mm:ss, for example 1:45:00" }
+            TrainingFormat.parseTime(text).also { if (it == null) errors["targetTimeSeconds"] = uiText(Res.string.plan_enter_target_time) }
         }
         val weekly = minutes(s.weeklyMinutes, "currentWeeklySeconds", errors)
         val longest = minutes(s.longestMinutes, "longestRecentRunSeconds", errors)
         val result = s.resultDistance?.let { distance ->
             val seconds = TrainingFormat.parseTime(s.resultTime)
-            if (seconds == null) errors["recentResult"] = "Enter your time, for example 24:30"
+            if (seconds == null) errors["recentResult"] = uiText(Res.string.plan_enter_result_time)
             seconds?.let { distance.meters to it }
         }
         if (errors.isNotEmpty()) {
-            _state.update { it.copy(errors = errors, message = "Check the highlighted fields.") }
+            _state.update { it.copy(errors = errors, message = uiText(Res.string.plan_check_fields)) }
             return
         }
         _state.update { it.copy(submitting = true, errors = emptyMap(), message = null) }
@@ -243,9 +261,13 @@ class PlanDraftViewModel(private val training: TrainingRepository, profiles: Pro
                     is Outcome.Failure -> {
                         val error = outcome.error
                         if (error is AppError.Validation) {
-                            st.copy(submitting = false, errors = error.fieldErrors, message = error.message ?: "Check the highlighted fields.")
+                            st.copy(
+                                submitting = false,
+                                errors = error.fieldErrors.mapValues { (_, v) -> UiText.Plain(v) },
+                                message = error.message?.let(UiText::Plain) ?: uiText(Res.string.plan_check_fields),
+                            )
                         } else {
-                            st.copy(submitting = false, message = error.userMessage())
+                            st.copy(submitting = false, message = UiText.Plain(error.userMessage()))
                         }
                     }
                 }
@@ -256,11 +278,11 @@ class PlanDraftViewModel(private val training: TrainingRepository, profiles: Pro
     /** After opening the created draft, so going back to the form doesn't open it again. */
     fun opened() = _state.update { it.copy(createdPlanId = null) }
 
-    private fun minutes(text: String, field: String, errors: MutableMap<String, String>): Int? {
+    private fun minutes(text: String, field: String, errors: MutableMap<String, UiText>): Int? {
         if (text.isBlank()) return null
         val minutes = text.trim().toIntOrNull()
         if (minutes == null || minutes < 0) {
-            errors[field] = "Enter whole minutes"
+            errors[field] = uiText(Res.string.plan_enter_minutes)
             return null
         }
         return minutes * 60

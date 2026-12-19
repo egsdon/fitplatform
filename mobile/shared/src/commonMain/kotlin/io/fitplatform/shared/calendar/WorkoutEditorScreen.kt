@@ -39,6 +39,7 @@ import io.fitplatform.designsystem.FitSecondaryButton
 import io.fitplatform.designsystem.FitTextField
 import io.fitplatform.designsystem.SectionHeader
 import io.fitplatform.shared.activities.ActivityFormat
+import io.fitplatform.shared.resolve
 import io.fitplatform.shared.resources.Res
 import io.fitplatform.shared.resources.action_back
 import io.fitplatform.shared.resources.editor_add_repeat
@@ -92,6 +93,7 @@ import org.koin.core.parameter.parametersOf
 fun WorkoutEditorScreen(id: String?, date: LocalDate?, onBack: () -> Unit, onSaved: (String) -> Unit) {
     val vm = koinViewModel<WorkoutEditorViewModel> { parametersOf(id, date) }
     val s by vm.state.collectAsStateWithLifecycle()
+    val fieldErrors = s.errors.mapValues { (_, v) -> v.resolve() }
     var pickingDate by remember { mutableStateOf(false) }
 
     LaunchedEffect(s.savedId) {
@@ -114,7 +116,7 @@ fun WorkoutEditorScreen(id: String?, date: LocalDate?, onBack: () -> Unit, onSav
                 EmptyState(
                     icon = FitIcons.Calendar,
                     title = stringResource(Res.string.editor_cant_be_changed),
-                    message = s.notEditable!!,
+                    message = s.notEditable!!.resolve(),
                     action = { FitPrimaryButton(text = stringResource(Res.string.action_back), onClick = onBack) },
                 )
             }
@@ -130,22 +132,22 @@ fun WorkoutEditorScreen(id: String?, date: LocalDate?, onBack: () -> Unit, onSav
                                 onValueChange = { v -> vm.update { it.copy(name = v) } },
                                 label = stringResource(Res.string.editor_name),
                                 placeholder = stringResource(Res.string.editor_name_placeholder),
-                                error = s.errors["name"],
+                                error = fieldErrors["name"],
                                 modifier = Modifier.testTag(TestTags.WORKOUT_NAME),
                             )
                             if (s.isNew) {
-                                Field(stringResource(Res.string.editor_day), error = s.errors["scheduledOn"]) {
+                                Field(stringResource(Res.string.editor_day), error = fieldErrors["scheduledOn"]) {
                                     FitSecondaryButton(text = TrainingFormat.date(form.date, s.today.year), onClick = { pickingDate = true }, icon = FitIcons.Calendar)
                                 }
                             }
-                            Field(stringResource(Res.string.editor_sport), error = s.errors["sport"]) {
+                            Field(stringResource(Res.string.editor_sport), error = fieldErrors["sport"]) {
                                 Chips(WorkoutDrafts.SPORTS, form.sport, { ActivityFormat.sportLabel(it) }) { sport -> vm.update { it.copy(sport = sport) } }
                             }
                             FitTextField(
                                 value = form.description,
                                 onValueChange = { v -> vm.update { it.copy(description = v) } },
                                 label = stringResource(Res.string.editor_description),
-                                error = s.errors["description"],
+                                error = fieldErrors["description"],
                             )
                         }
                     }
@@ -153,7 +155,7 @@ fun WorkoutEditorScreen(id: String?, date: LocalDate?, onBack: () -> Unit, onSav
                 item(key = "steps-header") {
                     Column {
                         SectionHeader(stringResource(Res.string.workout_steps))
-                        s.errors["steps"]?.let { ErrorText(it) }
+                        fieldErrors["steps"]?.let { ErrorText(it) }
                     }
                 }
                 itemsIndexed(form.blocks, key = { _, b -> b.key }) { index, block ->
@@ -163,7 +165,7 @@ fun WorkoutEditorScreen(id: String?, date: LocalDate?, onBack: () -> Unit, onSav
                         count = form.blocks.size,
                         sport = form.sport,
                         units = s.units,
-                        errors = s.errors,
+                        errors = fieldErrors,
                         vm = vm,
                     )
                 }
@@ -381,7 +383,7 @@ private fun StepFields(
 }
 
 /** Messages for [path] and anything inside it (`steps[1]` holds `steps[1].duration.seconds`, not `steps[10]`). */
-internal fun errorsUnder(errors: Map<String, String>, path: String): List<String> =
+internal fun <T> errorsUnder(errors: Map<String, T>, path: String): List<T> =
     errors.filterKeys { it == path || it.startsWith("$path.") || it.startsWith("$path[") }.values.toList()
 
 @Composable

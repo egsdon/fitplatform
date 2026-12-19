@@ -4,7 +4,7 @@ import io.fitplatform.data.push.PushHandler
 import kotlinx.coroutines.MainScope
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
-import org.koin.core.context.GlobalContext
+import org.koin.mp.KoinPlatform
 import kotlin.time.Duration.Companion.seconds
 
 /**
@@ -13,7 +13,7 @@ import kotlin.time.Duration.Companion.seconds
  */
 object IosPush {
     private val scope = MainScope()
-    private val push: PushHandler get() = GlobalContext.get().get()
+    private val push: PushHandler get() = KoinPlatform.getKoin().get()
 
     /** [hex] is the device token, as hex digits. */
     fun tokenReceived(hex: String) = push.tokenReceived(hex)

@@ -200,23 +200,46 @@ final class SmokeUITests: XCTestCase {
     }
 
     /// Apple's accessibility audit of the screen as it is (iOS 17+): contrast, element descriptions, hit regions,
-    /// clipped text, Dynamic Type and more. For now it reports and doesn't fail: each issue goes to the log as a line
-    /// starting "A11Y", once, then a line with the count so far.
-    private func audit(_ what: String) {
+    /// clipped text, Dynamic Type and more. Each issue goes to the log once, as a line starting "A11Y", and fails the
+    /// test unless [isAccepted] says it was looked at and let be. An audit the simulator can't finish in time is tried
+    /// once more, then logged and skipped: that is the simulator's speed, not something on the screen.
+    private func audit(_ what: String, again: Bool = true) {
         guard #available(iOS 17.0, *) else { return }
         do {
             try app.performAccessibilityAudit { issue in
+                let accepted = self.isAccepted(issue)
                 var at = "-"
                 if let e = issue.element {
                     at = "type \(e.elementType.rawValue) id \"\(e.identifier)\" label \"\(e.label)\" frame \(e.frame)"
                 }
                 let line = "\(issue.compactDescription) | \(issue.detailedDescription) | \(at)"
-                if self.reported.insert(line).inserted { print("A11Y \(what) | \(line)") }
-                return true  // reported, not failed
+                if self.reported.insert(line).inserted {
+                    print("A11Y \(what) | \(accepted ? "accepted" : "FAILS") | type \(issue.auditType.rawValue) | \(line)")
+                }
+                return accepted  // false: XCTest fails the test with this issue
             }
-            print("A11Y \(what) | audit done, \(reported.count) issue(s)")
+            print("A11Y \(what) | audit done, \(reported.count) issue(s) so far")
         } catch {
-            print("A11Y \(what) | the audit could not run: \(error)")
+            if again {
+                print("A11Y \(what) | the audit could not run, trying once more: \(error)")
+                audit(what, again: false)
+            } else {
+                print("A11Y \(what) | the audit could not run, skipped: \(error)")
+            }
+        }
+    }
+
+    /// The findings looked at and let be:
+    /// - "Potentially inaccessible text" that names no element: Apple's guess, from the pixels, that some text isn't
+    ///   exposed. It comes and goes between runs and screens. Where it shows every run, Progress's chart, the text
+    ///   is the axis labels, which are drawn; each bar is read with its value and week instead.
+    /// - The account's email address, shown on Profile, taken for a label that isn't human-readable.
+    @available(iOS 17.0, *)
+    private func isAccepted(_ issue: XCUIAccessibilityAuditIssue) -> Bool {
+        switch issue.auditType {
+        case .elementDetection: return issue.element == nil
+        case .sufficientElementDescription: return issue.element?.label == email
+        default: return false
         }
     }
 

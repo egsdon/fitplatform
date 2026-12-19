@@ -298,13 +298,14 @@ Done: **accessibility checks on Android** (app).
   - also at 320 dp, or with large text, tab labels lost their ends ("Calenda"): all six now shrink together to fit.
 - Left as warnings, each looked at on screen: contrast estimates the screen doesn't bear out (text fields' outlines taken for their text), MapLibre's logo (logos are exempt), and an "Other" chip in two groups of the workout editor (each group is introduced by its label).
 - Test tags are resource ids on Android now, so the checks, UI Automator and Play's pre-launch report can name elements.
-- **iOS:** Apple's audit (`performAccessibilityAudit`) runs on 14 distinct screens of the iOS smoke test. It reports in the job log (lines starting `A11Y`) and doesn't fail the test yet. It adds about 2 minutes to the test (222 s → 351 s). Its findings vary a little from run to run, and Apple often names no element:
+- **iOS:** Apple's audit (`performAccessibilityAudit`) runs on 14 distinct screens of the iOS smoke test. Each finding goes to the job log (lines starting `A11Y`) and fails the test unless it is one of two kinds, looked at and let be (`isAccepted` in `SmokeUITests`). It adds about 2 minutes to the test (222 s → 351 s). Its findings vary a little from run to run, and Apple often names no element:
   - Material's pull-to-refresh indicator was exposed while hidden above the list. Fixed: `FitPullToRefreshBox` hides it until it is pulled.
   - A hit area too small on a run's page and on Calendar's week. Apple doesn't name the element. On Calendar it is likely the same indicator; on a run's page, possibly a native MapLibre control.
-  - "Potentially inaccessible text" on a workout's page. Element not named.
-  - The Progress chart's axis labels are drawn, not text. Accepted: each bar is read with its value and week.
-  - An email address taken for an unreadable label. Accepted: a false positive.
-- **Not done:** making the iOS audit fail the test, finding the elements Apple doesn't name, and a pass by hand with TalkBack and VoiceOver.
+  - "Potentially inaccessible text", which names no element: Apple's guess from the pixels. It comes and goes between runs and screens (Progress, sometimes a workout's page). On Progress it is the chart's axis labels, which are drawn. Accepted: each bar is read with its value and week.
+  - The account's email address on Profile taken for an unreadable label. Accepted: a false positive.
+  - The two small hit areas, on a run's page and on Calendar's week, haven't shown since the pull-to-refresh fix, in the last four runs.
+  - An audit the simulator can't finish in time ("Audit failed to complete in time", once in four runs) is tried once more, then skipped with a log line.
+- **Not done:** a pass by hand with TalkBack and VoiceOver.
 - **Test:** the check fails on a planted unlabeled 16 dp button, and passes on the app at 412 dp and 320 dp wide.
 
 Done: **languages, the groundwork** (app). The app's text can come from `strings.xml` files, one per language, on Android and iOS; see [01-architecture.md](01-architecture.md) §1.6.
@@ -354,7 +355,7 @@ Done: **silent pushes, on the backend** (off until the keys exist: [06-your-part
 Still to do:
 - Push: the apps register their push address and refresh when one arrives.
 - Performance: measure the baseline profile on a real Android phone.
-- Accessibility: make the iOS audit fail the test; a pass by hand with TalkBack and VoiceOver.
+- Accessibility: a pass by hand with TalkBack and VoiceOver.
 - Languages: move the remaining screens' text into `strings.xml`, then dates and units (see [01-architecture.md](01-architecture.md) §1.6).
 - Privacy policy and terms, Garmin attribution audit, store listings, TestFlight + Play internal testing.
 

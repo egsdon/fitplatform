@@ -100,9 +100,15 @@ Everything planned for Phase 2 is built. The test files are generated, not recor
 - **Tests:** WireMock tests on recorded real responses, webhook idempotency (deliver twice → one activity), crash mid-job → resumes, token expiry → NEEDS_REAUTH.
 - **Exit:** run with your watch → the activity appears in the app with no action from you (on the Personal tier: within one pull interval).
 
-### Phase 3 status (15 Dec 2026)
+### Phase 3 status (20 Dec 2026)
 
-Waiting for a Garmin Personal key ([06-your-part.md](06-your-part.md), item 2). Built meanwhile: the parts that are standard OAuth and need nothing of Garmin's own API.
+Done: **activities from the watch, with a Garmin Personal API key** ([§4.2](04-garmin-integration.md#42-integration-module-backendmodulesgarmin)).
+- **What it does:** a finished activity reaches Garmin Connect, and from there the app: when it opens, when it is pulled to refresh, and every 10 minutes on the server. Older activities follow by themselves, newest first.
+- **In the app:** Home and the Garmin card on Profile say when Garmin last answered, and what is wrong if something is.
+- **Instead of the planned job queue and `synchronization_history`:** one table of what came of each activity, and one of how far back the history is. For one person's account that is enough to never download twice, to retry and to resume after a restart.
+- **Tests:** 17 against a stand-in that answers as Garmin's documentation says. They cover a long history, a burst of new activities, retries, 429 with Retry-After, an expired token and a refused key, activities without a file, duplicates and deletions, and disconnecting in the middle of a run. **Not yet checked against Garmin itself**: that takes the key on the server, and then the exit check with a real watch.
+
+Built before the key, for the tiers where each person signs in at Garmin (nothing syncs through it yet):
 
 Done: **connecting a Garmin account on the backend** ([§3.5](03-api-contracts.md#35-integrations-garmin), [data model](02-data-model.md#as-built-in-phase-3-v9__external_integrationsql)).
 - **Sign-in:** OAuth 2.0 with PKCE. The server makes the sign-in address; Garmin sends the browser back to the server, which exchanges the code and sends it on to the app with the result. A sign-in works once, within 10 minutes.
@@ -110,9 +116,9 @@ Done: **connecting a Garmin account on the backend** ([§3.5](03-api-contracts.m
 - **Settings:** the client id, secret and Garmin's two URLs come from the environment. Without them, connecting answers `503 GARMIN_NOT_CONFIGURED`; with only some of them, the server doesn't start and says which are missing.
 - **Tests:** 15, against a stand-in token endpoint that answers as the OAuth RFCs describe: the challenge matches the verifier sent with the code, a state can't be used twice or late, a declined or failed sign-in, refresh, a refused refresh, disconnect, and the settings. The RFC 7636 example is checked exactly. Not yet checked against Garmin itself.
 
-Done: **the Garmin card on Profile**, on Android and iOS. It shows the connection (not set up on the server, not connected, connected since, needs connecting again, removed in Garmin Connect), opens the sign-in in the browser, and reads the result when the server sends the browser back to the app (`fitplatform://integrations/garmin?result=…`). Disconnecting asks first. It says plainly that nothing syncs yet. Checked on the Android emulator against the stand-in: connect, a declined sign-in, disconnect.
+Done: **the Garmin card on Profile**, on Android and iOS. It shows the connection (not set up on the server, not connected, connected since, needs connecting again, removed in Garmin Connect), opens the sign-in in the browser, and reads the result when the server sends the browser back to the app (`fitplatform://integrations/garmin?result=…`). Disconnecting asks first. Checked on the Android emulator against the stand-in: connect, a declined sign-in, disconnect.
 
-Still to do, from Garmin's documentation once the key is here: the API client (activity summaries and files, the user id, deregistration), the pull scheduler, the job queue and sync history.
+Only with Starter access: webhooks, deregistration at Garmin, and the job queue and sync history they need.
 
 ## Phase 4: Training engine and calendar
 

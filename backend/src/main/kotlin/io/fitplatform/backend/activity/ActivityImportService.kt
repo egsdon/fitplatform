@@ -47,16 +47,16 @@ class ActivityImportService(
 ) {
     private val log = LoggerFactory.getLogger(javaClass)
 
-    private class Context(val userId: UUID, val maxHr: Int?, val zone: ZoneId)
+    private class Context(val userId: UUID, val maxHr: Int?, val zone: ZoneId, val source: ActivitySource)
 
-    fun import(userId: UUID, fileName: String, bytes: ByteArray): ImportResultDto {
+    fun import(userId: UUID, fileName: String, bytes: ByteArray, source: ActivitySource = ActivitySource.FIT_UPLOAD): ImportResultDto {
         val profile = profiles.find(userId)
         val zone = try {
             profile?.timezone?.let(ZoneId::of) ?: ZoneOffset.UTC
         } catch (_: DateTimeException) {
             ZoneOffset.UTC
         }
-        val ctx = Context(userId, profile?.maxHr, zone)
+        val ctx = Context(userId, profile?.maxHr, zone, source)
 
         val items = mutableListOf<ImportItemDto>()
         var skipped = 0
@@ -123,7 +123,7 @@ class ActivityImportService(
         return NewActivity(
             id = id,
             userId = ctx.userId,
-            source = ActivitySource.FIT_UPLOAD,
+            source = ctx.source,
             fitFileKey = key,
             fitSha256 = sha,
             originalFileName = fileName.takeLast(255),

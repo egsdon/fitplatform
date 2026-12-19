@@ -21,8 +21,6 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import io.fitplatform.contracts.api.integration.IntegrationDto
-import io.fitplatform.contracts.api.integration.IntegrationStatus
 import io.fitplatform.contracts.api.profile.UnitSystem
 import io.fitplatform.contracts.api.profile.ValueSource
 import io.fitplatform.designsystem.FitCard
@@ -34,6 +32,7 @@ import io.fitplatform.shared.calendar.ActivityRow
 import io.fitplatform.shared.calendar.TrainingFormat
 import io.fitplatform.shared.calendar.WeekVolume
 import io.fitplatform.shared.calendar.WorkoutCard
+import io.fitplatform.shared.profile.GarminStatus
 import io.fitplatform.shared.resolve
 import io.fitplatform.shared.resources.Res
 import io.fitplatform.shared.resources.greeting_afternoon
@@ -42,10 +41,7 @@ import io.fitplatform.shared.resources.greeting_hello
 import io.fitplatform.shared.resources.greeting_morning
 import io.fitplatform.shared.resources.home_add_hr
 import io.fitplatform.shared.resources.home_devices
-import io.fitplatform.shared.resources.home_garmin_connected
-import io.fitplatform.shared.resources.home_garmin_not_connected
 import io.fitplatform.shared.resources.home_garmin_open
-import io.fitplatform.shared.resources.home_garmin_reconnect
 import io.fitplatform.shared.resources.home_max_hr
 import io.fitplatform.shared.resources.home_next
 import io.fitplatform.shared.resources.home_no_plan_text
@@ -123,7 +119,7 @@ fun HomeScreen(
                 Column(Modifier.weight(1f)) {
                     Text("Garmin", style = MaterialTheme.typography.titleMedium)  // a name: the same in every language
                     Text(
-                        stringResource(garminLine(s.garmin)),
+                        TimeZone.currentSystemDefault().let { GarminStatus.home(s.garmin, it, Clock.System.now().toLocalDateTime(it).date) }.resolve(),
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
@@ -215,9 +211,3 @@ private fun unitsLine(p: Profile) = stringResource(
     if (p.unitSystem == UnitSystem.METRIC) Res.string.home_units_metric else Res.string.home_units_imperial,
     p.timezone,
 )
-
-private fun garminLine(garmin: IntegrationDto?): StringResource = when (garmin?.status) {
-    IntegrationStatus.CONNECTED -> Res.string.home_garmin_connected
-    IntegrationStatus.NEEDS_REAUTH, IntegrationStatus.REVOKED_BY_USER -> Res.string.home_garmin_reconnect
-    IntegrationStatus.NOT_CONNECTED, null -> Res.string.home_garmin_not_connected
-}

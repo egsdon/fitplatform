@@ -120,7 +120,15 @@ class ActivitiesViewModelTest {
         override fun observe(sport: Sport?): Flow<List<ActivitySummary>> =
             cache.map { list -> list.filter { sport == null || it.sport == sport } }
         override fun observeSports(): Flow<Set<Sport>> = cache.map { list -> list.map { it.sport }.toSet() }
-        override suspend fun sync() = syncResult
+        val calls = mutableListOf<String>()
+        override suspend fun sync(): Outcome<Int> {
+            calls += "sync"
+            return syncResult
+        }
+        override suspend fun fetchFromGarmin(): Boolean {
+            calls += "garmin"
+            return true
+        }
         override suspend fun import(fileName: String, bytes: ByteArray): Outcome<ImportSummary> {
             imported += fileName
             return importResult
@@ -179,6 +187,7 @@ class ActivitiesViewModelTest {
         repo.syncResult = Outcome.Success(0)
         vm.sync()
         assertNull(vm.state.value.message, "back online clears the offline note")
+        assertEquals(listOf("sync", "sync", "garmin"), repo.calls, "Garmin is asked once the server answers")
     }
 
     @Test

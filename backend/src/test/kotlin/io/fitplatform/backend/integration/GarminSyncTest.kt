@@ -1,0 +1,468 @@
+package io.fitplatform.backend.integration
+
+import com.sun.net.httpserver.HttpExchange
+import com.sun.net.httpserver.HttpServer
+import io.fitplatform.backend.IntegrationTest
+import io.fitplatform.backend.activity.ActivityImportService
+import io.fitplatform.backend.activity.FitFixtures
+import io.fitplatform.backend.decode
+import io.fitplatform.backend.delete
+import io.fitplatform.backend.get
+import io.fitplatform.backend.integration.garmin.GarminConnectionService
+import io.fitplatform.backend.integration.garmin.GarminPersonalClient
+import io.fitplatform.backend.integration.garmin.GarminProperties
+import io.fitplatform.backend.integration.garmin.GarminSyncRepository
+import io.fitplatform.backend.integration.garmin.GarminSyncService
+import io.fitplatform.backend.postAction
+import io.fitplatform.contracts.api.ApiPaths
+import io.fitplatform.contracts.api.activity.ActivitySource
+import io.fitplatform.contracts.api.auth.TokenResponse
+import io.fitplatform.contracts.api.integration.AccessTier
+import io.fitplatform.contracts.api.integration.ConnectIntegrationDto
+import io.fitplatform.contracts.api.integration.GarminSyncDto
+import io.fitplatform.contracts.api.integration.IntegrationDto
+import io.fitplatform.contracts.api.integration.IntegrationStatus
+import org.junit.jupiter.api.BeforeEach
+import org.junit.jupiter.api.Test
+import org.springframework.beans.factory.annotation.Autowired
+import org.springframework.jdbc.core.simple.JdbcClient
+import org.springframework.test.context.DynamicPropertyRegistry
+import org.springframework.test.context.DynamicPropertySource
+import java.io.ByteArrayOutputStream
+import java.net.InetSocketAddress
+import java.time.Clock
+import java.time.Instant
+import java.time.LocalDate
+import java.time.ZoneId
+import java.time.ZoneOffset
+import java.util.UUID
+import java.util.concurrent.ConcurrentHashMap
+import java.util.concurrent.ConcurrentLinkedDeque
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
+import java.util.zip.ZipEntry
+import java.util.zip.ZipOutputStream
+import kotlin.concurrent.thread
+import kotlin.test.assertContains
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertNotNull
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
+
+/**
+ * The owner's activities, from a stand-in for Garmin's Personal API that answers as its documentation says: the key
+ * buys a token, the list is newest first, and a download is a ZIP with the original file.
+ */
+class GarminSyncTest : IntegrationTest() {
+    @Autowired private lateinit var jdbc: JdbcClient
+    @Autowired private lateinit var props: GarminProperties
+    @Autowired private lateinit var connection: GarminConnectionService
+    @Autowired private lateinit var repo: GarminSyncRepository
+    @Autowired private lateinit var integrations: IntegrationRepository
+    @Autowired private lateinit var imports: ActivityImportService
+
+    private class TestClock(var at: Instant = Instant.now()) : Clock() {
+        override fun instant(): Instant = at
+        override fun getZone(): ZoneId = ZoneOffset.UTC
+        override fun withZone(zone: ZoneId?): Clock = this
+        fun forward(minutes: Long) { at = at.plusSeconds(minutes * 60) }
+    }
+
+    private lateinit var me: TokenResponse
+    private val user get() = UUID.fromString(me.userId)
+    private val clock = TestClock()
+
+    /** As after a server start: nothing in memory. */
+    private fun newSync() = GarminSyncService(props, connection, GarminPersonalClient(props, clock), repo, integrations, imports, clock)
+    private lateinit var sync: GarminSyncService
+
+    @BeforeEach
+    fun freshStart() {
+        jdbc.sql("delete from user_account where email = :e").param("e", OWNER).update()
+        garmin.reset()
+        me = register(email = OWNER)
+        sync = newSync()
+    }
+
+    @Test
+    fun `the owner is connected from the start, and a finished run arrives when the app opens`() {
+        val before = status()
+        assertTrue(before.configured)
+        assertEquals(IntegrationStatus.CONNECTED, before.status)
+        assertEquals(AccessTier.PERSONAL, before.accessTier)
+        assertTrue(before.capabilities.activityImport)
+        assertFalse(before.capabilities.workoutPublish)
+        assertNull(before.lastSuccessfulSyncAt)
+
+        garmin.add(1, "2026-12-01")
+        assertEquals(GarminSyncDto(checked = true, imported = 1), sync.checkNow(user))
+        assertEquals(listOf(ActivitySource.GARMIN.name), sources())
+        assertNotNull(status().lastSuccessfulSyncAt)
+
+        garmin.add(2, "2026-12-02")
+        clock.forward(5)
+        assertEquals(GarminSyncDto(checked = true, imported = 1), sync.checkNow(user))
+        clock.forward(5)
+        assertEquals(GarminSyncDto(checked = true, imported = 0), sync.checkNow(user))
+        assertEquals(listOf(1L, 2L), garmin.downloads.toList(), "Each file once")
+        assertEquals(1, garmin.tokenCalls.size, "One token for the day")
+        assertEquals("ApiKey $KEY", garmin.tokenCalls.single())
+    }
+
+    @Test
+    fun `the app's request checks Garmin, and only for someone signed in`() {
+        garmin.add(1, "2026-12-01")
+        assertEquals(401, perform(postAction(ApiPaths.GARMIN_SYNC)).response.status)
+        assertEquals(GarminSyncDto(checked = true, imported = 1), perform(postAction(ApiPaths.GARMIN_SYNC, me.accessToken)).decode<GarminSyncDto>())
+        // Opened again right away: Garmin isn't asked twice.
+        val lists = garmin.lists.size
+        assertEquals(GarminSyncDto(checked = true, imported = 0), perform(postAction(ApiPaths.GARMIN_SYNC, me.accessToken)).decode<GarminSyncDto>())
+        assertEquals(lists, garmin.lists.size)
+    }
+
+    @Test
+    fun `a long history comes over run by run, newest first, and each file once`() {
+        // 70 days, with three on one day across the page's edge.
+        val first = LocalDate.parse("2026-08-01")
+        repeat(70) { garmin.add(100L + it, first.plusDays(it.toLong()).toString()) }
+        garmin.add(201, first.plusDays(20).toString(), hour = 12)
+        garmin.add(202, first.plusDays(20).toString(), hour = 18)
+
+        sync.runDue()
+        assertEquals(20, garmin.downloads.size)
+        assertEquals(169L, garmin.downloads.first())
+        assertEquals(150L, garmin.downloads.last())
+        repeat(5) { clock.forward(10); sync.runDue() }
+
+        assertEquals(72, garmin.downloads.size)
+        assertEquals(72, garmin.downloads.toSet().size)
+        assertEquals(72, sources().size)
+        assertTrue(repo.history(user)!!.done)
+
+        // All there: only the newest page is read from now on.
+        garmin.lists.clear()
+        clock.forward(10)
+        sync.runDue()
+        assertEquals(1, garmin.lists.size)
+    }
+
+    @Test
+    fun `more new activities than one run takes are all found later`() {
+        garmin.add(1, "2026-06-01")
+        sync.runDue()
+        val first = LocalDate.parse("2026-07-01")
+        repeat(65) { garmin.add(10L + it, first.plusDays(it.toLong()).toString()) }
+        repeat(6) { clock.forward(10); sync.runDue() }
+        assertEquals(66, sources().size)
+        assertEquals(66, garmin.downloads.size)
+    }
+
+    @Test
+    fun `an app asking goes ahead of the history`() {
+        val first = LocalDate.parse("2026-08-01")
+        repeat(15) { garmin.add(100L + it, first.plusDays(it.toLong()).toString()) }
+        val inDownload = CountDownLatch(1)
+        val goOn = CountDownLatch(1)
+        garmin.onDownload = { id -> if (id == 110L) { inDownload.countDown(); goOn.await(20, TimeUnit.SECONDS) } }
+        val history = thread { sync.runDue() }
+        assertTrue(inDownload.await(20, TimeUnit.SECONDS))
+
+        garmin.add(500, "2026-12-02")
+        clock.forward(5)
+        var result: GarminSyncDto? = null
+        val app = thread { result = sync.checkNow(user) }
+        while (app.state != Thread.State.TIMED_WAITING) Thread.sleep(5)
+        goOn.countDown()
+        app.join(20_000)
+        history.join(20_000)
+        // After 114 down to 110, the history gave way; then the new one came before the rest of it.
+        assertEquals(listOf(114L, 113L, 112L, 111L, 110L, 500L), garmin.downloads.take(6))
+        assertTrue(assertNotNull(result).imported >= 1)
+    }
+
+    @Test
+    fun `activities without a FIT file are passed over, once`() {
+        garmin.add(1, "2026-12-01", file = null) // entered by hand: 404
+        garmin.add(2, "2026-12-02", file = zip("activity.tcx" to "<xml/>".encodeToByteArray()))
+        garmin.add(3, "2026-12-03", file = zip("broken.fit" to FitFixtures.activity().copyOf(400)))
+        garmin.add(4, "2026-12-04")
+        assertEquals(GarminSyncDto(checked = true, imported = 1), sync.checkNow(user))
+        repeat(3) { clock.forward(60); sync.runDue() }
+        assertEquals(4, garmin.downloads.size)
+        assertEquals(listOf("NO_FILE", "NO_FILE", "UNREADABLE", "IMPORTED"), results())
+        assertNull(status().lastError)
+    }
+
+    @Test
+    fun `a file uploaded before isn't doubled, and one deleted here stays deleted`() {
+        val file = FitFixtures.activity(spec("2026-12-01"))
+        importFit(me.accessToken, file)
+        garmin.add(1, "2026-12-01", file = zip("1_ACTIVITY.fit" to file))
+        garmin.add(2, "2026-12-02")
+        assertEquals(1, sync.checkNow(user).imported)
+        assertEquals(listOf("DUPLICATE", "IMPORTED"), results())
+
+        val fromGarmin = jdbc.sql("select id from activity where user_id = :u and source = 'GARMIN' and deleted_at is null")
+            .param("u", user).query(UUID::class.java).single()
+        assertEquals(204, perform(delete(ApiPaths.activity(fromGarmin.toString()), me.accessToken)).response.status)
+        repeat(2) { clock.forward(10); sync.runDue() }
+        assertEquals(2, garmin.downloads.size)
+        assertEquals(listOf(ActivitySource.FIT_UPLOAD.name), sources())
+    }
+
+    @Test
+    fun `a download that fails is tried again, further and further apart`() {
+        garmin.add(1, "2026-12-01", status = 500)
+        garmin.add(2, "2026-12-02")
+        assertEquals(1, sync.checkNow(user).imported)
+        assertEquals(listOf("FAILED", "IMPORTED"), results())
+        assertNull(status().lastError, "One bad file isn't the connection's problem")
+
+        clock.forward(5)
+        sync.runDue()
+        assertEquals(1, garmin.downloads.count { it == 1L }, "Not yet")
+        clock.forward(10)
+        sync.runDue()
+        assertEquals(2, garmin.downloads.count { it == 1L })
+        clock.forward(30)
+        sync.runDue()
+        assertEquals(2, garmin.downloads.count { it == 1L }, "40 minutes after the second")
+
+        garmin.add(1, "2026-12-01")
+        clock.forward(15)
+        sync.runDue()
+        assertEquals(listOf("IMPORTED", "IMPORTED"), results())
+
+        garmin.add(3, "2026-12-03", status = 500)
+        repeat(60) { clock.forward(24 * 60); sync.runDue() }
+        assertEquals(6, garmin.downloads.count { it == 3L }, "Then left alone")
+    }
+
+    @Test
+    fun `Garmin being down is said, and cleared once it answers`() {
+        garmin.add(1, "2026-12-01")
+        garmin.listStatus = 503
+        assertEquals(GarminSyncDto(checked = false, imported = 0), sync.checkNow(user))
+        assertEquals(IntegrationStatus.CONNECTED, status().status)
+        assertContains(assertNotNull(status().lastError), "tries again by itself")
+        garmin.listStatus = 200
+        clock.forward(10)
+        sync.runDue()
+        assertNull(status().lastError)
+        assertEquals(1, sources().size)
+    }
+
+    @Test
+    fun `told to slow down, it waits as long as Garmin says`() {
+        garmin.add(1, "2026-12-01")
+        garmin.listStatus = 429
+        garmin.retryAfter = "3600"
+        sync.runDue()
+        assertContains(assertNotNull(status().lastError), "slow down")
+        garmin.listStatus = 200
+        val asked = garmin.lists.size
+        clock.forward(59)
+        sync.runDue()
+        assertEquals(GarminSyncDto(checked = false, imported = 0), sync.checkNow(user))
+        assertEquals(asked, garmin.lists.size)
+        clock.forward(2)
+        sync.runDue()
+        assertEquals(1, sources().size)
+        assertNull(status().lastError)
+    }
+
+    @Test
+    fun `a token that ended early is replaced, and a day-old one before it ends`() {
+        garmin.add(1, "2026-12-01")
+        sync.checkNow(user)
+        garmin.token = "second"
+        garmin.add(2, "2026-12-02")
+        clock.forward(10)
+        sync.runDue()
+        assertEquals(2, sources().size)
+        assertEquals(2, garmin.tokenCalls.size)
+        clock.forward(24 * 60)
+        sync.runDue()
+        assertEquals(3, garmin.tokenCalls.size)
+    }
+
+    @Test
+    fun `the token is found in each shape Garmin might send it in`() {
+        for (answer in listOf("{\"accessToken\":\"%s\",\"expiresIn\":86400}", "{\"token\":\"%s\"}", "\"%s\"", "%s", "{\"access_token\":\"%s\",\"expires_in\":\"86399\"}")) {
+            garmin.tokenAnswer = answer
+            assertTrue(newSync().checkNow(user).checked, answer)
+        }
+        garmin.tokenAnswer = "{\"somethingElse\":\"%s\"}"
+        assertFalse(newSync().checkNow(user).checked)
+        garmin.tokenAnswer = "<html>%s</html>"
+        assertFalse(newSync().checkNow(user).checked)
+    }
+
+    @Test
+    fun `a key Garmin refuses needs a new one, and connecting again picks up from there`() {
+        garmin.add(1, "2026-12-01")
+        garmin.tokenStatus = 401
+        assertEquals(GarminSyncDto(checked = false, imported = 0), sync.checkNow(user))
+        val refused = status()
+        assertEquals(IntegrationStatus.NEEDS_REAUTH, refused.status)
+        assertContains(assertNotNull(refused.lastError), "Create a new one")
+        assertFalse(KEY in refused.lastError!!)
+
+        // Not asked over and over.
+        clock.forward(10)
+        sync.runDue()
+        assertEquals(1, garmin.tokenCalls.size)
+
+        // "Connect again" with the same key says it didn't work; with a good one, it does.
+        assertContains(sync.connect(user).authorizeUrl, "result=error")
+        garmin.tokenStatus = 200
+        assertEquals("fitplatform://integrations/garmin?result=connected", sync.connect(user).authorizeUrl)
+        assertEquals(IntegrationStatus.CONNECTED, status().status)
+        assertNull(status().lastError)
+        assertEquals(1, sync.checkNow(user).imported)
+    }
+
+    @Test
+    fun `disconnecting stops the sync until connected again`() {
+        garmin.add(1, "2026-12-01")
+        assertEquals(204, perform(delete(ApiPaths.INTEGRATION_GARMIN, me.accessToken)).response.status)
+        assertEquals(IntegrationStatus.NOT_CONNECTED, status().status)
+        sync.runDue()
+        assertEquals(GarminSyncDto(checked = false, imported = 0), sync.checkNow(user))
+        assertEquals(0, garmin.tokenCalls.size)
+
+        val back = perform(postAction(ApiPaths.GARMIN_CONNECT, me.accessToken)).decode<ConnectIntegrationDto>()
+        assertEquals("fitplatform://integrations/garmin?result=connected", back.authorizeUrl)
+        assertEquals(IntegrationStatus.CONNECTED, status().status)
+        assertEquals(1, sync.checkNow(user).imported)
+    }
+
+    @Test
+    fun `disconnecting also stops a run that is going on`() {
+        repeat(6) { garmin.add(10L + it, "2026-12-0${it + 1}") }
+        garmin.onDownload = { id -> if (id == 14L) connection.disconnect(user) }
+        sync.runDue()
+        assertEquals(listOf(15L, 14L), garmin.downloads.toList())
+        assertEquals(IntegrationStatus.NOT_CONNECTED, status().status)
+    }
+
+    @Test
+    fun `the key is the owner's, so nobody else gets anything through it`() {
+        garmin.add(1, "2026-12-01")
+        val other = UUID.randomUUID()
+        assertEquals(GarminSyncDto(checked = false, imported = 0), sync.checkNow(other))
+        assertFalse(connection.status(other).configured)
+        assertEquals(IntegrationStatus.NOT_CONNECTED, connection.status(other).status)
+        assertEquals(0, garmin.tokenCalls.size)
+
+        // Before the owner has an account there is nobody to sync for, but the key is checked, once.
+        jdbc.sql("delete from user_account where email = :e").param("e", OWNER).update()
+        repeat(2) { sync.runDue() }
+        assertEquals(1, garmin.tokenCalls.size)
+        assertEquals(0, garmin.lists.size)
+    }
+
+    private fun status() = perform(get(ApiPaths.INTEGRATIONS, me.accessToken)).decode<List<IntegrationDto>>().single()
+
+    /** The sources of the activities here, by start. */
+    private fun sources(): List<String> =
+        jdbc.sql("select source from activity where user_id = :u and deleted_at is null order by start_at").param("u", user)
+            .query { rs, _ -> rs.getString(1) }.list()
+
+    private fun results(): List<String> =
+        jdbc.sql("select result from garmin_activity where user_id = :u order by garmin_id").param("u", user).query { rs, _ -> rs.getString(1) }.list()
+
+    /** Garmin's Personal API, as far as the server uses it. */
+    private class FakeGarmin {
+        class Item(val id: Long, val start: String, val file: ByteArray?, val status: Int)
+
+        val items = ConcurrentHashMap<Long, Item>()
+        val tokenCalls = ConcurrentLinkedDeque<String>()
+        val lists = ConcurrentLinkedDeque<String>()
+        val downloads = ConcurrentLinkedDeque<Long>()
+        @Volatile var token = "first"
+        @Volatile var tokenAnswer = DEFAULT_ANSWER
+        @Volatile var tokenStatus = 200
+        @Volatile var listStatus = 200
+        @Volatile var retryAfter: String? = null
+        @Volatile var onDownload: (Long) -> Unit = {}
+
+        val server: HttpServer = HttpServer.create(InetSocketAddress("127.0.0.1", 0), 0).apply {
+            createContext("/personalapitoken-service/personal-api/personal-api-key/token") { x ->
+                tokenCalls += x.requestHeaders.getFirst("Authorization").orEmpty()
+                val ok = x.requestMethod == "POST" && tokenStatus == 200
+                x.answer(if (ok) 200 else tokenStatus, if (ok) tokenAnswer.replace("%s", token).encodeToByteArray() else ByteArray(0))
+            }
+            createContext("/activitylist-service/activities/search/activities") { x ->
+                if (!x.allowed()) return@createContext
+                val q = x.requestURI.query.split('&').associate { it.substringBefore('=') to it.substringAfter('=') }
+                lists += x.requestURI.query
+                retryAfter?.let { x.responseHeaders.add("Retry-After", it) }
+                if (listStatus != 200) return@createContext x.answer(listStatus, ByteArray(0))
+                val page = items.values.filter { i -> q["endDate"]?.let { i.start.take(10) <= it } ?: true }.sortedByDescending { it.start }
+                    .drop(q.getValue("start").toInt()).take(q.getValue("limit").toInt())
+                x.answer(200, page.joinToString(",", "[", "]") { """{"activityId":${it.id},"activityName":"Run","startTimeLocal":"${it.start}","activityType":{"typeKey":"running"}}""" }.encodeToByteArray())
+            }
+            createContext("/download-service/files/activity/") { x ->
+                if (!x.allowed()) return@createContext
+                val id = x.requestURI.path.substringAfterLast('/').toLong()
+                downloads += id
+                onDownload(id)
+                val item = items[id]
+                when {
+                    item == null || (item.file == null && item.status == 200) -> x.answer(404, ByteArray(0))
+                    item.status != 200 -> x.answer(item.status, ByteArray(0))
+                    else -> x.answer(200, item.file!!)
+                }
+            }
+            executor = java.util.concurrent.Executors.newCachedThreadPool { r -> Thread(r).apply { isDaemon = true } }
+            start()
+        }
+
+        private fun HttpExchange.allowed(): Boolean {
+            if (requestHeaders.getFirst("Authorization") == "Bearer $token") return true
+            answer(401, ByteArray(0))
+            return false
+        }
+
+        private fun HttpExchange.answer(status: Int, body: ByteArray) {
+            sendResponseHeaders(status, if (body.isEmpty()) -1 else body.size.toLong())
+            responseBody.use { if (body.isNotEmpty()) it.write(body) }
+        }
+
+        fun add(id: Long, day: String, hour: Int = 7, status: Int = 200, file: ByteArray? = zip("${id}_ACTIVITY.fit" to FitFixtures.activity(spec(day, hour)))) {
+            items[id] = Item(id, "$day %02d:00:00".format(hour), file, status)
+        }
+
+        fun reset() {
+            items.clear(); tokenCalls.clear(); lists.clear(); downloads.clear()
+            token = "first"; tokenAnswer = DEFAULT_ANSWER; tokenStatus = 200; listStatus = 200; retryAfter = null; onDownload = {}
+        }
+    }
+
+    companion object {
+        private const val OWNER = "owner@example.com"
+        private const val KEY = "test-personal-key"
+        private const val DEFAULT_ANSWER = "{\"access_token\":\"%s\",\"token_type\":\"Bearer\",\"expires_in\":86400}"
+        private val garmin by lazy { FakeGarmin() }
+
+        private fun spec(day: String, hour: Int = 7) = FitFixtures.Spec(
+            start = Instant.parse("${day}T%02d:00:00Z".format(hour)), distanceM = 600.0, pauseAtM = null,
+        )
+
+        private fun zip(vararg files: Pair<String, ByteArray>): ByteArray = ByteArrayOutputStream().also { out ->
+            ZipOutputStream(out).use { z -> files.forEach { (name, bytes) -> z.putNextEntry(ZipEntry(name)); z.write(bytes); z.closeEntry() } }
+        }.toByteArray()
+
+        @JvmStatic
+        @DynamicPropertySource
+        fun garminProperties(registry: DynamicPropertyRegistry) {
+            registry.add("fitplatform.garmin.personal-api-key") { KEY }
+            registry.add("fitplatform.garmin.personal-base-url") { "http://127.0.0.1:${garmin.server.address.port}" }
+            registry.add("fitplatform.garmin.download-pause") { "0ms" }
+            registry.add("fitplatform.garmin.sync-schedule") { "false" } // tests call it with the time they need
+            registry.add("fitplatform.security.allowed-emails") { OWNER }
+        }
+    }
+}

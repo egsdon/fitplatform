@@ -46,7 +46,6 @@ import io.fitplatform.shared.resources.garmin_needs_reauth
 import io.fitplatform.shared.resources.garmin_no_browser
 import io.fitplatform.shared.resources.garmin_not_configured
 import io.fitplatform.shared.resources.garmin_not_connected
-import io.fitplatform.shared.resources.garmin_nothing_syncs_yet
 import io.fitplatform.shared.resources.garmin_result_connected
 import io.fitplatform.shared.resources.garmin_result_denied
 import io.fitplatform.shared.resources.garmin_result_expired
@@ -61,7 +60,8 @@ import org.jetbrains.compose.resources.stringResource
 
 /**
  * Garmin's status and the one action that fits it. Connecting opens Garmin's sign-in page in the browser; the
- * browser comes back through an app link ([io.fitplatform.shared.AppLinks]), and the status is read again.
+ * browser comes back through an app link ([io.fitplatform.shared.AppLinks]), and the status is read again. A server
+ * with its owner's own Garmin key needs no sign-in page, and answers with that link right away.
  */
 @Composable
 fun GarminCard(vm: GarminViewModel) {
@@ -90,7 +90,9 @@ fun GarminCard(vm: GarminViewModel) {
                             val thisYear = Clock.System.now().toLocalDateTime(TimeZone.currentSystemDefault()).year
                             stringResource(Res.string.garmin_connected_since, TrainingFormat.date(day, thisYear).resolve())
                         } ?: stringResource(Res.string.garmin_connected)
-                        IntegrationStatus.NEEDS_REAUTH -> stringResource(Res.string.garmin_needs_reauth)
+                        // The server says why when it isn't about signing in: its own key ended.
+                        IntegrationStatus.NEEDS_REAUTH -> connection.lastError?.takeIf { connection.capabilities.activityImport }
+                            ?: stringResource(Res.string.garmin_needs_reauth)
                         IntegrationStatus.REVOKED_BY_USER -> stringResource(Res.string.garmin_revoked)
                     }
                 }
@@ -116,9 +118,10 @@ fun GarminCard(vm: GarminViewModel) {
                     )
             }
         }
-        if (connection?.status == IntegrationStatus.CONNECTED && !connection.capabilities.activityImport) {
+        if (connection?.configured == true && connection.status == IntegrationStatus.CONNECTED) {
+            val zone = TimeZone.currentSystemDefault()
             Text(
-                stringResource(Res.string.garmin_nothing_syncs_yet),
+                GarminStatus.syncing(connection, zone, Clock.System.now().toLocalDateTime(zone).date).resolve(),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.padding(top = 8.dp),

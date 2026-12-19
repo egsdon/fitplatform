@@ -55,3 +55,12 @@ data class IntegrationDto(
 /** Where the app sends you to sign in at the provider: open it in the system browser. */
 @Serializable
 data class ConnectIntegrationDto(val authorizeUrl: String)
+
+/** What asking the provider for new activities came to. */
+@Serializable
+data class GarminSyncDto(
+    /** Whether the provider was asked, now or moments ago. False when not connected, or it can't be asked right now. */
+    val checked: Boolean,
+    /** New activities this brought in. More can follow by themselves: a long history comes a few at a time. */
+    val imported: Int,
+)

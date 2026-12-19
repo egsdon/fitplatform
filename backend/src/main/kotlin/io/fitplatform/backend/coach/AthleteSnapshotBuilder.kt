@@ -105,7 +105,7 @@ object AthleteSnapshotBuilder {
             zones = maxHr?.let(::zones).orEmpty(),
             zonesSource = (if (maxHr != null) SnapshotFact(provenance = Provenance.CALCULATED, method = "percent-of-max-hr")
             else missing("Needs your max heart rate.")).at("heart.zones"),
-            lactateThresholdHr = missing("Measured by a Garmin watch; comes with Garmin sync, which isn't connected yet.")
+            lactateThresholdHr = missing("Measured by some Garmin watches; this app doesn't read it yet.")
                 .at("heart.lactateThresholdHr"),
         )
 
@@ -180,7 +180,7 @@ object AthleteSnapshotBuilder {
             ),
             zone2PaceSecondsPerKm = at("running.zone2PaceSecondsPerKm", zone2Pace(recent, maxHr), true),
             zone2PacePreviousSecondsPerKm = at("running.zone2PacePreviousSecondsPerKm", zone2Pace(before, maxHr), true),
-            vo2maxDevice = at("running.vo2maxDevice", missing("Measured by a Garmin watch; comes with Garmin sync, which isn't connected yet."), true),
+            vo2maxDevice = at("running.vo2maxDevice", missing("Measured by some Garmin watches; this app doesn't read it yet."), true),
             vo2maxEstimate = at(
                 "running.vo2maxEstimate",
                 fitness?.let { (f, source) -> SnapshotFact(round1(f.vo2max), Provenance.CALCULATED, RunningFitness.METHOD, source.note, source.ids) }

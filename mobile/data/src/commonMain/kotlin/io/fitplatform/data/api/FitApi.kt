@@ -5,6 +5,7 @@ import io.fitplatform.contracts.api.coach.AthleteSnapshotDto
 import io.fitplatform.contracts.api.coach.CoachProposalDto
 import io.fitplatform.contracts.api.coach.CoachProposalListDto
 import io.fitplatform.contracts.api.integration.ConnectIntegrationDto
+import io.fitplatform.contracts.api.integration.GarminSyncDto
 import io.fitplatform.contracts.api.integration.IntegrationDto
 import io.fitplatform.contracts.api.progress.ProgressDto
 import io.fitplatform.contracts.api.ContractsJson
@@ -83,6 +84,7 @@ class ApiCallException(val status: Int, val problem: ApiProblem?) :
 data class ApiConfig(val baseUrl: String, val logging: Boolean = false)
 
 private const val UPLOAD_TIMEOUT_MS = 5 * 60_000L
+private const val GARMIN_TIMEOUT_MS = 60_000L
 
 /** Printable ASCII without quotes or backslashes, so the name is safe inside a Content-Disposition header. */
 internal fun safeFileName(name: String): String =
@@ -259,6 +261,14 @@ class FitApi(engine: HttpClientEngine, config: ApiConfig, private val session: S
     suspend fun integrations(): List<IntegrationDto> = client.get(ApiPaths.INTEGRATIONS).bodyOrThrow()
 
     suspend fun connectGarmin(): ConnectIntegrationDto = client.post(ApiPaths.GARMIN_CONNECT).bodyOrThrow()
+
+    /** The server asks Garmin and downloads new files before it answers, so allow more than for other requests. */
+    suspend fun syncGarmin(): GarminSyncDto = client.post(ApiPaths.GARMIN_SYNC) {
+        timeout {
+            requestTimeoutMillis = GARMIN_TIMEOUT_MS
+            socketTimeoutMillis = GARMIN_TIMEOUT_MS
+        }
+    }.bodyOrThrow()
 
     suspend fun disconnectGarmin() {
         client.delete(ApiPaths.INTEGRATION_GARMIN).ensureSuccess()

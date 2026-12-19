@@ -258,6 +258,7 @@ class OpenApiDocumentTest : IntegrationTest() {
         api.call("integrationList", 200, get(ApiPaths.INTEGRATIONS, token))
         api.call("integrationList", 401, get(ApiPaths.INTEGRATIONS))
         api.call("integrationConnectGarmin", 503, postAction(ApiPaths.GARMIN_CONNECT, token))
+        api.call("integrationSyncGarmin", 200, postAction(ApiPaths.GARMIN_SYNC, token))
         api.call("integrationGarminCallback", 302, get(ApiPaths.GARMIN_CALLBACK).param("state", "unknown").param("code", "x"))
         api.call("integrationDisconnectGarmin", 204, MockMvcRequestBuilders.delete(ApiPaths.INTEGRATION_GARMIN).header("Authorization", "Bearer $token"))
 

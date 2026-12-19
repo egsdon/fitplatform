@@ -208,7 +208,8 @@ The connection tables follow the sketch above, with these changes:
 - `external_user_id` is nullable: Garmin's user id comes from its API, read once the API client exists (it needs Garmin's documentation). The unique `(provider, external_user_id)` still holds for rows that have one.
 - Tokens are AES-256-GCM with a key from the environment (`TOKEN_ENCRYPTION_KEY`): a random nonce, then the ciphertext and tag. Each value is bound to its column and its person as associated data, so a token copied to another row or column fails to decrypt.
 - `oauth_pending_auth` has no `redirect_after`: the browser always goes back to the app's own link. Its code verifier is encrypted the same way. A state is deleted when used, and expired ones are swept when a new sign-in starts.
-- `connected_device`, `inbound_event`, `sync_job` and `synchronization_history` come with the sync itself, when there is something to queue and record.
+- `connected_device`, `inbound_event`, `sync_job` and `synchronization_history` come with Garmin's push tiers, when there is something to queue and record.
+- **`V11__garmin_sync.sql`**, for the sync with a Personal API key. `garmin_activity` keeps what came of each Garmin activity (`IMPORTED`, `DUPLICATE`, `NO_FILE`, `UNREADABLE`, `FAILED` with its tries), so none is downloaded twice and one deleted here stays deleted. `garmin_history` keeps how far back the older ones have been fetched. With a Personal key `external_integration` has no tokens: the key is in the server's settings, and the access token it buys is only in memory.
 
 ## 2.4 Mobile cache (SQLDelight)
 

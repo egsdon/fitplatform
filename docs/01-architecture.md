@@ -141,7 +141,7 @@ The app's text lives in `mobile/shared/src/commonMain/composeResources/values/st
 - **Placeholders** are numbered (`%1$s`, `%1$d`), so a translation can move them. They are the only formatting: a percent sign is written as it is (`50 %`), not doubled, since `%%` would show as two. `TranslationsTest` (`:mobile:shared`, host tests) fails if a translation names a string the English file lacks or changes its placeholders.
 - **Test tags stay English.** The UI tests find elements by test tags, which never come from these files, so the tests run in any language. A tab, for example, has a translatable title and a fixed key for its tag (`tab-Home`).
 
-**How far it goes.** Moved so far: the tab bar and rail, sign-in and register, Home, Activities (the list, an activity's page, its charts and map, and the import and offline messages), Progress, Calendar (the month, a workout's page, the workout editor and plans) and Coach. Profile still has its English text in code, and so do:
+**How far it goes.** Moved so far: the tab bar and rail, sign-in and register, Home, Activities (the list, an activity's page, its charts and map, and the import and offline messages), Progress, Calendar (the month, a workout's page, the workout editor and plans), Coach and Profile. Still English in code:
 - errors shown from the server, which come in English;
 - what the format objects build (`ActivityFormat`, `ProgressFormat`, `TrainingFormat`, `CoachFormat`): sport names, run counts, dates and units, in English;
 - Calendar's day and week descriptions (`dayDescription`, `weekLine`), which tests check word for word;

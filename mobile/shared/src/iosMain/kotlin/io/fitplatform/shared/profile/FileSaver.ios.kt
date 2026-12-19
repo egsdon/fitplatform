@@ -9,6 +9,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.uikit.LocalUIViewController
 import io.fitplatform.domain.LocalFile
+import io.fitplatform.shared.UiText
 import kotlinx.cinterop.ExperimentalForeignApi
 import platform.Foundation.NSFileManager
 import platform.Foundation.NSURL
@@ -17,7 +18,7 @@ import platform.UIKit.UIDocumentPickerViewController
 import platform.darwin.NSObject
 
 @Composable
-actual fun rememberFileSaver(onDone: (saved: Boolean, error: String?) -> Unit): (LocalFile) -> Unit {
+actual fun rememberFileSaver(onDone: (saved: Boolean, error: UiText?) -> Unit): (LocalFile) -> Unit {
     val controller = LocalUIViewController.current
     val done by rememberUpdatedState(onDone)
     // UIKit holds the delegate weakly; remembering it keeps it alive while the sheet is open.

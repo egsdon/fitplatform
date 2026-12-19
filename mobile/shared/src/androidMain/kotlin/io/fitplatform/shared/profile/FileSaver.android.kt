@@ -13,13 +13,14 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
 import io.fitplatform.domain.LocalFile
+import io.fitplatform.shared.UiText
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.File
 
 @Composable
-actual fun rememberFileSaver(onDone: (saved: Boolean, error: String?) -> Unit): (LocalFile) -> Unit {
+actual fun rememberFileSaver(onDone: (saved: Boolean, error: UiText?) -> Unit): (LocalFile) -> Unit {
     val context = LocalContext.current.applicationContext
     val scope = rememberCoroutineScope()
     val done by rememberUpdatedState(onDone)

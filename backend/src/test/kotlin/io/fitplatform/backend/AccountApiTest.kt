@@ -50,6 +50,7 @@ class AccountApiTest : IntegrationTest() {
         assertContentEquals(fit, files.getValue(listed.original!!), "the file as it was uploaded")
         val data = ContractsJson.decodeFromString(ExportedActivityDto.serializer(), String(files.getValue(listed.data)))
         assertEquals(id, data.activity.summary.id)
+        assertEquals("Garmin FR965", data.attribution, "Garmin data keeps its attribution in the export")
         val samples = data.streams.getValue(StreamMetric.TIME_OFFSET).size
         assertTrue(samples > 100, "every sample, not a chart's worth")
         assertTrue(data.streams.values.all { it.size == samples })

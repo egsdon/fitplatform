@@ -3,12 +3,12 @@ package io.fitplatform.backend.account
 import io.fitplatform.backend.activity.ActivityRepository
 import io.fitplatform.backend.activity.ActivityService
 import io.fitplatform.backend.coach.proposal.CoachRepository
-import io.fitplatform.backend.integration.IntegrationRepository
-import io.fitplatform.backend.integration.garmin.GarminConnectionService
 import io.fitplatform.backend.common.ApiException
 import io.fitplatform.backend.common.instant
 import io.fitplatform.backend.common.userId
 import io.fitplatform.backend.common.uuid
+import io.fitplatform.backend.integration.IntegrationRepository
+import io.fitplatform.backend.integration.garmin.GarminConnectionService
 import io.fitplatform.backend.profile.ProfileRepository
 import io.fitplatform.backend.push.PushDeviceRepository
 import io.fitplatform.backend.storage.BlobStore
@@ -23,8 +23,16 @@ import io.fitplatform.contracts.api.account.ExportedActivityDto
 import io.fitplatform.contracts.api.account.ExportedActivityFilesDto
 import io.fitplatform.contracts.api.account.ExportedModelCallDto
 import io.fitplatform.contracts.api.activity.StreamMetric
+import io.fitplatform.contracts.api.activity.garminAttribution
 import io.fitplatform.contracts.api.error.ErrorCodes
 import jakarta.servlet.http.HttpServletResponse
+import java.io.OutputStream
+import java.time.Clock
+import java.util.UUID
+import java.util.zip.ZipEntry
+import java.util.zip.ZipOutputStream
+import kotlin.time.Instant
+import kotlin.time.toKotlinInstant
 import kotlinx.datetime.LocalDate
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonPrimitive
@@ -43,13 +51,6 @@ import org.springframework.web.bind.annotation.PostMapping
 import org.springframework.web.bind.annotation.RequestBody
 import org.springframework.web.bind.annotation.ResponseStatus
 import org.springframework.web.bind.annotation.RestController
-import java.io.OutputStream
-import java.time.Clock
-import java.util.UUID
-import java.util.zip.ZipEntry
-import java.util.zip.ZipOutputStream
-import kotlin.time.Instant
-import kotlin.time.toKotlinInstant
 
 class AccountRow(val id: UUID, val email: String, val passwordHash: String, val createdAt: Instant)
 
@@ -168,6 +169,7 @@ class AccountService(
                 val detail = activityService.detail(userId, a.id)
                 val stored = activities.streams(a.id, StreamMetric.entries.toSet())
                 val data = ExportedActivityDto(
+                    attribution = detail.summary.garminAttribution,
                     activity = detail,
                     cadenceUnit = if (stored.any { it.metric == StreamMetric.CADENCE }) ActivityRepository.cadenceUnitFor(detail.summary.sport) else null,
                     streams = stored.sortedBy { it.metric.ordinal }
@@ -218,6 +220,9 @@ class AccountService(
 
             Values are as stored. Where the app says whether a value was measured by your device, calculated
             by the app, or entered by you, the files say so too ("source"). Nothing is filled in.
+
+            Activities recorded on a Garmin device, or sent by Garmin, say so in "attribution" (for example
+            "Garmin FR965"). If you share them, keep that with them: Garmin asks that its data stay credited.
 
             Not included: your password (only a one-way hash of it is stored), sign-in tokens (ours, and
             those of services you connected), and records the server keeps to avoid doing a request twice.

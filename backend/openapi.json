@@ -2394,6 +2394,16 @@
           "version": {
             "type": "integer",
             "format": "int64"
+          },
+          "device": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/DeviceDto"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         }
       },
@@ -2452,7 +2462,8 @@
           "records",
           "results",
           "compliance",
-          "missing"
+          "missing",
+          "garminSourced"
         ],
         "properties": {
           "asOf": {
@@ -2505,6 +2516,9 @@
             "items": {
               "$ref": "#/components/schemas/MissingFactDto"
             }
+          },
+          "garminSourced": {
+            "type": "boolean"
           }
         }
       },
@@ -4000,7 +4014,8 @@
           "vo2max",
           "predictions",
           "records",
-          "notes"
+          "notes",
+          "garminSourced"
         ],
         "properties": {
           "asOf": {
@@ -4051,6 +4066,9 @@
             "additionalProperties": {
               "type": "string"
             }
+          },
+          "garminSourced": {
+            "type": "boolean"
           }
         }
       },

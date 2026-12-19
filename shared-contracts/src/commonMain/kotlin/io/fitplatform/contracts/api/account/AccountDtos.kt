@@ -71,6 +71,11 @@ data class ExportedActivityFilesDto(
 /** `activities/<date>_<id>.json`: the activity as its page shows it, and every recorded sample. */
 @Serializable
 data class ExportedActivityDto(
+    /**
+     * "Garmin FR965" (or "Garmin") for an activity recorded on a Garmin device or sent by Garmin; null otherwise.
+     * Garmin's brand guidelines ask that it stay with the data wherever the data goes.
+     */
+    val attribution: String? = null,
     val activity: ActivityDetailDto,
     val cadenceUnit: CadenceUnit? = null,
     /** Every sample, time-aligned with [StreamMetric.TIME_OFFSET]; null where the device recorded nothing. */

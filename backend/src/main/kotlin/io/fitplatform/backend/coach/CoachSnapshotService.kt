@@ -1,17 +1,19 @@
 package io.fitplatform.backend.coach
 
 import io.fitplatform.backend.activity.ActivityRepository
+import io.fitplatform.backend.coach.proposal.CoachReviewService
 import io.fitplatform.backend.common.userId
 import io.fitplatform.backend.training.PlanRepository
 import io.fitplatform.backend.training.TrainingSupport
 import io.fitplatform.backend.training.effectiveStatus
 import io.fitplatform.backend.training.summaryOn
 import io.fitplatform.contracts.api.ApiPaths
-import io.fitplatform.backend.coach.proposal.CoachReviewService
+import io.fitplatform.contracts.api.activity.garminSourced
 import io.fitplatform.contracts.api.coach.AthleteSnapshotDto
 import io.fitplatform.contracts.api.coach.CoachProposalDto
 import io.fitplatform.contracts.api.coach.CoachProposalListDto
 import io.fitplatform.contracts.api.plan.PlanStatus
+import java.util.UUID
 import kotlinx.datetime.DateTimeUnit
 import kotlinx.datetime.atStartOfDayIn
 import kotlinx.datetime.minus
@@ -25,7 +27,6 @@ import org.springframework.web.bind.annotation.GetMapping
 import org.springframework.web.bind.annotation.PathVariable
 import org.springframework.web.bind.annotation.PostMapping
 import org.springframework.web.bind.annotation.RestController
-import java.util.UUID
 
 /** Reads what the athlete snapshot is built from, for [AthleteSnapshotBuilder]. */
 @Service
@@ -64,6 +65,9 @@ class CoachSnapshotService(
             ?.takeIf { effectiveStatus(it, today) == PlanStatus.ACTIVE || effectiveStatus(it, today) == PlanStatus.PAUSED }
             ?.summaryOn(today)
 
+        val records = activities.personalRecords(userId)
+        val garmin = dated.any { it.activity.summary.garminSourced } || races.any { it.activity.summary.garminSourced } ||
+            activities.anyGarminSourced(userId, efforts.map { it.activityId } + records.map { it.activityId })
         return AthleteSnapshotBuilder.build(
             SnapshotInput(
                 today = today,
@@ -72,13 +76,13 @@ class CoachSnapshotService(
                 profile = time.profile,
                 activities = dated,
                 efforts = efforts,
-                records = activities.personalRecords(userId),
+                records = records,
                 workouts = workouts,
                 races = races,
                 entered = entered,
                 plan = plan,
             ),
-        )
+        ).copy(garminSourced = garmin)
     }
 }
 

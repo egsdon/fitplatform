@@ -20,14 +20,14 @@ import io.fitplatform.contracts.api.activity.SourcedValue
 import io.fitplatform.contracts.api.activity.SplitDto
 import io.fitplatform.contracts.api.activity.Sport
 import io.fitplatform.contracts.api.activity.StreamMetric
-import kotlinx.serialization.builtins.ListSerializer
-import org.springframework.jdbc.core.simple.JdbcClient
-import org.springframework.stereotype.Repository
-import org.springframework.transaction.annotation.Transactional
 import java.sql.ResultSet
 import java.util.UUID
 import kotlin.time.Duration.Companion.seconds
 import kotlin.time.Instant
+import kotlinx.serialization.builtins.ListSerializer
+import org.springframework.jdbc.core.simple.JdbcClient
+import org.springframework.stereotype.Repository
+import org.springframework.transaction.annotation.Transactional
 
 /** A parsed activity plus everything calculated from it, ready to store. */
 class NewActivity(
@@ -347,6 +347,20 @@ class ActivityRepository(private val jdbc: JdbcClient) {
         return key
     }
 
+    /** Whether any of these activities was recorded on a Garmin device or sent by Garmin. */
+    fun anyGarminSourced(userId: UUID, ids: Collection<String>): Boolean {
+        if (ids.isEmpty()) return false
+        return jdbc.sql(
+            """
+            select exists (
+                select 1 from activity where user_id = :u and id in (:ids)
+                and (source = 'GARMIN' or lower(device_manufacturer) = 'garmin')
+            )
+            """,
+        ).param("u", userId).param("ids", ids.distinct().map(UUID::fromString))
+            .query { rs, _ -> rs.getBoolean(1) }.single()
+    }
+
     fun personalRecords(userId: UUID): List<PersonalRecordDto> =
         jdbc.sql(
             """
@@ -428,6 +442,7 @@ class ActivityRepository(private val jdbc: JdbcClient) {
             trainingLoad = load?.let { SourcedValue(it, MetricSource.CALCULATED, getString("training_load_method")) },
             polyline = getString("polyline"),
             version = getLong("version"),
+            device = getString("device_manufacturer")?.let { DeviceDto(it, getString("device_product"), getString("device_software")) },
         )
     }
 

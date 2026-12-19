@@ -24,7 +24,7 @@ Sources: Garmin's program overview page; costs and the user cap come from third-
 2. **The Personal tier works for developing Phases 2–3 on your own account:** activity summaries and FIT files, pulled by the backend on a schedule. Its terms say the key is for tools you build for your own use and isn't for apps serving other users. Third-party reports say keys last 30 days to 1 year and tokens 24 hours with no refresh token, so expect periodic manual renewal. **It's a development path, not the production path.**
 3. **Starter is push-only with no backfill.** New activities arrive by webhook from the moment a user connects. **Older history does not come through the API on Starter.** For history we offer **FIT/ZIP upload** (Garmin Connect's "export your data" includes FIT files), which also serves as the no-approval fallback.
 4. **Auth.** Garmin's FAQ states all program APIs use OAuth 2.0, and Garmin's portal publishes an OAuth 2.0 PKCE spec (token endpoint `connectapi.garmin.com/di-oauth2-service/oauth/token`). Some third-party pages still describe OAuth 1.0a for the Health API. We implement **OAuth 2.0 + PKCE only**, and confirm against the docs we get with approval.
-5. **Attribution.** Garmin's API brand guidelines require Garmin attribution on screens, exports and derived data built from Garmin data. Activity screens get a "Garmin" source badge from day one *(verify the exact rules)*.
+5. **Attribution.** Garmin's API brand guidelines require Garmin attribution on screens, exports and derived data built from Garmin data. See "Attribution" below for the rules and where the app follows them.
 6. **Not used, ever:** unofficial libraries that log into Garmin Connect with a username and password (garth, python-garminconnect, etc.) or private endpoints. As the brief requires.
 
 ## 4.2 Integration module (`backend/modules/garmin`)
@@ -104,3 +104,33 @@ There's no completion link from Garmin, so after every import:
 - `GarminApiClient` and webhooks: WireMock contract tests built from **real responses recorded from your account** (Personal tier now; Starter after approval), with secrets scrubbed. No hand-invented payloads.
 - FIT parsing: golden-file tests on real FIT files from your watch (runs, trail, intervals, swim, strength).
 - Each Garmin phase ends with a manual end-to-end check on a real watch: run → appears in the app; plan → on the watch → run it → completed and matched. A feature isn't marked done until that passes.
+
+## 4.7 Attribution
+
+Garmin's API Brand Guidelines (version 6.30.2025, a PDF linked from [developer.garmin.com/brand-guidelines/api-brand-guidelines](https://developer.garmin.com/brand-guidelines/api-brand-guidelines/)) apply on top of the developer program's license. Garmin may review an app for them, and not following them can suspend API access. In short:
+
+- **Overviews** (dashboards, activity feeds, overview cards, summaries): "Garmin [device model]" directly beneath or beside the title, above the fold, visibly with the data. Never in a tooltip, footnote or something to expand. "Garmin" alone when the model isn't known.
+- **Detail screens** (an activity, reports, history): the same. A list may say it once in a header, or on each entry.
+- **Exports, and data sent to other systems:** the attribution goes with the data, next to it, on every page; whoever receives it must keep it.
+- **Derived or combined data** (analytics, models, AI, data blended with other sources): Garmin named as a distinct or contributing source, whichever is true, without suggesting Garmin vouches for other devices' data. Garmin's own example: "Insights derived in part from Garmin device-sourced data."
+- **Images and social posts:** in every image. The app has no sharing.
+- **The Garmin tag logo is optional**; text is enough. If used, it is not altered, and only where Garmin data is.
+- **Connecting:** the Garmin app's full name and tile ("Garmin Connect"), not shortened or restyled. The Garmin Connect badges and tile ([brand-guidelines/connect](https://developer.garmin.com/brand-guidelines/connect/)) are at least 88 px tall, unaltered, in Garmin's colors.
+
+**What counts as Garmin data here:** an activity Garmin sent (`source: GARMIN`) or one recorded on a Garmin device (the FIT file's manufacturer). `garminSourced` and `garminAttribution` in shared-contracts decide it, for the server and the app alike. Files you import yourself aren't data Garmin licenses to us, but they get the same attribution: it is true, and it keeps one rule.
+
+**Where the app follows them:**
+
+| Where | What it shows |
+|---|---|
+| Activities list | Each card names its device beside the sport and start ("Garmin FR965"). |
+| An activity's page | The device, under the title. |
+| Home and Calendar | Each run's line names its device. A week's totals made partly from Garmin runs say "Insights derived in part from Garmin device-sourced data." |
+| Progress and Coach | That sentence, under the title, when any number shown came in part from Garmin data (`garminSourced` from the server). |
+| The coach's model | Gets the snapshot with `garminSourced`. |
+| Data export | Each Garmin activity's file carries `"attribution": "Garmin FR965"`, and the README asks to keep it if the data is shared. |
+| Profile's Garmin card | Titled "Garmin Connect" in full. |
+
+**Not done yet:**
+- **The Garmin Connect tile on the connect card:** with approval, from Garmin's branding files.
+- **Device names:** they are as the FIT file names them ("FR965"). Garmin's API may give the product's own name ("Forerunner 965"). Use it once the API docs show where it comes from.

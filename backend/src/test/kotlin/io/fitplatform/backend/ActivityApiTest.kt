@@ -14,19 +14,13 @@ import io.fitplatform.contracts.api.activity.MetricSource
 import io.fitplatform.contracts.api.activity.RecordsDto
 import io.fitplatform.contracts.api.activity.Sport
 import io.fitplatform.contracts.api.activity.StreamMetric
+import io.fitplatform.contracts.api.activity.garminAttribution
 import io.fitplatform.contracts.api.error.ErrorCodes
 import io.fitplatform.contracts.api.profile.ProfileDto
 import io.fitplatform.contracts.api.profile.UpdateProfileRequest
 import io.fitplatform.contracts.api.sync.SyncChangesDto
 import io.fitplatform.contracts.api.sync.SyncEntityType
 import io.fitplatform.contracts.api.sync.SyncOp
-import org.junit.jupiter.api.Test
-import org.springframework.beans.factory.annotation.Autowired
-import org.springframework.jdbc.core.simple.JdbcClient
-import org.springframework.mock.web.MockMultipartFile
-import org.springframework.test.web.servlet.MvcResult
-import org.springframework.test.web.servlet.request.MockMvcRequestBuilders
-import org.springframework.test.web.servlet.request.MockMultipartHttpServletRequestBuilder
 import java.io.ByteArrayOutputStream
 import java.nio.file.Files
 import java.time.Instant
@@ -39,6 +33,13 @@ import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import org.junit.jupiter.api.Test
+import org.springframework.beans.factory.annotation.Autowired
+import org.springframework.jdbc.core.simple.JdbcClient
+import org.springframework.mock.web.MockMultipartFile
+import org.springframework.test.web.servlet.MvcResult
+import org.springframework.test.web.servlet.request.MockMultipartHttpServletRequestBuilder
+import org.springframework.test.web.servlet.request.MockMvcRequestBuilders
 
 class ActivityApiTest : IntegrationTest() {
 
@@ -124,7 +125,8 @@ class ActivityApiTest : IntegrationTest() {
         assertEquals(id, sameStart.activityId)
         assertContains(sameStart.message!!, "same time")
 
-        assertEquals(1, perform(get(ApiPaths.ACTIVITIES, token)).decode<ActivityPageDto>().items.size)
+        val listed = perform(get(ApiPaths.ACTIVITIES, token)).decode<ActivityPageDto>().items.single()
+        assertEquals("Garmin FR965", listed.garminAttribution, "the list names the Garmin device it came from")
     }
 
     @Test

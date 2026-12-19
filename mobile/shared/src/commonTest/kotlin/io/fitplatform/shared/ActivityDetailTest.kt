@@ -170,6 +170,7 @@ class ActivityDetailViewModelTest {
         override fun observe(sport: Sport?): Flow<List<ActivitySummary>> = flowOf(emptyList())
         override fun observeSports(): Flow<Set<Sport>> = flowOf(emptySet())
         override suspend fun sync(): Outcome<Int> = Outcome.Success(0)
+        override suspend fun fetchFromGarmin() = false
         override suspend fun import(fileName: String, bytes: ByteArray): Outcome<ImportSummary> = error("unused")
         override suspend fun cachedSummary(id: String) = listEntry
         override suspend fun cachedDetail(id: String) = saved

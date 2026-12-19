@@ -1,0 +1,156 @@
+package io.fitplatform.backend.integration.garmin
+
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.contentOrNull
+import kotlinx.serialization.json.longOrNull
+import org.slf4j.LoggerFactory
+import org.springframework.http.HttpHeaders
+import org.springframework.http.client.JdkClientHttpRequestFactory
+import org.springframework.stereotype.Component
+import org.springframework.web.client.RestClient
+import org.springframework.web.client.RestClientException
+import java.net.URI
+import java.net.http.HttpClient
+import java.time.Clock
+import java.time.Duration
+import java.time.Instant
+import java.time.LocalDate
+import java.time.format.DateTimeParseException
+
+/** Why Garmin's API gave no answer to use. Messages never contain the key or a token. */
+class GarminApiException(
+    val reason: Reason,
+    message: String,
+    /** When Garmin says to come back, with [Reason.RATE_LIMITED]. */
+    val retryAfter: Duration? = null,
+    cause: Throwable? = null,
+) : RuntimeException(message, cause) {
+    enum class Reason { KEY_REFUSED, RATE_LIMITED, NOT_FOUND, UNAVAILABLE }
+}
+
+/** One activity in Garmin's list. [startedOn] is its local day, which is what the list is filtered by. */
+data class GarminActivity(val id: Long, val startedOn: LocalDate?)
+
+/**
+ * Garmin Connect Personal API 1.0.0: one person's own data, read with a key they made in Garmin Connect
+ * (developer.garmin.com/gc-developer-program/personal). The key buys an access token that lasts 24 hours; there are
+ * no refresh tokens. Garmin doesn't publish its rate limits, only that an app must accept being told to slow down.
+ */
+@Component
+class GarminPersonalClient(private val props: GarminProperties, private val clock: Clock) {
+    private val log = LoggerFactory.getLogger(javaClass)
+    private val base = props.personalBaseUrl.trimEnd('/')
+    private val rest = RestClient.builder().requestFactory(
+        // Redirects aren't followed, so the token never goes to another host.
+        JdkClientHttpRequestFactory(HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(10)).build())
+            .apply { setReadTimeout(Duration.ofSeconds(30)) },
+    ).build()
+
+    private class Token(val value: String, val goodUntil: Instant)
+
+    @Volatile
+    private var token: Token? = null
+
+    /** The newest [limit] activities after the first [start], started on [until] or earlier (null: up to today). */
+    fun activities(start: Int, limit: Int, until: LocalDate?): List<GarminActivity> {
+        val query = "start=$start&limit=$limit" + (until?.let { "&endDate=$it" } ?: "")
+        val list = parse(get("/activitylist-service/activities/search/activities?$query")) as? JsonArray
+            ?: throw GarminApiException(UNAVAILABLE, "Garmin's activity list wasn't a list")
+        return list.filterIsInstance<JsonObject>().mapNotNull { a ->
+            val id = (a["activityId"] as? JsonPrimitive)?.longOrNull ?: return@mapNotNull null
+            GarminActivity(id, a.text("startTimeLocal")?.take(10)?.let(::day))
+        }
+    }
+
+    /** The activity's original file, as Garmin sends it: a ZIP. [NOT_FOUND] when it has none. */
+    fun download(activityId: Long): ByteArray = get("/download-service/files/activity/$activityId")
+
+    /** Buys a new token with the key, which also checks that Garmin still accepts the key. */
+    @Synchronized
+    fun renewToken(): String {
+        token = null
+        val answer = send("$base/personalapitoken-service/personal-api/personal-api-key/token", post = true, "ApiKey ${props.personalApiKey}")
+        if (answer.status in listOf(400, 401, 403)) throw GarminApiException(KEY_REFUSED, "Garmin refused the key (${answer.status})")
+        // Not "not found", which would say the activity being downloaded has no file.
+        if (answer.status == 404) throw GarminApiException(UNAVAILABLE, "Garmin's token address answered 404")
+        val body = answer.orThrow().decodeToString().trim()
+        // Garmin documents the request but not the answer's shape, so the usual ones are accepted.
+        val json = runCatching { JSON.parseToJsonElement(body) }.getOrNull()
+        val value = when (json) {
+            is JsonObject -> TOKEN_FIELDS.firstNotNullOfOrNull { json.text(it) }?.takeIf { PRINTABLE.matches(it) }
+            is JsonPrimitive -> json.contentOrNull?.takeIf { BARE_TOKEN.matches(it) }
+            else -> body.takeIf { BARE_TOKEN.matches(it) }
+        } ?: throw GarminApiException(
+            UNAVAILABLE,
+            "Garmin's answer to the key had no usable access token" + ((json as? JsonObject)?.let { " (fields: ${it.keys.sorted()})" } ?: ""),
+        )
+        val seconds = (json as? JsonObject)?.let { o -> LIFETIME_FIELDS.firstNotNullOfOrNull { (o[it] as? JsonPrimitive)?.longOrNull } }
+        val lifetime = seconds?.let(Duration::ofSeconds)?.coerceAtMost(TOKEN_LIFETIME) ?: TOKEN_LIFETIME
+        token = Token(value, clock.instant() + lifetime - TOKEN_MARGIN)
+        log.info("Got a Garmin access token, good for {} minutes", lifetime.toMinutes())
+        return value
+    }
+
+    private fun get(path: String): ByteArray {
+        val saved = token?.takeIf { it.goodUntil > clock.instant() }?.value
+        val first = send(base + path, post = false, "Bearer ${saved ?: renewToken()}")
+        // A saved token can end early, when its key is deleted or replaced: once more with a new one.
+        val answer = if (first.status == 401 && saved != null) send(base + path, post = false, "Bearer ${renewToken()}") else first
+        return answer.orThrow()
+    }
+
+    private class Answer(val status: Int, val headers: HttpHeaders, val body: ByteArray)
+
+    private fun send(url: String, post: Boolean, authorization: String): Answer = try {
+        (if (post) rest.post() else rest.get()).uri(URI.create(url)).header(HttpHeaders.AUTHORIZATION, authorization)
+            .exchange { _, res -> Answer(res.statusCode.value(), res.headers, res.body.readNBytes(MAX_BYTES + 1)) }!!
+    } catch (e: RestClientException) {
+        throw GarminApiException(UNAVAILABLE, "Garmin couldn't be reached", cause = e)
+    }
+
+    private fun Answer.orThrow(): ByteArray = when {
+        status in 200..299 && body.size > MAX_BYTES -> throw GarminApiException(NOT_FOUND, "The file is larger than ${MAX_BYTES / 1024 / 1024} MB")
+        status in 200..299 -> body
+        status == 404 -> throw GarminApiException(NOT_FOUND, "Garmin has nothing there (404)")
+        status == 429 -> throw GarminApiException(
+            RATE_LIMITED, "Garmin asked to slow down (429)",
+            headers.getFirst(HttpHeaders.RETRY_AFTER)?.trim()?.toLongOrNull()?.let(Duration::ofSeconds),
+        )
+        else -> throw GarminApiException(UNAVAILABLE, "Garmin answered $status")
+    }
+
+    private fun parse(body: ByteArray): JsonElement = try {
+        JSON.parseToJsonElement(body.decodeToString())
+    } catch (e: IllegalArgumentException) {
+        throw GarminApiException(UNAVAILABLE, "Garmin's answer wasn't JSON", cause = e)
+    }
+
+    private fun JsonObject.text(key: String): String? = (this[key] as? JsonPrimitive)?.contentOrNull?.takeIf { it.isNotBlank() }
+
+    private fun day(text: String): LocalDate? = try {
+        LocalDate.parse(text)
+    } catch (_: DateTimeParseException) {
+        null
+    }
+
+    private companion object {
+        val KEY_REFUSED = GarminApiException.Reason.KEY_REFUSED
+        val RATE_LIMITED = GarminApiException.Reason.RATE_LIMITED
+        val NOT_FOUND = GarminApiException.Reason.NOT_FOUND
+        val UNAVAILABLE = GarminApiException.Reason.UNAVAILABLE
+        val JSON = Json { ignoreUnknownKeys = true }
+
+        /** In a field that says what it is, anything a header can carry. Without one, only what looks like a token. */
+        val PRINTABLE = Regex("[\\x21-\\x7e]+")
+        val BARE_TOKEN = Regex("[A-Za-z0-9._~+/=-]{4,}")
+        val TOKEN_FIELDS = listOf("access_token", "accessToken", "token")
+        val LIFETIME_FIELDS = listOf("expires_in", "expiresIn")
+        val TOKEN_LIFETIME: Duration = Duration.ofHours(24)
+        val TOKEN_MARGIN: Duration = Duration.ofMinutes(5)
+        const val MAX_BYTES = 25 * 1024 * 1024
+    }
+}

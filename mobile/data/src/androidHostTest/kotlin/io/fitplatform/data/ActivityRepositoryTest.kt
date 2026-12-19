@@ -13,6 +13,7 @@ import io.fitplatform.contracts.api.activity.ImportItemDto
 import io.fitplatform.contracts.api.activity.ImportResultDto
 import io.fitplatform.contracts.api.activity.ImportStatus
 import io.fitplatform.contracts.api.activity.Sport
+import io.fitplatform.contracts.api.integration.GarminSyncDto
 import io.fitplatform.contracts.api.sync.SyncChangeDto
 import io.fitplatform.contracts.api.sync.SyncChangesDto
 import io.fitplatform.contracts.api.sync.SyncEntityType
@@ -36,6 +37,7 @@ import io.ktor.client.request.HttpRequestData
 import io.ktor.client.request.HttpResponseData
 import io.ktor.http.ContentType
 import io.ktor.http.HttpHeaders
+import io.ktor.http.HttpMethod
 import io.ktor.http.HttpStatusCode
 import io.ktor.http.headersOf
 import kotlinx.coroutines.Dispatchers
@@ -112,6 +114,37 @@ class ActivityRepositoryTest {
         assertEquals(9L, h.cursor())
         assertEquals(listOf(0L, 7L), h.requests.map { it.since() })
         assertEquals("500", h.requests.first().url.parameters["limit"])
+    }
+
+    @Test
+    fun newActivitiesAtGarminAreFetchedThenSynced() = runTest {
+        var check = GarminSyncDto(checked = true, imported = 1)
+        val h = Harness { req ->
+            when {
+                req.url.encodedPath == ApiPaths.GARMIN_SYNC -> json(GarminSyncDto.serializer(), check)
+                req.since() == 0L -> json(SyncChangesDto.serializer(), SyncChangesDto(listOf(upsert(activity("a", 1))), 7, false))
+                else -> json(SyncChangesDto.serializer(), SyncChangesDto(emptyList(), 7, false))
+            }
+        }
+        assertTrue(h.repo.fetchFromGarmin())
+        assertEquals(listOf("a"), h.cachedIds())
+        assertEquals(HttpMethod.Post, h.requests.first().method)
+
+        check = GarminSyncDto(checked = true, imported = 0)
+        assertEquals(false, h.repo.fetchFromGarmin())
+        assertEquals(4, h.requests.size)
+
+        // Not connected: nothing more to ask.
+        check = GarminSyncDto(checked = false, imported = 0)
+        assertEquals(false, h.repo.fetchFromGarmin())
+        assertEquals(5, h.requests.size)
+    }
+
+    @Test
+    fun aServerThatCantCheckGarminChangesNothing() = runTest {
+        val h = Harness { respond("", HttpStatusCode.NotFound) }
+        assertEquals(false, h.repo.fetchFromGarmin())
+        assertEquals(1, h.requests.size)
     }
 
     @Test

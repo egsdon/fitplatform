@@ -105,6 +105,21 @@ jobs:
           infra/server/backup.sh
           ls -l "$BACKUP_DIR"
           test -s "$(ls "$BACKUP_DIR"/db-*.dump)" && test -s "$(ls "$BACKUP_DIR"/files-*.tar.gz)"
+      - name: Put a Garmin key on the server, as garmin-key.sh does
+        # Garmin itself is never asked here: its address is one where nothing answers.
+        run: |
+          echo "FITPLATFORM_GARMIN_PERSONALBASEURL=http://127.0.0.1:9" >> "$ENV_FILE"
+          key='ci-made-up$key/+='
+          for _ in 1 2; do
+            printf 'GARMIN_PERSONAL_API_KEY=%s\r\n' "$key" | infra/server/garmin-key.sh 2>&1 | tee out.txt || true
+            grep -q "Garmin didn't work: Garmin couldn't be reached" out.txt
+            ! grep -qF "$key" out.txt
+          done
+          [ "$(grep -c '^GARMIN_PERSONAL_API_KEY=' "$ENV_FILE")" = 1 ] && grep -q '^JWT_SECRET=' "$ENV_FILE"
+          [ "$(stat -c %a "$ENV_FILE")" = 600 ]
+          [ "$(docker exec fitplatform-backend-1 printenv GARMIN_PERSONAL_API_KEY)" = "$key" ]
+          curl -fsSk https://localhost/actuator/health | grep -q '"UP"'
+          if printf 'SOMETHING_ELSE=x\n' | infra/server/garmin-key.sh; then exit 1; fi
       - name: Memory, and nothing killed or restarted for lack of it
         run: |
           docker stats --no-stream --format '{{.Name}}: {{.MemUsage}}'

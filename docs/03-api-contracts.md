@@ -92,15 +92,17 @@ Every metric carries its provenance, so the UI and the coach never present an es
 | DELETE | `/integrations/garmin` | Calls Garmin's deregistration, wipes tokens, keeps imported data unless `?purge=true` |
 | GET | `/integrations/garmin/history?cursor=` | `synchronization_history` entries |
 | POST | `/integrations/garmin/history/{id}/retry` | Re-enqueues a failed retryable job (idempotent) |
-| POST | `/integrations/garmin/refresh` | Personal tier only (pull): triggers a pull now |
+| POST | `/integrations/garmin/sync` | Personal key only: checks Garmin for new activities now |
 
 **Garmin → us webhooks** (public, not under JWT auth): `POST /webhooks/garmin/{eventType}`, with `eventType` covering activities, activity details, activity files, user metrics, deregistrations and permission changes. The handler writes `inbound_event` (dedup key from the payload), returns 200 within milliseconds and processes asynchronously. Authenticity checks: unguessable path secret, a payload `userId` that must map to a connected integration, a consumer key match, and any signature or IP list Garmin documents.
 
-**As built (Phase 3 groundwork, `V9`):** the first four rows, checked against a stand-in token endpoint that answers as RFC 6749 describes, not yet against Garmin.
-- `GET /integrations` also says whether this server is `configured` with Garmin's keys, and when you connected (`connectedAt`). Statuses are `NOT_CONNECTED`, `CONNECTED`, `NEEDS_REAUTH` (a refused token refresh) and `REVOKED_BY_USER`. `capabilities` are both `false` until the API client exists.
+**As built (Phase 3, `V9` and `V11`):** the first four rows and `sync`, checked against stand-ins that answer as RFC 6749 and Garmin's Personal API documentation describe, not yet against Garmin.
+- **With the owner's Personal API key** there is no sign-in page: their account is `CONNECTED` from the start, with `capabilities.activityImport: true`, `lastSuccessfulSyncAt`, and `lastError` while something is wrong. `connect`, after a disconnect or a refused key, checks the key and answers with the app's own link and the result.
+- `POST /integrations/garmin/sync` → `{checked, imported}`: imports the newest activities for up to about 15 seconds. `checked` is false when not connected or when Garmin can't be asked right now.
+- `GET /integrations` also says whether this server is `configured` with Garmin's keys, and when you connected (`connectedAt`). Statuses are `NOT_CONNECTED`, `CONNECTED`, `NEEDS_REAUTH` (a refused token refresh) and `REVOKED_BY_USER`. With OAuth, `capabilities` are both `false` until that tier's API client exists.
 - `POST /integrations/garmin/connect` answers `503 GARMIN_NOT_CONFIGURED` on a server without Garmin's keys.
 - The callback sends the browser to `fitplatform://integrations/garmin?result=connected`, or `?result=error&reason=` with `denied`, `expired` (an unknown, used or 10-minute-old `state`), `exchange_failed`, `provider_error` or `not_configured`.
-- `DELETE /integrations/garmin` forgets the tokens and keeps imported activities. Calling Garmin's deregistration, `?purge=true`, the history, retry, refresh and the webhooks come with the API client, written from Garmin's documentation.
+- `DELETE /integrations/garmin` forgets the tokens and keeps imported activities. Calling Garmin's deregistration, `?purge=true`, the history, retry and the webhooks come with Starter access.
 
 ## 3.6 Training plans and calendar
 

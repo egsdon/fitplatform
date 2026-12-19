@@ -2,8 +2,10 @@ package io.fitplatform.backend.integration
 
 import io.fitplatform.backend.common.userId
 import io.fitplatform.backend.integration.garmin.GarminConnectionService
+import io.fitplatform.backend.integration.garmin.GarminSyncService
 import io.fitplatform.contracts.api.ApiPaths
 import io.fitplatform.contracts.api.integration.ConnectIntegrationDto
+import io.fitplatform.contracts.api.integration.GarminSyncDto
 import io.fitplatform.contracts.api.integration.IntegrationDto
 import org.springframework.http.HttpStatus
 import org.springframework.http.ResponseEntity
@@ -17,13 +19,19 @@ import org.springframework.web.bind.annotation.ResponseStatus
 import org.springframework.web.bind.annotation.RestController
 
 @RestController
-class IntegrationController(private val garmin: GarminConnectionService) {
+class IntegrationController(private val garmin: GarminConnectionService, private val sync: GarminSyncService) {
 
     @GetMapping(ApiPaths.INTEGRATIONS)
     fun list(@AuthenticationPrincipal jwt: Jwt): List<IntegrationDto> = listOf(garmin.status(jwt.userId()))
 
     @PostMapping(ApiPaths.GARMIN_CONNECT)
-    fun connectGarmin(@AuthenticationPrincipal jwt: Jwt): ConnectIntegrationDto = garmin.start(jwt.userId())
+    fun connectGarmin(@AuthenticationPrincipal jwt: Jwt): ConnectIntegrationDto = jwt.userId().let { user ->
+        if (garmin.personalOwner() == user) sync.connect(user) else garmin.start(user)
+    }
+
+    /** Asks Garmin for new activities now, for an app that was just opened. Also happens by itself every 10 minutes. */
+    @PostMapping(ApiPaths.GARMIN_SYNC)
+    fun syncGarmin(@AuthenticationPrincipal jwt: Jwt): GarminSyncDto = sync.checkNow(jwt.userId())
 
     /** The browser lands here from Garmin; it is sent on to the app. */
     @GetMapping(ApiPaths.GARMIN_CALLBACK)

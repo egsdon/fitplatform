@@ -100,6 +100,12 @@ interface ActivityRepository {
     /** Pulls changes since the last sync into the cache. Returns how many changes were applied. */
     suspend fun sync(): Outcome<Int>
 
+    /**
+     * Asks the server to look for new activities at Garmin, which can take some seconds, then syncs. True when
+     * something new came in; false also when Garmin isn't connected or can't be asked, which its status says.
+     */
+    suspend fun fetchFromGarmin(): Boolean
+
     /** Uploads a FIT file or a ZIP of them, then syncs so new activities appear. */
     suspend fun import(fileName: String, bytes: ByteArray): Outcome<ImportSummary>
 

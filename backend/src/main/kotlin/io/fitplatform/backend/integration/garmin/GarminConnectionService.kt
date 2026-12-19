@@ -2,6 +2,7 @@ package io.fitplatform.backend.integration.garmin
 
 import io.fitplatform.backend.common.ApiException
 import io.fitplatform.backend.config.SecurityProperties
+import io.fitplatform.backend.identity.UserRepository
 import io.fitplatform.backend.integration.IntegrationRepository
 import io.fitplatform.backend.integration.IntegrationRow
 import io.fitplatform.backend.integration.OAuthException
@@ -9,11 +10,13 @@ import io.fitplatform.backend.integration.OAuthTokenClient
 import io.fitplatform.backend.integration.StoredStatus
 import io.fitplatform.backend.integration.TokenCipher
 import io.fitplatform.contracts.api.error.ErrorCodes
+import io.fitplatform.contracts.api.integration.AccessTier
 import io.fitplatform.contracts.api.integration.ConnectIntegrationDto
 import io.fitplatform.contracts.api.integration.IntegrationCapabilitiesDto
 import io.fitplatform.contracts.api.integration.IntegrationDto
 import io.fitplatform.contracts.api.integration.IntegrationProvider
 import io.fitplatform.contracts.api.integration.IntegrationStatus
+import io.fitplatform.contracts.validation.Validation
 import org.slf4j.LoggerFactory
 import org.springframework.http.HttpStatus
 import org.springframework.http.client.JdkClientHttpRequestFactory
@@ -32,16 +35,22 @@ import kotlin.time.Instant
 import kotlin.time.toKotlinInstant
 
 /**
- * Connecting a Garmin account: OAuth 2.0 with PKCE, then the tokens, encrypted. This is the standard part, which
- * needs no knowledge of Garmin's own API. Reading activities through Garmin's API, and deregistering at Garmin on
- * disconnect, are written from Garmin's documentation once there is a key (docs/06-your-part.md, item 2); until
- * then [IntegrationCapabilitiesDto] says nothing syncs yet.
+ * A person's connection to Garmin, in one of two ways ([GarminProperties]).
+ *
+ * With a Personal API key there is nothing to sign in to: the owner's account is connected from the start, and
+ * [GarminSyncService] brings their activities over.
+ *
+ * With the Connect Developer Program's client id: OAuth 2.0 with PKCE, then the tokens, encrypted. This is the standard
+ * part, which needs no knowledge of Garmin's own API. Reading activities that way, and deregistering at Garmin on
+ * disconnect, are written from that program's documentation once there is access (docs/06-your-part.md, item 2);
+ * until then [IntegrationCapabilitiesDto] says nothing syncs through it.
  */
 @Service
 class GarminConnectionService(
     private val props: GarminProperties,
-    security: SecurityProperties,
+    private val security: SecurityProperties,
     private val repo: IntegrationRepository,
+    private val users: UserRepository,
     private val clock: Clock,
 ) {
     private val log = LoggerFactory.getLogger(javaClass)
@@ -49,17 +58,23 @@ class GarminConnectionService(
     private val tokens: OAuthTokenClient?
 
     init {
-        check(!props.anySet || props.configured) {
+        check(!props.personal || !props.anySet) {
+            "Garmin is set up twice. Use either GARMIN_PERSONAL_API_KEY or the other GARMIN_ settings, not both."
+        }
+        check(!props.personal || allowedEmails().size == 1) {
+            "GARMIN_PERSONAL_API_KEY reads one person's own Garmin data, so ALLOWED_EMAILS must be exactly that person's email."
+        }
+        check(!props.anySet || props.oauth) {
             "Garmin is partly set up. Set all of GARMIN_CLIENT_ID, GARMIN_AUTHORIZE_URL, GARMIN_TOKEN_URL and " +
                 "GARMIN_REDIRECT_URI (fitplatform.garmin.*), or none of them."
         }
         val key = security.tokenEncryptionKey
-        check(!props.configured || key.isNotBlank()) {
+        check(!props.oauth || key.isNotBlank()) {
             "Garmin is set up but TOKEN_ENCRYPTION_KEY (fitplatform.security.token-encryption-key) isn't: tokens are " +
                 "stored encrypted. Generate one with: openssl rand -base64 32"
         }
         cipher = key.takeIf { it.isNotBlank() }?.let { TokenCipher(Base64.getDecoder().decode(it)) }
-        tokens = if (props.configured) {
+        tokens = if (props.oauth) {
             val http = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(10)).build()
             val factory = JdkClientHttpRequestFactory(http).apply { setReadTimeout(Duration.ofSeconds(30)) }
             OAuthTokenClient(props.tokenUrl, props.clientId, props.clientSecret, RestClient.builder().requestFactory(factory).build())
@@ -68,31 +83,42 @@ class GarminConnectionService(
         }
     }
 
-    val configured: Boolean get() = props.configured
+    val configured: Boolean get() = props.personal || props.oauth
 
-    fun status(userId: UUID): IntegrationDto = toDto(repo.find(userId, PROVIDER))
+    /** The account the Personal API key is for; null without a key, or before that account exists. */
+    fun personalOwner(): UUID? = if (props.personal) users.findByEmail(allowedEmails().single())?.id else null
+
+    private fun allowedEmails() = security.allowedEmails.map(Validation::normalizeEmail).filter { it.isNotEmpty() }
+
+    fun status(userId: UUID): IntegrationDto {
+        val status = toDto(repo.find(userId, PROVIDER))
+        // Someone else's account on the owner's server: the key isn't theirs.
+        return if (props.personal && personalOwner() != userId) status.copy(configured = false, status = IntegrationStatus.NOT_CONNECTED) else status
+    }
 
     fun toDto(row: IntegrationRow?) = IntegrationDto(
         provider = PROVIDER,
-        configured = props.configured,
+        configured = configured,
         status = when (row?.status) {
-            null, StoredStatus.DISCONNECTED -> IntegrationStatus.NOT_CONNECTED
+            // With the owner's key there is nothing to do first.
+            null -> if (props.personal) IntegrationStatus.CONNECTED else IntegrationStatus.NOT_CONNECTED
+            StoredStatus.DISCONNECTED -> IntegrationStatus.NOT_CONNECTED
             StoredStatus.CONNECTED -> IntegrationStatus.CONNECTED
             StoredStatus.NEEDS_REAUTH -> IntegrationStatus.NEEDS_REAUTH
             StoredStatus.REVOKED_BY_USER -> IntegrationStatus.REVOKED_BY_USER
         },
-        accessTier = row?.accessTier ?: props.accessTier.takeIf { props.configured },
+        accessTier = row?.accessTier ?: props.accessTier.takeIf { configured },
         grantedScopes = row?.grantedScopes.orEmpty(),
         connectedAt = row?.connectedAt?.takeIf { row.status == StoredStatus.CONNECTED },
         lastSuccessfulSyncAt = row?.lastSuccessfulSyncAt,
         lastError = row?.lastError,
-        // Nothing comes through Garmin yet: its API client is written from Garmin's docs once there is a key.
-        capabilities = IntegrationCapabilitiesDto(activityImport = false, workoutPublish = false),
+        // The Personal API only reads: sending workouts takes the program for organizations.
+        capabilities = IntegrationCapabilitiesDto(activityImport = props.personal, workoutPublish = false),
     )
 
     /** Starts a sign-in at Garmin: the address the app opens. Valid for [PENDING_TTL], once. */
     fun start(userId: UUID): ConnectIntegrationDto {
-        if (!props.configured) throw notConfigured()
+        if (!props.oauth) throw notConfigured()
         val now = now()
         repo.deleteExpiredPending(now)
         val verifier = Pkce.codeVerifier()
@@ -118,7 +144,7 @@ class GarminConnectionService(
      * `exchange_failed`, `provider_error`, `not_configured`).
      */
     fun finish(state: String?, code: String?, error: String?): URI {
-        if (!props.configured) return appReturn("error", "not_configured")
+        if (!props.oauth) return appReturn("error", "not_configured")
         val now = now()
         val pending = state?.let { repo.takePending(it, PROVIDER) } ?: return appReturn("error", "expired")
         if (pending.expiresAt < now) return appReturn("error", "expired")
@@ -183,12 +209,17 @@ class GarminConnectionService(
     }
 
     /**
-     * Forgets the tokens here. Activities already imported stay. Telling Garmin (its deregistration call) comes with
-     * the API client; until then, remove the app's access in Garmin Connect's settings too.
+     * Stops the sync and forgets the tokens here. Activities already imported stay. Garmin isn't told: remove the app's
+     * access, or the Personal API key, in Garmin Connect's settings too.
      */
-    fun disconnect(userId: UUID) = repo.disconnect(userId, PROVIDER, now())
+    fun disconnect(userId: UUID) {
+        val now = now()
+        if (personalOwner() == userId) repo.connectIfNew(userId, PROVIDER, AccessTier.PERSONAL, now) // so there is a row to turn off
+        repo.disconnect(userId, PROVIDER, now)
+    }
 
-    private fun appReturn(result: String, reason: String?): URI {
+    /** The app's own link, with how connecting went. */
+    fun appReturn(result: String, reason: String?): URI {
         val query = listOfNotNull("result=$result", reason?.let { "reason=$it" }).joinToString("&")
         val separator = if ('?' in props.appReturnUrl) "&" else "?"
         return URI.create("${props.appReturnUrl}$separator$query")

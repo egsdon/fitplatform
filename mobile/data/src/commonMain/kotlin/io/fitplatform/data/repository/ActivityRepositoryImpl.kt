@@ -96,6 +96,14 @@ class ActivityRepositoryImpl(
         Outcome.Success(applied)
     }
 
+    override suspend fun fetchFromGarmin(): Boolean {
+        val check = apiCall { api.syncGarmin() }
+        if (check !is Outcome.Success || !check.value.checked) return false
+        // Even when this check brought nothing: the server's own one may have, since the last sync.
+        val synced = sync()
+        return synced is Outcome.Success && synced.value > 0
+    }
+
     override suspend fun import(fileName: String, bytes: ByteArray): Outcome<ImportSummary> {
         val result = apiCall { api.importActivities(fileName, bytes) }
         if (result is Outcome.Success && result.value.imported > 0) {

@@ -37,8 +37,14 @@ At the end it prints the address the apps are built with.
 - **Updates:** the same `push.sh` command again, from an up-to-date `main`. It keeps the settings and the data.
 - **Settings:** in `/etc/fitplatform/server.env`, readable only by root. Never put it in the repository or a chat.
   - `ALLOWED_EMAILS`: the emails that may sign up, comma-separated; only yours by default. Anyone else gets "This server only takes accounts for its owner's email".
-  - Add the Garmin key, the coach's key or the push keys there when you have them (names in [../.env.example](../.env.example)), then run `/opt/fitplatform/infra/server/deploy.sh` on the server.
+  - The Garmin key has its own command, below.
+  - Add the coach's key or the push keys there when you have them (names in [../.env.example](../.env.example)), then run `/opt/fitplatform/infra/server/deploy.sh` on the server.
   - Don't change `JWT_SECRET` (it signs everyone out) or `TOKEN_ENCRYPTION_KEY` (it loses the Garmin connection).
+- **The Garmin key:** save it on your computer in `.fitplatform\garmin.env`, in your user folder, as `GARMIN_PERSONAL_API_KEY=<the key>`. This command in PowerShell then puts it on the server, without showing it, and says whether Garmin accepts it. Run it again with a new key when the old one expires.
+
+  ```powershell
+  Get-Content "$HOME\.fitplatform\garmin.env" | ssh -i "$HOME\.ssh\fitplatform_server" root@<server IP> /opt/fitplatform/infra/server/garmin-key.sh
+  ```
 - **Backups:**
   - `backup.sh` runs every night at 03:30 UTC. It writes the database and the original activity files to `/var/backups/fitplatform` and keeps the last 14.
   - These sit on the same server, so they don't survive losing it. Turn on your provider's backups (usually about 20% of the server's price), or copy that folder to your computer now and then:

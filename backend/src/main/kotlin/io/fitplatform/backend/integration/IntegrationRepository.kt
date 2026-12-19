@@ -85,6 +85,48 @@ class IntegrationRepository(private val jdbc: JdbcClient) {
             .param("scopes", scopes.toTypedArray()).param("now", now.toOffsetDateTime()).update()
     }
 
+    /** The server's own key is the sign-in, so there are no tokens to keep. An existing connection stays as it is. */
+    fun connectIfNew(userId: UUID, provider: IntegrationProvider, tier: AccessTier, now: Instant) {
+        jdbc.sql(
+            """
+            insert into external_integration (id, user_id, provider, access_tier, status, connected_at, updated_at)
+            values (:id, :u, :p, :tier, 'CONNECTED', :now, :now)
+            on conflict (user_id, provider) do nothing
+            """.trimIndent(),
+        ).param("id", UUID.randomUUID()).param("u", userId).param("p", provider.name).param("tier", tier.name)
+            .param("now", now.toOffsetDateTime()).update()
+    }
+
+    /** As [connectIfNew], and connects again after a disconnect or a refused key. */
+    fun connectWithoutTokens(userId: UUID, provider: IntegrationProvider, tier: AccessTier, now: Instant) {
+        connectIfNew(userId, provider, tier, now)
+        jdbc.sql(
+            """
+            update external_integration set status = 'CONNECTED', access_tier = :tier, connected_at = :now,
+                disconnected_at = null, last_error = null, last_error_at = null, updated_at = :now
+            where user_id = :u and provider = :p and status <> 'CONNECTED'
+            """.trimIndent(),
+        ).param("tier", tier.name).param("now", now.toOffsetDateTime()).param("u", userId).param("p", provider.name).update()
+    }
+
+    /** The provider answered: the connection works. A disconnect made meanwhile stays. */
+    fun markSynced(userId: UUID, provider: IntegrationProvider, now: Instant) {
+        jdbc.sql(
+            """
+            update external_integration set status = 'CONNECTED', last_successful_sync_at = :now, last_error = null,
+                last_error_at = null, updated_at = :now
+            where user_id = :u and provider = :p and status <> 'DISCONNECTED'
+            """.trimIndent(),
+        ).param("now", now.toOffsetDateTime()).param("u", userId).param("p", provider.name).update()
+    }
+
+    /** The last sync failed in a way that passes by itself. */
+    fun markError(userId: UUID, provider: IntegrationProvider, error: String, now: Instant) {
+        jdbc.sql(
+            "update external_integration set last_error = :e, last_error_at = :now, updated_at = :now where user_id = :u and provider = :p",
+        ).param("e", error).param("now", now.toOffsetDateTime()).param("u", userId).param("p", provider.name).update()
+    }
+
     fun saveTokens(userId: UUID, provider: IntegrationProvider, accessTokenEnc: ByteArray, refreshTokenEnc: ByteArray?, expiresAt: Instant?, now: Instant) {
         jdbc.sql(
             """
@@ -102,7 +144,7 @@ class IntegrationRepository(private val jdbc: JdbcClient) {
             """
             update external_integration set status = 'NEEDS_REAUTH', access_token_enc = null, refresh_token_enc = null,
                 token_expires_at = null, last_error = :e, last_error_at = :now, updated_at = :now
-            where user_id = :u and provider = :p
+            where user_id = :u and provider = :p and status <> 'DISCONNECTED'
             """.trimIndent(),
         ).param("e", error).param("now", now.toOffsetDateTime()).param("u", userId).param("p", provider.name).update()
     }

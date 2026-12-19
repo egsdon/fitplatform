@@ -85,7 +85,8 @@ class GarminViewModel(private val integrations: IntegrationRepository) : ViewMod
         _state.update { it.copy(busy = true, note = null) }
         viewModelScope.launch {
             when (val result = integrations.startGarminConnect()) {
-                is Outcome.Success -> _state.update { it.copy(openUrl = result.value) }
+                // The app's own link is the result already: there was no page to sign in on.
+                is Outcome.Success -> if (!AppLinks.handle(result.value)) _state.update { it.copy(openUrl = result.value) }
                 is Outcome.Failure -> _state.update { it.copy(busy = false, note = GarminNote.Failed(result.error.userMessage())) }
             }
         }

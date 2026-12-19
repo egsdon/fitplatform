@@ -3,7 +3,9 @@ package io.fitplatform.shared.home
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import io.fitplatform.contracts.api.integration.IntegrationDto
+import io.fitplatform.contracts.api.integration.IntegrationStatus
 import io.fitplatform.contracts.api.profile.UnitSystem
+import io.fitplatform.domain.ActivityRepository
 import io.fitplatform.domain.AppError
 import io.fitplatform.domain.CalendarDay
 import io.fitplatform.domain.CalendarWeek
@@ -52,12 +54,14 @@ data class HomeState(
 
 /**
  * Home: today's training and this week's, from the calendar, the profile's numbers and Garmin's connection.
- * The saved copy of the calendar shows at once.
+ * The saved copy of the calendar shows at once. Opening the app lands here, so this also has the server look for
+ * new activities at Garmin.
  */
 class HomeViewModel(
     private val profiles: ProfileRepository,
     private val training: TrainingRepository,
     private val integrations: IntegrationRepository,
+    private val activities: ActivityRepository,
     private val clock: Clock = Clock.System,
 ) : ViewModel() {
     val profile: StateFlow<Profile?> = profiles.observe().stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
@@ -66,6 +70,7 @@ class HomeViewModel(
     private val _state = MutableStateFlow(HomeState(today = clock.todayIn(zone)))
     val state: StateFlow<HomeState> = _state.asStateFlow()
     private var fetchJob: Job? = null
+    private var garminJob: Job? = null
 
     /** Whether today came from the server, which knows the profile's time zone for sure. */
     private var todayFromServer = false
@@ -83,27 +88,38 @@ class HomeViewModel(
 
     fun refresh() {
         viewModelScope.launch { profiles.refresh() }
-        viewModelScope.launch {
-            // Not saved on the device: offline, the line says what it says when nothing is known.
-            (integrations.garmin() as? Outcome.Success)?.let { r -> _state.update { it.copy(garmin = r.value) } }
-        }
         fetchJob?.cancel()
-        fetchJob = viewModelScope.launch {
-            val (from, to) = window()
-            when (val r = training.refreshCalendar(from, to)) {
-                is Outcome.Success -> {
-                    r.value.today?.let { todayFromServer = true; _state.update { s -> s.copy(today = it) } }
-                    _state.update { s ->
-                        s.copy(
-                            loaded = true,
-                            offline = false,
-                            week = r.value.weeks.firstOrNull { it.startsOn == TrainingFormat.monday(s.today) } ?: s.week,
-                            currentPlan = r.value.currentPlan,
-                        )
-                    }
+        fetchJob = viewModelScope.launch { fetchCalendar() }
+        if (garminJob?.isActive != true) garminJob = viewModelScope.launch { checkGarmin() }
+    }
+
+    private suspend fun checkGarmin() {
+        val garmin = readGarmin() ?: return
+        if (garmin.status != IntegrationStatus.CONNECTED || !garmin.capabilities.activityImport) return
+        // A new activity may have completed a planned workout.
+        if (activities.fetchFromGarmin()) fetchCalendar()
+        readGarmin()
+    }
+
+    /** Not saved on the device: null when it can't be read, and the line stays as it was. */
+    private suspend fun readGarmin(): IntegrationDto? = (integrations.garmin() as? Outcome.Success)?.value
+        ?.also { garmin -> _state.update { it.copy(garmin = garmin) } }
+
+    private suspend fun fetchCalendar() {
+        val (from, to) = window()
+        when (val r = training.refreshCalendar(from, to)) {
+            is Outcome.Success -> {
+                r.value.today?.let { todayFromServer = true; _state.update { s -> s.copy(today = it) } }
+                _state.update { s ->
+                    s.copy(
+                        loaded = true,
+                        offline = false,
+                        week = r.value.weeks.firstOrNull { it.startsOn == TrainingFormat.monday(s.today) } ?: s.week,
+                        currentPlan = r.value.currentPlan,
+                    )
                 }
-                is Outcome.Failure -> _state.update { it.copy(loaded = true, offline = r.error == AppError.Network) }
             }
+            is Outcome.Failure -> _state.update { it.copy(loaded = true, offline = r.error == AppError.Network) }
         }
     }
 

@@ -319,14 +319,22 @@ val operationNotes: Map<String, OperationNotes> = mapOf(
     "integrationList" to OperationNotes(
         summary = "List connections to other services",
         description = "One entry per service, connected or not. `configured` is whether this server has the service's " +
-            "keys; `capabilities` says what works through it today (for Garmin, nothing yet: its API client comes with " +
-            "the key). Tokens are never sent.",
+            "keys; `capabilities` says what works through it today. With the owner's Garmin Personal API key, their " +
+            "account is `CONNECTED` from the start and `activityImport` is true. Keys and tokens are never sent.",
     ),
     "integrationConnectGarmin" to OperationNotes(
         summary = "Start connecting Garmin",
         description = "Answers the address of Garmin's sign-in page, with a PKCE challenge (S256) and a `state` that " +
             "works once, for 10 minutes. Open it in the system browser; Garmin then sends it to the callback. " +
-            "`503 GARMIN_NOT_CONFIGURED` when this server has no Garmin key.",
+            "With the owner's Personal API key there is no page: the key is checked and the address is the app's own " +
+            "link, with the result. `503 GARMIN_NOT_CONFIGURED` when this server has no Garmin key.",
+    ),
+    "integrationSyncGarmin" to OperationNotes(
+        summary = "Check Garmin for new activities",
+        description = "Asks Garmin for the newest activities and imports those that aren't here yet, for up to about " +
+            "15 seconds. The server also does this by itself every 10 minutes, and older activities follow a few at a " +
+            "time. `checked` is false when there is no connection, or Garmin can't be asked right now; the reason is " +
+            "`lastError` in the list of connections.",
     ),
     "integrationGarminCallback" to OperationNotes(
         summary = "Finish connecting Garmin",
@@ -343,7 +351,7 @@ val operationNotes: Map<String, OperationNotes> = mapOf(
     ),
     "integrationDisconnectGarmin" to OperationNotes(
         summary = "Disconnect Garmin",
-        description = "Forgets the tokens; activities already imported stay. Also remove the app's access in Garmin " +
-            "Connect's settings: telling Garmin comes with its API client.",
+        description = "Stops the sync and forgets the tokens; activities already imported stay. Garmin isn't told: " +
+            "also remove the app's access, or the Personal API key, in Garmin Connect's settings.",
     ),
 )

@@ -78,12 +78,16 @@ class ActivitiesViewModel(
         _state.update { it.copy(filter = sport) }
     }
 
-    /** On appear, on resume and on pull-to-refresh. Cached activities stay visible while it runs. */
+    /**
+     * On appear, on resume and on pull-to-refresh: what the server has, then what Garmin has that the server hasn't.
+     * Cached activities stay visible while it runs.
+     */
     fun sync() {
         if (_state.value.syncing) return
         _state.update { it.copy(syncing = true) }
         viewModelScope.launch {
             val result = activities.sync()
+            if (result is Outcome.Success) activities.fetchFromGarmin()
             _state.update { s ->
                 when (result) {
                     is Outcome.Success -> s.copy(syncing = false, message = s.message.takeUnless { s.messageIsError && it == OFFLINE })

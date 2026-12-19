@@ -46,8 +46,9 @@
     <string name="source_entered">ENTERED</string>
     <string name="home_add_hr">Add your heart-rate values in Profile</string>
     <string name="home_devices">Devices</string>
-    <string name="home_garmin_not_connected">Not connected yet: syncing needs Garmin's approval of this app. Until then, import your watch's .FIT files in Activities.</string>
-    <string name="home_garmin_connected">Connected. Nothing syncs yet: automatic import arrives with Garmin's API. Until then, import your watch's .FIT files in Activities.</string>
+    <!-- When the connection's status can't be read, as when offline. -->
+    <string name="home_garmin_unknown">Activities from your watch</string>
+    <string name="home_garmin_not_connected">Not connected. Connect it in Profile.</string>
     <string name="home_garmin_reconnect">Garmin needs connecting again.</string>
     <string name="home_garmin_open">Garmin in Profile</string>
     <!-- %1$s: an IANA time zone, such as Europe/Belgrade -->
@@ -68,7 +69,7 @@
     <string name="activities_import_icon">Import FIT or ZIP file</string>
     <string name="activities_filter_all">All</string>
     <string name="activities_empty_title">No activities yet</string>
-    <string name="activities_empty_text">Import a .fit file from your watch, or a ZIP of them (for example a Garmin Connect data export). Automatic Garmin sync comes in a later update.</string>
+    <string name="activities_empty_text">With Garmin connected, activities from your watch appear here by themselves. You can also import a .fit file, or a ZIP of them (for example a Garmin Connect data export).</string>
     <string name="activities_import_file">Import file</string>
     <string name="activities_offline">Offline. Showing your saved activities.</string>
     <!-- %1$s: the file name -->
@@ -264,7 +265,7 @@
     <string name="profile_max_hr">Max HR</string>
     <string name="profile_resting_hr">Resting HR</string>
     <!-- %1$s and %2$s: where each value came from, one of profile_source_* -->
-    <string name="profile_hr_sources">Max HR: %1$s · Resting HR: %2$s. Values measured by your watch will replace typed ones once Garmin sync is available.</string>
+    <string name="profile_hr_sources">Max HR: %1$s · Resting HR: %2$s.</string>
     <string name="profile_source_measured">measured by device</string>
     <string name="profile_source_estimated">estimated</string>
     <string name="profile_source_entered">entered by you</string>
@@ -319,11 +320,14 @@
     <string name="garmin_needs_reauth">Garmin no longer accepts the saved sign-in. Connect again.</string>
     <string name="garmin_revoked">You removed this app's access in Garmin Connect. Connect again to restore it.</string>
     <string name="garmin_nothing_syncs_yet">Nothing comes through Garmin yet: automatic import arrives with Garmin's API. Keep importing .FIT files meanwhile.</string>
+    <string name="garmin_arrive">New activities from your watch arrive by themselves.</string>
+    <!-- When Garmin last answered: "Today · 14:05". -->
+    <string name="garmin_last_checked">Last checked: %1$s.</string>
     <string name="garmin_connect">Connect</string>
     <string name="garmin_connect_again">Connect again</string>
     <string name="garmin_disconnect">Disconnect</string>
     <string name="garmin_disconnect_title">Disconnect Garmin?</string>
-    <string name="garmin_disconnect_text">This app forgets its Garmin sign-in. Activities already imported stay. To remove its access on Garmin's side too, use Garmin Connect's settings.</string>
+    <string name="garmin_disconnect_text">New activities stop arriving. Activities already imported stay. To remove this app's access on Garmin's side too, use Garmin Connect's settings.</string>
     <string name="garmin_disconnected">Garmin disconnected. Your imported activities stay.</string>
     <string name="garmin_no_browser">No app on this device could open Garmin's sign-in page.</string>
     <string name="garmin_result_connected">Garmin connected.</string>
@@ -332,7 +336,7 @@
     <!-- Under Progress, Coach and a week's totals when some numbers come from Garmin devices. Garmin's own wording,
          from its API brand guidelines; a translation keeps the meaning: Garmin data went into these. -->
     <string name="garmin_derived">Insights derived in part from Garmin device-sourced data.</string>
-    <string name="garmin_result_failed">Garmin's sign-in didn't finish. Try again in a moment.</string>
+    <string name="garmin_result_failed">Connecting to Garmin didn't work.</string>
 
     <!-- Coach: what the coach knows, and its weekly review -->
     <string name="coach_subtitle">What your coach knows</string>

@@ -2,6 +2,7 @@ package io.fitplatform.backend.integration
 
 import io.fitplatform.backend.common.ApiException
 import io.fitplatform.backend.config.SecurityProperties
+import io.fitplatform.backend.identity.UserRepository
 import io.fitplatform.backend.integration.garmin.GarminConnectionService
 import io.fitplatform.backend.integration.garmin.GarminProperties
 import io.fitplatform.contracts.api.error.ErrorCodes
@@ -19,7 +20,8 @@ import kotlin.test.assertTrue
 /** What the server does with each Garmin setup: none, part of one, or one without the encryption key. */
 class GarminSettingsTest {
     // Never queried in these tests: a JdbcClient over a data source that isn't connected to anything.
-    private val repo = IntegrationRepository(JdbcClient.create(SimpleDriverDataSource()))
+    private val jdbc = JdbcClient.create(SimpleDriverDataSource())
+    private val repo = IntegrationRepository(jdbc)
     private val key = Base64.getEncoder().encodeToString(ByteArray(32))
     private val full = GarminProperties(
         clientId = "id",
@@ -28,8 +30,13 @@ class GarminSettingsTest {
         redirectUri = "https://api.fitplatform.test/callback",
     )
 
-    private fun service(props: GarminProperties, tokenKey: String = key) =
-        GarminConnectionService(props, SecurityProperties(jwtSecret = "unused", tokenEncryptionKey = tokenKey), repo, Clock.systemUTC())
+    private fun service(props: GarminProperties, tokenKey: String = key, allowed: List<String> = emptyList()) = GarminConnectionService(
+        props,
+        SecurityProperties(jwtSecret = "unused", tokenEncryptionKey = tokenKey, allowedEmails = allowed),
+        repo,
+        UserRepository(jdbc),
+        Clock.systemUTC(),
+    )
 
     @Test
     fun `without a Garmin key the server starts, and connecting says Garmin isn't set up`() {
@@ -45,6 +52,17 @@ class GarminSettingsTest {
         val e = assertFailsWith<IllegalStateException> { service(full.copy(tokenUrl = "")) }
         assertTrue("GARMIN_TOKEN_URL" in e.message!!)
         assertFailsWith<IllegalStateException> { service(GarminProperties(clientSecret = "only-a-secret")) }
+    }
+
+    @Test
+    fun `a personal key needs exactly one allowed email, and no other Garmin settings`() {
+        val personal = GarminProperties(personalApiKey = "key")
+        assertTrue(service(personal, tokenKey = "", allowed = listOf("", "owner@example.com")).configured)
+        for (emails in listOf(emptyList(), listOf("a@example.com", "b@example.com"))) {
+            val e = assertFailsWith<IllegalStateException> { service(personal, allowed = emails) }
+            assertTrue("ALLOWED_EMAILS" in e.message!!)
+        }
+        assertFailsWith<IllegalStateException> { service(full.copy(personalApiKey = "key"), allowed = listOf("owner@example.com")) }
     }
 
     @Test

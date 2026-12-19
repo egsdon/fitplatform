@@ -285,6 +285,12 @@ private class FakeIntegrations : IntegrationRepository {
 private class FakeActivities(vararg runs: ActivitySummary) : ActivityRepository {
     val cache = MutableStateFlow(runs.toList())
     var syncs = 0
+    var garminChecks = 0
+    var newFromGarmin = false
+    override suspend fun fetchFromGarmin(): Boolean {
+        garminChecks++
+        return newFromGarmin
+    }
     override fun observe(sport: Sport?): Flow<List<ActivitySummary>> = cache.map { l -> l.filter { sport == null || it.sport == sport } }
     override fun observeSports(): Flow<Set<Sport>> = cache.map { l -> l.map { it.sport }.toSet() }
     override suspend fun sync(): Outcome<Int> {
@@ -855,7 +861,7 @@ class HomeViewModelTest {
     fun todayAndThisWeekShowFromTheSavedCopyThenTheServer() = runTest {
         val training = FakeTraining()
         training.saved[monday] = week(monday, workout("today", LocalDate(2026, 12, 9)), workout("friday", LocalDate(2026, 12, 11)))
-        val vm = HomeViewModel(FakeProfiles(), training, FakeIntegrations(), FixedClock)
+        val vm = HomeViewModel(FakeProfiles(), training, FakeIntegrations(), FakeActivities(), FixedClock)
         val saved = vm.state.value
         assertTrue(saved.loaded)
         assertEquals(LocalDate(2026, 12, 9), saved.today)
@@ -889,7 +895,8 @@ class HomeViewModelTest {
     @Test
     fun garminsConnectionIsReadOnRefreshAndKeptWhenItCantBe() = runTest {
         val integrations = FakeIntegrations()
-        val vm = HomeViewModel(FakeProfiles(), FakeTraining(), integrations, FixedClock)
+        val activities = FakeActivities()
+        val vm = HomeViewModel(FakeProfiles(), FakeTraining(), integrations, activities, FixedClock)
         assertNull(vm.state.value.garmin, "unknown until read")
 
         vm.refresh()
@@ -899,5 +906,29 @@ class HomeViewModelTest {
         integrations.result = Outcome.Failure(AppError.Network)
         vm.refresh()
         assertEquals(IntegrationStatus.CONNECTED, vm.state.value.garmin?.status)
+        assertEquals(0, activities.garminChecks, "a connection that imports nothing isn't asked")
+    }
+
+    @Test
+    fun openingTheAppChecksGarminAndShowsWhatANewRunCompleted() = runTest {
+        val integrations = FakeIntegrations()
+        val connected = (integrations.result as Outcome.Success).value.copy(capabilities = IntegrationCapabilitiesDto(activityImport = true, workoutPublish = false))
+        integrations.result = Outcome.Success(connected)
+        val training = FakeTraining()
+        val activities = FakeActivities()
+        val vm = HomeViewModel(FakeProfiles(), training, integrations, activities, FixedClock)
+
+        vm.refresh()
+        assertEquals(1, activities.garminChecks)
+        assertEquals(1, training.fetches.size, "nothing new: the calendar is read once")
+
+        activities.newFromGarmin = true
+        vm.refresh()
+        assertEquals(2, activities.garminChecks)
+        assertEquals(3, training.fetches.size, "read again for the workout the new run may have completed")
+
+        integrations.result = Outcome.Success(connected.copy(status = IntegrationStatus.NOT_CONNECTED))
+        vm.refresh()
+        assertEquals(2, activities.garminChecks)
     }
 }

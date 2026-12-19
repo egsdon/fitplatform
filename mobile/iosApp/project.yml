@@ -1,6 +1,7 @@
 # XcodeGen spec for the iOS app shell. Generate the Xcode project on a Mac with:
 #   brew install xcodegen && cd mobile/iosApp && xcodegen generate && open iosApp.xcodeproj
 # The .xcodeproj is generated (and git-ignored) so it never drifts from this file.
+# For your own iPhone with a free Apple ID: install-on-iphone.sh, which uses personal.yml.
 name: iosApp
 options:
   bundleIdPrefix: io.fitplatform
@@ -30,7 +31,7 @@ targets:
             CFBundleURLSchemes: [fitplatform]
         APIBaseURL: $(API_BASE_URL)
         UILaunchScreen: {}
-        # Silent pushes wake the app to refresh (docs/06-your-part.md, item 8).
+        # Silent pushes wake the app to refresh (docs/06-your-part.md, "Optional").
         UIBackgroundModes: [remote-notification]
         CADisableMinimumFrameDurationOnPhone: true
         UISupportedInterfaceOrientations:
@@ -49,8 +50,8 @@ targets:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: io.fitplatform.app
         PRODUCT_NAME: FitPlatform
-        MARKETING_VERSION: "0.1.0"
-        CURRENT_PROJECT_VERSION: "1"
+        MARKETING_VERSION: "0.2.0"
+        CURRENT_PROJECT_VERSION: "2"
         TARGETED_DEVICE_FAMILY: "1,2"
         CODE_SIGN_STYLE: Automatic
         FRAMEWORK_SEARCH_PATHS: "$(SRCROOT)/../shared/build/xcode-frameworks/$(CONFIGURATION)/$(SDK_NAME)"
@@ -75,6 +76,8 @@ targets:
       - name: Compile Kotlin framework
         basedOnDependencyAnalysis: false
         script: |
+          # install-on-iphone.sh writes this file: its own Java and download folders.
+          if [ -f "$SRCROOT/.tools/env.sh" ]; then . "$SRCROOT/.tools/env.sh"; fi
           cd "$SRCROOT/../.."
           ./gradlew :mobile:shared:embedAndSignAppleFrameworkForXcode
 

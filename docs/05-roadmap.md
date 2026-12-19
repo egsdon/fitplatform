@@ -366,6 +366,12 @@ Done: **Garmin attribution**, checked against Garmin's API Brand Guidelines (ver
 - The export carries `attribution` on each Garmin activity.
 - The rules and where each is followed: [04-garmin-integration.md](04-garmin-integration.md) §4.7. Left for approval: the Garmin Connect tile on the connect card, and Garmin's product names ("Forerunner 965") once its API gives them.
 
+Done: **the iPhone app with a free Apple ID**, from a friend's Mac ([06-your-part.md](06-your-part.md), item 3a).
+- `mobile/iosApp/install-on-iphone.sh` prepares the Xcode project with your server's address, and says what to click. Java, XcodeGen and the Kotlin compiler go into the project's folder, checked against their checksums, and nothing is installed on the Mac.
+- `mobile/iosApp/personal.yml` is the app without the push entitlement, which free accounts can't sign, and with its own app ID.
+- **Checked:** the workflow `iphone-free-apple-id.yml` runs the script on a Mac without an Android SDK or Java set up, then builds the app for a real iPhone, unsigned. It runs when something that build depends on changes.
+- **Not checked:** signing it with an Apple ID and installing it on an iPhone.
+
 Still to do:
 - Performance: measure the baseline profile on a real Android phone.
 - Accessibility: a pass by hand with TalkBack and VoiceOver.

@@ -1,0 +1,52 @@
+name: iPhone with a free Apple ID
+
+# Runs mobile/iosApp/install-on-iphone.sh as on a friend's Mac, then builds the app for a real iPhone as Xcode's Run
+# button does, only unsigned: signing takes someone's Apple ID. Only when something that build depends on changes.
+on:
+  pull_request:
+    paths:
+      - "mobile/iosApp/**"
+      - "mobile/**/build.gradle.kts"
+      - "gradle/**"
+      - "*.gradle.kts"
+      - "gradle.properties"
+      - ".github/workflows/iphone-free-apple-id.yml"
+  workflow_dispatch:
+
+concurrency:
+  group: iphone-free-apple-id-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: iPhone app for a free Apple ID
+    runs-on: macos-15
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: maxim-lobanov/setup-xcode@v1
+        with: { xcode-version: latest-stable }
+      - name: Prepare it with install-on-iphone.sh
+        # No Android SDK and no Java of its own, as on an ordinary Mac.
+        run: |
+          env -u ANDROID_HOME -u ANDROID_SDK_ROOT -u ANDROID_NDK_HOME -u JAVA_HOME \
+            mobile/iosApp/install-on-iphone.sh --no-open https://fitplatform.example.test
+      - name: Build it for an iPhone, unsigned
+        run: |
+          env -u ANDROID_HOME -u ANDROID_SDK_ROOT -u ANDROID_NDK_HOME -u JAVA_HOME \
+            xcodebuild -project mobile/iosApp/FitPlatform.xcodeproj -scheme FitPlatform -configuration Release \
+              -destination generic/platform=iOS -derivedDataPath build/iphone CODE_SIGNING_ALLOWED=NO build
+      - name: Check what came out
+        run: |
+          app=build/iphone/Build/Products/Release-iphoneos/FitPlatform.app
+          value() { /usr/libexec/PlistBuddy -c "Print :$1" "$app/Info.plist"; }
+          du -sh "$app"; lipo -archs "$app/FitPlatform"
+          [ "$(lipo -archs "$app/FitPlatform")" = arm64 ]
+          [ "$(value APIBaseURL)" = https://fitplatform.example.test/ ]
+          [ "$(value CFBundleIdentifier)" = io.fitplatform.app.personal ]
+          [ -n "$(find "$app" -name 'strings.*' -path '*compose-resources*')" ]
+          # A free Apple ID can't sign a push entitlement, so there must be none.
+          plutil -p mobile/iosApp/iosApp/iosApp.entitlements
+          if grep -q aps-environment mobile/iosApp/iosApp/iosApp.entitlements; then exit 1; fi
+          # The play button installs the Release build.
+          grep -A3 '<LaunchAction' mobile/iosApp/FitPlatform.xcodeproj/xcshareddata/xcschemes/FitPlatform.xcscheme | grep 'buildConfiguration = "Release"'

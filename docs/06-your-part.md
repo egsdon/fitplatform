@@ -51,8 +51,17 @@ Apple lets you install your own app in only two ways: from a Mac with Xcode, or 
 **a. A friend's Mac, free, but again every 7 days.**
 - Xcode, signed in with your own Apple ID, builds the app and installs it on your iPhone over the cable.
 - With a free Apple ID, Apple makes the app stop opening after 7 days, until you install it again from the Mac. Your data is on the server, so nothing is lost, but you'd need the Mac every week.
-- Free accounts can't use push notifications. That build leaves them out, and the app refreshes when you open it instead. This build option is not made yet.
-- The Mac needs Xcode (free from the App Store, a large download), Java and XcodeGen. The first build takes about half an hour. I'd write the steps, or a script, for the Mac.
+- Free accounts can't use push notifications. This build leaves them out, and the app refreshes when you open it instead.
+- **What the Mac needs:** Xcode, free from the App Store (a large download), opened once so it adds its iOS part. It has to be new enough for your iPhone's iOS version. A script downloads the rest into the project's folder, so deleting that folder takes it off the Mac again.
+- **How**, in the Mac's Terminal, with your server's address:
+  ```bash
+  git clone https://github.com/egsdon/fitplatform
+  fitplatform/mobile/iosApp/install-on-iphone.sh https://<your server>/
+  ```
+  The first run takes about half an hour. It then opens Xcode and lists what to click: add your Apple ID, choose your name as the team, choose your iPhone, press play.
+- **Every 7 days:** connect the iPhone to that Mac, open the same project in Xcode and press play.
+- **When you're done with the Mac:** remove your Apple ID in Xcode's settings, under Accounts.
+- **Checked so far:** CI runs the script on one of GitHub's Macs and builds the app for a real iPhone, unsigned. Signing it and installing it on an iPhone is not tried yet: that takes an Apple ID and a phone.
 
 **b. The Apple Developer Program, USD 99 a year, no Mac at all.** The recommended way if you use the app for long:
 

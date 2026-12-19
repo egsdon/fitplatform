@@ -1,21 +1,21 @@
 # Your own server
 
-FitPlatform for one person on a small cloud server: PostgreSQL, the backend, and Caddy in front of it for HTTPS. One server with Ubuntu 24.04 and 4 GB of memory is enough. The database and the backend aren't reachable from outside; only Caddy is, on ports 80 and 443.
+FitPlatform for one person on a small cloud server: PostgreSQL, the backend, and Caddy in front of it for HTTPS. The smallest Ubuntu server, with 1 GB of memory, is enough. The database and the backend aren't reachable from outside; only Caddy is, on ports 80 and 443.
 
-CI starts this same stack on every change: it checks HTTPS, that only the owner can sign up, and a backup.
+CI starts this same stack on every change, with the memory limits of a 1 GB server and of a 4 GB one: it checks HTTPS, that only the owner can sign up, and a backup.
 
 ## What you do
 
-1. **A domain.** Buy one from any registrar (about USD 10–15 a year), or use a subdomain of one you have, such as `fit.yourname.com`.
-2. **A server.**
-   - At a cloud provider, create a server with Ubuntu 24.04, 2 vCPUs, 4 GB of memory and an IPv4 address, in a region near you.
+1. **A server.**
+   - At a cloud provider, create an Ubuntu server with at least 1 GB of memory and an IPv4 address, in a region near you.
    - When it asks for an SSH key, paste the public key from `C:\Users\<you>\.ssh\fitplatform_server.pub`. It lets you (and Claude, from this computer) sign in as root without a password.
-3. **Point the domain at the server.** At the registrar, add an `A` record from your domain (or subdomain) to the server's IPv4 address. Add an `AAAA` record too if the server has IPv6.
-4. **Send these to Claude:** the server's IP address, the domain, and the email you'll sign up with. None of them is secret.
+2. **Send these to Claude:** the server's IP address and the email you'll sign up with. Neither is secret.
+
+A domain is optional. Without one, the server uses a free address from [sslip.io](https://sslip.io) made from its IP, such as `203-0-113-10.sslip.io`. It relies on that service, and it changes if the IP does, which means installing the app again. To use your own, add an `A` record from it to the server's IPv4 address.
 
 ## What Claude does
 
-From this computer, one command sets the server up:
+From this computer, one command builds the backend, copies it to the server and sets the server up:
 - installs Docker;
 - opens only SSH, HTTP and HTTPS in the firewall;
 - adds swap;
@@ -25,18 +25,19 @@ From this computer, one command sets the server up:
 - schedules a backup every night.
 
 ```bash
-ssh -i ~/.ssh/fitplatform_server root@<server IP> \
-  "curl -fsSL https://raw.githubusercontent.com/egsdon/fitplatform/main/infra/server/setup.sh | DOMAIN=<domain> OWNER_EMAIL=<email> bash"
+infra/server/push.sh <server IP> <email> [domain]
 ```
 
-The first start builds the backend on the server, which takes several minutes. Then `https://<domain>/` is the address the apps are built with.
+At the end it prints the address the apps are built with.
+
+**Small servers.** With less than 3 GB of memory, `deploy.sh` sets smaller limits: 512 MB for the backend, 160 MB for PostgreSQL, 64 MB for Caddy. Uploads are then at most 25 MB instead of 100 MB, so a big Garmin export has to be split. A server that size can't build the backend itself, which is why `push.sh` builds it here.
 
 ## Afterwards
 
-- **Updates:** `cd /opt/fitplatform && git pull && infra/server/deploy.sh`, on the server.
+- **Updates:** the same `push.sh` command again, from an up-to-date `main`. It keeps the settings and the data.
 - **Settings:** in `/etc/fitplatform/server.env`, readable only by root. Never put it in the repository or a chat.
   - `ALLOWED_EMAILS`: the emails that may sign up, comma-separated; only yours by default. Anyone else gets "This server only takes accounts for its owner's email".
-  - Add the Garmin key, the coach's key or the push keys there when you have them (names in [../.env.example](../.env.example)), then run `deploy.sh` again.
+  - Add the Garmin key, the coach's key or the push keys there when you have them (names in [../.env.example](../.env.example)), then run `/opt/fitplatform/infra/server/deploy.sh` on the server.
   - Don't change `JWT_SECRET` (it signs everyone out) or `TOKEN_ENCRYPTION_KEY` (it loses the Garmin connection).
 - **Backups:**
   - `backup.sh` runs every night at 03:30 UTC. It writes the database and the original activity files to `/var/backups/fitplatform` and keeps the last 14.

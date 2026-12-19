@@ -1,6 +1,8 @@
 #!/usr/bin/env bash
 # Starts or updates FitPlatform from the code next to this script. On the server, to update:
 #   cd /opt/fitplatform && git pull && infra/server/deploy.sh
+# A server with less than 3 GB of memory can't build the backend: it gets smaller memory limits, and a jar built
+# elsewhere, whose path is JAR. push.sh does all of that from your own computer, for the first run and for updates.
 # The settings live in ENV_FILE (default /etc/fitplatform/server.env, readable by root only). The first run writes
 # it, with new random secrets, from DOMAIN and OWNER_EMAIL. Later runs keep it: changing JWT_SECRET signs everyone
 # out, and changing TOKEN_ENCRYPTION_KEY loses the Garmin connection.
@@ -29,6 +31,26 @@ SETTINGS
 fi
 
 cd "$HERE"
+if [ -n "${JAR:-}" ]; then
+  mkdir -p dist
+  install -m 644 "$JAR" dist/backend.jar
+fi
+if [ -f dist/backend.jar ]; then export BACKEND_TARGET=prebuilt; fi
+
+MEMORY_MB="${SERVER_MEMORY_MB:-$(awk '/^MemTotal/ { print int($2 / 1024) }' /proc/meminfo)}"
+if [ "$MEMORY_MB" -lt 3000 ]; then
+  if [ ! -f dist/backend.jar ]; then
+    echo "This server has $MEMORY_MB MB of memory, too little to build the backend on. Run infra/server/push.sh from your own computer instead." >&2
+    exit 1
+  fi
+  echo "Small server ($MEMORY_MB MB): using the small memory settings"
+  # 736 MB in all, which leaves room for the system on a 1 GB server. Measured with three 8-hour activities and a full
+  # export: the backend stays near 400 MB. Uploads are held in memory, so the largest one is smaller too.
+  export BACKEND_MEMORY=512m POSTGRES_MEMORY=160m CADDY_MEMORY=64m
+  export BACKEND_JAVA_OPTIONS="-Xmx256m -XX:+UseSerialGC -Xss512k -XX:ReservedCodeCacheSize=64m"
+  export POSTGRES_BUFFERS=64MB POSTGRES_CONNECTIONS=30 MAX_UPLOAD=25MB
+fi
+
 docker compose --env-file "$ENV_FILE" up -d --build --remove-orphans
 docker image prune -f >/dev/null
 

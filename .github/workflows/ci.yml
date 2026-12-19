@@ -50,13 +50,29 @@ jobs:
           [ "$run" -gt 0 ] && [ "$skipped" -eq 0 ] && [ "$failed" -eq 0 ]
 
   container:
-    name: Backend container image
-    # The server kit in infra/server, as on your own server: PostgreSQL, the backend built from source (no Android
-    # SDK), and Caddy for HTTPS ("localhost" gets Caddy's own certificate). Then sign-up, the owner-only rule
-    # and a backup.
+    name: Backend container image (${{ matrix.server }} server)
+    # The server kit in infra/server, as on your own server: PostgreSQL, the backend, and Caddy for HTTPS ("localhost"
+    # gets Caddy's own certificate). Then sign-up, the owner-only rule and a backup. "large" builds the backend from
+    # source in Docker (no Android SDK). "small" is a 1 GB server: a jar built outside Docker, as push.sh does, and
+    # containers held to the small memory limits.
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        server: [large, small]
     steps:
       - uses: actions/checkout@v4
+      - if: matrix.server == 'small'
+        uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: "21" }
+      - if: matrix.server == 'small'
+        uses: gradle/actions/setup-gradle@v4
+      - name: Build the jar, and pretend to be a 1 GB server
+        if: matrix.server == 'small'
+        run: |
+          ./gradlew :backend:bootJar --console=plain
+          echo "JAR=$PWD/backend/build/libs/backend.jar" >> "$GITHUB_ENV"
+          echo "SERVER_MEMORY_MB=960" >> "$GITHUB_ENV"
       # Where the server keeps /etc/fitplatform/server.env and /var/backups/fitplatform; here, the runner's temp folder.
       # (Set in a step: a job's env can't read the runner context.)
       - name: Settings and backup folders
@@ -89,6 +105,15 @@ jobs:
           infra/server/backup.sh
           ls -l "$BACKUP_DIR"
           test -s "$(ls "$BACKUP_DIR"/db-*.dump)" && test -s "$(ls "$BACKUP_DIR"/files-*.tar.gz)"
+      - name: Memory, and nothing killed or restarted for lack of it
+        run: |
+          docker stats --no-stream --format '{{.Name}}: {{.MemUsage}}'
+          for c in $(docker ps -aq --filter label=com.docker.compose.project=fitplatform); do
+            state=$(docker inspect -f '{{.Name}} limit={{.HostConfig.Memory}} killed={{.State.OOMKilled}} restarts={{.RestartCount}}' "$c"); echo "$state"
+            case "$state" in *"killed=false restarts=0") ;; *) exit 1 ;; esac
+          done
+          limit=$(docker inspect -f '{{.HostConfig.Memory}}' fitplatform-backend-1)
+          [ "$limit" = $(( ${{ matrix.server == 'small' && 512 || 1536 }} * 1024 * 1024 )) ]
       - name: Logs on failure
         if: failure()
         run: docker compose -f infra/server/compose.yml --env-file "$ENV_FILE" logs

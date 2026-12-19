@@ -46,23 +46,23 @@ private fun aProgress(weeks: Int = 12) = ProgressDto(
 class ProgressFormatTest {
     @Test
     fun weeksReadAsOneLineInYourUnits() {
-        assertEquals("3 runs · 2:10:00 · 24.10 km · 5:24 /km", ProgressFormat.weekLine(aWeek, UnitSystem.METRIC))
-        assertEquals("7–13 Dec: 3 runs · 2:10:00 · 24.10 km · 5:24 /km", ProgressFormat.weekDescription(aWeek, UnitSystem.METRIC, thisWeek = false))
-        assertEquals("This week, so far: No runs", ProgressFormat.weekDescription(aWeek.copy(runs = 0, seconds = 0.0, meters = 0.0), UnitSystem.METRIC, thisWeek = true))
+        assertEquals("3 runs · 2:10:00 · 24.10 km · 5:24 /km", ProgressFormat.weekLine(aWeek, UnitSystem.METRIC).english())
+        assertEquals("7–13 Dec: 3 runs · 2:10:00 · 24.10 km · 5:24 /km", ProgressFormat.weekDescription(aWeek, UnitSystem.METRIC, thisWeek = false).english())
+        assertEquals("This week, so far: No runs", ProgressFormat.weekDescription(aWeek.copy(runs = 0, seconds = 0.0, meters = 0.0), UnitSystem.METRIC, thisWeek = true).english())
         assertEquals(15.0, ProgressFormat.volume(aWeek, VolumeMeasure.DISTANCE, UnitSystem.IMPERIAL), 0.1)
         assertEquals(2.1667, ProgressFormat.volume(aWeek, VolumeMeasure.TIME, UnitSystem.METRIC), 0.001)
-        assertEquals("1 h 30 min", ProgressFormat.volumeTick(1.5, VolumeMeasure.TIME, UnitSystem.METRIC))
-        assertEquals("20 mi", ProgressFormat.volumeTick(20.0, VolumeMeasure.DISTANCE, UnitSystem.IMPERIAL))
+        assertEquals("1 h 30 min", ProgressFormat.volumeTick(1.5, VolumeMeasure.TIME, UnitSystem.METRIC).english())
+        assertEquals("20 mi", ProgressFormat.volumeTick(20.0, VolumeMeasure.DISTANCE, UnitSystem.IMPERIAL).english())
     }
 
     @Test
     fun loadPredictionsAndRecordsSayWhatTheyAre() {
-        assertEquals("Fitness 48.2 · Fatigue 50.0 · Form −1.8", ProgressFormat.loadLine(LoadPointDto(LocalDate(2026, 12, 15), 48.2, 50.0, -1.8)))
-        assertEquals("5 km", ProgressFormat.raceName(5_000.0, UnitSystem.METRIC))
-        assertEquals("Half marathon", ProgressFormat.raceName(21_097.5, UnitSystem.METRIC))
-        assertEquals("22:00 · 4:24 /km", ProgressFormat.prediction(5_000.0, 1320, UnitSystem.METRIC))
+        assertEquals("Fitness 48.2 · Fatigue 50.0 · Form −1.8", ProgressFormat.loadLine(LoadPointDto(LocalDate(2026, 12, 15), 48.2, 50.0, -1.8)).english())
+        assertEquals("5 km", ProgressFormat.raceName(5_000.0, UnitSystem.METRIC).english())
+        assertEquals("Half marathon", ProgressFormat.raceName(21_097.5, UnitSystem.METRIC).english())
+        assertEquals("22:00 · 4:24 /km", ProgressFormat.prediction(5_000.0, 1320, UnitSystem.METRIC).english())
         val record = PersonalRecordDto(EffortType.KM_5, 1330.0, "a1", "Morning run", Instant.parse("2026-12-13T07:00:00Z"))
-        assertEquals("22:10 · Morning run · 13 Dec 2026", ProgressFormat.record(record, TimeZone.of("Europe/Belgrade")))
+        assertEquals("22:10 · Morning run · 13 Dec 2026", ProgressFormat.record(record, TimeZone.of("Europe/Belgrade")).english())
     }
 
     private fun assertEquals(expected: Double, actual: Double, tolerance: Double) =

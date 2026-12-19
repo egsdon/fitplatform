@@ -45,15 +45,19 @@ import io.fitplatform.designsystem.SectionHeader
 import io.fitplatform.domain.Plan
 import io.fitplatform.domain.PlanSummary
 import io.fitplatform.domain.PlanWeek
+import io.fitplatform.shared.UiText
+import io.fitplatform.shared.joinedBy
 import io.fitplatform.shared.resolve
 import io.fitplatform.shared.resources.Res
 import io.fitplatform.shared.resources.action_back
 import io.fitplatform.shared.resources.action_try_again
+import io.fitplatform.shared.resources.calendar_about
 import io.fitplatform.shared.resources.calendar_create_plan
 import io.fitplatform.shared.resources.calendar_today
 import io.fitplatform.shared.resources.calendar_weeks
 import io.fitplatform.shared.resources.calendar_your_plans
 import io.fitplatform.shared.resources.coach_max_hr
+import io.fitplatform.shared.resources.count_weeks
 import io.fitplatform.shared.resources.plan_approve
 import io.fitplatform.shared.resources.plan_built_from
 import io.fitplatform.shared.resources.plan_calculated_from_result
@@ -110,23 +114,27 @@ import io.fitplatform.shared.resources.plan_target_time
 import io.fitplatform.shared.resources.plan_target_time_optional
 import io.fitplatform.shared.resources.plan_title
 import io.fitplatform.shared.resources.plan_training_paces
+import io.fitplatform.shared.resources.plan_week_done
+import io.fitplatform.shared.resources.plan_week_fewer_runs
 import io.fitplatform.shared.resources.plan_week_n
 import io.fitplatform.shared.resources.plan_weeks
 import io.fitplatform.shared.resources.plan_you_entered_this
 import io.fitplatform.shared.resources.plan_your_time
 import io.fitplatform.shared.resources.plan_zone_pace
-import io.fitplatform.shared.resources.unit_bpm
 import io.fitplatform.shared.resources.unit_minutes_short
+import io.fitplatform.shared.resources.value_bpm
 import io.fitplatform.shared.ui.TestTags
+import io.fitplatform.shared.uiText
+import kotlin.time.Clock
 import kotlinx.datetime.DatePeriod
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.plus
 import kotlinx.datetime.todayIn
+import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
 import org.koin.core.parameter.parametersOf
-import kotlin.time.Clock
 
 private enum class PlanDialog { STOP }
 
@@ -141,10 +149,13 @@ fun PlanScreen(id: String, onBack: () -> Unit, onOpenWorkout: (String) -> Unit) 
     LaunchedEffect(s.gone) { if (s.gone && discarding) onBack() }
 
     DetailPage(
-        title = plan?.let { TrainingFormat.planTitle(it.summary.goal) } ?: stringResource(Res.string.plan_title),
+        title = plan?.let { TrainingFormat.planTitle(it.summary.goal).resolve() } ?: stringResource(Res.string.plan_title),
         subtitle = plan?.let {
-            "${TrainingFormat.planStatus(it.summary.status)} · ${TrainingFormat.range(it.summary.startDate, it.summary.endDate)} · " +
-                "${it.weeks.size} weeks"
+            listOf(
+                TrainingFormat.planStatus(it.summary.status).resolve(),
+                TrainingFormat.range(it.summary.startDate, it.summary.endDate).resolve(),
+                pluralStringResource(Res.plurals.count_weeks, it.weeks.size, it.weeks.size),
+            ).joinToString(" · ")
         },
         onBack = onBack,
         refreshing = s.loading && plan != null,
@@ -218,13 +229,13 @@ private fun GoalCard(plan: Plan, units: UnitSystem) {
     val p = plan.summary
     FitCard {
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-            Fact(TrainingFormat.goal(p.goal), stringResource(Res.string.plan_goal), Modifier.weight(1f))
-            p.raceDate?.let { Fact(TrainingFormat.date(it, p.startDate.year), stringResource(Res.string.plan_race_day), Modifier.weight(1f)) }
+            Fact(TrainingFormat.goal(p.goal).resolve(), stringResource(Res.string.plan_goal), Modifier.weight(1f))
+            p.raceDate?.let { Fact(TrainingFormat.date(it, p.startDate.year).resolve(), stringResource(Res.string.plan_race_day), Modifier.weight(1f)) }
             p.targetTimeSeconds?.let { Fact(TrainingFormat.clock(it), stringResource(Res.string.plan_target_time), Modifier.weight(1f)) }
         }
         p.goalPaceSecondsPerKm?.let {
             Text(
-                stringResource(Res.string.plan_race_pace, TrainingFormat.pace(it, units)),
+                stringResource(Res.string.plan_race_pace, TrainingFormat.pace(it, units).resolve()),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.padding(top = 8.dp),
@@ -233,7 +244,7 @@ private fun GoalCard(plan: Plan, units: UnitSystem) {
         if (p.status == PlanStatus.PAUSED) {
             Text(
                 listOf(
-                    p.pausedOn?.let { stringResource(Res.string.plan_paused_since, TrainingFormat.date(it)) } ?: stringResource(Res.string.plan_paused_recently),
+                    p.pausedOn?.let { stringResource(Res.string.plan_paused_since, TrainingFormat.date(it).resolve()) } ?: stringResource(Res.string.plan_paused_recently),
                     stringResource(if (p.goal == TrainingGoal.GENERAL_FITNESS) Res.string.plan_resume_fitness else Res.string.plan_resume_race),
                 ).joinToString(" "),
                 style = MaterialTheme.typography.bodySmall,
@@ -265,7 +276,7 @@ private fun PlanActions(
     when (plan.status) {
         PlanStatus.DRAFT -> Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             if (plan.startDate < today) {
-                MessageBanner(stringResource(Res.string.plan_draft_passed, TrainingFormat.date(plan.startDate)))
+                MessageBanner(stringResource(Res.string.plan_draft_passed, TrainingFormat.date(plan.startDate).resolve()))
             } else {
                 Text(
                     stringResource(Res.string.plan_draft_text),
@@ -297,14 +308,26 @@ private fun InputsCard(plan: Plan, units: UnitSystem) {
         val fromResult = stringResource(Res.string.plan_calculated_from_result)
         SectionHeader(stringResource(Res.string.plan_built_from))
         InputRow(stringResource(Res.string.plan_runs_a_week), "${i.runDaysPerWeek}", null)
-        InputRow(stringResource(Res.string.plan_rest_days), i.restDays.joinToString(", ") { TrainingFormat.dayName(it) }.ifEmpty { none }, TrainingFormat.source(i.restDaysSource))
-        InputRow(stringResource(Res.string.plan_long_run), TrainingFormat.dayName(i.longRunDay), null)
-        InputRow(stringResource(Res.string.plan_running_a_week_now), TrainingFormat.hoursMinutes(i.currentWeeklySeconds), TrainingFormat.source(i.currentWeeklySource))
-        InputRow(stringResource(Res.string.plan_longest_recent_run), TrainingFormat.hoursMinutes(i.longestRecentRunSeconds), TrainingFormat.source(i.longestRecentRunSource))
+        InputRow(
+            stringResource(Res.string.plan_rest_days),
+            i.restDays.map { TrainingFormat.dayName(it).resolve() }.joinToString(", ").ifEmpty { none },
+            TrainingFormat.source(i.restDaysSource).resolve(),
+        )
+        InputRow(stringResource(Res.string.plan_long_run), TrainingFormat.dayName(i.longRunDay).resolve(), null)
+        InputRow(
+            stringResource(Res.string.plan_running_a_week_now),
+            TrainingFormat.hoursMinutes(i.currentWeeklySeconds).resolve(),
+            TrainingFormat.source(i.currentWeeklySource).resolve(),
+        )
+        InputRow(
+            stringResource(Res.string.plan_longest_recent_run),
+            TrainingFormat.hoursMinutes(i.longestRecentRunSeconds).resolve(),
+            TrainingFormat.source(i.longestRecentRunSource).resolve(),
+        )
         i.recentResult?.let { r ->
             InputRow(
                 stringResource(Res.string.plan_recent_result),
-                stringResource(Res.string.plan_result_value, TrainingFormat.distance(r.distanceMeters, units), TrainingFormat.clock(r.durationSeconds)),
+                stringResource(Res.string.plan_result_value, TrainingFormat.distance(r.distanceMeters, units).resolve(), TrainingFormat.clock(r.durationSeconds)),
                 stringResource(Res.string.plan_you_entered_this),
             )
         }
@@ -318,7 +341,8 @@ private fun InputsCard(plan: Plan, units: UnitSystem) {
         if (i.zonePacesSecondsPerKm.isNotEmpty()) {
             InputRow(
                 stringResource(Res.string.plan_training_paces),
-                i.zonePacesSecondsPerKm.entries.sortedBy { it.key }.map { (zone, pace) -> stringResource(Res.string.plan_zone_pace, zone, TrainingFormat.pace(pace, units)) }.joinToString("\n"),
+                i.zonePacesSecondsPerKm.entries.sortedBy { it.key }
+                    .map { (zone, pace) -> stringResource(Res.string.plan_zone_pace, zone, TrainingFormat.pace(pace, units).resolve()) }.joinToString("\n"),
                 fromResult,
             )
         } else {
@@ -326,7 +350,7 @@ private fun InputsCard(plan: Plan, units: UnitSystem) {
         }
         InputRow(
             stringResource(Res.string.coach_max_hr),
-            i.maxHr?.let { "$it ${stringResource(Res.string.unit_bpm)}" } ?: stringResource(Res.string.plan_not_set),
+            i.maxHr?.let { stringResource(Res.string.value_bpm, "$it") } ?: stringResource(Res.string.plan_not_set),
             stringResource(if (i.maxHr != null) Res.string.plan_from_your_profile else Res.string.plan_set_max_hr),
         )
     }
@@ -355,22 +379,21 @@ private fun WeekCard(
     val end = week.startsOn.plus(DatePeriod(days = 6))
     FitCard {
         Text(
-            listOfNotNull(week.index?.let { stringResource(Res.string.plan_week_n, it + 1) }, week.phase?.let { TrainingFormat.phase(it) }).joinToString(" · "),
+            listOfNotNull(week.index?.let { stringResource(Res.string.plan_week_n, it + 1) }, week.phase?.let { TrainingFormat.phase(it).resolve() }).joinToString(" · "),
             style = MaterialTheme.typography.titleSmall,
         )
-        val volume = buildString {
-            append(TrainingFormat.range(week.startsOn, end))
-            val planned = listOfNotNull(TrainingFormat.volumeTime(week.planned), TrainingFormat.volumeDistance(week.planned, units))
-            if (planned.isNotEmpty()) append(" · about ${planned.joinToString(", ")}")
-            if (status != PlanStatus.DRAFT && week.startsOn <= today) {
-                TrainingFormat.volumeTime(week.actual)?.let { append(" · done $it") }
-            }
-        }
-        Text(volume, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        val planned = listOfNotNull(TrainingFormat.volumeTime(week.planned), TrainingFormat.volumeDistance(week.planned, units))
+        val volume = listOfNotNull(
+            TrainingFormat.range(week.startsOn, end),
+            planned.takeIf { it.isNotEmpty() }?.let { uiText(Res.string.calendar_about, UiText.Joined(it, ", ")) },
+            TrainingFormat.volumeTime(week.actual)?.takeIf { status != PlanStatus.DRAFT && week.startsOn <= today }
+                ?.let { uiText(Res.string.plan_week_done, it) },
+        ).joinedBy()
+        Text(volume.resolve(), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         val runs = week.workouts.size
         if (runsAsked != null && runs < runsAsked && week.workouts.none { it.role == WorkoutRole.RACE }) {
             Text(
-                "$runs runs, not $runsAsked: a week too short for all of them leaves out easy runs.",
+                stringResource(Res.string.plan_week_fewer_runs, runs, runsAsked),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
@@ -380,14 +403,14 @@ private fun WeekCard(
                 val row: @Composable () -> Unit = {
                     Row(Modifier.padding(vertical = 6.dp, horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                         Text(
-                            TrainingFormat.shortDayName(w.scheduledOn.dayOfWeek),
+                            TrainingFormat.shortDayName(w.scheduledOn.dayOfWeek).resolve(),
                             style = MaterialTheme.typography.labelMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                             modifier = Modifier.width(40.dp),
                         )
                         Column(Modifier.weight(1f)) {
                             Text(w.definition.name, style = MaterialTheme.typography.bodyMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                            Text(workoutLine(w, units), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            Text(workoutLine(w, units).resolve(), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         }
                         if (status != PlanStatus.DRAFT) StatePill(TrainingFormat.state(w, today))
                     }
@@ -430,9 +453,9 @@ fun PlansScreen(onBack: () -> Unit, onOpenPlan: (String) -> Unit, onNewPlan: () 
                 item(key = "new") { FitSecondaryButton(text = stringResource(Res.string.calendar_create_plan), onClick = onNewPlan, icon = FitIcons.Plus) }
                 items(s.plans, key = { it.id }) { p ->
                     FitCard(onClick = { onOpenPlan(p.id) }) {
-                        Text(TrainingFormat.planTitle(p.goal), style = MaterialTheme.typography.titleMedium)
+                        Text(TrainingFormat.planTitle(p.goal).resolve(), style = MaterialTheme.typography.titleMedium)
                         Text(
-                            "${TrainingFormat.planStatus(p.status)} · ${TrainingFormat.range(p.startDate, p.endDate)}",
+                            listOf(TrainingFormat.planStatus(p.status), TrainingFormat.range(p.startDate, p.endDate)).joinedBy().resolve(),
                             style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
@@ -464,14 +487,14 @@ fun PlanDraftScreen(onBack: () -> Unit, onCreated: (String) -> Unit) {
         s.message?.let { item(key = "message") { MessageBanner(it.resolve(), isError = true) } }
         item(key = "goal") {
             Field(stringResource(Res.string.plan_goal), fieldErrors["goal"]) {
-                Chips(TrainingGoal.entries, s.goal, { TrainingFormat.goal(it) }) { g -> vm.update { it.copy(goal = g) } }
+                Chips(TrainingGoal.entries, s.goal, { TrainingFormat.goal(it).resolve() }) { g -> vm.update { it.copy(goal = g) } }
             }
         }
         if (TrainingFormat.isRace(s.goal)) {
             item(key = "race") {
                 Field(stringResource(Res.string.plan_race_day), fieldErrors["raceDate"]) {
                     OutlinedButton(onClick = { dialog = FormDialog.RACE_DATE }) {
-                        Text(s.raceDate?.let { TrainingFormat.date(it, today.year) } ?: stringResource(Res.string.plan_choose_date))
+                        Text(s.raceDate?.let { TrainingFormat.date(it, today.year).resolve() } ?: stringResource(Res.string.plan_choose_date))
                     }
                 }
             }
@@ -498,7 +521,7 @@ fun PlanDraftScreen(onBack: () -> Unit, onCreated: (String) -> Unit) {
         item(key = "start") {
             Field(stringResource(Res.string.plan_starts), fieldErrors["startDate"]) {
                 OutlinedButton(onClick = { dialog = FormDialog.START_DATE }) {
-                    Text(s.startDate?.let { TrainingFormat.date(it, today.year) } ?: stringResource(Res.string.calendar_today))
+                    Text(s.startDate?.let { TrainingFormat.date(it, today.year).resolve() } ?: stringResource(Res.string.calendar_today))
                 }
             }
         }
@@ -509,7 +532,7 @@ fun PlanDraftScreen(onBack: () -> Unit, onCreated: (String) -> Unit) {
         }
         item(key = "long") {
             Field(stringResource(Res.string.plan_long_run_day), fieldErrors["longRunDay"]) {
-                Chips((1..7).toList(), s.longRunDay, { TrainingFormat.dayName(it).take(3) }) { d -> vm.update { it.copy(longRunDay = d) } }
+                Chips((1..7).toList(), s.longRunDay, { TrainingFormat.shortDayName(it).resolve() }) { d -> vm.update { it.copy(longRunDay = d) } }
             }
         }
         item(key = "rest") {
@@ -520,7 +543,7 @@ fun PlanDraftScreen(onBack: () -> Unit, onCreated: (String) -> Unit) {
             ) {
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     (1..7).forEach { d ->
-                        FilterChip(selected = d in s.shownRestDays, onClick = { vm.toggleRestDay(d) }, label = { Text(TrainingFormat.dayName(d).take(3)) })
+                        FilterChip(selected = d in s.shownRestDays, onClick = { vm.toggleRestDay(d) }, label = { Text(TrainingFormat.shortDayName(d).resolve()) })
                     }
                 }
             }

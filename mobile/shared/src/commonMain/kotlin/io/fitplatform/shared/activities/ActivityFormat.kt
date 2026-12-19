@@ -4,40 +4,82 @@ import io.fitplatform.contracts.api.activity.EffortType
 import io.fitplatform.contracts.api.activity.Sport
 import io.fitplatform.contracts.api.profile.UnitSystem
 import io.fitplatform.contracts.units.Units
+import io.fitplatform.shared.Dates
+import io.fitplatform.shared.UiText
+import io.fitplatform.shared.joinedBy
+import io.fitplatform.shared.resources.Res
+import io.fitplatform.shared.resources.date_today
+import io.fitplatform.shared.resources.date_yesterday
+import io.fitplatform.shared.resources.effort_mile
+import io.fitplatform.shared.resources.fastest_10km
+import io.fitplatform.shared.resources.fastest_1km
+import io.fitplatform.shared.resources.fastest_5km
+import io.fitplatform.shared.resources.fastest_half_marathon
+import io.fitplatform.shared.resources.fastest_marathon
+import io.fitplatform.shared.resources.fastest_mile
+import io.fitplatform.shared.resources.race_half_marathon
+import io.fitplatform.shared.resources.race_marathon
+import io.fitplatform.shared.resources.record_best
+import io.fitplatform.shared.resources.record_second
+import io.fitplatform.shared.resources.record_third
+import io.fitplatform.shared.resources.sport_cycling
+import io.fitplatform.shared.resources.sport_hiking
+import io.fitplatform.shared.resources.sport_multisport
+import io.fitplatform.shared.resources.sport_other
+import io.fitplatform.shared.resources.sport_running
+import io.fitplatform.shared.resources.sport_strength
+import io.fitplatform.shared.resources.sport_swimming
+import io.fitplatform.shared.resources.sport_walking
+import io.fitplatform.shared.resources.value_bpm
+import io.fitplatform.shared.resources.value_ft
+import io.fitplatform.shared.resources.value_km
+import io.fitplatform.shared.resources.value_kmh
+import io.fitplatform.shared.resources.value_m
+import io.fitplatform.shared.resources.value_mi
+import io.fitplatform.shared.resources.value_mph
+import io.fitplatform.shared.resources.value_pace_km
+import io.fitplatform.shared.resources.value_pace_mi
+import io.fitplatform.shared.resources.value_watts
+import io.fitplatform.shared.uiText
+import kotlinx.datetime.DatePeriod
 import kotlinx.datetime.FixedOffsetTimeZone
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalDateTime
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.UtcOffset
 import kotlinx.datetime.minus
-import kotlinx.datetime.DatePeriod
 import kotlinx.datetime.toLocalDateTime
 import kotlin.math.roundToLong
 import kotlin.time.Instant
 
-/** Display formatting for activities. Returns null when the value wasn't recorded, so nothing is made up. */
+/**
+ * Display formatting for activities, as [UiText] in the phone's language (formats.xml). Returns null when the value
+ * wasn't recorded, so nothing is made up.
+ */
 object ActivityFormat {
 
     private const val METERS_PER_FOOT = 0.3048
 
     fun usesPace(sport: Sport) = sport == Sport.RUNNING || sport == Sport.WALKING || sport == Sport.HIKING
 
-    fun sportLabel(sport: Sport): String = when (sport) {
-        Sport.RUNNING -> "Run"
-        Sport.CYCLING -> "Ride"
-        Sport.SWIMMING -> "Swim"
-        Sport.WALKING -> "Walk"
-        Sport.HIKING -> "Hike"
-        Sport.STRENGTH -> "Strength"
-        Sport.MULTISPORT -> "Multisport"
-        Sport.OTHER -> "Other"
-    }
+    fun sportLabel(sport: Sport): UiText = uiText(
+        when (sport) {
+            Sport.RUNNING -> Res.string.sport_running
+            Sport.CYCLING -> Res.string.sport_cycling
+            Sport.SWIMMING -> Res.string.sport_swimming
+            Sport.WALKING -> Res.string.sport_walking
+            Sport.HIKING -> Res.string.sport_hiking
+            Sport.STRENGTH -> Res.string.sport_strength
+            Sport.MULTISPORT -> Res.string.sport_multisport
+            Sport.OTHER -> Res.string.sport_other
+        },
+    )
 
     /** "5.20 km" / "3.23 mi". */
-    fun distance(meters: Double?, units: UnitSystem): String? {
+    fun distance(meters: Double?, units: UnitSystem): UiText? {
         if (meters == null) return null
         val value = if (units == UnitSystem.IMPERIAL) meters / Units.METERS_PER_MILE else meters / Units.METERS_PER_KM
-        return "${fixed(value, 2)} ${if (units == UnitSystem.IMPERIAL) "mi" else "km"}"
+        return distanceUnit(UiText.Number(fixed(value, 2)), units)
     }
 
     /** "26:00" under an hour, "1:02:03" from an hour. */
@@ -51,35 +93,43 @@ object ActivityFormat {
     }
 
     /** Time per km or mile, e.g. "5:00 /km". Null when not moving. */
-    fun pace(speedMps: Double?, units: UnitSystem): String? {
+    fun pace(speedMps: Double?, units: UnitSystem): UiText? {
         if (speedMps == null || speedMps <= 0.0) return null
         val unitMeters = if (units == UnitSystem.IMPERIAL) Units.METERS_PER_MILE else Units.METERS_PER_KM
         val secondsPerUnit = (unitMeters / speedMps).roundToLong()
         if (secondsPerUnit >= 100 * 60) return null // slower than 100 min per unit: standing, not a pace
-        return "${secondsPerUnit / 60}:${two(secondsPerUnit % 60)} /${if (units == UnitSystem.IMPERIAL) "mi" else "km"}"
+        return perUnit("${secondsPerUnit / 60}:${two(secondsPerUnit % 60)}", units)
     }
 
+    /** "5:00 /km" from minutes and seconds already written out. */
+    fun perUnit(minutesSeconds: String, units: UnitSystem): UiText =
+        uiText(if (units == UnitSystem.IMPERIAL) Res.string.value_pace_mi else Res.string.value_pace_km, minutesSeconds)
+
     /** "28.8 km/h" / "17.9 mph". */
-    fun speed(speedMps: Double?, units: UnitSystem): String? {
+    fun speed(speedMps: Double?, units: UnitSystem): UiText? {
         if (speedMps == null || speedMps < 0.0) return null
         return if (units == UnitSystem.IMPERIAL) {
-            "${fixed(speedMps * 3600 / Units.METERS_PER_MILE, 1)} mph"
+            uiText(Res.string.value_mph, UiText.Number(fixed(speedMps * 3600 / Units.METERS_PER_MILE, 1)))
         } else {
-            "${fixed(speedMps * 3.6, 1)} km/h"
+            uiText(Res.string.value_kmh, UiText.Number(fixed(speedMps * 3.6, 1)))
         }
     }
 
     /** Pace for foot sports, speed for everything else. */
-    fun paceOrSpeed(sport: Sport, speedMps: Double?, units: UnitSystem): String? =
+    fun paceOrSpeed(sport: Sport, speedMps: Double?, units: UnitSystem): UiText? =
         if (usesPace(sport)) pace(speedMps, units) else speed(speedMps, units)
 
-    fun elevation(meters: Double?, units: UnitSystem): String? {
+    fun elevation(meters: Double?, units: UnitSystem): UiText? {
         if (meters == null) return null
-        return if (units == UnitSystem.IMPERIAL) "${(meters / METERS_PER_FOOT).roundToLong()} ft" else "${meters.roundToLong()} m"
+        return if (units == UnitSystem.IMPERIAL) {
+            uiText(Res.string.value_ft, (meters / METERS_PER_FOOT).roundToLong().toString())
+        } else {
+            uiText(Res.string.value_m, meters.roundToLong().toString())
+        }
     }
 
     /** "+12 m" / "−3 m" / "0 m": the climb or drop across a split. */
-    fun elevationDiff(meters: Double?, units: UnitSystem): String? {
+    fun elevationDiff(meters: Double?, units: UnitSystem): UiText? {
         if (meters == null) return null
         val value = if (units == UnitSystem.IMPERIAL) meters / METERS_PER_FOOT else meters
         val rounded = value.roundToLong()
@@ -88,18 +138,26 @@ object ActivityFormat {
             rounded < 0 -> "−"
             else -> ""
         }
-        return "$sign${kotlin.math.abs(rounded)} ${if (units == UnitSystem.IMPERIAL) "ft" else "m"}"
+        return uiText(if (units == UnitSystem.IMPERIAL) Res.string.value_ft else Res.string.value_m, "$sign${kotlin.math.abs(rounded)}")
     }
 
     /** "2.6 km": one decimal, for chart axes. */
-    fun distanceShort(meters: Double, units: UnitSystem): String {
+    fun distanceShort(meters: Double, units: UnitSystem): UiText {
         val value = if (units == UnitSystem.IMPERIAL) meters / Units.METERS_PER_MILE else meters / Units.METERS_PER_KM
-        return "${fixed(value, 1)} ${if (units == UnitSystem.IMPERIAL) "mi" else "km"}"
+        return distanceUnit(UiText.Number(fixed(value, 1)), units)
     }
 
+    /** [number] km or mi. */
+    fun distanceUnit(number: Any, units: UnitSystem): UiText =
+        uiText(if (units == UnitSystem.IMPERIAL) Res.string.value_mi else Res.string.value_km, number)
+
+    fun bpm(value: Number): UiText = uiText(Res.string.value_bpm, value.toLong().toString())
+
+    fun watts(value: Number): UiText = uiText(Res.string.value_watts, value.toLong().toString())
+
     /** A split's row label: its number, or for a shorter last split its length ("0.20"). */
-    fun splitLabel(index: Int, distanceM: Double, splitLengthM: Double): String =
-        if (distanceM < splitLengthM - 1.0) fixed(distanceM / splitLengthM, 2) else index.toString()
+    fun splitLabel(index: Int, distanceM: Double, splitLengthM: Double): UiText =
+        if (distanceM < splitLengthM - 1.0) UiText.Number(fixed(distanceM / splitLengthM, 2)) else UiText.Plain(index.toString())
 
     /** "Garmin FR965" from the FIT file's manufacturer and product names. */
     fun deviceName(manufacturer: String, product: String?): String {
@@ -108,20 +166,32 @@ object ActivityFormat {
         return listOfNotNull(maker.ifBlank { null }, product?.takeIf { it.isNotBlank() }).joinToString(" ")
     }
 
-    fun effortLabel(type: EffortType): String = when (type) {
-        EffortType.KM_1 -> "1 km"
-        EffortType.MILE_1 -> "1 mile"
-        EffortType.KM_5 -> "5 km"
-        EffortType.KM_10 -> "10 km"
-        EffortType.HALF_MARATHON -> "Half marathon"
-        EffortType.MARATHON -> "Marathon"
+    fun effortLabel(type: EffortType): UiText = when (type) {
+        EffortType.KM_1 -> uiText(Res.string.value_km, "1")
+        EffortType.MILE_1 -> uiText(Res.string.effort_mile)
+        EffortType.KM_5 -> uiText(Res.string.value_km, "5")
+        EffortType.KM_10 -> uiText(Res.string.value_km, "10")
+        EffortType.HALF_MARATHON -> uiText(Res.string.race_half_marathon)
+        EffortType.MARATHON -> uiText(Res.string.race_marathon)
     }
 
+    /** "Fastest half marathon": your best time over an effort's distance. */
+    fun fastest(type: EffortType): UiText = uiText(
+        when (type) {
+            EffortType.KM_1 -> Res.string.fastest_1km
+            EffortType.MILE_1 -> Res.string.fastest_mile
+            EffortType.KM_5 -> Res.string.fastest_5km
+            EffortType.KM_10 -> Res.string.fastest_10km
+            EffortType.HALF_MARATHON -> Res.string.fastest_half_marathon
+            EffortType.MARATHON -> Res.string.fastest_marathon
+        },
+    )
+
     /** Where this effort ranks among all your runs; null outside your top three. */
-    fun recordLabel(prRank: Int?): String? = when (prRank) {
-        1 -> "Your best"
-        2 -> "2nd best"
-        3 -> "3rd best"
+    fun recordLabel(prRank: Int?): UiText? = when (prRank) {
+        1 -> uiText(Res.string.record_best)
+        2 -> uiText(Res.string.record_second)
+        3 -> uiText(Res.string.record_third)
         else -> null
     }
 
@@ -129,23 +199,16 @@ object ActivityFormat {
      * Local start time where the activity happened (the device's offset), falling back to [fallbackZone].
      * "Today · 07:30", "Yesterday · 18:05", "Mon 1 Dec · 07:30", or with the year when it isn't this year.
      */
-    fun startLabel(startAt: Instant, utcOffsetS: Int?, fallbackZone: TimeZone, today: LocalDate): String {
+    fun startLabel(startAt: Instant, utcOffsetS: Int?, fallbackZone: TimeZone, today: LocalDate): UiText {
         val local = localStart(startAt, utcOffsetS, fallbackZone)
         val time = "${two(local.hour.toLong())}:${two(local.minute.toLong())}"
         val date = local.date
-        val day = when {
-            date == today -> "Today"
-            date == today.minus(DatePeriod(days = 1)) -> "Yesterday"
-            date.year == today.year -> "${shortDay(date)} ${date.day} ${shortMonth(date)}"
-            else -> "${shortDay(date)} ${date.day} ${shortMonth(date)} ${date.year}"
+        val day = when (date) {
+            today -> uiText(Res.string.date_today)
+            today.minus(DatePeriod(days = 1)) -> uiText(Res.string.date_yesterday)
+            else -> Dates.date(date, today.year)
         }
-        return "$day · $time"
-    }
-
-    /** "December 2026", for grouping the list. */
-    fun monthHeader(startAt: Instant, utcOffsetS: Int?, fallbackZone: TimeZone): String {
-        val date = localStart(startAt, utcOffsetS, fallbackZone).date
-        return "${date.month.name.lowercase().replaceFirstChar { it.uppercase() }} ${date.year}"
+        return listOf(day, UiText.Plain(time)).joinedBy()
     }
 
     fun localStart(startAt: Instant, utcOffsetS: Int?, fallbackZone: TimeZone): LocalDateTime {
@@ -153,13 +216,10 @@ object ActivityFormat {
         return startAt.toLocalDateTime(zone)
     }
 
-    private fun shortDay(date: LocalDate) = date.dayOfWeek.name.take(3).lowercase().replaceFirstChar { it.uppercase() }
-    private fun shortMonth(date: LocalDate) = date.month.name.take(3).lowercase().replaceFirstChar { it.uppercase() }
-
     private fun two(v: Long) = v.toString().padStart(2, '0')
 
-    /** Fixed decimals without platform formatting (common code has no String.format). */
-    private fun fixed(value: Double, decimals: Int): String {
+    /** Fixed decimals without platform formatting (common code has no String.format), with "." as the point. */
+    fun fixed(value: Double, decimals: Int): String {
         var factor = 1L
         repeat(decimals) { factor *= 10 }
         val rounded = (value * factor).roundToLong()

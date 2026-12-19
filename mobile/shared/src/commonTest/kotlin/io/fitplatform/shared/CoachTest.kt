@@ -90,13 +90,13 @@ class CoachFormatTest {
     @Test
     fun valuesAreShownInYourUnits() {
         val pace = SnapshotFact(300.0, Provenance.CALCULATED)
-        assertEquals("5:00 /km", CoachFormat.value(pace, FactKind.PACE, UnitSystem.METRIC))
-        assertEquals("8:03 /mi", CoachFormat.value(pace, FactKind.PACE, UnitSystem.IMPERIAL))
-        assertEquals("12.00 km", CoachFormat.value(measured(12000.0), FactKind.METERS, UnitSystem.METRIC))
-        assertEquals("1:00:00", CoachFormat.value(measured(3600.0), FactKind.SECONDS, UnitSystem.METRIC))
-        assertEquals("50 %", CoachFormat.value(SnapshotFact(0.5, Provenance.CALCULATED), FactKind.SHARE, UnitSystem.METRIC))
-        assertEquals("-12.3", CoachFormat.value(SnapshotFact(-12.34, Provenance.CALCULATED), FactKind.DECIMAL, UnitSystem.METRIC))
-        assertEquals("135 lb", CoachFormat.value(SnapshotFact(61.3, Provenance.USER_ENTERED), FactKind.KG, UnitSystem.IMPERIAL))
+        assertEquals("5:00 /km", CoachFormat.value(pace, FactKind.PACE, UnitSystem.METRIC)?.english())
+        assertEquals("8:03 /mi", CoachFormat.value(pace, FactKind.PACE, UnitSystem.IMPERIAL)?.english())
+        assertEquals("12.00 km", CoachFormat.value(measured(12000.0), FactKind.METERS, UnitSystem.METRIC)?.english())
+        assertEquals("1:00:00", CoachFormat.value(measured(3600.0), FactKind.SECONDS, UnitSystem.METRIC)?.english())
+        assertEquals("50 %", CoachFormat.value(SnapshotFact(0.5, Provenance.CALCULATED), FactKind.SHARE, UnitSystem.METRIC)?.english())
+        assertEquals("-12.3", CoachFormat.value(SnapshotFact(-12.34, Provenance.CALCULATED), FactKind.DECIMAL, UnitSystem.METRIC)?.english())
+        assertEquals("135 lb", CoachFormat.value(SnapshotFact(61.3, Provenance.USER_ENTERED), FactKind.KG, UnitSystem.IMPERIAL)?.english())
         // A missing fact has no value to show: never a 0.
         assertNull(CoachFormat.value(missing("Needs your max heart rate."), FactKind.BPM, UnitSystem.METRIC))
     }
@@ -105,8 +105,8 @@ class CoachFormatTest {
     fun weeksReadAsOneLine() {
         val s = aSnapshot()
         // A line breaks only between parts: inside one, the spaces do not break.
-        assertEquals("3\u00A0runs · 1:50:00 · 18.00\u00A0km · 5:00\u00A0/km", CoachFormat.weekLine(s.running.weeks[0], UnitSystem.METRIC))
-        assertEquals("No runs", CoachFormat.weekLine(s.running.weeks[1], UnitSystem.METRIC))
+        assertEquals("3\u00A0runs · 1:50:00 · 18.00\u00A0km · 5:00\u00A0/km", CoachFormat.weekLine(s.running.weeks[0], UnitSystem.METRIC).english())
+        assertEquals("No runs", CoachFormat.weekLine(s.running.weeks[1], UnitSystem.METRIC).english())
     }
 
     @Test
@@ -126,7 +126,7 @@ class CoachFormatTest {
                 "No run this week has both time and distance." to listOf("Pace, week of 14 Dec"),
                 "Comes with Garmin sync." to listOf("Lactate threshold heart rate"),
             ),
-            CoachFormat.missingByReason(s),
+            CoachFormat.missingByReason(s).map { (reason, names) -> reason to names.map { it.english() } },
         )
     }
 }
@@ -209,19 +209,19 @@ class CoachProposalTest {
     fun changesReadAsOneLineEach() {
         val tempo = workout("Tempo", LocalDate(2026, 12, 16), 45)
         val line = { c: ProposedChange, estimate: Int? -> CoachFormat.change(ProposalChangeDto(c, tempo.takeIf { c !is ProposedChange.Add }, estimate?.let { WorkoutEstimate(it, null, null, emptySet()) }), 2026) }
-        assertEquals("Move “Tempo” from Wed 16 Dec to Fri 18 Dec", line(ProposedChange.Move(tempo.id, LocalDate(2026, 12, 18), "r"), null))
-        assertEquals("Skip “Tempo” on Wed 16 Dec", line(ProposedChange.Skip(tempo.id, "r"), null))
-        assertEquals("Change “Tempo” on Wed 16 Dec to “Easy run”, 30 min", line(ProposedChange.Replace(tempo.id, run("Easy run", 30), "r"), 1800))
-        assertEquals("Add “Easy run”, 20 min, on Thu 17 Dec 2026", CoachFormat.change(ProposalChangeDto(ProposedChange.Add(LocalDate(2026, 12, 17), run("Easy run", 20), "r"), null, WorkoutEstimate(1200, null, null, emptySet())), 2025))
+        assertEquals("Move “Tempo” from Wed 16 Dec to Fri 18 Dec", line(ProposedChange.Move(tempo.id, LocalDate(2026, 12, 18), "r"), null).english())
+        assertEquals("Skip “Tempo” on Wed 16 Dec", line(ProposedChange.Skip(tempo.id, "r"), null).english())
+        assertEquals("Change “Tempo” on Wed 16 Dec to “Easy run”, 30 min", line(ProposedChange.Replace(tempo.id, run("Easy run", 30), "r"), 1800).english())
+        assertEquals("Add “Easy run”, 20 min, on Thu 17 Dec 2026", CoachFormat.change(ProposalChangeDto(ProposedChange.Add(LocalDate(2026, 12, 17), run("Easy run", 20), "r"), null, WorkoutEstimate(1200, null, null, emptySet())), 2025).english())
 
-        assertEquals("Proposed Tue 15 Dec: nothing changes until you apply it.", CoachFormat.status(aProposal("p"), 2026))
-        assertEquals("Proposed Tue 15 Dec; out of date: It was changed.", CoachFormat.status(aProposal("p", ProposalStatus.STALE).copy(staleReason = "It was changed."), 2026))
+        assertEquals("Proposed Tue 15 Dec: nothing changes until you apply it.", CoachFormat.status(aProposal("p"), 2026).english())
+        assertEquals("Proposed Tue 15 Dec; out of date: It was changed.", CoachFormat.status(aProposal("p", ProposalStatus.STALE).copy(staleReason = "It was changed."), 2026).english())
     }
 
     @Test
     fun citedFactsAreNamedAndShownAsWhatTheyAre() {
         val s = aSnapshot()
-        assertEquals("Running time, week of 14 Dec", CoachFormat.name("running.weeks[1].seconds", s))
+        assertEquals("Running time, week of 14 Dec", CoachFormat.name("running.weeks[1].seconds", s).english())
         assertEquals(FactKind.SECONDS, CoachFormat.kind("running.weeks[1].seconds"))
         assertEquals(FactKind.PACE, CoachFormat.kind("running.zone2PaceSecondsPerKm"))
         assertEquals(FactKind.PACE, CoachFormat.kind("running.weeks[0].paceSecondsPerKm"))

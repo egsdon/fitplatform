@@ -7,29 +7,37 @@ import kotlin.test.assertTrue
 import org.w3c.dom.Element
 
 /**
- * The app's text files (src/commonMain/composeResources): each translation, values-<code>/strings.xml, names
- * only strings the English file has, with the same placeholders, so a translated line can't show "%1$s" or lose
+ * The app's text files (src/commonMain/composeResources): the English is the .xml files in values/ (strings.xml for the
+ * screens, formats.xml for units, dates and the format objects' words). Each translation, the files in values-<code>/,
+ * names only strings the English has, with the same placeholders, so a translated line can't show "%1$s" or lose
  * a number. A `<plurals>` may have other forms than English (one, few, many...), so each form may use only
  * placeholders the English forms use. Runs on the JVM because it reads the files themselves.
  */
 class TranslationsTest {
     private val dir = File("src/commonMain/composeResources")
-    private val english = strings(File(dir, "values/strings.xml"))
-    private val englishPlurals = plurals(File(dir, "values/strings.xml"))
+    private val englishFiles = xmlFiles(File(dir, "values"))
+    private val english = englishFiles.flatMap { strings(it).toList() }.toMap()
+    private val englishPlurals = englishFiles.flatMap { plurals(it).toList() }.toMap()
 
     @Test
-    fun theEnglishFileHasTheText() {
-        assertTrue(english.isNotEmpty(), "No strings in ${File(dir, "values/strings.xml").absolutePath}")
+    fun theEnglishFilesHaveTheText() {
+        assertTrue(english.isNotEmpty(), "No strings in ${File(dir, "values").absolutePath}")
+    }
+
+    @Test
+    fun eachNameIsUsedOnce() {
+        val names = englishFiles.flatMap { f -> (strings(f).keys + plurals(f).keys).map { it to f.name } }
+        val twice = names.groupBy({ it.first }, { it.second }).filterValues { it.size > 1 }
+        assertTrue(twice.isEmpty(), twice.entries.joinToString("\n") { (name, files) -> "\"$name\" is in $files" })
     }
 
     @Test
     fun translationsUseTheEnglishNamesAndPlaceholders() {
-        val problems = translations().flatMap { file ->
-            val language = file.parentFile.name
+        val problems = translations().flatMap { (language, file) ->
             strings(file).mapNotNull { (name, text) ->
                 val base = english[name]
                 when {
-                    base == null -> "$language: \"$name\" is not in values/strings.xml"
+                    base == null -> "$language: \"$name\" is not in values/"
                     placeholders(text) != placeholders(base) ->
                         "$language: \"$name\" has ${placeholders(text)}, the English has ${placeholders(base)}"
                     else -> null
@@ -41,12 +49,11 @@ class TranslationsTest {
 
     @Test
     fun translatedPluralsUseTheEnglishNamesAndPlaceholders() {
-        val problems = translations().flatMap { file ->
-            val language = file.parentFile.name
+        val problems = translations().flatMap { (language, file) ->
             plurals(file).flatMap { (name, forms) ->
                 val base = englishPlurals[name]
                 if (base == null) {
-                    listOf("$language: plurals \"$name\" is not in values/strings.xml")
+                    listOf("$language: plurals \"$name\" is not in values/")
                 } else {
                     val allowed = base.values.flatMap { placeholders(it) }.toSortedSet()
                     forms.mapNotNull { (quantity, text) ->
@@ -60,8 +67,12 @@ class TranslationsTest {
         assertTrue(problems.isEmpty(), problems.joinToString("\n"))
     }
 
-    private fun translations() = dir.listFiles { f -> f.isDirectory && f.name.startsWith("values-") }.orEmpty()
-        .map { File(it, "strings.xml") }.filter { it.exists() }
+    /** Each translation's files, with its folder's name ("values-de"). */
+    private fun translations(): List<Pair<String, File>> =
+        dir.listFiles { f -> f.isDirectory && f.name.startsWith("values-") }.orEmpty()
+            .flatMap { folder -> xmlFiles(folder).map { folder.name to it } }
+
+    private fun xmlFiles(folder: File): List<File> = folder.listFiles { f -> f.extension == "xml" }.orEmpty().sortedBy { it.name }
 
     private fun elements(file: File, tag: String): List<Element> {
         val nodes = DocumentBuilderFactory.newInstance().newDocumentBuilder().parse(file).getElementsByTagName(tag)

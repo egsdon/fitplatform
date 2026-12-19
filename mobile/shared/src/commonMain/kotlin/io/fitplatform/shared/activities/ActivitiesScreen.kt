@@ -21,18 +21,17 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import io.fitplatform.designsystem.FitPullToRefreshBox
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.LifecycleResumeEffect
@@ -42,9 +41,13 @@ import io.fitplatform.designsystem.EmptyState
 import io.fitplatform.designsystem.FitCard
 import io.fitplatform.designsystem.FitIcons
 import io.fitplatform.designsystem.FitPrimaryButton
+import io.fitplatform.designsystem.FitPullToRefreshBox
 import io.fitplatform.designsystem.MessageBanner
 import io.fitplatform.designsystem.SectionHeader
 import io.fitplatform.domain.ActivitySummary
+import io.fitplatform.shared.Dates
+import io.fitplatform.shared.UiText
+import io.fitplatform.shared.joinedBy
 import io.fitplatform.shared.resolve
 import io.fitplatform.shared.resources.Res
 import io.fitplatform.shared.resources.action_dismiss
@@ -62,14 +65,14 @@ import io.fitplatform.shared.resources.stat_time
 import io.fitplatform.shared.resources.tab_activities
 import io.fitplatform.shared.ui.TabPage
 import io.fitplatform.shared.ui.TestTags
+import kotlin.math.cos
+import kotlin.math.max
+import kotlin.time.Clock
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toLocalDateTime
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
-import kotlin.math.cos
-import kotlin.math.max
-import kotlin.time.Clock
 
 /**
  * The list of activities. [chosen] is set beside a detail pane (see [ActivitiesPanes]): the card of the activity
@@ -91,8 +94,9 @@ fun ActivitiesScreen(onOpen: (String) -> Unit, modifier: Modifier = Modifier, ch
         s.timezone?.let { runCatching { TimeZone.of(it) }.getOrNull() } ?: TimeZone.currentSystemDefault()
     }
     val today = Clock.System.now().toLocalDateTime(zone).date
+    // By the month each started in, where it happened: the first of that month.
     val months = remember(s.activities, zone) {
-        s.activities.groupBy { ActivityFormat.monthHeader(it.startAt, it.utcOffsetS, zone) }.toList()
+        s.activities.groupBy { a -> ActivityFormat.localStart(a.startAt, a.utcOffsetS, zone).date.let { LocalDate(it.year, it.month, 1) } }.toList()
     }
 
     FitPullToRefreshBox(isRefreshing = s.syncing, onRefresh = vm::sync, modifier = modifier.fillMaxSize()) {
@@ -132,7 +136,7 @@ fun ActivitiesScreen(onOpen: (String) -> Unit, modifier: Modifier = Modifier, ch
                                 FilterChip(
                                     selected = s.filter == sport,
                                     onClick = { vm.setFilter(if (s.filter == sport) null else sport) },
-                                    label = { Text(ActivityFormat.sportLabel(sport)) },
+                                    label = { Text(ActivityFormat.sportLabel(sport).resolve()) },
                                 )
                             }
                         }
@@ -153,7 +157,7 @@ fun ActivitiesScreen(onOpen: (String) -> Unit, modifier: Modifier = Modifier, ch
                         )
                     }
                     else -> months.forEach { (month, list) ->
-                        item(key = "h-$month") { SectionHeader(month) }
+                        item(key = "h-$month") { SectionHeader(Dates.monthYear(month).resolve()) }
                         items(list, key = { it.id }) { a ->
                             ActivityCard(a, s.units, zone, today, selected = chosen?.let { it.id == a.id }, onClick = { onOpen(a.id) })
                         }
@@ -179,7 +183,7 @@ private fun ActivityCard(
             Column(Modifier.weight(1f)) {
                 Text(a.name, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 Text(
-                    "${ActivityFormat.sportLabel(a.sport)} · ${ActivityFormat.startLabel(a.startAt, a.utcOffsetS, zone, today)}",
+                    listOf(ActivityFormat.sportLabel(a.sport), ActivityFormat.startLabel(a.startAt, a.utcOffsetS, zone, today)).joinedBy().resolve(),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -188,18 +192,18 @@ private fun ActivityCard(
         val stats = buildList {
             ActivityFormat.distance(a.distanceM, units)?.let { add(it to Res.string.stat_distance) }
             ActivityFormat.duration(a.movingS ?: a.elapsedS)?.let {
-                add(it to if (a.movingS != null) Res.string.stat_moving_time else Res.string.stat_time)
+                add(UiText.Plain(it) to if (a.movingS != null) Res.string.stat_moving_time else Res.string.stat_time)
             }
             ActivityFormat.paceOrSpeed(a.sport, a.avgSpeedMps, units)?.let {
                 add(it to if (ActivityFormat.usesPace(a.sport)) Res.string.stat_avg_pace else Res.string.stat_avg_speed)
             }
-            a.avgHr?.let { add("$it bpm" to Res.string.stat_avg_hr_short) }
+            a.avgHr?.let { add(ActivityFormat.bpm(it) to Res.string.stat_avg_hr_short) }
         }
         if (stats.isNotEmpty()) {
             Row(Modifier.fillMaxWidth().padding(top = 12.dp), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
                 stats.forEach { (value, label) ->
                     Column(Modifier.weight(1f)) {
-                        Text(value, style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        Text(value.resolve(), style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
                         Text(stringResource(label), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                 }

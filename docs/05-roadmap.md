@@ -308,7 +308,7 @@ Done: **accessibility checks on Android** (app).
 - **Test:** the check fails on a planted unlabeled 16 dp button, and passes on the app at 412 dp and 320 dp wide.
 
 Done: **languages, the groundwork** (app). The app's text can come from `strings.xml` files, one per language, on Android and iOS; see [01-architecture.md](01-architecture.md) §1.6.
-- **Moved so far:** the tab bar, sign-in and register, Home, Activities, Progress, Calendar and Coach. Profile and the format objects are still English in code.
+- **Moved:** every screen (the tab bar, sign-in and register, Home, Activities, Progress, Calendar, Coach and Profile), and the format objects' numbers, units, dates and names, in `formats.xml`. Text the server writes, and workouts' steps as text, stay English.
 - **No second language yet.** A translation needs a translator.
 - **Test:**
   - a throwaway German file switched those screens on a German emulator, English filling the gaps, with the tests' tags unchanged;
@@ -355,7 +355,7 @@ Still to do:
 - Push: the apps register their push address and refresh when one arrives.
 - Performance: measure the baseline profile on a real Android phone.
 - Accessibility: make the iOS audit fail the test; a pass by hand with TalkBack and VoiceOver.
-- Languages: move the remaining screens' text into `strings.xml`, then dates and units (see [01-architecture.md](01-architecture.md) §1.6).
+- Languages: the server's text (its errors and notes, the coach's proposals, plan workouts' names) and workouts' steps as text (see [01-architecture.md](01-architecture.md) §1.6).
 - Privacy policy and terms, Garmin attribution audit, store listings, TestFlight + Play internal testing.
 
 ## Rough sequencing

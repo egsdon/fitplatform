@@ -135,17 +135,18 @@ Modules talk through published interfaces and domain events (`ActivityImported`,
 
 ## 1.6 Text and languages
 
-The app's text lives in `mobile/shared/src/commonMain/composeResources/values/strings.xml`, English, and reaches screens through Compose Multiplatform resources: `stringResource(Res.string.sign_in)`. The generated `Res` class is internal to `:mobile:shared`.
+The app's text lives in `mobile/shared/src/commonMain/composeResources/values/`, in English, and reaches screens through Compose Multiplatform resources: `stringResource(Res.string.sign_in)`. The generated `Res` class is internal to `:mobile:shared`. There are two files:
+- `strings.xml` holds the screens' words;
+- `formats.xml` holds numbers, units, dates and the names of things (sports, plan phases, record distances).
 
-- **A new language** is a `values-<code>/strings.xml` beside it (`values-de`, `values-sr`), with the same names. Any string it leaves out shows in English. Android and iOS pick the language from the phone's settings.
-- **Placeholders** are numbered (`%1$s`, `%1$d`), so a translation can move them. They are the only formatting: a percent sign is written as it is (`50 %`), not doubled, since `%%` would show as two. `TranslationsTest` (`:mobile:shared`, host tests) fails if a translation names a string the English file lacks or changes its placeholders.
+- **A new language** is a `values-<code>` folder beside it (`values-de`, `values-sr`) with its own `strings.xml` and `formats.xml`, using the same names. Any string it leaves out shows in English. Android and iOS pick the language from the phone's settings.
+- **Placeholders** are numbered (`%1$s`, `%1$d`), so a translation can move them. They are the only formatting: a percent sign is written as it is (`50 %`), not doubled, since `%%` would show as two. `TranslationsTest` (`:mobile:shared`, host tests) fails if a translation names a string the English lacks or changes its placeholders, or if two English files use the same name.
+- **Numbers with decimals** reach a pattern as text written with a ".", and `UiText.Number` swaps in the language's `decimal_point` ("5,20 km"). Dates are patterns too (`date_weekday_day_month`: "%1$s %2$d %3$s"), so a language can put the day first or last.
 - **Test tags stay English.** The UI tests find elements by test tags, which never come from these files, so the tests run in any language. A tab, for example, has a translatable title and a fixed key for its tag (`tab-Home`).
 
-**How far it goes.** Moved so far: the tab bar and rail, sign-in and register, Home, Activities (the list, an activity's page, its charts and map, and the import and offline messages), Progress, Calendar (the month, a workout's page, the workout editor and plans) and Coach. Profile still has its English text in code, and so do:
-- errors shown from the server, which come in English;
-- what the format objects build (`ActivityFormat`, `ProgressFormat`, `TrainingFormat`, `CoachFormat`): sport names, run counts, dates and units, in English;
-- Calendar's day and week descriptions (`dayDescription`, `weekLine`), which tests check word for word;
-- the rules a workout is checked against (`WorkoutValidation`), shared with the server and worded as its errors are.
+**How far it goes.** Moved: the tab bar and rail, sign-in and register, Home, Activities (the list, an activity's page, its charts and map, and the import and offline messages), Progress, Calendar (the month, a workout's page, the workout editor and plans), Coach and Profile; and what the format objects build (`ActivityFormat`, `ProgressFormat`, `TrainingFormat`, `CoachFormat`, `Dates`), which hand back `UiText` too. Still English in code:
+- text the server writes: its errors, notes on missing numbers, the coach's proposals, and the names it gives plan workouts;
+- a workout's steps as text (`WorkoutText`) and the rules a workout is checked against (`WorkoutValidation`), shared with the server and worded as its text is.
 
 Moving a screen means:
 1. Move its strings into the file.
@@ -157,3 +158,7 @@ Moving a screen means:
    - several of these shown together (`UiText.Joined`).
 
    The screen calls `resolve()`, so the text is in the phone's language when it is drawn. `UiText` values compare by content, so view-model tests check which message was chosen.
+
+   Tests that check words call `english()` (in `commonTest`), which reads the English files as `resolve()` would. The build turns `values/*.xml` into a map for it (the `englishTextForTests` task), so it runs on Android and iOS alike and can't drift from the files.
+
+   A `UiText` put in a string template or `joinToString` compiles but shows its Kotlin name, so join with `joinedBy()` and resolve once.

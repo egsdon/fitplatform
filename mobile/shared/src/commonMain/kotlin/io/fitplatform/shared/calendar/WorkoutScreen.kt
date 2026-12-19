@@ -31,8 +31,8 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -56,12 +56,16 @@ import io.fitplatform.designsystem.SectionHeader
 import io.fitplatform.domain.ActivitySummary
 import io.fitplatform.domain.PlannedWorkout
 import io.fitplatform.domain.WorkoutComparison
+import io.fitplatform.shared.UiText
 import io.fitplatform.shared.activities.ActivityFormat
+import io.fitplatform.shared.joinedBy
+import io.fitplatform.shared.resolve
 import io.fitplatform.shared.resources.Res
 import io.fitplatform.shared.resources.action_cancel
 import io.fitplatform.shared.resources.action_delete
 import io.fitplatform.shared.resources.action_try_again
 import io.fitplatform.shared.resources.calendar_not_saved_title
+import io.fitplatform.shared.resources.value_spm
 import io.fitplatform.shared.resources.workout_back_to_calendar
 import io.fitplatform.shared.resources.workout_comparison_not_saved
 import io.fitplatform.shared.resources.workout_delete_text
@@ -109,6 +113,7 @@ import io.fitplatform.shared.resources.workout_unmatch_title
 import io.fitplatform.shared.resources.workout_which_run
 import io.fitplatform.shared.resources.workout_you_skipped_it
 import io.fitplatform.shared.ui.TestTags
+import io.fitplatform.shared.uiText
 import kotlinx.datetime.DatePeriod
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.plus
@@ -136,7 +141,7 @@ fun WorkoutScreen(id: String, onBack: () -> Unit, onOpenActivity: (String) -> Un
     // Deleted from here: nothing left to show, so go back to the calendar.
     LaunchedEffect(s.gone) { if (s.gone && deleting) onBack() }
 
-    val subtitle = w?.let { listOfNotNull(TrainingFormat.date(it.scheduledOn, s.today.year), TrainingFormat.roleUnlessNamed(it)).joinToString(" · ") }
+    val subtitle = w?.let { listOfNotNull(TrainingFormat.date(it.scheduledOn, s.today.year), TrainingFormat.roleUnlessNamed(it)).joinedBy().resolve() }
     DetailPage(
         title = w?.definition?.name ?: stringResource(Res.string.workout_title),
         subtitle = subtitle,
@@ -271,7 +276,7 @@ private fun StatusCard(w: PlannedWorkout, state: WorkoutState, matched: Activity
                 Metrics(
                     buildList {
                         c.durationSeconds?.let { ActivityFormat.duration(it)?.let { v -> add(v to time) } }
-                        c.distanceMeters?.let { add(TrainingFormat.distance(it, units) to distance) }
+                        c.distanceMeters?.let { add(TrainingFormat.distance(it, units).resolve() to distance) }
                         c.stepsCompleted?.let { add(stringResource(Res.string.workout_steps_of, it, c.stepsPlanned) to stepsDone) }
                         c.inTargetPercent?.let { add(stringResource(Res.string.workout_percent, it) to onTarget) }
                     },
@@ -287,8 +292,8 @@ private fun StatusCard(w: PlannedWorkout, state: WorkoutState, matched: Activity
             val trainingLoad = stringResource(Res.string.workout_metric_training_load)
             Metrics(
                 buildList {
-                    e.durationSeconds?.let { add(TrainingFormat.hoursMinutes(it) to time) }
-                    e.distanceMeters?.let { add(TrainingFormat.distance(it, units) to distance) }
+                    e.durationSeconds?.let { add(TrainingFormat.hoursMinutes(it).resolve() to time) }
+                    e.distanceMeters?.let { add(TrainingFormat.distance(it, units).resolve() to distance) }
                     e.load?.let { add("$it" to trainingLoad) }
                 },
             )
@@ -298,7 +303,7 @@ private fun StatusCard(w: PlannedWorkout, state: WorkoutState, matched: Activity
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
             e.gaps.forEach { gap ->
-                Text(TrainingFormat.estimateGap(gap), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(TrainingFormat.estimateGap(gap).resolve(), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
     }
@@ -324,7 +329,7 @@ private fun RunRow(a: ActivitySummary, units: UnitSystem, onClick: () -> Unit) {
             Icon(FitIcons.Activity, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(20.dp))
             Column(Modifier.weight(1f)) {
                 Text(a.name, style = MaterialTheme.typography.bodyMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                Text(activityLine(a, units), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(activityLine(a, units).resolve(), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
             Icon(FitIcons.ChevronRight, contentDescription = null, modifier = Modifier.size(18.dp))
         }
@@ -374,12 +379,12 @@ private fun ComparisonCard(w: PlannedWorkout, comparison: WorkoutComparison?, lo
             )
             else -> {
                 Text(
-                    TrainingFormat.alignment(comparison.summary.alignment),
+                    TrainingFormat.alignment(comparison.summary.alignment).resolve(),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
                 comparison.notes.forEach { note ->
-                    Text(TrainingFormat.note(note), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text(TrainingFormat.note(note).resolve(), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
                 comparison.repeats.forEach { r ->
                     Text(
@@ -413,17 +418,17 @@ private fun StepRow(step: StepComparisonDto, sport: Sport, units: UnitSystem, mo
                 Text(stringResource(Res.string.workout_not_reached), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             } else {
                 val done = listOfNotNull(
-                    ActivityFormat.duration(a.durationSeconds),
+                    ActivityFormat.duration(a.durationSeconds)?.let { UiText.Plain(it) },
                     a.distanceMeters?.let { ActivityFormat.distance(it, units) },
                     ActivityFormat.paceOrSpeed(sport, a.avgSpeedMps, units),
-                    a.avgHr?.let { "$it bpm" },
-                    a.avgCadence?.let { "${it.toInt()} spm" }.takeIf { sport == Sport.RUNNING },
-                    a.avgPower?.let { "$it W" },
+                    a.avgHr?.let { ActivityFormat.bpm(it) },
+                    a.avgCadence?.takeIf { sport == Sport.RUNNING }?.let { uiText(Res.string.value_spm, "${it.toInt()}") },
+                    a.avgPower?.let { ActivityFormat.watts(it) },
                 )
-                Text(done.joinToString(" · "), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(done.joinedBy().resolve(), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
             val onTarget = step.inTargetPercent?.let { stringResource(Res.string.workout_step_on_target, it) }
-                ?: step.inTargetGap?.let { stringResource(Res.string.workout_step_on_target_gap, TrainingFormat.targetGap(it)) }
+                ?: step.inTargetGap?.let { stringResource(Res.string.workout_step_on_target_gap, TrainingFormat.targetGap(it).resolve()) }
             if (onTarget != null) Text(onTarget, style = MaterialTheme.typography.bodySmall)
         }
         if (step.completed) {
@@ -480,8 +485,8 @@ private fun RunPicker(candidates: List<ActivitySummary>?, units: UnitSystem, zon
                         Column(Modifier.fillMaxWidth().clickable { onPick(a) }.padding(vertical = 10.dp)) {
                             Text(a.name, style = MaterialTheme.typography.bodyMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
                             Text(
-                                ActivityFormat.localStart(a.startAt, a.utcOffsetS, zone).date.let { TrainingFormat.date(it) } +
-                                    " · " + activityLine(a, units),
+                                listOf(TrainingFormat.date(ActivityFormat.localStart(a.startAt, a.utcOffsetS, zone).date), activityLine(a, units))
+                                    .joinedBy().resolve(),
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )

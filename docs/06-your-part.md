@@ -70,13 +70,13 @@ Apple lets you install your own app in only two ways: from a Mac with Xcode, or 
 
 ## 4. Your server
 
-The app talks to your own server: the backend and its database. The server also asks Garmin for new activities, so it has to be always on. You chose a small cloud server (about USD 5–7 a month).
+The app talks to your own server: the backend and its database. The server also asks Garmin for new activities, so it has to be always on. You chose a small cloud server, about USD 5–7 a month: the smallest size, with 1 GB of memory, is enough.
 
 - **How:** the steps are in [infra/server/README.md](../infra/server/README.md):
-  1. Buy a domain (about USD 10–15 a year).
-  2. Create an Ubuntu 24.04 server with 4 GB of memory, pasting the SSH key `fitplatform_server.pub` from your `.ssh` folder.
-  3. Point the domain at the server.
-  4. Send me the server's IP address, the domain and your email. None of them is secret.
+  1. Create an Ubuntu server with the SSH key `fitplatform_server.pub` from your `.ssh` folder.
+  2. Send me the server's IP address. It isn't secret.
+
+  You don't need a domain: the server can use a free address made from its IP.
 - **Where it goes:** nothing from you except the Garmin key later. The server's own secrets (database password, sign-in secret, encryption key) are made on the server when it's set up, and stay there in `/etc/fitplatform/server.env`.
 - **Ready on our side:** one command sets up a fresh server:
   - Docker, a firewall that opens only SSH, HTTP and HTTPS, and swap;

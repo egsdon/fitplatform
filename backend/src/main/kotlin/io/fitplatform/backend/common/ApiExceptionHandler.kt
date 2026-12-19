@@ -5,11 +5,13 @@ import io.fitplatform.contracts.api.error.ApiProblem
 import io.fitplatform.contracts.api.error.ErrorCodes
 import jakarta.servlet.http.HttpServletRequest
 import org.slf4j.LoggerFactory
+import org.springframework.beans.factory.annotation.Value
 import org.springframework.http.HttpHeaders
 import org.springframework.http.HttpStatus
 import org.springframework.http.MediaType
 import org.springframework.http.ResponseEntity
 import org.springframework.http.converter.HttpMessageNotReadableException
+import org.springframework.util.unit.DataSize
 import org.springframework.web.HttpMediaTypeNotSupportedException
 import org.springframework.web.HttpRequestMethodNotSupportedException
 import org.springframework.web.bind.annotation.ExceptionHandler
@@ -23,7 +25,9 @@ import org.springframework.web.multipart.support.MissingServletRequestPartExcept
 import io.fitplatform.contracts.api.error.FieldError
 
 @RestControllerAdvice
-class ApiExceptionHandler {
+class ApiExceptionHandler(
+    @Value("\${spring.servlet.multipart.max-file-size}") private val maxUpload: DataSize,
+) {
     private val log = LoggerFactory.getLogger(javaClass)
     private val problemJson = MediaType.parseMediaType(ApiPaths.PROBLEM_CONTENT_TYPE)
 
@@ -62,7 +66,7 @@ class ApiExceptionHandler {
             title = "File too large",
             status = 413,
             code = ErrorCodes.FILE_TOO_LARGE,
-            detail = "Uploads can be at most 100 MB. Split large exports into parts.",
+            detail = "Uploads can be at most ${maxUpload.toMegabytes()} MB. Split large exports into parts.",
             instance = req.requestURI,
         ),
     )

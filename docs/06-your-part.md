@@ -4,7 +4,7 @@ The app is for you alone. It runs on your phone, talks to a server you run, and 
 
 | Goal | What it needs from you | Item |
 |---|---|---|
-| The app on your phone | Android: nothing to buy. iPhone: the Apple Developer Program, as there's no Mac here | 3 |
+| The app on your iPhone | A friend's Mac (free, but again every 7 days) or the Apple Developer Program (USD 99 a year, no Mac) | 3 |
 | Activities from your watch show up in the app | A Garmin Personal API key, and the server running somewhere | 1, 4 |
 | Workouts and plans in the Garmin calendar | Garmin's approval of a business tier, or one of two workarounds | 2 |
 
@@ -44,20 +44,28 @@ Putting a workout in Garmin Connect's calendar, and from there on the watch, tak
 
 Not an option: tools that sign in to Garmin Connect with your password. Garmin's terms forbid them, and so do this project's own rules.
 
-## 3. The app on your phone
+## 3. The app on your iPhone
 
-- **Android:**
-  - Free, with no Google Play account. I build a signed release app (APK). You open it on the phone and install it, allowing "install unknown apps" once for your browser or file manager.
-  - The signing key is made on your computer and stays there, out of the repository. **Keep a backup of it:** updates must be signed with the same key. Without it, you'd uninstall and install again; your data is on the server, so nothing is lost.
-- **iPhone:**
-  - Apple only lets you install your own app with a Mac, or through the Apple Developer Program (USD 99 a year).
-  - With a Mac: Xcode and a free Apple ID, but the app stops working after 7 days until you install it again.
-  - Without a Mac: CI builds the app on GitHub's Macs and uploads it, and TestFlight installs it on your iPhone. Testing within your own developer team needs no App Store review. Each build works for 90 days, and CI can make a new one.
-  - What it needs: the program membership, and an App Store Connect API key stored as GitHub Actions secrets.
-- **Ready on our side:**
-  - Both apps build in CI.
-  - The server's address is set when the app is built.
-  - Still to do: Android release signing with your own key, and TestFlight upload for iPhone.
+Apple lets you install your own app in only two ways: from a Mac with Xcode, or through the Apple Developer Program.
+
+**a. A friend's Mac, free, but again every 7 days.**
+- Xcode, signed in with your own Apple ID, builds the app and installs it on your iPhone over the cable.
+- With a free Apple ID, Apple makes the app stop opening after 7 days, until you install it again from the Mac. Your data is on the server, so nothing is lost, but you'd need the Mac every week.
+- Free accounts can't use push notifications. That build leaves them out, and the app refreshes when you open it instead. This build option is not made yet.
+- The Mac needs Xcode (free from the App Store, a large download), Java and XcodeGen. The first build takes about half an hour. I'd write the steps, or a script, for the Mac.
+
+**b. The Apple Developer Program, USD 99 a year, no Mac at all.** The recommended way if you use the app for long:
+
+- **Why:** with the program, CI builds the app on GitHub's Macs and uploads it, and Apple's TestFlight app installs it on your iPhone. Testing within your own developer team needs no App Store review. Each build works for 90 days, and CI can make a new one whenever needed.
+- **How:**
+  1. Enroll at [developer.apple.com/programs](https://developer.apple.com/programs/) as an individual (USD 99 a year). It needs an Apple ID with two-factor authentication, and Apple can take a day or two to approve.
+  2. Once approved, in [Certificates, Identifiers & Profiles](https://developer.apple.com/account/resources/identifiers/list), register the App ID `io.fitplatform.app`. Then in [App Store Connect](https://appstoreconnect.apple.com), add the app: Apps → + → New App, choosing that App ID. Any name works; nobody else sees it.
+  3. In App Store Connect, Users and Access → Integrations → App Store Connect API, create a team key with the App Manager role. Download its `.p8` file (Apple offers it once), and note its Key ID and the Issuer ID.
+  4. Install TestFlight from the App Store on your iPhone.
+- **Where it goes:** the key file's contents, its Key ID and the Issuer ID go in the repository's GitHub Actions secrets (repository Settings → Secrets and variables → Actions), never in a chat. Tell me when they're there, and your Team ID (Membership details), which isn't secret.
+- **Ready on our side:** the iOS app builds and is tested in CI on an iPhone simulator. Still to do: the CI job that signs the app and uploads it to TestFlight. It gets written and tested once the account exists.
+- **Not recommended:** Windows tools that install apps with a free Apple ID (such as Sideloadly). The app stops opening every 7 days until you install it again from this computer, and the tool needs your Apple ID password.
+- **If you also want it on an Android phone:** that's free, as a signed APK installed directly. No Google account needed.
 
 ## 4. Where the server runs
 
@@ -79,7 +87,7 @@ Starter's push (item 2a) needs a public HTTPS address: Tailscale Funnel (free) o
 - **The AI coach:** a weekly review of your training. Choose Claude (Anthropic) or OpenAI, and create an API key with a spending limit. A review is one or two model calls. Without a key, everything else works and the coach says it isn't connected.
 - **Pushes:** these make the app refresh the moment an activity arrives, instead of when you open it.
   - Android: a free [Firebase](https://console.firebase.google.com) project with an Android app `io.fitplatform.app`. Its service-account key (JSON) goes on the server (`FCM_CREDENTIALS_FILE`), and its `google-services.json` goes at `mobile/androidApp/google-services.json` when building (git ignores it).
-  - iPhone: an APNs key (`.p8`) from the Apple Developer account, with its Key ID and your Team ID (`APNS_KEY_FILE`, `APNS_KEY_ID`, `APNS_TEAM_ID`), and Push Notifications turned on for the App ID.
+  - iPhone: an APNs key (`.p8`) from the Apple Developer account (item 3), with its Key ID and your Team ID (`APNS_KEY_FILE`, `APNS_KEY_ID`, `APNS_TEAM_ID`), and Push Notifications turned on for the App ID.
 - **FIT files from your watch:** real files make good test fixtures. Garmin Connect: an activity's ⚙ menu → Export Original. They hold your GPS tracks and this repository is public, so I'd cut the start and end before committing any, and show you first.
 - **Another language:** a translator. The app's text and formats are in `values/` (`strings.xml`, `formats.xml`), ready for a `values-<language>` folder ([01-architecture.md](01-architecture.md) §1.6).
 
@@ -99,7 +107,7 @@ The drafts in [legal/](legal/README.md) and [store/](store/listing.md) stay, in 
 
 - **A real watch, end to end:** run, then the activity appears in the app with no action from you.
 - **Workouts:** with item 2a or 2b, the workout is on the watch. Run it, and the app matches it step by step.
-- **Startup speed on your Android phone, if you're curious:**
+- **Startup speed on an Android phone, if you have one and are curious:**
   1. Connect the phone over USB, with developer options on.
   2. Start `./gradlew :backend:uiTestServer`.
   3. Run `adb reverse tcp:8080 tcp:8080`, then `./gradlew :mobile:baselineprofile:connectedBenchmarkReleaseAndroidTest -Pfitplatform.apiBaseUrl=http://localhost:8080/`.

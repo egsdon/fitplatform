@@ -1,118 +1,107 @@
 # 6. What only you can provide
 
-Everything else is built, or being built, so that these are the last steps. Each item says:
-- why it's needed;
-- how to get it;
-- where it goes;
-- what's ready on our side.
+The app is for you alone. It runs on your phone, talks to a server you run, and reads your own Garmin account. Nothing goes to an app store. Your three goals, and what each needs from you:
 
-**Secrets never go in the repository, the apps or a chat.** Keys and passwords go in the backend's environment (`infra/.env` locally, which git ignores; the host's secret settings in production), or in GitHub Actions secrets for CI.
+| Goal | What it needs from you | Item |
+|---|---|---|
+| The app on your phone | Android: nothing to buy. iPhone: the Apple Developer Program, as there's no Mac here | 3 |
+| Activities from your watch show up in the app | A Garmin Personal API key, and the server running somewhere | 1, 4 |
+| Workouts and plans in the Garmin calendar | Garmin's approval of a business tier, or one of two workarounds | 2 |
 
-## Start these now: they take days or weeks
+Each item says why it's needed, how to get it, where it goes, and what's ready on our side.
 
-### 1. Garmin Starter application
+**Secrets never go in the repository, the apps or a chat.** Keys and passwords go in `infra/.env` on the computer that runs the server (git ignores it), or in GitHub Actions secrets for CI.
 
-- **Why:** publishing workouts to the Garmin calendar needs the Training API. Only the approved Starter tier has it ([04-garmin-integration.md](04-garmin-integration.md) §4.1). It is also the production path for activity sync, by push.
-- **How:** apply through the Garmin Connect Developer Program. The form asks for:
-  - an organization name;
-  - a privacy policy URL (item 7 gives you a draft to publish);
-  - your business model and expected user numbers.
+## 1. Garmin Personal API key: do this first
 
-  Garmin quotes 1–4 weeks of integration work after approval.
-- **Where it goes:** like the Personal key (item 2), and the backend needs a public address for Garmin's webhooks (item 5).
-- **Ready on our side:** Phase 5 waits on this approval, and nothing of it is built yet. Its API is only documented to approved developers.
-
-### 2. Garmin Personal key (development)
-
-- **Why:** to develop and test activity sync (Phase 3) on your own account. It's self-serve, free, for your own data only, and pull-only.
-- **How:** create it in the Garmin Connect developer portal. Save the program's API documentation where you can open it, **outside this public repository**: it describes the endpoints, and Garmin's terms may not allow publishing it. Point me to it when you hand over the key.
-- **Where it goes:** the backend's environment (names and notes in [infra/.env.example](../infra/.env.example)):
-  - `GARMIN_CLIENT_ID` and `GARMIN_CLIENT_SECRET`;
-  - `GARMIN_AUTHORIZE_URL` and `GARMIN_TOKEN_URL`, from Garmin's OAuth 2.0 PKCE spec;
-  - `GARMIN_REDIRECT_URI`: the server's public address of `/api/v1/integrations/garmin/callback`, registered in the portal exactly as written;
-  - `TOKEN_ENCRYPTION_KEY`, which you make yourself: `openssl rand -base64 32`. Keep it: changing it means connecting Garmin again.
-- **Ready on our side:** connecting is built on the backend (sign-in with PKCE, encrypted tokens, refresh, disconnect, status), and tested against a standard OAuth stand-in, not yet against Garmin. The app's Garmin card (Profile) connects and disconnects. Still to come, from Garmin's docs once you have the key, what talks to Garmin's endpoints (activities, the user id, deregistration) and the sync queue. Writing those from guesses would mean inventing their API, which the brief rules out.
-
-### 3. Apple Developer Program and Google Play Console accounts
-
-- **Why:** TestFlight, the App Store and Google Play, and Apple push notifications. Apple's enrollment can take a few days to verify.
-- **How:** Apple Developer Program (USD 99 a year) and Google Play Console (USD 25 once), as an individual or an organization. Use the same organization as the Garmin application if you have one.
-- **Where it goes:**
-  - App ids, already set: `io.fitplatform.app` on both platforms. Tell me if you want a different one before the first upload, since it can't change afterwards.
-  - Apple: a signing certificate and an App Store Connect API key, as GitHub Actions secrets, so CI can upload builds to TestFlight.
-  - Google: an upload key and a service account for Play, the same way.
-- **Ready on our side:** the release build exists and CI builds it. The upload steps get written once the accounts exist.
-
-## Decide
-
-### 4. The AI coach's provider and key
-
-- **Why:** the coach's weekly review needs a language model. Everything around the model is built: the athlete snapshot, the rules every proposal must pass, schema checks, the call log, limits. Until a model is set up, the app says the coach isn't connected.
-- **How:** choose Claude (Anthropic) or OpenAI. Create an API key in that provider's console, with a spending limit. A review is one or two model calls, at most 5 a day per person (configurable).
-- **Where it goes:** the backend's environment. The variable names will be in `infra/.env.example` once the adapter is built.
-- **Ready on our side:** the adapter for your choice gets built as soon as you say which.
-
-### 5. Hosting
-
-- **Why:** for the app to work away from your computer, and for Garmin's webhooks, which need a public HTTPS address.
-- **What it needs:**
-  - a server or container host for the backend (Java 21);
-  - PostgreSQL;
-  - an S3-compatible bucket for the original FIT files;
-  - a domain with HTTPS.
-- **Where it goes:** the variables in [infra/.env.example](../infra/.env.example), and the apps' server address.
-- **Ready on our side:** the backend builds as one runnable jar, or as a container image from `backend/Dockerfile` that most hosts can build and run as is ([README](../README.md#as-a-container)). Both are configured by those variables. CI builds the image on every change and checks that it starts and creates an account. Choosing and paying for a host is yours.
-
-## Give me
-
-### 6. FIT files from your watch
-
-- **Why:** real files are the test fixtures for parsing and for planned-versus-done matching. A file from your own watch catches what generated ones don't.
-- **What:**
-  - an easy run;
-  - an interval session done from a planned workout;
-  - a trail run;
-  - a swim, ride or strength session if you do them.
-
-  Garmin Connect: an activity's ⚙ menu → Export Original.
-- **Where it goes:** a folder on your computer; tell me where. **They hold your GPS tracks, often starting at home, and this repository is public.** Before any goes in, I'll move the track elsewhere or cut its start and end, and show you what's committed.
-
-### 7. Privacy policy and terms
-
-- **Why:** both app stores and the Garmin application require a privacy policy at a public URL.
-- **How:** I'll draft both from what the app actually collects and does (accounts, training data, the coach's model calls, Garmin data and its attribution, export and deletion). You review them, change what's yours to decide (who you are, your contact, your jurisdiction) and publish them.
-- **Ready on our side:** drafts of both, in [legal/](legal/README.md). Fill in the bracketed parts (who you are, contact, country, minimum age, providers, backup period), have them reviewed, and publish them at a public URL. Send me the URL for the apps' sign-up and Profile screens.
-
-### 8. Push notifications
-
-- **Why:** a silent push when an activity arrives or is deleted, so the app refreshes without being opened. Nothing shows on the phone, and the app never asks for permission to notify.
-- **How:**
-  - Android: in the [Firebase console](https://console.firebase.google.com), create a project and add an Android app with the package `io.fitplatform.app`. Then Project settings → Service accounts → Generate new private key: a JSON file.
-  - iOS: in your Apple Developer account (item 3), Certificates, Identifiers & Profiles → Keys → add a key with "Apple Push Notifications service (APNs)". Download its `.p8` file (Apple offers it once) and note its Key ID and your Team ID (Membership details). Turn on Push Notifications for the App ID `io.fitplatform.app`.
-- **Where it goes:** never the repository or a chat.
-  - The backend's environment (names in `infra/.env.example`): `FCM_CREDENTIALS_FILE`, the path to the Firebase JSON key on the server; `APNS_KEY_ID`, `APNS_TEAM_ID`, and `APNS_KEY_FILE`, the path to the `.p8` file. `APNS_ENVIRONMENT=SANDBOX` only for builds run from Xcode.
-  - The Android build: the Firebase app's `google-services.json` (Project settings → Your apps), at `mobile/androidApp/google-services.json` on the machine that builds the release. Git ignores it there. A build without it works, with no pushes.
-  - iOS needs nothing more: the app asks Apple for its address once it is signed with your team and the App ID has Push Notifications.
-
-  Each platform works without the other. The server logs which are on when it starts.
+- **Why:** activities from your watch come through it. Garmin made this tier for people building tools for their own data. It's free, self-serve, with no application. It covers activities (summaries and FIT files) and health data, but not the Training API (item 2). It is pull only: the server asks Garmin for new activities on a schedule, within Garmin's rate limits.
+- **How:** sign in at [connect.garmin.com](https://connect.garmin.com), then Settings → Personal API token (`connect.garmin.com/app/settings/personalApiToken`). Create the key. Save the API documentation Garmin shows you **outside this public repository**, since Garmin's terms may not allow publishing it, and tell me where it is.
+- **Where it goes:** `infra/.env` on the server's computer. The variable names get added to [infra/.env.example](../infra/.env.example) when the sync is built.
 - **Ready on our side:**
-  - the backend keeps each phone's push address and sends through Firebase and Apple, checked against stand-ins for both;
-  - the apps register their address while someone is signed in, refresh when a push comes, and stop pushes on signing out. Pushes are silent, so neither app asks for permission to notify.
+  - the backend's Garmin module, with tokens encrypted at rest;
+  - FIT parsing, which turns a file into an activity with its laps, splits and best efforts;
+  - matching an activity to the planned workout;
+  - Garmin attribution ([04-garmin-integration.md](04-garmin-integration.md) §4.7).
+- **Still to build, from Garmin's docs:** how the key signs in, pulling new activities, and renewing access. The connect flow built so far follows Garmin's OAuth 2.0 spec for business apps; the Personal key may work differently.
+- **Unknown until the docs:** how long its tokens last. One report says 24 hours. If they can't be renewed automatically, you'd renew access in Garmin Connect from time to time.
 
-### 9. Store listings and testers
+## 2. Workouts in the Garmin calendar: your choice
 
-- **Store listings:** drafted in [store/listing.md](store/listing.md):
-  - name, subtitle, short and full descriptions, keywords and category;
-  - the answers to Google Play's data-safety form and Apple's privacy labels.
+Putting a workout in Garmin Connect's calendar, and from there on the watch, takes Garmin's Training API. Garmin offers it only in its business tiers. Three ways:
 
-  You approve or change them. Screenshots come once the text is final.
-- **Testers:** email addresses for TestFlight and for Play internal testing.
+- **a. Apply for Starter access.**
+  - It's free. Apply with [Garmin's form](https://www.garmin.com/en-US/forms/StarterGarminConnectDeveloperAccess/).
+  - Garmin's overview says the program supports "individual developers", but describes Starter as for organizations, so Garmin may say no.
+  - The form asks for an organization name, a privacy policy URL, a business model and expected users. Answer honestly: a personal app, one user.
+  - For the privacy policy, the draft in [legal/](legal/README.md) can be published for free, for example with GitHub Pages. I can prepare that.
+  - If approved, activities also arrive the moment Garmin has them, by push, which needs the server reachable from the internet (item 4).
+- **b. Workout files on the watch by USB, no approval needed.**
+  - The app would save a workout as a FIT workout file, and you copy it into the watch's `GARMIN/NewFiles` folder with a cable.
+  - It appears in the watch's list of workouts, not in Garmin Connect's calendar.
+  - Garmin doesn't document this for watches. Forum reports say it works on many models and is unreliable on some.
+  - Not built yet: say if you want it.
+- **c. By hand.** The app shows the plan, and you create the workouts in Garmin Connect yourself.
 
-## Checks that need you or your devices
+Not an option: tools that sign in to Garmin Connect with your password. Garmin's terms forbid them, and so do this project's own rules.
 
-- **A real watch, end to end:** run → the activity appears in the app with no action from you (Phase 3); a planned interval workout → on the watch → run it → matched step by step (Phase 5).
-- **An iPad:** the tablet layout has been tested on Android only. iOS runs in CI on an iPhone simulator.
-- **Screen readers:** a pass with TalkBack and VoiceOver. The automated checks find size, label and contrast problems. Only a person can tell if the order and wording make sense. The iOS audit also flags two elements it doesn't name; VoiceOver would find them.
-- **Startup speed on a real Android phone:** connect the phone over USB with developer options on, start `./gradlew :backend:uiTestServer`, then run `adb reverse tcp:8080 tcp:8080` and `./gradlew :mobile:baselineprofile:connectedBenchmarkReleaseAndroidTest -Pfitplatform.apiBaseUrl=http://localhost:8080/`. It compares cold starts with and without the baseline profile; on the emulator the difference was within noise ([05-roadmap.md](05-roadmap.md), Phase 7, performance).
-- **Pushes on real phones,** once item 8's keys are in place: sign in on the phone, then put the app in the background and import a `.FIT` file from another device. The phone's Activities list should have it on opening, without a pull to refresh, usually within a minute. Android delivers to the emulator too; iOS needs a real iPhone, or a Mac's simulator with the sandbox environment.
-- **A second language, if you want one:** a translator. The app's text is in `strings.xml`, ready for a `values-<language>` file ([01-architecture.md](01-architecture.md) §1.6).
+## 3. The app on your phone
+
+- **Android:**
+  - Free, with no Google Play account. I build a signed release app (APK). You open it on the phone and install it, allowing "install unknown apps" once for your browser or file manager.
+  - The signing key is made on your computer and stays there, out of the repository. **Keep a backup of it:** updates must be signed with the same key. Without it, you'd uninstall and install again; your data is on the server, so nothing is lost.
+- **iPhone:**
+  - Apple only lets you install your own app with a Mac, or through the Apple Developer Program (USD 99 a year).
+  - With a Mac: Xcode and a free Apple ID, but the app stops working after 7 days until you install it again.
+  - Without a Mac: CI builds the app on GitHub's Macs and uploads it, and TestFlight installs it on your iPhone. Testing within your own developer team needs no App Store review. Each build works for 90 days, and CI can make a new one.
+  - What it needs: the program membership, and an App Store Connect API key stored as GitHub Actions secrets.
+- **Ready on our side:**
+  - Both apps build in CI.
+  - The server's address is set when the app is built.
+  - Still to do: Android release signing with your own key, and TestFlight upload for iPhone.
+
+## 4. Where the server runs
+
+The app talks to your own server (the backend and PostgreSQL). The server also does the Garmin pulls, so syncing happens only while it's on.
+
+- **a. This computer, with Tailscale (free).**
+  - The server runs here; PostgreSQL is already installed.
+  - Tailscale is a free private-network app. Installed on the computer and the phone, it lets the phone reach the server from anywhere, over HTTPS, with no domain.
+  - Syncing stops while the computer is off or asleep.
+- **b. A small always-on server,** about USD 4–6 a month from any provider that runs a container or Java 21. It always syncs. The backend already builds as a container image ([README](../README.md#as-a-container)).
+
+Starter's push (item 2a) needs a public HTTPS address: Tailscale Funnel (free) or the server's own.
+
+- **Where it goes:** the database password, the sign-in secret (`JWT_SECRET`) and the Garmin key, in `infra/.env` on that machine.
+- **Ready on our side:** the backend runs as one jar or a container. Activity files are kept on the server's own disk by default, so no cloud storage bucket is needed.
+
+## Optional
+
+- **The AI coach:** a weekly review of your training. Choose Claude (Anthropic) or OpenAI, and create an API key with a spending limit. A review is one or two model calls. Without a key, everything else works and the coach says it isn't connected.
+- **Pushes:** these make the app refresh the moment an activity arrives, instead of when you open it.
+  - Android: a free [Firebase](https://console.firebase.google.com) project with an Android app `io.fitplatform.app`. Its service-account key (JSON) goes on the server (`FCM_CREDENTIALS_FILE`), and its `google-services.json` goes at `mobile/androidApp/google-services.json` when building (git ignores it).
+  - iPhone: an APNs key (`.p8`) from the Apple Developer account, with its Key ID and your Team ID (`APNS_KEY_FILE`, `APNS_KEY_ID`, `APNS_TEAM_ID`), and Push Notifications turned on for the App ID.
+- **FIT files from your watch:** real files make good test fixtures. Garmin Connect: an activity's ⚙ menu → Export Original. They hold your GPS tracks and this repository is public, so I'd cut the start and end before committing any, and show you first.
+- **Another language:** a translator. The app's text and formats are in `values/` (`strings.xml`, `formats.xml`), ready for a `values-<language>` folder ([01-architecture.md](01-architecture.md) §1.6).
+
+## No longer needed
+
+The following are not needed for an app only you use:
+- a Google Play account;
+- store listings and screenshots;
+- testers;
+- terms of use;
+- a domain;
+- a cloud storage bucket.
+
+The drafts in [legal/](legal/README.md) and [store/](store/listing.md) stay, in case you change your mind. The privacy policy is still needed if you apply for Starter (item 2a).
+
+## Checks on your devices
+
+- **A real watch, end to end:** run, then the activity appears in the app with no action from you.
+- **Workouts:** with item 2a or 2b, the workout is on the watch. Run it, and the app matches it step by step.
+- **Startup speed on your Android phone, if you're curious:**
+  1. Connect the phone over USB, with developer options on.
+  2. Start `./gradlew :backend:uiTestServer`.
+  3. Run `adb reverse tcp:8080 tcp:8080`, then `./gradlew :mobile:baselineprofile:connectedBenchmarkReleaseAndroidTest -Pfitplatform.apiBaseUrl=http://localhost:8080/`.
+
+  It compares cold starts with and without the baseline profile ([05-roadmap.md](05-roadmap.md), Phase 7, performance).

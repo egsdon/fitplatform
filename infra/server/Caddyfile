@@ -1,0 +1,6 @@
+# HTTPS for your domain: Caddy gets and renews the certificate by itself. For "localhost" (as in CI) it uses its
+# own local certificate instead.
+{$DOMAIN} {
+	encode gzip
+	reverse_proxy backend:8080
+}

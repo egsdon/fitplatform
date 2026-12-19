@@ -59,6 +59,9 @@ object ErrorCodes {
     /** The coach's model failed, or its answers broke the training rules: nothing was proposed. Try again later. */
     const val COACH_UNAVAILABLE = "COACH_UNAVAILABLE"
 
+    /** This server takes new accounts only for the emails its owner listed (`ALLOWED_EMAILS`). */
+    const val REGISTRATION_CLOSED = "REGISTRATION_CLOSED"
+
     /** Too many requests of this kind for now; `Retry-After` says when to try again. */
     const val RATE_LIMITED = "RATE_LIMITED"
     const val INTERNAL_ERROR = "INTERNAL_ERROR"

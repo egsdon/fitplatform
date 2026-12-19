@@ -1,3 +1,5 @@
+import java.util.Properties
+
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.compose)
@@ -32,6 +34,16 @@ val firebase: FirebaseSettings? = file("google-services.json").takeIf { it.exist
     )
 }
 
+// Release signing (docs/06-your-part.md, item 3): your own key, kept outside the repository. By default the build reads
+// ~/.fitplatform/signing.properties (storeFile, storePassword, keyAlias, keyPassword); -Pfitplatform.signing=<file>
+// points elsewhere. `infra/android-signing-key.ps1` makes the key and that file. Without it, release builds are
+// unsigned, as before, and can't be installed. Updates must be signed with the same key: back up that folder.
+val signingFile = providers.gradleProperty("fitplatform.signing").map { file(it) }
+    .getOrElse(File(System.getProperty("user.home"), ".fitplatform/signing.properties"))
+val releaseSigning: Properties? = signingFile.takeIf { it.exists() }?.let { f ->
+    Properties().apply { f.inputStream().use { load(it) } }
+}
+
 android {
     namespace = "io.fitplatform.android"
     // Compose 1.13 / Material3 1.5 need the Android 17 SDK at minor level 37.1+.
@@ -64,8 +76,18 @@ android {
         buildConfig = true
     }
 
+    releaseSigning?.let { p ->
+        signingConfigs.create("release") {
+            storeFile = signingFile.resolveSibling(p.getProperty("storeFile"))
+            storePassword = p.getProperty("storePassword")
+            keyAlias = p.getProperty("keyAlias")
+            keyPassword = p.getProperty("keyPassword")
+        }
+    }
+
     buildTypes {
         release {
+            releaseSigning?.let { signingConfig = signingConfigs.getByName("release") }
             // R8 shrinks and optimizes the code (faster start, smaller download) and drops unused resources.
             // Libraries bring their own keep rules; ours are in proguard-rules.pro.
             isMinifyEnabled = true

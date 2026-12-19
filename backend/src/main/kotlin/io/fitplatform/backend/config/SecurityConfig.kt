@@ -40,6 +40,11 @@ data class SecurityProperties(
     val refreshTokenTtl: Duration = Duration.ofDays(60),
     /** Base64 of 32 random bytes: encrypts tokens from other services (Garmin) at rest. Required once Garmin is set up. */
     val tokenEncryptionKey: String = "",
+    /**
+     * Who may create an account: these emails only. Empty, anyone may: for development and tests. A server on the
+     * internet that only its owner uses lists the owner's email, so strangers can't sign up and upload.
+     */
+    val allowedEmails: List<String> = emptyList(),
 )
 
 @Configuration

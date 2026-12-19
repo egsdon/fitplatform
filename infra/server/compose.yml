@@ -1,0 +1,62 @@
+# Your own server: PostgreSQL, the backend, and Caddy in front of it for HTTPS (certificates from Let's Encrypt).
+# Started by deploy.sh, which reads its settings from ENV_FILE (default /etc/fitplatform/server.env).
+# Only Caddy is reachable from outside, on ports 80 and 443; the database and the backend aren't published.
+name: fitplatform
+
+services:
+  postgres:
+    image: postgres:18
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: fitplatform
+      POSTGRES_USER: fitplatform
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?DB_PASSWORD is missing from the server's settings}
+    volumes:
+      - pgdata:/var/lib/postgresql
+    healthcheck:
+      # Over TCP: on first start the server listens only on its socket until it's set up.
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U fitplatform -d fitplatform"]
+      interval: 5s
+      timeout: 3s
+      retries: 30
+
+  backend:
+    build:
+      context: ../..
+      dockerfile: backend/Dockerfile
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+    # Everything in the settings file (the Garmin key, the coach, pushes once you have them), then the database's
+    # address inside this stack.
+    env_file: ${ENV_FILE:-/etc/fitplatform/server.env}
+    environment:
+      DB_URL: jdbc:postgresql://postgres:5432/fitplatform
+      DB_USER: fitplatform
+    # The Java heap takes 75% of this; the rest of a 4 GB server is for PostgreSQL, Caddy and the system.
+    mem_limit: 1536m
+    volumes:
+      - blobs:/app/data
+
+  caddy:
+    image: caddy:2
+    restart: unless-stopped
+    depends_on:
+      - backend
+    environment:
+      DOMAIN: ${DOMAIN:?DOMAIN is missing from the server's settings}
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+
+volumes:
+  pgdata:
+  blobs:
+  caddy_data:
+  caddy_config:

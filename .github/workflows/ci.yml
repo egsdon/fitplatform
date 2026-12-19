@@ -51,35 +51,47 @@ jobs:
 
   container:
     name: Backend container image
-    # backend/Dockerfile builds from source with no Android SDK, and the image starts against PostgreSQL.
+    # The server kit in infra/server, as on your own server: PostgreSQL, the backend built from source (no Android
+    # SDK), and Caddy for HTTPS ("localhost" gets Caddy's own certificate). Then sign-up, the owner-only rule
+    # and a backup.
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Build the image
-        run: docker build -f backend/Dockerfile -t fitplatform-backend .
-      - name: Start it next to PostgreSQL and wait until it is healthy
+      # Where the server keeps /etc/fitplatform/server.env and /var/backups/fitplatform; here, the runner's temp folder.
+      # (Set in a step: a job's env can't read the runner context.)
+      - name: Settings and backup folders
         run: |
-          docker network create fit
-          docker run -d --name db --network fit -e POSTGRES_DB=fitplatform -e POSTGRES_USER=fitplatform \
-            -e POSTGRES_PASSWORD=ci-only-password postgres:18
-          # Over TCP: the image's first-start server listens only on its socket.
-          for _ in $(seq 1 60); do docker exec db pg_isready -h 127.0.0.1 -U fitplatform -d fitplatform && break; sleep 1; done
-          docker run -d --name backend --network fit -p 8080:8080 \
-            -e DB_URL=jdbc:postgresql://db:5432/fitplatform -e DB_USER=fitplatform -e DB_PASSWORD=ci-only-password \
-            -e JWT_SECRET="$(openssl rand -base64 48)" fitplatform-backend
+          echo "ENV_FILE=$RUNNER_TEMP/server.env" >> "$GITHUB_ENV"
+          echo "BACKUP_DIR=$RUNNER_TEMP/backups" >> "$GITHUB_ENV"
+      - name: Start the server stack with deploy.sh
+        run: DOMAIN=localhost OWNER_EMAIL=owner@example.test infra/server/deploy.sh
+      - name: Wait until it answers over HTTPS
+        run: |
           for _ in $(seq 1 90); do
-            if curl -fsS http://localhost:8080/actuator/health | grep -q '"UP"'; then echo "Healthy"; exit 0; fi
+            if curl -fsSk https://localhost/actuator/health | grep -q '"UP"'; then echo "Healthy"; exit 0; fi
             sleep 2
           done
-          docker logs backend
+          docker compose -f infra/server/compose.yml --env-file "$ENV_FILE" logs
           exit 1
-      - name: Create an account through it
+      - name: Only the owner's email can sign up
         run: |
-          status=$(curl -s -o response.json -w "%{http_code}" -H "Content-Type: application/json" \
-            -d '{"email":"ci@example.test","password":"correct horse battery","displayName":"CI","timezone":"UTC"}' \
-            http://localhost:8080/api/v1/auth/register)
-          echo "Register: $status"
-          [ "$status" = 201 ] && grep -q accessToken response.json || { cat response.json; docker logs backend; exit 1; }
+          register() {
+            curl -sk -o response.json -w "%{http_code}" -H "Content-Type: application/json" \
+              -d "{\"email\":\"$1\",\"password\":\"correct horse battery\",\"displayName\":\"CI\",\"timezone\":\"UTC\"}" \
+              https://localhost/api/v1/auth/register
+          }
+          owner=$(register owner@example.test); echo "Owner: $owner"
+          [ "$owner" = 201 ] && grep -q accessToken response.json || { cat response.json; exit 1; }
+          stranger=$(register stranger@example.test); echo "Stranger: $stranger"
+          [ "$stranger" = 403 ] && grep -q REGISTRATION_CLOSED response.json || { cat response.json; exit 1; }
+      - name: Back up the database and files
+        run: |
+          infra/server/backup.sh
+          ls -l "$BACKUP_DIR"
+          test -s "$(ls "$BACKUP_DIR"/db-*.dump)" && test -s "$(ls "$BACKUP_DIR"/files-*.tar.gz)"
+      - name: Logs on failure
+        if: failure()
+        run: docker compose -f infra/server/compose.yml --env-file "$ENV_FILE" logs
 
   android:
     name: Android + shared mobile code

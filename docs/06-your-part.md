@@ -20,7 +20,7 @@ Everything else is built, or being built, so that these are the last steps. Each
 
   Garmin quotes 1–4 weeks of integration work after approval.
 - **Where it goes:** like the Personal key (item 2), and the backend needs a public address for Garmin's webhooks (item 5).
-- **Ready on our side:** Phase 5 waits on this approval, and nothing of it is built yet. Its API is only documented to approved developers.
+- **Ready on our side:** Phase 5 waits on this approval, and nothing of it is built yet. Its API is only documented to approved developers. The app already credits Garmin the way Garmin's API brand guidelines ask ([04-garmin-integration.md](04-garmin-integration.md) §4.7). If you want Garmin to confirm it, ask when you apply, or write to connect-support@developer.garmin.com.
 
 ### 2. Garmin Personal key (development)
 
@@ -115,4 +115,4 @@ Everything else is built, or being built, so that these are the last steps. Each
 - **Screen readers:** a pass with TalkBack and VoiceOver. The automated checks find size, label and contrast problems. Only a person can tell if the order and wording make sense. The iOS audit also flags two elements it doesn't name; VoiceOver would find them.
 - **Startup speed on a real Android phone:** connect the phone over USB with developer options on, start `./gradlew :backend:uiTestServer`, then run `adb reverse tcp:8080 tcp:8080` and `./gradlew :mobile:baselineprofile:connectedBenchmarkReleaseAndroidTest -Pfitplatform.apiBaseUrl=http://localhost:8080/`. It compares cold starts with and without the baseline profile; on the emulator the difference was within noise ([05-roadmap.md](05-roadmap.md), Phase 7, performance).
 - **Pushes on real phones,** once item 8's keys are in place: sign in on the phone, then put the app in the background and import a `.FIT` file from another device. The phone's Activities list should have it on opening, without a pull to refresh, usually within a minute. Android delivers to the emulator too; iOS needs a real iPhone, or a Mac's simulator with the sandbox environment.
-- **A second language, if you want one:** a translator. The app's text is in `strings.xml`, ready for a `values-<language>` file ([01-architecture.md](01-architecture.md) §1.6).
+- **A second language, if you want one:** a translator. The app's text and its date and number formats are in `values/` (`strings.xml`, `formats.xml`), ready for a `values-<language>` folder. The server's text is still English ([01-architecture.md](01-architecture.md) §1.6).

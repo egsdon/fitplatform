@@ -11,9 +11,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.clearAndSetSemantics
 
 /**
- * Material's pull to refresh, with its indicator left out of accessibility while it's hidden above the content.
- * Material keeps the indicator in the tree there, and iOS exposes its 16dp progress arc as an unlabeled element at the
- * top of the screen (Apple's accessibility audit: "hit area is too small"). Pulled or refreshing, it's there as usual.
+ * Material's pull to refresh, with its indicator left out of accessibility. iOS exposes the indicator's 16dp progress
+ * arc as an unlabeled element (Apple's accessibility audit: "hit area is too small"): hidden above the content,
+ * where Material keeps it in the tree, and while a screen refreshes on its own, as a run's page does on opening.
+ * It does nothing when tapped, and screen reader users refresh with their own gesture, so nothing is lost.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -30,11 +31,10 @@ fun FitPullToRefreshBox(
         modifier = modifier,
         state = state,
         indicator = {
-            val shown = isRefreshing || state.distanceFraction > 0f
             PullToRefreshDefaults.Indicator(
                 state = state,
                 isRefreshing = isRefreshing,
-                modifier = Modifier.align(Alignment.TopCenter).then(if (shown) Modifier else Modifier.clearAndSetSemantics { }),
+                modifier = Modifier.align(Alignment.TopCenter).clearAndSetSemantics { },
             )
         },
         content = content,

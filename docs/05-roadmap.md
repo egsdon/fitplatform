@@ -303,7 +303,7 @@ Done: **accessibility checks on Android** (app).
   - A hit area too small on a run's page and on Calendar's week. Apple doesn't name the element. On Calendar it is likely the same indicator; on a run's page, possibly a native MapLibre control.
   - "Potentially inaccessible text", which names no element: Apple's guess from the pixels. It comes and goes between runs and screens (Progress, sometimes a workout's page). On Progress it is the chart's axis labels, which are drawn. Accepted: each bar is read with its value and week.
   - The account's email address on Profile taken for an unreadable label. Accepted: a false positive.
-  - The two small hit areas, on a run's page and on Calendar's week, haven't shown since the pull-to-refresh fix, in the last four runs.
+  - The two small hit areas, on a run's page and on Calendar's week, didn't show in four runs after the pull-to-refresh fix. Then one did, on a run's page: the same indicator, while the page refreshes on opening. The indicator is now always left out of accessibility.
   - An audit the simulator can't finish in time ("Audit failed to complete in time", once in four runs) is tried once more, then skipped with a log line.
 - **Not done:** a pass by hand with TalkBack and VoiceOver.
 - **Test:** the check fails on a planted unlabeled 16 dp button, and passes on the app at 412 dp and 320 dp wide.

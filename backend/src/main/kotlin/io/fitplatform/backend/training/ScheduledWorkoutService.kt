@@ -2,6 +2,7 @@ package io.fitplatform.backend.training
 
 import io.fitplatform.backend.common.ApiException
 import io.fitplatform.backend.common.Uuid7
+import io.fitplatform.backend.training.fit.WorkoutFitFile
 import io.fitplatform.backend.training.matching.MatchSuggestions
 import io.fitplatform.contracts.api.error.ErrorCodes
 import io.fitplatform.contracts.api.error.FieldError
@@ -22,6 +23,7 @@ import org.springframework.http.HttpStatus
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
 import java.util.UUID
+import java.util.zip.CRC32
 
 /**
  * Workouts on the calendar: add your own, move or change one, skip it (and take that back), delete it. Only planned
@@ -48,6 +50,26 @@ class ScheduledWorkoutService(
     @Transactional(readOnly = true)
     fun get(userId: UUID, id: UUID): ScheduledWorkoutDto =
         suggestions.forOne(userId, support.userTime(userId), plans.findWorkout(userId, id) ?: throw notFound("Workout"))
+
+    /** The workout for a Garmin watch or bike computer. */
+    class WatchFile(val name: String, val bytes: ByteArray)
+
+    @Transactional(readOnly = true)
+    fun watchFile(userId: UUID, id: UUID): WatchFile {
+        val time = support.userTime(userId)
+        val workout = plans.findWorkout(userId, id) ?: throw notFound("Workout")
+        val definition = workout.definition
+        val problems = WorkoutFitFile.problems(definition)
+        if (problems.isNotEmpty()) throw ApiException.validation(problems.map { it.copy(field = "definition.${it.field}") })
+        val day = workout.scheduledOn
+        // The date first: the watch lists workouts by name only, and a plan has many with the same one.
+        val month = day.month.name.take(3).lowercase().replaceFirstChar(Char::uppercase)
+        // The same workout gives the same number until it changes, so its file replaces itself instead of piling up.
+        val serial = CRC32().apply { update("$id:${workout.version}".toByteArray()) }.value.coerceAtLeast(1)
+        val bytes = WorkoutFitFile.encode(definition, "${day.day} $month ${definition.name}", serial, java.time.Instant.ofEpochMilli(time.now.toEpochMilliseconds()), time.profile.maxHr)
+        val slug = definition.name.lowercase().replace(Regex("[^a-z0-9]+"), "-").trim('-').take(40).trim('-').ifEmpty { "workout" }
+        return WatchFile("$day-$slug.fit", bytes)
+    }
 
     @Transactional
     fun update(userId: UUID, id: UUID, expectedVersion: Long, req: UpdateScheduledWorkoutRequest): ScheduledWorkoutDto {

@@ -41,6 +41,9 @@ fitplatform:
     # Encrypts other services' tokens (Garmin) at rest. Base64 of 32 random bytes: `openssl rand -base64 32`.
     # Required once Garmin is set up. Changing it makes saved Garmin connections unreadable: people connect again.
     token-encryption-key: ${TOKEN_ENCRYPTION_KEY:}
+    # Emails that may create an account, separated by commas. Empty: anyone may (fine on your own computer).
+    # On a server on the internet, list your own, so no one else can sign up.
+    allowed-emails: ${ALLOWED_EMAILS:}
   garmin:
     # Garmin Connect Developer Program (docs/06-your-part.md, items 1 and 2). Empty: connecting answers
     # 503 GARMIN_NOT_CONFIGURED. Set all four of client id, the two URLs and the redirect, or none.

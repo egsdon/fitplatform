@@ -57,6 +57,8 @@ class AuthService(
         val errors = Validation.register(req)
         if (errors.isNotEmpty()) throw ApiException.validation(errors)
         val email = Validation.normalizeEmail(req.email)
+        val allowed = props.allowedEmails.map(Validation::normalizeEmail).filter { it.isNotEmpty() }
+        if (allowed.isNotEmpty() && email !in allowed) throw registrationClosed()
         if (users.existsByEmail(email)) throw emailTaken()
 
         val userId = Uuid7.next()
@@ -138,6 +140,13 @@ class AuthService(
         ErrorCodes.EMAIL_TAKEN,
         "Email already registered",
         fieldErrors = listOf(FieldError("email", ErrorCodes.EMAIL_TAKEN, "An account with this email already exists")),
+    )
+
+    private fun registrationClosed() = ApiException(
+        HttpStatus.FORBIDDEN,
+        ErrorCodes.REGISTRATION_CLOSED,
+        "Registration closed",
+        fieldErrors = listOf(FieldError("email", ErrorCodes.REGISTRATION_CLOSED, "This server only takes accounts for its owner's email")),
     )
 
     private fun invalidCredentials() = ApiException(

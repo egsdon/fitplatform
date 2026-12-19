@@ -28,7 +28,7 @@ internal fun ApiCallException.toAppError(): AppError {
     val p = problem
     return when {
         p?.code == ErrorCodes.INVALID_CREDENTIALS -> AppError.InvalidCredentials(p.title)
-        p?.code == ErrorCodes.VALIDATION_FAILED || p?.code == ErrorCodes.EMAIL_TAKEN ->
+        p?.code == ErrorCodes.VALIDATION_FAILED || p?.code == ErrorCodes.EMAIL_TAKEN || p?.code == ErrorCodes.REGISTRATION_CLOSED ->
             AppError.Validation(p.fieldErrors.associate { it.field to it.message }, p.title)
         p?.code == ErrorCodes.VERSION_CONFLICT -> AppError.Conflict(
             "This was changed on another device. We loaded the latest version; make your edit again.",

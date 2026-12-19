@@ -59,6 +59,19 @@ fitplatform:
     max-output-tokens: 4000
     weekly-review: true    # on Monday mornings, for everyone with an active plan; nothing runs while no model is set up
     weekly-review-hour: 6  # in each person's own time zone
+  push:
+    # Silent pushes that make the apps refresh when an activity arrives or goes (docs/06-your-part.md, item 8).
+    # Each platform stays off until its keys are set; while it is off, its phones' push addresses aren't kept.
+    fcm:
+      credentials-file: ${FCM_CREDENTIALS_FILE:}   # the Firebase service account's JSON key
+      credentials-json: ${FCM_CREDENTIALS_JSON:}   # or its contents, where files are awkward
+    apns:
+      key-id: ${APNS_KEY_ID:}
+      team-id: ${APNS_TEAM_ID:}
+      key-file: ${APNS_KEY_FILE:}    # the .p8 file
+      key: ${APNS_KEY:}              # or its contents
+      topic: ${APNS_TOPIC:io.fitplatform.app}
+      environment: ${APNS_ENVIRONMENT:PRODUCTION}  # SANDBOX for builds run from Xcode
 
 management:
   endpoints:

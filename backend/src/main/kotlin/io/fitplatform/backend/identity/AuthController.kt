@@ -27,5 +27,5 @@ class AuthController(private val auth: AuthService) {
 
     @PostMapping(ApiPaths.AUTH_LOGOUT)
     @ResponseStatus(HttpStatus.NO_CONTENT)
-    fun logout(@RequestBody req: LogoutRequest) = auth.logout(req.refreshToken)
+    fun logout(@RequestBody req: LogoutRequest) = auth.logout(req.refreshToken, req.pushToken)
 }

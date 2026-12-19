@@ -5,6 +5,7 @@ import io.fitplatform.backend.common.Uuid7
 import io.fitplatform.backend.common.sha256
 import io.fitplatform.backend.config.SecurityProperties
 import io.fitplatform.backend.profile.ProfileRepository
+import io.fitplatform.backend.push.PushDeviceRepository
 import io.fitplatform.contracts.api.auth.LoginRequest
 import io.fitplatform.contracts.api.auth.RegisterRequest
 import io.fitplatform.contracts.api.auth.TokenResponse
@@ -37,6 +38,7 @@ class AuthService(
     private val users: UserRepository,
     private val refreshTokens: RefreshTokenRepository,
     private val profiles: ProfileRepository,
+    private val pushDevices: PushDeviceRepository,
     private val passwordEncoder: PasswordEncoder,
     private val jwtEncoder: JwtEncoder,
     private val props: SecurityProperties,
@@ -96,9 +98,11 @@ class AuthService(
     }
 
     @Transactional(propagation = Propagation.REQUIRED)
-    fun logout(refreshToken: String) {
+    /** Also stops pushes to [pushToken], if it is this account's: the phone signing out. */
+    fun logout(refreshToken: String, pushToken: String? = null) {
         val row = refreshTokens.findByHash(hash(refreshToken)) ?: return
         refreshTokens.revokeFamily(row.familyId, now())
+        if (pushToken != null) pushDevices.remove(row.userId, pushToken)
     }
 
     private fun issueTokens(userId: UUID, familyId: UUID, now: Instant): TokenResponse {

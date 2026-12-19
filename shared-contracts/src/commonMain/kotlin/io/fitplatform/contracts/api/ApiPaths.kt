@@ -15,6 +15,8 @@ object ApiPaths {
     const val ME_EXPORT = "$BASE/me/export"
     /** Deletes the account and everything in it, files included. Asks for the password again. */
     const val ME_DELETE = "$BASE/me/delete"
+    /** `PUT` a `PushDeviceDto`: this phone receives silent pushes that tell the app to refresh. */
+    const val ME_PUSH_DEVICES = "$BASE/me/push-devices"
 
     const val ACTIVITIES = "$BASE/activities"
     /** `multipart/form-data` with one part named [IMPORT_FILE_PART]: a `.fit` file or a `.zip` of them. */

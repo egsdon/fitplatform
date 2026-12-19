@@ -35,6 +35,7 @@ Putting a workout in Garmin Connect's calendar, and from there on the watch, tak
   - The form asks for an organization name, a privacy policy URL, a business model and expected users. Answer honestly: a personal app, one user.
   - For the privacy policy, the draft in [legal/](legal/README.md) can be published for free, for example with GitHub Pages. I can prepare that.
   - If approved, activities also arrive the moment Garmin has them, by push, to your server's address (item 4).
+  - The app already credits Garmin the way its API brand guidelines ask ([04-garmin-integration.md](04-garmin-integration.md) §4.7). You can ask Garmin to confirm that when you apply, or write to connect-support@developer.garmin.com.
 - **b. Workout files on the watch by USB, no approval needed.**
   - The app would save a workout as a FIT workout file, and you copy it into the watch's `GARMIN/NewFiles` folder with a cable.
   - It appears in the watch's list of workouts, not in Garmin Connect's calendar.

@@ -12,8 +12,10 @@ import io.fitplatform.backend.training.PlanRepository
 import io.fitplatform.backend.training.TrainingSupport
 import io.fitplatform.backend.training.monday
 import io.fitplatform.contracts.api.ApiPaths
+import io.fitplatform.contracts.api.activity.garminSourced
 import io.fitplatform.contracts.api.error.ErrorCodes
 import io.fitplatform.contracts.api.progress.ProgressDto
+import java.util.UUID
 import kotlinx.datetime.DateTimeUnit
 import kotlinx.datetime.atStartOfDayIn
 import kotlinx.datetime.minus
@@ -27,7 +29,6 @@ import org.springframework.transaction.annotation.Transactional
 import org.springframework.web.bind.annotation.GetMapping
 import org.springframework.web.bind.annotation.RequestParam
 import org.springframework.web.bind.annotation.RestController
-import java.util.UUID
 
 @Service
 class ProgressService(
@@ -61,7 +62,10 @@ class ProgressService(
         val entered = plans.listPlans(userId).mapNotNull { plan ->
             plan.inputs.recentResult?.let { EnteredResult(plan.createdAt.toLocalDateTime(zone).date, it.distanceMeters, it.durationSeconds) }
         }
-        return ProgressBuilder.build(ProgressInput(today, weeks, dated, efforts, races, entered, activities.personalRecords(userId)))
+        val records = activities.personalRecords(userId)
+        val garmin = dated.any { it.activity.summary.garminSourced } || races.any { it.activity.summary.garminSourced } ||
+            activities.anyGarminSourced(userId, efforts.map { it.activityId } + records.map { it.activityId })
+        return ProgressBuilder.build(ProgressInput(today, weeks, dated, efforts, races, entered, records)).copy(garminSourced = garmin)
     }
 }
 

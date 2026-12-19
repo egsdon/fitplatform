@@ -28,6 +28,8 @@ data class ProgressDto(
     val records: List<PersonalRecordDto>,
     /** Why something is missing or partial, keyed by what: `load`, `vo2max`, `predictions`, `weeks`. */
     val notes: Map<String, String> = emptyMap(),
+    /** Some of these numbers come from activities recorded on Garmin devices, which the screen says (Garmin's terms). */
+    val garminSourced: Boolean = false,
 ) {
     companion object {
         const val LOAD_METHOD = "exponential-average-42d-7d"

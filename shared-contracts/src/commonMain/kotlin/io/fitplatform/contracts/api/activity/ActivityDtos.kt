@@ -53,7 +53,35 @@ data class ActivitySummaryDto(
     /** Google encoded polyline (precision 5) of a simplified route, for list thumbnails. Null without GPS. */
     val polyline: String? = null,
     val version: Long,
+    /** The device that recorded it, when the file or Garmin names one. Shown with the activity (see [garminSourced]). */
+    val device: DeviceDto? = null,
 )
+
+/**
+ * Recorded on a Garmin device, or sent by Garmin. Garmin's API brand guidelines ask that a screen showing such data
+ * name its device ("Garmin Forerunner 965", or "Garmin" when the model is unknown), and that what is derived from it
+ * say Garmin data contributed.
+ */
+fun garminSourced(source: ActivitySource, device: DeviceDto?): Boolean =
+    source == ActivitySource.GARMIN || device?.manufacturer.equals("garmin", ignoreCase = true)
+
+val ActivitySummaryDto.garminSourced: Boolean get() = garminSourced(source, device)
+
+/** What goes with Garmin-sourced data: "Garmin FR965", or "Garmin" when the model is unknown. Null for other data. */
+fun garminAttribution(source: ActivitySource, device: DeviceDto?): String? = when {
+    !garminSourced(source, device) -> null
+    device != null && device.manufacturer.equals("garmin", ignoreCase = true) -> device.displayName()
+    else -> "Garmin"
+}
+
+val ActivitySummaryDto.garminAttribution: String? get() = garminAttribution(source, device)
+
+/** "Garmin FR965", "Wahoo Fitness": the maker's name in words, then the product as the file or Garmin names it. */
+fun DeviceDto.displayName(): String {
+    val maker = manufacturer.split('_', ' ').filter { it.isNotBlank() }
+        .joinToString(" ") { w -> w.lowercase().replaceFirstChar { it.uppercase() } }
+    return listOfNotNull(maker.ifBlank { null }, product?.takeIf { it.isNotBlank() }).joinToString(" ")
+}
 
 @Serializable
 data class DeviceDto(

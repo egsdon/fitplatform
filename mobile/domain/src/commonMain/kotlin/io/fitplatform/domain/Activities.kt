@@ -1,5 +1,6 @@
 package io.fitplatform.domain
 
+import io.fitplatform.contracts.api.activity.ActivitySource
 import io.fitplatform.contracts.api.activity.BestEffortDto
 import io.fitplatform.contracts.api.activity.CadenceUnit
 import io.fitplatform.contracts.api.activity.DeviceDto
@@ -8,8 +9,8 @@ import io.fitplatform.contracts.api.activity.SourcedValue
 import io.fitplatform.contracts.api.activity.SplitDto
 import io.fitplatform.contracts.api.activity.Sport
 import io.fitplatform.contracts.api.activity.StreamMetric
-import kotlinx.coroutines.flow.Flow
 import kotlin.time.Instant
+import kotlinx.coroutines.flow.Flow
 
 /** One activity as shown in the list. Values the device didn't record are null. */
 data class ActivitySummary(
@@ -29,7 +30,13 @@ data class ActivitySummary(
     val trainingLoad: SourcedValue?,
     /** Encoded polyline of the simplified route; null without GPS. */
     val polyline: String?,
+    val source: ActivitySource = ActivitySource.FIT_UPLOAD,
+    /** The device that recorded it, when the file or Garmin names one: screens show it with the activity. */
+    val device: DeviceDto? = null,
 )
+
+/** Recorded on a Garmin device or sent by Garmin: what shows it names the device, and what is derived from it says so. */
+val ActivitySummary.garminSourced: Boolean get() = io.fitplatform.contracts.api.activity.garminSourced(source, device)
 
 /**
  * Everything the detail screen shows besides the charts. Laps are as the watch recorded them; splits and

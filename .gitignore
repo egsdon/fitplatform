@@ -15,9 +15,14 @@ xcuserdata/
 DerivedData/
 *.xcworkspace/xcuserdata/
 
-# secrets
+# secrets and per-project settings
 .env
 *.env.local
+*.p8
+# Push keys and Firebase settings (docs/06-your-part.md, item 8)
+google-services.json
+GoogleService-Info.plist
+*firebase-adminsdk*.json
 
 # backend: uploaded files stored by local runs
 /backend/data/

@@ -5,6 +5,9 @@ import io.fitplatform.data.api.FitApi
 import io.fitplatform.data.auth.SessionManager
 import io.fitplatform.data.auth.TokenStore
 import io.fitplatform.data.db.FitDatabase
+import io.fitplatform.data.push.PushHandler
+import io.fitplatform.data.push.PushRegistrar
+import io.fitplatform.data.push.PushTokens
 import io.fitplatform.data.repository.ActivityRepositoryImpl
 import io.fitplatform.data.repository.AuthRepositoryImpl
 import io.fitplatform.data.repository.CoachRepositoryImpl
@@ -30,7 +33,9 @@ import io.fitplatform.domain.TrainingRepository
 import app.cash.sqldelight.db.SqlDriver
 import com.russhwolf.settings.Settings
 import io.ktor.client.engine.HttpClientEngine
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.IO
 import org.koin.core.module.Module
 import org.koin.dsl.module
@@ -45,7 +50,11 @@ fun dataModule(config: ApiConfig): Module = module {
     single { FitDatabase(get<SqlDriver>()) }
     // Created at start: see SignOutCleanup.
     single(createdAtStart = true) { SignOutCleanup(get(), get()) }
-    single<AuthRepository> { AuthRepositoryImpl(get(), get()) }
+    single<AuthRepository> { AuthRepositoryImpl(get(), get(), get()) }
+    single { PushTokens() }
+    single { PushHandler(get(), get(), get()) }
+    // Created at start: registers this phone's push address whenever someone is signed in.
+    single(createdAtStart = true) { PushRegistrar(get(), get(), get()).also { it.start(CoroutineScope(SupervisorJob() + Dispatchers.Default)) } }
     single<ProfileRepository> { ProfileRepositoryImpl(get(), get(), get(), Dispatchers.IO) }
     single<ActivityRepository> { ActivityRepositoryImpl(get(), get(), get(), Dispatchers.IO) }
     single<TrainingRepository> { TrainingRepositoryImpl(get(), get(), get(), Dispatchers.IO) }

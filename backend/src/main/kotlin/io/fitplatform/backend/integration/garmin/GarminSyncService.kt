@@ -113,6 +113,8 @@ class GarminSyncService(
         return try {
             client.renewToken()
             integrations.connectWithoutTokens(userId, PROVIDER, AccessTier.PERSONAL, now)
+            // Through the history again: a disconnect can have cut a run short. What is here already is passed over.
+            repo.saveHistory(userId, GarminHistory(), now)
             pausedUntil = null
             lastCheck = null
             ConnectIntegrationDto(connection.appReturn("connected", null).toString())

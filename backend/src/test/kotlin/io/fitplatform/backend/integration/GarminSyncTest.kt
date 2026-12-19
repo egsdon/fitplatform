@@ -9,6 +9,7 @@ import io.fitplatform.backend.decode
 import io.fitplatform.backend.delete
 import io.fitplatform.backend.get
 import io.fitplatform.backend.integration.garmin.GarminConnectionService
+import io.fitplatform.backend.integration.garmin.GarminHistory
 import io.fitplatform.backend.integration.garmin.GarminPersonalClient
 import io.fitplatform.backend.integration.garmin.GarminProperties
 import io.fitplatform.backend.integration.garmin.GarminSyncRepository
@@ -348,6 +349,14 @@ class GarminSyncTest : IntegrationTest() {
         sync.runDue()
         assertEquals(listOf(15L, 14L), garmin.downloads.toList())
         assertEquals(IntegrationStatus.NOT_CONNECTED, status().status)
+
+        // Connected again, the history starts over, and only the missing ones are downloaded.
+        garmin.onDownload = {}
+        sync.connect(user)
+        assertEquals(GarminHistory(), repo.history(user))
+        sync.runDue()
+        assertEquals(listOf(15L, 14L, 13L, 12L, 11L, 10L), garmin.downloads.toList())
+        assertTrue(repo.history(user)!!.done)
     }
 
     @Test

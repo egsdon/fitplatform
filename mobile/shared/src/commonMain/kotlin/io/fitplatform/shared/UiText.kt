@@ -1,15 +1,17 @@
 package io.fitplatform.shared
 
 import androidx.compose.runtime.Composable
+import io.fitplatform.shared.resources.Res
+import io.fitplatform.shared.resources.decimal_point
 import org.jetbrains.compose.resources.PluralStringResource
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 
 /**
- * Text a ViewModel hands its screen. A string from strings.xml stays a reference with its arguments until the screen
- * draws it, so it shows in the phone's language; text that comes finished, such as an error from the server, is
- * [Plain]. Values compare by content, so tests can check which message a ViewModel chose.
+ * Text a ViewModel or a format object hands its screen. A string from strings.xml (or formats.xml) stays a reference
+ * with its arguments until the screen draws it, so it shows in the phone's language; text that comes finished, such
+ * as an error from the server, is [Plain]. Values compare by content, so tests can check which message was chosen.
  */
 sealed interface UiText {
     data class Plain(val text: String) : UiText
@@ -22,9 +24,18 @@ sealed interface UiText {
 
     /** Sentences shown together, in order. */
     data class Joined(val parts: List<UiText>, val separator: String = " ") : UiText
+
+    /** A number written with "." as its decimal point ("5.20"), shown with the language's (`decimal_point`). */
+    data class Number(val text: String) : UiText
+
+    /** [text] with its spaces made non-breaking, so a line breaks only around it. */
+    data class NoBreak(val text: UiText) : UiText
 }
 
 fun uiText(res: StringResource, vararg args: Any): UiText = UiText.Of(res, args.toList())
+
+/** Parts shown in a line, "3 runs · 2:10:00 · 24.10 km". */
+fun List<UiText>.joinedBy(separator: String = " · "): UiText = UiText.Joined(this, separator)
 
 @Composable
 fun UiText.resolve(): String = when (this) {
@@ -32,4 +43,8 @@ fun UiText.resolve(): String = when (this) {
     is UiText.Of -> stringResource(res, *args.map { if (it is UiText) it.resolve() else it }.toTypedArray())
     is UiText.Counted -> pluralStringResource(res, count, count)
     is UiText.Joined -> parts.map { it.resolve() }.joinToString(separator)
+    is UiText.Number -> text.replace(".", stringResource(Res.string.decimal_point))
+    is UiText.NoBreak -> text.resolve().replace(' ', NBSP)
 }
+
+private const val NBSP = ' '

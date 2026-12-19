@@ -89,8 +89,8 @@ fun FitBarChart(
     values: List<Double>,
     selected: Int,
     onSelect: (Int) -> Unit,
-    barDescription: (Int) -> String,
-    tickLabel: (Double) -> String,
+    barDescription: @Composable (Int) -> String,
+    tickLabel: @Composable (Double) -> String,
     xLabels: Map<Int, String>,
     modifier: Modifier = Modifier,
     outlinedLast: Boolean = false,
@@ -103,7 +103,9 @@ fun FitBarChart(
     val textStyle = MaterialTheme.typography.labelSmall.copy(color = ink)
     val measurer = rememberTextMeasurer()
     val ticks = remember(values) { niceTicks(0.0, values.maxOrNull() ?: 0.0) }
-    val gutter = gutterWidth(measurer, ticks.map(tickLabel), textStyle)
+    val tickLabels = ticks.map { tickLabel(it) }
+    val descriptions = values.indices.map { barDescription(it) }
+    val gutter = gutterWidth(measurer, tickLabels, textStyle)
     val labelsHeight = 18.dp
 
     Box(modifier.fillMaxWidth().height(height)) {
@@ -119,7 +121,7 @@ fun FitBarChart(
             val top = 6.dp.toPx()
             val yMax = ticks.last()
             fun y(v: Double) = bottom - ((v / yMax) * (bottom - top)).toFloat()
-            drawGrid(ticks, ::y, left, measurer, tickLabel, textStyle, grid)
+            drawGrid(ticks, tickLabels, ::y, left, measurer, textStyle, grid)
 
             val slot = (size.width - left) / values.size
             val gap = max(2.dp.toPx(), slot * 0.25f)
@@ -147,7 +149,7 @@ fun FitBarChart(
             values.indices.forEach { i ->
                 Box(
                     Modifier.weight(1f).fillMaxHeight().semantics {
-                        contentDescription = barDescription(i)
+                        contentDescription = descriptions[i]
                         this.selected = i == selected
                     },
                 )
@@ -169,7 +171,7 @@ fun FitLineChart(
     series: List<ChartSeries>,
     selected: Int?,
     onSelect: (Int) -> Unit,
-    tickLabel: (Double) -> String,
+    tickLabel: @Composable (Double) -> String,
     xLabels: Map<Int, String>,
     description: String,
     modifier: Modifier = Modifier,
@@ -187,7 +189,8 @@ fun FitLineChart(
         if (zeroBased) niceTicks(minOf(0.0, all.minOrNull() ?: 0.0), all.maxOrNull() ?: 0.0)
         else niceTicks(all.minOrNull() ?: 0.0, all.maxOrNull() ?: 0.0)
     }
-    val gutter = gutterWidth(measurer, ticks.map(tickLabel), textStyle)
+    val tickLabels = ticks.map { tickLabel(it) }
+    val gutter = gutterWidth(measurer, tickLabels, textStyle)
     val labelsHeight = 18.dp
     val density = LocalDensity.current
 
@@ -208,7 +211,7 @@ fun FitLineChart(
         val hi = ticks.last()
         fun y(v: Double) = bottom - (((v - lo) / (hi - lo)) * (bottom - top)).toFloat()
         fun x(i: Int) = if (count == 1) (left + right) / 2 else left + (right - left) * i / (count - 1)
-        drawGrid(ticks, ::y, left, measurer, tickLabel, textStyle, grid)
+        drawGrid(ticks, tickLabels, ::y, left, measurer, textStyle, grid)
 
         selected?.let { drawLine(ink, Offset(x(it), top), Offset(x(it), bottom), strokeWidth = 1.dp.toPx()) }
         val stroke = with(density) { 2.dp.toPx() }
@@ -252,19 +255,20 @@ private fun gutterWidth(measurer: TextMeasurer, labels: List<String>, style: Tex
     return with(density) { widest.toDp() } + 8.dp
 }
 
+/** Grid lines at [ticks], each labelled with its entry in [labels]. */
 private fun DrawScope.drawGrid(
     ticks: List<Double>,
+    labels: List<String>,
     y: (Double) -> Float,
     left: Float,
     measurer: TextMeasurer,
-    tickLabel: (Double) -> String,
     style: TextStyle,
     grid: Color,
 ) {
-    ticks.forEach { t ->
+    ticks.forEachIndexed { i, t ->
         val ty = y(t)
         drawLine(grid, Offset(left, ty), Offset(size.width, ty), strokeWidth = 1f)
-        val laid = measurer.measure(tickLabel(t), style)
+        val laid = measurer.measure(labels[i], style)
         drawText(laid, topLeft = Offset(left - 8.dp.toPx() - laid.size.width, ty - laid.size.height / 2f))
     }
 }

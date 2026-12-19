@@ -7,13 +7,13 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -32,7 +32,6 @@ import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import io.fitplatform.designsystem.FitPullToRefreshBox
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
@@ -55,6 +54,7 @@ import io.fitplatform.designsystem.EmptyState
 import io.fitplatform.designsystem.FitCard
 import io.fitplatform.designsystem.FitIcons
 import io.fitplatform.designsystem.FitPrimaryButton
+import io.fitplatform.designsystem.FitPullToRefreshBox
 import io.fitplatform.designsystem.FitSecondaryButton
 import io.fitplatform.designsystem.MessageBanner
 import io.fitplatform.designsystem.SectionHeader
@@ -64,13 +64,22 @@ import io.fitplatform.domain.CalendarWeek
 import io.fitplatform.domain.PlanSummary
 import io.fitplatform.domain.PlannedWorkout
 import io.fitplatform.domain.Volume
+import io.fitplatform.shared.UiText
 import io.fitplatform.shared.activities.ActivityFormat
+import io.fitplatform.shared.joinedBy
 import io.fitplatform.shared.resolve
 import io.fitplatform.shared.resources.Res
 import io.fitplatform.shared.resources.action_dismiss
 import io.fitplatform.shared.resources.action_try_again
+import io.fitplatform.shared.resources.calendar_about
 import io.fitplatform.shared.resources.calendar_add_workout
 import io.fitplatform.shared.resources.calendar_create_plan
+import io.fitplatform.shared.resources.calendar_day_holds
+import io.fitplatform.shared.resources.calendar_day_today
+import io.fitplatform.shared.resources.calendar_day_workout_done
+import io.fitplatform.shared.resources.calendar_day_workout_missed
+import io.fitplatform.shared.resources.calendar_day_workout_planned
+import io.fitplatform.shared.resources.calendar_day_workout_skipped
 import io.fitplatform.shared.resources.calendar_distance_unknown
 import io.fitplatform.shared.resources.calendar_mark_activity
 import io.fitplatform.shared.resources.calendar_mark_done
@@ -87,6 +96,7 @@ import io.fitplatform.shared.resources.calendar_not_saved_month
 import io.fitplatform.shared.resources.calendar_not_saved_title
 import io.fitplatform.shared.resources.calendar_not_saved_week
 import io.fitplatform.shared.resources.calendar_nothing_planned
+import io.fitplatform.shared.resources.calendar_on_target
 import io.fitplatform.shared.resources.calendar_open_week
 import io.fitplatform.shared.resources.calendar_paused_recently
 import io.fitplatform.shared.resources.calendar_paused_since
@@ -99,17 +109,27 @@ import io.fitplatform.shared.resources.calendar_previous_week
 import io.fitplatform.shared.resources.calendar_rest_day
 import io.fitplatform.shared.resources.calendar_run_may_match
 import io.fitplatform.shared.resources.calendar_running_done
+import io.fitplatform.shared.resources.calendar_steps_done
 import io.fitplatform.shared.resources.calendar_this_month_title
 import io.fitplatform.shared.resources.calendar_this_week
 import io.fitplatform.shared.resources.calendar_this_week_title
 import io.fitplatform.shared.resources.calendar_time_unknown
 import io.fitplatform.shared.resources.calendar_today
 import io.fitplatform.shared.resources.calendar_totals_incomplete
+import io.fitplatform.shared.resources.calendar_week_done_of_planned
+import io.fitplatform.shared.resources.calendar_week_done_of_unknown
+import io.fitplatform.shared.resources.calendar_week_no_running
+import io.fitplatform.shared.resources.calendar_week_not_saved
+import io.fitplatform.shared.resources.calendar_week_planned
+import io.fitplatform.shared.resources.calendar_week_planned_time_unknown
+import io.fitplatform.shared.resources.calendar_week_ran
+import io.fitplatform.shared.resources.calendar_week_unknown_of_planned
 import io.fitplatform.shared.resources.calendar_weeks
 import io.fitplatform.shared.resources.calendar_your_plans
 import io.fitplatform.shared.resources.tab_calendar
 import io.fitplatform.shared.ui.TabPage
 import io.fitplatform.shared.ui.TestTags
+import io.fitplatform.shared.uiText
 import kotlinx.datetime.DatePeriod
 import kotlinx.datetime.DayOfWeek
 import kotlinx.datetime.LocalDate
@@ -139,9 +159,10 @@ fun CalendarScreen(
     val week = s.week
     val isMonth = s.mode == CalendarMode.MONTH
     val subtitle = if (isMonth) {
-        if (s.isThisMonth) stringResource(Res.string.calendar_this_month_title, TrainingFormat.monthTitle(s.month)) else TrainingFormat.monthTitle(s.month)
+        TrainingFormat.monthTitle(s.month).resolve().let { if (s.isThisMonth) stringResource(Res.string.calendar_this_month_title, it) else it }
     } else {
-        TrainingFormat.range(s.weekStart, s.weekStart.plus(DatePeriod(days = 6))).let { if (s.isThisWeek) stringResource(Res.string.calendar_this_week_title, it) else it }
+        TrainingFormat.range(s.weekStart, s.weekStart.plus(DatePeriod(days = 6))).resolve()
+            .let { if (s.isThisWeek) stringResource(Res.string.calendar_this_week_title, it) else it }
     }
     val hasContent = if (isMonth) s.monthMondays.any { it in s.weeks } else week != null
 
@@ -244,15 +265,15 @@ private fun PlanCard(
         return
     }
     FitCard(onClick = { onOpenPlan(plan.id) }) {
-        Text(TrainingFormat.planTitle(plan.goal), style = MaterialTheme.typography.titleMedium)
-        val race = plan.raceDate?.let { stringResource(Res.string.calendar_plan_race, TrainingFormat.date(it)) }
-            ?: stringResource(Res.string.calendar_plan_until, TrainingFormat.date(plan.endDate))
-        val phase = week?.takeIf { it.planId == plan.id }?.phase?.let { stringResource(Res.string.calendar_phase, TrainingFormat.phase(it)) }
-        val parts = listOfNotNull(TrainingFormat.planStatus(plan.status), race, phase)
+        Text(TrainingFormat.planTitle(plan.goal).resolve(), style = MaterialTheme.typography.titleMedium)
+        val race = plan.raceDate?.let { stringResource(Res.string.calendar_plan_race, TrainingFormat.date(it).resolve()) }
+            ?: stringResource(Res.string.calendar_plan_until, TrainingFormat.date(plan.endDate).resolve())
+        val phase = week?.takeIf { it.planId == plan.id }?.phase?.let { stringResource(Res.string.calendar_phase, TrainingFormat.phase(it).resolve()) }
+        val parts = listOfNotNull(TrainingFormat.planStatus(plan.status).resolve(), race, phase)
         Text(parts.joinToString(" · "), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
         if (plan.status == PlanStatus.PAUSED) {
             Text(
-                plan.pausedOn?.let { stringResource(Res.string.calendar_paused_since, TrainingFormat.date(it)) } ?: stringResource(Res.string.calendar_paused_recently),
+                plan.pausedOn?.let { stringResource(Res.string.calendar_paused_since, TrainingFormat.date(it).resolve()) } ?: stringResource(Res.string.calendar_paused_recently),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.padding(top = 4.dp),
@@ -294,8 +315,8 @@ internal fun WeekVolume(week: CalendarWeek, units: UnitSystem, modifier: Modifie
 @Composable
 private fun VolumeColumn(label: String, volume: Volume, units: UnitSystem, modifier: Modifier) {
     Column(modifier) {
-        Text(TrainingFormat.volumeTime(volume) ?: stringResource(Res.string.calendar_time_unknown), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
-        Text(TrainingFormat.volumeDistance(volume, units) ?: stringResource(Res.string.calendar_distance_unknown), style = MaterialTheme.typography.bodyMedium)
+        Text(TrainingFormat.volumeTime(volume)?.resolve() ?: stringResource(Res.string.calendar_time_unknown), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+        Text(TrainingFormat.volumeDistance(volume, units)?.resolve() ?: stringResource(Res.string.calendar_distance_unknown), style = MaterialTheme.typography.bodyMedium)
         Text(label, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
 }
@@ -332,7 +353,7 @@ private fun DateBadge(date: LocalDate, isToday: Boolean) {
     val colors = MaterialTheme.colorScheme
     Column(Modifier.width(44.dp).padding(top = 6.dp), horizontalAlignment = Alignment.CenterHorizontally) {
         Text(
-            TrainingFormat.shortDayName(date.dayOfWeek),
+            TrainingFormat.shortDayName(date.dayOfWeek).resolve(),
             style = MaterialTheme.typography.labelMedium,
             color = if (isToday) colors.primary else colors.onSurfaceVariant,
         )
@@ -375,7 +396,7 @@ internal fun WorkoutCard(w: PlannedWorkout, today: LocalDate, units: UnitSystem,
                 StatePill(state)
             }
             Text(
-                workoutLine(w, units),
+                workoutLine(w, units).resolve(),
                 style = MaterialTheme.typography.bodySmall,
                 color = if (state == WorkoutState.DONE) colors.onPrimaryContainer else colors.onSurfaceVariant,
                 maxLines = 2,
@@ -394,22 +415,22 @@ internal fun WorkoutCard(w: PlannedWorkout, today: LocalDate, units: UnitSystem,
 }
 
 /** For a done workout how it went (measured); otherwise its size, marked as an estimate. */
-internal fun workoutLine(w: PlannedWorkout, units: UnitSystem): String {
+internal fun workoutLine(w: PlannedWorkout, units: UnitSystem): UiText {
     val c = w.compliance
     if (c != null) {
         return buildList {
-            c.durationSeconds?.let { add(ActivityFormat.duration(it) ?: "") }
+            c.durationSeconds?.let { s -> ActivityFormat.duration(s)?.let { add(UiText.Plain(it)) } }
             c.distanceMeters?.let { add(TrainingFormat.distance(it, units)) }
-            c.stepsCompleted?.let { if (c.stepsPlanned > 1) add("$it of ${c.stepsPlanned} steps") }
-            c.inTargetPercent?.let { add("$it % on target") }
-        }.filter { it.isNotEmpty() }.joinToString(" · ")
+            c.stepsCompleted?.let { if (c.stepsPlanned > 1) add(uiText(Res.string.calendar_steps_done, it, c.stepsPlanned)) }
+            c.inTargetPercent?.let { add(uiText(Res.string.calendar_on_target, it)) }
+        }.joinedBy()
     }
     val size = listOfNotNull(
         w.estimate.durationSeconds?.let { TrainingFormat.hoursMinutes(it) },
         w.estimate.distanceMeters?.let { TrainingFormat.distance(it, units) },
     )
     val role = TrainingFormat.roleUnlessNamed(w)
-    return listOfNotNull(role, size.takeIf { it.isNotEmpty() }?.let { "about " + it.joinToString(" · ") }).joinToString(" · ")
+    return listOfNotNull(role, size.takeIf { it.isNotEmpty() }?.let { uiText(Res.string.calendar_about, it.joinedBy()) }).joinedBy()
 }
 
 @Composable
@@ -429,7 +450,7 @@ internal fun StatePill(state: WorkoutState) {
             Icon(FitIcons.Check, contentDescription = null, tint = fg, modifier = Modifier.size(14.dp))
             Spacer(Modifier.width(4.dp))
         }
-        Text(TrainingFormat.stateLabel(state), style = MaterialTheme.typography.labelSmall, color = fg)
+        Text(TrainingFormat.stateLabel(state).resolve(), style = MaterialTheme.typography.labelSmall, color = fg)
     }
 }
 
@@ -445,17 +466,17 @@ internal fun ActivityRow(a: ActivitySummary, units: UnitSystem, onClick: () -> U
             Icon(FitIcons.Activity, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(20.dp))
             Column(Modifier.weight(1f)) {
                 Text(a.name, style = MaterialTheme.typography.bodyMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                Text(activityLine(a, units), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(activityLine(a, units).resolve(), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
     }
 }
 
-internal fun activityLine(a: ActivitySummary, units: UnitSystem): String = listOfNotNull(
+internal fun activityLine(a: ActivitySummary, units: UnitSystem): UiText = listOfNotNull(
     ActivityFormat.sportLabel(a.sport),
     ActivityFormat.distance(a.distanceM, units),
-    ActivityFormat.duration(a.movingS ?: a.elapsedS),
-).joinToString(" · ")
+    ActivityFormat.duration(a.movingS ?: a.elapsedS)?.let { UiText.Plain(it) },
+).joinedBy()
 
 @Composable
 private fun ModeSwitch(mode: CalendarMode, onMode: (CalendarMode) -> Unit) {
@@ -492,35 +513,47 @@ internal fun dayMarks(day: CalendarDay, today: LocalDate, matched: Set<String>):
     } + day.activities.filter { it.id !in matched }.map { DayMark.ACTIVITY }
 
 /** A day of the month for screen readers, which do not see its marks: "Tue 15 Dec: Long run, planned. Evening Run". */
-internal fun dayDescription(date: LocalDate, day: CalendarDay?, today: LocalDate, matched: Set<String>): String {
-    val head = TrainingFormat.date(date, today.year) + if (date == today) ", today" else ""
+internal fun dayDescription(date: LocalDate, day: CalendarDay?, today: LocalDate, matched: Set<String>): UiText {
+    val head = TrainingFormat.date(date, today.year).let { if (date == today) uiText(Res.string.calendar_day_today, it) else it }
     if (day == null) return head
-    val parts = day.workouts.map { "${it.definition.name}, ${TrainingFormat.stateLabel(TrainingFormat.state(it, today)).lowercase()}" } +
-        day.activities.filter { it.id !in matched }.map { it.name }
+    val parts = day.workouts.map { w ->
+        val state = when (TrainingFormat.state(w, today)) {
+            WorkoutState.DONE -> Res.string.calendar_day_workout_done
+            WorkoutState.PLANNED -> Res.string.calendar_day_workout_planned
+            WorkoutState.SKIPPED -> Res.string.calendar_day_workout_skipped
+            WorkoutState.MISSED -> Res.string.calendar_day_workout_missed
+        }
+        uiText(state, w.definition.name)
+    } + day.activities.filter { it.id !in matched }.map { UiText.Plain(it.name) }
     val body = when {
-        parts.isNotEmpty() -> parts.joinToString(". ")
-        day.restDay -> "Rest day"
-        else -> "Nothing planned"
+        parts.isNotEmpty() -> parts.joinedBy(". ")
+        day.restDay -> uiText(Res.string.calendar_rest_day)
+        else -> uiText(Res.string.calendar_nothing_planned)
     }
-    return "$head: $body"
+    return uiText(Res.string.calendar_day_holds, head, body)
 }
 
 /** A week in the month's list: done against planned, or only planned for a week still to come. */
-internal fun weekLine(week: CalendarWeek?, monday: LocalDate, today: LocalDate): String {
-    if (week == null) return "Not saved here"
+internal fun weekLine(week: CalendarWeek?, monday: LocalDate, today: LocalDate): UiText {
+    if (week == null) return uiText(Res.string.calendar_week_not_saved)
     val hasPlan = week.planned.seconds > 0 || week.days.any { it.workouts.isNotEmpty() }
     val planned = TrainingFormat.volumeTime(week.planned)
     val done = TrainingFormat.volumeTime(week.actual)
     return when {
         monday > TrainingFormat.monday(today) -> when {
-            !hasPlan -> "Nothing planned"
-            planned == null -> "Planned, time unknown"
-            else -> "about $planned planned"
+            !hasPlan -> uiText(Res.string.calendar_nothing_planned)
+            planned == null -> uiText(Res.string.calendar_week_planned_time_unknown)
+            else -> uiText(Res.string.calendar_week_planned, planned)
         }
-        hasPlan -> "${done ?: "time unknown"} of about ${planned ?: "an unknown time"}"
-        done == null -> "Time unknown"
-        week.actual.seconds == 0 -> "No running"
-        else -> "$done run"
+        hasPlan -> when {
+            done != null && planned != null -> uiText(Res.string.calendar_week_done_of_planned, done, planned)
+            planned != null -> uiText(Res.string.calendar_week_unknown_of_planned, planned)
+            done != null -> uiText(Res.string.calendar_week_done_of_unknown, done)
+            else -> uiText(Res.string.calendar_time_unknown)
+        }
+        done == null -> uiText(Res.string.calendar_time_unknown)
+        week.actual.seconds == 0 -> uiText(Res.string.calendar_week_no_running)
+        else -> uiText(Res.string.calendar_week_ran, done)
     }
 }
 
@@ -532,7 +565,7 @@ private fun MonthGrid(s: CalendarUiState, onOpenDay: (LocalDate) -> Unit) {
         Row(Modifier.fillMaxWidth().clearAndSetSemantics { }) {
             DayOfWeek.entries.forEach { d ->
                 Text(
-                    TrainingFormat.shortDayName(d).take(1),
+                    TrainingFormat.shortDayName(d).resolve().take(1),
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     textAlign = TextAlign.Center,
@@ -596,7 +629,7 @@ private fun DayCell(
     val colors = MaterialTheme.colorScheme
     val isToday = date == today
     val marks = day?.let { dayMarks(it, today, matched) }.orEmpty()
-    val description = dayDescription(date, day, today, matched)
+    val description = dayDescription(date, day, today, matched).resolve()
     Column(
         modifier
             .clearAndSetSemantics { contentDescription = description }
@@ -665,9 +698,9 @@ private fun MonthWeeks(s: CalendarUiState, onOpenWeek: (LocalDate) -> Unit) {
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
             ) {
                 Column(Modifier.weight(1f)) {
-                    Text(TrainingFormat.range(monday, monday.plus(DatePeriod(days = 6))), style = MaterialTheme.typography.bodyMedium)
+                    Text(TrainingFormat.range(monday, monday.plus(DatePeriod(days = 6))).resolve(), style = MaterialTheme.typography.bodyMedium)
                     val note = listOfNotNull(
-                        week?.phase?.let { stringResource(Res.string.calendar_phase, TrainingFormat.phase(it)) },
+                        week?.phase?.let { stringResource(Res.string.calendar_phase, TrainingFormat.phase(it).resolve()) },
                         stringResource(Res.string.calendar_this_week).takeIf { monday == TrainingFormat.monday(s.today) },
                     )
                     if (note.isNotEmpty()) {
@@ -675,7 +708,7 @@ private fun MonthWeeks(s: CalendarUiState, onOpenWeek: (LocalDate) -> Unit) {
                     }
                 }
                 Text(
-                    weekLine(week, monday, s.today),
+                    weekLine(week, monday, s.today).resolve(),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     textAlign = TextAlign.End,

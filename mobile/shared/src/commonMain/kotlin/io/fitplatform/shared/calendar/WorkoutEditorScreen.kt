@@ -107,7 +107,7 @@ fun WorkoutEditorScreen(id: String?, date: LocalDate?, onBack: () -> Unit, onSav
     DetailPage(
         title = stringResource(if (s.isNew) Res.string.editor_new_workout else Res.string.editor_edit_workout),
         // A new workout's day is in the form; an existing one's is fixed here (it moves from its own page).
-        subtitle = form?.takeUnless { s.isNew }?.let { TrainingFormat.date(it.date, s.today.year) },
+        subtitle = form?.takeUnless { s.isNew }?.let { TrainingFormat.date(it.date, s.today.year).resolve() },
         onBack = onBack,
     ) {
         messageItem(s.message, s.messageIsError, vm::dismissMessage)
@@ -137,11 +137,11 @@ fun WorkoutEditorScreen(id: String?, date: LocalDate?, onBack: () -> Unit, onSav
                             )
                             if (s.isNew) {
                                 Field(stringResource(Res.string.editor_day), error = fieldErrors["scheduledOn"]) {
-                                    FitSecondaryButton(text = TrainingFormat.date(form.date, s.today.year), onClick = { pickingDate = true }, icon = FitIcons.Calendar)
+                                    FitSecondaryButton(text = TrainingFormat.date(form.date, s.today.year).resolve(), onClick = { pickingDate = true }, icon = FitIcons.Calendar)
                                 }
                             }
                             Field(stringResource(Res.string.editor_sport), error = fieldErrors["sport"]) {
-                                Chips(WorkoutDrafts.SPORTS, form.sport, { ActivityFormat.sportLabel(it) }) { sport -> vm.update { it.copy(sport = sport) } }
+                                Chips(WorkoutDrafts.SPORTS, form.sport, { ActivityFormat.sportLabel(it).resolve() }) { sport -> vm.update { it.copy(sport = sport) } }
                             }
                             FitTextField(
                                 value = form.description,

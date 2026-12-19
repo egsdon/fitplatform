@@ -1,9 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-  The app's text in English, the default. Another language is a values-<code>/strings.xml beside this one
-  (values-de, values-sr), with the same names; anything it leaves out falls back to this file.
-  Moved here so far: the tab bar, sign-in and register, Home, Activities and Progress. The rest of the app still has its text in code;
-  see docs/01-architecture.md, "Text and languages".
+  The app's text in English, the default: the screens' words here, and numbers, units, dates and the names of
+  things in formats.xml. Another language is a values-<code> folder beside this one (values-de, values-sr) with its
+  own strings.xml and formats.xml, using the same names; anything it leaves out falls back to English.
+  What is still English in code, and why: docs/01-architecture.md, "Text and languages".
 -->
 <resources>
     <!-- Tab bar and rail -->
@@ -223,8 +223,6 @@
     <!-- %1$s: which result the estimate came from, a sentence from the server -->
     <string name="progress_predictions_note">Calculated from today's estimate. %1$s A prediction assumes training for that distance.</string>
     <string name="progress_records">Records</string>
-    <!-- %1$s: a distance, such as 5 km or half marathon -->
-    <string name="progress_fastest">Fastest %1$s</string>
     <string name="progress_records_note">Measured: the fastest stretch of each distance within a run, of all time. Tap one to open its run.</string>
 
     <!-- Sign-in and register -->
@@ -376,11 +374,9 @@
     </plurals>
     <string name="coach_load_note">From every sport: each activity's Edwards load, from heart rate.</string>
     <string name="coach_records_races">Records and races</string>
-    <!-- %1$s: the distance, such as "5 km"; %2$s: the day it was run -->
-    <string name="coach_fastest">Fastest %1$s, %2$s</string>
     <!-- A race result of unknown distance -->
     <string name="coach_race">Race</string>
-    <!-- %1$s: the race's distance (or "Race"); %2$s: its day -->
+    <!-- %1$s: a race's distance (or "Race"), or a record such as "Fastest 5 km"; %2$s: its day -->
     <string name="coach_result_line">%1$s, %2$s</string>
     <string name="coach_planned_workouts">Planned workouts, last 4 weeks</string>
     <string name="coach_none_planned">None planned, so there's nothing to say about how they went.</string>
@@ -456,6 +452,29 @@
     <!-- What tapping a week does, said by screen readers -->
     <string name="calendar_open_week">Open the week</string>
     <string name="calendar_weeks">Weeks</string>
+    <!-- A day of the month for screen readers, which don't see its marks. %1$s the date ("Wed 9 Dec"). -->
+    <string name="calendar_day_today">%1$s, today</string>
+    <!-- %1$s the date, %2$s what the day holds: its workouts and runs, "Rest day" or "Nothing planned". -->
+    <string name="calendar_day_holds">%1$s: %2$s</string>
+    <!-- A workout on that day: %1$s its name. -->
+    <string name="calendar_day_workout_done">%1$s, done</string>
+    <string name="calendar_day_workout_planned">%1$s, planned</string>
+    <string name="calendar_day_workout_skipped">%1$s, skipped</string>
+    <string name="calendar_day_workout_missed">%1$s, missed</string>
+    <!-- A week in the month's list: its running against its plan. %1$s and %2$s are times ("45 min"). -->
+    <string name="calendar_week_not_saved">Not saved here</string>
+    <string name="calendar_week_planned">about %1$s planned</string>
+    <string name="calendar_week_planned_time_unknown">Planned, time unknown</string>
+    <string name="calendar_week_done_of_planned">%1$s of about %2$s</string>
+    <string name="calendar_week_unknown_of_planned">time unknown of about %1$s</string>
+    <string name="calendar_week_done_of_unknown">%1$s of about an unknown time</string>
+    <string name="calendar_week_no_running">No running</string>
+    <string name="calendar_week_ran">%1$s run</string>
+    <!-- A done workout: steps done of steps planned, and time on target. -->
+    <string name="calendar_steps_done">%1$d of %2$d steps</string>
+    <string name="calendar_on_target">%1$d % on target</string>
+    <!-- A planned workout's size, an estimate: %1$s is "30 min · 5.4 km". -->
+    <string name="calendar_about">about %1$s</string>
     <string name="calendar_this_week">This week</string>
     <!-- A planned workout's page -->
     <string name="workout_title">Workout</string>
@@ -619,6 +638,10 @@
     <string name="plan_set_max_hr">Set it in Profile for heart-rate targets</string>
     <!-- %1$d: the week's number in the plan -->
     <string name="plan_week_n">Week %1$d</string>
+    <!-- A plan's week: the running done in it so far, %1$s a time ("2 h 10 min"). -->
+    <string name="plan_week_done">done %1$s</string>
+    <!-- A plan's week with fewer runs than asked for: %1$d the runs in it, %2$d the runs asked for. -->
+    <string name="plan_week_fewer_runs">%1$d runs, not %2$d: a week too short for all of them leaves out easy runs.</string>
     <string name="plan_no_plans">No plans yet</string>
     <string name="plan_no_plans_text">Create a plan for a race or for general fitness.</string>
     <string name="plan_new">New plan</string>

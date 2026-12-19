@@ -43,6 +43,7 @@ import io.fitplatform.designsystem.MessageBanner
 import io.fitplatform.designsystem.SectionHeader
 import io.fitplatform.shared.activities.ActivityFormat
 import io.fitplatform.shared.calendar.TrainingFormat
+import io.fitplatform.shared.resolve
 import io.fitplatform.shared.resources.Res
 import io.fitplatform.shared.resources.action_dismiss
 import io.fitplatform.shared.resources.action_try_again
@@ -55,7 +56,6 @@ import io.fitplatform.shared.resources.coach_done
 import io.fitplatform.shared.resources.coach_error_message
 import io.fitplatform.shared.resources.coach_error_title
 import io.fitplatform.shared.resources.coach_everything_told
-import io.fitplatform.shared.resources.coach_fastest
 import io.fitplatform.shared.resources.coach_fatigue
 import io.fitplatform.shared.resources.coach_fitness
 import io.fitplatform.shared.resources.coach_form
@@ -156,13 +156,15 @@ private fun ColumnScope.Snapshot(s: AthleteSnapshotDto, units: UnitSystem) {
         )
         Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Provenance.entries.forEach { p ->
+                val source = CoachFormat.source(p).resolve()
+                val meaning = CoachFormat.sourceMeaning(p).resolve()
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    modifier = Modifier.clearAndSetSemantics { contentDescription = "${CoachFormat.source(p)}: ${CoachFormat.sourceMeaning(p)}" },
+                    modifier = Modifier.clearAndSetSemantics { contentDescription = "$source: $meaning" },
                 ) {
                     SourcePill(p)
-                    Text(CoachFormat.sourceMeaning(p), style = MaterialTheme.typography.bodySmall)
+                    Text(meaning, style = MaterialTheme.typography.bodySmall)
                 }
             }
         }
@@ -172,8 +174,8 @@ private fun ColumnScope.Snapshot(s: AthleteSnapshotDto, units: UnitSystem) {
     FitCard {
         s.running.weeks.asReversed().forEach { w ->
             Row(Modifier.fillMaxWidth().padding(vertical = 4.dp)) {
-                Text(TrainingFormat.range(w.startsOn, w.startsOn.plus(DatePeriod(days = 6))), style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(0.4f))
-                Text(CoachFormat.weekLine(w, units), style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(0.6f))
+                Text(TrainingFormat.range(w.startsOn, w.startsOn.plus(DatePeriod(days = 6))).resolve(), style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(0.4f))
+                Text(CoachFormat.weekLine(w, units).resolve(), style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(0.6f))
             }
             listOfNotNull(w.seconds.note, w.meters.note).distinct().forEach { Note(it) }
         }
@@ -232,11 +234,12 @@ private fun ColumnScope.Snapshot(s: AthleteSnapshotDto, units: UnitSystem) {
         SectionHeader(stringResource(Res.string.coach_records_races))
         FitCard {
             s.records.forEach { r ->
-                Fact(stringResource(Res.string.coach_fastest, ActivityFormat.effortLabel(r.type).lowercase(), TrainingFormat.date(r.achievedOn, s.asOf.year)), r.seconds, FactKind.SECONDS, units)
+                val name = ActivityFormat.fastest(r.type).resolve()
+                Fact(stringResource(Res.string.coach_result_line, name, TrainingFormat.date(r.achievedOn, s.asOf.year).resolve()), r.seconds, FactKind.SECONDS, units)
             }
             s.results.forEach { r ->
-                val distance = CoachFormat.value(r.distanceMeters, FactKind.METERS, units) ?: stringResource(Res.string.coach_race)
-                Fact(stringResource(Res.string.coach_result_line, distance, TrainingFormat.date(r.on, s.asOf.year)), r.seconds, FactKind.SECONDS, units)
+                val distance = CoachFormat.value(r.distanceMeters, FactKind.METERS, units)?.resolve() ?: stringResource(Res.string.coach_race)
+                Fact(stringResource(Res.string.coach_result_line, distance, TrainingFormat.date(r.on, s.asOf.year).resolve()), r.seconds, FactKind.SECONDS, units)
             }
         }
     }
@@ -257,7 +260,7 @@ private fun ColumnScope.Snapshot(s: AthleteSnapshotDto, units: UnitSystem) {
         Fact(stringResource(Res.string.coach_age), s.body.ageYears, FactKind.YEARS, units)
         Fact(stringResource(Res.string.coach_weight), s.body.weightKg, FactKind.KG, units)
         Fact(stringResource(Res.string.coach_height), s.body.heightCm, FactKind.CM, units)
-        CoachFormat.sex(s.body.sex)?.let { Fact(stringResource(Res.string.coach_sex), SnapshotFact(provenance = Provenance.USER_ENTERED), FactKind.COUNT, units, valueText = it) }
+        CoachFormat.sex(s.body.sex)?.let { Fact(stringResource(Res.string.coach_sex), SnapshotFact(provenance = Provenance.USER_ENTERED), FactKind.COUNT, units, valueText = it.resolve()) }
     }
 
     // Each card marks its own; here they are together, one reason at a time.
@@ -267,7 +270,7 @@ private fun ColumnScope.Snapshot(s: AthleteSnapshotDto, units: UnitSystem) {
         FitCard {
             missing.forEachIndexed { i, (reason, names) ->
                 if (i > 0) HorizontalDivider(Modifier.padding(vertical = 10.dp))
-                Text(names.joinToString(" · "), style = MaterialTheme.typography.titleSmall)
+                Text(names.map { it.resolve() }.joinToString(" · "), style = MaterialTheme.typography.titleSmall)
                 Text(reason, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
@@ -321,12 +324,12 @@ private fun Proposal(
     onDismiss: () -> Unit,
 ) {
     val year = p.basedOn.year
-    Note(CoachFormat.status(p, year))
+    Note(CoachFormat.status(p, year).resolve())
     Text(p.summary, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.padding(top = 8.dp))
     if (p.changes.isNotEmpty()) {
         Text(stringResource(Res.string.coach_it_proposes), style = MaterialTheme.typography.titleSmall, modifier = Modifier.padding(top = 14.dp))
         p.changes.forEach { c ->
-            val line = CoachFormat.change(c, year)
+            val line = CoachFormat.change(c, year).resolve()
             // Its own text, not merged children's: VoiceOver reads nothing for those.
             Column(Modifier.fillMaxWidth().padding(top = 6.dp).clearAndSetSemantics { contentDescription = "$line. ${c.change.reason}" }) {
                 Text(line, style = MaterialTheme.typography.bodyMedium)
@@ -337,14 +340,14 @@ private fun Proposal(
     if (p.citations.isNotEmpty()) {
         Text(stringResource(Res.string.coach_based_on), style = MaterialTheme.typography.titleSmall, modifier = Modifier.padding(top = 14.dp))
         p.citations.forEach { cited ->
-            val name = snapshot?.let { CoachFormat.name(cited.path, it) } ?: cited.path
+            val name = snapshot?.let { CoachFormat.name(cited.path, it).resolve() } ?: cited.path
             Fact(name, cited.fact, CoachFormat.kind(cited.path), units)
         }
     }
     if (p.unknowns.isNotEmpty()) {
         Text(stringResource(Res.string.coach_not_known), style = MaterialTheme.typography.titleSmall, modifier = Modifier.padding(top = 14.dp))
         p.unknowns.forEach { u ->
-            val name = snapshot?.let { CoachFormat.name(u.path, it) } ?: u.path
+            val name = snapshot?.let { CoachFormat.name(u.path, it).resolve() } ?: u.path
             val description = stringResource(Res.string.coach_unknown_description, name, u.reason)
             Column(Modifier.fillMaxWidth().padding(top = 6.dp).clearAndSetSemantics { contentDescription = description }) {
                 Text(name, style = MaterialTheme.typography.bodyMedium)
@@ -375,8 +378,8 @@ private fun Proposal(
 /** A number, where it came from, and any note; a missing one says why. */
 @Composable
 private fun Fact(label: String, fact: SnapshotFact, kind: FactKind, units: UnitSystem, valueText: String? = null) {
-    val value = valueText ?: CoachFormat.value(fact, kind, units)
-    val source = CoachFormat.source(fact.provenance)
+    val value = valueText ?: CoachFormat.value(fact, kind, units)?.resolve()
+    val source = CoachFormat.source(fact.provenance).resolve()
     val notKnown = stringResource(Res.string.coach_value_not_known)
     Column(
         Modifier.fillMaxWidth().padding(vertical = 6.dp).semantics(mergeDescendants = true) {
@@ -406,7 +409,7 @@ private fun SourcePill(p: Provenance) {
         border = if (missing) BorderStroke(1.dp, MaterialTheme.colorScheme.outline) else null,
         modifier = Modifier.clearAndSetSemantics { },
     ) {
-        Text(CoachFormat.source(p), style = MaterialTheme.typography.labelSmall, modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp))
+        Text(CoachFormat.source(p).resolve(), style = MaterialTheme.typography.labelSmall, modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp))
     }
 }
 

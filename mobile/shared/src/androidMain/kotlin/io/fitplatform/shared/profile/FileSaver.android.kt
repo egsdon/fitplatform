@@ -1,9 +1,11 @@
 package io.fitplatform.shared.profile
 
+import android.app.Activity
 import android.content.Context
+import android.content.Intent
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.contract.ActivityResultContracts
+import androidx.activity.result.contract.ActivityResultContract
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -27,7 +29,7 @@ actual fun rememberFileSaver(onDone: (saved: Boolean, error: UiText?) -> Unit): 
     // The picker may outlive this activity (rotation, low memory): keep which file it is for.
     var pending by rememberSaveable { mutableStateOf<String?>(null) }
     // Storage Access Framework: no storage permission, and the user picks the place (Downloads, Drive, USB...).
-    val launcher = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/zip")) { uri ->
+    val launcher = rememberLauncherForActivityResult(SaveAs()) { uri ->
         val path = pending ?: return@rememberLauncherForActivityResult
         pending = null
         if (uri == null) {
@@ -43,8 +45,16 @@ actual fun rememberFileSaver(onDone: (saved: Boolean, error: UiText?) -> Unit): 
     }
     return { file ->
         pending = file.path
-        launcher.launch(file.name)
+        launcher.launch(file)
     }
+}
+
+/** The system's "save as" for a file of any type. With the wrong type Android adds that type's extension to the name. */
+private class SaveAs : ActivityResultContract<LocalFile, Uri?>() {
+    override fun createIntent(context: Context, input: LocalFile): Intent =
+        Intent(Intent.ACTION_CREATE_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType(input.mimeType).putExtra(Intent.EXTRA_TITLE, input.name)
+
+    override fun parseResult(resultCode: Int, intent: Intent?): Uri? = intent?.takeIf { resultCode == Activity.RESULT_OK }?.data
 }
 
 private fun copy(context: Context, from: File, to: Uri) {

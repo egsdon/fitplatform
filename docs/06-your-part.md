@@ -6,7 +6,7 @@ The app is for you alone. It runs on your phone, talks to a server you run, and 
 |---|---|---|
 | The app on your iPhone | A friend's Mac (free, but again every 7 days) or the Apple Developer Program (USD 99 a year, no Mac) | 3 |
 | Activities from your watch show up in the app | A Garmin Personal API key, and your server | 1, 4 |
-| Workouts and plans in the Garmin calendar | Garmin's approval of a business tier, or one of two workarounds | 2 |
+| Workouts and plans on the watch | A USB cable now; a small watch app later. Garmin's calendar itself is for businesses only | 2 |
 
 Each item says why it's needed, how to get it, where it goes, and what's ready on our side.
 
@@ -26,21 +26,19 @@ Each item says why it's needed, how to get it, where it goes, and what's ready o
 
 ## 2. Workouts in the Garmin calendar: your choice
 
-Putting a workout in Garmin Connect's calendar, and from there on the watch, takes Garmin's Training API. Garmin offers it only in its business tiers. Three ways:
+Putting a workout in Garmin Connect's calendar takes Garmin's Training API. Garmin offers it only in its business tiers. Your ways to a workout on the watch:
 
-- **a. Apply for Starter access.**
-  - It's free. Apply with [Garmin's form](https://www.garmin.com/en-US/forms/StarterGarminConnectDeveloperAccess/).
-  - Garmin's overview says the program supports "individual developers", but describes Starter as for organizations, so Garmin may say no.
-  - The form asks for an organization name, a privacy policy URL, a business model and expected users. Answer honestly: a personal app, one user.
-  - For the privacy policy, the draft in [legal/](legal/README.md) can be published for free, for example with GitHub Pages. I can prepare that.
-  - If approved, activities also arrive the moment Garmin has them, by push, to your server's address (item 4).
-  - The app already credits Garmin the way its API brand guidelines ask ([04-garmin-integration.md](04-garmin-integration.md) §4.7). You can ask Garmin to confirm that when you apply, or write to connect-support@developer.garmin.com.
-- **b. Workout files on the watch by USB, no approval needed.**
-  - The app would save a workout as a FIT workout file, and you copy it into the watch's `GARMIN/NewFiles` folder with a cable.
-  - It appears in the watch's list of workouts, not in Garmin Connect's calendar.
-  - Garmin doesn't document this for watches. Forum reports say it works on many models and is unreliable on some.
-  - Not built yet: say if you want it.
-- **c. By hand.** The app shows the plan, and you create the workouts in Garmin Connect yourself.
+- **a. A workout file on the watch by USB.** Works without any approval.
+  - In the app, open a workout in Calendar and choose **Save for Garmin watch**. Get the file to a computer, connect the watch by USB, and copy the file into its `GARMIN/NewFiles` folder, as Garmin's developer documentation describes.
+  - On the watch it's in the running activity's menu, under Training → My Workouts (names vary by model), not in Garmin Connect's calendar.
+  - **Checked so far:** the file follows Garmin's documentation and reads back with Garmin's own decoder. Not tried on a watch yet: that needs yours.
+- **b. A small app on the watch that fetches the workouts itself.** Not built yet.
+  - Garmin documents this for its watch apps (Connect IQ, "Downloading Content"): the app downloads a workout file over the phone's connection, and the watch can then start that workout. No cable after the first install, and no approval.
+  - It needs from you: the watch's model, and signing in to Garmin's free SDK tool on this computer.
+- **c. Apply for Starter access.** The only way into Garmin Connect's calendar, but unlikely for a personal app.
+  - [Garmin's form](https://www.garmin.com/en-US/forms/StarterGarminConnectDeveloperAccess/) says it's for "businesses, organizations and other commercial entities", and points people who want their own data to the Personal API (item 1).
+  - It asks for a legal company name, a website, a privacy policy and a business model. It's only worth filling in if you have a company behind it.
+- **d. By hand.** The app shows the plan, and you create the workouts in Garmin Connect yourself.
 
 Not an option: tools that sign in to Garmin Connect with your password. Garmin's terms forbid them, and so do this project's own rules.
 
@@ -103,7 +101,7 @@ The following are not needed for an app only you use:
 - terms of use;
 - a cloud storage bucket.
 
-The drafts in [legal/](legal/README.md) and [store/](store/listing.md) stay, in case you change your mind. The privacy policy is still needed if you apply for Starter (item 2a).
+The drafts in [legal/](legal/README.md) and [store/](store/listing.md) stay, in case you change your mind. The privacy policy is still needed if you apply for Starter (item 2c).
 
 ## Checks on your devices
 

@@ -5,6 +5,7 @@ import io.fitplatform.contracts.api.ApiPaths
 import io.fitplatform.contracts.api.ContractsJson
 import io.fitplatform.contracts.api.activity.Sport
 import io.fitplatform.contracts.api.error.ApiProblem
+import io.fitplatform.contracts.api.error.ErrorCodes
 import io.fitplatform.contracts.api.plan.CalendarDayDto
 import io.fitplatform.contracts.api.plan.CalendarDto
 import io.fitplatform.contracts.api.plan.CalendarWeekDto
@@ -56,8 +57,12 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.test.runTest
 import kotlinx.datetime.LocalDate
 import kotlinx.io.IOException
+import kotlinx.io.files.Path
 import kotlinx.serialization.KSerializer
+import java.io.File
+import java.nio.file.Files
 import kotlin.test.Test
+import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
 import kotlin.test.assertNotNull
@@ -121,7 +126,8 @@ class TrainingRepositoryTest {
         val session = SessionManager(MemoryTokenStore(StoredTokens(userId, "access", "refresh")))
         val api = FitApi(MockEngine { req -> requests += req; server(req) }, ApiConfig("http://test.local/"), session)
         val db = FitDatabase(JdbcSqliteDriver(JdbcSqliteDriver.IN_MEMORY).also { FitDatabase.Schema.create(it) })
-        val repo = TrainingRepositoryImpl(api, db, session, Dispatchers.Unconfined)
+        val folder: File = Files.createTempDirectory("watch-file").toFile()
+        val repo = TrainingRepositoryImpl(api, db, session, Dispatchers.Unconfined, folder = Path(folder.path))
 
         init {
             SignOutCleanup(session, db)
@@ -304,6 +310,30 @@ class TrainingRepositoryTest {
         )
         assertIs<AppError.Validation>(assertIs<Outcome.Failure>(result).error)
         assertTrue(h.requests.single().url.encodedPath == ApiPaths.PLAN_DRAFTS)
+    }
+
+    @Test
+    fun aWorkoutsWatchFileIsNamedByItsDayAndAFailureLeavesNone() = runTest {
+        var ok = true
+        val thu = LocalDate(2026, 12, 10)
+        val h = Harness { req ->
+            when {
+                req.url.encodedPath == ApiPaths.scheduledWorkout("w1") -> json(ScheduledWorkoutDto.serializer(), workout("w1", thu))
+                req.url.encodedPath != ApiPaths.scheduledWorkoutFit("w1") -> error("unexpected")
+                ok -> respond(byteArrayOf(14, 16, 0, 7), HttpStatusCode.OK, headersOf(HttpHeaders.ContentType, "application/vnd.ant.fit"))
+                else -> problem(400, ErrorCodes.VALIDATION_FAILED)
+            }
+        }
+        val planned = (h.repo.workout("w1") as Outcome.Success).value
+
+        val file = (h.repo.watchFile(planned) as Outcome.Success).value
+        assertEquals("workout-2026-12-10.fit", file.name)
+        assertContentEquals(byteArrayOf(14, 16, 0, 7), File(file.path).readBytes())
+        File(file.path).delete()
+
+        ok = false
+        assertIs<AppError.Validation>(assertIs<Outcome.Failure>(h.repo.watchFile(planned)).error)
+        assertTrue(h.folder.listFiles().isNullOrEmpty(), "no half-written file left behind")
     }
 
     @Test

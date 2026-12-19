@@ -105,31 +105,31 @@ class TrainingFormatTest {
 
     @Test
     fun datesAndSizes() {
-        assertEquals("7–13 Dec", TrainingFormat.range(LocalDate(2026, 12, 7), LocalDate(2026, 12, 13)))
-        assertEquals("28 Dec 2026 – 3 Jan 2027", TrainingFormat.range(LocalDate(2026, 12, 28), LocalDate(2027, 1, 3)))
-        assertEquals("30 Nov – 6 Dec", TrainingFormat.range(LocalDate(2026, 11, 30), LocalDate(2026, 12, 6)))
-        assertEquals("Wed 9 Dec", TrainingFormat.date(LocalDate(2026, 12, 9), 2026))
-        assertEquals("Sun 14 Mar 2027", TrainingFormat.date(LocalDate(2027, 3, 14), 2026))
+        assertEquals("7–13 Dec", TrainingFormat.range(LocalDate(2026, 12, 7), LocalDate(2026, 12, 13)).english())
+        assertEquals("28 Dec 2026 – 3 Jan 2027", TrainingFormat.range(LocalDate(2026, 12, 28), LocalDate(2027, 1, 3)).english())
+        assertEquals("30 Nov – 6 Dec", TrainingFormat.range(LocalDate(2026, 11, 30), LocalDate(2026, 12, 6)).english())
+        assertEquals("Wed 9 Dec", TrainingFormat.date(LocalDate(2026, 12, 9), 2026).english())
+        assertEquals("Sun 14 Mar 2027", TrainingFormat.date(LocalDate(2027, 3, 14), 2026).english())
         assertEquals(LocalDate(2026, 12, 7), TrainingFormat.monday(LocalDate(2026, 12, 13)))
-        assertEquals("45 min", TrainingFormat.hoursMinutes(2700))
-        assertEquals("3 h 20 min", TrainingFormat.hoursMinutes(12_010))
-        assertEquals("2 h", TrainingFormat.hoursMinutes(7200))
-        assertEquals("8.5 km", TrainingFormat.distance(8450, UnitSystem.METRIC))
-        assertEquals("5.3 mi", TrainingFormat.distance(8450, UnitSystem.IMPERIAL))
-        assertEquals("4:30 /km", TrainingFormat.pace(270, UnitSystem.METRIC))
+        assertEquals("45 min", TrainingFormat.hoursMinutes(2700).english())
+        assertEquals("3 h 20 min", TrainingFormat.hoursMinutes(12_010).english())
+        assertEquals("2 h", TrainingFormat.hoursMinutes(7200).english())
+        assertEquals("8.5 km", TrainingFormat.distance(8450, UnitSystem.METRIC).english())
+        assertEquals("5.3 mi", TrainingFormat.distance(8450, UnitSystem.IMPERIAL).english())
+        assertEquals("4:30 /km", TrainingFormat.pace(270, UnitSystem.METRIC).english())
     }
 
     @Test
     fun anUnknownTotalIsNeverShownAsZero() {
         // Planned workouts without paces: time estimated, distance not.
         val noPaces = Volume(seconds = 4800, meters = 0, complete = false)
-        assertEquals("1 h 20 min", TrainingFormat.volumeTime(noPaces))
+        assertEquals("1 h 20 min", TrainingFormat.volumeTime(noPaces)?.english())
         assertNull(TrainingFormat.volumeDistance(noPaces, UnitSystem.METRIC))
         // Partly known: the known part is shown.
-        assertEquals("8.0 km", TrainingFormat.volumeDistance(Volume(3000, 8000, complete = false), UnitSystem.METRIC))
+        assertEquals("8.0 km", TrainingFormat.volumeDistance(Volume(3000, 8000, complete = false), UnitSystem.METRIC)?.english())
         // Nothing run is a measured 0.
-        assertEquals("0.0 km", TrainingFormat.volumeDistance(Volume(0, 0, complete = true), UnitSystem.METRIC))
-        assertEquals("0 min", TrainingFormat.volumeTime(Volume(0, 0, complete = true)))
+        assertEquals("0.0 km", TrainingFormat.volumeDistance(Volume(0, 0, complete = true), UnitSystem.METRIC)?.english())
+        assertEquals("0 min", TrainingFormat.volumeTime(Volume(0, 0, complete = true))?.english())
     }
 
     @Test
@@ -144,7 +144,7 @@ class TrainingFormatTest {
         assertEquals(LocalDate(2027, 7, 26), august.first())
         assertEquals(LocalDate(2027, 8, 30), august.last())
         assertEquals(LocalDate(2027, 2, 28), TrainingFormat.lastOfMonth(LocalDate(2027, 2, 3)))
-        assertEquals("December 2026", TrainingFormat.monthTitle(LocalDate(2026, 12, 13)))
+        assertEquals("December 2026", TrainingFormat.monthTitle(LocalDate(2026, 12, 13)).english())
     }
 
     @Test
@@ -159,13 +159,13 @@ class TrainingFormatTest {
         )
         val matched = setOf("a1")
         assertEquals(listOf(DayMark.DONE, DayMark.PLANNED, DayMark.ACTIVITY), dayMarks(day, today, matched))
-        assertEquals("Wed 9 Dec, today: Easy run, done. Easy run, planned. Run a2", dayDescription(today, day, today, matched))
+        assertEquals("Wed 9 Dec, today: Easy run, done. Easy run, planned. Run a2", dayDescription(today, day, today, matched).english())
 
         val missed = CalendarDay(LocalDate(2026, 12, 8), listOf(workout("m", LocalDate(2026, 12, 8))), emptyList(), restDay = false)
         assertEquals(listOf(DayMark.MISSED), dayMarks(missed, today, emptySet()))
         val rest = CalendarDay(LocalDate(2026, 12, 10), emptyList(), emptyList(), restDay = true)
-        assertEquals("Thu 10 Dec: Rest day", dayDescription(rest.date, rest, today, emptySet()))
-        assertEquals("Sat 2 Jan 2027", dayDescription(LocalDate(2027, 1, 2), null, today, emptySet()))
+        assertEquals("Thu 10 Dec: Rest day", dayDescription(rest.date, rest, today, emptySet()).english())
+        assertEquals("Sat 2 Jan 2027", dayDescription(LocalDate(2027, 1, 2), null, today, emptySet()).english())
     }
 
     @Test
@@ -173,11 +173,11 @@ class TrainingFormatTest {
         val today = LocalDate(2026, 12, 9)
         val thisWeek = LocalDate(2026, 12, 7)
         val nextWeek = LocalDate(2026, 12, 14)
-        assertEquals("0 min of about 30 min", weekLine(week(thisWeek, workout("a", LocalDate(2026, 12, 9))), thisWeek, today))
-        assertEquals("about 30 min planned", weekLine(week(nextWeek, workout("b", LocalDate(2026, 12, 15))), nextWeek, today))
-        assertEquals("Nothing planned", weekLine(week(nextWeek), nextWeek, today))
-        assertEquals("No running", weekLine(week(LocalDate(2026, 11, 30)), LocalDate(2026, 11, 30), today))
-        assertEquals("Not saved here", weekLine(null, nextWeek, today))
+        assertEquals("0 min of about 30 min", weekLine(week(thisWeek, workout("a", LocalDate(2026, 12, 9))), thisWeek, today).english())
+        assertEquals("about 30 min planned", weekLine(week(nextWeek, workout("b", LocalDate(2026, 12, 15))), nextWeek, today).english())
+        assertEquals("Nothing planned", weekLine(week(nextWeek), nextWeek, today).english())
+        assertEquals("No running", weekLine(week(LocalDate(2026, 11, 30)), LocalDate(2026, 11, 30), today).english())
+        assertEquals("Not saved here", weekLine(null, nextWeek, today).english())
     }
 
     @Test
@@ -191,12 +191,12 @@ class TrainingFormatTest {
 
     @Test
     fun aPlannedWorkoutShowsItsEstimateAndADoneOneWhatWasMeasured() {
-        assertEquals("about 30 min · 5.4 km", workoutLine(workout("a", LocalDate(2026, 12, 9)), UnitSystem.METRIC))
+        assertEquals("about 30 min · 5.4 km", workoutLine(workout("a", LocalDate(2026, 12, 9)), UnitSystem.METRIC).english())
         val named = workout("b", LocalDate(2026, 12, 9)).let { it.copy(definition = it.definition.copy(name = "Hill reps")) }
-        assertEquals("Easy · about 30 min · 5.4 km", workoutLine(named, UnitSystem.METRIC))
+        assertEquals("Easy · about 30 min · 5.4 km", workoutLine(named, UnitSystem.METRIC).english())
         val done = workout("a", LocalDate(2026, 12, 9), ScheduledWorkoutStatus.COMPLETED)
             .copy(compliance = ComplianceSummaryDto(StepAlignment.LAPS, 10, 9, 87, 2340.0, 7300.0))
-        assertEquals("39:00 · 7.3 km · 9 of 10 steps · 87 % on target", workoutLine(done, UnitSystem.METRIC))
+        assertEquals("39:00 · 7.3 km · 9 of 10 steps · 87 % on target", workoutLine(done, UnitSystem.METRIC).english())
     }
 }
 

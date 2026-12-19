@@ -4,9 +4,9 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.material3.Icon
@@ -21,6 +21,8 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import io.fitplatform.contracts.api.integration.IntegrationDto
+import io.fitplatform.contracts.api.integration.IntegrationStatus
 import io.fitplatform.contracts.api.profile.UnitSystem
 import io.fitplatform.contracts.api.profile.ValueSource
 import io.fitplatform.designsystem.FitCard
@@ -32,11 +34,7 @@ import io.fitplatform.shared.calendar.ActivityRow
 import io.fitplatform.shared.calendar.TrainingFormat
 import io.fitplatform.shared.calendar.WeekVolume
 import io.fitplatform.shared.calendar.WorkoutCard
-import io.fitplatform.shared.resources.home_garmin_connected
-import io.fitplatform.shared.resources.home_garmin_open
-import io.fitplatform.shared.resources.home_garmin_reconnect
-import io.fitplatform.shared.ui.TestTags
-import io.fitplatform.shared.ui.TabPage
+import io.fitplatform.shared.resolve
 import io.fitplatform.shared.resources.Res
 import io.fitplatform.shared.resources.greeting_afternoon
 import io.fitplatform.shared.resources.greeting_evening
@@ -44,7 +42,10 @@ import io.fitplatform.shared.resources.greeting_hello
 import io.fitplatform.shared.resources.greeting_morning
 import io.fitplatform.shared.resources.home_add_hr
 import io.fitplatform.shared.resources.home_devices
+import io.fitplatform.shared.resources.home_garmin_connected
 import io.fitplatform.shared.resources.home_garmin_not_connected
+import io.fitplatform.shared.resources.home_garmin_open
+import io.fitplatform.shared.resources.home_garmin_reconnect
 import io.fitplatform.shared.resources.home_max_hr
 import io.fitplatform.shared.resources.home_next
 import io.fitplatform.shared.resources.home_no_plan_text
@@ -66,14 +67,14 @@ import io.fitplatform.shared.resources.source_estimated
 import io.fitplatform.shared.resources.source_measured
 import io.fitplatform.shared.resources.unit_bpm
 import io.fitplatform.shared.resources.value_with_source
-import org.jetbrains.compose.resources.StringResource
-import org.jetbrains.compose.resources.stringResource
+import io.fitplatform.shared.ui.TabPage
+import io.fitplatform.shared.ui.TestTags
+import kotlin.time.Clock
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toLocalDateTime
-import io.fitplatform.contracts.api.integration.IntegrationDto
-import io.fitplatform.contracts.api.integration.IntegrationStatus
+import org.jetbrains.compose.resources.StringResource
+import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
-import kotlin.time.Clock
 
 @Composable
 /** Home: today's training, this week's, your heart-rate numbers and your devices. */
@@ -156,7 +157,7 @@ private fun ColumnScope.Today(s: HomeState, onOpenCalendar: () -> Unit, onOpenWo
             }
             Text(stringResource(title), style = MaterialTheme.typography.titleMedium)
             Text(stringResource(text), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            s.next?.let { Note(stringResource(Res.string.home_next, TrainingFormat.date(it.scheduledOn), it.definition.name)) }
+            s.next?.let { Note(stringResource(Res.string.home_next, TrainingFormat.date(it.scheduledOn).resolve(), it.definition.name)) }
             if (s.currentPlan == null) {
                 TextButton(onClick = onOpenCalendar, contentPadding = PaddingValues(0.dp)) { Text(stringResource(Res.string.home_open_calendar)) }
             }
@@ -166,7 +167,7 @@ private fun ColumnScope.Today(s: HomeState, onOpenCalendar: () -> Unit, onOpenWo
     Column(Modifier.testTag(TestTags.HOME_TODAY), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         workouts.forEach { w -> WorkoutCard(w, s.today, s.units) { onOpenWorkout(w.id) } }
         runs.forEach { a -> ActivityRow(a, s.units) { onOpenActivity(a.id) } }
-        s.next?.let { Note(stringResource(Res.string.home_next, TrainingFormat.date(it.scheduledOn), it.definition.name)) }
+        s.next?.let { Note(stringResource(Res.string.home_next, TrainingFormat.date(it.scheduledOn).resolve(), it.definition.name)) }
     }
 }
 

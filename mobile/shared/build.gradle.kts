@@ -6,6 +6,49 @@ plugins {
     alias(libs.plugins.android.kmp.library)
 }
 
+// For the common tests: the English text (composeResources/values/*.xml) as a Kotlin map, so tests on Android and
+// iOS alike can check word for word what a UiText says (English.kt in commonTest). Made from the files on each build,
+// so it can't drift from them.
+val englishTextForTests by tasks.registering {
+    val values = layout.projectDirectory.dir("src/commonMain/composeResources/values")
+    val out = layout.buildDirectory.dir("generated/englishText/kotlin")
+    inputs.dir(values)
+    outputs.dir(out)
+    doLast {
+        val strings = sortedMapOf<String, String>()
+        val plurals = sortedMapOf<String, Map<String, String>>()
+        values.asFile.listFiles { f -> f.extension == "xml" }.orEmpty().sortedBy { it.name }.forEach { file ->
+            val doc = javax.xml.parsers.DocumentBuilderFactory.newInstance().newDocumentBuilder().parse(file)
+            fun elements(tag: String, parent: org.w3c.dom.Element = doc.documentElement) =
+                parent.getElementsByTagName(tag).let { nodes -> (0 until nodes.length).map { nodes.item(it) as org.w3c.dom.Element } }
+            elements("string").forEach { strings[it.getAttribute("name")] = it.textContent }
+            elements("plurals").forEach { p ->
+                plurals[p.getAttribute("name")] = elements("item", p).associate { it.getAttribute("quantity") to it.textContent }
+            }
+        }
+        fun lit(text: String) = "\"" + text.replace("\\", "\\\\").replace("\"", "\\\"").replace("$", "\\$").replace("\n", "\\n") + "\""
+        val file = out.get().file("io/fitplatform/shared/EnglishStrings.kt").asFile
+        file.parentFile.mkdirs()
+        file.writeText(
+            buildString {
+                appendLine("// Made by the englishTextForTests task from src/commonMain/composeResources/values/*.xml.")
+                appendLine("package io.fitplatform.shared")
+                appendLine()
+                appendLine("internal object EnglishStrings {")
+                appendLine("    val strings: Map<String, String> = mapOf(")
+                strings.forEach { (name, text) -> appendLine("        ${lit(name)} to ${lit(text)},") }
+                appendLine("    )")
+                appendLine("    val plurals: Map<String, Map<String, String>> = mapOf(")
+                plurals.forEach { (name, forms) ->
+                    appendLine("        ${lit(name)} to mapOf(${forms.entries.joinToString { (q, t) -> "${lit(q)} to ${lit(t)}" }}),")
+                }
+                appendLine("    )")
+                appendLine("}")
+            },
+        )
+    }
+}
+
 kotlin {
     android {
         namespace = "io.fitplatform.shared"
@@ -60,6 +103,7 @@ kotlin {
             implementation(libs.koin.android)
             implementation(libs.androidx.activity.compose)
         }
+        commonTest.configure { kotlin.srcDir(englishTextForTests) }
         commonTest.dependencies {
             implementation(libs.kotlin.test)
             implementation(libs.kotlinx.coroutines.test)

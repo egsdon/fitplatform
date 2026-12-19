@@ -48,6 +48,7 @@ import io.fitplatform.designsystem.SectionHeader
 import io.fitplatform.designsystem.StatTile
 import io.fitplatform.designsystem.chartColors
 import io.fitplatform.shared.activities.ActivityFormat
+import io.fitplatform.shared.resolve
 import io.fitplatform.shared.resources.Res
 import io.fitplatform.shared.resources.action_try_again
 import io.fitplatform.shared.resources.progress_consistency
@@ -56,7 +57,6 @@ import io.fitplatform.shared.resources.progress_empty_text
 import io.fitplatform.shared.resources.progress_empty_title
 import io.fitplatform.shared.resources.progress_error_text
 import io.fitplatform.shared.resources.progress_error_title
-import io.fitplatform.shared.resources.progress_fastest
 import io.fitplatform.shared.resources.progress_fatigue
 import io.fitplatform.shared.resources.progress_fatigue_legend
 import io.fitplatform.shared.resources.progress_fitness
@@ -151,7 +151,7 @@ private fun RangeSwitch(weeks: Int, onRange: (Int) -> Unit) {
                 onClick = { onRange(w) },
                 shape = SegmentedButtonDefaults.itemShape(i, ProgressDto.RANGES.size),
                 modifier = Modifier.testTag(TestTags.progressRange(w)),
-                label = { Text(ProgressFormat.rangeLabel(w)) },
+                label = { Text(ProgressFormat.rangeLabel(w).resolve()) },
             )
         }
     }
@@ -179,13 +179,13 @@ private fun Running(p: ProgressDto, s: ProgressState, vm: ProgressViewModel) {
             values = values,
             selected = selected,
             onSelect = vm::selectWeek,
-            barDescription = { i -> ProgressFormat.weekDescription(p.weeks[i], s.units, i == p.weeks.lastIndex) },
-            tickLabel = { ProgressFormat.volumeTick(it, s.measure, s.units) },
+            barDescription = { i -> ProgressFormat.weekDescription(p.weeks[i], s.units, i == p.weeks.lastIndex).resolve() },
+            tickLabel = { ProgressFormat.volumeTick(it, s.measure, s.units).resolve() },
             xLabels = weekLabels(p),
             outlinedLast = true,
         )
         Text(
-            ProgressFormat.weekDescription(p.weeks[selected], s.units, selected == p.weeks.lastIndex),
+            ProgressFormat.weekDescription(p.weeks[selected], s.units, selected == p.weeks.lastIndex).resolve(),
             style = MaterialTheme.typography.bodyMedium,
             modifier = Modifier.padding(top = 10.dp),
         )
@@ -195,8 +195,9 @@ private fun Running(p: ProgressDto, s: ProgressState, vm: ProgressViewModel) {
 }
 
 /** First, middle and last week's Monday, so a long range stays readable. */
+@Composable
 private fun weekLabels(p: ProgressDto): Map<Int, String> =
-    listOf(0, p.weeks.lastIndex / 2, p.weeks.lastIndex).distinct().associateWith { ProgressFormat.shortDate(p.weeks[it].startsOn) }
+    listOf(0, p.weeks.lastIndex / 2, p.weeks.lastIndex).distinct().associateWith { ProgressFormat.shortDate(p.weeks[it].startsOn).resolve() }
 
 @Composable
 private fun Consistency(p: ProgressDto) {
@@ -242,16 +243,16 @@ private fun Load(p: ProgressDto, s: ProgressState, vm: ProgressViewModel) {
             ),
             selected = selected,
             onSelect = vm::selectDay,
-            tickLabel = { ProgressFormat.decimal(it).removeSuffix(".0") },
-            xLabels = listOf(0, p.load.lastIndex / 2, p.load.lastIndex).distinct().associateWith { ProgressFormat.shortDate(p.load[it].date) },
-            description = stringResource(Res.string.progress_load_description, ProgressFormat.loadLine(p.load.last())),
+            tickLabel = { ProgressFormat.tick(it).resolve() },
+            xLabels = listOf(0, p.load.lastIndex / 2, p.load.lastIndex).distinct().associateWith { ProgressFormat.shortDate(p.load[it].date).resolve() },
+            description = stringResource(Res.string.progress_load_description, ProgressFormat.loadLine(p.load.last()).resolve()),
             modifier = Modifier.padding(top = 8.dp),
         )
         Text(
             stringResource(
                 Res.string.progress_load_on,
-                if (selected == p.load.lastIndex) stringResource(Res.string.progress_today) else ProgressFormat.shortDate(point.date),
-                ProgressFormat.loadLine(point),
+                if (selected == p.load.lastIndex) stringResource(Res.string.progress_today) else ProgressFormat.shortDate(point.date).resolve(),
+                ProgressFormat.loadLine(point).resolve(),
             ),
             style = MaterialTheme.typography.bodyMedium,
             modifier = Modifier.padding(top = 10.dp),
@@ -289,7 +290,7 @@ private fun Fitness(p: ProgressDto, units: UnitSystem) {
             p.notes["vo2max"]?.let { Note(it) }
         } else {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                StatTile(ProgressFormat.decimal(latest.vo2max), stringResource(Res.string.progress_vo2max_label), unit = "ml/kg/min", modifier = Modifier.weight(1f))
+                StatTile(ProgressFormat.decimalText(latest.vo2max).resolve(), stringResource(Res.string.progress_vo2max_label), unit = "ml/kg/min", modifier = Modifier.weight(1f))
                 CalculatedPill()
             }
             if (p.vo2max.size > 1) {
@@ -298,12 +299,12 @@ private fun Fitness(p: ProgressDto, units: UnitSystem) {
                     series = listOf(ChartSeries(stringResource(Res.string.progress_vo2max_series), byWeek, chartColors()[0])),
                     selected = null,
                     onSelect = {},
-                    tickLabel = { ProgressFormat.decimal(it).removeSuffix(".0") },
+                    tickLabel = { ProgressFormat.tick(it).resolve() },
                     xLabels = weekLabels(p),
                     description = stringResource(
                         Res.string.progress_vo2max_description,
-                        ProgressFormat.decimal(p.vo2max.first().vo2max),
-                        ProgressFormat.decimal(latest.vo2max),
+                        ProgressFormat.decimalText(p.vo2max.first().vo2max).resolve(),
+                        ProgressFormat.decimalText(latest.vo2max).resolve(),
                     ),
                     zeroBased = false,
                     height = 120.dp,
@@ -318,8 +319,8 @@ private fun Fitness(p: ProgressDto, units: UnitSystem) {
             p.notes["predictions"]?.let { Note(it) }
         } else {
             p.predictions.forEach { r ->
-                val name = ProgressFormat.raceName(r.distanceMeters, units)
-                val value = ProgressFormat.prediction(r.distanceMeters, r.seconds, units)
+                val name = ProgressFormat.raceName(r.distanceMeters, units).resolve()
+                val value = ProgressFormat.prediction(r.distanceMeters, r.seconds, units).resolve()
                 val description = stringResource(Res.string.progress_prediction_description, name, value)
                 Row(Modifier.fillMaxWidth().padding(top = 6.dp).semantics(mergeDescendants = true) { contentDescription = description }) {
                     Text(name, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
@@ -345,7 +346,7 @@ private fun Records(p: ProgressDto, onOpenActivity: (String) -> Unit) {
     FitCard(Modifier.testTag(TestTags.PROGRESS_RECORDS)) {
         Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
             p.records.forEach { r ->
-                val name = stringResource(Res.string.progress_fastest, ActivityFormat.effortLabel(r.type).lowercase())
+                val name = ActivityFormat.fastest(r.type).resolve()
                 Surface(
                     onClick = { onOpenActivity(r.activityId) },
                     shape = MaterialTheme.shapes.medium,
@@ -355,7 +356,7 @@ private fun Records(p: ProgressDto, onOpenActivity: (String) -> Unit) {
                 ) {
                     Column(Modifier.padding(vertical = 8.dp)) {
                         Text(name, style = MaterialTheme.typography.bodyMedium)
-                        Text(ProgressFormat.record(r, TimeZone.currentSystemDefault()), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Text(ProgressFormat.record(r, TimeZone.currentSystemDefault()).resolve(), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                 }
             }

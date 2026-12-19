@@ -37,6 +37,7 @@ import io.fitplatform.contracts.api.profile.UnitSystem
 import io.fitplatform.designsystem.FitCard
 import io.fitplatform.domain.ActivityDetail
 import io.fitplatform.domain.ActivitySummary
+import io.fitplatform.shared.resolve
 import io.fitplatform.shared.resources.Res
 import io.fitplatform.shared.resources.action_clear
 import io.fitplatform.shared.resources.charts_after_start
@@ -79,7 +80,7 @@ fun ChartsCard(
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 } else {
-                    Text(stringResource(Res.string.charts_at, cursorPlace(charts, cursor, units)), style = MaterialTheme.typography.titleMedium)
+                    Text(stringResource(Res.string.charts_at, Charts.formatX(charts.xAxis, charts.xs[cursor], units).resolve()), style = MaterialTheme.typography.titleMedium)
                     Text(
                         cursorTime(charts, cursor, units),
                         style = MaterialTheme.typography.bodySmall,
@@ -92,31 +93,24 @@ fun ChartsCard(
         charts.series.forEach { series ->
             Spacer(Modifier.height(16.dp))
             val readout = if (cursor != null) {
-                Charts.format(series.metric, series.ys[cursor], units, charts.cadenceUnit) ?: stringResource(Res.string.charts_no_data)
+                Charts.format(series.metric, series.ys[cursor], units, charts.cadenceUnit)?.resolve() ?: stringResource(Res.string.charts_no_data)
             } else {
                 overall(series.metric, summary, detail, units, charts)
             }
             SeriesChart(charts, series, readout, units, cursor, onCursor)
         }
         Row(Modifier.fillMaxWidth().padding(end = AxisLabelWidth, top = 4.dp)) {
-            val axis = { i: Int ->
-                if (charts.xAxis == XAxis.DISTANCE) ActivityFormat.distanceShort(charts.xs[i], units) else ActivityFormat.duration(charts.xs[i])!!
+            listOf(0 to TextAlign.Start, charts.indexAtFraction(0.5) to TextAlign.Center, charts.size - 1 to TextAlign.End).forEach { (i, align) ->
+                AxisText(Charts.formatAxis(charts.xAxis, charts.xs[i], units).resolve(), align, Modifier.weight(1f))
             }
-            AxisText(axis(0), TextAlign.Start, Modifier.weight(1f))
-            AxisText(axis(charts.indexAtFraction(0.5)), TextAlign.Center, Modifier.weight(1f))
-            AxisText(axis(charts.size - 1), TextAlign.End, Modifier.weight(1f))
         }
     }
 }
 
-/** Distance (or time) at the cursor, for the card's title. */
-private fun cursorPlace(charts: ChartData, i: Int, units: UnitSystem): String =
-    if (charts.xAxis == XAxis.DISTANCE) ActivityFormat.distance(charts.xs[i], units)!! else ActivityFormat.duration(charts.xs[i])!!
-
 @Composable
 private fun cursorTime(charts: ChartData, i: Int, units: UnitSystem): String {
     val elapsed = charts.time[i]?.let { stringResource(Res.string.charts_after_start, ActivityFormat.duration(it)!!) }
-    val distance = charts.distance?.get(i)?.takeIf { charts.xAxis == XAxis.TIME }?.let { ActivityFormat.distance(it, units) }
+    val distance = charts.distance?.get(i)?.takeIf { charts.xAxis == XAxis.TIME }?.let { ActivityFormat.distance(it, units)?.resolve() }
     return listOfNotNull(elapsed, distance).joinToString(" · ")
 }
 
@@ -126,12 +120,12 @@ private fun overall(metric: ChartMetric, s: ActivitySummary, d: ActivityDetail?,
     val value = when (metric) {
         ChartMetric.PACE -> ActivityFormat.pace(s.avgSpeedMps, units)
         ChartMetric.SPEED -> ActivityFormat.speed(s.avgSpeedMps, units)
-        ChartMetric.HEART_RATE -> s.avgHr?.let { "$it bpm" }
+        ChartMetric.HEART_RATE -> s.avgHr?.let { ActivityFormat.bpm(it) }
         ChartMetric.ELEVATION -> ActivityFormat.elevation(s.totalAscentM, units)
         ChartMetric.CADENCE -> Charts.format(metric, d?.avgCadence, units, charts.cadenceUnit)
-        ChartMetric.POWER -> d?.avgPower?.let { "$it W" }
+        ChartMetric.POWER -> d?.avgPower?.let { ActivityFormat.watts(it) }
     } ?: return null
-    return stringResource(if (metric == ChartMetric.ELEVATION) Res.string.charts_gain else Res.string.charts_avg, value)
+    return stringResource(if (metric == ChartMetric.ELEVATION) Res.string.charts_gain else Res.string.charts_avg, value.resolve())
 }
 
 @Composable
@@ -161,8 +155,8 @@ private fun SeriesChart(
     val grid = MaterialTheme.colorScheme.outlineVariant
     val cursorLine = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.45f)
     val ring = MaterialTheme.colorScheme.surfaceContainer
-    val top = Charts.format(series.metric, series.yMax, units, charts.cadenceUnit).orEmpty()
-    val bottom = Charts.format(series.metric, series.yMin, units, charts.cadenceUnit).orEmpty()
+    val top = Charts.format(series.metric, series.yMax, units, charts.cadenceUnit)?.resolve().orEmpty()
+    val bottom = Charts.format(series.metric, series.yMin, units, charts.cadenceUnit)?.resolve().orEmpty()
     val title = stringResource(series.metric.title)
     val description = stringResource(Res.string.charts_description, title, bottom, top, readout.orEmpty()).trimEnd()
 

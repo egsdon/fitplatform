@@ -28,6 +28,7 @@ import io.fitplatform.designsystem.MessageBanner
 import io.fitplatform.shared.GarminSignInResult
 import io.fitplatform.shared.GarminSignInResult.Reason
 import io.fitplatform.shared.calendar.TrainingFormat
+import io.fitplatform.shared.resolve
 import io.fitplatform.shared.resources.Res
 import io.fitplatform.shared.resources.action_cancel
 import io.fitplatform.shared.resources.action_dismiss
@@ -53,9 +54,9 @@ import io.fitplatform.shared.resources.garmin_result_failed
 import io.fitplatform.shared.resources.garmin_revoked
 import io.fitplatform.shared.resources.garmin_title
 import io.fitplatform.shared.ui.TestTags
+import kotlin.time.Clock
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toLocalDateTime
-import kotlin.time.Clock
 import org.jetbrains.compose.resources.stringResource
 
 /**
@@ -87,7 +88,7 @@ fun GarminCard(vm: GarminViewModel) {
                         IntegrationStatus.CONNECTED -> connection.connectedAt?.let {
                             val day = it.toLocalDateTime(TimeZone.currentSystemDefault()).date
                             val thisYear = Clock.System.now().toLocalDateTime(TimeZone.currentSystemDefault()).year
-                            stringResource(Res.string.garmin_connected_since, TrainingFormat.date(day, thisYear))
+                            stringResource(Res.string.garmin_connected_since, TrainingFormat.date(day, thisYear).resolve())
                         } ?: stringResource(Res.string.garmin_connected)
                         IntegrationStatus.NEEDS_REAUTH -> stringResource(Res.string.garmin_needs_reauth)
                         IntegrationStatus.REVOKED_BY_USER -> stringResource(Res.string.garmin_revoked)

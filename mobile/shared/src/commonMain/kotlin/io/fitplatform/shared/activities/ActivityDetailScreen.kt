@@ -27,7 +27,6 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import io.fitplatform.designsystem.FitPullToRefreshBox
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -36,9 +35,9 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
@@ -54,9 +53,12 @@ import io.fitplatform.designsystem.EmptyState
 import io.fitplatform.designsystem.FitCard
 import io.fitplatform.designsystem.FitIcons
 import io.fitplatform.designsystem.FitPrimaryButton
+import io.fitplatform.designsystem.FitPullToRefreshBox
 import io.fitplatform.designsystem.MessageBanner
 import io.fitplatform.domain.ActivityDetail
 import io.fitplatform.domain.ActivitySummary
+import io.fitplatform.shared.UiText
+import io.fitplatform.shared.joinedBy
 import io.fitplatform.shared.resolve
 import io.fitplatform.shared.resources.Res
 import io.fitplatform.shared.resources.action_back
@@ -109,8 +111,11 @@ import io.fitplatform.shared.resources.stat_max_power
 import io.fitplatform.shared.resources.stat_max_speed
 import io.fitplatform.shared.resources.stat_moving_time
 import io.fitplatform.shared.resources.stat_training_load
+import io.fitplatform.shared.resources.value_kcal
 import io.fitplatform.shared.ui.TestTags
 import io.fitplatform.shared.uiText
+import kotlin.math.roundToLong
+import kotlin.time.Clock
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toLocalDateTime
 import org.jetbrains.compose.resources.StringResource
@@ -118,8 +123,6 @@ import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
 import org.koin.core.parameter.parametersOf
 import org.maplibre.compose.overlay.AttributionLinks
-import kotlin.math.roundToLong
-import kotlin.time.Clock
 
 
 @Composable
@@ -227,7 +230,7 @@ private fun Header(summary: ActivitySummary?, zone: TimeZone, onBack: () -> Unit
             if (summary != null) {
                 val today = Clock.System.now().toLocalDateTime(zone).date
                 Text(
-                    "${ActivityFormat.sportLabel(summary.sport)} · ${ActivityFormat.startLabel(summary.startAt, summary.utcOffsetS, zone, today)}",
+                    listOf(ActivityFormat.sportLabel(summary.sport), ActivityFormat.startLabel(summary.startAt, summary.utcOffsetS, zone, today)).joinedBy().resolve(),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -236,25 +239,25 @@ private fun Header(summary: ActivitySummary?, zone: TimeZone, onBack: () -> Unit
     }
 }
 
-private class Stat(val value: String, val label: StringResource, val note: StringResource? = null)
+private class Stat(val value: UiText, val label: StringResource, val note: StringResource? = null)
 
 private fun stats(s: ActivitySummary, d: ActivityDetail?, units: UnitSystem): List<Stat> = buildList {
     val pace = ActivityFormat.usesPace(s.sport)
     ActivityFormat.distance(s.distanceM, units)?.let { add(Stat(it, Res.string.stat_distance)) }
-    ActivityFormat.duration(s.movingS)?.let { add(Stat(it, Res.string.stat_moving_time, Res.string.stat_calculated)) }
-    ActivityFormat.duration(s.elapsedS)?.let { add(Stat(it, Res.string.stat_elapsed_time)) }
+    ActivityFormat.duration(s.movingS)?.let { add(Stat(UiText.Plain(it), Res.string.stat_moving_time, Res.string.stat_calculated)) }
+    ActivityFormat.duration(s.elapsedS)?.let { add(Stat(UiText.Plain(it), Res.string.stat_elapsed_time)) }
     ActivityFormat.paceOrSpeed(s.sport, s.avgSpeedMps, units)?.let { add(Stat(it, if (pace) Res.string.stat_avg_pace else Res.string.stat_avg_speed)) }
     ActivityFormat.paceOrSpeed(s.sport, d?.maxSpeedMps, units)?.let { add(Stat(it, if (pace) Res.string.stat_fastest_pace else Res.string.stat_max_speed)) }
     ActivityFormat.elevation(s.totalAscentM, units)?.let { add(Stat(it, Res.string.stat_elevation_gain)) }
     ActivityFormat.elevation(d?.totalDescentM, units)?.let { add(Stat(it, Res.string.stat_elevation_loss)) }
-    s.avgHr?.let { add(Stat("$it bpm", Res.string.stat_avg_hr)) }
-    d?.maxHr?.let { add(Stat("$it bpm", Res.string.stat_max_hr)) }
+    s.avgHr?.let { add(Stat(ActivityFormat.bpm(it), Res.string.stat_avg_hr)) }
+    d?.maxHr?.let { add(Stat(ActivityFormat.bpm(it), Res.string.stat_max_hr)) }
     Charts.format(ChartMetric.CADENCE, d?.avgCadence, units, d?.cadenceUnit)?.let { add(Stat(it, Res.string.stat_avg_cadence)) }
-    d?.avgPower?.let { add(Stat("$it W", Res.string.stat_avg_power)) }
-    d?.maxPower?.let { add(Stat("$it W", Res.string.stat_max_power)) }
-    d?.calories?.let { add(Stat("$it kcal", Res.string.stat_calories)) }
-    s.trainingLoad?.let { add(Stat(it.value.roundToLong().toString(), Res.string.stat_training_load, sourceNote(it.source))) }
-    d?.deviceTrainingLoad?.let { add(Stat(it.value.roundToLong().toString(), Res.string.stat_training_load, sourceNote(it.source))) }
+    d?.avgPower?.let { add(Stat(ActivityFormat.watts(it), Res.string.stat_avg_power)) }
+    d?.maxPower?.let { add(Stat(ActivityFormat.watts(it), Res.string.stat_max_power)) }
+    d?.calories?.let { add(Stat(uiText(Res.string.value_kcal, "$it"), Res.string.stat_calories)) }
+    s.trainingLoad?.let { add(Stat(UiText.Plain(it.value.roundToLong().toString()), Res.string.stat_training_load, sourceNote(it.source))) }
+    d?.deviceTrainingLoad?.let { add(Stat(UiText.Plain(it.value.roundToLong().toString()), Res.string.stat_training_load, sourceNote(it.source))) }
 }
 
 private fun sourceNote(source: MetricSource) =
@@ -270,7 +273,7 @@ private fun StatsCard(summary: ActivitySummary, detail: ActivityDetail?, units: 
                 Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     row.forEach { stat ->
                         Column(Modifier.weight(1f)) {
-                            Text(stat.value, style = MaterialTheme.typography.titleLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            Text(stat.value.resolve(), style = MaterialTheme.typography.titleLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
                             Text(stringResource(stat.label), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                             stat.note?.let {
                                 Text(stringResource(it), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -373,8 +376,8 @@ private fun SplitsCard(splits: List<SplitDto>, splitLengthM: Double, sport: Spor
         }
         splits.forEach { split ->
             Row(Modifier.padding(top = 10.dp), verticalAlignment = Alignment.CenterVertically) {
-                Cell(ActivityFormat.splitLabel(split.index, split.distanceM, splitLengthM), 44.dp)
-                Cell(ActivityFormat.paceOrSpeed(sport, split.avgSpeedMps, units) ?: "–", 84.dp)
+                Cell(ActivityFormat.splitLabel(split.index, split.distanceM, splitLengthM).resolve(), 44.dp)
+                Cell(ActivityFormat.paceOrSpeed(sport, split.avgSpeedMps, units)?.resolve() ?: "–", 84.dp)
                 // Thin bar: longer is faster, relative to this activity's fastest split.
                 Box(Modifier.weight(1f).padding(end = 8.dp)) {
                     val fraction = if (fastest != null && split.avgSpeedMps != null) (split.avgSpeedMps!! / fastest).toFloat() else 0f
@@ -382,7 +385,7 @@ private fun SplitsCard(splits: List<SplitDto>, splitLengthM: Double, sport: Spor
                         Box(Modifier.fillMaxWidth(fraction.coerceIn(0.05f, 1f)).height(6.dp).background(bar, RoundedCornerShape(3.dp)))
                     }
                 }
-                Cell(ActivityFormat.elevationDiff(split.elevationDiffM, units) ?: "–", 60.dp, align = TextAlign.End)
+                Cell(ActivityFormat.elevationDiff(split.elevationDiffM, units)?.resolve() ?: "–", 60.dp, align = TextAlign.End)
                 Cell(split.avgHr?.toString() ?: "–", 48.dp, align = TextAlign.End)
             }
         }
@@ -404,9 +407,9 @@ private fun LapsCard(laps: List<LapDto>, sport: Sport, units: UnitSystem) {
         laps.forEach { lap ->
             Row(Modifier.padding(top = 10.dp)) {
                 Cell("${lap.index + 1}", 40.dp)
-                Cell(ActivityFormat.distance(lap.distanceM, units) ?: "–", null, Modifier.weight(1f))
+                Cell(ActivityFormat.distance(lap.distanceM, units)?.resolve() ?: "–", null, Modifier.weight(1f))
                 Cell(ActivityFormat.duration(lap.timerS ?: lap.elapsedS) ?: "–", 64.dp, align = TextAlign.End)
-                Cell(ActivityFormat.paceOrSpeed(sport, lap.avgSpeedMps, units) ?: "–", 84.dp, align = TextAlign.End)
+                Cell(ActivityFormat.paceOrSpeed(sport, lap.avgSpeedMps, units)?.resolve() ?: "–", 84.dp, align = TextAlign.End)
                 Cell(lap.avgHr?.toString() ?: "–", 44.dp, align = TextAlign.End)
             }
         }
@@ -419,10 +422,10 @@ private fun BestEffortsCard(detail: ActivityDetail) {
         CardTitle(Res.string.efforts_title, Res.string.efforts_text)
         detail.bestEfforts.forEach { effort ->
             Row(Modifier.padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-                Cell(ActivityFormat.effortLabel(effort.type), null, Modifier.weight(1f))
+                Cell(ActivityFormat.effortLabel(effort.type).resolve(), null, Modifier.weight(1f))
                 ActivityFormat.recordLabel(effort.prRank)?.let { label ->
                     Text(
-                        label,
+                        label.resolve(),
                         style = MaterialTheme.typography.labelMedium,
                         color = MaterialTheme.colorScheme.onSecondaryContainer,
                         modifier = Modifier

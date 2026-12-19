@@ -116,10 +116,10 @@ class ChartsTest {
 
     @Test
     fun readoutsUseTheUsersUnits() {
-        assertEquals("5:00 /km", Charts.format(ChartMetric.PACE, 10.0 / 3, UnitSystem.METRIC, null))
-        assertEquals("171 spm", Charts.format(ChartMetric.CADENCE, 171.2, UnitSystem.METRIC, CadenceUnit.STEPS_PER_MIN))
-        assertEquals("90 rpm", Charts.format(ChartMetric.CADENCE, 90.0, UnitSystem.METRIC, CadenceUnit.RPM))
-        assertEquals("328 ft", Charts.format(ChartMetric.ELEVATION, 100.0, UnitSystem.IMPERIAL, null))
+        assertEquals("5:00 /km", Charts.format(ChartMetric.PACE, 10.0 / 3, UnitSystem.METRIC, null)?.english())
+        assertEquals("171 spm", Charts.format(ChartMetric.CADENCE, 171.2, UnitSystem.METRIC, CadenceUnit.STEPS_PER_MIN)?.english())
+        assertEquals("90 rpm", Charts.format(ChartMetric.CADENCE, 90.0, UnitSystem.METRIC, CadenceUnit.RPM)?.english())
+        assertEquals("328 ft", Charts.format(ChartMetric.ELEVATION, 100.0, UnitSystem.IMPERIAL, null)?.english())
         assertNull(Charts.format(ChartMetric.HEART_RATE, null, UnitSystem.METRIC, null))
     }
 }
@@ -128,17 +128,17 @@ class DetailFormatTest {
 
     @Test
     fun splitAndEffortLabels() {
-        assertEquals("+3 m", ActivityFormat.elevationDiff(3.4, UnitSystem.METRIC))
-        assertEquals("−3 m", ActivityFormat.elevationDiff(-2.6, UnitSystem.METRIC))
-        assertEquals("0 m", ActivityFormat.elevationDiff(0.2, UnitSystem.METRIC))
-        assertEquals("+33 ft", ActivityFormat.elevationDiff(10.0, UnitSystem.IMPERIAL))
-        assertEquals("2.6 km", ActivityFormat.distanceShort(2600.0, UnitSystem.METRIC))
-        assertEquals("0.20", ActivityFormat.splitLabel(6, 200.0, 1000.0), "a short last split shows its length")
-        assertEquals("1", ActivityFormat.splitLabel(1, 1000.0, 1000.0))
+        assertEquals("+3 m", ActivityFormat.elevationDiff(3.4, UnitSystem.METRIC)?.english())
+        assertEquals("−3 m", ActivityFormat.elevationDiff(-2.6, UnitSystem.METRIC)?.english())
+        assertEquals("0 m", ActivityFormat.elevationDiff(0.2, UnitSystem.METRIC)?.english())
+        assertEquals("+33 ft", ActivityFormat.elevationDiff(10.0, UnitSystem.IMPERIAL)?.english())
+        assertEquals("2.6 km", ActivityFormat.distanceShort(2600.0, UnitSystem.METRIC).english())
+        assertEquals("0.20", ActivityFormat.splitLabel(6, 200.0, 1000.0).english(), "a short last split shows its length")
+        assertEquals("1", ActivityFormat.splitLabel(1, 1000.0, 1000.0).english())
         assertEquals("Garmin FR965", ActivityFormat.deviceName("GARMIN", "FR965"))
         assertEquals("Wahoo Fitness", ActivityFormat.deviceName("WAHOO_FITNESS", null))
-        assertEquals("Half marathon", ActivityFormat.effortLabel(EffortType.HALF_MARATHON))
-        assertEquals("Your best", ActivityFormat.recordLabel(1))
+        assertEquals("Half marathon", ActivityFormat.effortLabel(EffortType.HALF_MARATHON).english())
+        assertEquals("Your best", ActivityFormat.recordLabel(1)?.english())
         assertNull(ActivityFormat.recordLabel(null))
     }
 }

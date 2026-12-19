@@ -36,6 +36,8 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import io.fitplatform.designsystem.FitIcons
 import io.fitplatform.designsystem.MessageBanner
+import io.fitplatform.shared.UiText
+import io.fitplatform.shared.resolve
 import io.fitplatform.shared.resources.Res
 import io.fitplatform.shared.resources.action_back
 import io.fitplatform.shared.resources.action_cancel
@@ -87,11 +89,11 @@ internal fun DetailPage(
 }
 
 /** The page's message with a Dismiss button. */
-internal fun LazyListScope.messageItem(text: String?, isError: Boolean, onDismiss: () -> Unit) {
+internal fun LazyListScope.messageItem(text: UiText?, isError: Boolean, onDismiss: () -> Unit) {
     if (text == null) return
     item(key = "message") {
         Column(Modifier.testTag(TestTags.MESSAGE)) {
-            MessageBanner(text, isError = isError)
+            MessageBanner(text.resolve(), isError = isError)
             TextButton(onClick = onDismiss, modifier = Modifier.align(Alignment.End)) { Text(stringResource(Res.string.action_dismiss)) }
         }
     }

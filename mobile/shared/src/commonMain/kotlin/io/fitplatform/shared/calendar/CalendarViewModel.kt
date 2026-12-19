@@ -10,6 +10,10 @@ import io.fitplatform.domain.PlanSummary
 import io.fitplatform.domain.ProfileRepository
 import io.fitplatform.domain.TrainingRepository
 import io.fitplatform.domain.userMessage
+import io.fitplatform.shared.UiText
+import io.fitplatform.shared.resources.Res
+import io.fitplatform.shared.resources.calendar_offline
+import io.fitplatform.shared.uiText
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -40,7 +44,7 @@ data class CalendarUiState(
     val loaded: Boolean = false,
     val refreshing: Boolean = false,
     val units: UnitSystem = UnitSystem.METRIC,
-    val message: String? = null,
+    val message: UiText? = null,
     val messageIsError: Boolean = false,
 ) {
     val week: CalendarWeek? get() = weeks[weekStart]
@@ -169,7 +173,7 @@ class CalendarViewModel(
                     )
                     is Outcome.Failure -> s.copy(
                         refreshing = false,
-                        message = if (result.error == AppError.Network) OFFLINE else result.error.userMessage(),
+                        message = if (result.error == AppError.Network) OFFLINE else UiText.Plain(result.error.userMessage()),
                         messageIsError = true,
                     )
                 }
@@ -190,6 +194,6 @@ class CalendarViewModel(
     }
 
     companion object {
-        const val OFFLINE = "Offline. Showing the calendar as last saved on this device."
+        val OFFLINE: UiText = uiText(Res.string.calendar_offline)
     }
 }

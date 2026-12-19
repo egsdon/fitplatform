@@ -145,7 +145,7 @@ The app's text lives in `mobile/shared/src/commonMain/composeResources/values/st
 - errors shown from the server, which come in English;
 - what the format objects build (`ActivityFormat`, `ProgressFormat`, `TrainingFormat`, `CoachFormat`): sport names, run counts, dates and units, in English;
 - Calendar's day and week descriptions (`dayDescription`, `weekLine`), which tests check word for word;
-- messages built in Calendar's and Coach's view models: the workout editor's checks, plan errors and the coach's notes.
+- the rules a workout is checked against (`WorkoutValidation`), shared with the server and worded as its errors are.
 
 Moving a screen means:
 1. Move its strings into the file.

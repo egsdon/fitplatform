@@ -65,6 +65,7 @@ import io.fitplatform.domain.PlanSummary
 import io.fitplatform.domain.PlannedWorkout
 import io.fitplatform.domain.Volume
 import io.fitplatform.shared.activities.ActivityFormat
+import io.fitplatform.shared.resolve
 import io.fitplatform.shared.resources.Res
 import io.fitplatform.shared.resources.action_dismiss
 import io.fitplatform.shared.resources.action_try_again
@@ -167,7 +168,7 @@ fun CalendarScreen(
                 s.message?.let { text ->
                     item(key = "message") {
                         Column {
-                            MessageBanner(text, isError = s.messageIsError)
+                            MessageBanner(text.resolve(), isError = s.messageIsError)
                             TextButton(onClick = vm::dismissMessage, modifier = Modifier.align(Alignment.End)) { Text(stringResource(Res.string.action_dismiss)) }
                         }
                     }

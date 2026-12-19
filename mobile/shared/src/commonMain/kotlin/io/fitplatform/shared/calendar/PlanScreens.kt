@@ -45,6 +45,7 @@ import io.fitplatform.designsystem.SectionHeader
 import io.fitplatform.domain.Plan
 import io.fitplatform.domain.PlanSummary
 import io.fitplatform.domain.PlanWeek
+import io.fitplatform.shared.resolve
 import io.fitplatform.shared.resources.Res
 import io.fitplatform.shared.resources.action_back
 import io.fitplatform.shared.resources.action_try_again
@@ -411,7 +412,7 @@ fun PlansScreen(onBack: () -> Unit, onOpenPlan: (String) -> Unit, onNewPlan: () 
         onPauseOrDispose { }
     }
     DetailPage(title = stringResource(Res.string.calendar_your_plans), onBack = onBack, refreshing = s.loading && s.plans.isNotEmpty(), onRefresh = vm::load) {
-        s.message?.let { item(key = "message") { MessageBanner(it, isError = true) } }
+        s.message?.let { item(key = "message") { MessageBanner(it.resolve(), isError = true) } }
         when {
             s.plans.isEmpty() && s.loading -> item(key = "loading") {
                 Box(Modifier.fillMaxWidth().padding(48.dp), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
@@ -458,16 +459,17 @@ fun PlanDraftScreen(onBack: () -> Unit, onCreated: (String) -> Unit) {
         }
     }
 
+    val fieldErrors = s.errors.mapValues { (_, v) -> v.resolve() }
     DetailPage(title = stringResource(Res.string.plan_new), subtitle = stringResource(Res.string.plan_new_subtitle), onBack = onBack) {
-        s.message?.let { item(key = "message") { MessageBanner(it, isError = true) } }
+        s.message?.let { item(key = "message") { MessageBanner(it.resolve(), isError = true) } }
         item(key = "goal") {
-            Field(stringResource(Res.string.plan_goal), s.errors["goal"]) {
+            Field(stringResource(Res.string.plan_goal), fieldErrors["goal"]) {
                 Chips(TrainingGoal.entries, s.goal, { TrainingFormat.goal(it) }) { g -> vm.update { it.copy(goal = g) } }
             }
         }
         if (TrainingFormat.isRace(s.goal)) {
             item(key = "race") {
-                Field(stringResource(Res.string.plan_race_day), s.errors["raceDate"]) {
+                Field(stringResource(Res.string.plan_race_day), fieldErrors["raceDate"]) {
                     OutlinedButton(onClick = { dialog = FormDialog.RACE_DATE }) {
                         Text(s.raceDate?.let { TrainingFormat.date(it, today.year) } ?: stringResource(Res.string.plan_choose_date))
                     }
@@ -479,7 +481,7 @@ fun PlanDraftScreen(onBack: () -> Unit, onCreated: (String) -> Unit) {
                     onValueChange = { v -> vm.update { it.copy(targetTime = v) } },
                     label = stringResource(Res.string.plan_target_time_optional),
                     placeholder = if (s.goal == TrainingGoal.FIVE_K) "24:30" else "1:45:00",
-                    error = s.errors["targetTimeSeconds"],
+                    error = fieldErrors["targetTimeSeconds"],
                 )
             }
         } else {
@@ -489,31 +491,31 @@ fun PlanDraftScreen(onBack: () -> Unit, onCreated: (String) -> Unit) {
                     onValueChange = { v -> vm.update { it.copy(weeks = v.filter(Char::isDigit).take(2)) } },
                     label = stringResource(Res.string.plan_weeks),
                     keyboardType = KeyboardType.Number,
-                    error = s.errors["weeks"],
+                    error = fieldErrors["weeks"],
                 )
             }
         }
         item(key = "start") {
-            Field(stringResource(Res.string.plan_starts), s.errors["startDate"]) {
+            Field(stringResource(Res.string.plan_starts), fieldErrors["startDate"]) {
                 OutlinedButton(onClick = { dialog = FormDialog.START_DATE }) {
                     Text(s.startDate?.let { TrainingFormat.date(it, today.year) } ?: stringResource(Res.string.calendar_today))
                 }
             }
         }
         item(key = "runs") {
-            Field(stringResource(Res.string.plan_runs_a_week), s.errors["runDaysPerWeek"]) {
+            Field(stringResource(Res.string.plan_runs_a_week), fieldErrors["runDaysPerWeek"]) {
                 Chips((3..6).toList(), s.runDaysPerWeek, { "$it" }) { n -> vm.update { it.copy(runDaysPerWeek = n) } }
             }
         }
         item(key = "long") {
-            Field(stringResource(Res.string.plan_long_run_day), s.errors["longRunDay"]) {
+            Field(stringResource(Res.string.plan_long_run_day), fieldErrors["longRunDay"]) {
                 Chips((1..7).toList(), s.longRunDay, { TrainingFormat.dayName(it).take(3) }) { d -> vm.update { it.copy(longRunDay = d) } }
             }
         }
         item(key = "rest") {
             Field(
                 stringResource(Res.string.plan_rest_days),
-                s.errors["restDays"],
+                fieldErrors["restDays"],
                 hint = if (s.restDays == null) stringResource(Res.string.plan_from_your_profile) else null,
             ) {
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -540,7 +542,7 @@ fun PlanDraftScreen(onBack: () -> Unit, onCreated: (String) -> Unit) {
                 label = stringResource(Res.string.plan_running_a_week),
                 suffix = stringResource(Res.string.unit_minutes_short),
                 keyboardType = KeyboardType.Number,
-                error = s.errors["currentWeeklySeconds"],
+                error = fieldErrors["currentWeeklySeconds"],
             )
         }
         item(key = "longest") {
@@ -550,19 +552,19 @@ fun PlanDraftScreen(onBack: () -> Unit, onCreated: (String) -> Unit) {
                 label = stringResource(Res.string.plan_longest_recent_run),
                 suffix = stringResource(Res.string.unit_minutes_short),
                 keyboardType = KeyboardType.Number,
-                error = s.errors["longestRecentRunSeconds"],
+                error = fieldErrors["longestRecentRunSeconds"],
             )
         }
         item(key = "result") {
             Field(
                 stringResource(Res.string.plan_recent_race),
-                s.errors["recentResult"],
+                fieldErrors["recentResult"],
                 hint = stringResource(Res.string.plan_recent_race_hint),
             ) {
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     FilterChip(selected = s.resultDistance == null, onClick = { vm.update { it.copy(resultDistance = null) } }, label = { Text(stringResource(Res.string.plan_none)) })
                     ResultDistance.entries.forEach { d ->
-                        FilterChip(selected = s.resultDistance == d, onClick = { vm.update { it.copy(resultDistance = d) } }, label = { Text(d.label) })
+                        FilterChip(selected = s.resultDistance == d, onClick = { vm.update { it.copy(resultDistance = d) } }, label = { Text(stringResource(d.label)) })
                     }
                 }
             }
@@ -574,7 +576,7 @@ fun PlanDraftScreen(onBack: () -> Unit, onCreated: (String) -> Unit) {
                     onValueChange = { v -> vm.update { it.copy(resultTime = v) } },
                     label = stringResource(Res.string.plan_your_time),
                     placeholder = "24:30",
-                    error = s.errors["recentResult"],
+                    error = fieldErrors["recentResult"],
                 )
             }
         }

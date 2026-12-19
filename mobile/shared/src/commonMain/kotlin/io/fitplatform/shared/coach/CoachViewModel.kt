@@ -65,6 +65,7 @@ class CoachViewModel(private val coach: CoachRepository, profiles: ProfileReposi
         viewModelScope.launch {
             when (val r = coach.review()) {
                 is Outcome.Success -> _state.update { s ->
+                    // The server's own reason, as the next load brings it; text from the server comes in English.
                     val older = s.proposals.filter { it.id != r.value.id }.map {
                         if (it.status == ProposalStatus.PENDING) it.copy(status = ProposalStatus.STALE, staleReason = "A newer review replaced it.") else it
                     }

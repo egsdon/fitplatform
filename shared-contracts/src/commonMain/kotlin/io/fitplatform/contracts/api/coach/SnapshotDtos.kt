@@ -58,6 +58,8 @@ data class AthleteSnapshotDto(
     val plan: PlanSummaryDto? = null,
     /** Every missing fact, by its path in this snapshot (e.g. `heart.maxHr`), and why it is missing. */
     val missing: List<MissingFactDto>,
+    /** Some of these facts come from activities recorded on Garmin devices, which the screen says (Garmin's terms). */
+    val garminSourced: Boolean = false,
 )
 
 @Serializable

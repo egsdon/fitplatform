@@ -106,6 +106,7 @@ import io.fitplatform.shared.resources.coach_zone2_pace_last
 import io.fitplatform.shared.resources.coach_zones
 import io.fitplatform.shared.resources.coach_zones_note
 import io.fitplatform.shared.resources.tab_coach
+import io.fitplatform.shared.ui.GarminDerivedNote
 import io.fitplatform.shared.ui.TabPage
 import io.fitplatform.shared.ui.TestTags
 import kotlinx.datetime.DatePeriod
@@ -129,6 +130,7 @@ fun CoachScreen() {
 
     TabPage(title = stringResource(Res.string.tab_coach), subtitle = stringResource(Res.string.coach_subtitle)) {
         val snapshot = s.snapshot
+        if (snapshot?.garminSourced == true) GarminDerivedNote()
         s.error?.let { MessageBanner(it, isError = true) }
         Review(s, onReview = vm::review, onApply = vm::apply, onDismiss = vm::dismiss)
         when {

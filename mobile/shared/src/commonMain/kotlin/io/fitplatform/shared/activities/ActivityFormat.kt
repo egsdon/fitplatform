@@ -1,7 +1,9 @@
 package io.fitplatform.shared.activities
 
+import io.fitplatform.contracts.api.activity.DeviceDto
 import io.fitplatform.contracts.api.activity.EffortType
 import io.fitplatform.contracts.api.activity.Sport
+import io.fitplatform.contracts.api.activity.displayName
 import io.fitplatform.contracts.api.profile.UnitSystem
 import io.fitplatform.contracts.units.Units
 import io.fitplatform.shared.Dates
@@ -41,6 +43,8 @@ import io.fitplatform.shared.resources.value_pace_km
 import io.fitplatform.shared.resources.value_pace_mi
 import io.fitplatform.shared.resources.value_watts
 import io.fitplatform.shared.uiText
+import kotlin.math.roundToLong
+import kotlin.time.Instant
 import kotlinx.datetime.DatePeriod
 import kotlinx.datetime.FixedOffsetTimeZone
 import kotlinx.datetime.LocalDate
@@ -49,8 +53,6 @@ import kotlinx.datetime.TimeZone
 import kotlinx.datetime.UtcOffset
 import kotlinx.datetime.minus
 import kotlinx.datetime.toLocalDateTime
-import kotlin.math.roundToLong
-import kotlin.time.Instant
 
 /**
  * Display formatting for activities, as [UiText] in the phone's language (formats.xml). Returns null when the value
@@ -160,11 +162,7 @@ object ActivityFormat {
         if (distanceM < splitLengthM - 1.0) UiText.Number(fixed(distanceM / splitLengthM, 2)) else UiText.Plain(index.toString())
 
     /** "Garmin FR965" from the FIT file's manufacturer and product names. */
-    fun deviceName(manufacturer: String, product: String?): String {
-        val maker = manufacturer.split('_', ' ').filter { it.isNotBlank() }
-            .joinToString(" ") { w -> w.lowercase().replaceFirstChar { it.uppercase() } }
-        return listOfNotNull(maker.ifBlank { null }, product?.takeIf { it.isNotBlank() }).joinToString(" ")
-    }
+    fun deviceName(manufacturer: String, product: String?): String = DeviceDto(manufacturer, product).displayName()
 
     fun effortLabel(type: EffortType): UiText = when (type) {
         EffortType.KM_1 -> uiText(Res.string.value_km, "1")

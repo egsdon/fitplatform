@@ -231,6 +231,8 @@ internal fun ActivitySummaryDto.toDomain() = ActivitySummary(
     totalAscentM = totalAscentM,
     trainingLoad = trainingLoad,
     polyline = polyline,
+    source = source,
+    device = device,
 )
 
 internal fun ImportResultDto.toDomain() = ImportSummary(

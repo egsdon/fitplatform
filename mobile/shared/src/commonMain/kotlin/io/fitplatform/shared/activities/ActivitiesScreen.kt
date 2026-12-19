@@ -36,6 +36,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import io.fitplatform.contracts.api.activity.displayName
 import io.fitplatform.contracts.api.profile.UnitSystem
 import io.fitplatform.designsystem.EmptyState
 import io.fitplatform.designsystem.FitCard
@@ -183,7 +184,12 @@ private fun ActivityCard(
             Column(Modifier.weight(1f)) {
                 Text(a.name, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 Text(
-                    listOf(ActivityFormat.sportLabel(a.sport), ActivityFormat.startLabel(a.startAt, a.utcOffsetS, zone, today)).joinedBy().resolve(),
+                    // The device beside the start: Garmin asks that its data name its device ("Garmin FR965").
+                    listOfNotNull(
+                        ActivityFormat.sportLabel(a.sport),
+                        ActivityFormat.startLabel(a.startAt, a.utcOffsetS, zone, today),
+                        a.device?.let { UiText.Plain(it.displayName()) },
+                    ).joinedBy().resolve(),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )

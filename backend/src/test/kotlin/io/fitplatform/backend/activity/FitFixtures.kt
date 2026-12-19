@@ -46,6 +46,8 @@ object FitFixtures {
         val power: Int? = null,
         val trainingLoadPeak: Float? = 85f,
         val fileType: File = File.ACTIVITY,
+        /** Recorded on a Garmin FR965; otherwise on a Wahoo bike computer. */
+        val garmin: Boolean = true,
     )
 
     private const val DEGREES_TO_SEMICIRCLES = 2147483648.0 / 180.0
@@ -71,8 +73,12 @@ object FitFixtures {
         val messages = mutableListOf<Mesg>()
         messages += FileIdMesg().apply {
             type = spec.fileType
-            manufacturer = Manufacturer.GARMIN
-            garminProduct = GarminProduct.FR965
+            if (spec.garmin) {
+                manufacturer = Manufacturer.GARMIN
+                garminProduct = GarminProduct.FR965
+            } else {
+                manufacturer = Manufacturer.WAHOO_FITNESS
+            }
             serialNumber = 3_456_789_012L
             timeCreated = dt(spec.start)
         }

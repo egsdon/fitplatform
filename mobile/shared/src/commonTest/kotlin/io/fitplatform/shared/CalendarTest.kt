@@ -1,5 +1,6 @@
 package io.fitplatform.shared
 
+import io.fitplatform.contracts.api.activity.DeviceDto
 import io.fitplatform.contracts.api.activity.Sport
 import io.fitplatform.contracts.api.integration.IntegrationCapabilitiesDto
 import io.fitplatform.contracts.api.integration.IntegrationDto
@@ -43,6 +44,7 @@ import io.fitplatform.domain.ProfileRepository
 import io.fitplatform.domain.TrainingRepository
 import io.fitplatform.domain.Volume
 import io.fitplatform.domain.WorkoutComparison
+import io.fitplatform.domain.garminSourced
 import io.fitplatform.shared.calendar.BlockDraft
 import io.fitplatform.shared.calendar.CalendarMode
 import io.fitplatform.shared.calendar.CalendarViewModel
@@ -60,6 +62,7 @@ import io.fitplatform.shared.calendar.ResultDistance
 import io.fitplatform.shared.calendar.TrainingFormat
 import io.fitplatform.shared.calendar.WorkoutState
 import io.fitplatform.shared.calendar.WorkoutViewModel
+import io.fitplatform.shared.calendar.activityLine
 import io.fitplatform.shared.calendar.workoutLine
 import io.fitplatform.shared.home.HomeViewModel
 import io.fitplatform.shared.resources.Res
@@ -90,6 +93,15 @@ import kotlin.time.Clock
 import kotlin.time.Instant
 
 class TrainingFormatTest {
+
+    @Test
+    fun aRunNamesTheDeviceItWasRecordedOn() {
+        val garmin = aRun("g", "2026-12-09T06:00:00Z").copy(device = DeviceDto("GARMIN", "FR965"))
+        assertEquals("Run · 5.60 km · 30:50 · Garmin FR965", activityLine(garmin, UnitSystem.METRIC).english())
+        assertTrue(garmin.garminSourced, "Garmin's guidelines: what is derived from it says so")
+        assertFalse(aRun("w", "2026-12-09T06:00:00Z").copy(device = DeviceDto("WAHOO_FITNESS", "ELEMNT")).garminSourced)
+        assertFalse(aRun("n", "2026-12-09T06:00:00Z").garminSourced)
+    }
 
     @Test
     fun typedTimes() {

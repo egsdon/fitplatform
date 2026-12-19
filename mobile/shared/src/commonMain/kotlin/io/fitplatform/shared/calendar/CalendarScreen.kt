@@ -48,6 +48,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import io.fitplatform.contracts.api.activity.displayName
 import io.fitplatform.contracts.api.plan.PlanStatus
 import io.fitplatform.contracts.api.profile.UnitSystem
 import io.fitplatform.designsystem.EmptyState
@@ -64,6 +65,7 @@ import io.fitplatform.domain.CalendarWeek
 import io.fitplatform.domain.PlanSummary
 import io.fitplatform.domain.PlannedWorkout
 import io.fitplatform.domain.Volume
+import io.fitplatform.domain.garminSourced
 import io.fitplatform.shared.UiText
 import io.fitplatform.shared.activities.ActivityFormat
 import io.fitplatform.shared.joinedBy
@@ -127,6 +129,7 @@ import io.fitplatform.shared.resources.calendar_week_unknown_of_planned
 import io.fitplatform.shared.resources.calendar_weeks
 import io.fitplatform.shared.resources.calendar_your_plans
 import io.fitplatform.shared.resources.tab_calendar
+import io.fitplatform.shared.ui.GarminDerivedNote
 import io.fitplatform.shared.ui.TabPage
 import io.fitplatform.shared.ui.TestTags
 import io.fitplatform.shared.uiText
@@ -309,6 +312,7 @@ internal fun WeekVolume(week: CalendarWeek, units: UnitSystem, modifier: Modifie
                 modifier = Modifier.padding(top = 8.dp),
             )
         }
+        if (week.days.any { d -> d.activities.any { it.garminSourced } }) GarminDerivedNote(Modifier.padding(top = 8.dp))
     }
 }
 
@@ -476,6 +480,7 @@ internal fun activityLine(a: ActivitySummary, units: UnitSystem): UiText = listO
     ActivityFormat.sportLabel(a.sport),
     ActivityFormat.distance(a.distanceM, units),
     ActivityFormat.duration(a.movingS ?: a.elapsedS)?.let { UiText.Plain(it) },
+    a.device?.let { UiText.Plain(it.displayName()) },
 ).joinedBy()
 
 @Composable
@@ -684,6 +689,9 @@ private fun Mark(mark: DayMark) {
 private fun MonthWeeks(s: CalendarUiState, onOpenWeek: (LocalDate) -> Unit) {
     FitCard {
         SectionHeader(stringResource(Res.string.calendar_weeks))
+        if (s.monthMondays.any { m -> s.weeks[m]?.days.orEmpty().any { d -> d.activities.any { it.garminSourced } } }) {
+            GarminDerivedNote(Modifier.padding(bottom = 8.dp))
+        }
         val openWeek = stringResource(Res.string.calendar_open_week)
         s.monthMondays.forEach { monday ->
             val week = s.weeks[monday]

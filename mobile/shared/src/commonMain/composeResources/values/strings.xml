@@ -242,6 +242,72 @@
     <string name="register_create">Create account</string>
     <string name="register_go_sign_in">I already have an account</string>
 
+    <!-- Profile: your details, settings, and your data -->
+    <string name="profile_not_loaded">Couldn't load your profile.</string>
+    <string name="profile_sign_out">Sign out</string>
+    <string name="profile_about_you">About you</string>
+    <string name="profile_name">Name</string>
+    <string name="profile_sex_female">Female</string>
+    <string name="profile_sex_male">Male</string>
+    <string name="profile_sex_other">Other</string>
+    <string name="profile_not_set">Not set</string>
+    <string name="profile_birth_date">Birth date</string>
+    <!-- How to type a birth date; the app reads year-month-day -->
+    <string name="profile_birth_date_placeholder">YYYY-MM-DD</string>
+    <string name="profile_height">Height</string>
+    <string name="profile_weight">Weight</string>
+    <!-- Centimetres, after a height -->
+    <string name="unit_cm">cm</string>
+    <!-- Kilograms, after a weight -->
+    <string name="unit_kg">kg</string>
+    <string name="profile_heart_rate">Heart rate</string>
+    <string name="profile_max_hr">Max HR</string>
+    <string name="profile_resting_hr">Resting HR</string>
+    <!-- %1$s and %2$s: where each value came from, one of profile_source_* -->
+    <string name="profile_hr_sources">Max HR: %1$s · Resting HR: %2$s. Values measured by your watch will replace typed ones once Garmin sync is available.</string>
+    <string name="profile_source_measured">measured by device</string>
+    <string name="profile_source_estimated">estimated</string>
+    <string name="profile_source_entered">entered by you</string>
+    <string name="profile_source_not_set">not set</string>
+    <string name="profile_training">Training</string>
+    <string name="profile_rest_days">Preferred rest days</string>
+    <string name="profile_units_and_time">Units and time</string>
+    <string name="profile_kilometres">Kilometres</string>
+    <string name="profile_miles">Miles</string>
+    <string name="profile_time_zone">Time zone</string>
+    <string name="profile_time_zone_placeholder">e.g. Europe/Belgrade</string>
+    <!-- %1$s: the phone's time zone, such as Europe/Belgrade -->
+    <string name="profile_use_device_time_zone">Use this device's time zone (%1$s)</string>
+    <string name="profile_save_changes">Save changes</string>
+    <string name="profile_discard">Discard</string>
+    <string name="profile_appearance">Appearance (this device)</string>
+    <string name="profile_theme_system">System</string>
+    <string name="profile_theme_light">Light</string>
+    <string name="profile_theme_dark">Dark</string>
+    <string name="profile_connections">Connections</string>
+    <string name="profile_offline">Offline. Showing your saved profile.</string>
+    <string name="profile_check_fields">Check the highlighted fields.</string>
+    <string name="profile_saved">Profile saved.</string>
+    <string name="profile_enter_number">Enter a number</string>
+    <string name="profile_enter_whole_number">Enter a whole number</string>
+    <string name="profile_birth_date_format">Use the format YYYY-MM-DD</string>
+    <string name="profile_your_data">Your data</string>
+    <string name="profile_export_title">Export your data</string>
+    <string name="profile_export_text">A ZIP of everything stored about you: your profile, each activity with every recorded sample and the file you imported, your plans, and what the coach was told.</string>
+    <string name="profile_export">Export</string>
+    <string name="profile_preparing">Preparing…</string>
+    <!-- %1$s: the file's name -->
+    <string name="profile_export_saved">Saved: %1$s</string>
+    <string name="profile_file_not_saved">The file could not be saved. Try again, or pick another place.</string>
+    <string name="profile_delete_account">Delete account</string>
+    <string name="profile_delete_account_ellipsis">Delete account…</string>
+    <string name="profile_delete_text">Deletes your account and everything in it. It can't be undone.</string>
+    <string name="profile_delete_title">Delete your account?</string>
+    <string name="profile_delete_dialog_text">This deletes your account and everything in it: your profile, activities and the files you imported, plans, and the coach's history. It can't be undone. To keep a copy, export your data first.</string>
+    <string name="profile_your_password">Your password</string>
+    <string name="profile_enter_password">Enter your password.</string>
+    <string name="profile_deleting">Deleting…</string>
+
     <!-- Profile: the Garmin card -->
     <string name="garmin_title">Garmin Connect</string>
     <string name="garmin_checking">Checking…</string>

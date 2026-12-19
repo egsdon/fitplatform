@@ -55,11 +55,14 @@ jobs:
     # SDK), and Caddy for HTTPS ("localhost" gets Caddy's own certificate). Then sign-up, the owner-only rule
     # and a backup.
     runs-on: ubuntu-latest
-    env:
-      ENV_FILE: ${{ runner.temp }}/server.env
-      BACKUP_DIR: ${{ runner.temp }}/backups
     steps:
       - uses: actions/checkout@v4
+      # Where the server keeps /etc/fitplatform/server.env and /var/backups/fitplatform; here, the runner's temp folder.
+      # (Set in a step: a job's env can't read the runner context.)
+      - name: Settings and backup folders
+        run: |
+          echo "ENV_FILE=$RUNNER_TEMP/server.env" >> "$GITHUB_ENV"
+          echo "BACKUP_DIR=$RUNNER_TEMP/backups" >> "$GITHUB_ENV"
       - name: Start the server stack with deploy.sh
         run: DOMAIN=localhost OWNER_EMAIL=owner@example.test infra/server/deploy.sh
       - name: Wait until it answers over HTTPS

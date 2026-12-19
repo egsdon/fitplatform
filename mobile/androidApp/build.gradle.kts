@@ -10,6 +10,28 @@ plugins {
 // (debug builds allow plain HTTP only to 10.0.2.2 and localhost; anything else must be HTTPS).
 val apiBaseUrl = providers.gradleProperty("fitplatform.apiBaseUrl").getOrElse("http://10.0.2.2:8080/")
 
+// Push (docs/06-your-part.md, item 8): the Firebase app's settings, from the google-services.json the Firebase console
+// gives for io.fitplatform.app. Put it next to this file (git-ignores it) or let CI write it from a secret. Without
+// it the app gets no pushes and refreshes when opened, as always. Read here rather than with Google's Gradle plugin,
+// which adds more than these four values.
+class FirebaseSettings(val appId: String, val apiKey: String, val projectId: String, val senderId: String)
+
+val firebase: FirebaseSettings? = file("google-services.json").takeIf { it.exists() }?.let { json ->
+    @Suppress("UNCHECKED_CAST")
+    val root = groovy.json.JsonSlurper().parse(json) as Map<String, Any?>
+    val project = root["project_info"] as Map<String, Any?>
+    val client = (root["client"] as List<Map<String, Any?>>).firstOrNull { c ->
+        val info = c["client_info"] as Map<String, Any?>
+        (info["android_client_info"] as Map<String, Any?>)["package_name"] == "io.fitplatform.app"
+    } ?: error("google-services.json has no Android app io.fitplatform.app: add it in the Firebase console and download the file again")
+    FirebaseSettings(
+        appId = (client["client_info"] as Map<String, Any?>)["mobilesdk_app_id"] as String,
+        apiKey = ((client["api_key"] as List<Map<String, Any?>>).first())["current_key"] as String,
+        projectId = project["project_id"] as String,
+        senderId = project["project_number"] as String,
+    )
+}
+
 android {
     namespace = "io.fitplatform.android"
     // Compose 1.13 / Material3 1.5 need the Android 17 SDK at minor level 37.1+.
@@ -24,6 +46,10 @@ android {
         versionCode = 1
         versionName = "0.1.0"
         buildConfigField("String", "API_BASE_URL", "\"$apiBaseUrl\"")
+        buildConfigField("String", "FIREBASE_APP_ID", "\"${firebase?.appId.orEmpty()}\"")
+        buildConfigField("String", "FIREBASE_API_KEY", "\"${firebase?.apiKey.orEmpty()}\"")
+        buildConfigField("String", "FIREBASE_PROJECT_ID", "\"${firebase?.projectId.orEmpty()}\"")
+        buildConfigField("String", "FIREBASE_SENDER_ID", "\"${firebase?.senderId.orEmpty()}\"")
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         // With the orchestrator below: every UI test starts from a freshly installed app (signed out, no cache).
         testInstrumentationRunnerArguments["clearPackageData"] = "true"
@@ -76,6 +102,8 @@ dependencies {
     implementation(project(":mobile:data"))
     implementation(libs.androidx.activity.compose)
     implementation(libs.koin.android)
+    implementation(project.dependencies.platform(libs.firebase.bom))
+    implementation(libs.firebase.messaging)
     // Installs the baseline profile on devices where the store doesn't, e.g. a sideloaded APK.
     implementation(libs.androidx.profileinstaller)
     baselineProfile(project(":mobile:baselineprofile"))

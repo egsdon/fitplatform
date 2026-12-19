@@ -195,7 +195,7 @@ fun ProfileScreen() {
                         FilterChip(
                             selected = iso in form.restDays,
                             onClick = { vm.edit { copy(restDays = if (iso in restDays) restDays - iso else restDays + iso) } },
-                            label = { Text(TrainingFormat.dayName(iso).take(3)) },
+                            label = { Text(TrainingFormat.shortDayName(iso).resolve()) },
                         )
                     }
                 }

@@ -12,6 +12,10 @@ import io.fitplatform.shared.resources.metric_heart_rate
 import io.fitplatform.shared.resources.metric_pace
 import io.fitplatform.shared.resources.metric_power
 import io.fitplatform.shared.resources.metric_speed
+import io.fitplatform.shared.resources.value_rpm
+import io.fitplatform.shared.resources.value_spm
+import io.fitplatform.shared.UiText
+import io.fitplatform.shared.uiText
 import kotlin.math.roundToLong
 import org.jetbrains.compose.resources.StringResource
 
@@ -145,19 +149,24 @@ object Charts {
     }
 
     /** The value as the chart's readout shows it, in the user's units; null for a gap. */
-    fun format(metric: ChartMetric, value: Double?, units: UnitSystem, cadenceUnit: CadenceUnit?): String? {
+    fun format(metric: ChartMetric, value: Double?, units: UnitSystem, cadenceUnit: CadenceUnit?): UiText? {
         if (value == null) return null
         return when (metric) {
             ChartMetric.PACE -> ActivityFormat.pace(value, units)
             ChartMetric.SPEED -> ActivityFormat.speed(value, units)
-            ChartMetric.HEART_RATE -> "${value.roundToLong()} bpm"
+            ChartMetric.HEART_RATE -> ActivityFormat.bpm(value.roundToLong())
             ChartMetric.ELEVATION -> ActivityFormat.elevation(value, units)
-            ChartMetric.CADENCE -> "${value.roundToLong()} ${if (cadenceUnit == CadenceUnit.RPM) "rpm" else "spm"}"
-            ChartMetric.POWER -> "${value.roundToLong()} W"
+            ChartMetric.CADENCE ->
+                uiText(if (cadenceUnit == CadenceUnit.RPM) Res.string.value_rpm else Res.string.value_spm, value.roundToLong().toString())
+            ChartMetric.POWER -> ActivityFormat.watts(value.roundToLong())
         }
     }
 
-    /** "2.45 km" or "12:03", for the cursor and the axis. */
-    fun formatX(axis: XAxis, x: Double, units: UnitSystem): String =
-        if (axis == XAxis.DISTANCE) ActivityFormat.distance(x, units)!! else ActivityFormat.duration(x)!!
+    /** "2.45 km" or "12:03", for the cursor. */
+    fun formatX(axis: XAxis, x: Double, units: UnitSystem): UiText =
+        if (axis == XAxis.DISTANCE) ActivityFormat.distance(x, units)!! else UiText.Plain(ActivityFormat.duration(x)!!)
+
+    /** "2.5 km" or "12:03", for the axis under the charts. */
+    fun formatAxis(axis: XAxis, x: Double, units: UnitSystem): UiText =
+        if (axis == XAxis.DISTANCE) ActivityFormat.distanceShort(x, units) else UiText.Plain(ActivityFormat.duration(x)!!)
 }

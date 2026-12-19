@@ -14,6 +14,57 @@ import io.fitplatform.contracts.units.Units
 import io.fitplatform.contracts.workout.EstimateGap
 import io.fitplatform.domain.PlannedWorkout
 import io.fitplatform.domain.Volume
+import io.fitplatform.shared.Dates
+import io.fitplatform.shared.UiText
+import io.fitplatform.shared.activities.ActivityFormat
+import io.fitplatform.shared.resources.Res
+import io.fitplatform.shared.resources.alignment_durations
+import io.fitplatform.shared.resources.alignment_laps
+import io.fitplatform.shared.resources.alignment_none
+import io.fitplatform.shared.resources.alignment_whole
+import io.fitplatform.shared.resources.comparison_ended_early
+import io.fitplatform.shared.resources.comparison_extra_lap
+import io.fitplatform.shared.resources.comparison_no_distance
+import io.fitplatform.shared.resources.comparison_no_samples
+import io.fitplatform.shared.resources.duration_hours
+import io.fitplatform.shared.resources.duration_hours_minutes
+import io.fitplatform.shared.resources.duration_minutes
+import io.fitplatform.shared.resources.estimate_gap_no_max_hr
+import io.fitplatform.shared.resources.estimate_gap_no_zone_paces
+import io.fitplatform.shared.resources.estimate_gap_open_ended
+import io.fitplatform.shared.resources.estimate_gap_unknown_intensity
+import io.fitplatform.shared.resources.goal_10k
+import io.fitplatform.shared.resources.goal_5k
+import io.fitplatform.shared.resources.goal_general_fitness
+import io.fitplatform.shared.resources.input_activities
+import io.fitplatform.shared.resources.input_entered
+import io.fitplatform.shared.resources.input_profile
+import io.fitplatform.shared.resources.phase_base
+import io.fitplatform.shared.resources.phase_build
+import io.fitplatform.shared.resources.phase_peak
+import io.fitplatform.shared.resources.phase_race
+import io.fitplatform.shared.resources.phase_recovery
+import io.fitplatform.shared.resources.phase_taper
+import io.fitplatform.shared.resources.plan_status_active
+import io.fitplatform.shared.resources.plan_status_completed
+import io.fitplatform.shared.resources.plan_status_draft
+import io.fitplatform.shared.resources.plan_status_paused
+import io.fitplatform.shared.resources.plan_status_stopped
+import io.fitplatform.shared.resources.plan_title_for_goal
+import io.fitplatform.shared.resources.race_half_marathon
+import io.fitplatform.shared.resources.race_marathon
+import io.fitplatform.shared.resources.role_easy
+import io.fitplatform.shared.resources.role_intervals
+import io.fitplatform.shared.resources.role_long
+import io.fitplatform.shared.resources.role_race
+import io.fitplatform.shared.resources.role_threshold
+import io.fitplatform.shared.resources.target_gap_no_max_hr
+import io.fitplatform.shared.resources.target_gap_too_few_readings
+import io.fitplatform.shared.resources.workout_state_done
+import io.fitplatform.shared.resources.workout_state_missed
+import io.fitplatform.shared.resources.workout_state_planned
+import io.fitplatform.shared.resources.workout_state_skipped
+import io.fitplatform.shared.uiText
 import kotlinx.datetime.DatePeriod
 import kotlinx.datetime.DayOfWeek
 import kotlinx.datetime.LocalDate
@@ -22,18 +73,20 @@ import kotlinx.datetime.minus
 import kotlinx.datetime.plus
 import kotlin.math.roundToInt
 
-/** Words for plans, workouts and the calendar. */
+/** Words for plans, workouts and the calendar, as [UiText] in the phone's language (formats.xml). */
 object TrainingFormat {
 
-    fun goal(goal: TrainingGoal): String = when (goal) {
-        TrainingGoal.FIVE_K -> "5K"
-        TrainingGoal.TEN_K -> "10K"
-        TrainingGoal.HALF_MARATHON -> "Half marathon"
-        TrainingGoal.MARATHON -> "Marathon"
-        TrainingGoal.GENERAL_FITNESS -> "General fitness"
-    }
+    fun goal(goal: TrainingGoal): UiText = uiText(
+        when (goal) {
+            TrainingGoal.FIVE_K -> Res.string.goal_5k
+            TrainingGoal.TEN_K -> Res.string.goal_10k
+            TrainingGoal.HALF_MARATHON -> Res.string.race_half_marathon
+            TrainingGoal.MARATHON -> Res.string.race_marathon
+            TrainingGoal.GENERAL_FITNESS -> Res.string.goal_general_fitness
+        },
+    )
 
-    fun planTitle(goal: TrainingGoal): String = "${goal(goal)} plan"
+    fun planTitle(goal: TrainingGoal): UiText = uiText(Res.string.plan_title_for_goal, goal(goal))
 
     fun isRace(goal: TrainingGoal) = goal != TrainingGoal.GENERAL_FITNESS
 
@@ -46,33 +99,49 @@ object TrainingFormat {
         TrainingGoal.GENERAL_FITNESS -> null
     }
 
-    fun planStatus(status: PlanStatus): String = when (status) {
-        PlanStatus.DRAFT -> "Draft"
-        PlanStatus.ACTIVE -> "Active"
-        PlanStatus.PAUSED -> "Paused"
-        PlanStatus.COMPLETED -> "Completed"
-        PlanStatus.ABANDONED -> "Stopped"
-    }
+    fun planStatus(status: PlanStatus): UiText = uiText(
+        when (status) {
+            PlanStatus.DRAFT -> Res.string.plan_status_draft
+            PlanStatus.ACTIVE -> Res.string.plan_status_active
+            PlanStatus.PAUSED -> Res.string.plan_status_paused
+            PlanStatus.COMPLETED -> Res.string.plan_status_completed
+            PlanStatus.ABANDONED -> Res.string.plan_status_stopped
+        },
+    )
 
-    fun phase(phase: TrainingPhase): String = when (phase) {
-        TrainingPhase.BASE -> "Base"
-        TrainingPhase.BUILD -> "Build"
-        TrainingPhase.PEAK -> "Peak"
-        TrainingPhase.TAPER -> "Taper"
-        TrainingPhase.RECOVERY -> "Recovery"
-        TrainingPhase.RACE -> "Race week"
-    }
+    fun phase(phase: TrainingPhase): UiText = uiText(
+        when (phase) {
+            TrainingPhase.BASE -> Res.string.phase_base
+            TrainingPhase.BUILD -> Res.string.phase_build
+            TrainingPhase.PEAK -> Res.string.phase_peak
+            TrainingPhase.TAPER -> Res.string.phase_taper
+            TrainingPhase.RECOVERY -> Res.string.phase_recovery
+            TrainingPhase.RACE -> Res.string.phase_race
+        },
+    )
 
-    /** The workout's role, unless its name already starts with it ("Long run" is not "Long run · Long run"). */
-    fun roleUnlessNamed(w: PlannedWorkout): String? =
-        role(w.role)?.takeUnless { w.definition.name.startsWith(it, ignoreCase = true) }
+    /**
+     * The workout's role, unless its name already starts with it ("Long run" is not "Long run · Long run"). Only plan
+     * workouts have a role, and the server names those in English (its WorkoutLibrary), so the name is checked
+     * against the role's English word whatever the phone's language.
+     */
+    fun roleUnlessNamed(w: PlannedWorkout): UiText? =
+        w.role?.takeUnless { w.definition.name.startsWith(ENGLISH_ROLES.getValue(it), ignoreCase = true) }?.let { role(it) }
 
-    fun role(role: WorkoutRole?): String? = when (role) {
-        WorkoutRole.EASY -> "Easy"
-        WorkoutRole.LONG -> "Long run"
-        WorkoutRole.THRESHOLD -> "Threshold"
-        WorkoutRole.INTERVALS -> "Intervals"
-        WorkoutRole.RACE -> "Race"
+    private val ENGLISH_ROLES = mapOf(
+        WorkoutRole.EASY to "Easy",
+        WorkoutRole.LONG to "Long run",
+        WorkoutRole.THRESHOLD to "Threshold",
+        WorkoutRole.INTERVALS to "Intervals",
+        WorkoutRole.RACE to "Race",
+    )
+
+    fun role(role: WorkoutRole?): UiText? = when (role) {
+        WorkoutRole.EASY -> uiText(Res.string.role_easy)
+        WorkoutRole.LONG -> uiText(Res.string.role_long)
+        WorkoutRole.THRESHOLD -> uiText(Res.string.role_threshold)
+        WorkoutRole.INTERVALS -> uiText(Res.string.role_intervals)
+        WorkoutRole.RACE -> uiText(Res.string.role_race)
         null -> null
     }
 
@@ -83,32 +152,30 @@ object TrainingFormat {
         ScheduledWorkoutStatus.PLANNED -> if (workout.scheduledOn < today) WorkoutState.MISSED else WorkoutState.PLANNED
     }
 
-    fun stateLabel(state: WorkoutState): String = when (state) {
-        WorkoutState.PLANNED -> "Planned"
-        WorkoutState.DONE -> "Done"
-        WorkoutState.SKIPPED -> "Skipped"
-        WorkoutState.MISSED -> "Missed"
-    }
+    fun stateLabel(state: WorkoutState): UiText = uiText(
+        when (state) {
+            WorkoutState.PLANNED -> Res.string.workout_state_planned
+            WorkoutState.DONE -> Res.string.workout_state_done
+            WorkoutState.SKIPPED -> Res.string.workout_state_skipped
+            WorkoutState.MISSED -> Res.string.workout_state_missed
+        },
+    )
 
-    fun dayName(day: DayOfWeek): String = day.name.lowercase().replaceFirstChar { it.uppercase() }
+    fun dayName(day: DayOfWeek): UiText = Dates.weekday(day)
 
-    fun shortDayName(day: DayOfWeek): String = dayName(day).take(3)
+    fun shortDayName(day: DayOfWeek): UiText = Dates.shortWeekday(day)
 
     /** ISO day number (1 = Monday) to "Monday". */
-    fun dayName(isoDay: Int): String = dayName(DayOfWeek(isoDay))
+    fun dayName(isoDay: Int): UiText = dayName(DayOfWeek(isoDay))
+
+    /** ISO day number (1 = Monday) to "Mon". */
+    fun shortDayName(isoDay: Int): UiText = shortDayName(DayOfWeek(isoDay))
 
     /** "Wed 9 Dec", with the year when it isn't [thisYear]. */
-    fun date(date: LocalDate, thisYear: Int? = null): String {
-        val base = "${shortDayName(date.dayOfWeek)} ${date.day} ${month(date)}"
-        return if (thisYear != null && date.year != thisYear) "$base ${date.year}" else base
-    }
+    fun date(date: LocalDate, thisYear: Int? = null): UiText = Dates.date(date, thisYear)
 
     /** "7–13 Dec", "29 Dec – 4 Jan", or with years when they differ. */
-    fun range(start: LocalDate, end: LocalDate): String = when {
-        start.year != end.year -> "${start.day} ${month(start)} ${start.year} – ${end.day} ${month(end)} ${end.year}"
-        start.month != end.month -> "${start.day} ${month(start)} – ${end.day} ${month(end)}"
-        else -> "${start.day}–${end.day} ${month(end)}"
-    }
+    fun range(start: LocalDate, end: LocalDate): UiText = Dates.range(start, end)
 
     fun monday(date: LocalDate): LocalDate = date.minus(DatePeriod(days = date.dayOfWeek.isoDayNumber - 1))
 
@@ -123,41 +190,41 @@ object TrainingFormat {
     }
 
     /** "December 2026". */
-    fun monthTitle(date: LocalDate): String = date.month.name.lowercase().replaceFirstChar { it.uppercase() } + " ${date.year}"
+    fun monthTitle(date: LocalDate): UiText = Dates.monthYear(date)
 
     /**
      * A week's time, or null when none of it is known. The server counts a missing value as 0 and marks the
      * total incomplete; a total of 0 that is incomplete is unknown, never shown as 0.
      */
-    fun volumeTime(v: Volume): String? = if (v.seconds == 0 && !v.complete) null else hoursMinutes(v.seconds)
+    fun volumeTime(v: Volume): UiText? = if (v.seconds == 0 && !v.complete) null else hoursMinutes(v.seconds)
 
     /** A week's distance, or null when none of it is known (planned workouts without paces have no distance). */
-    fun volumeDistance(v: Volume, units: UnitSystem): String? = if (v.meters == 0 && !v.complete) null else distance(v.meters, units)
+    fun volumeDistance(v: Volume, units: UnitSystem): UiText? = if (v.meters == 0 && !v.complete) null else distance(v.meters, units)
 
     /** "3 h 20 min", "45 min": to the minute, for volumes and estimates. */
-    fun hoursMinutes(seconds: Int): String {
+    fun hoursMinutes(seconds: Int): UiText {
         val minutes = (seconds / 60.0).roundToInt()
         return when {
-            minutes < 60 -> "$minutes min"
-            minutes % 60 == 0 -> "${minutes / 60} h"
-            else -> "${minutes / 60} h ${minutes % 60} min"
+            minutes < 60 -> uiText(Res.string.duration_minutes, minutes)
+            minutes % 60 == 0 -> uiText(Res.string.duration_hours, minutes / 60)
+            else -> uiText(Res.string.duration_hours_minutes, minutes / 60, minutes % 60)
         }
     }
 
     /** "38.5 km" / "23.9 mi". */
-    fun distance(meters: Number, units: UnitSystem): String {
+    fun distance(meters: Number, units: UnitSystem): UiText {
         val value = if (units == UnitSystem.IMPERIAL) meters.toDouble() / Units.METERS_PER_MILE else meters.toDouble() / Units.METERS_PER_KM
         val tenths = (value * 10).roundToInt()
-        return "${tenths / 10}.${tenths % 10} ${if (units == UnitSystem.IMPERIAL) "mi" else "km"}"
+        return ActivityFormat.distanceUnit(UiText.Number("${tenths / 10}.${tenths % 10}"), units)
     }
 
     /** A race time: "45:00", "1:45:00". */
     fun clock(seconds: Int): String = Units.formatDuration(seconds.toDouble())
 
     /** "4:30 /km" or "7:14 /mi". */
-    fun pace(secondsPerKm: Int, units: UnitSystem): String {
+    fun pace(secondsPerKm: Int, units: UnitSystem): UiText {
         val perUnit = if (units == UnitSystem.IMPERIAL) secondsPerKm * Units.METERS_PER_MILE / 1000 else secondsPerKm.toDouble()
-        return "${Units.formatDuration(perUnit)} ${if (units == UnitSystem.IMPERIAL) "/mi" else "/km"}"
+        return ActivityFormat.perUnit(Units.formatDuration(perUnit), units)
     }
 
     /**
@@ -176,39 +243,47 @@ object TrainingFormat {
         }?.takeIf { it > 0 }
     }
 
-    fun source(source: InputSource): String = when (source) {
-        InputSource.ENTERED -> "You entered this"
-        InputSource.PROFILE -> "From your profile"
-        InputSource.ACTIVITIES -> "Measured from your runs in the last 4 weeks"
-    }
+    fun source(source: InputSource): UiText = uiText(
+        when (source) {
+            InputSource.ENTERED -> Res.string.input_entered
+            InputSource.PROFILE -> Res.string.input_profile
+            InputSource.ACTIVITIES -> Res.string.input_activities
+        },
+    )
 
-    fun estimateGap(gap: EstimateGap): String = when (gap) {
-        EstimateGap.OPEN_ENDED_STEP -> "A step ends on the lap button, a heart rate or a rep count, so its length is unknown."
-        EstimateGap.NO_ZONE_PACES -> "Turning heart-rate zones into paces needs a recent race result."
-        EstimateGap.NO_MAX_HR -> "Placing a heart-rate range in a zone needs your max heart rate (Profile)."
-        EstimateGap.UNKNOWN_INTENSITY -> "A work step has no pace or heart-rate target, so its effort is unknown."
-    }
+    fun estimateGap(gap: EstimateGap): UiText = uiText(
+        when (gap) {
+            EstimateGap.OPEN_ENDED_STEP -> Res.string.estimate_gap_open_ended
+            EstimateGap.NO_ZONE_PACES -> Res.string.estimate_gap_no_zone_paces
+            EstimateGap.NO_MAX_HR -> Res.string.estimate_gap_no_max_hr
+            EstimateGap.UNKNOWN_INTENSITY -> Res.string.estimate_gap_unknown_intensity
+        },
+    )
 
-    fun alignment(alignment: StepAlignment): String = when (alignment) {
-        StepAlignment.WHOLE -> "A one-step workout: compared with the whole run."
-        StepAlignment.LAPS -> "Compared lap by lap: one lap per step, from the watch running the workout or a lap pressed at each step."
-        StepAlignment.DURATIONS -> "Each step cut from the recording by its planned time or distance, in order."
-        StepAlignment.NONE -> "A step ends on the lap button, a heart rate or reps, and the laps aren't one per step, so only the whole run is compared."
-    }
+    fun alignment(alignment: StepAlignment): UiText = uiText(
+        when (alignment) {
+            StepAlignment.WHOLE -> Res.string.alignment_whole
+            StepAlignment.LAPS -> Res.string.alignment_laps
+            StepAlignment.DURATIONS -> Res.string.alignment_durations
+            StepAlignment.NONE -> Res.string.alignment_none
+        },
+    )
 
-    fun note(note: ComparisonNote): String = when (note) {
-        ComparisonNote.EXTRA_LAP -> "The run has a lap after the last step (running on after the workout). It isn't compared."
-        ComparisonNote.ENDED_EARLY -> "The run ended before the last step did."
-        ComparisonNote.NO_DISTANCE -> "Some steps are distances, but the run has no distance, so the steps couldn't be lined up."
-        ComparisonNote.NO_SAMPLES -> "The run has no recorded samples, so the steps couldn't be lined up and time on target is unknown."
-    }
+    fun note(note: ComparisonNote): UiText = uiText(
+        when (note) {
+            ComparisonNote.EXTRA_LAP -> Res.string.comparison_extra_lap
+            ComparisonNote.ENDED_EARLY -> Res.string.comparison_ended_early
+            ComparisonNote.NO_DISTANCE -> Res.string.comparison_no_distance
+            ComparisonNote.NO_SAMPLES -> Res.string.comparison_no_samples
+        },
+    )
 
-    fun targetGap(gap: TargetCheckGap): String = when (gap) {
-        TargetCheckGap.NO_MAX_HR -> "needs max HR"
-        TargetCheckGap.TOO_FEW_READINGS -> "too few readings"
-    }
+    fun targetGap(gap: TargetCheckGap): UiText = uiText(
+        when (gap) {
+            TargetCheckGap.NO_MAX_HR -> Res.string.target_gap_no_max_hr
+            TargetCheckGap.TOO_FEW_READINGS -> Res.string.target_gap_too_few_readings
+        },
+    )
 }
 
 enum class WorkoutState { PLANNED, DONE, SKIPPED, MISSED }
-
-internal fun month(date: LocalDate) = date.month.name.take(3).lowercase().replaceFirstChar { it.uppercase() }

@@ -47,9 +47,9 @@ class ActivityFormatTest {
 
     @Test
     fun distanceInTheUsersUnits() {
-        assertEquals("5.20 km", ActivityFormat.distance(5200.0, UnitSystem.METRIC))
-        assertEquals("3.23 mi", ActivityFormat.distance(5200.0, UnitSystem.IMPERIAL))
-        assertEquals("0.00 km", ActivityFormat.distance(0.0, UnitSystem.METRIC))
+        assertEquals("5.20 km", ActivityFormat.distance(5200.0, UnitSystem.METRIC)?.english())
+        assertEquals("3.23 mi", ActivityFormat.distance(5200.0, UnitSystem.IMPERIAL)?.english())
+        assertEquals("0.00 km", ActivityFormat.distance(0.0, UnitSystem.METRIC)?.english())
         assertNull(ActivityFormat.distance(null, UnitSystem.METRIC))
     }
 
@@ -63,10 +63,10 @@ class ActivityFormatTest {
 
     @Test
     fun paceForFootSportsAndSpeedForTheRest() {
-        assertEquals("5:00 /km", ActivityFormat.paceOrSpeed(Sport.RUNNING, 10.0 / 3, UnitSystem.METRIC))
-        assertEquals("8:03 /mi", ActivityFormat.paceOrSpeed(Sport.RUNNING, 10.0 / 3, UnitSystem.IMPERIAL))
-        assertEquals("28.8 km/h", ActivityFormat.paceOrSpeed(Sport.CYCLING, 8.0, UnitSystem.METRIC))
-        assertEquals("17.9 mph", ActivityFormat.paceOrSpeed(Sport.CYCLING, 8.0, UnitSystem.IMPERIAL))
+        assertEquals("5:00 /km", ActivityFormat.paceOrSpeed(Sport.RUNNING, 10.0 / 3, UnitSystem.METRIC)?.english())
+        assertEquals("8:03 /mi", ActivityFormat.paceOrSpeed(Sport.RUNNING, 10.0 / 3, UnitSystem.IMPERIAL)?.english())
+        assertEquals("28.8 km/h", ActivityFormat.paceOrSpeed(Sport.CYCLING, 8.0, UnitSystem.METRIC)?.english())
+        assertEquals("17.9 mph", ActivityFormat.paceOrSpeed(Sport.CYCLING, 8.0, UnitSystem.IMPERIAL)?.english())
         assertNull(ActivityFormat.pace(0.0, UnitSystem.METRIC), "not moving has no pace")
         assertNull(ActivityFormat.pace(0.1, UnitSystem.METRIC), "standing still is not a pace")
         assertNull(ActivityFormat.paceOrSpeed(Sport.RUNNING, null, UnitSystem.METRIC))
@@ -78,13 +78,13 @@ class ActivityFormatTest {
         val berlin = TimeZone.of("Europe/Berlin")
         val today = LocalDate(2026, 12, 13)
         // Recorded in New York (UTC-5): the device's offset wins over the profile zone.
-        assertEquals("Today · 01:30", ActivityFormat.startLabel(start, -5 * 3600, berlin, today))
+        assertEquals("Today · 01:30", ActivityFormat.startLabel(start, -5 * 3600, berlin, today).english())
         // No offset in the file: fall back to the profile zone.
-        assertEquals("Today · 07:30", ActivityFormat.startLabel(start, null, berlin, today))
-        assertEquals("Yesterday · 07:30", ActivityFormat.startLabel(start, 3600, berlin, LocalDate(2026, 12, 14)))
-        assertEquals("Sun 13 Dec · 07:30", ActivityFormat.startLabel(start, 3600, berlin, LocalDate(2026, 12, 20)))
-        assertEquals("Sun 13 Dec 2026 · 07:30", ActivityFormat.startLabel(start, 3600, berlin, LocalDate(2027, 1, 2)))
-        assertEquals("December 2026", ActivityFormat.monthHeader(start, 3600, berlin))
+        assertEquals("Today · 07:30", ActivityFormat.startLabel(start, null, berlin, today).english())
+        assertEquals("Yesterday · 07:30", ActivityFormat.startLabel(start, 3600, berlin, LocalDate(2026, 12, 14)).english())
+        assertEquals("Sun 13 Dec · 07:30", ActivityFormat.startLabel(start, 3600, berlin, LocalDate(2026, 12, 20)).english())
+        assertEquals("Sun 13 Dec 2026 · 07:30", ActivityFormat.startLabel(start, 3600, berlin, LocalDate(2027, 1, 2)).english())
+        assertEquals("December 2026", Dates.monthYear(LocalDate(2026, 12, 1)).english())
     }
 
     @Test

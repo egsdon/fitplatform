@@ -30,6 +30,8 @@ targets:
             CFBundleURLSchemes: [fitplatform]
         APIBaseURL: $(API_BASE_URL)
         UILaunchScreen: {}
+        # Silent pushes wake the app to refresh (docs/06-your-part.md, item 8).
+        UIBackgroundModes: [remote-notification]
         CADisableMinimumFrameDurationOnPhone: true
         UISupportedInterfaceOrientations:
           - UIInterfaceOrientationPortrait
@@ -64,6 +66,11 @@ targets:
           API_BASE_URL: "http://localhost:8080/"
         Release:
           API_BASE_URL: "https://api.example.invalid/"
+    # Push: Apple signs builds with "production" for TestFlight and the App Store from the distribution profile.
+    entitlements:
+      path: iosApp/iosApp.entitlements
+      properties:
+        aps-environment: development
     preBuildScripts:
       - name: Compile Kotlin framework
         basedOnDependencyAnalysis: false

@@ -1,0 +1,279 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Numbers, units, dates and the names of things, in English: what the format objects build (ActivityFormat,
+  TrainingFormat, ProgressFormat, CoachFormat). The screens' own text is in strings.xml.
+
+  A translation puts its own formats.xml beside its strings.xml (values-de/formats.xml), with the same names.
+  Placeholders are numbered and may move: %1$s is text, %1$d a whole number. Where a number has decimals it arrives
+  as text, written with decimal_point.
+-->
+<resources>
+    <!-- The decimal point in numbers such as 5.20 km: "," in many languages. One character. -->
+    <string name="decimal_point">.</string>
+
+    <!-- A number with its unit. %1$s is the number. -->
+    <string name="value_km">%1$s km</string>
+    <string name="value_mi">%1$s mi</string>
+    <string name="value_m">%1$s m</string>
+    <string name="value_ft">%1$s ft</string>
+    <string name="value_kmh">%1$s km/h</string>
+    <string name="value_mph">%1$s mph</string>
+    <!-- A pace: %1$s is minutes and seconds, "5:00". -->
+    <string name="value_pace_km">%1$s /km</string>
+    <string name="value_pace_mi">%1$s /mi</string>
+    <!-- Heartbeats a minute. -->
+    <string name="value_bpm">%1$s bpm</string>
+    <!-- Cadence: steps a minute (running), turns of the pedals a minute (cycling). -->
+    <string name="value_spm">%1$s spm</string>
+    <string name="value_rpm">%1$s rpm</string>
+    <string name="value_watts">%1$s W</string>
+    <string name="value_kcal">%1$s kcal</string>
+    <string name="value_kg">%1$s kg</string>
+    <string name="value_lb">%1$s lb</string>
+    <string name="value_cm">%1$s cm</string>
+    <string name="value_percent">%1$s %</string>
+
+    <!-- A length of time, to the minute: "45 min", "2 h", "3 h 20 min". -->
+    <string name="duration_minutes">%1$d min</string>
+    <string name="duration_hours">%1$d h</string>
+    <string name="duration_hours_minutes">%1$d h %2$d min</string>
+
+    <!-- Dates. Day names and month names are below. -->
+    <string name="date_today">Today</string>
+    <string name="date_yesterday">Yesterday</string>
+    <!-- "Wed 9 Dec": %1$s a short day name, %2$d the day of the month, %3$s a short month name. -->
+    <string name="date_weekday_day_month">%1$s %2$d %3$s</string>
+    <!-- "Sun 14 Mar 2027": as date_weekday_day_month, with %4$d the year. -->
+    <string name="date_weekday_day_month_year">%1$s %2$d %3$s %4$d</string>
+    <!-- "1 Dec": %1$d the day, %2$s a short month name. -->
+    <string name="date_day_month">%1$d %2$s</string>
+    <!-- "13 Dec 2026". -->
+    <string name="date_day_month_year">%1$d %2$s %3$d</string>
+    <!-- "December 2026": %1$s a month's full name, %2$d the year. -->
+    <string name="date_month_year">%1$s %2$d</string>
+    <!-- A week within one month, "7–13 Dec": %1$d the first day, %2$d the last, %3$s a short month name. -->
+    <string name="date_range_in_month">%1$d–%2$d %3$s</string>
+    <!-- Any other span, "30 Nov – 6 Dec": two dates written as date_day_month (or date_day_month_year when the years differ). -->
+    <string name="date_range">%1$s – %2$s</string>
+
+    <!-- Months, as a title ("December 2026"). -->
+    <string name="month_january">January</string>
+    <string name="month_february">February</string>
+    <string name="month_march">March</string>
+    <string name="month_april">April</string>
+    <string name="month_may">May</string>
+    <string name="month_june">June</string>
+    <string name="month_july">July</string>
+    <string name="month_august">August</string>
+    <string name="month_september">September</string>
+    <string name="month_october">October</string>
+    <string name="month_november">November</string>
+    <string name="month_december">December</string>
+    <!-- Months, short, in a date ("9 Dec"). -->
+    <string name="month_short_january">Jan</string>
+    <string name="month_short_february">Feb</string>
+    <string name="month_short_march">Mar</string>
+    <string name="month_short_april">Apr</string>
+    <string name="month_short_may">May</string>
+    <string name="month_short_june">Jun</string>
+    <string name="month_short_july">Jul</string>
+    <string name="month_short_august">Aug</string>
+    <string name="month_short_september">Sep</string>
+    <string name="month_short_october">Oct</string>
+    <string name="month_short_november">Nov</string>
+    <string name="month_short_december">Dec</string>
+    <!-- Days of the week. -->
+    <string name="weekday_monday">Monday</string>
+    <string name="weekday_tuesday">Tuesday</string>
+    <string name="weekday_wednesday">Wednesday</string>
+    <string name="weekday_thursday">Thursday</string>
+    <string name="weekday_friday">Friday</string>
+    <string name="weekday_saturday">Saturday</string>
+    <string name="weekday_sunday">Sunday</string>
+    <!-- Days of the week, short: in a date ("Wed 9 Dec") and over the month's columns, where only the first letter shows. -->
+    <string name="weekday_short_monday">Mon</string>
+    <string name="weekday_short_tuesday">Tue</string>
+    <string name="weekday_short_wednesday">Wed</string>
+    <string name="weekday_short_thursday">Thu</string>
+    <string name="weekday_short_friday">Fri</string>
+    <string name="weekday_short_saturday">Sat</string>
+    <string name="weekday_short_sunday">Sun</string>
+
+    <!-- Sports, as an activity is labelled ("Run · Today · 07:30"). -->
+    <string name="sport_running">Run</string>
+    <string name="sport_cycling">Ride</string>
+    <string name="sport_swimming">Swim</string>
+    <string name="sport_walking">Walk</string>
+    <string name="sport_hiking">Hike</string>
+    <string name="sport_strength">Strength</string>
+    <string name="sport_multisport">Multisport</string>
+    <string name="sport_other">Other</string>
+
+    <!-- Race distances, and best efforts within a run. -->
+    <string name="race_half_marathon">Half marathon</string>
+    <string name="race_marathon">Marathon</string>
+    <string name="effort_mile">1 mile</string>
+    <string name="fastest_1km">Fastest 1 km</string>
+    <string name="fastest_mile">Fastest mile</string>
+    <string name="fastest_5km">Fastest 5 km</string>
+    <string name="fastest_10km">Fastest 10 km</string>
+    <string name="fastest_half_marathon">Fastest half marathon</string>
+    <string name="fastest_marathon">Fastest marathon</string>
+    <!-- Where an effort ranks among all your runs. -->
+    <string name="record_best">Your best</string>
+    <string name="record_second">2nd best</string>
+    <string name="record_third">3rd best</string>
+
+    <!-- Counts. -->
+    <string name="no_runs">No runs</string>
+    <plurals name="runs_count">
+        <item quantity="one">%1$d run</item>
+        <item quantity="other">%1$d runs</item>
+    </plurals>
+    <plurals name="count_weeks">
+        <item quantity="one">%1$d week</item>
+        <item quantity="other">%1$d weeks</item>
+    </plurals>
+    <plurals name="count_months">
+        <item quantity="one">%1$d month</item>
+        <item quantity="other">%1$d months</item>
+    </plurals>
+    <plurals name="count_years">
+        <item quantity="one">%1$d year</item>
+        <item quantity="other">%1$d years</item>
+    </plurals>
+
+    <!-- Training plans: goals, their state, and the phases of a plan. -->
+    <string name="goal_5k">5K</string>
+    <string name="goal_10k">10K</string>
+    <string name="goal_general_fitness">General fitness</string>
+    <!-- A plan's title: %1$s its goal, "Marathon plan". -->
+    <string name="plan_title_for_goal">%1$s plan</string>
+    <string name="plan_status_draft">Draft</string>
+    <string name="plan_status_active">Active</string>
+    <string name="plan_status_paused">Paused</string>
+    <string name="plan_status_completed">Completed</string>
+    <string name="plan_status_stopped">Stopped</string>
+    <string name="phase_base">Base</string>
+    <string name="phase_build">Build</string>
+    <string name="phase_peak">Peak</string>
+    <string name="phase_taper">Taper</string>
+    <string name="phase_recovery">Recovery</string>
+    <string name="phase_race">Race week</string>
+
+    <!-- Workouts: their role in the plan, and what became of them. -->
+    <string name="role_easy">Easy</string>
+    <string name="role_long">Long run</string>
+    <string name="role_threshold">Threshold</string>
+    <string name="role_intervals">Intervals</string>
+    <string name="role_race">Race</string>
+    <string name="workout_state_planned">Planned</string>
+    <string name="workout_state_done">Done</string>
+    <string name="workout_state_skipped">Skipped</string>
+    <string name="workout_state_missed">Missed</string>
+
+    <!-- Where a plan's starting point came from. -->
+    <string name="input_entered">You entered this</string>
+    <string name="input_profile">From your profile</string>
+    <string name="input_activities">Measured from your runs in the last 4 weeks</string>
+
+    <!-- Why a workout's estimate is incomplete. -->
+    <string name="estimate_gap_open_ended">A step ends on the lap button, a heart rate or a rep count, so its length is unknown.</string>
+    <string name="estimate_gap_no_zone_paces">Turning heart-rate zones into paces needs a recent race result.</string>
+    <string name="estimate_gap_no_max_hr">Placing a heart-rate range in a zone needs your max heart rate (Profile).</string>
+    <string name="estimate_gap_unknown_intensity">A work step has no pace or heart-rate target, so its effort is unknown.</string>
+
+    <!-- How a done workout was compared with its plan, step by step. -->
+    <string name="alignment_whole">A one-step workout: compared with the whole run.</string>
+    <string name="alignment_laps">Compared lap by lap: one lap per step, from the watch running the workout or a lap pressed at each step.</string>
+    <string name="alignment_durations">Each step cut from the recording by its planned time or distance, in order.</string>
+    <string name="alignment_none">A step ends on the lap button, a heart rate or reps, and the laps aren't one per step, so only the whole run is compared.</string>
+    <string name="comparison_extra_lap">The run has a lap after the last step (running on after the workout). It isn't compared.</string>
+    <string name="comparison_ended_early">The run ended before the last step did.</string>
+    <string name="comparison_no_distance">Some steps are distances, but the run has no distance, so the steps couldn't be lined up.</string>
+    <string name="comparison_no_samples">The run has no recorded samples, so the steps couldn't be lined up and time on target is unknown.</string>
+    <!-- Why time on target is unknown for a step (after "On target: "). -->
+    <string name="target_gap_no_max_hr">needs max HR</string>
+    <string name="target_gap_too_few_readings">too few readings</string>
+
+    <!-- Progress. -->
+    <!-- A week's bar described: %1$s the week ("7–13 Dec"), %2$s its running. -->
+    <string name="progress_week_description">%1$s: %2$s</string>
+    <!-- The week not yet over: %1$s its running so far. -->
+    <string name="progress_week_so_far">This week, so far: %1$s</string>
+    <!-- One day of training load: %1$s fitness, %2$s fatigue, %3$s form. -->
+    <string name="progress_load_line">Fitness %1$s · Fatigue %2$s · Form %3$s</string>
+
+    <!-- The coach: where each value came from. -->
+    <string name="provenance_measured">Measured</string>
+    <string name="provenance_calculated">Calculated</string>
+    <string name="provenance_entered">Entered</string>
+    <string name="provenance_missing">Missing</string>
+    <string name="provenance_measured_meaning">recorded by your watch</string>
+    <string name="provenance_calculated_meaning">worked out here from what was recorded</string>
+    <string name="provenance_entered_meaning">typed in by you</string>
+    <string name="provenance_missing_meaning">not known, and not guessed</string>
+    <string name="sex_female">Female</string>
+    <string name="sex_male">Male</string>
+    <string name="sex_other">Other</string>
+
+    <!-- The coach: the facts it was given, by name. -->
+    <string name="fact_age">Age</string>
+    <string name="fact_weight">Weight</string>
+    <string name="fact_height">Height</string>
+    <string name="fact_max_hr">Max heart rate</string>
+    <string name="fact_resting_hr">Resting heart rate</string>
+    <string name="fact_hr_zones">Heart-rate zones</string>
+    <string name="fact_threshold_hr">Lactate threshold heart rate</string>
+    <string name="fact_weeks_with_running">Weeks with running</string>
+    <string name="fact_runs_per_week">Runs a week</string>
+    <string name="fact_longest_run_time">Longest run (time)</string>
+    <string name="fact_longest_run_distance">Longest run (distance)</string>
+    <string name="fact_zone2_pace">Zone 2 pace (last 4 weeks)</string>
+    <string name="fact_zone2_pace_before">Zone 2 pace (4 weeks before)</string>
+    <string name="fact_vo2max_watch">VO2max from a watch</string>
+    <string name="fact_vo2max_estimate">VO2max estimate</string>
+    <string name="fact_threshold_pace">Threshold pace</string>
+    <string name="fact_fitness">Fitness</string>
+    <string name="fact_fatigue">Fatigue</string>
+    <string name="fact_form">Form</string>
+    <string name="fact_planned_done">Planned workouts done</string>
+    <string name="fact_week_runs">Runs</string>
+    <string name="fact_week_time">Running time</string>
+    <string name="fact_week_distance">Distance</string>
+    <string name="fact_week_pace">Pace</string>
+    <!-- %1$s one of the fact_week_* names, %2$s the week's Monday ("1 Dec"). -->
+    <string name="fact_week_of">%1$s, week of %2$s</string>
+    <!-- %1$s the race's date. -->
+    <string name="fact_race_time">Race time, %1$s</string>
+    <string name="fact_race_distance">Race distance, %1$s</string>
+    <string name="fact_load_this_week">Load this week</string>
+    <string name="fact_load_last_week">Load last week</string>
+    <plurals name="fact_load_weeks_ago">
+        <item quantity="one">Load %1$d week ago</item>
+        <item quantity="other">Load %1$d weeks ago</item>
+    </plurals>
+
+    <!-- The coach's proposals. A workout is named in quotes; %1$s is its name. -->
+    <string name="proposal_quoted">“%1$s”</string>
+    <string name="proposal_a_workout">a workout</string>
+    <!-- A workout with its length: %1$s the quoted name, %2$s the length ("30 min"). -->
+    <string name="proposal_with_length">%1$s, %2$s</string>
+    <!-- %1$s the workout, %2$s the day it was on, %3$s the new day. -->
+    <string name="proposal_move">Move %1$s from %2$s to %3$s</string>
+    <string name="proposal_move_undated">Move %1$s to %2$s</string>
+    <string name="proposal_skip">Skip %1$s on %2$s</string>
+    <string name="proposal_skip_undated">Skip %1$s</string>
+    <!-- %1$s the workout, %2$s its day, %3$s what replaces it. -->
+    <string name="proposal_change">Change %1$s on %2$s to %3$s</string>
+    <string name="proposal_change_undated">Change %1$s to %2$s</string>
+    <string name="proposal_add">Add %1$s, on %2$s</string>
+    <!-- What a proposal's state means. %1$s the day it was made. -->
+    <string name="proposal_status_pending">Proposed %1$s: nothing changes until you apply it.</string>
+    <string name="proposal_status_note">Review of %1$s: no changes proposed.</string>
+    <string name="proposal_status_applied">Proposed %1$s, and applied.</string>
+    <string name="proposal_status_dismissed">Proposed %1$s, and dismissed.</string>
+    <!-- %2$s why it is out of date, from the server. -->
+    <string name="proposal_status_stale">Proposed %1$s; out of date: %2$s</string>
+    <string name="proposal_status_stale_plain">Proposed %1$s; out of date.</string>
+</resources>

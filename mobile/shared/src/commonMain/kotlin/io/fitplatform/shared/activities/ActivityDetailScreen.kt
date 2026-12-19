@@ -47,6 +47,7 @@ import io.fitplatform.contracts.api.activity.LapDto
 import io.fitplatform.contracts.api.activity.MetricSource
 import io.fitplatform.contracts.api.activity.SplitDto
 import io.fitplatform.contracts.api.activity.Sport
+import io.fitplatform.contracts.api.activity.displayName
 import io.fitplatform.contracts.api.profile.UnitSystem
 import io.fitplatform.contracts.units.Units
 import io.fitplatform.designsystem.EmptyState
@@ -230,7 +231,12 @@ private fun Header(summary: ActivitySummary?, zone: TimeZone, onBack: () -> Unit
             if (summary != null) {
                 val today = Clock.System.now().toLocalDateTime(zone).date
                 Text(
-                    listOf(ActivityFormat.sportLabel(summary.sport), ActivityFormat.startLabel(summary.startAt, summary.utcOffsetS, zone, today)).joinedBy().resolve(),
+                    // Under the title, the device: Garmin asks that its data name its device ("Garmin FR965").
+                    listOfNotNull(
+                        ActivityFormat.sportLabel(summary.sport),
+                        ActivityFormat.startLabel(summary.startAt, summary.utcOffsetS, zone, today),
+                        summary.device?.let { UiText.Plain(it.displayName()) },
+                    ).joinedBy().resolve(),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )

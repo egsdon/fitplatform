@@ -329,6 +329,9 @@
     <string name="garmin_result_connected">Garmin connected.</string>
     <string name="garmin_result_denied">You didn't allow access at Garmin, so nothing changed.</string>
     <string name="garmin_result_expired">That sign-in took too long or was already used. Connect again.</string>
+    <!-- Under Progress, Coach and a week's totals when some numbers come from Garmin devices. Garmin's own wording,
+         from its API brand guidelines; a translation keeps the meaning: Garmin data went into these. -->
+    <string name="garmin_derived">Insights derived in part from Garmin device-sourced data.</string>
     <string name="garmin_result_failed">Garmin's sign-in didn't finish. Try again in a moment.</string>
 
     <!-- Coach: what the coach knows, and its weekly review -->

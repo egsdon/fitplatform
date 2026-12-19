@@ -353,11 +353,18 @@ Done: **silent pushes** (backend and apps; off until the keys exist: [06-your-pa
 - **App tests:** 2 data tests: registering while signed in, again after signing back in, the address sent on signing out; a push syncs only while signed in, and only for its own kind.
 - **Not checked:** delivery to a real phone, which needs the keys ([06-your-part.md](06-your-part.md), checks). The iOS code builds only in CI.
 
+Done: **Garmin attribution**, checked against Garmin's API Brand Guidelines (version 6.30.2025):
+- Each activity names its device ("Garmin FR965") in the list, on its page, and on Home and Calendar.
+- Progress, the coach's page and a week's totals say "Insights derived in part from Garmin device-sourced data." when Garmin data went into them. The coach's model is told too.
+- The export carries `attribution` on each Garmin activity.
+- The rules and where each is followed: [04-garmin-integration.md](04-garmin-integration.md) §4.7. Left for approval: the Garmin Connect tile on the connect card, and Garmin's product names ("Forerunner 965") once its API gives them.
+
 Still to do:
 - Performance: measure the baseline profile on a real Android phone.
 - Accessibility: make the iOS audit fail the test; a pass by hand with TalkBack and VoiceOver.
 - Languages: the server's text (its errors and notes, the coach's proposals, plan workouts' names) and workouts' steps as text (see [01-architecture.md](01-architecture.md) §1.6).
-- Privacy policy and terms, Garmin attribution audit, store listings, TestFlight + Play internal testing.
+- Store listings' screenshots, TestFlight + Play internal testing (need the accounts: [06-your-part.md](06-your-part.md), item 3).
+- Privacy policy and terms: drafted in [legal/](legal/README.md); yours to complete and publish ([06-your-part.md](06-your-part.md), item 7).
 
 ## Rough sequencing
 

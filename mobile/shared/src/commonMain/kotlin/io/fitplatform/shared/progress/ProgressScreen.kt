@@ -89,6 +89,7 @@ import io.fitplatform.shared.resources.progress_weeks_with_runs
 import io.fitplatform.shared.resources.stat_calculated
 import io.fitplatform.shared.resources.tab_progress
 import io.fitplatform.shared.resources.unit_weeks_short
+import io.fitplatform.shared.ui.GarminDerivedNote
 import io.fitplatform.shared.ui.TabPage
 import io.fitplatform.shared.ui.TestTags
 import kotlinx.datetime.TimeZone
@@ -109,6 +110,7 @@ fun ProgressScreen(onOpenActivity: (String) -> Unit) {
     }
 
     TabPage(title = stringResource(Res.string.tab_progress), subtitle = stringResource(Res.string.progress_subtitle)) {
+        if (s.progress?.garminSourced == true) GarminDerivedNote()
         RangeSwitch(s.weeks, vm::setRange)
         s.error?.let { MessageBanner(it, isError = true) }
         val p = s.progress

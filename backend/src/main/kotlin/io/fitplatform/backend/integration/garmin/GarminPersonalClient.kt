@@ -81,12 +81,12 @@ class GarminPersonalClient(private val props: GarminProperties, private val cloc
         // Garmin documents the request but not the answer's shape, so the usual ones are accepted.
         val json = runCatching { JSON.parseToJsonElement(body) }.getOrNull()
         val value = when (json) {
-            is JsonObject -> TOKEN_FIELDS.firstNotNullOfOrNull { json.text(it) }
-            is JsonPrimitive -> json.contentOrNull
-            else -> body
-        }?.takeIf { TOKEN.matches(it) } ?: throw GarminApiException(
+            is JsonObject -> TOKEN_FIELDS.firstNotNullOfOrNull { json.text(it) }?.takeIf { PRINTABLE.matches(it) }
+            is JsonPrimitive -> json.contentOrNull?.takeIf { BARE_TOKEN.matches(it) }
+            else -> body.takeIf { BARE_TOKEN.matches(it) }
+        } ?: throw GarminApiException(
             UNAVAILABLE,
-            "Garmin's answer to the key had no access token" + ((json as? JsonObject)?.let { " (fields: ${it.keys.sorted()})" } ?: ""),
+            "Garmin's answer to the key had no usable access token" + ((json as? JsonObject)?.let { " (fields: ${it.keys.sorted()})" } ?: ""),
         )
         val seconds = (json as? JsonObject)?.let { o -> LIFETIME_FIELDS.firstNotNullOfOrNull { (o[it] as? JsonPrimitive)?.longOrNull } }
         val lifetime = seconds?.let(Duration::ofSeconds)?.coerceAtMost(TOKEN_LIFETIME) ?: TOKEN_LIFETIME
@@ -143,7 +143,10 @@ class GarminPersonalClient(private val props: GarminProperties, private val cloc
         val NOT_FOUND = GarminApiException.Reason.NOT_FOUND
         val UNAVAILABLE = GarminApiException.Reason.UNAVAILABLE
         val JSON = Json { ignoreUnknownKeys = true }
-        val TOKEN = Regex("[A-Za-z0-9._~+/=-]{4,}")
+
+        /** In a field that says what it is, anything a header can carry. Without one, only what looks like a token. */
+        val PRINTABLE = Regex("[\\x21-\\x7e]+")
+        val BARE_TOKEN = Regex("[A-Za-z0-9._~+/=-]{4,}")
         val TOKEN_FIELDS = listOf("access_token", "accessToken", "token")
         val LIFETIME_FIELDS = listOf("expires_in", "expiresIn")
         val TOKEN_LIFETIME: Duration = Duration.ofHours(24)

@@ -106,7 +106,7 @@ Done: **activities from the watch, with a Garmin Personal API key** ([§4.2](04-
 - **What it does:** a finished activity reaches Garmin Connect, and from there the app: when it opens, when it is pulled to refresh, and every 10 minutes on the server. Older activities follow by themselves, newest first.
 - **In the app:** Home and the Garmin card on Profile say when Garmin last answered, and what is wrong if something is.
 - **Instead of the planned job queue and `synchronization_history`:** one table of what came of each activity, and one of how far back the history is. For one person's account that is enough to never download twice, to retry and to resume after a restart.
-- **Tests:** 17 against a stand-in that answers as Garmin's documentation says. They cover a long history, a burst of new activities, retries, 429 with Retry-After, an expired token and a refused key, activities without a file, duplicates and deletions, and disconnecting in the middle of a run. **Not yet checked against Garmin itself**: that takes the key on the server, and then the exit check with a real watch.
+- **Tests:** 16 against a stand-in that answers as Garmin's documentation says. They cover a long history, a burst of new activities, retries, 429 with Retry-After, an expired token and a refused key, activities without a file, duplicates and deletions, and disconnecting in the middle of a run. **Not yet checked against Garmin itself**: that takes the key on the server, and then the exit check with a real watch.
 
 Built before the key, for the tiers where each person signs in at Garmin (nothing syncs through it yet):
 

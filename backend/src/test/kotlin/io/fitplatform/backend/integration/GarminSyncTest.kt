@@ -293,6 +293,9 @@ class GarminSyncTest : IntegrationTest() {
             garmin.tokenAnswer = answer
             assertTrue(newSync().checkNow(user).checked, answer)
         }
+        garmin.token = "t:|"
+        garmin.tokenAnswer = DEFAULT_ANSWER
+        assertTrue(newSync().checkNow(user).checked, "Short and unusual, but in the field for it")
         garmin.tokenAnswer = "{\"somethingElse\":\"%s\"}"
         assertFalse(newSync().checkNow(user).checked)
         garmin.tokenAnswer = "<html>%s</html>"

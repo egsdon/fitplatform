@@ -37,11 +37,14 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.heading
@@ -55,6 +58,9 @@ val PanelOverlap: Dp = 34.dp
 
 /** The room a [FitPage]'s bar takes under the status bar. */
 val PageBarHeight: Dp = 68.dp
+
+/** Whether the page is being scrolled: what is costly and can wait, such as drawing a map, waits until it rests. */
+val LocalPageMoving = staticCompositionLocalOf<() -> Boolean> { { false } }
 
 /**
  * The page every screen is made of: at the top what it is about (a map, a chart, the choices), under the status bar
@@ -86,16 +92,18 @@ fun FitPage(
     }
     Box(modifier.fillMaxSize().background(FitColors.Ground)) {
         val list: @Composable () -> Unit = {
-            LazyColumn(Modifier.fillMaxSize(), state, contentPadding = PaddingValues(bottom = 28.dp)) {
-                item(key = "page-top") {
-                    Box(Modifier.fillMaxWidth().background(FitColors.Top)) {
-                        top()
-                        PanelTop(handle, Modifier.align(Alignment.BottomCenter))
+            CompositionLocalProvider(LocalPageMoving provides remember(state) { { state.isScrollInProgress } }) {
+                LazyColumn(Modifier.fillMaxSize(), state, contentPadding = PaddingValues(bottom = 28.dp)) {
+                    item(key = "page-top", contentType = "page-top") {
+                        Box(Modifier.fillMaxWidth().background(FitColors.Top)) {
+                            top()
+                            PanelTop(handle, Modifier.align(Alignment.BottomCenter))
+                        }
                     }
+                    content()
+                    // Clear of the phone's own bar, where the tabs aren't already.
+                    item(key = "page-end", contentType = "page-end") { Spacer(Modifier.windowInsetsBottomHeight(WindowInsets.navigationBars)) }
                 }
-                content()
-                // Clear of the phone's own bar, where the tabs aren't already.
-                item(key = "page-end") { Spacer(Modifier.windowInsetsBottomHeight(WindowInsets.navigationBars)) }
             }
         }
         if (onRefresh != null) {
@@ -105,7 +113,7 @@ fun FitPage(
         }
         val behind by animateColorAsState(if (scrolled) FitColors.Ground else if (picture) Color.Transparent else FitColors.Top, tween(120))
         Row(
-            Modifier.fillMaxWidth().background(behind).windowInsetsPadding(WindowInsets.statusBars)
+            Modifier.fillMaxWidth().drawBehind { drawRect(behind) }.windowInsetsPadding(WindowInsets.statusBars)
                 .heightIn(min = PageBarHeight).padding(horizontal = 16.dp, vertical = 10.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(10.dp),
@@ -146,8 +154,11 @@ private fun PanelTop(handle: Boolean, modifier: Modifier = Modifier) {
     }
 }
 
-/** A part of a page's panel: as wide as reads well, with the page's padding. */
-fun LazyListScope.part(key: Any? = null, top: Dp = 0.dp, content: @Composable ColumnScope.() -> Unit) = item(key = key) {
+/**
+ * A part of a page's panel: as wide as reads well, with the page's padding. Parts that are [like] each other, such as
+ * the titles in a long list, share what they are built from as they scroll by.
+ */
+fun LazyListScope.part(key: Any? = null, top: Dp = 0.dp, like: String? = null, content: @Composable ColumnScope.() -> Unit) = item(key = key, contentType = like ?: key) {
     PagePart(Modifier.padding(top = top), content)
 }
 

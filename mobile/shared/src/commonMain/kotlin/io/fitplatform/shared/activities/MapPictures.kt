@@ -6,12 +6,15 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Density
+import io.fitplatform.designsystem.LocalPageMoving
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.TimeoutCancellationException
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withTimeout
@@ -40,9 +43,13 @@ internal object MapPictures {
         return kept.remove(key)?.also { kept[key] = it }
     }
 
-    /** The picture of [frame], or null when the map can't be had now. One at a time: it is the phone's work to draw it. */
-    suspend fun load(frame: MapFrame, density: Density): ImageBitmap? = one.withLock {
+    /**
+     * The picture of [frame], or null when the map can't be had now. One at a time, and each once [rest] returns: it is
+     * the phone's work to draw it, partly on the thread that scrolls.
+     */
+    suspend fun load(frame: MapFrame, density: Density, rest: suspend () -> Unit): ImageBitmap? = one.withLock {
         kept(frame, density)?.let { return it }
+        rest()
         try {
             val from = snapshotter ?: DefaultMapRuntime.instance.createSnapshotter(BaseStyle.Json(MapStyle.PLAIN)).also { snapshotter = it }
             val picture = withTimeout(PATIENCE) {
@@ -83,11 +90,12 @@ internal object MapPictures {
 @Composable
 internal fun rememberMapPicture(frame: MapFrame): ImageBitmap? {
     val density = LocalDensity.current
+    val moving = LocalPageMoving.current
     var picture by remember(frame, density) { mutableStateOf(MapPictures.kept(frame, density)) }
     LaunchedEffect(frame, density) {
         var wait = 4
         while (picture == null) {
-            picture = MapPictures.load(frame, density)
+            picture = MapPictures.load(frame, density, rest = { snapshotFlow(moving).first { !it } })
             if (picture == null) delay(wait.seconds)
             wait = minOf(wait * 2, 60)
         }

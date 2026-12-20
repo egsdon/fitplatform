@@ -6,6 +6,11 @@ plugins {
     alias(libs.plugins.android.kmp.library)
 }
 
+composeCompiler {
+    // So that a page's parts whose runs, plans or dates haven't changed are skipped, not drawn again.
+    stabilityConfigurationFiles.add(rootProject.layout.projectDirectory.file("mobile/compose-stability.conf"))
+}
+
 // For the common tests: the English text (composeResources/values/*.xml) as a Kotlin map, so tests on Android and
 // iOS alike can check word for word what a UiText says (English.kt in commonTest). Made from the files on each build,
 // so it can't drift from them.

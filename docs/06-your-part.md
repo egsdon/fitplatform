@@ -79,9 +79,10 @@ Apple itself offers two ways to install your own app: from a Mac with Xcode, or 
 - **The catch:** Sideloadly isn't made by Apple, and you give it an Apple ID and its password. Use a second, free Apple ID for this, not the one with your photos and payments. Apple's limits for free accounts hold here too: 7 days, and at most 3 such apps on the phone. Sideloadly can renew the app by itself while it runs on this PC.
 - **How:**
   1. In PowerShell, in the project's folder: `mobile\iosApp\iphone-from-windows.ps1 https://<your server>/`. It writes `build\FitPlatform.ipa`.
-  2. Install iTunes and iCloud from Apple's website, not from the Microsoft Store (Sideloadly's site links both), then Sideloadly.
-  3. Connect the iPhone with a cable and tap Trust on it. In Sideloadly choose the iPhone, drop `FitPlatform.ipa` in, enter the Apple ID and press Start.
-  4. On the iPhone: Settings → General → VPN & Device Management → the Apple ID → Trust. Then Settings → Privacy & Security → Developer Mode, and restart it.
+  2. Install Apple's [iTunes](https://www.apple.com/itunes/download/win64) and [iCloud](https://updates.cdn-apple.com/2020/windows/001-39935-20200911-1A70AA56-F448-11EA-8CC0-99D41950005E/iCloudSetup.exe) (these, not the Microsoft Store's: Sideloadly needs them), then [Sideloadly](https://sideloadly.io/). Restart the PC.
+  3. Connect the iPhone with a cable, open iTunes once, and tap Trust on the iPhone. In Sideloadly choose the iPhone, drop `FitPlatform.ipa` in, enter the Apple ID, leave automatic refreshing on and press Start.
+  4. On the iPhone: Settings → General → VPN & Device Management → the Apple ID → Trust. Then Settings → Privacy & Security → Developer Mode → on, and let it restart.
+- **Every 7 days** Sideloadly renews the app by itself when this PC is on and sees the iPhone, over the cable, or over Wi-Fi once that is set up. Otherwise do step 3 again; the app keeps its data as long as it is the same Apple ID.
 - **Checked so far:** the script, on Windows in CI, with the app GitHub's Mac built. Not checked: Sideloadly, signing and a real iPhone.
 
 ## 4. Your server

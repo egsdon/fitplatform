@@ -29,6 +29,8 @@ internal fun MacrobenchmarkScope.everyScreen() {
     if (device.wait(Until.hasObject(By.res("activity-card")), TIMEOUT)) {
         device.findObject(By.res("activity-card")).click()
         device.wait(Until.hasObject(By.res("detail-splits")), TIMEOUT)
+        // Along a chart, as far as one shows: its marker and the map's follow the finger.
+        device.findObject(By.descContains(" chart, from"))?.swipe(Direction.RIGHT, 0.6f)
         flingDown()
         device.pressBack()
         device.wait(Until.hasObject(By.res("activity-card")), TIMEOUT)

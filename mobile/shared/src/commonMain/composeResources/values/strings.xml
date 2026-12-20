@@ -127,9 +127,9 @@
     <string name="progress_vo2max_note">This app's own estimate, from your best effort, race or entered result in the 12 weeks before. Garmin has sent none. Hold the number for its decimals.</string>
     <string name="progress_predictions">If you raced today</string>
     <!-- %1$s: which result the estimate came from, a sentence from the server -->
-    <string name="progress_predictions_note">%1$s Each one assumes you train for that distance.</string>
+    <string name="progress_predictions_note">This app's estimate, not Garmin's. %1$s Each one assumes you train for that distance.</string>
     <string name="progress_records">Records</string>
-    <string name="progress_records_note">Measured: your fastest stretch of each distance within a run, of all time.</string>
+    <string name="progress_records_note">Your fastest stretch of each distance within an outdoor run, of all time. Treadmill runs and others without GPS don't count: there the watch only guesses the distance.</string>
     <string name="progress_calculated">calculated</string>
     <string name="progress_hours">hours</string>
     <string name="progress_runs_in">%1$s in %2$s</string>

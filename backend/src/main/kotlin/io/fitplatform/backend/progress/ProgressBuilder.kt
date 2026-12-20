@@ -28,7 +28,7 @@ class ProgressInput(
     val weeks: Int,
     /** Every sport, from [ProgressBuilder.LOAD_WARM_UP_DAYS] before the first week to today. */
     val activities: List<DatedActivity>,
-    /** Best efforts of runs, from [AthleteSnapshotBuilder.EFFORT_DAYS] before the first week to today. */
+    /** Best efforts of runs measured outdoors, from [AthleteSnapshotBuilder.EFFORT_DAYS] before the first week to today. */
     val efforts: List<EffortInput>,
     val races: List<RaceDone>,
     val entered: List<EnteredResult>,
@@ -62,10 +62,10 @@ object ProgressBuilder {
             val on = minOf(start.plus(6, DateTimeUnit.DAY), input.today)
             AthleteSnapshotBuilder.fitness(on, input.efforts, input.races, input.entered)?.let { (f, _) -> Vo2maxPointDto(start, round1(f.vo2max)) }
         }
-        if (vo2max.isEmpty()) notes["vo2max"] = "No run of a mile or longer, race or entered result in these weeks or the 12 before."
+        if (vo2max.isEmpty()) notes["vo2max"] = "No outdoor run of a mile or longer, race or entered result in these weeks or the 12 before."
 
         val current = AthleteSnapshotBuilder.fitness(input.today, input.efforts, input.races, input.entered)
-        if (current == null) notes["predictions"] = "Needs a run of a mile or longer, a race or an entered result in the last 12 weeks."
+        if (current == null) notes["predictions"] = "Needs an outdoor run of a mile or longer, a race or an entered result in the last 12 weeks."
 
         return ProgressDto(
             asOf = input.today,

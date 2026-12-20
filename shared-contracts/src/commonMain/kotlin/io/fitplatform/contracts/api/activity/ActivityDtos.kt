@@ -142,7 +142,7 @@ data class BestEffortDto(
     val elapsedS: Double,
     /** Seconds from the activity start to the start of the effort. */
     val startOffsetS: Double,
-    /** 1 = your fastest ever for this distance, 2 = second fastest, 3 = third; null otherwise. */
+    /** 1 = your fastest ever for this distance, 2 = second fastest, 3 = third; null otherwise, and without GPS. */
     val prRank: Int? = null,
 )
 
@@ -236,7 +236,7 @@ data class LongestActivityDto(
     val startAt: Instant,
 )
 
-/** Running records across all your activities: best efforts per distance and the longest run. */
+/** Running records across all your runs measured outdoors with GPS: best efforts per distance and the longest run. */
 @Serializable
 data class RecordsDto(
     val bestEfforts: List<PersonalRecordDto>,

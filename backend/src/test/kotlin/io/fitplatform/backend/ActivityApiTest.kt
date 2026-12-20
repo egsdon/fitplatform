@@ -1,6 +1,7 @@
 package io.fitplatform.backend
 
 import com.garmin.fit.Sport as FitSport
+import com.garmin.fit.SubSport
 import io.fitplatform.backend.activity.FitFixtures
 import io.fitplatform.contracts.api.ApiPaths
 import io.fitplatform.contracts.api.activity.ActivityDetailDto
@@ -285,6 +286,32 @@ class ActivityApiTest : IntegrationTest() {
         val again = importOk(token, "fast.fit", fast).items.single()
         assertEquals(ImportStatus.IMPORTED, again.status)
         assertTrue(again.activityId != fastId)
+    }
+
+    @Test
+    fun `runs on a treadmill or without GPS hold no records, however fast or long`() {
+        val token = register().accessToken
+        fun faster(day: Int, subSport: SubSport, gps: Boolean) = FitFixtures.activity(
+            FitFixtures.Spec(start = Instant.parse("2026-12-0${day}T06:30:00Z"), subSport = subSport, gps = gps, speedMps = 5.0, distanceM = 12_000.0, pauseAtM = null),
+        )
+        val outside = importOk(token, "run.fit", run).items.single().activityId!!
+        val others = listOf(
+            faster(2, SubSport.TREADMILL, gps = false),
+            faster(3, SubSport.INDOOR_RUNNING, gps = false),
+            faster(4, SubSport.GENERIC, gps = false), // started as an outdoor run, with the GPS off
+            faster(5, SubSport.TREADMILL, gps = true), // some watches keep the gym's position
+        ).mapIndexed { i, f -> importOk(token, "other$i.fit", f).items.single().activityId!! }
+
+        val records = perform(get(ApiPaths.ME_RECORDS, token)).decode<RecordsDto>()
+        assertEquals(setOf(outside), records.bestEfforts.map { it.activityId }.toSet())
+        assertEquals(listOf(EffortType.KM_1, EffortType.MILE_1, EffortType.KM_5), records.bestEfforts.map { it.type })
+        assertEquals(outside, records.longestRun!!.activityId)
+        assertEquals(1, kmRank(token, outside))
+        for (id in others) {
+            val detail = perform(get(ApiPaths.activity(id), token)).decode<ActivityDetailDto>()
+            assertEquals(200.0, detail.bestEfforts.single { it.type == EffortType.KM_1 }.elapsedS, 0.2, "still on the run itself")
+            assertTrue(detail.bestEfforts.all { it.prRank == null })
+        }
     }
 
     @Test

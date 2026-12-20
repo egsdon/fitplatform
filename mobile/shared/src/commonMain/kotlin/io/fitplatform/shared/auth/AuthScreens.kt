@@ -1,14 +1,20 @@
 package io.fitplatform.shared.auth
 
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -16,6 +22,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
@@ -34,6 +42,7 @@ import io.fitplatform.designsystem.FitPasswordField
 import io.fitplatform.designsystem.FitPrimaryButton
 import io.fitplatform.designsystem.FitTextField
 import io.fitplatform.designsystem.MessageBanner
+import io.fitplatform.designsystem.PanelOverlap
 import io.fitplatform.designsystem.Streets
 import io.fitplatform.designsystem.pageTopPadding
 import io.fitplatform.designsystem.part
@@ -105,12 +114,20 @@ fun RegisterScreen(onBackToLogin: () -> Unit) {
     }
 }
 
-/** A run through a city that doesn't exist, and under it the form. */
+/** A run through a city that doesn't exist, and under it the form, which gets the picture's room while the keyboard is open. */
 @Composable
 private fun AuthPage(title: String, subtitle: String, map: Float, content: @Composable ColumnScope.() -> Unit) {
+    val typing = WindowInsets.ime.getBottom(LocalDensity.current) > 0
+    val full = heroHeight(map)
+    val shown by animateDpAsState(if (typing) pageTopPadding() + PanelOverlap else full, tween(200))
     FitPage(
         modifier = Modifier.imePadding(),
-        top = { Streets(Modifier.fillMaxWidth().height(heroHeight(map)), loopFrom = pageTopPadding() + 8.dp) },
+        top = {
+            // Cut off rather than squeezed: what is left of it are the streets above the route.
+            Box(Modifier.height(shown).clipToBounds()) {
+                Streets(Modifier.fillMaxWidth().wrapContentHeight(Alignment.Top, unbounded = true).height(full), loopFrom = pageTopPadding() + 8.dp)
+            }
+        },
         picture = true,
         bar = { Text(stringResource(Res.string.app_name), Modifier.padding(start = 8.dp), style = MaterialTheme.typography.titleLarge) },
     ) {

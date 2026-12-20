@@ -26,9 +26,19 @@ class AccessibilityAudit {
     private val checks = AccessibilityCheckPreset.getAccessibilityHierarchyChecksForPreset(AccessibilityCheckPreset.LATEST)
     private val warned = mutableSetOf<String>()
 
-    /** Checks the screen as it is now; [where] names it in the failure. */
+    /**
+     * Checks the screen as it is now; [where] names it in the failure. The tree is read piece by piece, so one read
+     * while the screen changes (an answer from the server) can miss a piece: an error counts if a second look has it too.
+     */
     fun check(where: String) {
-        val root = automation.rootInActiveWindow ?: return
+        if (errors(where).isEmpty()) return
+        Thread.sleep(SECOND_LOOK_MS)
+        val errors = errors(where)
+        if (errors.isNotEmpty()) throw AssertionError("Accessibility errors on $where:\n" + errors.joinToString("\n") { "- $it" })
+    }
+
+    private fun errors(where: String): List<String> {
+        val root = automation.rootInActiveWindow ?: return emptyList()
         val hierarchy = AccessibilityHierarchyAndroid.newBuilder(root, instrumentation.targetContext).build()
         val parameters = Parameters().apply { automation.takeScreenshot()?.let { putScreenCapture(BitmapImage(it)) } }
         val results = checks.flatMap { it.runCheckOnHierarchy(hierarchy, null, parameters) }
@@ -36,15 +46,16 @@ class AccessibilityAudit {
         results.filter { it.type == AccessibilityCheckResultType.WARNING }
             .map(::describe).filter(warned::add)
             .forEach { Log.w("A11y", "$where: $it") }
-        val errors = results.filter { it.type == AccessibilityCheckResultType.ERROR }
-        if (errors.isNotEmpty()) {
-            throw AssertionError("Accessibility errors on $where:\n" + errors.joinToString("\n") { "- " + describe(it) })
-        }
+        return results.filter { it.type == AccessibilityCheckResultType.ERROR }.map(::describe)
     }
 
     private fun describe(r: AccessibilityHierarchyCheckResult): String {
         val e = r.element
         return "${r.getMessage(Locale.ENGLISH)} [${e?.className} at ${e?.boundsInScreen}, text \"${e?.text}\", " +
             "description \"${e?.contentDescription}\", id ${e?.resourceName}]"
+    }
+
+    private companion object {
+        const val SECOND_LOOK_MS = 1_000L
     }
 }

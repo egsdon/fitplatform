@@ -55,6 +55,8 @@ targets:
         MARKETING_VERSION: "0.3.0"
         CURRENT_PROJECT_VERSION: "3"
         TARGETED_DEVICE_FAMILY: "1,2"
+        # Assets.xcassets: the Android icon's drawing (ic_launcher_foreground.xml), the part a launcher shows.
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
         CODE_SIGN_STYLE: Automatic
         FRAMEWORK_SEARCH_PATHS: "$(SRCROOT)/../shared/build/xcode-frameworks/$(CONFIGURATION)/$(SDK_NAME)"
         # The Kotlin framework is static, so the app must link what it uses itself: SQLite for SQLDelight,

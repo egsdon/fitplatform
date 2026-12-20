@@ -46,6 +46,9 @@ jobs:
           [ "$(lipo -archs "$app/FitPlatform")" = arm64 ]
           [ "$(value APIBaseURL)" = https://fitplatform.example.test/ ]
           [ "$(value CFBundleIdentifier)" = io.fitplatform.app.personal ]
+          # Without an icon the iPhone shows a blank one with grid lines.
+          [ "$(value CFBundleIcons:CFBundlePrimaryIcon:CFBundleIconName)" = AppIcon ]
+          xcrun assetutil --info "$app/Assets.car" | grep '"Name" : "AppIcon"'
           [ -n "$(find "$app" -name 'strings.*' -path '*compose-resources*')" ]
           # A free Apple ID can't sign a push entitlement, so there must be none.
           plutil -p mobile/iosApp/iosApp/iosApp.entitlements

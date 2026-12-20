@@ -54,7 +54,7 @@ final class SmokeUITests: XCTestCase {
         waitFor(app.descendants(matching: .any).matching(today).firstMatch, "today's plan on Today", audit: true)
 
         // Activities: the seeded run and its detail screen.
-        tap(tagged("tab-Activities"))
+        openTab("tab-Activities")
         tap(tagged("activity-card"), waitingFor: "the seeded run in the list", audit: true)
 
         // The map button appears only once the map has loaded its style and tiles from OpenFreeMap.
@@ -66,7 +66,7 @@ final class SmokeUITests: XCTestCase {
         tap(tagged("back"))
 
         // Plan: this week, fetched from the server.
-        tap(tagged("tab-Plan"))
+        openTab("tab-Plan")
         waitFor(tagged("calendar-week"), "this week on Plan", audit: true)
 
         // A workout of your own: started from a kind, named, then shown on its own page.
@@ -94,7 +94,7 @@ final class SmokeUITests: XCTestCase {
         waitFor(labelContaining(", today"), "this month on Plan", audit: true)
 
         // Progress: weekly running from the server, this week picked to begin with.
-        tap(tagged("tab-Progress"))
+        openTab("tab-Progress")
         reveal(labelContaining("This week, so far"), "this week on the running chart")
         audit("this week on the running chart")
 
@@ -277,6 +277,17 @@ final class SmokeUITests: XCTestCase {
         waitFor(element, what, audit: shouldAudit)
         waitUntilStill(element)
         element.tap()
+    }
+
+    /// Opens one of the app's tabs. In CI a tap on one once had no effect, on a simulator still busy after signing in:
+    /// a tab that isn't chosen 10 s later is tapped once more, and the log says so with a line starting "LOST TAP".
+    private func openTab(_ tag: String) {
+        let tab = tagged(tag)
+        tap(tab)
+        let chosen = XCTNSPredicateExpectation(predicate: NSPredicate(format: "isSelected == true"), object: tab)
+        if XCTWaiter.wait(for: [chosen], timeout: 10) == .completed { return }
+        print("LOST TAP \(tag)")
+        tap(tab)
     }
 
     /// Waits until the element stops moving. A tap on a list that is still moving only stops it, the way

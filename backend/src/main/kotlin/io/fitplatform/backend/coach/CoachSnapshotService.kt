@@ -3,6 +3,7 @@ package io.fitplatform.backend.coach
 import io.fitplatform.backend.activity.ActivityRepository
 import io.fitplatform.backend.coach.proposal.CoachReviewService
 import io.fitplatform.backend.common.userId
+import io.fitplatform.backend.integration.garmin.GarminSyncRepository
 import io.fitplatform.backend.training.PlanRepository
 import io.fitplatform.backend.training.TrainingSupport
 import io.fitplatform.backend.training.effectiveStatus
@@ -18,6 +19,8 @@ import kotlinx.datetime.DateTimeUnit
 import kotlinx.datetime.atStartOfDayIn
 import kotlinx.datetime.minus
 import kotlinx.datetime.plus
+import kotlinx.datetime.toJavaLocalDate
+import kotlinx.datetime.toKotlinLocalDate
 import kotlinx.datetime.toLocalDateTime
 import org.springframework.security.core.annotation.AuthenticationPrincipal
 import org.springframework.security.oauth2.jwt.Jwt
@@ -34,6 +37,7 @@ class CoachSnapshotService(
     private val support: TrainingSupport,
     private val activities: ActivityRepository,
     private val plans: PlanRepository,
+    private val garminSync: GarminSyncRepository,
 ) {
     @Transactional(readOnly = true)
     fun snapshot(userId: UUID): AthleteSnapshotDto {
@@ -66,7 +70,9 @@ class CoachSnapshotService(
             ?.summaryOn(today)
 
         val records = activities.personalRecords(userId)
-        val garmin = dated.any { it.activity.summary.garminSourced } || races.any { it.activity.summary.garminSourced } ||
+        val vo2max = garminSync.vo2max(userId, today.minus(AthleteSnapshotBuilder.EFFORT_DAYS - 1, DateTimeUnit.DAY).toJavaLocalDate(), today.toJavaLocalDate())
+            .lastOrNull()?.let { it.day.toKotlinLocalDate() to it.best }
+        val garmin = vo2max != null || dated.any { it.activity.summary.garminSourced } || races.any { it.activity.summary.garminSourced } ||
             activities.anyGarminSourced(userId, efforts.map { it.activityId } + records.map { it.activityId })
         return AthleteSnapshotBuilder.build(
             SnapshotInput(
@@ -81,6 +87,7 @@ class CoachSnapshotService(
                 races = races,
                 entered = entered,
                 plan = plan,
+                garminVo2max = vo2max,
             ),
         ).copy(garminSourced = garmin)
     }

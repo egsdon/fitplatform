@@ -9,6 +9,7 @@ import io.fitplatform.backend.common.userId
 import io.fitplatform.backend.common.uuid
 import io.fitplatform.backend.integration.IntegrationRepository
 import io.fitplatform.backend.integration.garmin.GarminConnectionService
+import io.fitplatform.backend.integration.garmin.GarminSyncRepository
 import io.fitplatform.backend.profile.ProfileRepository
 import io.fitplatform.backend.push.PushDeviceRepository
 import io.fitplatform.backend.storage.BlobStore
@@ -22,6 +23,7 @@ import io.fitplatform.contracts.api.account.ExportedAccountDto
 import io.fitplatform.contracts.api.account.ExportedActivityDto
 import io.fitplatform.contracts.api.account.ExportedActivityFilesDto
 import io.fitplatform.contracts.api.account.ExportedModelCallDto
+import io.fitplatform.contracts.api.account.ExportedVo2maxDto
 import io.fitplatform.contracts.api.activity.StreamMetric
 import io.fitplatform.contracts.api.activity.garminAttribution
 import io.fitplatform.contracts.api.error.ErrorCodes
@@ -34,6 +36,8 @@ import java.util.zip.ZipOutputStream
 import kotlin.time.Instant
 import kotlin.time.toKotlinInstant
 import kotlinx.datetime.LocalDate
+import kotlinx.datetime.toJavaLocalDate
+import kotlinx.datetime.toKotlinLocalDate
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonPrimitive
 import org.slf4j.LoggerFactory
@@ -121,6 +125,7 @@ class AccountService(
     private val coach: CoachRepository,
     private val integrations: IntegrationRepository,
     private val garmin: GarminConnectionService,
+    private val garminSync: GarminSyncRepository,
     private val pushDevices: PushDeviceRepository,
     private val blobs: BlobStore,
     private val passwordEncoder: PasswordEncoder,
@@ -198,6 +203,8 @@ class AccountService(
                 activities = files,
                 integrations = integrations.findAll(userId).map(garmin::toDto),
                 pushDevices = pushDevices.export(userId),
+                garminVo2max = garminSync.vo2max(userId, java.time.LocalDate.of(1900, 1, 1), farFuture.toJavaLocalDate())
+                    .map { ExportedVo2maxDto(it.day.toKotlinLocalDate(), it.value, it.precise) },
             )
             put(AccountExportDto.ACCOUNT_FILE, ContractsJson.encodeToString(AccountExportDto.serializer(), document).toByteArray())
         }
@@ -212,8 +219,8 @@ class AccountService(
 
             account.json   Your account, profile, records, plans (with their weeks and workouts), workouts you
                            added yourself, the coach's proposals, every request to the coach's language
-                           model (what it was sent about you and what it answered), and your connections to
-                           other services, such as Garmin.
+                           model (what it was sent about you and what it answered), your connections to
+                           other services, such as Garmin, and the VO2max Garmin sent.
             activities/    For each activity: <date>_<id>.json, the activity as its page shows it (summary,
                            laps, splits, best efforts) and every recorded sample; and, if you imported a file,
                            that file exactly as you uploaded it.

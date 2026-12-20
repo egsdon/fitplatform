@@ -1,18 +1,5 @@
 package io.fitplatform.backend.integration.garmin
 
-import kotlinx.serialization.json.Json
-import kotlinx.serialization.json.JsonArray
-import kotlinx.serialization.json.JsonElement
-import kotlinx.serialization.json.JsonObject
-import kotlinx.serialization.json.JsonPrimitive
-import kotlinx.serialization.json.contentOrNull
-import kotlinx.serialization.json.longOrNull
-import org.slf4j.LoggerFactory
-import org.springframework.http.HttpHeaders
-import org.springframework.http.client.JdkClientHttpRequestFactory
-import org.springframework.stereotype.Component
-import org.springframework.web.client.RestClient
-import org.springframework.web.client.RestClientException
 import java.net.URI
 import java.net.http.HttpClient
 import java.time.Clock
@@ -20,6 +7,21 @@ import java.time.Duration
 import java.time.Instant
 import java.time.LocalDate
 import java.time.format.DateTimeParseException
+import kotlin.math.roundToInt
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.contentOrNull
+import kotlinx.serialization.json.doubleOrNull
+import kotlinx.serialization.json.longOrNull
+import org.slf4j.LoggerFactory
+import org.springframework.http.HttpHeaders
+import org.springframework.http.client.JdkClientHttpRequestFactory
+import org.springframework.stereotype.Component
+import org.springframework.web.client.RestClient
+import org.springframework.web.client.RestClientException
 
 /** Why Garmin's API gave no answer to use. Messages never contain the key or a token. */
 class GarminApiException(
@@ -34,6 +36,11 @@ class GarminApiException(
 
 /** One activity in Garmin's list. [startedOn] is its local day, which is what the list is filtered by. */
 data class GarminActivity(val id: Long, val startedOn: LocalDate?)
+
+/** Garmin's own VO2max for running, in ml/kg/min, as of [day]: its whole number, and the same with decimals if it sent them. */
+data class GarminVo2max(val day: LocalDate, val value: Int, val precise: Double? = null) {
+    val best: Double get() = precise ?: value.toDouble()
+}
 
 /**
  * Garmin Connect Personal API 1.0.0: one person's own data, read with a key they made in Garmin Connect
@@ -68,6 +75,33 @@ class GarminPersonalClient(private val props: GarminProperties, private val cloc
 
     /** The activity's original file, as Garmin sends it: a ZIP. [NOT_FOUND] when it has none. */
     fun download(activityId: Long): ByteArray = get("/download-service/files/activity/$activityId")
+
+    /**
+     * Garmin's VO2max on each day from [from] to [to] that has one. Its "generic" one, which comes from running and
+     * walking; cycling and rowing have their own.
+     */
+    fun vo2max(from: LocalDate, to: LocalDate): List<GarminVo2max> {
+        val body = try {
+            get("/metrics-service/metrics/maxmet/daily/$from/$to")
+        } catch (e: GarminApiException) {
+            if (e.reason != NOT_FOUND) throw e
+            return emptyList() // nothing for these days
+        }
+        if (body.decodeToString().isBlank()) return emptyList()
+        val days = (parse(body) as? JsonArray ?: throw GarminApiException(UNAVAILABLE, "Garmin's VO2max wasn't a list")).filterIsInstance<JsonObject>()
+        val found = days.mapNotNull { d ->
+            val generic = d["generic"] as? JsonObject ?: return@mapNotNull null
+            val day = generic.text("calendarDate")?.take(10)?.let(::day) ?: return@mapNotNull null
+            val precise = generic.number("vo2MaxPreciseValue")
+            val value = generic.number("vo2MaxValue") ?: precise ?: return@mapNotNull null
+            GarminVo2max(day, value.roundToInt(), precise?.let { (it * 100).roundToInt() / 100.0 })
+        }
+        // Not as documented: says what came instead, by its field names and never its values.
+        if (found.isEmpty() && days.any { it["generic"] is JsonObject }) {
+            log.warn("Garmin's VO2max had no usable value (fields: {})", (days.first { it["generic"] is JsonObject }["generic"] as JsonObject).keys.sorted())
+        }
+        return found
+    }
 
     /** Buys a new token with the key, which also checks that Garmin still accepts the key. */
     @Synchronized
@@ -128,6 +162,9 @@ class GarminPersonalClient(private val props: GarminProperties, private val cloc
     } catch (e: IllegalArgumentException) {
         throw GarminApiException(UNAVAILABLE, "Garmin's answer wasn't JSON", cause = e)
     }
+
+    /** A value above zero: Garmin's documentation shows 0 for "none". */
+    private fun JsonObject.number(key: String): Double? = (this[key] as? JsonPrimitive)?.doubleOrNull?.takeIf { it > 0 && it < 100 }
 
     private fun JsonObject.text(key: String): String? = (this[key] as? JsonPrimitive)?.contentOrNull?.takeIf { it.isNotBlank() }
 

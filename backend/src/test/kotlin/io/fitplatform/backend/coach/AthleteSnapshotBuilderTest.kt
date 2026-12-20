@@ -77,9 +77,11 @@ class AthleteSnapshotBuilderTest {
         workouts: List<ScheduledWorkoutDto> = emptyList(),
         races: List<RaceDone> = emptyList(),
         entered: List<EnteredResult> = emptyList(),
+        garminVo2max: Pair<LocalDate, Double>? = null,
     ) = SnapshotInput(
         today = today, now = Instant.parse("2026-12-15T10:00:00Z"), zone = zone, profile = profile, activities = activities,
         efforts = efforts, records = emptyList(), workouts = workouts, races = races, entered = entered, plan = null,
+        garminVo2max = garminVo2max,
     )
 
     private fun build(input: SnapshotInput): AthleteSnapshotDto = AthleteSnapshotBuilder.build(input)
@@ -216,6 +218,12 @@ class AthleteSnapshotBuilderTest {
         assertEquals("From your fastest 5 km in a run, on 2026-12-05.", s.running.vo2maxEstimate.note)
         assertEquals(expected.thresholdSecondsPerKm.toDouble(), s.running.thresholdPaceSecondsPerKm.value)
         assertMissing(s.running.vo2maxDevice)
+
+        // Garmin's own stands beside it, as Garmin's.
+        val garmin = build(input(garminVo2max = LocalDate(2026, 12, 13) to 51.4)).running.vo2maxDevice
+        assertEquals(51.4, garmin.value)
+        assertEquals("garmin", garmin.method)
+        assertEquals("Garmin's own figure, of 2026-12-13.", garmin.note)
 
         // A result entered for a plan counts too, and says so.
         val entered = build(input(efforts = listOf(slowTen), entered = listOf(EnteredResult(today.minus(7, DateTimeUnit.DAY), 21097, 5400))))

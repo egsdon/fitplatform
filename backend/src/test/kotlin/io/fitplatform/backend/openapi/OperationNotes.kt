@@ -291,7 +291,7 @@ val operationNotes: Map<String, OperationNotes> = mapOf(
         summary = "Read your progress",
         description = "Your running over the last 12, 26 or 52 weeks, oldest first and this week last: runs, time, " +
             "distance and pace a week (measured; pace calculated), weeks with running and streaks, daily fitness, fatigue " +
-            "and form from activity loads, the VO2max the best effort of the 12 weeks before each week implies, race times " +
+            "and form from activity loads, the VO2max the best effort of the 12 weeks before each week implies and Garmin's own, race times " +
             "predicted from today's estimate, and your records. Calculated values name their method; what can't be " +
             "known is empty, and `notes` say why.",
         params = mapOf("weeks" to ParamNote("12 (the default), 26 or 52.")),

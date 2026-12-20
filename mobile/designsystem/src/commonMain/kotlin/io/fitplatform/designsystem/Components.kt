@@ -154,16 +154,20 @@ fun RoundButton(
     content: Color = FitColors.White,
     enabled: Boolean = true,
 ) {
-    Surface(onClick, modifier.size(48.dp), enabled, CircleShape, container, content) {
-        Box(contentAlignment = Alignment.Center) { Icon(icon, contentDescription, Modifier.size(22.dp)) }
+    // Named itself, not by the icon in it: one piece for screen readers, never without its name while a screen changes.
+    Surface(onClick, modifier.size(48.dp).semantics { this.contentDescription = contentDescription }, enabled, CircleShape, container, content) {
+        Box(contentAlignment = Alignment.Center) { Icon(icon, null, Modifier.size(22.dp)) }
     }
 }
 
 /** A round button with the initials of whose app it is. */
 @Composable
 fun InitialsButton(initials: String, contentDescription: String, onClick: () -> Unit, modifier: Modifier = Modifier) {
-    Surface(onClick, modifier.size(48.dp), shape = CircleShape, color = FitColors.Lifted, contentColor = FitColors.White) {
-        Box(Modifier.clearAndSetSemantics { this.contentDescription = contentDescription }, contentAlignment = Alignment.Center) {
+    Surface(
+        onClick, modifier.size(48.dp).semantics { this.contentDescription = contentDescription },
+        shape = CircleShape, color = FitColors.Lifted, contentColor = FitColors.White,
+    ) {
+        Box(Modifier.clearAndSetSemantics {}, contentAlignment = Alignment.Center) {
             Text(initials, style = MaterialTheme.typography.titleSmall)
         }
     }

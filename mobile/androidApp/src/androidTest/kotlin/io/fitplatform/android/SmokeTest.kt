@@ -44,7 +44,9 @@ class SmokeTest {
     val compose = createAndroidComposeRule<MainActivity>()
 
     /** Each screen the test waits for is checked for accessibility too: see [AccessibilityAudit]. */
-    private val audit = AccessibilityAudit()
+    private val audit = AccessibilityAudit {
+        compose.onAllNodes(SemanticsMatcher("any element") { true }, useUnmergedTree = true).fetchSemanticsNodes()
+    }
 
     @Test
     fun signInOpenTheRunAndItsMapSaveTheProfileSignOutAndDeleteAnAccount() {

@@ -3,9 +3,7 @@ package io.fitplatform.shared.profile
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -85,12 +83,13 @@ fun GarminCard(vm: GarminViewModel) {
     val working = connection?.takeIf { it.configured && it.status == IntegrationStatus.CONNECTED }
     val connected = working != null
 
-    FitCard(Modifier.testTag(TestTags.GARMIN_CARD), onClick = { open = true }, padding = PaddingValues(horizontal = 18.dp, vertical = 6.dp)) {
+    FitCard(padding = PaddingValues(horizontal = 18.dp, vertical = 6.dp)) {
         FitRow(
             stringResource(if (connected) Res.string.garmin_is_connected else Res.string.garmin_title),
+            Modifier.testTag(TestTags.GARMIN_CARD),
             remark = if (working != null) GarminStatus.short(working, zone, today).resolve() else statusLine(s, connection),
+            onClick = { open = true },
             icon = FitIcons.Watch,
-            trailing = { Icon(FitIcons.ChevronRight, null, Modifier.size(20.dp), tint = FitColors.Muted) },
         )
     }
     s.note?.let { note ->

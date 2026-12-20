@@ -31,6 +31,8 @@ targets:
             CFBundleURLSchemes: [fitplatform]
         APIBaseURL: $(API_BASE_URL)
         UILaunchScreen: {}
+        # The app is dark whatever the phone is set to: white clock and battery, dark keyboard and dialogs.
+        UIUserInterfaceStyle: Dark
         # Silent pushes wake the app to refresh (docs/06-your-part.md, "Optional").
         UIBackgroundModes: [remote-notification]
         CADisableMinimumFrameDurationOnPhone: true

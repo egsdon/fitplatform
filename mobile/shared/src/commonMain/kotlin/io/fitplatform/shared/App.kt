@@ -110,7 +110,6 @@ fun App() {
     val vm = koinViewModel<AppViewModel>()
     val session by vm.session.collectAsStateWithLifecycle()
     // Always dark, whatever the phone is set to: the map is, and everything is drawn around it.
-    SystemBarsEffect(darkTheme = true)
     FitTheme {
         Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
             when (session) {

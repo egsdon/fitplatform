@@ -50,4 +50,3 @@ data class ProfileDraft(
     val restingHr: Int?,
     val preferredRestDays: Set<Int>,
 )
-

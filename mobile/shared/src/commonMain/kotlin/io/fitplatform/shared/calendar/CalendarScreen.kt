@@ -554,7 +554,7 @@ private fun LazyListScope.monthParts(s: CalendarUiState, onOpenWeek: (LocalDate)
 
 @Composable
 private fun Legend(state: DayState, label: StringResource) {
-    Row(Modifier.semantics(mergeDescendants = true) { }, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(7.dp)) {
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(7.dp)) {
         // A dot of the same kind, too small for the tick.
         if (state == DayState.DONE || state == DayState.OTHER) {
             Box(Modifier.size(13.dp).background(if (state == DayState.DONE) FitColors.White else FitColors.Bar, CircleShape))

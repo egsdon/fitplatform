@@ -250,13 +250,13 @@ final class SmokeUITests: XCTestCase {
     /// - "Potentially inaccessible text" that names no element: Apple's guess, from the pixels, that some text isn't
     ///   exposed. It comes and goes between runs and screens. Where it shows every run, Progress's chart, the text
     ///   is the axis labels, which are drawn; each bar is read with its value and week instead.
-    /// - The account's email address, shown on Profile, taken for a label that isn't human-readable.
+    /// - The email address of a test account, shown on Profile, taken for a label that isn't human-readable.
     /// - A button too small to tap because the page's edge cuts it off: the rest of it is a scroll away.
     @available(iOS 17.0, *)
     private func isAccepted(_ issue: XCUIAccessibilityAuditIssue) -> Bool {
         switch issue.auditType {
         case .elementDetection: return issue.element == nil
-        case .sufficientElementDescription: return issue.element?.label == email
+        case .sufficientElementDescription: return issue.element?.label.hasSuffix("@fitplatform.test") ?? false
         case .hitRegion: return issue.element.map { isCutOff($0.frame) } ?? false
         default: return false
         }

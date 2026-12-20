@@ -1,5 +1,6 @@
 package io.fitplatform.backend
 
+import com.garmin.fit.SubSport
 import io.fitplatform.backend.activity.FitFixtures
 import io.fitplatform.contracts.api.ApiPaths
 import io.fitplatform.contracts.api.progress.ProgressDto
@@ -42,6 +43,28 @@ class ProgressApiTest : IntegrationTest() {
 
         assertEquals(400, perform(get("${ApiPaths.PROGRESS}?weeks=7", token)).response.status)
         assertEquals(401, perform(get(ApiPaths.PROGRESS)).response.status)
+    }
+
+    @Test
+    fun `a fast treadmill run changes neither the records nor the predictions`() {
+        val token = register().accessToken
+        val start = java.time.LocalDate.parse(today.toString()).atTime(6, 0).toInstant(ZoneOffset.UTC)
+        val treadmill = FitFixtures.Spec(start = start, subSport = SubSport.TREADMILL, gps = false, speedMps = 5.0, pauseAtM = null)
+        importFit(token, FitFixtures.activity(treadmill))
+        val alone = perform(get(ApiPaths.PROGRESS, token)).decode<ProgressDto>()
+        assertEquals(1, alone.weeks.last().runs, "it is still a run")
+        assertTrue(alone.records.isEmpty() && alone.predictions.isEmpty() && alone.vo2max.isEmpty())
+        assertTrue("outdoor" in alone.notes.getValue("predictions"))
+
+        val other = register().accessToken
+        val outside = FitFixtures.activity(FitFixtures.Spec(start = start.minusSeconds(86_400)))
+        importFit(token, outside)
+        importFit(other, outside)
+        val both = perform(get(ApiPaths.PROGRESS, token)).decode<ProgressDto>()
+        val without = perform(get(ApiPaths.PROGRESS, other)).decode<ProgressDto>()
+        assertEquals(without.predictions, both.predictions)
+        assertEquals(without.vo2max, both.vo2max)
+        assertEquals(without.records.map { it.type to it.elapsedS }, both.records.map { it.type to it.elapsedS })
     }
 
     @Test

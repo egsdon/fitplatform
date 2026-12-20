@@ -279,24 +279,28 @@ class ActivityRepository(private val jdbc: JdbcClient) {
                 )
             }.list()
 
-    /** This activity's best efforts, each ranked against all of the user's activities (1 = fastest ever). */
+    /**
+     * This activity's best efforts, each ranked against all of the user's activities (1 = fastest ever). Without a
+     * rank when its distance isn't one that counts ([measuredOutdoors]).
+     */
     fun bestEfforts(activityId: UUID): List<BestEffortDto> =
         jdbc.sql(
             """
             select e.effort_type, e.elapsed_s, e.start_offset_s,
-              1 + (select count(*) from activity_best_effort o
-                   where o.user_id = e.user_id and o.effort_type = e.effort_type
-                     and (o.elapsed_s < e.elapsed_s or (o.elapsed_s = e.elapsed_s and o.achieved_at < e.achieved_at))) as rank
-            from activity_best_effort e where e.activity_id = :a
+              case when ${measuredOutdoors("a")} then
+                1 + (select count(*) from activity_best_effort o join activity oa on oa.id = o.activity_id
+                     where o.user_id = e.user_id and o.effort_type = e.effort_type and ${measuredOutdoors("oa")}
+                       and (o.elapsed_s < e.elapsed_s or (o.elapsed_s = e.elapsed_s and o.achieved_at < e.achieved_at)))
+              end as rank
+            from activity_best_effort e join activity a on a.id = e.activity_id where e.activity_id = :a
             """,
         ).param("a", activityId)
             .query { rs, _ ->
-                val rank = rs.getInt("rank")
                 BestEffortDto(
                     type = EffortType.valueOf(rs.getString("effort_type")),
                     elapsedS = rs.getDouble("elapsed_s"),
                     startOffsetS = rs.getDouble("start_offset_s"),
-                    prRank = rank.takeIf { it <= 3 },
+                    prRank = rs.intOrNull("rank")?.takeIf { it <= 3 },
                 )
             }.list().sortedBy { it.type.ordinal }
 
@@ -361,12 +365,13 @@ class ActivityRepository(private val jdbc: JdbcClient) {
             .query { rs, _ -> rs.getBoolean(1) }.single()
     }
 
+    /** The fastest of each distance, in runs measured outdoors ([measuredOutdoors]). */
     fun personalRecords(userId: UUID): List<PersonalRecordDto> =
         jdbc.sql(
             """
             select distinct on (e.effort_type) e.effort_type, e.elapsed_s, e.achieved_at, a.id, a.name
             from activity_best_effort e join activity a on a.id = e.activity_id
-            where e.user_id = :u and a.deleted_at is null
+            where e.user_id = :u and a.deleted_at is null and ${measuredOutdoors("a")}
             order by e.effort_type, e.elapsed_s, e.achieved_at
             """,
         ).param("u", userId)
@@ -380,12 +385,12 @@ class ActivityRepository(private val jdbc: JdbcClient) {
                 )
             }.list().sortedBy { it.type.ordinal }
 
-    /** Best efforts of runs that started in [[from], [to]), for fitness from recent running. */
+    /** Best efforts of runs measured outdoors that started in [[from], [to]), for fitness from recent running. */
     fun bestEffortsBetween(userId: UUID, from: Instant, to: Instant): List<RecentEffort> =
         jdbc.sql(
             """
             select e.effort_type, e.elapsed_s, a.id, a.start_at from activity_best_effort e join activity a on a.id = e.activity_id
-            where e.user_id = :u and a.deleted_at is null and a.start_at >= :from and a.start_at < :to
+            where e.user_id = :u and a.deleted_at is null and a.start_at >= :from and a.start_at < :to and ${measuredOutdoors("a")}
             order by a.start_at, e.effort_type
             """,
         ).param("u", userId).param("from", from.toOffsetDateTime()).param("to", to.toOffsetDateTime())
@@ -393,12 +398,13 @@ class ActivityRepository(private val jdbc: JdbcClient) {
                 RecentEffort(EffortType.valueOf(rs.getString("effort_type")), rs.getDouble("elapsed_s"), rs.uuid("id").toString(), rs.instant("start_at"))
             }.list()
 
+    /** The longest run measured outdoors ([measuredOutdoors]). */
     fun longestRun(userId: UUID): LongestActivityDto? =
         jdbc.sql(
             """
-            select id, name, distance_m, start_at from activity
-            where user_id = :u and deleted_at is null and sport = 'RUNNING' and distance_m is not null
-            order by distance_m desc, start_at limit 1
+            select a.id, a.name, a.distance_m, a.start_at from activity a
+            where a.user_id = :u and a.deleted_at is null and a.sport = 'RUNNING' and a.distance_m is not null and ${measuredOutdoors("a")}
+            order by a.distance_m desc, a.start_at limit 1
             """,
         ).param("u", userId)
             .query { rs, _ ->
@@ -451,6 +457,13 @@ class ActivityRepository(private val jdbc: JdbcClient) {
 
     companion object {
         const val TRAINING_LOAD_METHOD = "edwards-trimp"
+
+        /**
+         * Whether the activity row [alias] has a distance to hold a record or say how fit you are: measured by GPS,
+         * outdoors. On a treadmill, or anywhere without GPS, it is the watch's guess from your arm.
+         */
+        private fun measuredOutdoors(alias: String) =
+            "($alias.polyline is not null and coalesce($alias.sub_sport, '') not in ('TREADMILL', 'INDOOR_RUNNING', 'VIRTUAL_ACTIVITY'))"
 
         fun cadenceUnitFor(sport: Sport): CadenceUnit? = when (sport) {
             Sport.RUNNING, Sport.WALKING, Sport.HIKING -> CadenceUnit.STEPS_PER_MIN

@@ -165,7 +165,7 @@ object AthleteSnapshotBuilder {
         }.map { it.activity }
 
         val fitness = fitness(input)
-        val fitnessMissing = "No run of a mile or longer, race or entered result in the last 12 weeks."
+        val fitnessMissing = "No outdoor run of a mile or longer, race or entered result in the last 12 weeks."
         return RunningSnapshotDto(
             weeks = weeks,
             weeksWithRunning = at("running.weeksWithRunning", SnapshotFact(withRuns.toDouble(), Provenance.MEASURED, note = "Of the ${full.size} weeks before this one."), true),

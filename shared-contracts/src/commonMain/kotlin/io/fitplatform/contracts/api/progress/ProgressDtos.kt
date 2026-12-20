@@ -26,7 +26,7 @@ data class ProgressDto(
     val predictions: List<PredictionDto>,
     /** Where the current estimate comes from, e.g. "From your fastest 5 km in a run, on 2026-12-13." */
     val predictionSource: String? = null,
-    /** Your fastest efforts of all time, by distance. MEASURED. */
+    /** Your fastest efforts of all time, by distance, in runs measured outdoors with GPS. MEASURED. */
     val records: List<PersonalRecordDto>,
     /** Why something is missing or partial, keyed by what: `load`, `vo2max`, `predictions`, `weeks`. */
     val notes: Map<String, String> = emptyMap(),

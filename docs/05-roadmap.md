@@ -389,6 +389,10 @@ Done: **the "Map" look** (app, version 0.3.0). Every screen was drawn again.
 - **Map pictures** (`RoutePicture`) are drawn once by MapLibre and kept on the phone, so lists and Today don't each run a live map. Without a connection, the route shows without streets.
 - **Tests:** the app tests, and both UI smoke tests rewritten for the new screens. The Android one also passes its accessibility checks on 320 and 360 dp wide screens; small screens with large text, and every page offline, were looked at on the emulator.
 
+Done: **records from outdoor runs only** (backend and app). On a treadmill, or with the GPS off, the watch guesses the distance. Those runs stay, but hold no record, get no rank, and don't count towards the VO2max estimate, the predictions or a plan's paces. Garmin's Personal API has neither its race predictions nor its records ([04-garmin-integration.md](04-garmin-integration.md)), so the page says the predictions are the app's own.
+
+Done: **the iPhone app from this Windows PC** ([06-your-part.md](06-your-part.md), item 3c). CI keeps the unsigned app it builds, `iphone-from-windows.ps1` puts the server's address in, and Sideloadly signs and installs it. **Checked:** the script, in CI, on the app the Mac built. **Not checked:** signing and a real iPhone.
+
 Still to do:
 - Performance: measure the baseline profile on a real Android phone.
 - Accessibility: a pass by hand with TalkBack and VoiceOver.

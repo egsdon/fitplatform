@@ -58,6 +58,22 @@ class ActivityApiTest : IntegrationTest() {
     )
 
     @Test
+    fun `an imported strength session has a time and heart rate, and no distance or moving time`() {
+        val token = register().accessToken
+        val result = importOk(token, "strength.fit", FitFixtures.strengthSession())
+        val id = assertNotNull(result.items.single().activityId)
+
+        val detail = perform(get(ApiPaths.activity(id), token)).decode<ActivityDetailDto>()
+        with(detail.summary) {
+            assertEquals(Sport.STRENGTH, sport)
+            assertEquals(2400.0, elapsedS)
+            assertEquals(119, avgHr)
+            assertNull(distanceM)
+            assertNull(movingS)
+        }
+    }
+
+    @Test
     fun `an imported run reads back with splits, best efforts and where each number came from`() {
         val token = register().accessToken
         setMaxHr(token, 190)

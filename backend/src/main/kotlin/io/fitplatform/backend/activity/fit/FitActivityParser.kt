@@ -157,6 +157,25 @@ object FitActivityParser {
             laps = messages.lapMesgs.filter { it.startTime != null }.sortedBy { it.startTime.timestamp }
                 .map { lap(it, if (sport == Sport.MULTISPORT) lapCadenceUnit(it) else cadenceUnit) },
             samples = samples(messages.recordMesgs, startAt, cadenceUnit),
+        ).withoutUnmeasuredMovement()
+    }
+
+    /**
+     * Watches write distance 0 all through sports they don't measure distance in, such as strength training.
+     * When nothing in the file ever moved, those zeros mean "not measured", so distance and speed are left out.
+     */
+    private fun ParsedActivity.withoutUnmeasuredMovement(): ParsedActivity {
+        val movement = listOf(StreamMetric.DISTANCE, StreamMetric.SPEED)
+        val moved = listOf(distanceM, avgSpeedMps, maxSpeedMps).any { it != null && it > 0 } ||
+            laps.any { lap -> listOf(lap.distanceM, lap.avgSpeedMps, lap.maxSpeedMps).any { it != null && it > 0 } } ||
+            movement.any { metric -> samples[metric]?.any { it > 0 } == true }
+        if (moved) return this
+        return copy(
+            distanceM = null,
+            avgSpeedMps = null,
+            maxSpeedMps = null,
+            laps = laps.map { it.copy(distanceM = null, avgSpeedMps = null, maxSpeedMps = null) },
+            samples = Samples(samples.time, samples.columns - movement.toSet()),
         )
     }
 

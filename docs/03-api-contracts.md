@@ -141,6 +141,7 @@ Every metric carries its provenance, so the UI and the coach never present an es
 | POST | `/scheduled-workouts/{id}/unmatch` | New. Planned again, and that run is not suggested for it again. |
 | POST | `/scheduled-workouts/{id}/decline` | New. Body `{activityId}`: "that was not this workout", so it is not suggested again. |
 | GET | `/scheduled-workouts/{id}/comparison` | Planned steps against what was done, worked out when it was matched: how the steps were lined up, each step's measured values, whether it was done, time on target, repeats done. `409` until it is matched. |
+| GET | `/scheduled-workouts/{id}/fit` | New. The workout as a FIT workout file for a Garmin watch (`application/vnd.ant.fit`). `400` for what such a file can't hold: a swim step with a target. |
 | DELETE | `/scheduled-workouts/{id}` | Not a plan's race: abandon the plan instead. |
 
 - **Matching:** a workout read anywhere carries `matchedBy`, a `compliance` summary once completed, and, while planned up to tomorrow, `suggestedActivityId`: the run it most likely was, to ask about. Runs are matched on import when they clearly fit ([§4.5](04-garmin-integration.md#45-planned-vs-actual-matching)).

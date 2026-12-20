@@ -7,6 +7,7 @@ import io.fitplatform.contracts.api.profile.UnitSystem
 import io.fitplatform.domain.ActivityRepository
 import io.fitplatform.domain.ActivitySummary
 import io.fitplatform.domain.AppError
+import io.fitplatform.domain.LocalFile
 import io.fitplatform.domain.Outcome
 import io.fitplatform.domain.PlannedWorkout
 import io.fitplatform.domain.ProfileRepository
@@ -21,6 +22,7 @@ import io.fitplatform.shared.resources.workout_matched
 import io.fitplatform.shared.resources.workout_moved_to
 import io.fitplatform.shared.resources.workout_offline
 import io.fitplatform.shared.resources.workout_unmatched
+import io.fitplatform.shared.resources.workout_watch_file_saved
 import io.fitplatform.shared.uiText
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -53,6 +55,8 @@ data class WorkoutUiState(
     val candidates: List<ActivitySummary>? = null,
     val units: UnitSystem = UnitSystem.METRIC,
     val timezone: String? = null,
+    /** A downloaded workout file waiting for the user to pick where it goes. */
+    val watchFile: LocalFile? = null,
     /** Deleted, here or on another device. */
     val gone: Boolean = false,
     val message: UiText? = null,
@@ -153,6 +157,29 @@ class WorkoutViewModel(
                 .map { it.first }
             _state.update { it.copy(candidates = list) }
         }
+    }
+
+    /** Downloads the workout for a Garmin watch; the screen then asks where to save it and reports back with [watchFileHandled]. */
+    fun saveForWatch() {
+        val workout = _state.value.workout ?: return
+        if (_state.value.busy || _state.value.watchFile != null) return
+        _state.update { it.copy(busy = true, message = null) }
+        viewModelScope.launch {
+            val result = training.watchFile(workout)
+            _state.update { it.copy(busy = false) }
+            when (result) {
+                is Outcome.Success -> _state.update { it.copy(watchFile = result.value) }
+                is Outcome.Failure -> fail(result.error)
+            }
+        }
+    }
+
+    fun watchFileHandled(saved: Boolean, error: UiText? = null) = _state.update { s ->
+        s.copy(
+            watchFile = null,
+            message = error ?: s.watchFile?.takeIf { saved }?.let { uiText(Res.string.workout_watch_file_saved, it.name) },
+            messageIsError = error != null,
+        )
     }
 
     fun dismissMessage() = _state.update { it.copy(message = null) }

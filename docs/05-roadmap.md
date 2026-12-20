@@ -215,6 +215,14 @@ Phase 4's exit check with your watch's files is still to do: generate a half-mar
 - **Exit:** approve a plan → workouts are on the Garmin Connect calendar → execute an interval workout on the watch → it syncs back, is matched via `wkt_step_index`, and shows a step-by-step comparison. Then move and delete workouts and confirm Garmin follows.
 - **If Starter isn't approved yet:** this phase is blocked. Phase 6 can start first. I won't ship a stand-in and call it done.
 
+Starter is for businesses, and this app is for one person, so the calendar is unlikely to come. Instead:
+
+Done: **workout files for the watch.** `GET /scheduled-workouts/{id}/fit` and **Save for Garmin watch** on a planned workout ([04-garmin-integration.md](04-garmin-integration.md) §4.4).
+- **Tests:** 5 backend tests that read each file back with Garmin's decoder (steps, repeats, every ending and target, sports, the download), and 2 app tests. Checked on the Android emulator: the file is saved under its own name.
+- **Not checked:** the file on a real watch.
+
+Next: an app on the watch that fetches the workouts itself (Connect IQ), which needs the watch's model and Garmin's SDK ([06-your-part.md](06-your-part.md), item 2b).
+
 ## Phase 6: AI coach
 
 Design rules:

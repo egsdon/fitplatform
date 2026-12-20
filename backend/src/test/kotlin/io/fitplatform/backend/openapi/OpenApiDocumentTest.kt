@@ -225,6 +225,7 @@ class OpenApiDocumentTest : IntegrationTest() {
         val runId = assertNotNull(api.call("activityImport", 200, todaysRun).decode<ImportResultDto>().items.single().activityId)
         val compared = api.call("scheduledWorkoutComparison", 200, get(ApiPaths.scheduledWorkoutComparison(laps.id), token))
         assertEquals(10, compared.decode<WorkoutComparisonDto>().steps.count { it.actual != null && it.inTargetPercent != null || it.target == StepTarget.Open })
+        api.call("scheduledWorkoutFitFile", 200, get(ApiPaths.scheduledWorkoutFit(laps.id), token))
         api.call("scheduledWorkoutUnmatch", 200, postAction(ApiPaths.scheduledWorkoutUnmatch(laps.id), token))
         assertEquals(runId, api.call("scheduledWorkoutGet", 200, get(ApiPaths.scheduledWorkout(mine.id), token)).decode<ScheduledWorkoutDto>().suggestedActivityId)
         api.call("scheduledWorkoutDecline", 200, post(ApiPaths.scheduledWorkoutDecline(mine.id), MatchActivityRequest(runId), token))

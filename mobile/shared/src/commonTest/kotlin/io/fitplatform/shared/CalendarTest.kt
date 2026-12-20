@@ -33,6 +33,7 @@ import io.fitplatform.domain.CalendarSnapshot
 import io.fitplatform.domain.CalendarWeek
 import io.fitplatform.domain.IntegrationRepository
 import io.fitplatform.domain.ImportSummary
+import io.fitplatform.domain.LocalFile
 import io.fitplatform.domain.Outcome
 import io.fitplatform.domain.Plan
 import io.fitplatform.domain.PlanDraftInput
@@ -343,6 +344,8 @@ private open class FakeTraining : TrainingRepository {
     }
     override suspend fun match(id: String, activityId: String) = call("match $activityId")
     override suspend fun unmatch(id: String) = call("unmatch")
+    var watchFile: Outcome<LocalFile> = Outcome.Failure(AppError.Network)
+    override suspend fun watchFile(workout: PlannedWorkout) = watchFile.also { calls += "watchFile ${workout.id}" }
     override suspend fun decline(id: String, activityId: String) = call("decline $activityId")
     override suspend fun cachedComparison(id: String): WorkoutComparison? = null
     override suspend fun comparison(id: String): Outcome<WorkoutComparison> {
@@ -564,6 +567,34 @@ class WorkoutViewModelTest {
         val before = training.calls.size
         vm.move(wed)
         assertEquals(before, training.calls.size)
+    }
+
+    @Test
+    fun aWorkoutIsSavedForTheWatchWhereTheUserPicks() = runTest {
+        val training = FakeTraining()
+        training.workout = workout("w", wed)
+        val vm = WorkoutViewModel("w", training, FakeActivities(), FakeProfiles(), FixedClock)
+
+        // Offline: says so, and nothing waits to be saved.
+        vm.saveForWatch()
+        assertNull(vm.state.value.watchFile)
+        assertTrue(vm.state.value.messageIsError)
+
+        training.watchFile = Outcome.Success(LocalFile("/tmp/x.fit", "workout-2026-12-09.fit", "application/vnd.ant.fit"))
+        vm.saveForWatch()
+        assertEquals("workout-2026-12-09.fit", vm.state.value.watchFile?.name)
+        assertNull(vm.state.value.message)
+        assertFalse(vm.state.value.busy)
+        vm.watchFileHandled(saved = true)
+        assertNull(vm.state.value.watchFile)
+        assertTrue(vm.state.value.message!!.english().startsWith("Saved: workout-2026-12-09.fit. Connect the watch"))
+
+        // Cancelled: no message.
+        vm.dismissMessage()
+        vm.saveForWatch()
+        vm.watchFileHandled(saved = false)
+        assertNull(vm.state.value.message)
+        assertNull(vm.state.value.watchFile)
     }
 
     @Test

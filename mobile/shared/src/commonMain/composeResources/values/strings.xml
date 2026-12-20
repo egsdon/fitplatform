@@ -536,6 +536,7 @@
     <string name="workout_skip">Skip</string>
     <string name="workout_plan_again">Plan it again</string>
     <string name="workout_unmatch_run">Unmatch run</string>
+    <string name="workout_watch_file">Save for Garmin watch</string>
     <string name="workout_which_run">Which run was it?</string>
     <string name="workout_no_candidates">No runs of this sport within a week of the planned day. Import the run in Activities first.</string>
     <!-- The workout editor -->
@@ -673,6 +674,7 @@
     <string name="workout_matched">Matched. Here's how it went.</string>
     <string name="workout_declined">OK, that run won't be suggested for this workout again.</string>
     <string name="workout_unmatched">Unmatched. The workout is planned again.</string>
+    <string name="workout_watch_file_saved">Saved: %1$s. Connect the watch to a computer by USB and copy the file into GARMIN/NewFiles. The workout is then in the watch's list of workouts.</string>
     <string name="editor_enter_count">Enter how many times</string>
     <string name="editor_enter_time">Enter a time like 10:00, or minutes like 45</string>
     <string name="editor_enter_distance">Enter a distance like 1.5</string>

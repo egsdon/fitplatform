@@ -2,6 +2,7 @@ package io.fitplatform.backend.training
 
 import io.fitplatform.backend.common.parseIfMatch
 import io.fitplatform.backend.common.userId
+import io.fitplatform.backend.training.fit.WorkoutFitFile
 import io.fitplatform.backend.training.matching.WorkoutMatchingService
 import io.fitplatform.contracts.api.ApiPaths
 import io.fitplatform.contracts.api.plan.CalendarDto
@@ -13,6 +14,8 @@ import io.fitplatform.contracts.api.plan.PlanListDto
 import io.fitplatform.contracts.api.plan.ScheduledWorkoutDto
 import io.fitplatform.contracts.api.plan.UpdateScheduledWorkoutRequest
 import io.fitplatform.contracts.api.plan.WorkoutComparisonDto
+import jakarta.servlet.http.HttpServletResponse
+import org.springframework.http.HttpHeaders
 import org.springframework.http.HttpStatus
 import org.springframework.http.ResponseEntity
 import org.springframework.security.core.annotation.AuthenticationPrincipal
@@ -117,6 +120,16 @@ class ScheduledWorkoutController(
     @GetMapping(ApiPaths.SCHEDULED_WORKOUT_COMPARISON)
     fun comparison(@AuthenticationPrincipal jwt: Jwt, @PathVariable id: UUID): WorkoutComparisonDto =
         matching.comparison(jwt.userId(), id)
+
+    /** The workout as a FIT file, for a Garmin watch or bike computer. */
+    @GetMapping(ApiPaths.SCHEDULED_WORKOUT_FIT)
+    fun fitFile(@AuthenticationPrincipal jwt: Jwt, @PathVariable id: UUID, response: HttpServletResponse) {
+        val file = workouts.watchFile(jwt.userId(), id)
+        response.contentType = WorkoutFitFile.MEDIA_TYPE
+        response.setHeader(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=\"${file.name}\"")
+        response.setHeader(HttpHeaders.CACHE_CONTROL, "no-store")
+        response.outputStream.write(file.bytes)
+    }
 
     @DeleteMapping(ApiPaths.SCHEDULED_WORKOUT)
     fun delete(@AuthenticationPrincipal jwt: Jwt, @PathVariable id: UUID): ResponseEntity<Void> {

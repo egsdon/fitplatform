@@ -231,8 +231,13 @@ class FitApi(engine: HttpClientEngine, config: ApiConfig, private val session: S
     suspend fun progress(weeks: Int): ProgressDto = client.get(ApiPaths.PROGRESS) { parameter("weeks", weeks) }.bodyOrThrow()
 
     /** Streams the export ZIP into [path], never holding it in memory: with every original file it can be large. */
-    suspend fun exportAccount(path: Path) {
-        client.prepareGet(ApiPaths.ME_EXPORT) {
+    suspend fun exportAccount(path: Path) = download(ApiPaths.ME_EXPORT, path)
+
+    /** A workout as a FIT file for a Garmin watch, into [path]. */
+    suspend fun workoutWatchFile(id: String, path: Path) = download(ApiPaths.scheduledWorkoutFit(id), path)
+
+    private suspend fun download(from: String, path: Path) {
+        client.prepareGet(from) {
             timeout {
                 requestTimeoutMillis = UPLOAD_TIMEOUT_MS
                 socketTimeoutMillis = UPLOAD_TIMEOUT_MS

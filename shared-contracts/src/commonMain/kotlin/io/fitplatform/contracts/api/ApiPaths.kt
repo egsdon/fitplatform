@@ -45,6 +45,9 @@ object ApiPaths {
     const val SCHEDULED_WORKOUT_DECLINE = "$SCHEDULED_WORKOUTS/{id}/decline"
     const val SCHEDULED_WORKOUT_COMPARISON = "$SCHEDULED_WORKOUTS/{id}/comparison"
 
+    /** The workout as a FIT file, for a Garmin watch or bike computer. */
+    const val SCHEDULED_WORKOUT_FIT = "$SCHEDULED_WORKOUTS/{id}/fit"
+
     const val COACH_SNAPSHOT = "$BASE/coach/snapshot"
     const val PROGRESS = "$BASE/progress"
     const val COACH_ADAPTATIONS_RUN = "$BASE/coach/adaptations/run"
@@ -73,6 +76,7 @@ object ApiPaths {
     fun scheduledWorkoutMatch(id: String) = "$SCHEDULED_WORKOUTS/$id/match"
     fun scheduledWorkoutUnmatch(id: String) = "$SCHEDULED_WORKOUTS/$id/unmatch"
     fun scheduledWorkoutDecline(id: String) = "$SCHEDULED_WORKOUTS/$id/decline"
+    fun scheduledWorkoutFit(id: String) = "$SCHEDULED_WORKOUTS/$id/fit"
     fun scheduledWorkoutComparison(id: String) = "$SCHEDULED_WORKOUTS/$id/comparison"
 
     const val HEADER_IDEMPOTENCY_KEY = "Idempotency-Key"

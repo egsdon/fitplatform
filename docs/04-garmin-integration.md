@@ -89,6 +89,12 @@ PENDING ──► IN_FLIGHT ──► SYNCED ◄─┐        SYNCED ──► I
 - **Edits:** content change → update, or delete + recreate if Garmin disallows content updates. Date move → update or recreate the schedule. Skip, delete or plan pause → delete the schedule, then the workout. Each operation is its own job; if Garmin doesn't support it, the row records why and our calendar stays authoritative.
 - **Calendar dates:** scheduled on the user's local `scheduled_on` date; Garmin also schedules by date.
 
+**Built without the Training API** (`training/fit/WorkoutFitFile`): a planned workout as a FIT workout file, written as Garmin's FIT documentation says. The app saves it, and the watch takes it by USB ([06-your-part.md](06-your-part.md), item 2).
+- Repeats become FIT repeat steps. A repeat inside a repeat is written out, as Garmin documents none.
+- Targets are ranges: pace in mm/s (± 5 s/km without a tolerance, as in the comparison), heart rate in bpm, and the app's own heart-rate zones in bpm from the profile's max heart rate, or in percent without one.
+- What the format can't say is reported, never dropped: a target on a swim step.
+- A run done from the file has one lap per step, so it lines up with the plan by itself (§4.5).
+
 ## 4.5 Planned vs actual matching
 
 There's no completion link from Garmin, so after every import:

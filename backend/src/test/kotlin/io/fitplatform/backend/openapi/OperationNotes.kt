@@ -277,6 +277,16 @@ val operationNotes: Map<String, OperationNotes> = mapOf(
             "unless the workout is completed.",
         params = mapOf("id" to ParamNote("The workout's id.")),
     ),
+    "scheduledWorkoutFitFile" to OperationNotes(
+        summary = "Download a workout for a Garmin watch",
+        description = "The workout as a FIT workout file, which Garmin watches and bike computers play step by step. A " +
+            "repeat inside a repeat is written out, a pace without a tolerance gets ± 5 s/km, and heart-rate zones become " +
+            "beats per minute (percentages without a max heart rate in the profile). `400` when the file can't hold the " +
+            "workout: a swim step with a target.",
+        params = mapOf("id" to ParamNote("The workout's id.")),
+        responseHeaders = mapOf("Content-Disposition" to "`attachment` with a file name for the FIT file."),
+        fileResponse = "application/vnd.ant.fit",
+    ),
     "progressProgress" to OperationNotes(
         summary = "Read your progress",
         description = "Your running over the last 12, 26 or 52 weeks, oldest first and this week last: runs, time, " +

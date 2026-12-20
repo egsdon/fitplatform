@@ -59,6 +59,7 @@ import io.fitplatform.domain.WorkoutComparison
 import io.fitplatform.shared.UiText
 import io.fitplatform.shared.activities.ActivityFormat
 import io.fitplatform.shared.joinedBy
+import io.fitplatform.shared.profile.rememberFileSaver
 import io.fitplatform.shared.resolve
 import io.fitplatform.shared.resources.Res
 import io.fitplatform.shared.resources.action_cancel
@@ -110,6 +111,7 @@ import io.fitplatform.shared.resources.workout_unmatch
 import io.fitplatform.shared.resources.workout_unmatch_run
 import io.fitplatform.shared.resources.workout_unmatch_text
 import io.fitplatform.shared.resources.workout_unmatch_title
+import io.fitplatform.shared.resources.workout_watch_file
 import io.fitplatform.shared.resources.workout_which_run
 import io.fitplatform.shared.resources.workout_you_skipped_it
 import io.fitplatform.shared.ui.TestTags
@@ -137,6 +139,10 @@ fun WorkoutScreen(id: String, onBack: () -> Unit, onOpenActivity: (String) -> Un
     var dialog by remember { mutableStateOf<WorkoutDialog?>(null) }
     var deleting by remember { mutableStateOf(false) }
     val w = s.workout
+
+    // Once downloaded, ask where the watch's file goes; the view model hears back from the saver.
+    val save = rememberFileSaver(onDone = vm::watchFileHandled)
+    LaunchedEffect(s.watchFile) { s.watchFile?.let(save) }
 
     // Deleted from here: nothing left to show, so go back to the calendar.
     LaunchedEffect(s.gone) { if (s.gone && deleting) onBack() }
@@ -200,7 +206,7 @@ fun WorkoutScreen(id: String, onBack: () -> Unit, onOpenActivity: (String) -> Un
                     item(key = "comparison") { ComparisonCard(w, s.comparison, s.comparisonLoading, s.units) }
                 }
                 item(key = "actions") {
-                    Actions(w, s.busy, open = { dialog = it }, onSkip = vm::skip, onUnskip = vm::unskip, onEdit = onEdit)
+                    Actions(w, s.busy, open = { dialog = it }, onSkip = vm::skip, onUnskip = vm::unskip, onEdit = onEdit, onSaveForWatch = vm::saveForWatch)
                 }
             }
         }
@@ -447,6 +453,7 @@ private fun Actions(
     onSkip: () -> Unit,
     onUnskip: () -> Unit,
     onEdit: () -> Unit,
+    onSaveForWatch: () -> Unit,
 ) {
     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         when (w.status) {
@@ -456,6 +463,7 @@ private fun Actions(
                 if (w.kind != ScheduledWorkoutKind.RACE) {
                     FitSecondaryButton(text = stringResource(Res.string.workout_move), onClick = { open(WorkoutDialog.MOVE) }, enabled = !busy)
                 }
+                FitSecondaryButton(text = stringResource(Res.string.workout_watch_file), onClick = onSaveForWatch, enabled = !busy)
                 FitSecondaryButton(text = stringResource(Res.string.workout_skip), onClick = onSkip, enabled = !busy)
             }
             ScheduledWorkoutStatus.SKIPPED -> FitSecondaryButton(text = stringResource(Res.string.workout_plan_again), onClick = onUnskip, enabled = !busy)

@@ -168,6 +168,9 @@ interface TrainingRepository {
     /** Not this run: stop suggesting it for this workout. */
     suspend fun decline(id: String, activityId: String): Outcome<PlannedWorkout>
 
+    /** The workout as a file a Garmin watch plays step by step, named by its day. */
+    suspend fun watchFile(workout: PlannedWorkout): Outcome<LocalFile>
+
     suspend fun cachedComparison(id: String): WorkoutComparison?
     suspend fun comparison(id: String): Outcome<WorkoutComparison>
 

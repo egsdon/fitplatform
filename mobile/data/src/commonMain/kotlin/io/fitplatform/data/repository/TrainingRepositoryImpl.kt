@@ -21,6 +21,7 @@ import io.fitplatform.domain.AppError
 import io.fitplatform.domain.CalendarDay
 import io.fitplatform.domain.CalendarSnapshot
 import io.fitplatform.domain.CalendarWeek
+import io.fitplatform.domain.LocalFile
 import io.fitplatform.domain.Outcome
 import io.fitplatform.domain.Plan
 import io.fitplatform.domain.PlanDraftInput
@@ -31,17 +32,20 @@ import io.fitplatform.domain.TrainingRepository
 import io.fitplatform.domain.Volume
 import io.fitplatform.domain.WorkoutComparison
 import io.fitplatform.domain.map
+import kotlin.time.Clock
+import kotlin.time.Duration.Companion.days
+import kotlin.time.Instant
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.withContext
 import kotlinx.datetime.DatePeriod
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.isoDayNumber
 import kotlinx.datetime.minus
+import kotlinx.io.files.Path
+import kotlinx.io.files.SystemFileSystem
+import kotlinx.io.files.SystemTemporaryDirectory
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.SerializationException
-import kotlin.time.Clock
-import kotlin.time.Duration.Companion.days
-import kotlin.time.Instant
 
 class TrainingRepositoryImpl(
     private val api: FitApi,
@@ -49,6 +53,7 @@ class TrainingRepositoryImpl(
     private val session: SessionManager,
     private val io: CoroutineDispatcher,
     private val clock: Clock = Clock.System,
+    private val folder: Path = SystemTemporaryDirectory,
 ) : TrainingRepository {
 
     private val queries get() = db.cachedCalendarQueries
@@ -134,6 +139,14 @@ class TrainingRepositoryImpl(
     override suspend fun unmatch(id: String) = workoutCall(id, comparisonChanged = true) { api.unmatchWorkout(id) }
 
     override suspend fun decline(id: String, activityId: String) = workoutCall(id) { api.declineMatch(id, activityId) }
+
+    override suspend fun watchFile(workout: PlannedWorkout): Outcome<LocalFile> = withContext(io) {
+        val name = "workout-${workout.scheduledOn}.fit"
+        val path = Path(folder, name)
+        val result = apiCall { api.workoutWatchFile(workout.id, path) }
+        if (result is Outcome.Failure) runCatching { SystemFileSystem.delete(path, mustExist = false) }
+        result.map { LocalFile(path.toString(), name, "application/vnd.ant.fit") }
+    }
 
     override suspend fun cachedComparison(id: String): WorkoutComparison? {
         val userId = session.currentUserId ?: return null

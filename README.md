@@ -2,7 +2,7 @@
 
 Running and training app for Android and iOS (Kotlin Multiplatform + Compose Multiplatform) with a Kotlin/Spring Boot backend. The plan covers deep Garmin integration and an AI coach; design documents are in [docs/](docs/README.md).
 
-**Where it stands:** Phase 1 (foundation) is done: accounts, sessions, the profile, the six-tab app shell and the test/CI setup. It is verified on Android against the real backend. On iOS, CI compiles the app and runs the shared tests on the iOS simulator (all green), but the app has not yet been launched on a simulator or device. Phase 2 (activities) is under way: importing FIT files, the activity list and the activity detail screen (map, charts, splits, laps, best efforts) work on Android, also offline. Garmin sync, plans and the coach are later phases; their tabs show honest empty states, not fake data. Details: [Phase 1 status](docs/05-roadmap.md#phase-1-status-13-dec-2026), [Phase 2 status](docs/05-roadmap.md#phase-2-status-13-dec-2026).
+**Where it stands:** the app runs on a real Android phone against its own server. Runs arrive from Garmin by themselves; plans and workouts are made in the app and go to the watch as files over USB. On iOS, CI builds the app and runs its tests on the simulator; it hasn't been on a real iPhone yet. The AI coach exists on the server only, switched off. What was built when, and what is left: [docs/05-roadmap.md](docs/05-roadmap.md).
 
 ## Repository
 
@@ -12,7 +12,7 @@ Running and training app for Android and iOS (Kotlin Multiplatform + Compose Mul
 | `backend/` | Spring Boot 4.2 API: auth (JWT + rotating refresh tokens), profile, idempotency; Flyway migrations |
 | `backend/openapi.json` | The API's OpenAPI 3.1 document, generated from the code and checked in CI |
 | `mobile/domain`, `mobile/data` | Use cases and models; Ktor client, SQLDelight cache, secure token storage |
-| `mobile/designsystem` | Theme (dark/light), icons, components |
+| `mobile/designsystem` | The "Map" look: colours, type, icons, charts, pickers and page layout |
 | `mobile/shared` | ViewModels, screens, navigation, DI; becomes the iOS `Shared` framework |
 | `mobile/androidApp`, `mobile/iosApp` | Thin platform shells |
 | `infra/` | docker-compose for local Postgres |

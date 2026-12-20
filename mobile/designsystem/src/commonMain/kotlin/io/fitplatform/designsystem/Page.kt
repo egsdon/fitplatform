@@ -1,0 +1,170 @@
+package io.fitplatform.designsystem
+
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.asPaddingValues
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBars
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.windowInsetsBottomHeight
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListScope
+import androidx.compose.foundation.lazy.LazyListState
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.derivedStateOf
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
+
+/** How far the panel's rounded top reaches up over what is behind it. */
+val PanelOverlap: Dp = 34.dp
+
+/** The room a [FitPage]'s bar takes under the status bar. */
+val PageBarHeight: Dp = 68.dp
+
+/**
+ * The page every screen is made of: at the top what it is about (a map, a chart, the choices), under the status bar
+ * and edge to edge; below it a panel with a rounded top holding the rest. All of it scrolls; [bar] stays, and gets
+ * the page's colour behind it once the top has scrolled away.
+ *
+ * [top] lays itself out from the very top of the screen: [pageTopPadding] clears the status bar and the bar. Its last
+ * [PanelOverlap] lies behind the panel.
+ */
+@Composable
+fun FitPage(
+    top: @Composable BoxScope.() -> Unit,
+    bar: @Composable RowScope.() -> Unit,
+    modifier: Modifier = Modifier,
+    state: LazyListState = rememberLazyListState(),
+    refreshing: Boolean = false,
+    onRefresh: (() -> Unit)? = null,
+    /** What the bar says once the top, which said it, has scrolled away. */
+    scrolledTitle: String? = null,
+    handle: Boolean = false,
+    /** Whether a picture fills the top: it then shows behind the bar, until the panel comes up to it. */
+    picture: Boolean = false,
+    content: LazyListScope.() -> Unit,
+) {
+    val barBottom = with(LocalDensity.current) { (pageTopPadding() + PanelOverlap).roundToPx() }
+    // The panel has come up to the bar: from here on its parts would show through.
+    val scrolled by remember(state, barBottom) {
+        derivedStateOf { state.firstVisibleItemIndex > 0 || state.layoutInfo.visibleItemsInfo.firstOrNull()?.let { it.offset + it.size <= barBottom } == true && state.canScrollBackward }
+    }
+    Box(modifier.fillMaxSize().background(FitColors.Ground)) {
+        val list: @Composable () -> Unit = {
+            LazyColumn(Modifier.fillMaxSize(), state, contentPadding = PaddingValues(bottom = 28.dp)) {
+                item(key = "page-top") {
+                    Box(Modifier.fillMaxWidth().background(FitColors.Top)) {
+                        top()
+                        PanelTop(handle, Modifier.align(Alignment.BottomCenter))
+                    }
+                }
+                content()
+                // Clear of the phone's own bar, where the tabs aren't already.
+                item(key = "page-end") { Spacer(Modifier.windowInsetsBottomHeight(WindowInsets.navigationBars)) }
+            }
+        }
+        if (onRefresh != null) {
+            FitPullToRefreshBox(isRefreshing = refreshing, onRefresh = onRefresh, modifier = Modifier.fillMaxSize()) { list() }
+        } else {
+            list()
+        }
+        val behind by animateColorAsState(if (scrolled) FitColors.Ground else if (picture) Color.Transparent else FitColors.Top, tween(120))
+        Row(
+            Modifier.fillMaxWidth().background(behind).windowInsetsPadding(WindowInsets.statusBars)
+                .heightIn(min = PageBarHeight).padding(horizontal = 16.dp, vertical = 10.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
+        ) {
+            if (scrolledTitle == null) bar() else ScrolledBar(scrolledTitle, scrolled, bar)
+        }
+    }
+}
+
+/** The bar's buttons with a title between them that shows only while [scrolled]. */
+@Composable
+private fun RowScope.ScrolledBar(title: String, scrolled: Boolean, bar: @Composable RowScope.() -> Unit) {
+    Box(Modifier.weight(1f), contentAlignment = Alignment.Center) {
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) { bar() }
+        androidx.compose.animation.AnimatedVisibility(scrolled, Modifier.padding(horizontal = 60.dp), enter = fadeIn(), exit = fadeOut()) {
+            Text(title, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        }
+    }
+}
+
+/** The padding that clears the status bar and the page's bar, for the content of a [FitPage]'s top. */
+@Composable
+fun pageTopPadding(): Dp = WindowInsets.statusBars.asPaddingValues().calculateTopPadding() + PageBarHeight
+
+/** The status bar's height alone, for a map that runs under both. */
+@Composable
+fun statusBarPadding(): Dp = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
+
+/** The panel's rounded top edge, drawn over the bottom of what is behind it. */
+@Composable
+private fun PanelTop(handle: Boolean, modifier: Modifier = Modifier) {
+    Box(
+        modifier.fillMaxWidth().height(PanelOverlap)
+            .background(FitColors.Ground, RoundedCornerShape(topStart = PanelOverlap, topEnd = PanelOverlap)),
+        contentAlignment = Alignment.TopCenter,
+    ) {
+        if (handle) Box(Modifier.padding(top = 12.dp).size(width = 40.dp, height = 5.dp).background(FitColors.Field, CircleShape))
+    }
+}
+
+/** A part of a page's panel: as wide as reads well, with the page's padding. */
+fun LazyListScope.part(key: Any? = null, top: Dp = 0.dp, content: @Composable ColumnScope.() -> Unit) = item(key = key) {
+    PagePart(Modifier.padding(top = top), content)
+}
+
+@Composable
+fun PagePart(modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) {
+    Box(modifier.fillMaxWidth(), contentAlignment = Alignment.TopCenter) {
+        Column(Modifier.widthIn(max = 720.dp).fillMaxWidth().padding(horizontal = LocalSpacing.current.page), content = content)
+    }
+}
+
+/** A part's title, with a short remark at the end of the line. */
+@Composable
+fun SectionTitle(title: String, modifier: Modifier = Modifier, remark: String? = null) {
+    Row(modifier.fillMaxWidth().padding(bottom = 10.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        Text(title, Modifier.weight(1f).alignByBaseline().semantics { heading() }, style = MaterialTheme.typography.titleLarge)
+        if (remark != null) {
+            Text(remark, Modifier.alignByBaseline(), style = MaterialTheme.typography.bodyMedium, color = FitColors.Muted)
+        }
+    }
+}

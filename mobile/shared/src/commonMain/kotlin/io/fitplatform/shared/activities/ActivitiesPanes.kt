@@ -21,6 +21,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import io.fitplatform.designsystem.FitColors
 import io.fitplatform.shared.resources.Res
 import io.fitplatform.shared.resources.activities_choose_one
 import org.jetbrains.compose.resources.stringResource
@@ -52,14 +53,14 @@ fun ActivitiesPanes(onOpen: (String) -> Unit) {
                     modifier = Modifier.width(ListWidth).fillMaxHeight(),
                     chosen = Chosen(chosen),
                 )
-                VerticalDivider()
+                VerticalDivider(color = FitColors.Line)
                 Box(Modifier.weight(1f).fillMaxHeight(), contentAlignment = Alignment.Center) {
                     when (val id = chosen) {
                         null -> Text(
                             stringResource(Res.string.activities_choose_one),
                             Modifier.padding(32.dp),
                             style = MaterialTheme.typography.bodyLarge,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            color = FitColors.Muted,
                             textAlign = TextAlign.Center,
                         )
                         else -> key(id) { ActivityDetailScreen(id, onBack = { chosen = null }) }

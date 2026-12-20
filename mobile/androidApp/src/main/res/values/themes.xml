@@ -1,11 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- Window background matches the app's dark graphite so launch has no white flash. -->
+    <!-- Window background matches the app's ground so launch has no white flash. -->
     <style name="Theme.FitPlatform" parent="android:Theme.Material.NoActionBar">
-        <item name="android:windowBackground">@color/graphite</item>
+        <item name="android:windowBackground">@color/ground</item>
         <item name="android:statusBarColor">@android:color/transparent</item>
         <item name="android:navigationBarColor">@android:color/transparent</item>
     </style>
-    <color name="graphite">#0B0D10</color>
-    <color name="volt">#C6F432</color>
+    <color name="ground">#131417</color>
 </resources>

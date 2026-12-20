@@ -1,5 +1,13 @@
 package io.fitplatform.shared
 
+import io.fitplatform.shared.resources.date_range_long
+import io.fitplatform.shared.resources.date_range_long_in_month
+import io.fitplatform.shared.resources.date_day_month_long
+import io.fitplatform.shared.resources.date_tomorrow
+import kotlinx.datetime.daysUntil
+import io.fitplatform.shared.resources.date_today
+import io.fitplatform.shared.resources.date_full_year
+import io.fitplatform.shared.resources.date_full
 import io.fitplatform.shared.resources.Res
 import io.fitplatform.shared.resources.date_day_month
 import io.fitplatform.shared.resources.date_day_month_year
@@ -67,6 +75,40 @@ object Dates {
             uiText(Res.string.date_weekday_day_month_year, shortWeekday(date.dayOfWeek), date.day, shortMonth(date.month), date.year)
         } else {
             uiText(Res.string.date_weekday_day_month, shortWeekday(date.dayOfWeek), date.day, shortMonth(date.month))
+        }
+
+    /** "Sunday 13 December", with the year when it isn't [thisYear]. */
+    fun fullDate(date: LocalDate, thisYear: Int? = null): UiText =
+        if (thisYear != null && date.year != thisYear) {
+            uiText(Res.string.date_full_year, weekday(date.dayOfWeek), date.day, month(date.month), date.year)
+        } else {
+            uiText(Res.string.date_full, weekday(date.dayOfWeek), date.day, month(date.month))
+        }
+
+    /** "Today", "Friday" for the six days before it, "Sunday 13 December" for the rest. */
+    fun dayWords(date: LocalDate, today: LocalDate): UiText = when (date.daysUntil(today)) {
+        0 -> uiText(Res.string.date_today)
+        in 1..6 -> weekday(date.dayOfWeek)
+        else -> fullDate(date, today.year)
+    }
+
+    /** A day still to come, in a sentence: "Today", "Tomorrow", "Monday" within the week, "28 December" after it. */
+    fun comingWords(date: LocalDate, today: LocalDate): UiText = when (today.daysUntil(date)) {
+        0 -> uiText(Res.string.date_today)
+        1 -> uiText(Res.string.date_tomorrow)
+        in 2..6 -> weekday(date.dayOfWeek)
+        else -> dayMonthLong(date)
+    }
+
+    /** "14 February". */
+    fun dayMonthLong(date: LocalDate): UiText = uiText(Res.string.date_day_month_long, date.day, month(date.month))
+
+    /** "14 to 20 December", "30 November to 6 December". */
+    fun longRange(start: LocalDate, end: LocalDate): UiText =
+        if (start.month == end.month) {
+            uiText(Res.string.date_range_long_in_month, start.day, end.day, month(end.month))
+        } else {
+            uiText(Res.string.date_range_long, dayMonthLong(start), dayMonthLong(end))
         }
 
     /** "1 Dec". */

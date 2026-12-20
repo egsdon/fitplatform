@@ -45,13 +45,13 @@ final class SmokeUITests: XCTestCase {
     func testSignInOpenTheRunAndItsMapSaveTheProfileSignOutAndDeleteAnAccount() throws {
         signIn()
 
-        // Home greets the account holder once the profile has loaded. The first sign-in meets a cold server on a
-        // runner still busy from the build: in CI it has taken 14 s, so this wait allows more.
-        waitFor(labelContaining("Robin"), "the greeting on Home", timeout: firstSignInTimeout)
-        // Today, from the calendar: the test account has no plan and its run was two days ago, so nothing; or, when
+        // Today knows who signed in once the profile has loaded: their initials lead to it. The first sign-in meets a
+        // cold server on a runner still busy from the build: in CI it has taken 14 s, so this wait allows more.
+        waitFor(labelContaining("Robin"), "the profile button on Today", timeout: firstSignInTimeout)
+        // Today's plan, from the calendar: the test account has none and its run was two days ago, so nothing; or, when
         // this test ran before against the same server, the workout it added below.
-        let today = NSPredicate(format: "label == %@ OR label CONTAINS %@", "No plan yet", "Smoke test run")
-        waitFor(app.descendants(matching: .any).matching(today).firstMatch, "today on Home", audit: true)
+        let today = NSPredicate(format: "label CONTAINS %@ OR label CONTAINS %@", "No plan yet", "Smoke test run")
+        waitFor(app.descendants(matching: .any).matching(today).firstMatch, "today's plan on Today", audit: true)
 
         // Activities: the seeded run and its detail screen.
         tap(tagged("tab-Activities"))
@@ -62,72 +62,68 @@ final class SmokeUITests: XCTestCase {
         tap(tagged("map-expand"))
         tap(tagged("map-close"), waitingFor: "the full-screen map", audit: true)
         awaitGone(tagged("map-close"), "the full-screen map to close")
-        reveal(labelled("Splits"), "the splits further down")
+        reveal(labelContaining("Every kilometre"), "the splits further down")
         tap(tagged("back"))
 
-        // Calendar: this week, fetched from the server. Its totals card is a plain container, which iOS
-        // does not expose by its tag, so wait for one of its texts.
-        tap(tagged("tab-Calendar"))
-        waitFor(labelled("Running done"), "this week on the calendar", audit: true)
+        // Plan: this week, fetched from the server.
+        tap(tagged("tab-Plan"))
+        waitFor(tagged("calendar-week"), "this week on Plan", audit: true)
 
-        // A workout of your own: added from the week through the editor, then shown on its own page.
-        let addWorkout = tagged("add-workout")
-        reveal(addWorkout, "the Add a workout button")
-        addWorkout.tap()
+        // A workout of your own: started from a kind, named, then shown on its own page.
+        tap(tagged("add-workout"))
+        tap(tagged("start-easy"), waitingFor: "the kinds of workout", audit: true)
+        tap(tagged("rename-workout"), waitingFor: "the workout editor", audit: true)
         let workoutName = tagged("workout-name")
-        waitFor(workoutName, "the workout editor", audit: true)
-        workoutName.tap()
-        app.typeText("Smoke test run\n")
+        waitFor(workoutName, "the sheet with the workout's name", audit: true)
+        replaceText(in: workoutName, with: "Smoke test run")
+        tap(tagged("pick-use"))
+        awaitGone(workoutName, "the sheet to close")
         let saveWorkout = tagged("save-workout")
-        reveal(saveWorkout, "the Add to calendar button")
+        reveal(saveWorkout, "the Add to my plan button")
         saveWorkout.tap()
-        waitFor(tagged("edit-workout"), "the new workout's page", audit: true)
+        awaitGone(saveWorkout, "the editor to close")
+        waitFor(labelContaining("Smoke test run"), "the new workout's page", audit: true)
+        reveal(tagged("edit-workout"), "the Edit button")
         tap(tagged("back"))
         awaitGone(tagged("edit-workout"), "the workout's page to close")
 
-        // The month: each day says what it is, today included. The switch is above, scrolled away.
+        // The month: each day says what it is, today included.
         let monthMode = tagged("calendar-mode-month")
         reveal(monthMode, "the week and month switch", direction: .down)
         monthMode.tap()
-        waitFor(labelContaining(", today"), "this month on the calendar", audit: true)
-
-        // Coach: a review now. The test server's coach answers with a note.
-        tap(tagged("tab-Coach"))
-        waitFor(tagged("coach-review"), "the review button")
-        tap(tagged("coach-review"))
-        waitFor(labelContaining("Your week looks on track"), "the coach's note", audit: true)
+        waitFor(labelContaining(", today"), "this month on Plan", audit: true)
 
         // Progress: weekly running from the server, this week picked to begin with.
         tap(tagged("tab-Progress"))
-        waitFor(labelContaining("This week, so far"), "this week on the running chart", audit: true)
+        reveal(labelContaining("This week, so far"), "this week on the running chart")
+        audit("this week on the running chart")
 
-        // Profile: save a weight. One that differs from the stored one, so there is a change to save
-        // even when the test runs again against the same server.
-        tap(tagged("tab-Profile"))
-        let weightField = tagged("profile-weight")
-        waitFor(weightField, "the profile form", audit: true)
-        let stored = (weightField.value as? String) ?? ""
-        let weight = stored.hasPrefix("70") ? "71" : "70"
-        replaceText(in: weightField, with: weight)
-        let save = tagged("profile-save")
-        reveal(save, "the Save button for the change")
-        save.tap()  // reveal waits until the list has stopped moving
-        waitFor(labelled("Profile saved."), "the save confirmation")
+        // Profile: another weight, picked on its wheel and saved at once.
+        openProfile()
+        tap(tagged("profile-weight"))
+        let use = tagged("pick-use")
+        waitFor(use, "the weight wheel", audit: true)
+        waitUntilStill(use)
+        // The whole numbers are the column left of the middle, over the buttons; a row is 48 points.
+        let wheel = app.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: app.frame.midX - 40, dy: use.frame.minY - 80))
+        wheel.press(forDuration: 0.05, thenDragTo: wheel.withOffset(CGVector(dx: 0, dy: -100)), withVelocity: .slow, thenHoldForDuration: 0.5)
+        waitUntilStill(use)
+        Thread.sleep(forTimeInterval: 1)  // the wheel settles on a number
+        let weight = use.label.replacingOccurrences(of: "Use ", with: "")
+        XCTAssertTrue(weight.hasSuffix("kg"), "Expected a weight on the button, found \"\(use.label)\"")
+        use.tap()
+        awaitGone(use, "the sheet to close")
+        reveal(labelContaining("Profile saved."), "the save confirmation", direction: .down)
 
         // Sign out, sign back in: the weight is still there.
-        let signOut = tagged("sign-out")
-        reveal(signOut, "the sign-out button", direction: .down)
-        signOut.tap()
+        signOut()
         signIn()
-        waitFor(labelContaining("Robin"), "Home after signing in again")
-        tap(tagged("tab-Profile"))
-        waitFor(tagged("profile-weight"), "the profile form after signing in again")
-        let kept = (tagged("profile-weight").value as? String) ?? ""
-        XCTAssertTrue(kept.hasPrefix(weight), "Expected the saved weight \(weight) after signing in again, found \"\(kept)\"")
+        waitFor(labelContaining("Robin"), "Today after signing in again")
+        openProfile()
+        XCTAssertTrue(shows(weight), "Expected the saved weight \(weight) after signing in again")
 
         // Delete an account: a new one, so the seeded account is there for the next run.
-        reveal(tagged("sign-out"), "the sign-out button", direction: .down)
-        tagged("sign-out").tap()
+        signOut()
         tap(tagged("auth-go-register"), waitingFor: "the sign-in screen")
         let newEmail = "smoke-\(Int(Date().timeIntervalSince1970))@fitplatform.test"
         tap(tagged("register-name"), waitingFor: "the register screen", audit: true)
@@ -137,10 +133,9 @@ final class SmokeUITests: XCTestCase {
         tagged("register-password").tap()
         // Return sends the form, as the keyboard's Go key does.
         app.typeText(password + "\n")
-        waitFor(labelContaining("Deletable"), "Home for the new account")
-        tap(tagged("tab-Profile"))
+        waitFor(labelContaining("Deletable"), "Today for the new account")
+        openProfile()
         let delete = tagged("delete-account")
-        waitFor(tagged("profile-weight"), "the profile form")
         reveal(delete, "the delete button")
         delete.tap()
         tap(tagged("delete-password"), waitingFor: "the delete dialog", audit: true)
@@ -166,6 +161,25 @@ final class SmokeUITests: XCTestCase {
         tagged("auth-password").tap()
         // Return signs in, as the keyboard's Go key does. (In the delete dialog it only closes the keyboard.)
         app.typeText(password + "\n")
+    }
+
+    /// The round button with the account holder's initials, on Today and Progress; then down to the rows of the page.
+    private func openProfile() {
+        tap(tagged("open-profile"))
+        reveal(tagged("profile-weight"), "the profile")
+        audit("the profile")
+    }
+
+    private func signOut() {
+        let button = tagged("sign-out")
+        reveal(button, "the sign-out button")
+        button.tap()
+    }
+
+    /// Whether some element on screen says [text], as its label or its value.
+    private func shows(_ text: String) -> Bool {
+        let says = NSPredicate(format: "label CONTAINS %@ OR value CONTAINS %@", text, text)
+        return app.descendants(matching: .any).matching(says).firstMatch.waitForExistence(timeout: 15)
     }
 
     private func replaceText(in field: XCUIElement, with text: String) {
@@ -205,6 +219,9 @@ final class SmokeUITests: XCTestCase {
     /// once more, then logged and skipped: that is the simulator's speed, not something on the screen.
     private func audit(_ what: String, again: Bool = true) {
         guard #available(iOS 17.0, *) else { return }
+        // A finding fails the test without ending it, so one run shows them all.
+        continueAfterFailure = true
+        defer { continueAfterFailure = false }
         do {
             try app.performAccessibilityAudit { issue in
                 let accepted = self.isAccepted(issue)
@@ -233,13 +250,21 @@ final class SmokeUITests: XCTestCase {
     /// - "Potentially inaccessible text" that names no element: Apple's guess, from the pixels, that some text isn't
     ///   exposed. It comes and goes between runs and screens. Where it shows every run, Progress's chart, the text
     ///   is the axis labels, which are drawn; each bar is read with its value and week instead.
-    /// - The account's email address, shown on Profile, taken for a label that isn't human-readable.
+    /// - The email address of a test account, shown on Profile, taken for a label that isn't human-readable.
+    /// - A button too small to tap because the page's edge cuts it off: the rest of it is a scroll away.
     @available(iOS 17.0, *)
     private func isAccepted(_ issue: XCUIAccessibilityAuditIssue) -> Bool {
         switch issue.auditType {
         case .elementDetection: return issue.element == nil
-        case .sufficientElementDescription: return issue.element?.label == email
+        case .sufficientElementDescription: return issue.element?.label.hasSuffix("@fitplatform.test") ?? false
+        case .hitRegion: return issue.element.map { isCutOff($0.frame) } ?? false
         default: return false
+        }
+    }
+
+    private func isCutOff(_ frame: CGRect) -> Bool {
+        app.scrollViews.allElementsBoundByIndex.map(\.frame).contains { page in
+            abs(frame.maxY - page.maxY) < 1 || abs(frame.minY - page.minY) < 1
         }
     }
 

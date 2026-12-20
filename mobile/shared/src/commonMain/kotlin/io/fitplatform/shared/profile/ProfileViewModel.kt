@@ -9,12 +9,10 @@ import io.fitplatform.domain.AccountRepository
 import io.fitplatform.domain.AuthRepository
 import io.fitplatform.domain.LocalFile
 import io.fitplatform.domain.Outcome
-import io.fitplatform.domain.PreferencesRepository
 import io.fitplatform.domain.Profile
 import io.fitplatform.domain.ProfileDraft
 import io.fitplatform.domain.ProfileRepository
 import io.fitplatform.domain.SaveProfileUseCase
-import io.fitplatform.domain.ThemeMode
 import io.fitplatform.domain.userMessage
 import io.fitplatform.shared.UiText
 import io.fitplatform.shared.resources.Res
@@ -121,12 +119,10 @@ class ProfileViewModel(
     private val profiles: ProfileRepository,
     private val saveProfile: SaveProfileUseCase,
     private val auth: AuthRepository,
-    private val preferences: PreferencesRepository,
     private val account: AccountRepository,
 ) : ViewModel() {
     private val _state = MutableStateFlow(ProfileUiState())
     val state: StateFlow<ProfileUiState> = _state.asStateFlow()
-    val themeMode: StateFlow<ThemeMode> = preferences.themeMode
 
     init {
         viewModelScope.launch {
@@ -172,6 +168,12 @@ class ProfileViewModel(
         s.copy(form = form.change(), dirty = true, message = null)
     }
 
+    /** Changes something and saves it right away; what changes while a save is under way is saved after it. */
+    fun pick(change: ProfileForm.() -> ProfileForm) {
+        edit(change)
+        save()
+    }
+
     fun discardChanges() = _state.update { s ->
         s.copy(form = s.profile?.let(ProfileForm::from), dirty = false, fieldErrors = emptyMap(), message = null)
     }
@@ -189,8 +191,17 @@ class ProfileViewModel(
         _state.update { it.copy(saving = true, fieldErrors = emptyMap(), message = null) }
         viewModelScope.launch {
             when (val result = saveProfile(draft, profile.version)) {
-                is Outcome.Success -> _state.update {
-                    it.copy(saving = false, dirty = false, profile = result.value, form = ProfileForm.from(result.value), message = uiText(Res.string.profile_saved), messageIsError = false)
+                is Outcome.Success -> {
+                    var more = false
+                    _state.update {
+                        more = it.form != form
+                        if (more) {
+                            it.copy(saving = false, profile = result.value)
+                        } else {
+                            it.copy(saving = false, dirty = false, profile = result.value, form = ProfileForm.from(result.value), message = uiText(Res.string.profile_saved), messageIsError = false)
+                        }
+                    }
+                    if (more) save()
                 }
                 is Outcome.Failure -> _state.update {
                     when (val e = result.error) {
@@ -201,15 +212,13 @@ class ProfileViewModel(
                             messageIsError = true,
                         )
                         // The repository already reloaded the other device's version: show it.
-                        is AppError.Conflict -> it.copy(saving = false, dirty = false, form = it.profile?.let(ProfileForm::from), message = e.message?.let(UiText::Plain), messageIsError = true)
+                        is AppError.Conflict -> it.copy(saving = false, dirty = false, form = it.profile?.let(ProfileForm::from), message = UiText.Plain(e.message), messageIsError = true)
                         else -> it.copy(saving = false, message = UiText.Plain(e.userMessage()), messageIsError = true)
                     }
                 }
             }
         }
     }
-
-    fun setThemeMode(mode: ThemeMode) = preferences.setThemeMode(mode)
 
     fun signOut() {
         viewModelScope.launch { auth.logout() }

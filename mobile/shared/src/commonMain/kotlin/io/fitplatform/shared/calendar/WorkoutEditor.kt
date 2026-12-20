@@ -6,10 +6,13 @@ import io.fitplatform.contracts.api.activity.Sport
 import io.fitplatform.contracts.api.plan.ScheduledWorkoutStatus
 import io.fitplatform.contracts.api.profile.UnitSystem
 import io.fitplatform.contracts.units.Units
+import io.fitplatform.contracts.workout.EstimateContext
 import io.fitplatform.contracts.workout.StepDuration
 import io.fitplatform.contracts.workout.StepIntent
 import io.fitplatform.contracts.workout.StepTarget
 import io.fitplatform.contracts.workout.WorkoutDefinition
+import io.fitplatform.contracts.workout.WorkoutEstimate
+import io.fitplatform.contracts.workout.WorkoutEstimator
 import io.fitplatform.contracts.workout.WorkoutStep
 import io.fitplatform.contracts.workout.WorkoutText
 import io.fitplatform.contracts.workout.WorkoutValidation
@@ -189,23 +192,50 @@ object WorkoutDrafts {
             is StepDuration.HeartRateAbove, is StepDuration.HeartRateBelow -> return null
         }
         val base = StepDraft(key = key, intent = step.intent, durationKind = kind, duration = text, notes = step.notes.orEmpty(), source = step)
-        val draft = when (val t = step.target) {
-            StepTarget.Open -> base
-            is StepTarget.Pace -> base.copy(
-                targetKind = TargetKind.PACE,
-                pace = paceText(t.secondsPerKm, units),
-                tolerance = if (t.toleranceSeconds == 0) "" else perUnit(t.toleranceSeconds.toDouble(), units).roundToInt().toString(),
-            )
-            is StepTarget.HeartRateZone -> base.copy(targetKind = TargetKind.HR_ZONE, zone = t.zone)
-            is StepTarget.HeartRate -> base.copy(targetKind = TargetKind.HEART_RATE, hrLow = t.minBpm.toString(), hrHigh = t.maxBpm.toString())
-            is StepTarget.Speed, is StepTarget.Cadence, is StepTarget.Power -> return null
-        }
+        val draft = withTarget(base, step.target, units) ?: return null
         return draft.copy(shown = draft)
+    }
+
+    /** [step] aiming for [t]; null for a target the form has no fields for. */
+    fun withTarget(step: StepDraft, t: StepTarget, units: UnitSystem): StepDraft? = when (t) {
+        StepTarget.Open -> step.copy(targetKind = TargetKind.OPEN)
+        is StepTarget.Pace -> step.copy(
+            targetKind = TargetKind.PACE,
+            pace = paceText(t.secondsPerKm, units),
+            tolerance = if (t.toleranceSeconds == 0) "" else perUnit(t.toleranceSeconds.toDouble(), units).roundToInt().toString(),
+        )
+        is StepTarget.HeartRateZone -> step.copy(targetKind = TargetKind.HR_ZONE, zone = t.zone)
+        is StepTarget.HeartRate -> step.copy(targetKind = TargetKind.HEART_RATE, hrLow = t.minBpm.toString(), hrHigh = t.maxBpm.toString())
+        is StepTarget.Speed, is StepTarget.Cadence, is StepTarget.Power -> null
+    }
+
+    /** How long [step] is, as it stands in the form; null when that can't be read. */
+    fun duration(step: StepDraft, units: UnitSystem): StepDuration? {
+        val errors = mutableMapOf<String, UiText>()
+        return single(step, "", units, errors).duration.takeIf { errors.keys.none { it.startsWith(".duration") } }
+    }
+
+    /** What [step] aims for, as it stands in the form; null when that can't be read. */
+    fun target(step: StepDraft, units: UnitSystem): StepTarget? {
+        val errors = mutableMapOf<String, UiText>()
+        return single(step, "", units, errors).target.takeIf { errors.keys.none { it.startsWith(".target") } }
     }
 
     /** The workout the form describes, checked with the same rules as the server. */
     fun build(form: WorkoutForm, units: UnitSystem): BuiltWorkout {
         val errors = linkedMapOf<String, UiText>()
+        val definition = read(form, units, errors)
+        // Values that could not be read are reported as such; the rules then apply to the rest, not to the stand-ins
+        // put in their place (a pace that could not be read would also make its tolerance look too large).
+        val unread = errors.keys.map(::area).toSet()
+        WorkoutValidation.validate(definition).forEach { e -> if (area(e.field) !in unread && e.field !in errors) errors[e.field] = UiText.Plain(e.message) }
+        return BuiltWorkout(definition.takeIf { errors.isEmpty() }, errors)
+    }
+
+    /** The form as a workout whatever state it is in, to draw it while it is being written. */
+    fun sketch(form: WorkoutForm, units: UnitSystem): WorkoutDefinition = read(form, units, mutableMapOf())
+
+    private fun read(form: WorkoutForm, units: UnitSystem, errors: MutableMap<String, UiText>): WorkoutDefinition {
         val steps = form.blocks.mapIndexed { i, block ->
             val at = "steps[$i]"
             when (block) {
@@ -218,17 +248,12 @@ object WorkoutDrafts {
                 is BlockDraft.Kept -> block.step
             }
         }
-        val definition = WorkoutDefinition(
+        return WorkoutDefinition(
             sport = form.sport,
             name = form.name.trim(),
             description = form.description.trim().ifEmpty { null },
             steps = steps,
         )
-        // Values that could not be read are reported as such; the rules then apply to the rest, not to the stand-ins
-        // put in their place (a pace that could not be read would also make its tolerance look too large).
-        val unread = errors.keys.map(::area).toSet()
-        WorkoutValidation.validate(definition).forEach { e -> if (area(e.field) !in unread && e.field !in errors) errors[e.field] = UiText.Plain(e.message) }
-        return BuiltWorkout(definition.takeIf { errors.isEmpty() }, errors)
     }
 
     /** The part of a step a field belongs to: `steps[0].target.secondsPerKm` is in `steps[0].target`. */
@@ -272,8 +297,6 @@ object WorkoutDrafts {
         return WorkoutStep.Single(s.intent, duration, target, s.notes.trim().ifEmpty { null })
     }
 
-    fun unitLabel(units: UnitSystem) = if (units == UnitSystem.IMPERIAL) "mi" else "km"
-
     private fun meterPerUnit(units: UnitSystem) = if (units == UnitSystem.IMPERIAL) Units.METERS_PER_MILE else Units.METERS_PER_KM
 
     /** Seconds per km as seconds per the user's unit, and back. */
@@ -312,6 +335,10 @@ data class WorkoutEditorState(
     val errors: Map<String, UiText> = emptyMap(),
     /** The workout as one line, when the form makes a valid one. */
     val preview: String? = null,
+    /** Its time and distance worked out from the steps, as far as the athlete's paces are known. */
+    val estimate: WorkoutEstimate? = null,
+    /** The paces predicted for the athlete, by race distance in meters, in seconds per km. Empty while unknown. */
+    val race: Map<Int, Int> = emptyMap(),
     val message: UiText? = null,
     val messageIsError: Boolean = false,
     /** Why this workout can't be changed here, when it can't. */
@@ -324,6 +351,8 @@ data class WorkoutEditorState(
  * A new workout of your own, or a planned one's name, sport and steps. The day of a new one is chosen here; an
  * existing one moves from its own page. The same rules as the server are checked before sending, and, once a save
  * has been tried, again on every change.
+ *
+ * A new one begins as its [start]'s steps, at the athlete's own [paces] once those are known.
  */
 @OptIn(ExperimentalUuidApi::class)
 class WorkoutEditorViewModel(
@@ -333,19 +362,22 @@ class WorkoutEditorViewModel(
     profiles: ProfileRepository,
     clock: Clock = Clock.System,
     private val requestKey: String = Uuid.random().toString(),
+    private val start: WorkoutStart = WorkoutStart.BLANK,
+    paces: KnownPaces? = null,
 ) : ViewModel() {
+    private var nextKey = 0
+
     private val _state = MutableStateFlow(
         clock.todayIn(TimeZone.currentSystemDefault()).let { today ->
             WorkoutEditorState(
                 today = today,
                 isNew = id == null,
-                form = if (id == null) WorkoutForm(date = maxOf(date ?: today, today), blocks = listOf(BlockDraft.Step(0, StepDraft(0, duration = "30:00")))) else null,
+                form = if (id == null) WorkoutForm(sport = start.sport, date = maxOf(date ?: today, today), blocks = startBlocks(emptyMap(), UnitSystem.METRIC)) else null,
             )
         },
     )
     val state: StateFlow<WorkoutEditorState> = _state.asStateFlow()
 
-    private var nextKey = 1
     private var version: Long? = null
 
     /** The workout as last read, to show again in other units. */
@@ -355,7 +387,23 @@ class WorkoutEditorViewModel(
     /** Whether a save has been tried: from then on, errors follow every change. */
     private var checked = false
 
+    /** Whether the name is the user's: until then it follows the steps. */
+    private var named = id != null
+    private var context = EstimateContext()
+
     init {
+        if (paces != null) {
+            viewModelScope.launch {
+                val race = paces.race()
+                _state.update { it.copy(race = race) }
+                restart()
+                refreshPreview()
+            }
+            viewModelScope.launch {
+                context = paces.estimate(_state.value.today)
+                refreshPreview()
+            }
+        }
         viewModelScope.launch {
             profiles.observe().collect { p ->
                 if (p == null) return@collect
@@ -368,7 +416,7 @@ class WorkoutEditorViewModel(
                     s.copy(today = today, units = p.unitSystem, form = form)
                 }
                 // Read before the profile came: show it again in the profile's units, unless already changed.
-                if (unitsChanged && !touched) loaded?.let(::fill)
+                if (unitsChanged && !touched) loaded?.let(::fill) ?: restart()
                 refreshPreview()
             }
         }
@@ -384,6 +432,15 @@ class WorkoutEditorViewModel(
                 }
             }
         }
+    }
+
+    private fun startBlocks(race: Map<Int, Int>, units: UnitSystem): List<BlockDraft> =
+        WorkoutDrafts.blocks(WorkoutDefinition(sport = start.sport, name = "", steps = start.steps(race)), units) { nextKey++ }
+
+    /** A new workout's first steps again, now that more is known, unless they have been changed. */
+    private fun restart() {
+        if (id != null || touched) return
+        _state.update { s -> s.copy(form = s.form?.copy(blocks = startBlocks(s.race, s.units))) }
     }
 
     private fun fill(w: PlannedWorkout) {
@@ -411,6 +468,19 @@ class WorkoutEditorViewModel(
     }
 
     fun update(change: (WorkoutForm) -> WorkoutForm) = edit { change(it) }
+
+    /** A name that says what the steps are, for a workout that hasn't been given one. */
+    fun suggestName(name: String) {
+        if (named || _state.value.form?.name == name) return
+        _state.update { s -> s.copy(form = s.form?.copy(name = name)) }
+        refreshPreview()
+    }
+
+    /** The user's own name for it; an empty one goes back to following the steps. */
+    fun rename(name: String, description: String) {
+        named = id != null || name.isNotBlank()
+        edit { it.copy(name = name, description = description) }
+    }
 
     fun updateStep(key: Int, change: (StepDraft) -> StepDraft) = edit { form ->
         form.copy(
@@ -459,15 +529,20 @@ class WorkoutEditorViewModel(
         )
     }
 
+    /** Moves an entry among the others, or a step among its repeat's. */
     fun move(key: Int, by: Int) = edit { form ->
-        val from = form.blocks.indexOfFirst { it.key == key }
-        val to = from + by
-        if (from < 0 || to !in form.blocks.indices) {
-            form
-        } else {
-            form.copy(blocks = form.blocks.toMutableList().apply { add(to, removeAt(from)) })
-        }
+        form.copy(
+            blocks = form.blocks.moved(form.blocks.indexOfFirst { it.key == key }, by).map { b ->
+                if (b is BlockDraft.Repeat) b.copy(steps = b.steps.moved(b.steps.indexOfFirst { it.key == key }, by)) else b
+            },
+        )
     }
+
+    private fun <T> List<T>.moved(from: Int, by: Int): List<T> =
+        if (from < 0 || from + by !in indices) this else toMutableList().apply { add(from + by, removeAt(from)) }
+
+    /** The days that already hold something, for choosing the workout's. */
+    suspend fun busyDays(from: LocalDate, to: LocalDate) = training.busyDays(from, to)
 
     fun dismissMessage() = _state.update { it.copy(message = null) }
 
@@ -538,6 +613,7 @@ class WorkoutEditorViewModel(
             val built = WorkoutDrafts.build(form, s.units)
             s.copy(
                 preview = built.definition?.let { WorkoutText.summary(it, s.units) },
+                estimate = WorkoutEstimator.estimate(WorkoutDrafts.sketch(form, s.units), context),
                 errors = if (checked) built.errors else s.errors,
             )
         }

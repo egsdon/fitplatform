@@ -24,9 +24,3 @@ interface ProfileRepository {
     /** Replaces the editable fields; fails with [AppError.Conflict] if [expectedVersion] is stale. */
     suspend fun update(draft: ProfileDraft, expectedVersion: Long): Outcome<Profile>
 }
-
-interface PreferencesRepository {
-    val themeMode: StateFlow<ThemeMode>
-
-    fun setThemeMode(mode: ThemeMode)
-}

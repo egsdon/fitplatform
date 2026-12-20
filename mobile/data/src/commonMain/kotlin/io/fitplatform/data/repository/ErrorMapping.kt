@@ -38,10 +38,8 @@ internal fun ApiCallException.toAppError(): AppError {
             status,
             "You already have a plan in progress. Stop it from its page before approving this one.",
         )
-        // The coach's answers explain themselves: not set up, no answer this time, or enough for today.
-        p?.code == ErrorCodes.COACH_NOT_CONNECTED -> AppError.Server(status, "The AI coach isn't connected yet, so it can't review your week.")
         p?.code == ErrorCodes.GARMIN_NOT_CONFIGURED -> AppError.Server(status, "Garmin isn't set up on this server yet.")
-        p?.code == ErrorCodes.COACH_UNAVAILABLE || p?.code == ErrorCodes.RATE_LIMITED -> AppError.Server(status, p.detail ?: p.title)
+        p?.code == ErrorCodes.RATE_LIMITED -> AppError.Server(status, p.detail ?: p.title)
         status == 401 -> AppError.SessionExpired
         status == 404 -> AppError.NotFound
         status >= 500 -> AppError.Server(status, null)

@@ -1,60 +1,69 @@
 package io.fitplatform.shared.ui
 
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ColumnScope
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
-import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.statusBars
-import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.layout.windowInsetsPadding
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.lazy.LazyListScope
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import io.fitplatform.designsystem.FitColors
+import io.fitplatform.designsystem.FitIcons
+import io.fitplatform.designsystem.MessageBanner
+import io.fitplatform.designsystem.RoundButton
+import io.fitplatform.designsystem.part
+import io.fitplatform.shared.UiText
+import io.fitplatform.shared.resolve
+import io.fitplatform.shared.resources.Res
+import io.fitplatform.shared.resources.action_back
+import io.fitplatform.shared.resources.action_dismiss
+import org.jetbrains.compose.resources.stringResource
 
-/**
- * Standard tab page: large title, optional trailing actions, scrollable content
- * constrained to a readable width on tablets.
- */
+/** How tall a page's map is: a good part of the screen, with the page's main words still in view below it. */
 @Composable
-fun TabPage(
-    title: String,
-    modifier: Modifier = Modifier,
-    subtitle: String? = null,
-    actions: @Composable RowScope.() -> Unit = {},
-    scrollable: Boolean = true,
-    content: @Composable ColumnScope.() -> Unit,
-) {
-    Box(modifier.fillMaxSize().windowInsetsPadding(WindowInsets.statusBars), contentAlignment = Alignment.TopCenter) {
-        Column(
-            Modifier
-                .widthIn(max = 720.dp)
-                .fillMaxWidth()
-                .then(if (scrollable) Modifier.verticalScroll(rememberScrollState()) else Modifier)
-                .padding(horizontal = 20.dp, vertical = 16.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp),
-        ) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Column(Modifier.weight(1f)) {
-                    Text(title, style = MaterialTheme.typography.headlineLarge, modifier = Modifier.testTag(TestTags.SCREEN_TITLE))
-                    if (subtitle != null) {
-                        Text(subtitle, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    }
-                }
-                actions()
-            }
-            content()
-        }
+fun heroHeight(share: Float = 0.46f): Dp {
+    val height = with(LocalDensity.current) { LocalWindowInfo.current.containerSize.height.toDp() }
+    return (height * share).coerceIn(250.dp, 460.dp)
+}
+
+/** A page's name in its bar, large, for pages without a map on top. */
+@Composable
+fun RowScope.PageTitle(text: String) {
+    Text(
+        text,
+        Modifier.weight(1f).padding(start = 6.dp).testTag(TestTags.SCREEN_TITLE).semantics { heading() },
+        style = MaterialTheme.typography.headlineMedium,
+        maxLines = 1,
+        overflow = TextOverflow.Ellipsis,
+    )
+}
+
+@Composable
+fun BackButton(onBack: () -> Unit) = RoundButton(FitIcons.Back, stringResource(Res.string.action_back), onBack, Modifier.testTag(TestTags.BACK))
+
+/** The page's message, until it is dismissed. */
+fun LazyListScope.messagePart(text: UiText?, isError: Boolean, onDismiss: () -> Unit) {
+    if (text == null) return
+    part(key = "message") {
+        MessageBanner(
+            text.resolve(), Modifier.padding(bottom = 16.dp), isError, TestTags.MESSAGE,
+            dismissLabel = stringResource(Res.string.action_dismiss), onDismiss = onDismiss,
+        )
     }
+}
+
+fun LazyListScope.loadingPart() = part(key = "loading") {
+    Box(Modifier.fillMaxWidth().padding(56.dp), contentAlignment = Alignment.Center) { CircularProgressIndicator(color = FitColors.White) }
 }

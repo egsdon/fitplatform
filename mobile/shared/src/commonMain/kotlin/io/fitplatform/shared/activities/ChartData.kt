@@ -71,6 +71,18 @@ class ChartData(
     /** The sample at [fraction] (0..1) of the chart's width. */
     fun indexAtFraction(fraction: Double): Int = indexAt(xs.first() + fraction.coerceIn(0.0, 1.0) * (xs.last() - xs.first()))
 
+    /** Where each [length] meters were done, for the map; every second, fifth, … one when there are too many to read. */
+    fun distanceMarks(length: Double): List<RouteMark> {
+        val along = distance ?: return emptyList()
+        if (route.isEmpty()) return emptyList()
+        val most = along.lastOrNull { it != null } ?: return emptyList()
+        val every = listOf(1, 2, 5, 10, 20, 50, 100, 200).first { most / (length * it) < 13 || it == 200 }
+        return generateSequence(every) { it + every }.takeWhile { it * length <= most }.mapNotNull { n ->
+            val i = along.indexOfFirst { it != null && it >= n * length }
+            (i..minOf(i + 10, route.lastIndex)).firstNotNullOfOrNull { route[it] }?.let { RouteMark("$n", it) }
+        }.toList()
+    }
+
     /** Where sample [index] sits across the chart's width, 0..1. */
     fun fractionOf(index: Int): Double {
         val span = xs.last() - xs.first()
@@ -92,7 +104,7 @@ object Charts {
         if (time.size < 2 || time.any { it == null }) return null
         val distance = streams[StreamMetric.DISTANCE]?.takeIf { it.size == time.size }
         val byDistance = distance != null && distance.none { it == null } && distance.last()!! > distance.first()!!
-        val xs = (if (byDistance) distance else time)!!.map { it!! }
+        val xs = (distance.takeIf { byDistance } ?: time).map { it!! }
 
         val series = buildList {
             streams[StreamMetric.SPEED]?.let { speed ->

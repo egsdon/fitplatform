@@ -2,8 +2,10 @@ package io.fitplatform.android
 
 import android.app.Application
 import android.content.Intent
+import android.graphics.Color
 import android.os.Bundle
 import androidx.activity.ComponentActivity
+import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import io.fitplatform.data.api.ApiConfig
@@ -25,7 +27,8 @@ class FitApplication : Application() {
 /** `singleTask` in the manifest: the browser coming back with an app link reaches this activity in [onNewIntent]. */
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
-        enableEdgeToEdge()
+        // The app is dark whatever the phone is set to, so the clock and battery are always white.
+        enableEdgeToEdge(SystemBarStyle.dark(Color.TRANSPARENT), SystemBarStyle.dark(Color.TRANSPARENT))
         super.onCreate(savedInstanceState)
         // A recreated activity gets its old intent again: that link was already handled.
         if (savedInstanceState == null) handleLink(intent)

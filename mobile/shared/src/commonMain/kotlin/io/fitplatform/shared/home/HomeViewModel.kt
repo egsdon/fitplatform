@@ -1,5 +1,14 @@
 package io.fitplatform.shared.home
 
+import io.fitplatform.shared.resources.workout_watch_file_saved
+import io.fitplatform.shared.resources.workout_moved_to
+import io.fitplatform.shared.resources.Res
+import io.fitplatform.shared.calendar.busyDays
+import io.fitplatform.shared.uiText
+import io.fitplatform.shared.UiText
+import io.fitplatform.domain.userMessage
+import io.fitplatform.domain.LocalFile
+import io.fitplatform.domain.ActivitySummary
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import io.fitplatform.contracts.api.integration.IntegrationDto
@@ -36,6 +45,8 @@ data class HomeState(
     val today: LocalDate,
     /** This week, from the server or as last saved on this device; null until read, or when never fetched. */
     val week: CalendarWeek? = null,
+    /** The week after it, so that Sunday knows about Monday. */
+    val nextWeek: CalendarWeek? = null,
     val currentPlan: PlanSummary? = null,
     /** Whether the calendar has been read at all, saved or fetched: until then, nothing is said about today. */
     val loaded: Boolean = false,
@@ -44,16 +55,24 @@ data class HomeState(
     val units: UnitSystem = UnitSystem.METRIC,
     /** Garmin's connection as last read; null until read, or when it couldn't be. */
     val garmin: IntegrationDto? = null,
+    /** The latest activity that recorded where it was, for the map. */
+    val lastRun: ActivitySummary? = null,
+    /** A workout's file for the watch is being fetched, or a workout moved. */
+    val busy: Boolean = false,
+    /** A downloaded workout file waiting for the user to pick where it goes. */
+    val watchFile: LocalFile? = null,
+    val message: UiText? = null,
+    val messageIsError: Boolean = false,
 ) {
     val todayDay: CalendarDay? get() = week?.days?.firstOrNull { it.date == today }
 
-    /** The next planned workout after today, this week. */
-    val next: PlannedWorkout? get() = week?.days.orEmpty().filter { it.date > today }.flatMap { it.workouts }
+    /** The next planned workout after today, this week or next. */
+    val next: PlannedWorkout? get() = (week?.days.orEmpty() + nextWeek?.days.orEmpty()).filter { it.date > today }.flatMap { it.workouts }
         .firstOrNull { TrainingFormat.state(it, today) == io.fitplatform.shared.calendar.WorkoutState.PLANNED }
 }
 
 /**
- * Home: today's training and this week's, from the calendar, the profile's numbers and Garmin's connection.
+ * Today: what is planned and how the week stands, from the calendar, where the last run was, and Garmin's connection.
  * The saved copy of the calendar shows at once. Opening the app lands here, so this also has the server look for
  * new activities at Garmin.
  */
@@ -84,13 +103,62 @@ class HomeViewModel(
             }
         }
         viewModelScope.launch { readSaved() }
+        viewModelScope.launch {
+            activities.observe().collect { list -> _state.update { s -> s.copy(lastRun = list.firstOrNull { it.polyline != null }) } }
+        }
+    }
+
+    /** Downloads the workout for a Garmin watch; the screen then asks where to save it and reports back with [watchFileHandled]. */
+    fun saveForWatch(workout: PlannedWorkout) = work {
+        when (val r = training.watchFile(workout)) {
+            is Outcome.Success -> _state.update { it.copy(watchFile = r.value) }
+            is Outcome.Failure -> say(UiText.Plain(r.error.userMessage()), isError = true)
+        }
+    }
+
+    fun watchFileHandled(saved: Boolean, error: UiText? = null) = _state.update { s ->
+        s.copy(
+            watchFile = null,
+            message = error ?: s.watchFile?.takeIf { saved }?.let { uiText(Res.string.workout_watch_file_saved, it.name) },
+            messageIsError = error != null,
+        )
+    }
+
+    fun move(workout: PlannedWorkout, to: LocalDate) {
+        if (to == workout.scheduledOn) return
+        work {
+            when (val r = training.move(workout.id, to, workout.version)) {
+                is Outcome.Success -> say(uiText(Res.string.workout_moved_to, TrainingFormat.date(to)))
+                is Outcome.Failure -> say(UiText.Plain(r.error.userMessage()), isError = true)
+            }
+            fetchCalendar()
+        }
+    }
+
+    /** The days from [from] to [to] with a workout on them, as far as they are saved on this device. */
+    suspend fun busyDays(from: LocalDate, to: LocalDate) = training.busyDays(from, to)
+
+    fun dismissMessage() = _state.update { it.copy(message = null) }
+
+    private fun say(text: UiText, isError: Boolean = false) = _state.update { it.copy(message = text, messageIsError = isError) }
+
+    private fun work(block: suspend () -> Unit) {
+        if (_state.value.busy) return
+        _state.update { it.copy(busy = true, message = null) }
+        viewModelScope.launch {
+            block()
+            _state.update { it.copy(busy = false) }
+        }
     }
 
     fun refresh() {
         viewModelScope.launch { profiles.refresh() }
         fetchJob?.cancel()
         fetchJob = viewModelScope.launch { fetchCalendar() }
-        if (garminJob?.isActive != true) garminJob = viewModelScope.launch { checkGarmin() }
+        if (garminJob?.isActive != true) garminJob = viewModelScope.launch {
+            activities.sync() // the map above shows the last run, also for someone who just signed in
+            checkGarmin()
+        }
     }
 
     private suspend fun checkGarmin() {
@@ -115,6 +183,7 @@ class HomeViewModel(
                         loaded = true,
                         offline = false,
                         week = r.value.weeks.firstOrNull { it.startsOn == TrainingFormat.monday(s.today) } ?: s.week,
+                        nextWeek = r.value.weeks.firstOrNull { it.startsOn > TrainingFormat.monday(s.today) },
                         currentPlan = r.value.currentPlan,
                     )
                 }
@@ -131,6 +200,7 @@ class HomeViewModel(
             if (s.loaded && !s.offline) s else s.copy(
                 loaded = true,
                 week = saved.weeks.firstOrNull { it.startsOn == TrainingFormat.monday(s.today) },
+                nextWeek = saved.weeks.firstOrNull { it.startsOn > TrainingFormat.monday(s.today) },
                 currentPlan = saved.currentPlan,
             )
         }
@@ -138,6 +208,6 @@ class HomeViewModel(
 
     private fun window(): Pair<LocalDate, LocalDate> {
         val monday = TrainingFormat.monday(_state.value.today)
-        return monday to monday.plus(DatePeriod(days = 6))
+        return monday to monday.plus(DatePeriod(days = 13))
     }
 }

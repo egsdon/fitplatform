@@ -16,21 +16,17 @@ import io.fitplatform.data.push.PushTokens
 import io.fitplatform.domain.AppError
 import io.fitplatform.domain.AuthRepository
 import io.fitplatform.domain.Outcome
-import io.fitplatform.domain.PreferencesRepository
 import io.fitplatform.domain.Profile
 import io.fitplatform.domain.ProfileDraft
 import io.fitplatform.domain.ProfileRepository
 import io.fitplatform.domain.SessionState
-import io.fitplatform.domain.ThemeMode
 import io.fitplatform.domain.map
 import io.fitplatform.domain.toRequest
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
@@ -106,19 +102,6 @@ class ProfileRepositoryImpl(
             )
         }
         dto.toDomain()
-    }
-}
-
-class PreferencesRepositoryImpl(private val settings: Settings) : PreferencesRepository {
-    private val key = "theme_mode"
-    private val _themeMode = MutableStateFlow(
-        settings.getStringOrNull(key)?.let { runCatching { ThemeMode.valueOf(it) }.getOrNull() } ?: ThemeMode.SYSTEM,
-    )
-    override val themeMode: StateFlow<ThemeMode> = _themeMode.asStateFlow()
-
-    override fun setThemeMode(mode: ThemeMode) {
-        settings.putString(key, mode.name)
-        _themeMode.value = mode
     }
 }
 

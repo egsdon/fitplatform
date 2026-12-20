@@ -1,83 +1,88 @@
 package io.fitplatform.shared.activities
 
-import androidx.compose.foundation.Canvas
+import io.fitplatform.contracts.api.activity.displayName
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.Path
-import androidx.compose.ui.graphics.StrokeCap
-import androidx.compose.ui.graphics.StrokeJoin
-import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import io.fitplatform.contracts.api.activity.displayName
+import io.fitplatform.contracts.api.activity.Sport
 import io.fitplatform.contracts.api.profile.UnitSystem
 import io.fitplatform.designsystem.EmptyState
-import io.fitplatform.designsystem.FitCard
+import io.fitplatform.designsystem.FitChip
+import io.fitplatform.designsystem.FitColors
 import io.fitplatform.designsystem.FitIcons
+import io.fitplatform.designsystem.FitPage
 import io.fitplatform.designsystem.FitPrimaryButton
-import io.fitplatform.designsystem.FitPullToRefreshBox
-import io.fitplatform.designsystem.MessageBanner
-import io.fitplatform.designsystem.SectionHeader
+import io.fitplatform.designsystem.PanelOverlap
+import io.fitplatform.designsystem.PagePart
+import io.fitplatform.designsystem.RoundButton
+import io.fitplatform.designsystem.SectionTitle
+import io.fitplatform.designsystem.SmallNote
+import io.fitplatform.designsystem.pageTopPadding
+import io.fitplatform.designsystem.part
 import io.fitplatform.domain.ActivitySummary
 import io.fitplatform.shared.Dates
 import io.fitplatform.shared.UiText
-import io.fitplatform.shared.joinedBy
+import io.fitplatform.shared.calendar.TrainingFormat
 import io.fitplatform.shared.resolve
 import io.fitplatform.shared.resources.Res
-import io.fitplatform.shared.resources.action_dismiss
 import io.fitplatform.shared.resources.activities_empty_text
 import io.fitplatform.shared.resources.activities_empty_title
 import io.fitplatform.shared.resources.activities_filter_all
 import io.fitplatform.shared.resources.activities_import_file
 import io.fitplatform.shared.resources.activities_import_icon
-import io.fitplatform.shared.resources.stat_avg_hr_short
-import io.fitplatform.shared.resources.stat_avg_pace
-import io.fitplatform.shared.resources.stat_avg_speed
-import io.fitplatform.shared.resources.stat_distance
-import io.fitplatform.shared.resources.stat_moving_time
-import io.fitplatform.shared.resources.stat_time
+import io.fitplatform.shared.resources.activities_last_week
+import io.fitplatform.shared.resources.activities_this_week
+import io.fitplatform.shared.resources.activities_week_ran
 import io.fitplatform.shared.resources.tab_activities
-import io.fitplatform.shared.ui.TabPage
+import io.fitplatform.shared.ui.PageTitle
 import io.fitplatform.shared.ui.TestTags
-import kotlin.math.cos
-import kotlin.math.max
-import kotlin.time.Clock
+import io.fitplatform.shared.ui.loadingPart
+import io.fitplatform.shared.ui.messagePart
+import io.fitplatform.shared.uiText
+import kotlinx.datetime.DatePeriod
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
+import kotlinx.datetime.minus
+import kotlinx.datetime.plus
 import kotlinx.datetime.toLocalDateTime
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
+import kotlin.time.Clock
 
 /**
- * The list of activities. [chosen] is set beside a detail pane (see [ActivitiesPanes]): the card of the activity
- * that pane shows, if any, is outlined.
+ * The list of activities, week by week, the latest with its map. [chosen] is set beside a detail pane (see
+ * [ActivitiesPanes]): the activity that pane shows, if any, is marked.
  */
 @Composable
 fun ActivitiesScreen(onOpen: (String) -> Unit, modifier: Modifier = Modifier, chosen: Chosen? = null) {
@@ -95,122 +100,105 @@ fun ActivitiesScreen(onOpen: (String) -> Unit, modifier: Modifier = Modifier, ch
         s.timezone?.let { runCatching { TimeZone.of(it) }.getOrNull() } ?: TimeZone.currentSystemDefault()
     }
     val today = Clock.System.now().toLocalDateTime(zone).date
-    // By the month each started in, where it happened: the first of that month.
-    val months = remember(s.activities, zone) {
-        s.activities.groupBy { a -> ActivityFormat.localStart(a.startAt, a.utcOffsetS, zone).date.let { LocalDate(it.year, it.month, 1) } }.toList()
+    // By the week each started in, where it happened: that week's Monday.
+    val weeks = remember(s.activities, zone) {
+        s.activities.groupBy { a -> TrainingFormat.monday(ActivityFormat.localStart(a.startAt, a.utcOffsetS, zone).date) }.toList()
     }
+    val latest = s.activities.firstOrNull()?.takeIf { it.polyline != null }?.id
 
-    FitPullToRefreshBox(isRefreshing = s.syncing, onRefresh = vm::sync, modifier = modifier.fillMaxSize()) {
-        TabPage(
-            title = stringResource(Res.string.tab_activities),
-            scrollable = false,
-            actions = {
-                if (s.importing) {
-                    CircularProgressIndicator(Modifier.padding(12.dp).size(24.dp), strokeWidth = 2.dp)
-                } else {
-                    IconButton(onClick = pickFile) {
-                        Icon(FitIcons.Upload, contentDescription = stringResource(Res.string.activities_import_icon))
-                    }
-                }
-            },
-        ) {
-            LazyColumn(
-                modifier = Modifier.fillMaxWidth().weight(1f),
-                verticalArrangement = Arrangement.spacedBy(12.dp),
-                contentPadding = PaddingValues(bottom = 24.dp),
-            ) {
-                s.message?.let { text ->
-                    item(key = "message") {
-                        Column {
-                            MessageBanner(text.resolve(), isError = s.messageIsError)
-                            TextButton(onClick = vm::dismissMessage, modifier = Modifier.align(Alignment.End)) {
-                                Text(stringResource(Res.string.action_dismiss))
-                            }
-                        }
-                    }
-                }
-                if (s.sports.size > 1) {
-                    item(key = "filters") {
-                        LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            item { FilterChip(selected = s.filter == null, onClick = { vm.setFilter(null) }, label = { Text(stringResource(Res.string.activities_filter_all)) }) }
-                            items(s.sports, key = { it.name }) { sport ->
-                                FilterChip(
-                                    selected = s.filter == sport,
-                                    onClick = { vm.setFilter(if (s.filter == sport) null else sport) },
-                                    label = { Text(ActivityFormat.sportLabel(sport).resolve()) },
-                                )
-                            }
-                        }
-                    }
-                }
-                when {
-                    !s.loaded -> item(key = "loading") {
-                        Box(Modifier.fillMaxWidth().padding(48.dp), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
-                    }
-                    s.activities.isEmpty() -> item(key = "empty") {
-                        EmptyState(
-                            icon = FitIcons.Activity,
-                            title = stringResource(Res.string.activities_empty_title),
-                            message = stringResource(Res.string.activities_empty_text),
-                            action = {
-                                FitPrimaryButton(text = stringResource(Res.string.activities_import_file), onClick = pickFile, loading = s.importing)
-                            },
-                        )
-                    }
-                    else -> months.forEach { (month, list) ->
-                        item(key = "h-$month") { SectionHeader(Dates.monthYear(month).resolve()) }
-                        items(list, key = { it.id }) { a ->
-                            ActivityCard(a, s.units, zone, today, selected = chosen?.let { it.id == a.id }, onClick = { onOpen(a.id) })
-                        }
-                    }
-                }
+    FitPage(
+        modifier = modifier,
+        refreshing = s.syncing && s.activities.isNotEmpty(),
+        onRefresh = vm::sync,
+        bar = {
+            PageTitle(stringResource(Res.string.tab_activities))
+            if (s.importing) {
+                CircularProgressIndicator(Modifier.padding(12.dp).size(24.dp), color = FitColors.White, strokeWidth = 2.dp)
+            } else {
+                RoundButton(FitIcons.Upload, stringResource(Res.string.activities_import_icon), pickFile)
             }
-        }
-    }
-}
-
-@Composable
-private fun ActivityCard(
-    a: ActivitySummary,
-    units: UnitSystem,
-    zone: TimeZone,
-    today: LocalDate,
-    selected: Boolean?,
-    onClick: () -> Unit,
-) {
-    FitCard(Modifier.testTag(TestTags.ACTIVITY_CARD), onClick = onClick, selected = selected) {
-        Row(horizontalArrangement = Arrangement.spacedBy(14.dp), verticalAlignment = Alignment.CenterVertically) {
-            a.polyline?.let { RouteThumbnail(it, Modifier.size(64.dp)) }
-            Column(Modifier.weight(1f)) {
-                Text(a.name, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                Text(
-                    // The device beside the start: Garmin asks that its data name its device ("Garmin FR965").
-                    listOfNotNull(
-                        ActivityFormat.sportLabel(a.sport),
-                        ActivityFormat.startLabel(a.startAt, a.utcOffsetS, zone, today),
-                        a.device?.let { UiText.Plain(it.displayName()) },
-                    ).joinedBy().resolve(),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+        },
+        top = {
+            Column(Modifier.fillMaxWidth().padding(top = pageTopPadding(), bottom = PanelOverlap + if (s.sports.size > 1) 18.dp else 4.dp)) {
+                if (s.sports.size > 1) Filters(s.sports, s.filter, vm::setFilter)
+            }
+        },
+    ) {
+        messagePart(s.message, s.messageIsError, vm::dismissMessage)
+        when {
+            !s.loaded -> loadingPart()
+            s.activities.isEmpty() -> part(key = "empty") {
+                EmptyState(
+                    icon = FitIcons.Activity,
+                    title = stringResource(Res.string.activities_empty_title),
+                    message = stringResource(Res.string.activities_empty_text),
+                    action = { FitPrimaryButton(stringResource(Res.string.activities_import_file), pickFile, loading = s.importing) },
                 )
             }
-        }
-        val stats = buildList {
-            ActivityFormat.distance(a.distanceM, units)?.let { add(it to Res.string.stat_distance) }
-            ActivityFormat.duration(a.movingS ?: a.elapsedS)?.let {
-                add(UiText.Plain(it) to if (a.movingS != null) Res.string.stat_moving_time else Res.string.stat_time)
+            else -> weeks.forEachIndexed { i, (monday, list) ->
+                part(key = "week-$monday", top = if (i == 0) 0.dp else 24.dp) { WeekTitle(monday, today, list, s.units) }
+                items(list, key = { it.id }) { a ->
+                    PagePart {
+                        if (a.id == latest) {
+                            LatestCard(a, s.units, zone, today, chosen) { onOpen(a.id) }
+                        } else {
+                            ActivityRow(a, s.units, ActivityFormat.startWords(a.startAt, a.utcOffsetS, zone, today), chosen) { onOpen(a.id) }
+                        }
+                    }
+                }
             }
-            ActivityFormat.paceOrSpeed(a.sport, a.avgSpeedMps, units)?.let {
-                add(it to if (ActivityFormat.usesPace(a.sport)) Res.string.stat_avg_pace else Res.string.stat_avg_speed)
-            }
-            a.avgHr?.let { add(ActivityFormat.bpm(it) to Res.string.stat_avg_hr_short) }
         }
-        if (stats.isNotEmpty()) {
-            Row(Modifier.fillMaxWidth().padding(top = 12.dp), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-                stats.forEach { (value, label) ->
-                    Column(Modifier.weight(1f)) {
-                        Text(value.resolve(), style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                        Text(stringResource(label), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        if (latest == null && s.activities.any { it.polyline != null }) part(key = "map-credit", top = 16.dp) { SmallNote(MapStyle.CREDIT) }
+    }
+}
+
+@Composable
+private fun Filters(sports: List<Sport>, filter: Sport?, onFilter: (Sport?) -> Unit) {
+    LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp), contentPadding = PaddingValues(horizontal = 16.dp)) {
+        item { FitChip(stringResource(Res.string.activities_filter_all), filter == null, { onFilter(null) }) }
+        items(sports, key = { it.name }) { sport ->
+            FitChip(ActivityFormat.sportsLabel(sport).resolve(), filter == sport, { onFilter(if (filter == sport) null else sport) })
+        }
+    }
+}
+
+/** The week, what was run in it, and the watch its activities are from: Garmin asks that its data name its device. */
+@Composable
+private fun WeekTitle(monday: LocalDate, today: LocalDate, list: List<ActivitySummary>, units: UnitSystem) {
+    val thisMonday = TrainingFormat.monday(today)
+    val title = when (monday) {
+        thisMonday -> uiText(Res.string.activities_this_week)
+        thisMonday.minus(DatePeriod(days = 7)) -> uiText(Res.string.activities_last_week)
+        else -> Dates.range(monday, monday.plus(DatePeriod(days = 6)))
+    }
+    val run = ActivityFormat.distanceRound(list.filter { it.sport == Sport.RUNNING }.sumOf { it.distanceM ?: 0.0 }, units)
+    SectionTitle(title.resolve(), remark = run?.let { stringResource(Res.string.activities_week_ran, it.resolve()) })
+    val devices = list.mapNotNull { it.device?.displayName() }.distinct()
+    if (devices.isNotEmpty()) SmallNote(devices.joinToString(), Modifier.padding(bottom = 10.dp))
+}
+
+/** The latest activity, with the map of where it was. */
+@Composable
+private fun LatestCard(a: ActivitySummary, units: UnitSystem, zone: TimeZone, today: LocalDate, chosen: Chosen?, onClick: () -> Unit) {
+    val route = rememberRoute(a.polyline)
+    Surface(
+        onClick = onClick,
+        modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp).testTag(TestTags.ACTIVITY_CARD).marked(chosen?.let { it.id == a.id }),
+        shape = MaterialTheme.shapes.large,
+        color = FitColors.Top,
+        contentColor = FitColors.White,
+    ) {
+        Column {
+            if (route != null) RoutePicture(route, Modifier.fillMaxWidth().height(200.dp).clearAndSetSemantics { }, creditBottom = 6.dp)
+            Row(Modifier.padding(horizontal = 20.dp, vertical = 16.dp), verticalAlignment = Alignment.Bottom) {
+                Column(Modifier.weight(1f)) {
+                    Text(ActivityFormat.startWords(a.startAt, a.utcOffsetS, zone, today).resolve(), style = MaterialTheme.typography.bodyMedium, color = FitColors.Muted)
+                    ActivityFormat.size(a, units)?.let { Text(it.resolve(), style = MaterialTheme.typography.headlineLarge) }
+                }
+                Column(horizontalAlignment = Alignment.End) {
+                    ActivityFormat.duration(a.movingS ?: a.elapsedS)?.let { Text(it, style = MaterialTheme.typography.titleMedium) }
+                    ActivityFormat.paceOrSpeedWords(a.sport, a.avgSpeedMps, units)?.let {
+                        Text(it.resolve(), style = MaterialTheme.typography.bodyMedium, color = FitColors.Muted, textAlign = TextAlign.End)
                     }
                 }
             }
@@ -218,32 +206,51 @@ private fun ActivityCard(
     }
 }
 
-/** The route's shape, drawn from the simplified polyline. No map tiles: those come with the detail screen. */
+/** One activity in a list: where it was, or what sport, when, how far and how fast. */
 @Composable
-private fun RouteThumbnail(polyline: String, modifier: Modifier) {
-    val points = remember(polyline) { decodePolyline(polyline) }
-    if (points.size < 2) return
-    val color = MaterialTheme.colorScheme.primary
-    Canvas(
-        modifier
-            .background(MaterialTheme.colorScheme.surfaceContainerHighest, MaterialTheme.shapes.medium)
-            .padding(8.dp),
+internal fun ActivityRow(a: ActivitySummary, units: UnitSystem, over: UiText, chosen: Chosen? = null, onClick: () -> Unit) {
+    val marked = chosen?.let { it.id == a.id }
+    Row(
+        Modifier.fillMaxWidth().testTag(TestTags.ACTIVITY_CARD).marked(marked)
+            .clip(MaterialTheme.shapes.medium)
+            .then(if (marked == true) Modifier.background(FitColors.Raised) else Modifier)
+            .clickable(role = Role.Button, onClick = onClick)
+            .padding(vertical = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(14.dp),
     ) {
-        // Equirectangular projection: good enough at the scale of one activity.
-        val midLat = (points.minOf { it.first } + points.maxOf { it.first }) / 2
-        val kx = cos(midLat * kotlin.math.PI / 180)
-        val xs = points.map { it.second * kx }
-        val ys = points.map { it.first }
-        val minX = xs.min(); val minY = ys.min()
-        val span = max(xs.max() - minX, ys.max() - minY).takeIf { it > 0 } ?: return@Canvas
-        val scale = minOf(size.width, size.height) / span
-        val offX = (size.width - (xs.max() - minX) * scale) / 2
-        val offY = (size.height - (ys.max() - minY) * scale) / 2
-        val path = Path()
-        points.indices.forEach { i ->
-            val o = Offset((offX + (xs[i] - minX) * scale).toFloat(), (size.height - offY - (ys[i] - minY) * scale).toFloat())
-            if (i == 0) path.moveTo(o.x, o.y) else path.lineTo(o.x, o.y)
+        ActivityTile(a)
+        Column(Modifier.weight(1f)) {
+            Text(over.resolve(), style = MaterialTheme.typography.bodyMedium, color = FitColors.Muted)
+            ActivityFormat.size(a, units)?.let { Text(it.resolve(), style = MaterialTheme.typography.titleLarge.copy(fontSize = MaterialTheme.typography.headlineSmall.fontSize)) }
+            Text(ActivityFormat.line(a, units).resolve(), style = MaterialTheme.typography.bodyMedium, color = FitColors.Muted)
         }
-        drawPath(path, color, style = Stroke(width = 2.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round))
+        Icon(FitIcons.ChevronRight, null, Modifier.size(20.dp), tint = FitColors.Muted)
+        Spacer(Modifier.size(2.dp))
     }
+}
+
+private fun Modifier.marked(chosen: Boolean?) = if (chosen == null) this else semantics { selected = chosen }
+
+/** The route on its streets, or the sport's icon where there is no route. */
+@Composable
+internal fun ActivityTile(a: ActivitySummary, modifier: Modifier = Modifier) {
+    val route = rememberRoute(a.polyline)
+    Box(modifier.size(76.dp).clip(MaterialTheme.shapes.medium).background(FitColors.Top).clearAndSetSemantics { }, contentAlignment = Alignment.Center) {
+        if (route != null) {
+            RoutePicture(route, Modifier.matchParentSize(), padding = PaddingValues(13.dp), lineWidth = 3.dp)
+        } else {
+            Icon(sportIcon(a.sport), null, Modifier.size(28.dp))
+        }
+    }
+}
+
+@Composable
+internal fun rememberRoute(polyline: String?): RouteGeometry? = remember(polyline) { polyline?.let { RouteGeometry.of(decodePolyline(it)) } }
+
+internal fun sportIcon(sport: Sport) = when (sport) {
+    Sport.STRENGTH -> FitIcons.Dumbbell
+    Sport.CYCLING -> FitIcons.Bike
+    Sport.SWIMMING -> FitIcons.Wave
+    else -> FitIcons.Activity
 }

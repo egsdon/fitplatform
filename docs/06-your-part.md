@@ -94,7 +94,7 @@ The app talks to your own server: the backend and its database. The server also 
 
 ## Optional
 
-- **The AI coach:** a weekly review of your training. Choose Claude (Anthropic) or OpenAI, and create an API key with a spending limit. A review is one or two model calls. Without a key, everything else works and the coach says it isn't connected.
+- **The AI coach:** a weekly review of your training. Choose Claude (Anthropic) or OpenAI, and create an API key with a spending limit. A review is one or two model calls. It isn't in the app any more: you said you don't need it. Its server part is still there, switched off, so this is only for if you change your mind.
 - **Pushes:** these make the app refresh the moment an activity arrives, instead of when you open it.
   - Android: a free [Firebase](https://console.firebase.google.com) project with an Android app `io.fitplatform.app`. Its service-account key (JSON) goes on the server (`FCM_CREDENTIALS_FILE`), and its `google-services.json` goes at `mobile/androidApp/google-services.json` when building (git ignores it).
   - iPhone: an APNs key (`.p8`) from the Apple Developer account (item 3), with its Key ID and your Team ID (`APNS_KEY_FILE`, `APNS_KEY_ID`, `APNS_TEAM_ID`), and Push Notifications turned on for the App ID.

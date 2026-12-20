@@ -14,9 +14,11 @@ import io.fitplatform.domain.ProfileDraft
 import io.fitplatform.domain.ProfileRepository
 import io.fitplatform.domain.ProgressRepository
 import io.fitplatform.domain.userMessage
+import io.fitplatform.shared.activities.RouteGeometry
 import io.fitplatform.shared.progress.ProgressFormat
 import io.fitplatform.shared.progress.ProgressViewModel
 import io.fitplatform.shared.progress.VolumeMeasure
+import io.fitplatform.shared.progress.nearby
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
@@ -63,6 +65,23 @@ class ProgressFormatTest {
         assertEquals("22:00 · 4:24 /km", ProgressFormat.prediction(5_000.0, 1320, UnitSystem.METRIC).english())
         val record = PersonalRecordDto(EffortType.KM_5, 1330.0, "a1", "Morning run", Instant.parse("2026-12-13T07:00:00Z"))
         assertEquals("22:10 · Morning run · 13 Dec 2026", ProgressFormat.record(record, TimeZone.of("Europe/Belgrade")).english())
+    }
+
+    @Test
+    fun vo2maxShowsTheDecimalsItCameWithAndNoOthers() {
+        assertEquals("50.3", ProgressFormat.preciseText(50.3).english())
+        assertEquals("47.12", ProgressFormat.preciseText(47.12).english())
+        assertEquals("51.0", ProgressFormat.preciseText(51.0).english())
+        assertEquals("51", ProgressFormat.asSentText(51.0).english(), "a week's value may have come whole")
+        assertEquals("50.3", ProgressFormat.asSentText(50.3).english())
+    }
+
+    @Test
+    fun theMapShowsTheRunsAroundWhereMostBegin() {
+        fun from(latitude: Double, longitude: Double) = RouteGeometry.of(listOf(latitude to longitude, latitude + 0.01 to longitude))!!
+        val home = listOf(from(42.66, 21.16), from(42.67, 21.17), from(42.65, 21.15))
+        assertEquals(home, nearby(home + from(41.33, 19.82)), "not the one on a trip")
+        assertEquals(emptyList(), nearby(emptyList()))
     }
 
     private fun assertEquals(expected: Double, actual: Double, tolerance: Double) =

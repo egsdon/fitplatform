@@ -1,5 +1,12 @@
 package io.fitplatform.shared.calendar
 
+import io.fitplatform.contracts.api.progress.ProgressDto
+import io.fitplatform.domain.ProgressRepository
+import kotlin.math.abs
+import kotlin.math.pow
+import kotlin.math.roundToInt
+import kotlinx.datetime.daysUntil
+import kotlinx.datetime.toLocalDateTime
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import io.fitplatform.contracts.api.plan.PlanStatus
@@ -169,6 +176,9 @@ enum class ResultDistance(val meters: Int, val label: StringResource) {
     MARATHON(42_195, Res.string.plan_result_marathon),
 }
 
+/** One of your records, as a result to set paces from. */
+data class RecordResult(val distance: ResultDistance, val seconds: Int, val on: LocalDate)
+
 data class PlanFormState(
     val goal: TrainingGoal = TrainingGoal.TEN_K,
     val raceDate: LocalDate? = null,
@@ -193,20 +203,59 @@ data class PlanFormState(
     val message: UiText? = null,
     /** The draft just created, to open. */
     val createdPlanId: String? = null,
+    val units: UnitSystem = UnitSystem.METRIC,
+    /** Your records at race distances, to pick from; empty while unknown. */
+    val records: List<RecordResult> = emptyList(),
+    /** Race distance in meters to the time predicted for it today, in seconds. */
+    val predictions: Map<Int, Int> = emptyMap(),
 ) {
     val shownRestDays: Set<Int> get() = restDays ?: profileRestDays
+
+    companion object {
+        /** How long a plan without a race can be. */
+        val WEEKS = 4..24
+    }
 }
 
 /** The form for a new plan. The server builds it as a draft, which the user reviews before approving. */
-class PlanDraftViewModel(private val training: TrainingRepository, profiles: ProfileRepository) : ViewModel() {
+class PlanDraftViewModel(
+    private val training: TrainingRepository,
+    profiles: ProfileRepository,
+    progress: ProgressRepository? = null,
+    private val clock: Clock = Clock.System,
+) : ViewModel() {
     private val _state = MutableStateFlow(PlanFormState())
     val state: StateFlow<PlanFormState> = _state.asStateFlow()
 
     init {
         viewModelScope.launch {
             profiles.observe().collect { p ->
-                if (p != null) _state.update { it.copy(profileRestDays = p.preferredRestDays) }
+                if (p != null) _state.update { it.copy(profileRestDays = p.preferredRestDays, units = p.unitSystem) }
             }
+        }
+        if (progress != null) {
+            viewModelScope.launch { (progress.progress(12) as? Outcome.Success)?.let { known(it.value) } }
+        }
+    }
+
+    /** Offers your records and predicted times, and starts from the best record while it is recent enough to say how fit you are now. */
+    private fun known(p: ProgressDto) {
+        val zone = TimeZone.currentSystemDefault()
+        val records = p.records.mapNotNull { r ->
+            val distance = ResultDistance.entries.firstOrNull { abs(it.meters - r.type.distanceM) < 10 } ?: return@mapNotNull null
+            RecordResult(distance, r.elapsedS.roundToInt(), r.achievedAt.toLocalDateTime(zone).date)
+        }
+        val today = clock.todayIn(zone)
+        // Riegel's formula puts times over different distances side by side.
+        val best = records.filter { it.on.daysUntil(today) <= RECENT_DAYS }.minByOrNull { it.seconds * (10_000.0 / it.distance.meters).pow(1.06) }
+        _state.update { s ->
+            val start = best?.takeIf { s.resultDistance == null && s.resultTime.isBlank() }
+            s.copy(
+                records = records,
+                predictions = p.predictions.associate { r -> (ResultDistance.entries.firstOrNull { abs(it.meters - r.distanceMeters) < 10 }?.meters ?: r.distanceMeters.roundToInt()) to r.seconds },
+                resultDistance = start?.distance ?: s.resultDistance,
+                resultTime = start?.let { TrainingFormat.clock(it.seconds) } ?: s.resultTime,
+            )
         }
     }
 
@@ -277,6 +326,11 @@ class PlanDraftViewModel(private val training: TrainingRepository, profiles: Pro
 
     /** After opening the created draft, so going back to the form doesn't open it again. */
     fun opened() = _state.update { it.copy(createdPlanId = null) }
+
+    private companion object {
+        /** About four months: a record older than that is offered, not chosen. */
+        const val RECENT_DAYS = 120
+    }
 
     private fun minutes(text: String, field: String, errors: MutableMap<String, UiText>): Int? {
         if (text.isBlank()) return null

@@ -83,7 +83,7 @@ internal fun MetricChart(
         }
         Box(Modifier.fillMaxWidth().height(96.dp)) {
             Spacer(
-                Modifier.fillMaxSize().keptAsPicture().drawWithCache {
+                Modifier.fillMaxSize().drawWithCache {
                     val shape = SeriesShape(series, size.height, { charts.xOf(it, size) }, { series.yOf(it, EDGE.toPx(), size.height - EDGE.toPx()) })
                     onDrawBehind { draw(shape, FitColors.White, 2.dp, FitColors.Top) }
                 },
@@ -176,7 +176,7 @@ internal fun HeartRateTop(
     val tickStyle = MaterialTheme.typography.bodyMedium.copy(color = FitColors.Muted)
     Box(modifier.fillMaxSize()) {
         Spacer(
-            Modifier.fillMaxSize().keptAsPicture().drawWithCache {
+            Modifier.fillMaxSize().drawWithCache {
                 val shape = SeriesShape(series, size.height, { charts.xOf(it, size) }, { series.yOf(it, (top + 34.dp).toPx(), size.height - (bottom + 46.dp).toPx()) })
                 onDrawBehind {
                     draw(shape, FitColors.Accent, 3.5.dp, FitColors.Raised)

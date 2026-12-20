@@ -393,7 +393,7 @@ Done: **records from outdoor runs only** (backend and app). On a treadmill, or w
 
 Done: **the iPhone app from this Windows PC** ([06-your-part.md](06-your-part.md), item 3c). CI keeps the unsigned app it builds, `iphone-from-windows.ps1` puts the server's address in, and Sideloadly signs and installs it. **Checked:** the script, in CI, on the app the Mac built. **Not checked:** signing and a real iPhone.
 
-Done: **smoother scrolling and charts** (app). Nothing looks different.
+Done: **smoother scrolling and charts** (app). Nothing looks different: eight screens, pictured with the old and the new version, are the same but for shades the eye can't see.
 - **Charts:** a line is drawn once; only the marker and its value follow the finger. Before, every chart, the map and their words were drawn again for each step.
 - **A run's page** works out its charts and route off the drawing thread, so opening a long run doesn't hold up the screen.
 - **Lists:** rows that look alike share what they are built from. Drawing a new map picture waits until the page rests, because MapLibre works partly on the thread that scrolls. Maps are kept as ready pictures while one page gives way to another.
@@ -402,9 +402,9 @@ Done: **smoother scrolling and charts** (app). Nothing looks different.
 
   | | Before | Now |
   |---|---|---|
-  | Scrolling Activities, the app's work for 360 frames | 0.75 and 0.85 s | 0.55 and 0.62 s |
-  | Sliding on a chart, a typical frame, start to finish | 28.5 and 27.3 ms | 15.4 and 15.2 ms |
-  | Changing tabs, a slow frame (one in ten is slower), start to finish | 156 and 145 ms | 39 and 38 ms |
+  | Scrolling Activities, the app's work for about 360 frames | 1.06 and 1.04 s | 0.86 and 0.73 s |
+  | Sliding on a chart, a typical frame, start to finish | 30 and 29 ms | 17 and 20 ms |
+  | Changing tabs, a slow frame (one in ten is slower), start to finish | 146 and 169 ms | 38 and 32 ms |
 
   Opening a run and scrolling Progress changed less than the rounds differ. The emulator draws in software, so these compare versions; they don't say how fast a phone is.
 - **Both startup profiles are recorded again** with this code, now also sliding on a chart.

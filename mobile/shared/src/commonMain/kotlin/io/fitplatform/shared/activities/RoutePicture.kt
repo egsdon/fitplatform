@@ -151,7 +151,7 @@ private fun BoxScope.Picture(
  * one page gives way to the next. Not while [unless]: for the many small ones of a list going by, keeping each costs
  * more than drawing it.
  */
-internal fun Modifier.keptAsPicture(unless: () -> Boolean = Never) =
+private fun Modifier.keptAsPicture(unless: () -> Boolean = Never) =
     graphicsLayer { compositingStrategy = if (unless()) CompositingStrategy.Auto else CompositingStrategy.Offscreen }
 
 private val Never = { false }

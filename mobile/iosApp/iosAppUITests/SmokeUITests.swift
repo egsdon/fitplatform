@@ -251,7 +251,7 @@ final class SmokeUITests: XCTestCase {
     ///   exposed. It comes and goes between runs and screens. Where it shows every run, Progress's chart, the text
     ///   is the axis labels, which are drawn; each bar is read with its value and week instead.
     /// - The email address of a test account, shown on Profile, taken for a label that isn't human-readable.
-    /// - A button too small to tap because the page's edge cuts it off: the rest of it is a scroll away.
+    /// - A button too small to tap because the page's edge or the tab bar cuts it off: the rest of it is a scroll away.
     @available(iOS 17.0, *)
     private func isAccepted(_ issue: XCUIAccessibilityAuditIssue) -> Bool {
         switch issue.auditType {
@@ -263,9 +263,14 @@ final class SmokeUITests: XCTestCase {
     }
 
     private func isCutOff(_ frame: CGRect) -> Bool {
-        app.scrollViews.allElementsBoundByIndex.map(\.frame).contains { page in
-            abs(frame.maxY - page.maxY) < 1 || abs(frame.minY - page.minY) < 1
-        }
+        let pages = app.scrollViews.allElementsBoundByIndex.map(\.frame)
+        if pages.contains(where: { abs(frame.maxY - $0.maxY) < 1 || abs(frame.minY - $0.minY) < 1 }) { return true }
+        // A page with tabs ends where they begin, which its own frame may not say.
+        let tab = tagged("tab-Today")
+        let tabs = tab.exists ? tab.frame : nil
+        if let tabs, abs(frame.maxY - tabs.minY) < 1 { return true }
+        print("A11Y not cut off: \(frame), pages \(pages), tabs \(String(describing: tabs))")
+        return false
     }
 
     private func awaitGone(_ element: XCUIElement, _ what: String, timeout: TimeInterval = 15) {

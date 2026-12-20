@@ -50,6 +50,7 @@ object ApiPaths {
 
     const val COACH_SNAPSHOT = "$BASE/coach/snapshot"
     const val PROGRESS = "$BASE/progress"
+    const val PROGRESS_GARMIN_PREDICTIONS = "$PROGRESS/garmin-predictions"
     const val COACH_ADAPTATIONS_RUN = "$BASE/coach/adaptations/run"
     const val COACH_PROPOSALS = "$BASE/coach/proposals"
     const val COACH_PROPOSAL_APPLY = "$COACH_PROPOSALS/{id}/apply"

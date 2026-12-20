@@ -93,9 +93,9 @@ enum class WorkoutStart(val title: StringResource, val line: StringResource?, va
 
 /** What the server knows of the athlete's paces, to offer while a workout is written. Without a connection there are none. */
 class KnownPaces(private val progress: ProgressRepository, private val training: TrainingRepository) {
-    /** Race distance in meters to the pace predicted for it, in seconds per km. */
+    /** Race distance in meters to the pace you would run it at now, in seconds per km. */
     suspend fun race(): Map<Int, Int> =
-        (progress.progress(12) as? Outcome.Success)?.value?.predictions.orEmpty()
+        (progress.progress(12) as? Outcome.Success)?.value?.timesNow.orEmpty()
             .associate { it.distanceMeters.roundToInt() to (it.seconds * 1000.0 / it.distanceMeters).roundToInt() }
 
     /** For a workout's time and distance: the current plan's zone paces. */

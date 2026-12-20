@@ -252,7 +252,7 @@ class PlanDraftViewModel(
             val start = best?.takeIf { s.resultDistance == null && s.resultTime.isBlank() }
             s.copy(
                 records = records,
-                predictions = p.predictions.associate { r -> (ResultDistance.entries.firstOrNull { abs(it.meters - r.distanceMeters) < 10 }?.meters ?: r.distanceMeters.roundToInt()) to r.seconds },
+                predictions = p.timesNow.associate { r -> (ResultDistance.entries.firstOrNull { abs(it.meters - r.distanceMeters) < 10 }?.meters ?: r.distanceMeters.roundToInt()) to r.seconds },
                 resultDistance = start?.distance ?: s.resultDistance,
                 resultTime = start?.let { TrainingFormat.clock(it.seconds) } ?: s.resultTime,
             )

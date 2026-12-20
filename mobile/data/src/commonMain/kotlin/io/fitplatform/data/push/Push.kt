@@ -6,6 +6,7 @@ import io.fitplatform.data.api.FitApi
 import io.fitplatform.data.auth.SessionManager
 import io.fitplatform.data.repository.apiCall
 import io.fitplatform.domain.ActivityRepository
+import io.fitplatform.domain.OfflineCopies
 import io.fitplatform.domain.Outcome
 import io.fitplatform.domain.SessionState
 import kotlinx.coroutines.CoroutineScope
@@ -16,6 +17,8 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeoutOrNull
+import kotlin.time.Duration.Companion.seconds
 
 /** Android or iOS: the platform whose push service gave the address. */
 internal expect val pushPlatform: PushPlatform
@@ -64,6 +67,7 @@ class PushHandler(
     private val tokens: PushTokens,
     private val session: SessionManager,
     private val activities: ActivityRepository,
+    private val offline: OfflineCopies = OfflineCopies { },
 ) {
     fun tokenReceived(token: String) = tokens.update(token)
 
@@ -75,6 +79,13 @@ class PushHandler(
         if (session.state.value !is SessionState.SignedIn) return false
         if (type != null && type != PushDeviceDto.DATA_SYNC) return false
         val result = activities.sync()
-        return result is Outcome.Success && result.value > 0
+        if (result !is Outcome.Success || result.value == 0) return false
+        // The new run in full too, so it opens without a connection. The system gives a push only some seconds.
+        withTimeoutOrNull(FEW_SECONDS) { offline.topUp() }
+        return true
+    }
+
+    private companion object {
+        val FEW_SECONDS = 12.seconds
     }
 }

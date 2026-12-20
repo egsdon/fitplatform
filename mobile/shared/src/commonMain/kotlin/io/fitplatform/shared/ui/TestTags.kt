@@ -38,8 +38,11 @@ object TestTags {
     const val PROGRESS_FITNESS = "progress-fitness"
     const val PROGRESS_VO2MAX = "progress-vo2max"
     const val PROGRESS_RECORDS = "progress-records"
+    const val PROGRESS_PREDICTIONS = "progress-predictions"
 
     fun progressRange(weeks: Int) = "progress-range-$weeks"
+
+    fun prediction(meters: Double) = "prediction-${meters.toInt()}"
     const val PICK_DAY = "pick-day"
     const val PICK_USE = "pick-use"
     const val RENAME_WORKOUT = "rename-workout"

@@ -14,10 +14,10 @@
 
     <!-- Home -->
     <string name="home_no_plan_title">No plan yet</string>
-    <string name="home_no_plan_text">Make a plan for a race or to get fitter, or add a single workout.</string>
+    <string name="home_no_plan_text">Make a plan, or add a single workout.</string>
     <string name="home_rest_day_title">Rest day</string>
     <string name="home_nothing_today_title">Nothing planned today</string>
-    <string name="home_offline">Offline: today and this week as last saved on this device.</string>
+    <string name="home_offline">Offline. Showing saved data.</string>
     <!-- Beats per minute, after a heart rate -->
     <string name="unit_bpm">bpm</string>
     <!-- Minutes, after a number -->
@@ -41,9 +41,9 @@
     <string name="activities_import_icon">Import FIT or ZIP file</string>
     <string name="activities_filter_all">All</string>
     <string name="activities_empty_title">No activities yet</string>
-    <string name="activities_empty_text">With Garmin connected, activities from your watch appear here by themselves. You can also import a .fit file, or a ZIP of them (for example a Garmin Connect data export).</string>
+    <string name="activities_empty_text">With Garmin connected, your watch's activities appear here. You can also import a FIT or ZIP file.</string>
     <string name="activities_import_file">Import file</string>
-    <string name="activities_offline">Offline. Showing your saved activities.</string>
+    <string name="activities_offline">Offline. Showing saved data.</string>
     <!-- %1$s: the file name -->
     <string name="activities_importing">Importing %1$s…</string>
     <!-- After an import, these sentences are shown together. %1$d: how many -->
@@ -73,8 +73,8 @@
     <string name="activity_back_to_list">Back to activities</string>
     <string name="activity_unavailable_title">Not available offline</string>
     <string name="activity_not_loaded">This activity couldn't be loaded.</string>
-    <string name="activity_offline_saved">Offline. Showing the copy saved on this phone.</string>
-    <string name="activity_offline_summary_only">Offline. Charts, splits and laps appear once you open this activity with a connection.</string>
+    <string name="activity_offline_saved">Offline. Showing saved data.</string>
+    <string name="activity_offline_summary_only">Offline. Open this activity once with a connection to keep its charts.</string>
     <string name="activity_offline_nothing">You're offline, and this activity isn't saved on this phone yet.</string>
     <string name="stat_training_load">Training load</string>
     <string name="stat_from_watch">From your watch</string>
@@ -103,15 +103,15 @@
 
     <!-- Progress -->
     <string name="progress_error_title">Couldn't load it</string>
-    <string name="progress_error_text">Your progress is worked out on the server, so it needs a connection.</string>
+    <string name="progress_error_text">The first time needs a connection.</string>
+    <string name="progress_offline">Offline. Showing saved data.</string>
     <string name="progress_empty_title">No runs in these weeks</string>
-    <string name="progress_empty_text">Import runs in Activities: weekly volume, trends, predictions and records appear here.</string>
+    <string name="progress_empty_text">Your weeks, trends and records appear here once you run.</string>
     <string name="progress_running">Every week</string>
     <!-- What the weekly bars show -->
     <string name="progress_measure_time">Time</string>
     <string name="progress_measure_distance">Distance</string>
     <string name="progress_consistency">Keeping it up</string>
-    <string name="progress_consistency_note">Of the full weeks; this week counts once it has a run.</string>
     <string name="progress_load">Fitness and fatigue</string>
     <string name="progress_not_known">Not known</string>
     <string name="progress_fitness">Fitness</string>
@@ -121,15 +121,21 @@
     <!-- For screen readers. %1$s: today's fitness, fatigue and form -->
     <string name="progress_load_description">Fitness and fatigue, daily. Today: %1$s.</string>
     <string name="progress_today">Today</string>
-    <string name="progress_load_note">Calculated from the heart rate in your activities. Form is fitness minus fatigue: below zero means you're carrying tiredness.</string>
+    <string name="progress_load_note">Worked out from your heart rate. A form below zero means you are tired.</string>
     <!-- For screen readers. %1$s, %2$s: the first and latest values -->
     <string name="progress_vo2max_description">VO₂max by week, from %1$s to %2$s.</string>
-    <string name="progress_vo2max_note">This app's own estimate, from your best effort, race or entered result in the 12 weeks before. Garmin has sent none. Hold the number for its decimals.</string>
+    <string name="progress_vo2max_note">This app's estimate, from your best result in 12 weeks. Hold the number for its decimals.</string>
     <string name="progress_predictions">If you raced today</string>
-    <!-- %1$s: which result the estimate came from, a sentence from the server -->
-    <string name="progress_predictions_note">This app's estimate, not Garmin's. %1$s Each one assumes you train for that distance.</string>
+    <string name="progress_predictions_none">Garmin's times for you. Copy them from your watch: tap a distance.</string>
+    <string name="progress_predictions_note">Garmin's times, copied from your watch. Tap one to change it.</string>
+    <!-- In place of a time nobody has set yet -->
+    <string name="progress_prediction_set">Set</string>
+    <!-- Under a race distance. %1$s: the pace, "4:14 /km"; %2$s: the day it was set, "20 Dec" -->
+    <string name="progress_prediction_on">%1$s · set %2$s</string>
+    <string name="progress_prediction_where">On your watch: performance glance, START, then DOWN.</string>
+    <string name="progress_prediction_clear">Clear</string>
     <string name="progress_records">Records</string>
-    <string name="progress_records_note">Your fastest stretch of each distance within an outdoor run, of all time. Treadmill runs and others without GPS don't count: there the watch only guesses the distance.</string>
+    <string name="progress_records_note">Your fastest stretch in any outdoor run. Treadmill runs don't count.</string>
     <string name="progress_calculated">calculated</string>
     <string name="progress_hours">hours</string>
     <string name="progress_runs_in">%1$s in %2$s</string>
@@ -142,9 +148,8 @@
     <string name="progress_fatigue_small">fatigue</string>
     <string name="progress_form_small">form</string>
     <string name="progress_vo2max">VO₂max</string>
-    <string name="progress_vo2max_from_garmin">from Garmin</string>
     <!-- %1$s: the day Garmin last changed it -->
-    <string name="progress_vo2max_garmin_note">Garmin's own figure, from your runs. Last changed %1$s. Hold the number for its decimals.</string>
+    <string name="progress_vo2max_garmin_note">Last changed %1$s. Hold the number for its decimals.</string>
     <!-- In the bubble over the number, when Garmin sent only the whole one -->
     <string name="progress_vo2max_no_decimals">Garmin sent no decimals</string>
     <!-- For screen readers. %1$s: the number, with its decimals -->
@@ -198,7 +203,7 @@
     <string name="profile_time_zone">Time zone</string>
     <string name="profile_save_changes">Save changes</string>
     <string name="profile_discard">Discard</string>
-    <string name="profile_offline">Offline. Showing your saved profile.</string>
+    <string name="profile_offline">Offline. Showing saved data.</string>
     <string name="profile_check_fields">Check the highlighted fields.</string>
     <string name="profile_saved">Profile saved.</string>
     <string name="profile_enter_number">Enter a number</string>
@@ -243,9 +248,8 @@
     <string name="garmin_result_connected">Garmin connected.</string>
     <string name="garmin_result_denied">You didn't allow access at Garmin, so nothing changed.</string>
     <string name="garmin_result_expired">That sign-in took too long or was already used. Connect again.</string>
-    <!-- Under Progress, Coach and a week's totals when some numbers come from Garmin devices. Garmin's own wording,
-         from its API brand guidelines; a translation keeps the meaning: Garmin data went into these. -->
-    <string name="garmin_derived">Insights derived in part from Garmin device-sourced data.</string>
+    <!-- On Progress, when some of its numbers come from Garmin devices: Garmin asks for the credit (docs/04, 4.7). -->
+    <string name="garmin_derived">With data from Garmin devices.</string>
     <string name="garmin_result_failed">Connecting to Garmin didn't work.</string>
 
     <!-- Coach: what the coach knows, and its weekly review -->
@@ -256,16 +260,16 @@
     <string name="calendar_next_month">Next month</string>
     <string name="calendar_add_workout">Add a workout</string>
     <string name="calendar_not_saved_title">Not saved on this device</string>
-    <string name="calendar_not_saved_week">This week hasn't been opened here before, so it needs a connection.</string>
-    <string name="calendar_not_saved_month">This month hasn't been opened here before, so it needs a connection.</string>
+    <string name="calendar_not_saved_week">Opening this week the first time needs a connection.</string>
+    <string name="calendar_not_saved_month">Opening this month the first time needs a connection.</string>
     <string name="calendar_no_plan">No training plan</string>
-    <string name="calendar_no_plan_text">Get a running plan for a race or for general fitness, built from your recent runs. It starts as a draft you review; nothing goes on the calendar until you approve it.</string>
+    <string name="calendar_no_plan_text">For a race, or just to get fitter. You see it before anything is added.</string>
     <string name="calendar_your_plans">Your plans</string>
     <!-- %1$s: the plan's last day -->
     <string name="calendar_plan_until">Until %1$s</string>
     <!-- %1$s: a training phase, such as "Base" or "Taper" -->
     <string name="calendar_phase">%1$s phase</string>
-    <string name="calendar_totals_incomplete">Some workouts or runs have no time or distance, so the totals leave them out.</string>
+    <string name="calendar_totals_incomplete">Workouts without a time or distance aren't in these totals.</string>
     <string name="calendar_rest_day">Rest day</string>
     <string name="calendar_nothing_planned">Nothing planned</string>
     <string name="calendar_run_may_match">A run may match this workout. Tap to check.</string>
@@ -291,9 +295,6 @@
     <string name="calendar_week_not_saved">Not saved here</string>
     <string name="calendar_week_planned_time_unknown">Planned, time unknown</string>
     <string name="calendar_week_no_running">No running</string>
-    <!-- A done workout: steps done of steps planned, and time on target. -->
-    <string name="calendar_steps_done">%1$d of %2$d steps</string>
-    <string name="calendar_on_target">%1$d % on target</string>
     <!-- A planned workout's size, an estimate: %1$s is "30 min · 5.4 km". -->
     <string name="calendar_about">about %1$s</string>
     <string name="calendar_this_week">This week</string>
@@ -302,7 +303,7 @@
     <string name="workout_back_to_calendar">Back to calendar</string>
     <string name="workout_not_saved">This workout needs a connection the first time it opens.</string>
     <string name="workout_is_this_the_run">Is this the run?</string>
-    <string name="workout_suggestion_text">This run looks like the workout. Match it to mark the workout done and compare them step by step.</string>
+    <string name="workout_suggestion_text">Match it to mark the workout done and compare them.</string>
     <string name="workout_its_this_run">It's this run</string>
     <string name="workout_not_this_one">Not this one</string>
     <string name="workout_delete_title">Delete this workout?</string>
@@ -322,8 +323,8 @@
     <string name="workout_steps_of">%1$d of %2$d</string>
     <!-- %1$d: a share in percent -->
     <string name="workout_percent">%1$d %</string>
-    <string name="workout_measured_note">Measured from the run. On target is the share of time within each step's target.</string>
-    <string name="workout_estimated_note">Time, distance and load are worked out from the steps and your paces, not measured.</string>
+    <string name="workout_measured_note">On target: how much of the time you held each step's target.</string>
+    <string name="workout_estimated_note">Estimates, from the steps and your paces.</string>
     <string name="workout_steps">Steps</string>
     <string name="workout_step_by_step">Step by step</string>
     <string name="workout_comparison_not_saved">The comparison isn't saved on this device yet. Pull down to load it.</string>
@@ -430,7 +431,7 @@
     <!-- %1$d: the week's number in the plan -->
     <string name="plan_week_n">Week %1$d</string>
     <!-- A plan's week with fewer runs than asked for: %1$d the runs in it, %2$d the runs asked for. -->
-    <string name="plan_week_fewer_runs">%1$d runs, not %2$d: a week too short for all of them leaves out easy runs.</string>
+    <string name="plan_week_fewer_runs">%1$d runs instead of %2$d: this week is too short for more.</string>
     <string name="plan_no_plans">No plans yet</string>
     <string name="plan_no_plans_text">Create a plan for a race or for general fitness.</string>
     <string name="plan_new">New plan</string>
@@ -438,14 +439,14 @@
     <string name="plan_running_a_week">Running a week</string>
     <string name="plan_create_draft">Make the plan</string>
     <!-- Calendar: messages after an action, and checks of what was typed -->
-    <string name="calendar_offline">Offline. Showing the calendar as last saved on this device.</string>
-    <string name="workout_offline">Offline. Showing the workout as last saved on this device.</string>
+    <string name="calendar_offline">Offline. Showing saved data.</string>
+    <string name="workout_offline">Offline. Showing saved data.</string>
     <!-- %1$s: the new day, such as Thu 17 Dec -->
     <string name="workout_moved_to">Moved to %1$s.</string>
     <string name="workout_matched">Matched. Here's how it went.</string>
     <string name="workout_declined">OK, that run won't be suggested for this workout again.</string>
     <string name="workout_unmatched">Unmatched. The workout is planned again.</string>
-    <string name="workout_watch_file_saved">Saved: %1$s. Connect the watch to a computer by USB and copy the file into GARMIN/NewFiles. The workout is then in the watch's list of workouts.</string>
+    <string name="workout_watch_file_saved">Saved: %1$s. Connect the watch by cable and copy the file into its GARMIN/NewFiles folder.</string>
     <string name="editor_enter_count">Enter how many times</string>
     <string name="editor_enter_time">Enter a time like 10:00, or minutes like 45</string>
     <string name="editor_enter_distance">Enter a distance like 1.5</string>
@@ -488,7 +489,7 @@
     <string name="detail_every_mile">Every mile</string>
     <string name="detail_through_run">Through the run</string>
     <string name="detail_through_activity">Through the activity</string>
-    <string name="detail_slide_map">Slide along a chart to see that point on the map.</string>
+    <string name="detail_slide_map">Slide along a chart to see it on the map.</string>
     <string name="detail_slide">Slide along a chart to read it at that point.</string>
     <!-- %1$s: how far along, as a distance or a time -->
     <string name="detail_at">at %1$s</string>
@@ -529,8 +530,8 @@
     <!-- The round button with your initials, for a screen reader. %1$s: your first name -->
     <string name="home_profile_of">%1$s's profile</string>
     <string name="home_profile">Your profile</string>
-    <!-- %1$s a day, %2$s a distance -->
-    <string name="home_last_run">%1$s, %2$s</string>
+    <!-- Over the map, leading to that run. %1$s a day: "Friday" -->
+    <string name="home_last_run">Last run: %1$s</string>
     <!-- %1$s a day, %2$s the workout -->
     <string name="home_next_run">Next: %1$s, %2$s</string>
     <!-- Before the next workout's name. %1$s a day: "Tomorrow" -->
@@ -539,12 +540,12 @@
     <string name="home_see_week">See the week</string>
     <string name="home_workout">Workout</string>
     <string name="home_make_plan">Make a plan</string>
-    <string name="home_how_it_went">How it went</string>
+    <string name="home_how_it_went">Details</string>
     <!-- %1$s a distance without its unit, or a time -->
-    <string name="home_to_go">%1$s to go this week</string>
-    <string name="home_planned_week">%1$s planned this week</string>
-    <string name="home_week_done">this week's plan is done</string>
-    <string name="home_this_week_small">this week</string>
+    <string name="home_to_go">%1$s to go</string>
+    <string name="home_planned_week">%1$s planned</string>
+    <!-- A run: %1$s its distance, %2$s its time, "13.1 km in 1:03:59" -->
+    <string name="run_in_time">%1$s in %2$s</string>
     <string name="home_rest_short">Rest</string>
 
     <!-- Picking a day -->

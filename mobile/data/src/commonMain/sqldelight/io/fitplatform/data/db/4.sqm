@@ -1,0 +1,8 @@
+-- Version 4 -> 5: the Progress tab kept for offline reads. Fresh installs get the same table from CachedProgress.sq.
+CREATE TABLE cached_progress (
+    user_id TEXT NOT NULL,
+    weeks INTEGER NOT NULL,
+    json TEXT NOT NULL,
+    fetched_at_epoch_ms INTEGER NOT NULL,
+    PRIMARY KEY (user_id, weeks)
+);

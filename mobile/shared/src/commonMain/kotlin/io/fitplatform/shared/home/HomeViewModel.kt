@@ -19,6 +19,7 @@ import io.fitplatform.domain.AppError
 import io.fitplatform.domain.CalendarDay
 import io.fitplatform.domain.CalendarWeek
 import io.fitplatform.domain.IntegrationRepository
+import io.fitplatform.domain.OfflineCopies
 import io.fitplatform.domain.Outcome
 import io.fitplatform.domain.PlanSummary
 import io.fitplatform.domain.PlannedWorkout
@@ -82,6 +83,7 @@ class HomeViewModel(
     private val integrations: IntegrationRepository,
     private val activities: ActivityRepository,
     private val clock: Clock = Clock.System,
+    private val offlineCopies: OfflineCopies = OfflineCopies { },
 ) : ViewModel() {
     val profile: StateFlow<Profile?> = profiles.observe().stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
@@ -158,6 +160,8 @@ class HomeViewModel(
         if (garminJob?.isActive != true) garminJob = viewModelScope.launch {
             activities.sync() // the map above shows the last run, also for someone who just signed in
             checkGarmin()
+            // Apart from this job: it may take a while, and the next visit should look at Garmin again meanwhile.
+            viewModelScope.launch { offlineCopies.topUp() }
         }
     }
 

@@ -102,6 +102,14 @@ class SmokeTest {
         scrollTo(TestTags.PROGRESS_RUNNING)
         await(hasContentDescription("This week, so far", substring = true), "this week on the running chart")
 
+        // A race time Garmin predicts, copied from the watch: picked on the wheels, then on its row.
+        scrollTo(TestTags.PROGRESS_PREDICTIONS)
+        compose.onNodeWithTag(TestTags.prediction(5_000.0)).performScrollTo().performClick()
+        await(hasTestTag(TestTags.PICK_USE), "the sheet with the predicted time")
+        val time = picked()
+        compose.onNodeWithTag(TestTags.PICK_USE).performClick()
+        await(hasTestTag(TestTags.prediction(5_000.0)) and hasText(time), "the predicted time on its row")
+
         // Profile: another weight, picked on its wheel and saved at once.
         openProfile()
         scrollTo(TestTags.WEIGHT)
@@ -110,7 +118,7 @@ class SmokeTest {
         val at = compose.onNode(weightWheel).fetchSemanticsNode().config[SemanticsProperties.ProgressBarRangeInfo].current
         compose.onNode(weightWheel).performSemanticsAction(SemanticsActions.SetProgress) { it(at + 1) }
         compose.waitForIdle()
-        val weight = compose.onNodeWithTag(TestTags.PICK_USE).fetchSemanticsNode().config[SemanticsProperties.Text].first().text.removePrefix("Use ")
+        val weight = picked()
         compose.onNodeWithTag(TestTags.PICK_USE).performClick()
         await(hasTestTag(TestTags.WEIGHT) and hasText(weight, substring = true), "the weight on its row")
         waitUntilListHolds(TestTags.MESSAGE, "the save confirmation")
@@ -153,6 +161,9 @@ class SmokeTest {
 
     /** The round button with someone's initials, on Today and Progress; a screen reader hears whose profile it is. */
     private fun profileOf(name: String) = hasTestTag(TestTags.OPEN_PROFILE) and hasContentDescription(name, substring = true)
+
+    /** What the button of a sheet with wheels would use. */
+    private fun picked() = compose.onNodeWithTag(TestTags.PICK_USE).fetchSemanticsNode().config[SemanticsProperties.Text].first().text.removePrefix("Use ")
 
     private val weightWheel = hasContentDescription("Weight") and SemanticsMatcher.keyIsDefined(SemanticsActions.SetProgress)
 

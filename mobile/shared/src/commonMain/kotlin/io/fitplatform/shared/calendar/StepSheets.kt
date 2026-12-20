@@ -85,16 +85,16 @@ internal fun wheelValues(range: IntRange, step: Int, vararg others: Int): List<I
 
 private fun two(v: Int) = v.toString().padStart(2, '0')
 
-/** Hours, minutes and seconds on wheels; seconds in steps of five. [value] is in seconds. */
+/** Hours, minutes and seconds on wheels; seconds in steps of five, or [everySecond]. [value] is in seconds. */
 @Composable
-internal fun TimeWheels(value: Int, onChange: (Int) -> Unit, modifier: Modifier = Modifier, maxHours: Int = 11, exact: Int = value) {
+internal fun TimeWheels(value: Int, onChange: (Int) -> Unit, modifier: Modifier = Modifier, maxHours: Int = 11, exact: Int = value, everySecond: Boolean = false) {
     val h = value / 3600
     val m = value % 3600 / 60
     val s = value % 60
     val hours = remember { (0..maxHours).toList() }
     val minutes = remember { (0..59).toList() }
     // A time that isn't a multiple of five seconds keeps its own place on the wheel.
-    val seconds = remember(exact) { wheelValues(0..55, 5, exact % 60) }
+    val seconds = if (everySecond) minutes else remember(exact) { wheelValues(0..55, 5, exact % 60) }
     FitWheels(
         listOf(
             WheelColumn(stringResource(Res.string.wheel_hours), hours.map { "$it" }, hours.indexOf(h).coerceAtLeast(0), stringResource(Res.string.unit_hours_short), 44.dp) {

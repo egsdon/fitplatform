@@ -1491,6 +1491,52 @@
         }
       }
     },
+    "/api/v1/progress/garmin-predictions": {
+      "put": {
+        "tags": [
+          "Progress"
+        ],
+        "summary": "Set a race time Garmin predicts",
+        "description": "Garmin shows its predicted race times on the watch and in Garmin Connect but doesn't send them to other apps, so this keeps what the user copied from there, with the day. One distance at a time: 5 km, 10 km, half marathon or marathon; without `seconds` its time is taken away. Answers with all of them.",
+        "operationId": "progressSetGarminPrediction",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/IdempotencyKey"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SetGarminPredictionRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GarminPredictionsDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        }
+      }
+    },
     "/api/v1/scheduled-workouts": {
       "post": {
         "tags": [
@@ -3187,6 +3233,42 @@
           }
         }
       },
+      "GarminPredictionDto": {
+        "type": "object",
+        "required": [
+          "distanceMeters",
+          "seconds",
+          "on"
+        ],
+        "properties": {
+          "distanceMeters": {
+            "type": "number",
+            "format": "double"
+          },
+          "seconds": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "on": {
+            "type": "string",
+            "format": "date"
+          }
+        }
+      },
+      "GarminPredictionsDto": {
+        "type": "object",
+        "required": [
+          "times"
+        ],
+        "properties": {
+          "times": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/GarminPredictionDto"
+            }
+          }
+        }
+      },
       "GarminSyncDto": {
         "type": "object",
         "required": [
@@ -4147,6 +4229,7 @@
           "consistency",
           "load",
           "vo2max",
+          "garminPredictions",
           "predictions",
           "records",
           "notes",
@@ -4187,6 +4270,12 @@
                 "type": "null"
               }
             ]
+          },
+          "garminPredictions": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/GarminPredictionDto"
+            }
           },
           "predictions": {
             "type": "array",
@@ -4773,6 +4862,25 @@
           "COMPLETED",
           "SKIPPED"
         ]
+      },
+      "SetGarminPredictionRequest": {
+        "type": "object",
+        "required": [
+          "distanceMeters"
+        ],
+        "properties": {
+          "distanceMeters": {
+            "type": "number",
+            "format": "double"
+          },
+          "seconds": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int32"
+          }
+        }
       },
       "Sex": {
         "type": "string",

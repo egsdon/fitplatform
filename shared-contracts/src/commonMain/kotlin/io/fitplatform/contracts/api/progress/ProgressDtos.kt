@@ -22,6 +22,8 @@ data class ProgressDto(
     val vo2max: List<Vo2maxPointDto>,
     /** Garmin's own VO2max, which comes from your watch; null when Garmin has sent none. [vo2max] stays this app's estimate. */
     val garminVo2max: GarminVo2maxDto? = null,
+    /** Garmin's predicted race times, as you set them, shortest first; empty until you do. [predictions] stay this app's. */
+    val garminPredictions: List<GarminPredictionDto> = emptyList(),
     /** Race times the current VO2max estimate predicts; empty without one. Method [FITNESS_METHOD]. */
     val predictions: List<PredictionDto>,
     /** Where the current estimate comes from, e.g. "From your fastest 5 km in a run, on 2026-12-13." */
@@ -37,7 +39,17 @@ data class ProgressDto(
         const val LOAD_METHOD = "exponential-average-42d-7d"
         const val FITNESS_METHOD = "daniels-gilbert"
         val RANGES = listOf(12, 26, 52)
+
+        /** What race times are predicted for, in meters: 5 km, 10 km, half marathon and marathon. */
+        val PREDICTED = listOf(5_000.0, 10_000.0, 21_097.5, 42_195.0)
     }
+
+    /** What you would run now: Garmin's time where you set it, this app's estimate otherwise. */
+    val timesNow: List<PredictionDto>
+        get() = PREDICTED.mapNotNull { d ->
+            garminPredictions.firstOrNull { it.distanceMeters == d }?.let { PredictionDto(d, it.seconds) }
+                ?: predictions.firstOrNull { it.distanceMeters == d }
+        }
 }
 
 @Serializable
@@ -94,3 +106,21 @@ data class GarminVo2maxDto(
 
 @Serializable
 data class PredictionDto(val distanceMeters: Double, val seconds: Int)
+
+/** A race time Garmin predicts. Garmin shows it on the watch but doesn't send it to apps, so it is what you copied from there. */
+@Serializable
+data class GarminPredictionDto(
+    /** One of [ProgressDto.PREDICTED]. */
+    val distanceMeters: Double,
+    val seconds: Int,
+    /** The day you set it, in your time zone: Garmin's own may have changed since. */
+    val on: LocalDate,
+)
+
+/** Sets Garmin's predicted time for one distance; without [seconds] it is taken away. */
+@Serializable
+data class SetGarminPredictionRequest(val distanceMeters: Double, val seconds: Int? = null)
+
+/** All of them after a change, shortest first. */
+@Serializable
+data class GarminPredictionsDto(val times: List<GarminPredictionDto>)

@@ -67,7 +67,7 @@ fun garminSourced(source: ActivitySource, device: DeviceDto?): Boolean =
 
 val ActivitySummaryDto.garminSourced: Boolean get() = garminSourced(source, device)
 
-/** What goes with Garmin-sourced data: "Garmin FR965", or "Garmin" when the model is unknown. Null for other data. */
+/** What goes with Garmin-sourced data: "Garmin Forerunner 965", or "Garmin" when the model is unknown. Null for other data. */
 fun garminAttribution(source: ActivitySource, device: DeviceDto?): String? = when {
     !garminSourced(source, device) -> null
     device != null && device.manufacturer.equals("garmin", ignoreCase = true) -> device.displayName()
@@ -76,11 +76,12 @@ fun garminAttribution(source: ActivitySource, device: DeviceDto?): String? = whe
 
 val ActivitySummaryDto.garminAttribution: String? get() = garminAttribution(source, device)
 
-/** "Garmin FR965", "Wahoo Fitness": the maker's name in words, then the product as the file or Garmin names it. */
+/** "Garmin Forerunner 965", "Wahoo Fitness": the maker's name in words, then the product, a Garmin one by its name in the shops. */
 fun DeviceDto.displayName(): String {
     val maker = manufacturer.split('_', ' ').filter { it.isNotBlank() }
         .joinToString(" ") { w -> w.lowercase().replaceFirstChar { it.uppercase() } }
-    return listOfNotNull(maker.ifBlank { null }, product?.takeIf { it.isNotBlank() }).joinToString(" ")
+    val model = product?.takeIf { it.isNotBlank() }?.let { if (maker == "Garmin") garminModel(it) else it }
+    return listOfNotNull(maker.ifBlank { null }, model).joinToString(" ")
 }
 
 @Serializable

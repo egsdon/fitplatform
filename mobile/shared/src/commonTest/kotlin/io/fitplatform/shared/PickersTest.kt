@@ -171,8 +171,10 @@ class WeekGlanceTest {
     @Test
     fun aWeekSaysWhatIsDoneAndWhatIsLeft() {
         val week = week(monday, workout("w", LocalDate(2026, 12, 10))).copy(planned = Volume(12_000, 38_000, true), actual = Volume(7_000, 22_900, true))
-        fun words(p: Pair<UiText?, UiText>) = p.first?.english() to p.second.english()
-        assertEquals("23 km" to "5.4 to go this week", words(thisWeekWords(week, today, UnitSystem.METRIC)))
+        fun words(p: Pair<UiText?, UiText?>) = p.first?.english() to p.second?.english()
+        assertEquals("23 km" to "5.4 to go", words(thisWeekWords(week, today, UnitSystem.METRIC)))
+        assertEquals(null to "5.4 km planned", words(thisWeekWords(week.copy(actual = Volume(0, 0, true)), today, UnitSystem.METRIC)), "before the first run")
+        assertEquals("23 km" to null, words(thisWeekWords(week.copy(days = emptyList()), today, UnitSystem.METRIC)), "nothing left to do")
         assertEquals("23 km" to "of 38 planned", words(weekWords(week, today, UnitSystem.METRIC)))
         // Without paces a plan is in time, and a distance is not "of" a time.
         val inTime = week.copy(planned = Volume(12_000, 0, false))

@@ -50,6 +50,7 @@ import io.fitplatform.shared.resources.sport_swimming
 import io.fitplatform.shared.resources.sport_walking
 import io.fitplatform.shared.resources.value_bpm
 import io.fitplatform.shared.resources.value_ft
+import io.fitplatform.shared.resources.run_in_time
 import io.fitplatform.shared.resources.value_km
 import io.fitplatform.shared.resources.value_kmh
 import io.fitplatform.shared.resources.value_m
@@ -199,16 +200,14 @@ object ActivityFormat {
     fun paceOrSpeedWords(sport: Sport, speedMps: Double?, units: UnitSystem): UiText? =
         paceOrSpeedNumber(sport, speedMps, units)?.let { listOf(it, paceOrSpeedUnit(sport, units)).joinedBy(" ") }
 
-    /** The line under an activity's name: "8.4 km, 34:22, 5:38 per km", "48 min, 112 bpm". */
-    fun lineWithSize(a: ActivitySummary, units: UnitSystem): UiText {
-        val moved = (a.distanceM ?: 0.0) > 0
-        val speed = if (moved) paceOrSpeedWords(a.sport, a.avgSpeedMps, units) else null
-        return listOfNotNull(
-            size(a, units),
-            if (moved) duration(a.movingS ?: a.elapsedS)?.let { UiText.Plain(it) } else null,
-            speed,
-            if (speed == null) a.avgHr?.let { bpm(it) } else null,
-        ).joinedBy(", ")
+    /** The line under an activity's name on Today: "8.4 km in 34:22", "48 min". */
+    fun lineWithSize(a: ActivitySummary, units: UnitSystem): UiText =
+        inTime(size(a, units), if ((a.distanceM ?: 0.0) > 0) a.movingS ?: a.elapsedS else null)
+
+    /** "13.1 km in 1:03:59", or the one of the two that is known. */
+    fun inTime(size: UiText?, seconds: Double?): UiText {
+        val time = duration(seconds)?.let { UiText.Plain(it) }
+        return if (size != null && time != null) uiText(Res.string.run_in_time, size, time) else size ?: time ?: UiText.Plain("")
     }
 
     /** The line under an activity's size: "34:22, 5:38 per km", "Strength, 118 bpm". Runs go without saying. */
@@ -255,7 +254,7 @@ object ActivityFormat {
     fun splitLabel(index: Int, distanceM: Double, splitLengthM: Double): UiText =
         if (distanceM < splitLengthM - 1.0) UiText.Number(fixed(distanceM / splitLengthM, 2)) else UiText.Plain(index.toString())
 
-    /** "Garmin FR965" from the FIT file's manufacturer and product names. */
+    /** "Garmin Forerunner 965" from the FIT file's manufacturer and product names. */
     fun deviceName(manufacturer: String, product: String?): String = DeviceDto(manufacturer, product).displayName()
 
     fun effortLabel(type: EffortType): UiText = when (type) {

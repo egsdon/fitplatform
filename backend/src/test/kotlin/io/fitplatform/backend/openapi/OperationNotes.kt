@@ -296,6 +296,12 @@ val operationNotes: Map<String, OperationNotes> = mapOf(
             "known is empty, and `notes` say why.",
         params = mapOf("weeks" to ParamNote("12 (the default), 26 or 52.")),
     ),
+    "progressSetGarminPrediction" to OperationNotes(
+        summary = "Set a race time Garmin predicts",
+        description = "Garmin shows its predicted race times on the watch and in Garmin Connect but doesn't send them " +
+            "to other apps, so this keeps what the user copied from there, with the day. One distance at a time: 5 km, " +
+            "10 km, half marathon or marathon; without `seconds` its time is taken away. Answers with all of them.",
+    ),
     "coachSnapshot" to OperationNotes(
         summary = "Read the athlete snapshot",
         description = "What the coach knows about you, built by fixed rules from your profile, activities, plans and " +

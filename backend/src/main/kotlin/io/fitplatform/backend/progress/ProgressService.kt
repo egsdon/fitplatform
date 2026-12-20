@@ -15,7 +15,10 @@ import io.fitplatform.backend.training.monday
 import io.fitplatform.contracts.api.ApiPaths
 import io.fitplatform.contracts.api.activity.garminSourced
 import io.fitplatform.contracts.api.error.ErrorCodes
+import io.fitplatform.contracts.api.progress.GarminPredictionDto
+import io.fitplatform.contracts.api.progress.GarminPredictionsDto
 import io.fitplatform.contracts.api.progress.ProgressDto
+import io.fitplatform.contracts.api.progress.SetGarminPredictionRequest
 import java.util.UUID
 import kotlinx.datetime.DateTimeUnit
 import kotlinx.datetime.atStartOfDayIn
@@ -29,6 +32,8 @@ import org.springframework.security.oauth2.jwt.Jwt
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
 import org.springframework.web.bind.annotation.GetMapping
+import org.springframework.web.bind.annotation.PutMapping
+import org.springframework.web.bind.annotation.RequestBody
 import org.springframework.web.bind.annotation.RequestParam
 import org.springframework.web.bind.annotation.RestController
 
@@ -38,6 +43,7 @@ class ProgressService(
     private val activities: ActivityRepository,
     private val plans: PlanRepository,
     private val garminSync: GarminSyncRepository,
+    private val garminPredictions: GarminPredictionRepository,
 ) {
     @Transactional(readOnly = true)
     fun progress(userId: UUID, weeks: Int): ProgressDto {
@@ -67,9 +73,31 @@ class ProgressService(
         }
         val records = activities.personalRecords(userId)
         val vo2max = garminSync.vo2max(userId, first.minus(AthleteSnapshotBuilder.EFFORT_DAYS, DateTimeUnit.DAY).toJavaLocalDate(), today.toJavaLocalDate())
-        val garmin = vo2max.isNotEmpty() || dated.any { it.activity.summary.garminSourced } || races.any { it.activity.summary.garminSourced } ||
+        val predicted = garminPredictions.all(userId)
+        val garmin = vo2max.isNotEmpty() || predicted.isNotEmpty() || dated.any { it.activity.summary.garminSourced } || races.any { it.activity.summary.garminSourced } ||
             activities.anyGarminSourced(userId, efforts.map { it.activityId } + records.map { it.activityId })
-        return ProgressBuilder.build(ProgressInput(today, weeks, dated, efforts, races, entered, records, vo2max)).copy(garminSourced = garmin)
+        return ProgressBuilder.build(ProgressInput(today, weeks, dated, efforts, races, entered, records, vo2max, predicted)).copy(garminSourced = garmin)
+    }
+
+    /** Keeps Garmin's predicted time for one distance, as the user copied it from the watch, or takes it away. */
+    @Transactional
+    fun setGarminPrediction(userId: UUID, req: SetGarminPredictionRequest): GarminPredictionsDto {
+        val km = req.distanceMeters / 1000
+        val seconds = req.seconds
+        val problem = when {
+            req.distanceMeters !in ProgressDto.PREDICTED -> "distanceMeters must be one of ${ProgressDto.PREDICTED.joinToString()}."
+            seconds != null && seconds / km !in POSSIBLE_PACE -> "seconds must be between 2 and 30 minutes a kilometer."
+            else -> null
+        }
+        if (problem != null) throw ApiException(HttpStatus.BAD_REQUEST, ErrorCodes.VALIDATION_FAILED, "Not a predicted race time", problem)
+        if (seconds == null) garminPredictions.delete(userId, req.distanceMeters)
+        else garminPredictions.save(userId, GarminPredictionDto(req.distanceMeters, seconds, support.userTime(userId).today))
+        return GarminPredictionsDto(garminPredictions.all(userId))
+    }
+
+    private companion object {
+        /** Seconds per km: no one runs 5 km faster than the one, or calls the other a race. */
+        val POSSIBLE_PACE = 120.0..1800.0
     }
 }
 
@@ -79,4 +107,8 @@ class ProgressController(private val progress: ProgressService) {
     @GetMapping(ApiPaths.PROGRESS)
     fun progress(@AuthenticationPrincipal jwt: Jwt, @RequestParam(defaultValue = "12") weeks: Int): ProgressDto =
         progress.progress(jwt.userId(), weeks)
+
+    @PutMapping(ApiPaths.PROGRESS_GARMIN_PREDICTIONS)
+    fun setGarminPrediction(@AuthenticationPrincipal jwt: Jwt, @RequestBody req: SetGarminPredictionRequest): GarminPredictionsDto =
+        progress.setGarminPrediction(jwt.userId(), req)
 }

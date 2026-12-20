@@ -135,7 +135,7 @@ class DetailFormatTest {
         assertEquals("2.6 km", ActivityFormat.distanceShort(2600.0, UnitSystem.METRIC).english())
         assertEquals("0.20", ActivityFormat.splitLabel(6, 200.0, 1000.0).english(), "a short last split shows its length")
         assertEquals("1", ActivityFormat.splitLabel(1, 1000.0, 1000.0).english())
-        assertEquals("Garmin FR965", ActivityFormat.deviceName("GARMIN", "FR965"))
+        assertEquals("Garmin Forerunner 965", ActivityFormat.deviceName("GARMIN", "FR965"))
         assertEquals("Wahoo Fitness", ActivityFormat.deviceName("WAHOO_FITNESS", null))
         assertEquals("Half marathon", ActivityFormat.effortLabel(EffortType.HALF_MARATHON).english())
         assertEquals("Your best", ActivityFormat.recordLabel(1)?.english())

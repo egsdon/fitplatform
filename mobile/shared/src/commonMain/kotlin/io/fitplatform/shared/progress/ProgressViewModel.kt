@@ -17,6 +17,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import io.fitplatform.contracts.api.profile.UnitSystem
 import io.fitplatform.contracts.api.progress.ProgressDto
+import io.fitplatform.domain.AppError
 import io.fitplatform.domain.Outcome
 import io.fitplatform.domain.ProfileRepository
 import io.fitplatform.domain.ProgressRepository
@@ -38,6 +39,8 @@ data class ProgressState(
     /** The last one fetched, for any range: kept while another loads or a fetch fails. */
     val progress: ProgressDto? = null,
     val error: String? = null,
+    /** No connection: [progress] is the copy saved on this device. */
+    val offline: Boolean = false,
     val units: UnitSystem = UnitSystem.METRIC,
     val measure: VolumeMeasure = VolumeMeasure.DISTANCE,
     val name: String = "",
@@ -60,7 +63,7 @@ internal fun nearby(routes: List<RouteGeometry>): List<RouteGeometry> {
     return routes.filter { close(home, it) }
 }
 
-/** The Progress tab: your running over 12, 26 or 52 weeks, fetched each time the tab opens. */
+/** The Progress tab: your running over 12, 26 or 52 weeks. The saved copy shows at once, then the server's each time the tab opens. */
 class ProgressViewModel(private val repo: ProgressRepository, profiles: ProfileRepository, activities: ActivityRepository? = null) : ViewModel() {
     private val _state = MutableStateFlow(ProgressState())
     val state: StateFlow<ProgressState> = _state.asStateFlow()
@@ -85,9 +88,32 @@ class ProgressViewModel(private val repo: ProgressRepository, profiles: ProfileR
         _state.update { it.copy(loading = true, error = null) }
         fetch?.cancel()
         fetch = viewModelScope.launch {
+            if (_state.value.progress?.weeks?.size != weeks) repo.cached(weeks)?.let(::show)
             when (val r = repo.progress(weeks)) {
-                is Outcome.Success -> _state.update { it.copy(loading = false, progress = r.value, selectedWeek = null, selectedDay = null) }
-                is Outcome.Failure -> _state.update { it.copy(loading = false, error = r.error.userMessage()) }
+                is Outcome.Success -> {
+                    show(r.value)
+                    _state.update { it.copy(loading = false, offline = false) }
+                }
+                is Outcome.Failure -> _state.update { s ->
+                    val saved = r.error == AppError.Network && s.progress?.weeks?.size == weeks
+                    s.copy(loading = false, offline = saved, error = if (saved) null else r.error.userMessage())
+                }
+            }
+        }
+    }
+
+    /** What was picked on a chart stays picked while the chart is of the same days. */
+    private fun show(p: ProgressDto) = _state.update { s ->
+        val same = s.progress?.let { it.asOf == p.asOf && it.weeks.size == p.weeks.size } == true
+        s.copy(progress = p, selectedWeek = s.selectedWeek.takeIf { same }, selectedDay = s.selectedDay.takeIf { same })
+    }
+
+    /** The time Garmin predicts for [distanceMeters], as you copied it from your watch; null takes it away. */
+    fun setGarminPrediction(distanceMeters: Double, seconds: Int?) {
+        viewModelScope.launch {
+            when (val r = repo.setGarminPrediction(distanceMeters, seconds)) {
+                is Outcome.Success -> _state.update { it.copy(progress = it.progress?.copy(garminPredictions = r.value), error = null) }
+                is Outcome.Failure -> _state.update { it.copy(error = r.error.userMessage()) }
             }
         }
     }

@@ -28,6 +28,7 @@ import io.fitplatform.shared.resources.comparison_no_distance
 import io.fitplatform.shared.resources.comparison_no_samples
 import io.fitplatform.shared.resources.duration_hours
 import io.fitplatform.shared.resources.duration_hours_minutes
+import io.fitplatform.shared.resources.duration_hours_minutes_short
 import io.fitplatform.shared.resources.duration_minutes
 import io.fitplatform.shared.resources.estimate_gap_no_max_hr
 import io.fitplatform.shared.resources.estimate_gap_no_zone_paces
@@ -209,6 +210,12 @@ object TrainingFormat {
             minutes % 60 == 0 -> uiText(Res.string.duration_hours, minutes / 60)
             else -> uiText(Res.string.duration_hours_minutes, minutes / 60, minutes % 60)
         }
+    }
+
+    /** "1 h 25", "45 min": [hoursMinutes] for a column of a week. */
+    fun hoursMinutesShort(seconds: Int): UiText {
+        val minutes = (seconds / 60.0).roundToInt()
+        return if (minutes > 60 && minutes % 60 != 0) uiText(Res.string.duration_hours_minutes_short, minutes / 60, minutes % 60) else hoursMinutes(seconds)
     }
 
     /** "38.5 km" / "23.9 mi". */

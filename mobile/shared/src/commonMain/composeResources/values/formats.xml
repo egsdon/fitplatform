@@ -27,16 +27,13 @@
     <string name="value_spm">%1$s spm</string>
     <string name="value_rpm">%1$s rpm</string>
     <string name="value_watts">%1$s W</string>
-    <string name="value_kcal">%1$s kcal</string>
-    <string name="value_kg">%1$s kg</string>
-    <string name="value_lb">%1$s lb</string>
-    <string name="value_cm">%1$s cm</string>
-    <string name="value_percent">%1$s %</string>
 
     <!-- A length of time, to the minute: "45 min", "2 h", "3 h 20 min". -->
     <string name="duration_minutes">%1$d min</string>
     <string name="duration_hours">%1$d h</string>
     <string name="duration_hours_minutes">%1$d h %2$d min</string>
+    <!-- The same, where there is little room: "1 h 25". -->
+    <string name="duration_hours_minutes_short">%1$d h %2$d</string>
 
     <!-- Dates. Day names and month names are below. -->
     <string name="date_today">Today</string>
@@ -204,76 +201,60 @@
     <!-- One day of training load: %1$s fitness, %2$s fatigue, %3$s form. -->
     <string name="progress_load_line">Fitness %1$s · Fatigue %2$s · Form %3$s</string>
 
-    <!-- The coach: where each value came from. -->
-    <string name="provenance_measured">Measured</string>
-    <string name="provenance_calculated">Calculated</string>
-    <string name="provenance_entered">Entered</string>
-    <string name="provenance_missing">Missing</string>
-    <string name="provenance_measured_meaning">recorded by your watch</string>
-    <string name="provenance_calculated_meaning">worked out here from what was recorded</string>
-    <string name="provenance_entered_meaning">typed in by you</string>
-    <string name="provenance_missing_meaning">not known, and not guessed</string>
-    <string name="sex_female">Female</string>
-    <string name="sex_male">Male</string>
-    <string name="sex_other">Other</string>
+    <!-- Round numbers and their units apart -->
+    <string name="per_km">per km</string>
+    <string name="per_mile">per mile</string>
+    <string name="unit_kmh">km/h</string>
+    <string name="unit_mph">mph</string>
+    <!-- %1$s a weekday, %2$d the day, %3$s a month: "Sunday 13 December" -->
+    <string name="date_full">%1$s %2$d %3$s</string>
+    <string name="date_full_year">%1$s %2$d %3$s %4$d</string>
+    <!-- %1$s a day, %2$s a time or a distance: "Friday, 20:51" -->
+    <string name="day_with_time">%1$s, %2$s</string>
+    <string name="sports_running">Runs</string>
+    <string name="sports_cycling">Rides</string>
+    <string name="sports_swimming">Swims</string>
+    <string name="sports_walking">Walks</string>
+    <string name="sports_hiking">Hikes</string>
+    <string name="sports_strength">Strength</string>
+    <string name="sports_multisport">Multisport</string>
+    <string name="sports_other">Other</string>
+    <string name="date_tomorrow">Tomorrow</string>
+    <string name="date_tonight">Tonight</string>
+    <!-- %1$d the day, %2$s a month: "14 February" -->
+    <string name="date_day_month_long">%1$d %2$s</string>
+    <!-- "14 to 20 December" -->
+    <string name="date_range_long_in_month">%1$d to %2$d %3$s</string>
+    <!-- "30 November to 6 December" -->
+    <string name="date_range_long">%1$s to %2$s</string>
+    <!-- From a low value to a high one: "4:05 to 4:15" -->
+    <string name="range_to">%1$s to %2$s</string>
+    <string name="value_seconds">%1$d s</string>
+    <string name="value_reps">%1$d reps</string>
+    <string name="step_until_lap">until you press Lap</string>
+    <string name="step_until_hr_below">until heart rate is below %1$d</string>
+    <string name="step_until_hr_above">until heart rate is above %1$d</string>
+    <!-- A heart-rate zone, 1 to 5 -->
+    <string name="target_zone">zone %1$d</string>
+    <string name="target_easy">easy</string>
+    <string name="target_none">no target</string>
+    <string name="per_100m">per 100 m</string>
+    <string name="per_100yd">per 100 yd</string>
+    <string name="step_warmup">Warm up</string>
+    <string name="step_run">Run</string>
+    <string name="step_go">Go</string>
+    <string name="step_jog">Jog</string>
+    <string name="step_recovery">Easy</string>
+    <string name="step_rest">Rest</string>
+    <string name="step_cooldown">Cool down</string>
+    <string name="step_other">Other</string>
+    <!-- %1$d how many times, %2$s what: "5 × 800 m" -->
+    <string name="repeat_of">%1$d × %2$s</string>
 
-    <!-- The coach: the facts it was given, by name. -->
-    <string name="fact_age">Age</string>
-    <string name="fact_weight">Weight</string>
-    <string name="fact_height">Height</string>
-    <string name="fact_max_hr">Max heart rate</string>
-    <string name="fact_resting_hr">Resting heart rate</string>
-    <string name="fact_hr_zones">Heart-rate zones</string>
-    <string name="fact_threshold_hr">Lactate threshold heart rate</string>
-    <string name="fact_weeks_with_running">Weeks with running</string>
-    <string name="fact_runs_per_week">Runs a week</string>
-    <string name="fact_longest_run_time">Longest run (time)</string>
-    <string name="fact_longest_run_distance">Longest run (distance)</string>
-    <string name="fact_zone2_pace">Zone 2 pace (last 4 weeks)</string>
-    <string name="fact_zone2_pace_before">Zone 2 pace (4 weeks before)</string>
-    <string name="fact_vo2max_watch">VO2max from a watch</string>
-    <string name="fact_vo2max_estimate">VO2max estimate</string>
-    <string name="fact_threshold_pace">Threshold pace</string>
-    <string name="fact_fitness">Fitness</string>
-    <string name="fact_fatigue">Fatigue</string>
-    <string name="fact_form">Form</string>
-    <string name="fact_planned_done">Planned workouts done</string>
-    <string name="fact_week_runs">Runs</string>
-    <string name="fact_week_time">Running time</string>
-    <string name="fact_week_distance">Distance</string>
-    <string name="fact_week_pace">Pace</string>
-    <!-- %1$s one of the fact_week_* names, %2$s the week's Monday ("1 Dec"). -->
-    <string name="fact_week_of">%1$s, week of %2$s</string>
-    <!-- %1$s the race's date. -->
-    <string name="fact_race_time">Race time, %1$s</string>
-    <string name="fact_race_distance">Race distance, %1$s</string>
-    <string name="fact_load_this_week">Load this week</string>
-    <string name="fact_load_last_week">Load last week</string>
-    <plurals name="fact_load_weeks_ago">
-        <item quantity="one">Load %1$d week ago</item>
-        <item quantity="other">Load %1$d weeks ago</item>
-    </plurals>
-
-    <!-- The coach's proposals. A workout is named in quotes; %1$s is its name. -->
-    <string name="proposal_quoted">“%1$s”</string>
-    <string name="proposal_a_workout">a workout</string>
-    <!-- A workout with its length: %1$s the quoted name, %2$s the length ("30 min"). -->
-    <string name="proposal_with_length">%1$s, %2$s</string>
-    <!-- %1$s the workout, %2$s the day it was on, %3$s the new day. -->
-    <string name="proposal_move">Move %1$s from %2$s to %3$s</string>
-    <string name="proposal_move_undated">Move %1$s to %2$s</string>
-    <string name="proposal_skip">Skip %1$s on %2$s</string>
-    <string name="proposal_skip_undated">Skip %1$s</string>
-    <!-- %1$s the workout, %2$s its day, %3$s what replaces it. -->
-    <string name="proposal_change">Change %1$s on %2$s to %3$s</string>
-    <string name="proposal_change_undated">Change %1$s to %2$s</string>
-    <string name="proposal_add">Add %1$s, on %2$s</string>
-    <!-- What a proposal's state means. %1$s the day it was made. -->
-    <string name="proposal_status_pending">Proposed %1$s: nothing changes until you apply it.</string>
-    <string name="proposal_status_note">Review of %1$s: no changes proposed.</string>
-    <string name="proposal_status_applied">Proposed %1$s, and applied.</string>
-    <string name="proposal_status_dismissed">Proposed %1$s, and dismissed.</string>
-    <!-- %2$s why it is out of date, from the server. -->
-    <string name="proposal_status_stale">Proposed %1$s; out of date: %2$s</string>
-    <string name="proposal_status_stale_plain">Proposed %1$s; out of date.</string>
+    <!-- Short units -->
+    <string name="unit_hours_short">h</string>
+    <string name="unit_seconds_short">s</string>
+    <string name="unit_kilometers_short">km</string>
+    <string name="unit_meters_short">m</string>
+    <string name="unit_miles_short">mi</string>
 </resources>

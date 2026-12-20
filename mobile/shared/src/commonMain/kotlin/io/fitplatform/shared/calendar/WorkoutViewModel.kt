@@ -182,6 +182,9 @@ class WorkoutViewModel(
         )
     }
 
+    /** The days that already hold something, for choosing one to move to. */
+    suspend fun busyDays(from: LocalDate, to: LocalDate) = training.busyDays(from, to)
+
     fun dismissMessage() = _state.update { it.copy(message = null) }
 
     private fun change(done: UiText? = null, call: suspend () -> Outcome<PlannedWorkout>) {

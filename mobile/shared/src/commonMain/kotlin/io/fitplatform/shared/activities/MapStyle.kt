@@ -1,0 +1,67 @@
+package io.fitplatform.shared.activities
+
+/**
+ * The app's own map: streets, parks and water in the app's greys and nothing else, so the route is what one sees. Drawn
+ * from OpenFreeMap's tiles (openfreemap.org): free, no account or key, OpenStreetMap data. The public service promises
+ * no uptime, so wherever a map can't load (offline included) the route is drawn on plain ground instead.
+ */
+internal object MapStyle {
+    /** What the map's makers ask to have named beside it. */
+    const val CREDIT = "OpenFreeMap © OpenMapTiles Data from OpenStreetMap"
+
+    /** For pictures of the map: no names, and no fonts to fetch for them. */
+    val PLAIN: String by lazy { style(names = false) }
+
+    /** For the map one can move and zoom, where the streets' and places' names help. */
+    val NAMED: String by lazy { style(names = true) }
+
+    private fun width(vararg stops: Pair<Number, Number>) =
+        """["interpolate",["exponential",1.5],["zoom"],${stops.joinToString(",") { (zoom, w) -> "$zoom,$w" }}]"""
+
+    private fun road(id: String, classes: String, color: String, width: String, from: Int) =
+        """{"id":"$id","type":"line","source":"map","source-layer":"transportation","minzoom":$from,""" +
+            """"filter":["all",["==",["geometry-type"],"LineString"],["in",["get","class"],["literal",[$classes]]]],""" +
+            """"layout":{"line-cap":"round","line-join":"round"},"paint":{"line-color":"$color","line-width":$width}}"""
+
+    private fun names(id: String, layer: String, from: Int, size: Int, placement: String, color: String, filter: String? = null) =
+        """{"id":"$id","type":"symbol","source":"map","source-layer":"$layer","minzoom":$from,""" +
+            (filter?.let { """"filter":$it,""" } ?: "") +
+            """"layout":{"symbol-placement":"$placement","text-field":["coalesce",["get","name:latin"],["get","name"]],""" +
+            """"text-font":["Noto Sans Regular"],"text-size":$size},""" +
+            """"paint":{"text-color":"$color","text-halo-color":"#17181B","text-halo-width":1.5}}"""
+
+    private fun style(names: Boolean): String {
+        val layers = buildList {
+            add("""{"id":"ground","type":"background","paint":{"background-color":"#17181B"}}""")
+            add(
+                """{"id":"wood","type":"fill","source":"map","source-layer":"landcover","filter":["in",["get","class"],["literal",["wood","grass"]]],""" +
+                    """"paint":{"fill-color":"#1C1F1E","fill-antialias":false}}""",
+            )
+            add("""{"id":"park","type":"fill","source":"map","source-layer":"park","paint":{"fill-color":"#1C1F1E","fill-antialias":false}}""")
+            add(
+                """{"id":"water","type":"fill","source":"map","source-layer":"water","filter":["!=",["get","brunnel"],"tunnel"],""" +
+                    """"paint":{"fill-color":"#0A0B0D"}}""",
+            )
+            add(
+                """{"id":"river","type":"line","source":"map","source-layer":"waterway","filter":["!=",["get","brunnel"],"tunnel"],""" +
+                    """"paint":{"line-color":"#0A0B0D","line-width":${width(9 to 0.6, 13 to 2, 16 to 7)}}}""",
+            )
+            add(road("path", "\"path\",\"track\"", "#222429", width(12 to 0.5, 14 to 1, 16 to 2, 18 to 5), from = 13))
+            add(road("rail", "\"rail\",\"transit\"", "#212328", width(10 to 0.5, 14 to 1.4, 16 to 2.5), from = 11))
+            add(road("minor", "\"minor\",\"service\"", "#26282D", width(11 to 0.4, 13 to 1.3, 14 to 2.6, 16 to 8, 18 to 22), from = 11))
+            add(road("main", "\"secondary\",\"tertiary\"", "#2A2C32", width(8 to 0.6, 12 to 1.8, 14 to 5, 16 to 12, 18 to 28), from = 8))
+            add(road("major", "\"motorway\",\"trunk\",\"primary\"", "#2F3239", width(5 to 0.6, 10 to 2, 13 to 4.5, 14 to 7, 16 to 15, 18 to 34), from = 5))
+            if (names) {
+                add(names("street-names", "transportation_name", from = 14, size = 12, placement = "line", color = "#8A8F98"))
+                add(
+                    names(
+                        "place-names", "place", from = 4, size = 14, placement = "point", color = "#9BA0A8",
+                        filter = """["in",["get","class"],["literal",["city","town","village","suburb"]]]""",
+                    ),
+                )
+            }
+        }
+        return """{"version":8,"glyphs":"https://tiles.openfreemap.org/fonts/{fontstack}/{range}.pbf",""" +
+            """"sources":{"map":{"type":"vector","url":"https://tiles.openfreemap.org/planet"}},"layers":[${layers.joinToString(",")}]}"""
+    }
+}

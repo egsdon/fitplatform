@@ -25,8 +25,3 @@ interface ProfileRepository {
     suspend fun update(draft: ProfileDraft, expectedVersion: Long): Outcome<Profile>
 }
 
-interface PreferencesRepository {
-    val themeMode: StateFlow<ThemeMode>
-
-    fun setThemeMode(mode: ThemeMode)
-}

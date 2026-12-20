@@ -12,13 +12,14 @@ import io.fitplatform.shared.calendar.CalendarViewModel
 import io.fitplatform.shared.calendar.PlanDraftViewModel
 import io.fitplatform.shared.calendar.PlanViewModel
 import io.fitplatform.shared.calendar.PlansViewModel
+import io.fitplatform.shared.calendar.KnownPaces
 import io.fitplatform.shared.calendar.WorkoutEditorViewModel
+import io.fitplatform.shared.calendar.WorkoutStart
 import io.fitplatform.shared.calendar.WorkoutViewModel
 import io.fitplatform.shared.auth.RegisterViewModel
 import io.fitplatform.shared.profile.GarminViewModel
 import io.fitplatform.shared.profile.ProfileViewModel
 import kotlinx.datetime.LocalDate
-import io.fitplatform.shared.coach.CoachViewModel
 import io.fitplatform.shared.progress.ProgressViewModel
 import org.koin.core.KoinApplication
 import org.koin.core.context.startKoin
@@ -34,17 +35,22 @@ val sharedModule = module {
     viewModel { RegisterViewModel(get()) }
     viewModelOf(::ProfileViewModel)
     viewModelOf(::GarminViewModel)
-    viewModelOf(::CoachViewModel)
-    viewModelOf(::ProgressViewModel)
+    viewModel { ProgressViewModel(get(), get(), get()) }
     viewModelOf(::ActivitiesViewModel)
     viewModel { (id: String) -> ActivityDetailViewModel(id, get(), get()) }
     viewModel { CalendarViewModel(get(), get()) }
     viewModel { (id: String) -> WorkoutViewModel(id, get(), get(), get()) }
-    // Either may be null: a new workout has a day, an existing one an id. Told apart by type.
-    viewModel { p -> WorkoutEditorViewModel(p.getOrNull<String>(), p.getOrNull<LocalDate>(), get(), get()) }
+    // Any may be null: a new workout has a day and a start, an existing one an id. Told apart by type.
+    viewModel { p ->
+        WorkoutEditorViewModel(
+            p.getOrNull<String>(), p.getOrNull<LocalDate>(), get(), get(),
+            start = p.getOrNull<WorkoutStart>() ?: WorkoutStart.BLANK,
+            paces = KnownPaces(get(), get()),
+        )
+    }
     viewModel { (id: String) -> PlanViewModel(id, get(), get()) }
     viewModelOf(::PlansViewModel)
-    viewModelOf(::PlanDraftViewModel)
+    viewModel { PlanDraftViewModel(get(), get(), get()) }
 }
 
 /** Called once per process: from Application.onCreate on Android, from MainViewController on iOS. */

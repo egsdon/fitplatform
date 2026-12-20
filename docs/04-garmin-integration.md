@@ -140,10 +140,10 @@ Garmin's API Brand Guidelines (version 6.30.2025, a PDF linked from [developer.g
 
 | Where | What it shows |
 |---|---|
-| Activities list | Each card names its device beside the sport and start ("Garmin FR965"). |
+| Activities list | Each week names the devices its activities are from ("Garmin FR965"), under its heading. |
 | An activity's page | The device, under the title. |
-| Home and Calendar | Each run's line names its device. A week's totals made partly from Garmin runs say "Insights derived in part from Garmin device-sourced data." |
-| Progress and Coach | That sentence, under the title, when any number shown came in part from Garmin data (`garminSourced` from the server). |
+| Today and Plan | A week's totals made partly from Garmin runs say "Insights derived in part from Garmin device-sourced data." |
+| Progress | That sentence, when any number shown came in part from Garmin data (`garminSourced` from the server). |
 | The coach's model | Gets the snapshot with `garminSourced`. |
 | Data export | Each Garmin activity's file carries `"attribution": "Garmin FR965"`, and the README asks to keep it if the data is shared. |
 | Profile's Garmin card | Titled "Garmin Connect" in full. |

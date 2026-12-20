@@ -12,7 +12,7 @@ fun UiText.english(): String = when (this) {
         val forms = EnglishStrings.plurals[res.key] ?: error("No English plurals named \"${res.key}\"")
         format(forms[if (count == 1) "one" else "other"] ?: forms.getValue("other"), listOf(count.toString()))
     }
-    is UiText.Joined -> parts.joinToString(separator) { it.english() }
+    is UiText.Joined -> parts.map { it.english() }.filter { it.isNotEmpty() }.joinToString(separator)
     is UiText.Number -> text.replace(".", english("decimal_point"))
     is UiText.NoBreak -> text.english().replace(' ', '\u00A0')
 }

@@ -1,75 +1,88 @@
 package io.fitplatform.shared.profile
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.wrapContentSize
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.FilterChip
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.SegmentedButton
-import androidx.compose.material3.SegmentedButtonDefaults
-import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import io.fitplatform.designsystem.FitPullToRefreshBox
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.fitplatform.contracts.api.profile.Sex
 import io.fitplatform.contracts.api.profile.UnitSystem
 import io.fitplatform.contracts.api.profile.ValueSource
+import io.fitplatform.designsystem.DayPicker
+import io.fitplatform.designsystem.EmptyState
+import io.fitplatform.designsystem.FieldError
 import io.fitplatform.designsystem.FitCard
+import io.fitplatform.designsystem.FitColors
 import io.fitplatform.designsystem.FitIcons
+import io.fitplatform.designsystem.FitPage
 import io.fitplatform.designsystem.FitPasswordField
 import io.fitplatform.designsystem.FitPrimaryButton
+import io.fitplatform.designsystem.FitRow
 import io.fitplatform.designsystem.FitSecondaryButton
-import io.fitplatform.designsystem.FitTextField
+import io.fitplatform.designsystem.FitSegments
 import io.fitplatform.designsystem.MessageBanner
-import io.fitplatform.designsystem.SectionHeader
-import io.fitplatform.domain.ThemeMode
+import io.fitplatform.designsystem.PanelOverlap
+import io.fitplatform.designsystem.RowsCard
+import io.fitplatform.designsystem.SectionTitle
+import io.fitplatform.designsystem.Streets
+import io.fitplatform.designsystem.headlineFor
+import io.fitplatform.designsystem.pageTopPadding
+import io.fitplatform.designsystem.part
+import io.fitplatform.shared.Dates
 import io.fitplatform.shared.calendar.TrainingFormat
+import io.fitplatform.shared.home.initials
 import io.fitplatform.shared.resolve
 import io.fitplatform.shared.resources.Res
 import io.fitplatform.shared.resources.action_cancel
 import io.fitplatform.shared.resources.action_try_again
+import io.fitplatform.shared.resources.auth_hide
+import io.fitplatform.shared.resources.auth_show
 import io.fitplatform.shared.resources.profile_about_you
-import io.fitplatform.shared.resources.profile_appearance
 import io.fitplatform.shared.resources.profile_birth_date
-import io.fitplatform.shared.resources.profile_birth_date_placeholder
-import io.fitplatform.shared.resources.profile_connections
 import io.fitplatform.shared.resources.profile_delete_account
-import io.fitplatform.shared.resources.profile_delete_account_ellipsis
 import io.fitplatform.shared.resources.profile_delete_dialog_text
 import io.fitplatform.shared.resources.profile_delete_text
 import io.fitplatform.shared.resources.profile_delete_title
 import io.fitplatform.shared.resources.profile_deleting
 import io.fitplatform.shared.resources.profile_discard
-import io.fitplatform.shared.resources.profile_export
+import io.fitplatform.shared.resources.profile_distance
 import io.fitplatform.shared.resources.profile_export_text
 import io.fitplatform.shared.resources.profile_export_title
 import io.fitplatform.shared.resources.profile_heart_rate
 import io.fitplatform.shared.resources.profile_height
-import io.fitplatform.shared.resources.profile_hr_sources
+import io.fitplatform.shared.resources.profile_hr_highest
+import io.fitplatform.shared.resources.profile_hr_resting
 import io.fitplatform.shared.resources.profile_kilometres
 import io.fitplatform.shared.resources.profile_max_hr
 import io.fitplatform.shared.resources.profile_miles
@@ -80,6 +93,8 @@ import io.fitplatform.shared.resources.profile_preparing
 import io.fitplatform.shared.resources.profile_rest_days
 import io.fitplatform.shared.resources.profile_resting_hr
 import io.fitplatform.shared.resources.profile_save_changes
+import io.fitplatform.shared.resources.profile_saving
+import io.fitplatform.shared.resources.profile_sex
 import io.fitplatform.shared.resources.profile_sex_female
 import io.fitplatform.shared.resources.profile_sex_male
 import io.fitplatform.shared.resources.profile_sex_other
@@ -88,34 +103,29 @@ import io.fitplatform.shared.resources.profile_source_entered
 import io.fitplatform.shared.resources.profile_source_estimated
 import io.fitplatform.shared.resources.profile_source_measured
 import io.fitplatform.shared.resources.profile_source_not_set
-import io.fitplatform.shared.resources.profile_theme_dark
-import io.fitplatform.shared.resources.profile_theme_light
-import io.fitplatform.shared.resources.profile_theme_system
 import io.fitplatform.shared.resources.profile_time_zone
-import io.fitplatform.shared.resources.profile_time_zone_placeholder
-import io.fitplatform.shared.resources.profile_training
 import io.fitplatform.shared.resources.profile_units_and_time
-import io.fitplatform.shared.resources.profile_use_device_time_zone
 import io.fitplatform.shared.resources.profile_weight
 import io.fitplatform.shared.resources.profile_your_data
 import io.fitplatform.shared.resources.profile_your_password
-import io.fitplatform.shared.resources.tab_profile
-import io.fitplatform.shared.resources.unit_bpm
 import io.fitplatform.shared.resources.unit_cm
 import io.fitplatform.shared.resources.unit_kg
-import io.fitplatform.shared.ui.TabPage
+import io.fitplatform.shared.ui.BackButton
 import io.fitplatform.shared.ui.TestTags
-import kotlinx.datetime.TimeZone
+import io.fitplatform.shared.ui.loadingPart
+import kotlinx.datetime.LocalDate
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
 
-@OptIn(ExperimentalLayoutApi::class)
+private enum class ProfileChoice { NAME, SEX, BIRTH_DATE, HEIGHT, WEIGHT, MAX_HR, RESTING_HR, TIME_ZONE }
+
+/** You, and how the app behaves for you. What is picked is saved right away. */
 @Composable
-fun ProfileScreen() {
+fun ProfileScreen(onBack: () -> Unit) {
     val vm = koinViewModel<ProfileViewModel>()
     val garmin = koinViewModel<GarminViewModel>()
     val s by vm.state.collectAsStateWithLifecycle()
-    val theme by vm.themeMode.collectAsStateWithLifecycle()
+    var choice by remember { mutableStateOf<ProfileChoice?>(null) }
 
     // Re-fetch whenever the screen comes back to the foreground, so edits made on
     // another device show up without restarting the app.
@@ -124,149 +134,160 @@ fun ProfileScreen() {
         garmin.refresh()
         onPauseOrDispose { }
     }
+    val save = rememberFileSaver(onDone = vm::exportHandled)
+    // Once downloaded, ask where it goes; the view model hears back from the saver.
+    LaunchedEffect(s.data.export) { s.data.export?.let(save) }
 
     val form = s.form
-    if (form == null) {
-        Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-            if (s.loading || s.refreshing) {
-                CircularProgressIndicator()
-            } else {
-                Column0(s.message?.resolve() ?: stringResource(Res.string.profile_not_loaded), onRetry = vm::refresh)
-            }
-        }
-        return
-    }
-    val err = s.fieldErrors.mapValues { (_, v) -> v.resolve() }
-
-    FitPullToRefreshBox(
-        isRefreshing = s.refreshing,
-        onRefresh = { vm.refresh(); garmin.refresh() },
-        modifier = Modifier.fillMaxSize(),
+    FitPage(
+        top = { Streets(Modifier.fillMaxWidth().height(pageTopPadding() + 96.dp + PanelOverlap)) },
+        bar = { BackButton(onBack) },
+        refreshing = s.refreshing && form != null,
+        onRefresh = {
+            vm.refresh()
+            garmin.refresh()
+        },
+        scrolledTitle = form?.displayName?.trim(),
+        picture = true,
     ) {
-        TabPage(
-            title = stringResource(Res.string.tab_profile),
-            subtitle = s.profile?.email,
-            actions = {
-                IconButton(onClick = vm::signOut, modifier = Modifier.testTag(TestTags.SIGN_OUT)) { Icon(FitIcons.SignOut, contentDescription = stringResource(Res.string.profile_sign_out)) }
-            },
-        ) {
-            s.message?.let { MessageBanner(it.resolve(), Modifier.testTag(TestTags.MESSAGE), isError = s.messageIsError) }
-
-            SectionHeader(stringResource(Res.string.profile_about_you))
-            FitCard {
-                FitTextField(form.displayName, { v -> vm.edit { copy(displayName = v) } }, stringResource(Res.string.profile_name), error = err["displayName"])
-                Spacer(Modifier.height(8.dp))
-                Choice(
-                    options = listOf(
-                        Sex.FEMALE to stringResource(Res.string.profile_sex_female),
-                        Sex.MALE to stringResource(Res.string.profile_sex_male),
-                        Sex.OTHER to stringResource(Res.string.profile_sex_other),
-                        Sex.UNSPECIFIED to stringResource(Res.string.profile_not_set),
-                    ),
-                    selected = form.sex,
-                    onSelect = { v -> vm.edit { copy(sex = v) } },
-                )
-                Spacer(Modifier.height(8.dp))
-                FitTextField(form.birthDate, { v -> vm.edit { copy(birthDate = v) } }, stringResource(Res.string.profile_birth_date), error = err["birthDate"], placeholder = stringResource(Res.string.profile_birth_date_placeholder))
-                Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    FitTextField(form.heightCm, { v -> vm.edit { copy(heightCm = v) } }, stringResource(Res.string.profile_height), Modifier.weight(1f), error = err["heightCm"], suffix = stringResource(Res.string.unit_cm), keyboardType = KeyboardType.Decimal)
-                    FitTextField(form.weightKg, { v -> vm.edit { copy(weightKg = v) } }, stringResource(Res.string.profile_weight), Modifier.weight(1f).testTag(TestTags.WEIGHT), error = err["weightKg"], suffix = stringResource(Res.string.unit_kg), keyboardType = KeyboardType.Decimal)
+        if (form == null) {
+            if (s.loading || s.refreshing) {
+                loadingPart()
+            } else {
+                part(key = "failed") {
+                    EmptyState(
+                        icon = FitIcons.Profile,
+                        title = stringResource(Res.string.profile_not_loaded),
+                        message = s.message?.resolve().orEmpty(),
+                        action = { FitPrimaryButton(stringResource(Res.string.action_try_again), vm::refresh) },
+                    )
                 }
+                // Reachable even when nothing loads: signing in again is one way out of that.
+                part(key = "sign-out") { SignOut(vm) }
             }
-
-            SectionHeader(stringResource(Res.string.profile_heart_rate))
-            FitCard {
-                Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    FitTextField(form.maxHr, { v -> vm.edit { copy(maxHr = v) } }, stringResource(Res.string.profile_max_hr), Modifier.weight(1f), error = err["maxHr"], suffix = stringResource(Res.string.unit_bpm), keyboardType = KeyboardType.Number)
-                    FitTextField(form.restingHr, { v -> vm.edit { copy(restingHr = v) } }, stringResource(Res.string.profile_resting_hr), Modifier.weight(1f), error = err["restingHr"], suffix = stringResource(Res.string.unit_bpm), keyboardType = KeyboardType.Number)
-                }
-                Text(
-                    stringResource(Res.string.profile_hr_sources, sourceLabel(s.profile?.maxHrSource), sourceLabel(s.profile?.restingHrSource)),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
-
-            SectionHeader(stringResource(Res.string.profile_training))
-            FitCard {
-                Text(stringResource(Res.string.profile_rest_days), style = MaterialTheme.typography.titleSmall)
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    (1..7).forEach { iso ->
-                        FilterChip(
-                            selected = iso in form.restDays,
-                            onClick = { vm.edit { copy(restDays = if (iso in restDays) restDays - iso else restDays + iso) } },
-                            label = { Text(TrainingFormat.shortDayName(iso).resolve()) },
-                        )
-                    }
-                }
-                err["preferredRestDays"]?.let { Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall) }
-            }
-
-            SectionHeader(stringResource(Res.string.profile_units_and_time))
-            FitCard {
-                Choice(
-                    options = listOf(UnitSystem.METRIC to stringResource(Res.string.profile_kilometres), UnitSystem.IMPERIAL to stringResource(Res.string.profile_miles)),
-                    selected = form.unitSystem,
-                    onSelect = { v -> vm.edit { copy(unitSystem = v) } },
-                )
-                Spacer(Modifier.height(8.dp))
-                FitTextField(form.timezone, { v -> vm.edit { copy(timezone = v) } }, stringResource(Res.string.profile_time_zone), error = err["timezone"], placeholder = stringResource(Res.string.profile_time_zone_placeholder))
-                val device = TimeZone.currentSystemDefault().id
-                if (form.timezone != device) {
-                    TextButton(onClick = { vm.edit { copy(timezone = device) } }) { Text(stringResource(Res.string.profile_use_device_time_zone, device)) }
-                }
-            }
-
-            if (s.dirty) {
-                Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
-                    FitPrimaryButton(stringResource(Res.string.profile_save_changes), vm::save, Modifier.weight(1f).testTag(TestTags.SAVE_PROFILE), loading = s.saving)
-                    TextButton(onClick = vm::discardChanges) { Text(stringResource(Res.string.profile_discard)) }
-                }
-            }
-
-            SectionHeader(stringResource(Res.string.profile_appearance))
-            FitCard {
-                Choice(
-                    options = listOf(
-                        ThemeMode.SYSTEM to stringResource(Res.string.profile_theme_system),
-                        ThemeMode.LIGHT to stringResource(Res.string.profile_theme_light),
-                        ThemeMode.DARK to stringResource(Res.string.profile_theme_dark),
-                    ),
-                    selected = theme,
-                    onSelect = vm::setThemeMode,
-                )
-            }
-
-            SectionHeader(stringResource(Res.string.profile_connections))
-            GarminCard(garmin)
-
-            YourData(s.data, vm)
-            Spacer(Modifier.height(24.dp))
+            return@FitPage
         }
-    }
-}
-
-@Composable
-private fun <T> Choice(options: List<Pair<T, String>>, selected: T, onSelect: (T) -> Unit) {
-    SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
-        options.forEachIndexed { index, (value, label) ->
-            SegmentedButton(
-                selected = value == selected,
-                onClick = { onSelect(value) },
-                shape = SegmentedButtonDefaults.itemShape(index, options.size),
-                label = { Text(label, maxLines = 1) },
+        val errors = s.fieldErrors
+        part(key = "who") { Who(form.displayName, s) }
+        part(key = "message") {
+            s.message?.takeIf { s.messageIsError }?.let { MessageBanner(it.resolve(), Modifier.padding(top = 14.dp), isError = true, tag = TestTags.MESSAGE) }
+            if (s.dirty && !s.saving) {
+                Row(Modifier.padding(top = 10.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    FitPrimaryButton(stringResource(Res.string.profile_save_changes), vm::save, Modifier.weight(1f).testTag(TestTags.SAVE_PROFILE))
+                    FitSecondaryButton(stringResource(Res.string.profile_discard), vm::discardChanges)
+                }
+            }
+        }
+        part(key = "garmin", top = 18.dp) { GarminCard(garmin) }
+        part(key = "heart", top = 28.dp) {
+            SectionTitle(stringResource(Res.string.profile_heart_rate))
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                HeartRate(form.maxHr, stringResource(Res.string.profile_hr_highest), s.profile?.maxHrSource, Modifier.weight(1f)) { choice = ProfileChoice.MAX_HR }
+                HeartRate(form.restingHr, stringResource(Res.string.profile_hr_resting), s.profile?.restingHrSource, Modifier.weight(1f)) { choice = ProfileChoice.RESTING_HR }
+            }
+            listOf("maxHr", "restingHr").forEach { f -> errors[f]?.let { FieldError(it.resolve()) } }
+        }
+        part(key = "about", top = 28.dp) {
+            SectionTitle(stringResource(Res.string.profile_about_you))
+            val none = stringResource(Res.string.profile_not_set)
+            val cm = stringResource(Res.string.unit_cm)
+            val kg = stringResource(Res.string.unit_kg)
+            RowsCard(
+                listOf(
+                    { FitRow(stringResource(Res.string.profile_name), value = form.displayName, onClick = { choice = ProfileChoice.NAME }) },
+                    { FitRow(stringResource(Res.string.profile_sex), value = sexName(form.sex), onClick = { choice = ProfileChoice.SEX }) },
+                    {
+                        val born = runCatching { LocalDate.parse(form.birthDate) }.getOrNull()
+                        FitRow(stringResource(Res.string.profile_birth_date), value = born?.let { Dates.dayMonthYear(it).resolve() } ?: none, onClick = { choice = ProfileChoice.BIRTH_DATE })
+                    },
+                    { FitRow(stringResource(Res.string.profile_height), value = form.heightCm.ifBlank { null }?.let { "$it $cm" } ?: none, onClick = { choice = ProfileChoice.HEIGHT }) },
+                    { FitRow(stringResource(Res.string.profile_weight), Modifier.testTag(TestTags.WEIGHT), value = form.weightKg.ifBlank { null }?.let { "$it $kg" } ?: none, onClick = { choice = ProfileChoice.WEIGHT }) },
+                ),
             )
+            listOf("displayName", "birthDate", "heightCm", "weightKg").forEach { f -> errors[f]?.let { FieldError(it.resolve()) } }
         }
+        part(key = "rest", top = 28.dp) {
+            SectionTitle(stringResource(Res.string.profile_rest_days))
+            val names = (1..7).map { TrainingFormat.dayName(it).resolve() }
+            DayPicker(names.map { it.take(1) }, names, form.restDays, { day -> vm.pick { copy(restDays = if (day in restDays) restDays - day else restDays + day) } })
+            errors["preferredRestDays"]?.let { FieldError(it.resolve()) }
+        }
+        part(key = "units", top = 28.dp) {
+            SectionTitle(stringResource(Res.string.profile_units_and_time))
+            RowsCard(
+                listOf(
+                    {
+                        FitRow(
+                            stringResource(Res.string.profile_distance),
+                            trailing = {
+                                FitSegments(
+                                    listOf(UnitSystem.METRIC to stringResource(Res.string.profile_kilometres), UnitSystem.IMPERIAL to stringResource(Res.string.profile_miles)),
+                                    form.unitSystem, { u -> vm.pick { copy(unitSystem = u) } }, Modifier.width(176.dp), container = FitColors.Raised,
+                                )
+                            },
+                        )
+                    },
+                    { FitRow(stringResource(Res.string.profile_time_zone), value = zoneCity(form.timezone), onClick = { choice = ProfileChoice.TIME_ZONE }) },
+                ),
+            )
+            errors["timezone"]?.let { FieldError(it.resolve()) }
+        }
+        part(key = "data", top = 28.dp) { YourData(s.data, vm) }
+        part(key = "sign-out", top = 20.dp) { SignOut(vm) }
+    }
+
+    if (form != null) ProfileSheets(choice, form, vm) { choice = null }
+    if (s.data.deleteOpen) DeleteAccount(s.data, vm)
+}
+
+@Composable
+private fun SignOut(vm: ProfileViewModel) =
+    FitSecondaryButton(stringResource(Res.string.profile_sign_out), vm::signOut, Modifier.fillMaxWidth().testTag(TestTags.SIGN_OUT), icon = FitIcons.SignOut)
+
+/** Your initials over the panel's edge, your name, and under it your address or how saving went. */
+@Composable
+private fun Who(name: String, s: ProfileUiState) {
+    Box(Modifier.height(6.dp).clearAndSetSemantics { }) {
+        Box(
+            Modifier.wrapContentSize(Alignment.BottomStart, unbounded = true).size(88.dp).background(FitColors.Accent, CircleShape).border(5.dp, FitColors.Ground, CircleShape),
+            contentAlignment = Alignment.Center,
+        ) { Text(initials(name), style = MaterialTheme.typography.headlineMedium, color = FitColors.OnAccent) }
+    }
+    Text(name, Modifier.padding(top = 14.dp).testTag(TestTags.SCREEN_TITLE).semantics { heading() }, style = headlineFor(name))
+    val done = s.message?.takeIf { !s.messageIsError }
+    val line = when {
+        s.saving -> stringResource(Res.string.profile_saving)
+        done != null -> done.resolve()
+        else -> s.profile?.email.orEmpty()
+    }
+    Text(
+        line,
+        (if (done != null) Modifier.testTag(TestTags.MESSAGE) else Modifier).semantics { if (s.saving || done != null) liveRegion = LiveRegionMode.Polite },
+        style = MaterialTheme.typography.bodyLarge, color = FitColors.Muted,
+    )
+}
+
+@Composable
+private fun HeartRate(value: String, name: String, source: ValueSource?, modifier: Modifier, onClick: () -> Unit) {
+    FitCard(modifier, onClick = onClick, padding = PaddingValues(horizontal = 18.dp, vertical = 14.dp)) {
+        Text(value.ifBlank { "—" }, style = MaterialTheme.typography.headlineLarge)
+        Text(name, style = MaterialTheme.typography.titleSmall)
+        Text(sourceLabel(source), style = MaterialTheme.typography.bodySmall, color = FitColors.Muted)
     }
 }
 
 @Composable
-private fun Column0(message: String, onRetry: () -> Unit) {
-    androidx.compose.foundation.layout.Column(horizontalAlignment = Alignment.CenterHorizontally) {
-        Text(message, style = MaterialTheme.typography.bodyLarge)
-        TextButton(onClick = onRetry) { Text(stringResource(Res.string.action_try_again)) }
-    }
-}
+internal fun sexName(sex: Sex): String = stringResource(
+    when (sex) {
+        Sex.FEMALE -> Res.string.profile_sex_female
+        Sex.MALE -> Res.string.profile_sex_male
+        Sex.OTHER -> Res.string.profile_sex_other
+        Sex.UNSPECIFIED -> Res.string.profile_not_set
+    },
+)
+
+/** "Europe/Belgrade" is "Belgrade", "America/Argentina/Buenos_Aires" "Buenos Aires". */
+internal fun zoneCity(id: String): String = id.substringAfterLast('/').replace('_', ' ')
 
 @Composable
 private fun sourceLabel(source: ValueSource?) = stringResource(
@@ -279,74 +300,69 @@ private fun sourceLabel(source: ValueSource?) = stringResource(
 )
 
 @Composable
+private fun ProfileSheets(choice: ProfileChoice?, form: ProfileForm, vm: ProfileViewModel, onDismiss: () -> Unit) {
+    when (choice) {
+        null -> Unit
+        ProfileChoice.NAME -> NameSheet(form.displayName, { v -> vm.pick { copy(displayName = v) } }, onDismiss)
+        ProfileChoice.SEX -> SexSheet(form.sex, { v -> vm.pick { copy(sex = v) } }, onDismiss)
+        ProfileChoice.BIRTH_DATE -> BirthDateSheet(runCatching { LocalDate.parse(form.birthDate) }.getOrNull(), { v -> vm.pick { copy(birthDate = v?.toString().orEmpty()) } }, onDismiss)
+        ProfileChoice.HEIGHT -> NumberSheet(
+            stringResource(Res.string.profile_height), form.heightCm, 120..220, 175, stringResource(Res.string.unit_cm), tenths = false, { v -> vm.pick { copy(heightCm = v) } }, onDismiss,
+        )
+        ProfileChoice.WEIGHT -> NumberSheet(
+            stringResource(Res.string.profile_weight), form.weightKg, 30..200, 70, stringResource(Res.string.unit_kg), tenths = true, { v -> vm.pick { copy(weightKg = v) } }, onDismiss,
+        )
+        ProfileChoice.MAX_HR -> NumberSheet(
+            stringResource(Res.string.profile_max_hr), form.maxHr, 100..230, 190, null, tenths = false, { v -> vm.pick { copy(maxHr = v) } }, onDismiss,
+        )
+        ProfileChoice.RESTING_HR -> NumberSheet(
+            stringResource(Res.string.profile_resting_hr), form.restingHr, 25..120, 60, null, tenths = false, { v -> vm.pick { copy(restingHr = v) } }, onDismiss,
+        )
+        ProfileChoice.TIME_ZONE -> TimeZoneSheet(form.timezone, { v -> vm.pick { copy(timezone = v) } }, onDismiss)
+    }
+}
+
+@Composable
 private fun YourData(d: YourDataState, vm: ProfileViewModel) {
-    val save = rememberFileSaver(onDone = vm::exportHandled)
-    // Once downloaded, ask where it goes; the view model hears back from the saver.
-    LaunchedEffect(d.export) { d.export?.let(save) }
-
-    SectionHeader(stringResource(Res.string.profile_your_data))
-    FitCard {
-        Text(stringResource(Res.string.profile_export_title), style = MaterialTheme.typography.titleMedium)
-        Text(
-            stringResource(Res.string.profile_export_text),
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-        Spacer(Modifier.height(12.dp))
-        FitSecondaryButton(
-            stringResource(if (d.exporting) Res.string.profile_preparing else Res.string.profile_export),
-            onClick = vm::exportData,
-            modifier = Modifier.testTag(TestTags.EXPORT_DATA),
-            enabled = !d.exporting && d.export == null,
-        )
-        d.exportMessage?.let {
-            Spacer(Modifier.height(8.dp))
-            Text(
-                it.resolve(),
-                style = MaterialTheme.typography.bodySmall,
-                color = if (d.exportFailed) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-        }
-    }
-    Spacer(Modifier.height(12.dp))
-    FitCard {
-        Text(stringResource(Res.string.profile_delete_account), style = MaterialTheme.typography.titleMedium)
-        Text(
-            stringResource(Res.string.profile_delete_text),
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-        Spacer(Modifier.height(4.dp))
-        TextButton(
-            onClick = vm::openDelete,
-            modifier = Modifier.testTag(TestTags.DELETE_ACCOUNT),
-            colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error),
-        ) { Text(stringResource(Res.string.profile_delete_account_ellipsis)) }
-    }
-
-    if (d.deleteOpen) {
-        AlertDialog(
-            onDismissRequest = vm::closeDelete,
-            title = { Text(stringResource(Res.string.profile_delete_title)) },
-            text = {
-                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    Text(stringResource(Res.string.profile_delete_dialog_text))
-                    FitPasswordField(
-                        d.password, vm::onDeletePassword, stringResource(Res.string.profile_your_password),
-                        Modifier.fillMaxWidth().testTag(TestTags.DELETE_PASSWORD),
-                        error = d.deleteError?.resolve(),
-                    )
-                }
+    SectionTitle(stringResource(Res.string.profile_your_data))
+    RowsCard(
+        listOf(
+            {
+                FitRow(
+                    stringResource(Res.string.profile_export_title), Modifier.testTag(TestTags.EXPORT_DATA),
+                    remark = if (d.exporting) stringResource(Res.string.profile_preparing) else d.exportMessage?.resolve() ?: stringResource(Res.string.profile_export_text),
+                    onClick = vm::exportData, enabled = !d.exporting && d.export == null,
+                )
             },
-            confirmButton = {
-                TextButton(
-                    onClick = vm::deleteAccount,
-                    enabled = !d.deleting,
-                    modifier = Modifier.testTag(TestTags.CONFIRM_DELETE),
-                    colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error),
-                ) { Text(stringResource(if (d.deleting) Res.string.profile_deleting else Res.string.profile_delete_account)) }
-            },
-            dismissButton = { TextButton(onClick = vm::closeDelete, enabled = !d.deleting) { Text(stringResource(Res.string.action_cancel)) } },
-        )
-    }
+            { FitRow(stringResource(Res.string.profile_delete_account), Modifier.testTag(TestTags.DELETE_ACCOUNT), remark = stringResource(Res.string.profile_delete_text), onClick = vm::openDelete) },
+        ),
+    )
+}
+
+@Composable
+private fun DeleteAccount(d: YourDataState, vm: ProfileViewModel) {
+    AlertDialog(
+        onDismissRequest = vm::closeDelete,
+        containerColor = FitColors.Raised,
+        title = { Text(stringResource(Res.string.profile_delete_title)) },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                Text(stringResource(Res.string.profile_delete_dialog_text))
+                FitPasswordField(
+                    d.password, vm::onDeletePassword, stringResource(Res.string.profile_your_password),
+                    Modifier.fillMaxWidth().testTag(TestTags.DELETE_PASSWORD),
+                    error = d.deleteError?.resolve(), container = FitColors.Field,
+                    showHide = stringResource(Res.string.auth_show) to stringResource(Res.string.auth_hide),
+                )
+            }
+        },
+        confirmButton = {
+            TextButton(vm::deleteAccount, Modifier.heightIn(min = 48.dp).testTag(TestTags.CONFIRM_DELETE), enabled = !d.deleting) {
+                Text(stringResource(if (d.deleting) Res.string.profile_deleting else Res.string.profile_delete_account), color = MaterialTheme.colorScheme.error)
+            }
+        },
+        dismissButton = {
+            TextButton(vm::closeDelete, Modifier.heightIn(min = 48.dp), enabled = !d.deleting) { Text(stringResource(Res.string.action_cancel), color = FitColors.White) }
+        },
+    )
 }

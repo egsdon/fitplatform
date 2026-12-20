@@ -33,6 +33,10 @@ import kotlin.math.roundToInt
 
 /** Progress as text: weeks, loads and predictions in your units, in the phone's language (formats.xml). */
 object ProgressFormat {
+    /** The dates written as 2026-12-17 in [text]. */
+    fun datesIn(text: String): Set<LocalDate> =
+        Regex("""\b\d{4}-\d{2}-\d{2}\b""").findAll(text).mapNotNull { m -> runCatching { LocalDate.parse(m.value) }.getOrNull() }.toSet()
+
     fun rangeLabel(weeks: Int): UiText = when (weeks) {
         26 -> UiText.Counted(Res.plurals.count_months, 6)
         52 -> UiText.Counted(Res.plurals.count_years, 1)
@@ -84,8 +88,18 @@ object ProgressFormat {
         return "${tenths / 10}.${abs(tenths % 10)}"
     }
 
+    fun signedText(v: Double): UiText = UiText.Number(signed(v))
+
     /** One decimal, in the phone's language: "48.2", "48,2". */
     fun decimalText(v: Double): UiText = UiText.Number(decimal(v))
+
+    /** All its decimals, one or two: "50.3", "47.12", "51.0". */
+    fun preciseText(v: Double): UiText = UiText.Number(precise(v))
+
+    /** The same, but a whole number stays one: it may have come without decimals. */
+    fun asSentText(v: Double): UiText = UiText.Number(precise(v).removeSuffix(".0"))
+
+    private fun precise(v: Double): String = ((v * 100).roundToInt() / 100.0).toString()
 
     /** An axis tick: one decimal, without a trailing ".0". */
     fun tick(v: Double): UiText = UiText.Number(decimal(v).removeSuffix(".0"))

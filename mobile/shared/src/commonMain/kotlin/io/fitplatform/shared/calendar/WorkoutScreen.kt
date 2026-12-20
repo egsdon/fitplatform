@@ -1,27 +1,25 @@
 package io.fitplatform.shared.calendar
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
-import androidx.compose.material3.AlertDialog
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.lazy.LazyListScope
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -31,10 +29,12 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -44,20 +44,37 @@ import io.fitplatform.contracts.api.plan.ScheduledWorkoutKind
 import io.fitplatform.contracts.api.plan.ScheduledWorkoutStatus
 import io.fitplatform.contracts.api.plan.StepComparisonDto
 import io.fitplatform.contracts.api.profile.UnitSystem
-import io.fitplatform.contracts.workout.StepIntent
+import io.fitplatform.contracts.workout.StepTarget
+import io.fitplatform.contracts.workout.WorkoutDefinition
 import io.fitplatform.contracts.workout.WorkoutStep
-import io.fitplatform.contracts.workout.WorkoutText
+import io.fitplatform.designsystem.DayState
+import io.fitplatform.designsystem.DayStateMark
 import io.fitplatform.designsystem.EmptyState
+import io.fitplatform.designsystem.FitBar
 import io.fitplatform.designsystem.FitCard
+import io.fitplatform.designsystem.FitColors
 import io.fitplatform.designsystem.FitIcons
+import io.fitplatform.designsystem.FitPage
 import io.fitplatform.designsystem.FitPrimaryButton
 import io.fitplatform.designsystem.FitSecondaryButton
-import io.fitplatform.designsystem.SectionHeader
+import io.fitplatform.designsystem.FitSheet
+import io.fitplatform.designsystem.FitTextButton
+import io.fitplatform.designsystem.PanelOverlap
+import io.fitplatform.designsystem.RowLine
+import io.fitplatform.designsystem.SectionTitle
+import io.fitplatform.designsystem.SmallNote
+import io.fitplatform.designsystem.StatGrid
+import io.fitplatform.designsystem.StatValue
+import io.fitplatform.designsystem.headlineFor
+import io.fitplatform.designsystem.pageTopPadding
+import io.fitplatform.designsystem.part
 import io.fitplatform.domain.ActivitySummary
 import io.fitplatform.domain.PlannedWorkout
 import io.fitplatform.domain.WorkoutComparison
+import io.fitplatform.shared.Dates
 import io.fitplatform.shared.UiText
 import io.fitplatform.shared.activities.ActivityFormat
+import io.fitplatform.shared.activities.ActivityTile
 import io.fitplatform.shared.joinedBy
 import io.fitplatform.shared.profile.rememberFileSaver
 import io.fitplatform.shared.resolve
@@ -66,30 +83,36 @@ import io.fitplatform.shared.resources.action_cancel
 import io.fitplatform.shared.resources.action_delete
 import io.fitplatform.shared.resources.action_try_again
 import io.fitplatform.shared.resources.calendar_not_saved_title
+import io.fitplatform.shared.resources.date_today
+import io.fitplatform.shared.resources.date_tomorrow
+import io.fitplatform.shared.resources.home_save_for_watch
+import io.fitplatform.shared.resources.move_dots
+import io.fitplatform.shared.resources.move_title
+import io.fitplatform.shared.resources.step_until_lap
 import io.fitplatform.shared.resources.value_spm
+import io.fitplatform.shared.resources.workout_about
 import io.fitplatform.shared.resources.workout_back_to_calendar
+import io.fitplatform.shared.resources.workout_chart
 import io.fitplatform.shared.resources.workout_comparison_not_saved
 import io.fitplatform.shared.resources.workout_delete_text
 import io.fitplatform.shared.resources.workout_delete_title
+import io.fitplatform.shared.resources.workout_distance_small
 import io.fitplatform.shared.resources.workout_edit
 import io.fitplatform.shared.resources.workout_estimated_note
 import io.fitplatform.shared.resources.workout_is_this_the_run
 import io.fitplatform.shared.resources.workout_its_this_run
+import io.fitplatform.shared.resources.workout_load_small
 import io.fitplatform.shared.resources.workout_match_a_run
 import io.fitplatform.shared.resources.workout_matched_automatically
 import io.fitplatform.shared.resources.workout_matched_by_you
 import io.fitplatform.shared.resources.workout_measured_note
-import io.fitplatform.shared.resources.workout_metric_distance
-import io.fitplatform.shared.resources.workout_metric_on_target
-import io.fitplatform.shared.resources.workout_metric_steps_done
-import io.fitplatform.shared.resources.workout_metric_time
-import io.fitplatform.shared.resources.workout_metric_training_load
 import io.fitplatform.shared.resources.workout_move
 import io.fitplatform.shared.resources.workout_no_candidates
 import io.fitplatform.shared.resources.workout_not_done_on_the_day
 import io.fitplatform.shared.resources.workout_not_reached
 import io.fitplatform.shared.resources.workout_not_saved
 import io.fitplatform.shared.resources.workout_not_this_one
+import io.fitplatform.shared.resources.workout_on_target_name
 import io.fitplatform.shared.resources.workout_percent
 import io.fitplatform.shared.resources.workout_plan_again
 import io.fitplatform.shared.resources.workout_race_day
@@ -97,27 +120,37 @@ import io.fitplatform.shared.resources.workout_removed
 import io.fitplatform.shared.resources.workout_removed_text
 import io.fitplatform.shared.resources.workout_repeat_rounds
 import io.fitplatform.shared.resources.workout_round
-import io.fitplatform.shared.resources.workout_skip
+import io.fitplatform.shared.resources.workout_skip_it
 import io.fitplatform.shared.resources.workout_step_by_step
-import io.fitplatform.shared.resources.workout_step_done
+import io.fitplatform.shared.resources.workout_step_name
 import io.fitplatform.shared.resources.workout_step_on_target
 import io.fitplatform.shared.resources.workout_step_on_target_gap
 import io.fitplatform.shared.resources.workout_step_short
+import io.fitplatform.shared.resources.workout_step_target
 import io.fitplatform.shared.resources.workout_steps
+import io.fitplatform.shared.resources.workout_steps_done_small
 import io.fitplatform.shared.resources.workout_steps_of
 import io.fitplatform.shared.resources.workout_suggestion_text
-import io.fitplatform.shared.resources.workout_title
+import io.fitplatform.shared.resources.workout_target
+import io.fitplatform.shared.resources.workout_time_small
+import io.fitplatform.shared.resources.workout_times
 import io.fitplatform.shared.resources.workout_unmatch
-import io.fitplatform.shared.resources.workout_unmatch_run
 import io.fitplatform.shared.resources.workout_unmatch_text
 import io.fitplatform.shared.resources.workout_unmatch_title
-import io.fitplatform.shared.resources.workout_watch_file
+import io.fitplatform.shared.resources.workout_use_run
+import io.fitplatform.shared.resources.workout_wasnt_this_run
 import io.fitplatform.shared.resources.workout_which_run
+import io.fitplatform.shared.resources.workout_you
 import io.fitplatform.shared.resources.workout_you_skipped_it
+import io.fitplatform.shared.ui.BackButton
 import io.fitplatform.shared.ui.TestTags
+import io.fitplatform.shared.ui.loadingPart
+import io.fitplatform.shared.ui.messagePart
 import io.fitplatform.shared.uiText
 import kotlinx.datetime.DatePeriod
+import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
+import kotlinx.datetime.daysUntil
 import kotlinx.datetime.plus
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
@@ -125,6 +158,7 @@ import org.koin.core.parameter.parametersOf
 
 private enum class WorkoutDialog { MOVE, DELETE, PICK_RUN, UNMATCH }
 
+/** A workout: what it asks for, and once a run is matched to it, how that went. */
 @Composable
 fun WorkoutScreen(id: String, onBack: () -> Unit, onOpenActivity: (String) -> Unit, onEdit: () -> Unit) {
     val vm = koinViewModel<WorkoutViewModel> { parametersOf(id) }
@@ -147,17 +181,38 @@ fun WorkoutScreen(id: String, onBack: () -> Unit, onOpenActivity: (String) -> Un
     // Deleted from here: nothing left to show, so go back to the calendar.
     LaunchedEffect(s.gone) { if (s.gone && deleting) onBack() }
 
-    val subtitle = w?.let { listOfNotNull(TrainingFormat.date(it.scheduledOn, s.today.year), TrainingFormat.roleUnlessNamed(it)).joinedBy().resolve() }
-    DetailPage(
-        title = w?.definition?.name ?: stringResource(Res.string.workout_title),
-        subtitle = subtitle,
-        onBack = onBack,
+    val zone = remember(s.timezone) { s.timezone?.let { runCatching { TimeZone.of(it) }.getOrNull() } ?: TimeZone.currentSystemDefault() }
+    val comparison = s.comparison?.takeIf { w?.status == ScheduledWorkoutStatus.COMPLETED }
+    val targets = remember(comparison) { comparison?.let { TargetChart.of(it.steps) } }
+    FitPage(
+        top = {
+            Box(
+                Modifier.align(Alignment.TopCenter).widthIn(max = 720.dp).fillMaxWidth()
+                    .padding(start = 18.dp, end = 18.dp, top = pageTopPadding() + 18.dp, bottom = PanelOverlap + 18.dp),
+            ) {
+                when {
+                    w == null || s.gone -> Spacer(Modifier.height(40.dp))
+                    targets != null -> TargetBars(targets, stringResource(Res.string.workout_chart))
+                    else -> WorkoutBars(w.definition, s.units, height = 140.dp, labels = true)
+                }
+            }
+        },
+        bar = {
+            BackButton(onBack)
+            if (targets != null) {
+                Spacer(Modifier.weight(1f))
+                Key(FitColors.Accent, stringResource(Res.string.workout_you))
+                Key(FitColors.Bar, stringResource(Res.string.workout_target))
+            }
+        },
         refreshing = s.refreshing && w != null,
         onRefresh = vm::refresh,
+        scrolledTitle = if (targets == null) w?.definition?.name.orEmpty() else null,
+        handle = true,
     ) {
-        messageItem(s.message, s.messageIsError, vm::dismissMessage)
+        messagePart(s.message, s.messageIsError, vm::dismissMessage)
         when {
-            s.gone -> item(key = "gone") {
+            s.gone -> part(key = "gone") {
                 EmptyState(
                     icon = FitIcons.Calendar,
                     title = stringResource(Res.string.workout_removed),
@@ -165,10 +220,8 @@ fun WorkoutScreen(id: String, onBack: () -> Unit, onOpenActivity: (String) -> Un
                     action = { FitPrimaryButton(text = stringResource(Res.string.workout_back_to_calendar), onClick = onBack) },
                 )
             }
-            w == null && (s.loading || s.refreshing) -> item(key = "loading") {
-                Box(Modifier.fillMaxWidth().padding(48.dp), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
-            }
-            w == null -> item(key = "unavailable") {
+            w == null && (s.loading || s.refreshing) -> loadingPart()
+            w == null -> part(key = "unavailable") {
                 EmptyState(
                     icon = FitIcons.Calendar,
                     title = stringResource(Res.string.calendar_not_saved_title),
@@ -176,50 +229,24 @@ fun WorkoutScreen(id: String, onBack: () -> Unit, onOpenActivity: (String) -> Un
                     action = { FitPrimaryButton(text = stringResource(Res.string.action_try_again), onClick = vm::refresh) },
                 )
             }
-            else -> {
-                val state = TrainingFormat.state(w, s.today)
-                item(key = "status") { StatusCard(w, state, s.matched, s.units, onOpenActivity) }
-                val suggested = s.suggested
-                if (suggested != null && w.status == ScheduledWorkoutStatus.PLANNED) {
-                    item(key = "suggestion") {
-                        FitCard {
-                            Text(stringResource(Res.string.workout_is_this_the_run), style = MaterialTheme.typography.titleMedium)
-                            Text(
-                                stringResource(Res.string.workout_suggestion_text),
-                                style = MaterialTheme.typography.bodyMedium,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                modifier = Modifier.padding(top = 4.dp, bottom = 8.dp),
-                            )
-                            RunRow(suggested, s.units, onClick = { onOpenActivity(suggested.id) })
-                            Row(Modifier.padding(top = 12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                FitPrimaryButton(text = stringResource(Res.string.workout_its_this_run), onClick = vm::matchSuggested, enabled = !s.busy, modifier = Modifier.weight(1f))
-                                FitSecondaryButton(text = stringResource(Res.string.workout_not_this_one), onClick = vm::declineSuggested, enabled = !s.busy, modifier = Modifier.weight(1f))
-                            }
-                        }
-                    }
-                }
-                // A comparison lists every step with what was done, so the plain list would repeat it.
-                if (w.status != ScheduledWorkoutStatus.COMPLETED || s.comparison == null) {
-                    item(key = "steps") { StepsCard(w, s.units) }
-                }
-                if (w.status == ScheduledWorkoutStatus.COMPLETED) {
-                    item(key = "comparison") { ComparisonCard(w, s.comparison, s.comparisonLoading, s.units) }
-                }
-                item(key = "actions") {
-                    Actions(w, s.busy, open = { dialog = it }, onSkip = vm::skip, onUnskip = vm::unskip, onEdit = onEdit, onSaveForWatch = vm::saveForWatch)
-                }
-            }
+            w.status == ScheduledWorkoutStatus.COMPLETED -> doneParts(w, s, zone, onOpenActivity) { dialog = it }
+            else -> plannedParts(w, s, zone, onOpenActivity, onEdit, vm) { dialog = it }
         }
     }
 
     when (dialog) {
         WorkoutDialog.MOVE -> if (w != null) {
-            PickDateDialog(
-                initial = maxOf(w.scheduledOn, s.today),
+            DaySheet(
+                title = stringResource(Res.string.move_title, w.definition.name),
+                subtitle = stringResource(Res.string.move_dots),
+                initial = maxOf(w.scheduledOn, s.today).let { if (it == w.scheduledOn) it.plus(DatePeriod(days = 1)) else it },
+                today = s.today,
                 min = s.today,
                 max = s.today.plus(DatePeriod(days = 366)),
+                confirm = { moveLabel(it, s.today) },
                 onPick = vm::move,
                 onDismiss = { dialog = null },
+                busy = vm::busyDays,
             )
         }
         WorkoutDialog.DELETE -> ConfirmDialog(
@@ -239,270 +266,333 @@ fun WorkoutScreen(id: String, onBack: () -> Unit, onOpenActivity: (String) -> Un
             onConfirm = vm::unmatch,
             onDismiss = { dialog = null },
         )
-        WorkoutDialog.PICK_RUN -> RunPicker(
-            candidates = s.candidates,
-            units = s.units,
-            zone = remember(s.timezone) { s.timezone?.let { runCatching { TimeZone.of(it) }.getOrNull() } ?: TimeZone.currentSystemDefault() },
-            onPick = { run ->
-                dialog = null
-                vm.match(run.id)
-            },
-            onDismiss = { dialog = null },
-        )
+        WorkoutDialog.PICK_RUN -> RunPicker(s.candidates, s.units, zone, s.today, onPick = { vm.match(it.id) }, onDismiss = { dialog = null })
         null -> Unit
     }
     LaunchedEffect(dialog) { if (dialog == WorkoutDialog.PICK_RUN) vm.loadCandidates() }
 }
 
 @Composable
-private fun StatusCard(w: PlannedWorkout, state: WorkoutState, matched: ActivitySummary?, units: UnitSystem, onOpenActivity: (String) -> Unit) {
-    FitCard {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            StatePill(state)
-            val note = when (state) {
-                WorkoutState.DONE -> if (w.matchedBy == MatchMethod.AUTOMATIC) Res.string.workout_matched_automatically else Res.string.workout_matched_by_you
-                WorkoutState.MISSED -> Res.string.workout_not_done_on_the_day
-                WorkoutState.SKIPPED -> Res.string.workout_you_skipped_it
-                WorkoutState.PLANNED -> if (w.kind == ScheduledWorkoutKind.RACE) Res.string.workout_race_day else null
-            }?.let { stringResource(it) }
-            if (note != null) {
-                Text(note, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(start = 10.dp))
-            }
-        }
-        val c = w.compliance
-        val time = stringResource(Res.string.workout_metric_time)
-        val distance = stringResource(Res.string.workout_metric_distance)
-        if (state == WorkoutState.DONE) {
-            if (matched != null) {
-                Box(Modifier.padding(top = 12.dp)) { RunRow(matched, units, onClick = { onOpenActivity(matched.id) }) }
-            }
-            if (c != null) {
-                val stepsDone = stringResource(Res.string.workout_metric_steps_done)
-                val onTarget = stringResource(Res.string.workout_metric_on_target)
-                Metrics(
-                    buildList {
-                        c.durationSeconds?.let { ActivityFormat.duration(it)?.let { v -> add(v to time) } }
-                        c.distanceMeters?.let { add(TrainingFormat.distance(it, units).resolve() to distance) }
-                        c.stepsCompleted?.let { add(stringResource(Res.string.workout_steps_of, it, c.stepsPlanned) to stepsDone) }
-                        c.inTargetPercent?.let { add(stringResource(Res.string.workout_percent, it) to onTarget) }
-                    },
-                )
-                Text(
-                    stringResource(Res.string.workout_measured_note),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
-        } else {
-            val e = w.estimate
-            val trainingLoad = stringResource(Res.string.workout_metric_training_load)
-            Metrics(
-                buildList {
-                    e.durationSeconds?.let { add(TrainingFormat.hoursMinutes(it).resolve() to time) }
-                    e.distanceMeters?.let { add(TrainingFormat.distance(it, units).resolve() to distance) }
-                    e.load?.let { add("$it" to trainingLoad) }
-                },
-            )
-            Text(
-                stringResource(Res.string.workout_estimated_note),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-            e.gaps.forEach { gap ->
-                Text(TrainingFormat.estimateGap(gap).resolve(), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            }
-        }
+private fun Key(color: androidx.compose.ui.graphics.Color, text: String) {
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(7.dp)) {
+        Box(Modifier.size(13.dp).background(color, CircleShape))
+        Text(text, style = MaterialTheme.typography.bodyMedium, color = FitColors.Muted)
     }
 }
 
-@Composable
-private fun Metrics(values: List<Pair<String, String>>) {
-    if (values.isEmpty()) return
-    Row(Modifier.fillMaxWidth().padding(vertical = 12.dp), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-        values.forEach { (value, label) ->
-            Column(Modifier.weight(1f)) {
-                Text(value, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                Text(label, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            }
-        }
+/** "Today, Saturday 19 December". */
+private fun whenWords(w: PlannedWorkout, today: LocalDate): UiText {
+    val full = Dates.fullDate(w.scheduledOn, today.year)
+    val near = when (today.daysUntil(w.scheduledOn)) {
+        0 -> uiText(Res.string.date_today)
+        1 -> uiText(Res.string.date_tomorrow)
+        else -> null
     }
+    return listOfNotNull(near, full, TrainingFormat.roleUnlessNamed(w)).joinedBy(", ")
 }
 
-@Composable
-private fun RunRow(a: ActivitySummary, units: UnitSystem, onClick: () -> Unit) {
-    Surface(onClick = onClick, modifier = Modifier.fillMaxWidth(), shape = MaterialTheme.shapes.medium, color = MaterialTheme.colorScheme.surfaceContainerHigh) {
-        Row(Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            Icon(FitIcons.Activity, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(20.dp))
-            Column(Modifier.weight(1f)) {
-                Text(a.name, style = MaterialTheme.typography.bodyMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                Text(activityLine(a, units).resolve(), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            }
-            Icon(FitIcons.ChevronRight, contentDescription = null, modifier = Modifier.size(18.dp))
-        }
-    }
-}
-
-@Composable
-private fun StepsCard(w: PlannedWorkout, units: UnitSystem) {
-    FitCard {
-        SectionHeader(stringResource(Res.string.workout_steps))
-        w.definition.description?.takeIf { it.isNotBlank() }?.let {
-            Text(it, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(bottom = 8.dp))
-        }
-        WorkoutText.lines(w.definition, units).forEach { line ->
-            Row(Modifier.padding(start = (line.depth * 16).dp, top = 4.dp, bottom = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-                Box(Modifier.width(4.dp).heightIn(min = 20.dp).background(intentColor(line.intent), MaterialTheme.shapes.small))
-                Text(
-                    line.text,
-                    style = if (line.intent == null) MaterialTheme.typography.titleSmall else MaterialTheme.typography.bodyMedium,
-                    modifier = Modifier.padding(start = 10.dp),
-                )
-            }
-        }
-    }
-}
-
-@Composable
-private fun intentColor(intent: StepIntent?): Color = when (intent) {
-    StepIntent.ACTIVE, StepIntent.OTHER -> MaterialTheme.colorScheme.primary
-    StepIntent.WARMUP, StepIntent.COOLDOWN -> MaterialTheme.colorScheme.tertiary
-    StepIntent.RECOVERY, StepIntent.REST -> MaterialTheme.colorScheme.outline
-    null -> Color.Transparent
-}
-
-@Composable
-private fun ComparisonCard(w: PlannedWorkout, comparison: WorkoutComparison?, loading: Boolean, units: UnitSystem) {
-    FitCard {
-        SectionHeader(stringResource(Res.string.workout_step_by_step))
-        when {
-            comparison == null && loading -> Box(Modifier.fillMaxWidth().padding(24.dp), contentAlignment = Alignment.Center) {
-                CircularProgressIndicator()
-            }
-            comparison == null -> Text(
-                stringResource(Res.string.workout_comparison_not_saved),
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-            else -> {
-                Text(
-                    TrainingFormat.alignment(comparison.summary.alignment).resolve(),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-                comparison.notes.forEach { note ->
-                    Text(TrainingFormat.note(note).resolve(), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                }
-                comparison.repeats.forEach { r ->
-                    Text(
-                        stringResource(Res.string.workout_repeat_rounds, r.completed, r.planned),
-                        style = MaterialTheme.typography.bodyMedium,
-                        fontWeight = FontWeight.Bold,
-                        modifier = Modifier.padding(top = 8.dp),
-                    )
-                }
-                comparison.steps.forEachIndexed { i, step ->
-                    if (i > 0) HorizontalDivider(Modifier.padding(vertical = 8.dp))
-                    StepRow(step, w.definition.sport, units, Modifier.padding(top = if (i == 0) 8.dp else 0.dp))
-                }
-            }
-        }
-    }
-}
-
-@Composable
-private fun StepRow(step: StepComparisonDto, sport: Sport, units: UnitSystem, modifier: Modifier) {
-    val planned = WorkoutText.single(WorkoutStep.Single(step.intent, step.duration, step.target), sport, units)
-    Row(modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-        Box(Modifier.width(4.dp).heightIn(min = 36.dp).background(intentColor(step.intent), MaterialTheme.shapes.small))
-        Column(Modifier.weight(1f)) {
-            Text(
-                listOfNotNull(step.iteration?.let { stringResource(Res.string.workout_round, it) }, planned).joinToString(" · "),
-                style = MaterialTheme.typography.bodyMedium,
-            )
-            val a = step.actual
-            if (a == null) {
-                Text(stringResource(Res.string.workout_not_reached), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            } else {
-                val done = listOfNotNull(
-                    ActivityFormat.duration(a.durationSeconds)?.let { UiText.Plain(it) },
-                    a.distanceMeters?.let { ActivityFormat.distance(it, units) },
-                    ActivityFormat.paceOrSpeed(sport, a.avgSpeedMps, units),
-                    a.avgHr?.let { ActivityFormat.bpm(it) },
-                    a.avgCadence?.takeIf { sport == Sport.RUNNING }?.let { uiText(Res.string.value_spm, "${it.toInt()}") },
-                    a.avgPower?.let { ActivityFormat.watts(it) },
-                )
-                Text(done.joinedBy().resolve(), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            }
-            val onTarget = step.inTargetPercent?.let { stringResource(Res.string.workout_step_on_target, it) }
-                ?: step.inTargetGap?.let { stringResource(Res.string.workout_step_on_target_gap, TrainingFormat.targetGap(it).resolve()) }
-            if (onTarget != null) Text(onTarget, style = MaterialTheme.typography.bodySmall)
-        }
-        if (step.completed) {
-            Icon(FitIcons.Check, contentDescription = stringResource(Res.string.workout_step_done), tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(20.dp))
-        } else if (step.actual != null) {
-            Text(stringResource(Res.string.workout_step_short), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.error)
-        }
-    }
-}
-
-@Composable
-private fun Actions(
+private fun LazyListScope.plannedParts(
     w: PlannedWorkout,
-    busy: Boolean,
-    open: (WorkoutDialog) -> Unit,
-    onSkip: () -> Unit,
-    onUnskip: () -> Unit,
+    s: WorkoutUiState,
+    zone: TimeZone,
+    onOpenActivity: (String) -> Unit,
     onEdit: () -> Unit,
-    onSaveForWatch: () -> Unit,
+    vm: WorkoutViewModel,
+    open: (WorkoutDialog) -> Unit,
 ) {
-    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        when (w.status) {
-            ScheduledWorkoutStatus.PLANNED -> {
-                FitSecondaryButton(text = stringResource(Res.string.workout_edit), onClick = onEdit, enabled = !busy, modifier = Modifier.testTag(TestTags.EDIT_WORKOUT))
-                FitSecondaryButton(text = stringResource(Res.string.workout_match_a_run), onClick = { open(WorkoutDialog.PICK_RUN) }, enabled = !busy)
-                if (w.kind != ScheduledWorkoutKind.RACE) {
-                    FitSecondaryButton(text = stringResource(Res.string.workout_move), onClick = { open(WorkoutDialog.MOVE) }, enabled = !busy)
-                }
-                FitSecondaryButton(text = stringResource(Res.string.workout_watch_file), onClick = onSaveForWatch, enabled = !busy)
-                FitSecondaryButton(text = stringResource(Res.string.workout_skip), onClick = onSkip, enabled = !busy)
-            }
-            ScheduledWorkoutStatus.SKIPPED -> FitSecondaryButton(text = stringResource(Res.string.workout_plan_again), onClick = onUnskip, enabled = !busy)
-            ScheduledWorkoutStatus.COMPLETED -> FitSecondaryButton(text = stringResource(Res.string.workout_unmatch_run), onClick = { open(WorkoutDialog.UNMATCH) }, enabled = !busy)
+    val state = TrainingFormat.state(w, s.today)
+    val skipped = w.status == ScheduledWorkoutStatus.SKIPPED
+    part(key = "title") {
+        val note = when {
+            state == WorkoutState.MISSED -> Res.string.workout_not_done_on_the_day
+            state == WorkoutState.SKIPPED -> Res.string.workout_you_skipped_it
+            w.kind == ScheduledWorkoutKind.RACE -> Res.string.workout_race_day
+            else -> null
         }
-        if (!(w.kind == ScheduledWorkoutKind.RACE && w.planId != null)) {
-            TextButton(onClick = { open(WorkoutDialog.DELETE) }, enabled = !busy) {
-                Text(stringResource(Res.string.action_delete), color = MaterialTheme.colorScheme.error)
+        Text(w.definition.name, Modifier.testTag(TestTags.SCREEN_TITLE).semantics { heading() }, style = headlineFor(w.definition.name))
+        Text(whenWords(w, s.today).resolve(), style = MaterialTheme.typography.bodyLarge, color = FitColors.Muted)
+        if (note != null) Text(stringResource(note), style = MaterialTheme.typography.bodyLarge, color = FitColors.Accent)
+        val e = w.estimate
+        val about = stringResource(Res.string.workout_about)
+        val stats = listOfNotNull(
+            e.durationSeconds?.let { StatValue(TrainingFormat.hoursMinutes(it).resolve(), about) },
+            e.distanceMeters?.let { m -> ActivityFormat.distanceRound(m.toDouble(), s.units)?.let { StatValue(it.resolve(), about) } },
+            e.load?.let { StatValue("$it", stringResource(Res.string.workout_load_small)) },
+        )
+        if (stats.isNotEmpty()) StatGrid(stats, Modifier.padding(top = 16.dp))
+        Row(Modifier.fillMaxWidth().padding(top = 18.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            if (skipped) {
+                FitPrimaryButton(stringResource(Res.string.workout_plan_again), vm::unskip, Modifier.weight(1f), loading = s.busy)
+            } else {
+                FitPrimaryButton(stringResource(Res.string.home_save_for_watch), vm::saveForWatch, Modifier.weight(1f), enabled = !s.busy)
+                if (w.canMove) FitSecondaryButton(stringResource(Res.string.workout_move), { open(WorkoutDialog.MOVE) }, enabled = !s.busy)
+            }
+        }
+    }
+    val suggested = s.suggested
+    if (suggested != null && !skipped) {
+        part(key = "suggestion", top = 20.dp) {
+            FitCard {
+                Text(stringResource(Res.string.workout_is_this_the_run), style = MaterialTheme.typography.titleLarge)
+                Text(stringResource(Res.string.workout_suggestion_text), Modifier.padding(top = 2.dp, bottom = 12.dp), style = MaterialTheme.typography.bodyMedium, color = FitColors.Muted)
+                RunCard(suggested, runTitle(suggested, zone, s.today, s.units), ActivityFormat.line(suggested, s.units), FitColors.Raised) { onOpenActivity(suggested.id) }
+                Row(Modifier.padding(top = 12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    // White, not orange: the page's orange button is the watch's.
+                    FitSecondaryButton(stringResource(Res.string.workout_its_this_run), vm::matchSuggested, Modifier.weight(1f), enabled = !s.busy)
+                    FitSecondaryButton(stringResource(Res.string.workout_not_this_one), vm::declineSuggested, Modifier.weight(1f), enabled = !s.busy)
+                }
+            }
+        }
+    }
+    part(key = "steps", top = 28.dp) {
+        StepsList(w.definition, s.units)
+        SmallNote(stringResource(Res.string.workout_estimated_note), Modifier.padding(top = 12.dp))
+        w.estimate.gaps.forEach { SmallNote(TrainingFormat.estimateGap(it).resolve(), Modifier.padding(top = 4.dp)) }
+    }
+    part(key = "actions", top = 22.dp) {
+        val buttons = buildList<@Composable (Modifier) -> Unit> {
+            if (!skipped) {
+                add { m -> FitSecondaryButton(stringResource(Res.string.workout_edit), onEdit, m.testTag(TestTags.EDIT_WORKOUT), enabled = !s.busy) }
+                add { m -> FitSecondaryButton(stringResource(Res.string.workout_match_a_run), { open(WorkoutDialog.PICK_RUN) }, m, enabled = !s.busy) }
+                add { m -> FitSecondaryButton(stringResource(Res.string.workout_skip_it), vm::skip, m, enabled = !s.busy) }
+            }
+            if (w.canDelete) add { m -> FitSecondaryButton(stringResource(Res.string.action_delete), { open(WorkoutDialog.DELETE) }, m, enabled = !s.busy) }
+        }
+        buttons.chunked(2).forEachIndexed { i, row ->
+            Row(Modifier.fillMaxWidth().padding(top = if (i > 0) 8.dp else 0.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                row.forEach { it(Modifier.weight(1f)) }
+            }
+        }
+    }
+}
+
+/** A plan's race stays with its plan. */
+private val PlannedWorkout.canDelete: Boolean get() = !(kind == ScheduledWorkoutKind.RACE && planId != null)
+
+private fun LazyListScope.doneParts(w: PlannedWorkout, s: WorkoutUiState, zone: TimeZone, onOpenActivity: (String) -> Unit, open: (WorkoutDialog) -> Unit) {
+    part(key = "title") {
+        val c = w.compliance
+        val percent = c?.inTargetPercent
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            Column(Modifier.weight(1f).semantics(mergeDescendants = true) { heading() }) {
+                if (percent != null) {
+                    Text(stringResource(Res.string.workout_percent, percent), style = MaterialTheme.typography.displayMedium)
+                    Text(stringResource(Res.string.workout_on_target_name, w.definition.name), Modifier.testTag(TestTags.SCREEN_TITLE), style = MaterialTheme.typography.bodyLarge, color = FitColors.Muted)
+                } else {
+                    Text(w.definition.name, Modifier.testTag(TestTags.SCREEN_TITLE), style = headlineFor(w.definition.name))
+                    Text(whenWords(w, s.today).resolve(), style = MaterialTheme.typography.bodyLarge, color = FitColors.Muted)
+                }
+            }
+            DayStateMark(DayState.DONE, size = 44.dp)
+        }
+        if (c != null) {
+            StatGrid(
+                listOfNotNull(
+                    c.durationSeconds?.let { ActivityFormat.duration(it) }?.let { StatValue(it, stringResource(Res.string.workout_time_small)) },
+                    c.distanceMeters?.let { ActivityFormat.distanceRound(it, s.units) }?.let { StatValue(it.resolve(), stringResource(Res.string.workout_distance_small)) },
+                    c.stepsCompleted?.let { StatValue(stringResource(Res.string.workout_steps_of, it, c.stepsPlanned), stringResource(Res.string.workout_steps_done_small)) },
+                ),
+                Modifier.padding(top = 16.dp),
+            )
+        }
+    }
+    s.matched?.let { run ->
+        part(key = "run", top = 18.dp) {
+            val how = if (w.matchedBy == MatchMethod.AUTOMATIC) Res.string.workout_matched_automatically else Res.string.workout_matched_by_you
+            RunCard(run, runTitle(run, zone, s.today, s.units), uiText(how), FitColors.Top) { onOpenActivity(run.id) }
+        }
+    }
+    part(key = "comparison", top = 28.dp) {
+        SectionTitle(stringResource(Res.string.workout_step_by_step), remark = if (s.comparison?.steps.orEmpty().any { it.target is StepTarget.Pace }) WorkoutWords.paceUnit(w.definition.sport, s.units).resolve() else null)
+        Comparison(w, s.comparison, s.comparisonLoading, s.units)
+    }
+    part(key = "actions", top = 22.dp) {
+        FitSecondaryButton(stringResource(Res.string.workout_wasnt_this_run), { open(WorkoutDialog.UNMATCH) }, Modifier.fillMaxWidth(), enabled = !s.busy)
+        if (w.canDelete) FitTextButton(stringResource(Res.string.action_delete), { open(WorkoutDialog.DELETE) }, Modifier.align(Alignment.CenterHorizontally), enabled = !s.busy)
+    }
+}
+
+/** "Friday, 8.4 km". */
+@Composable
+private fun runTitle(a: ActivitySummary, zone: TimeZone, today: LocalDate, units: UnitSystem): UiText =
+    listOfNotNull(Dates.dayWords(ActivityFormat.localStart(a.startAt, a.utcOffsetS, zone).date, today), ActivityFormat.size(a, units)).joinedBy(", ")
+
+@Composable
+private fun RunCard(a: ActivitySummary, title: UiText, line: UiText, color: androidx.compose.ui.graphics.Color, onClick: () -> Unit) {
+    FitCard(onClick = onClick, padding = PaddingValues(start = 10.dp, end = 16.dp, top = 10.dp, bottom = 10.dp), color = color) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+            ActivityTile(a)
+            Column(Modifier.weight(1f)) {
+                Text(title.resolve(), style = MaterialTheme.typography.titleMedium)
+                Text(line.resolve(), style = MaterialTheme.typography.bodyMedium, color = FitColors.Muted)
+            }
+            Icon(FitIcons.ChevronRight, null, Modifier.size(20.dp), tint = FitColors.Muted)
+        }
+    }
+}
+
+/** The steps in order, a repeat's in a card of their own. */
+@Composable
+private fun StepsList(definition: WorkoutDefinition, units: UnitSystem) {
+    val sport = definition.sport
+    fun paced(steps: List<WorkoutStep>): Boolean = steps.any { if (it is WorkoutStep.Single) it.target is StepTarget.Pace else it is WorkoutStep.Repeat && paced(it.steps) }
+    SectionTitle(stringResource(Res.string.workout_steps), remark = if (paced(definition.steps)) WorkoutWords.paceUnit(sport, units).resolve() else null)
+    definition.description?.takeIf { it.isNotBlank() }?.let {
+        Text(it, Modifier.padding(bottom = 8.dp), style = MaterialTheme.typography.bodyLarge, color = FitColors.Muted)
+    }
+    definition.steps.forEach { StepOrRepeat(it, sport, units, depth = 0) }
+}
+
+@Composable
+private fun StepOrRepeat(step: WorkoutStep, sport: Sport, units: UnitSystem, depth: Int) {
+    when (step) {
+        is WorkoutStep.Single -> StepRow(step, sport, units, strong = depth > 0)
+        is WorkoutStep.Repeat -> FitCard(
+            Modifier.padding(vertical = 6.dp),
+            padding = PaddingValues(horizontal = 18.dp, vertical = 12.dp),
+            color = if (depth % 2 == 0) FitColors.Top else FitColors.Raised,
+        ) {
+            Text(stringResource(Res.string.workout_times, step.count), style = MaterialTheme.typography.titleSmall, color = FitColors.Accent)
+            step.steps.forEachIndexed { i, inner ->
+                if (i > 0) RowLine()
+                StepOrRepeat(inner, sport, units, depth + 1)
             }
         }
     }
 }
 
 @Composable
-private fun RunPicker(candidates: List<ActivitySummary>?, units: UnitSystem, zone: TimeZone, onPick: (ActivitySummary) -> Unit, onDismiss: () -> Unit) {
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text(stringResource(Res.string.workout_which_run)) },
-        text = {
-            when {
-                candidates == null -> Box(Modifier.fillMaxWidth().padding(24.dp), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
-                candidates.isEmpty() -> Text(
-                    stringResource(Res.string.workout_no_candidates),
-                )
-                else -> LazyColumn(Modifier.heightIn(max = 360.dp)) {
-                    items(candidates, key = { it.id }) { a ->
-                        Column(Modifier.fillMaxWidth().clickable { onPick(a) }.padding(vertical = 10.dp)) {
-                            Text(a.name, style = MaterialTheme.typography.bodyMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                            Text(
-                                listOf(TrainingFormat.date(ActivityFormat.localStart(a.startAt, a.utcOffsetS, zone).date), activityLine(a, units))
-                                    .joinedBy().resolve(),
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            )
-                        }
+private fun StepRow(step: WorkoutStep.Single, sport: Sport, units: UnitSystem, strong: Boolean) {
+    val purpose = stringResource(WorkoutWords.purpose(step.intent, sport))
+    val work = step.intent == io.fitplatform.contracts.workout.StepIntent.ACTIVE && step.target != StepTarget.Open
+    Column(Modifier.fillMaxWidth().padding(vertical = 8.dp).semantics(mergeDescendants = true) { }) {
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            Column(Modifier.weight(1f)) {
+                Text(WorkoutWords.length(step.duration).resolve(), style = if (step.duration.isShort) MaterialTheme.typography.titleLarge else MaterialTheme.typography.titleMedium)
+                Text(purpose, style = MaterialTheme.typography.bodyMedium, color = FitColors.Muted)
+            }
+            Text(
+                WorkoutWords.targetOrNone(step, sport, units).resolve().replaceFirstChar { it.uppercase() },
+                style = MaterialTheme.typography.titleMedium,
+                color = if (work && strong) FitColors.Accent else FitColors.White,
+                textAlign = TextAlign.End,
+            )
+        }
+        step.notes?.takeIf { it.isNotBlank() }?.let { SmallNote(it, Modifier.padding(top = 2.dp)) }
+    }
+}
+
+private val io.fitplatform.contracts.workout.StepDuration.isShort: Boolean
+    get() = this is io.fitplatform.contracts.workout.StepDuration.Time || this is io.fitplatform.contracts.workout.StepDuration.Distance || this is io.fitplatform.contracts.workout.StepDuration.Reps
+
+@Composable
+private fun Comparison(w: PlannedWorkout, comparison: WorkoutComparison?, loading: Boolean, units: UnitSystem) {
+    if (comparison == null) {
+        if (loading) {
+            Box(Modifier.fillMaxWidth().padding(24.dp), contentAlignment = Alignment.Center) { CircularProgressIndicator(color = FitColors.White) }
+        } else {
+            SmallNote(stringResource(Res.string.workout_comparison_not_saved))
+            StepsList(w.definition, units)
+        }
+        return
+    }
+    comparison.steps.forEachIndexed { i, step ->
+        if (i > 0) RowLine()
+        ComparedStep(step, w.definition.sport, units)
+    }
+    comparison.repeats.forEach { r ->
+        SmallNote(stringResource(Res.string.workout_repeat_rounds, r.completed, r.planned), Modifier.padding(top = 8.dp))
+    }
+    SmallNote(TrainingFormat.alignment(comparison.summary.alignment).resolve(), Modifier.padding(top = 8.dp))
+    comparison.notes.forEach { SmallNote(TrainingFormat.note(it).resolve(), Modifier.padding(top = 4.dp)) }
+    SmallNote(stringResource(Res.string.workout_measured_note), Modifier.padding(top = 4.dp))
+}
+
+/** A step against what was done: its name and the pace run, the target and how much of it was on target. */
+@Composable
+private fun ComparedStep(step: StepComparisonDto, sport: Sport, units: UnitSystem) {
+    val purpose = stringResource(WorkoutWords.purpose(step.intent, sport))
+    val name = listOfNotNull(
+        step.iteration?.let { stringResource(Res.string.workout_round, it) },
+        stringResource(Res.string.workout_step_name, purpose, WorkoutWords.length(step.duration).resolve()),
+    ).joinToString(" · ")
+    val a = step.actual
+    // The number the target speaks of: the pace, or the heart rate.
+    val byHr = step.target is StepTarget.HeartRate || step.target is StepTarget.HeartRateZone
+    val pace = a?.let { ActivityFormat.paceOrSpeedNumber(sport, it.avgSpeedMps, units) }
+    val main = if (byHr) a?.avgHr?.let { ActivityFormat.bpm(it) } else pace
+    Column(Modifier.fillMaxWidth().padding(vertical = 12.dp).semantics(mergeDescendants = true) { }) {
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            Text(name, Modifier.weight(1f).alignByBaseline(), style = MaterialTheme.typography.titleMedium)
+            if (main != null) Text(main.resolve(), Modifier.alignByBaseline(), style = MaterialTheme.typography.titleLarge)
+        }
+        if (a == null) {
+            Text(stringResource(Res.string.workout_not_reached), style = MaterialTheme.typography.bodyMedium, color = FitColors.Muted)
+            return@Column
+        }
+        val target = WorkoutWords.target(step.target, sport, units)
+        val onTarget = step.inTargetPercent?.let { stringResource(Res.string.workout_step_on_target, it) }
+            ?: step.inTargetGap?.let { stringResource(Res.string.workout_step_on_target_gap, TrainingFormat.targetGap(it).resolve()) }
+        if (target != null || onTarget != null) {
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                Text(target?.let { stringResource(Res.string.workout_step_target, it.resolve()) }.orEmpty(), Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium, color = FitColors.Muted)
+                if (onTarget != null) Text(onTarget, style = MaterialTheme.typography.bodyMedium, color = FitColors.Muted)
+            }
+        }
+        // The rest of what was measured.
+        val done = listOfNotNull(
+            ActivityFormat.duration(a.durationSeconds)?.let { UiText.Plain(it) },
+            a.distanceMeters?.let { ActivityFormat.distance(it, units) },
+            if (byHr) ActivityFormat.paceOrSpeedWords(sport, a.avgSpeedMps, units) else a.avgHr?.let { ActivityFormat.bpm(it) },
+            a.avgCadence?.takeIf { sport == Sport.RUNNING }?.let { uiText(Res.string.value_spm, "${it.toInt()}") },
+            a.avgPower?.let { ActivityFormat.watts(it) },
+            if (step.completed) null else uiText(Res.string.workout_step_short),
+        )
+        Text(done.joinedBy(", ").resolve(), style = MaterialTheme.typography.bodyMedium, color = FitColors.Muted)
+        step.inTargetPercent?.let { FitBar(it / 100f, Modifier.padding(top = 8.dp)) }
+    }
+}
+
+/** Which run was it? The nearest is picked to begin with. */
+@Composable
+private fun RunPicker(
+    candidates: List<ActivitySummary>?,
+    units: UnitSystem,
+    zone: TimeZone,
+    today: LocalDate,
+    onPick: (ActivitySummary) -> Unit,
+    onDismiss: () -> Unit,
+) {
+    var picked by remember { mutableStateOf<String?>(null) }
+    val chosen = candidates?.firstOrNull { it.id == picked } ?: candidates?.firstOrNull()
+    FitSheet(
+        title = stringResource(Res.string.workout_which_run),
+        onDismiss = onDismiss,
+        buttons = { sheet ->
+            if (chosen != null) FitPrimaryButton(stringResource(Res.string.workout_use_run), { sheet.close { onPick(chosen) } }, Modifier.weight(1f))
+            FitSecondaryButton(stringResource(Res.string.action_cancel), { sheet.close() }, if (chosen == null) Modifier.weight(1f) else Modifier, container = FitColors.Field)
+        },
+    ) {
+        when {
+            candidates == null -> Box(Modifier.fillMaxWidth().padding(24.dp), contentAlignment = Alignment.Center) { CircularProgressIndicator(color = FitColors.White) }
+            candidates.isEmpty() -> Text(stringResource(Res.string.workout_no_candidates), style = MaterialTheme.typography.bodyLarge, color = FitColors.Muted)
+            else -> candidates.forEach { a ->
+                val on = a == chosen
+                Row(
+                    Modifier.fillMaxWidth().clip(MaterialTheme.shapes.large).background(if (on) FitColors.Field else FitColors.Top)
+                        .selectable(on, role = Role.RadioButton) { picked = a.id }
+                        .heightIn(min = 72.dp).padding(10.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(14.dp),
+                ) {
+                    ActivityTile(a)
+                    Column(Modifier.weight(1f)) {
+                        Text(runTitle(a, zone, today, units).resolve(), style = MaterialTheme.typography.titleMedium)
+                        Text(ActivityFormat.line(a, units).resolve(), style = MaterialTheme.typography.bodyMedium, color = FitColors.Muted)
                     }
+                    if (on) DayStateMark(DayState.DONE)
                 }
             }
-        },
-        confirmButton = { TextButton(onClick = onDismiss) { Text(stringResource(Res.string.action_cancel)) } },
-    )
+        }
+    }
 }

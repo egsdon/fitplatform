@@ -242,11 +242,11 @@ Done: **the athlete snapshot** (backend and app). The coach's model isn't connec
   - heart rate: max and resting with their profile source, zones from max heart rate, and lactate threshold (missing until Garmin sync);
   - running, 8 weeks: runs, time and distance per week (measured), pace, weeks with running, runs a week, the longest run of the last 4 weeks;
   - the trend of zone-2 pace (this 4 weeks against the 4 before);
-  - VO2max from a watch (missing until Garmin sync), and a VO2max estimate and threshold pace (Daniels–Gilbert) from the best effort, race or entered result of the last 12 weeks, named;
+  - VO2max from a watch (Garmin's own, once a day has one), and a VO2max estimate and threshold pace (Daniels–Gilbert) from the best effort, race or entered result of the last 12 weeks, named;
   - load: fitness (42-day average), fatigue (7-day), form, and weekly load, from each activity's Edwards load; activities without a load are counted and said;
   - records; race results, measured (races on the calendar done with a run) or entered (for a plan);
   - planned workouts of the last 4 weeks: done, skipped, missed.
-- **Coach tab:** shows the snapshot: each number in your units with where it came from (as a word, not only a color), its note, and what's not known, grouped by reason. Fetched each time the tab opens; not kept offline.
+- **Coach tab** (taken out of the app with the "Map" look, Phase 7): shows the snapshot: each number in your units with where it came from (as a word, not only a color), its note, and what's not known, grouped by reason. Fetched each time the tab opens; not kept offline.
 - **Tests:** 7 builder tests (everything missing when nothing is known, profile sources, measured weeks and what a run lacks, zone-2 pace, fitness from efforts, races and entered results, load averages and notes, compliance and results), 2 API tests against real PostgreSQL with an imported run, the OpenAPI check, 4 app tests, and a Coach step in both UI smoke tests. Tried on the Android emulator against the seeded account: the fastest 5 km of its run gives a VO2max estimate and threshold pace, and every missing fact gives its reason.
 Done: **the weekly review, proposals and their rules** (backend). Everything around the model, without the model: it waits for your provider choice and key.
 - **`CoachModel` port:** one adapter per provider; none is set up. Without one, `POST /coach/adaptations/run` answers `503 COACH_NOT_CONNECTED`. Tests use a scripted model that exists only in the test code.
@@ -380,10 +380,19 @@ Done: **the iPhone app with a free Apple ID**, from a friend's Mac ([06-your-par
 - **Checked:** the workflow `iphone-free-apple-id.yml` runs the script on a Mac without an Android SDK or Java set up, then builds the app for a real iPhone, unsigned. It runs when something that build depends on changes.
 - **Not checked:** signing it with an Apple ID and installing it on an iPhone.
 
+Done: **the "Map" look** (app, version 0.3.0). Every screen was drawn again.
+- **The look:** dark only; black, white and grey with one orange, big numbers, Instrument Sans. A run's route on a dark street map is the top of Today, a run's page and Progress, with the page as a rounded panel under it.
+- **Four tabs:** Today, Activities, Plan and Progress. The profile opens from the round button with your initials.
+- **Picked, not typed:** pace, distance, time, heart rate, dates, days and sport are chosen on wheels, tiles and a calendar. Only names are typed. A new workout starts from a kind (easy, long, intervals, tempo) with paces from your own runs.
+- **VO2max:** Garmin's own figure where it has one, otherwise the app's estimate, and the page says which. Holding the number shows its decimals.
+- **The coach is out of the app.** Its server part stays, switched off.
+- **Map pictures** (`RoutePicture`) are drawn once by MapLibre and kept on the phone, so lists and Today don't each run a live map. Without a connection, the route shows without streets.
+- **Tests:** the app tests, and both UI smoke tests rewritten for the new screens. The Android one also passes its accessibility checks on 320 and 360 dp wide screens; small screens with large text, and every page offline, were looked at on the emulator.
+
 Still to do:
 - Performance: measure the baseline profile on a real Android phone.
 - Accessibility: a pass by hand with TalkBack and VoiceOver.
-- Languages: the server's text (its errors and notes, the coach's proposals, plan workouts' names) and workouts' steps as text (see [01-architecture.md](01-architecture.md) §1.6).
+- Languages: the server's text (its errors and notes, plan workouts' names) and workouts' steps as text (see [01-architecture.md](01-architecture.md) §1.6).
 - Store listings' screenshots, TestFlight + Play internal testing (need the accounts: [06-your-part.md](06-your-part.md), item 3).
 - Privacy policy and terms: drafted in [legal/](legal/README.md); yours to complete and publish ([06-your-part.md](06-your-part.md), item 7).
 

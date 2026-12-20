@@ -42,7 +42,7 @@ fun UiText.resolve(): String = when (this) {
     is UiText.Plain -> text
     is UiText.Of -> stringResource(res, *args.map { if (it is UiText) it.resolve() else it }.toTypedArray())
     is UiText.Counted -> pluralStringResource(res, count, count)
-    is UiText.Joined -> parts.map { it.resolve() }.joinToString(separator)
+    is UiText.Joined -> parts.map { it.resolve() }.filter { it.isNotEmpty() }.joinToString(separator)
     is UiText.Number -> text.replace(".", stringResource(Res.string.decimal_point))
     is UiText.NoBreak -> text.resolve().replace(' ', NBSP)
 }

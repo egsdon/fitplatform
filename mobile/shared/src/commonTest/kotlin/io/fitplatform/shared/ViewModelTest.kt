@@ -9,13 +9,11 @@ import io.fitplatform.domain.LocalFile
 import io.fitplatform.domain.AuthRepository
 import io.fitplatform.domain.LoginUseCase
 import io.fitplatform.domain.Outcome
-import io.fitplatform.domain.PreferencesRepository
 import io.fitplatform.domain.Profile
 import io.fitplatform.domain.ProfileDraft
 import io.fitplatform.domain.ProfileRepository
 import io.fitplatform.domain.SaveProfileUseCase
 import io.fitplatform.domain.SessionState
-import io.fitplatform.domain.ThemeMode
 import io.fitplatform.shared.auth.LoginViewModel
 import io.fitplatform.shared.profile.ProfileViewModel
 import io.fitplatform.shared.resources.Res
@@ -91,11 +89,6 @@ class ViewModelTest {
         override suspend fun logout() { loggedOut = true }
     }
 
-    private class FakePrefs : PreferencesRepository {
-        override val themeMode = MutableStateFlow(ThemeMode.SYSTEM)
-        override fun setThemeMode(mode: ThemeMode) { themeMode.value = mode }
-    }
-
     private class FakeAccount : AccountRepository {
         var exportResult: Outcome<LocalFile> = Outcome.Success(LocalFile("/tmp/export.zip", "fitplatform-export-2026-12-15.zip", "application/zip"))
         var deleteResult: Outcome<Unit> = Outcome.Success(Unit)
@@ -108,7 +101,7 @@ class ViewModelTest {
     }
 
     private fun profileVm(repo: FakeProfiles, auth: FakeAuth = FakeAuth(), account: FakeAccount = FakeAccount()) =
-        ProfileViewModel(repo, SaveProfileUseCase(repo), auth, FakePrefs(), account)
+        ProfileViewModel(repo, SaveProfileUseCase(repo), auth, account)
 
     @Test
     fun anExportIsHandedToTheSaverOnceAndSayWhereItWent() = runTest {
@@ -200,6 +193,41 @@ class ViewModelTest {
         assertEquals(3L, sent?.second)
         assertFalse(vm.state.value.dirty)
         assertEquals(uiText(Res.string.profile_saved), vm.state.value.message)
+    }
+
+    @Test
+    fun whatIsPickedIsSavedAtOnceAndWhatChangesMeanwhileAfterIt() = runTest {
+        val repo = FakeProfiles(saved)
+        val sent = mutableListOf<Pair<ProfileDraft, Long>>()
+        lateinit var vm: ProfileViewModel
+        repo.nextUpdate = { draft, version ->
+            sent += draft to version
+            // Picked while the first one is on its way.
+            if (sent.size == 1) vm.pick { copy(heightCm = "170") }
+            Outcome.Success(saved.copy(weightKg = draft.weightKg, heightCm = draft.heightCm, version = version + 1))
+        }
+        vm = profileVm(repo)
+        vm.pick { copy(weightKg = "57.5") }
+        assertEquals(listOf(57.5 to 168.5, 57.5 to 170.0), sent.map { it.first.weightKg to it.first.heightCm })
+        assertEquals(listOf(3L, 4L), sent.map { it.second }, "each on the version before it")
+        assertEquals("170", vm.state.value.form?.heightCm)
+        assertFalse(vm.state.value.dirty)
+        assertEquals(uiText(Res.string.profile_saved), vm.state.value.message)
+    }
+
+    @Test
+    fun aPickThatCouldNotBeSavedStaysToBeTriedAgain() = runTest {
+        val repo = FakeProfiles(saved)
+        repo.nextUpdate = { _, _ -> Outcome.Failure(AppError.Network) }
+        val vm = profileVm(repo)
+        vm.pick { copy(weightKg = "57.5") }
+        assertTrue(vm.state.value.dirty)
+        assertTrue(vm.state.value.messageIsError)
+        assertEquals("57.5", vm.state.value.form?.weightKg)
+
+        repo.nextUpdate = { draft, version -> Outcome.Success(saved.copy(weightKg = draft.weightKg, version = version + 1)) }
+        vm.save()
+        assertFalse(vm.state.value.dirty)
     }
 
     @Test

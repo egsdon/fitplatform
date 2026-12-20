@@ -1,8 +1,10 @@
 package io.fitplatform.android
 
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.ComposeTimeoutException
 import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasScrollToNodeAction
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
@@ -15,6 +17,7 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performImeAction
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performScrollToNode
+import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.test.printToLog
@@ -47,84 +50,82 @@ class SmokeTest {
     fun signInOpenTheRunAndItsMapSaveTheProfileSignOutAndDeleteAnAccount() {
         signIn()
 
-        // Home greets the account holder once the profile has loaded.
-        await(hasTestTag(TestTags.SCREEN_TITLE) and hasText("Robin", substring = true), "the greeting on Home")
-        // Today, from the calendar: the test account has no plan and its run was two days ago, so nothing; or, when
+        // Today knows who signed in once the profile has loaded: their initials lead to it.
+        await(profileOf("Robin"), "the profile button on Today")
+        // Today's plan, from the calendar: the test account has none and its run was two days ago, so nothing; or, when
         // this test ran before against the same server, the workout it added below.
-        await(hasText("No plan yet") or hasText("Smoke test run", substring = true), "today on Home")
+        await(hasText("No plan yet") or hasText(WORKOUT, substring = true), "today's plan on Today")
 
         // Activities: the seeded run and its detail screen.
         compose.onNodeWithTag(TestTags.tab("Activities")).performClick()
         await(hasTestTag(TestTags.ACTIVITY_CARD), "the seeded run in the list")
         compose.onAllNodesWithTag(TestTags.ACTIVITY_CARD).onFirst().performClick()
 
-        // The map loads once its card is on screen. Its button appears only once the map has its
-        // style and tiles from OpenFreeMap.
-        scrollTo(TestTags.ROUTE_MAP)
+        // Its button appears only once the map has its style and tiles from OpenFreeMap.
         await(hasTestTag(TestTags.MAP_EXPAND), "the map to load", MAP_TIMEOUT_MS)
-        compose.onNodeWithTag(TestTags.MAP_EXPAND).performScrollTo().performClick()
+        compose.onNodeWithTag(TestTags.MAP_EXPAND).performClick()
         await(hasTestTag(TestTags.MAP_CLOSE), "the full-screen map")
         compose.onNodeWithTag(TestTags.MAP_CLOSE).performClick()
         awaitGone(hasTestTag(TestTags.MAP_CLOSE), "the full-screen map to close")
         scrollTo(TestTags.SPLITS)
         compose.onNodeWithTag(TestTags.BACK).performClick()
 
-        // Calendar: this week, fetched from the server.
-        compose.onNodeWithTag(TestTags.tab("Calendar")).performClick()
-        await(hasTestTag(TestTags.CALENDAR_WEEK), "this week on the calendar")
+        // Plan: this week, fetched from the server.
+        compose.onNodeWithTag(TestTags.tab("Plan")).performClick()
+        await(hasTestTag(TestTags.CALENDAR_WEEK), "this week on Plan")
 
-        // A workout of your own: added from the week through the editor, then shown on its own page.
-        scrollTo(TestTags.ADD_WORKOUT)
+        // A workout of your own: started from a kind, named, then shown on its own page.
         compose.onNodeWithTag(TestTags.ADD_WORKOUT).performClick()
-        await(hasTestTag(TestTags.WORKOUT_NAME), "the workout editor")
-        compose.onNodeWithTag(TestTags.WORKOUT_NAME).performTextInput("Smoke test run")
+        await(hasTestTag(TestTags.workoutStart("EASY")), "the kinds of workout")
+        compose.onNodeWithTag(TestTags.workoutStart("EASY")).performClick()
+        await(hasTestTag(TestTags.RENAME_WORKOUT), "the workout editor")
+        compose.onNodeWithTag(TestTags.RENAME_WORKOUT).performClick()
+        await(hasTestTag(TestTags.WORKOUT_NAME), "the sheet with the workout's name")
+        compose.onNodeWithTag(TestTags.WORKOUT_NAME).performTextReplacement(WORKOUT)
         // A keyboard closing (or restarting) mid-tap moves the button away from under it.
         Espresso.closeSoftKeyboard()
+        compose.onNodeWithTag(TestTags.PICK_USE).performClick()
+        awaitGone(hasTestTag(TestTags.WORKOUT_NAME), "the sheet to close")
         scrollTo(TestTags.SAVE_WORKOUT)
         compose.onNodeWithTag(TestTags.SAVE_WORKOUT).performClick()
-        await(hasTestTag(TestTags.EDIT_WORKOUT), "the new workout's page")
+        await(hasTestTag(TestTags.SCREEN_TITLE) and hasText(WORKOUT), "the new workout's page")
+        scrollTo(TestTags.EDIT_WORKOUT)
         compose.onNodeWithTag(TestTags.BACK).performClick()
-        // The calendar keeps its place near the bottom, where the week's card may not be laid out: wait for the page to go.
         awaitGone(hasTestTag(TestTags.EDIT_WORKOUT), "the workout's page to close")
-        // Back up to the switch.
         scrollTo(TestTags.MODE_MONTH)
         compose.onNodeWithTag(TestTags.MODE_MONTH).performClick()
-        await(hasTestTag(TestTags.CALENDAR_MONTH), "this month on the calendar")
-
-        // Coach: what it knows about you, from the server.
-        compose.onNodeWithTag(TestTags.tab("Coach")).performClick()
-        await(hasTestTag(TestTags.COACH_SNAPSHOT), "what the coach knows")
-        // A review now: the test server's coach answers with a note.
-        await(hasTestTag(TestTags.COACH_REVIEW), "the review button")
-        compose.onNodeWithTag(TestTags.COACH_REVIEW).performClick()
-        await(hasText("Your week looks on track", substring = true), "the coach's note")
+        await(hasTestTag(TestTags.CALENDAR_MONTH), "this month on Plan")
 
         // Progress: weekly running from the server, this week picked to begin with.
         compose.onNodeWithTag(TestTags.tab("Progress")).performClick()
-        await(hasText("This week, so far", substring = true), "this week on the running chart")
+        await(hasTestTag(TestTags.OPEN_PROFILE), "Progress")
+        scrollTo(TestTags.PROGRESS_RUNNING)
+        await(hasContentDescription("This week, so far", substring = true), "this week on the running chart")
 
-        // Profile: save a weight. One that differs from the stored one, so there is a change to save
-        // even when the test runs again against the same server.
-        compose.onNodeWithTag(TestTags.tab("Profile")).performClick()
-        await(hasTestTag(TestTags.WEIGHT), "the profile form")
-        val stored = compose.onNodeWithTag(TestTags.WEIGHT).fetchSemanticsNode().config[SemanticsProperties.EditableText].text
-        val weight = if (stored == "70") "71" else "70"
-        compose.onNodeWithTag(TestTags.WEIGHT).performScrollTo().performTextReplacement(weight)
-        // The keyboard resizes the screen as it goes: close it, as a user would, so the button stays put.
-        Espresso.closeSoftKeyboard()
-        await(hasTestTag(TestTags.SAVE_PROFILE), "the Save button for the change")
-        compose.onNodeWithTag(TestTags.SAVE_PROFILE).performScrollTo().performClick()
+        // Profile: another weight, picked on its wheel and saved at once.
+        openProfile()
+        scrollTo(TestTags.WEIGHT)
+        compose.onNodeWithTag(TestTags.WEIGHT).performClick()
+        await(weightWheel, "the weight wheel")
+        val at = compose.onNode(weightWheel).fetchSemanticsNode().config[SemanticsProperties.ProgressBarRangeInfo].current
+        compose.onNode(weightWheel).performSemanticsAction(SemanticsActions.SetProgress) { it(at + 1) }
+        compose.waitForIdle()
+        val weight = compose.onNodeWithTag(TestTags.PICK_USE).fetchSemanticsNode().config[SemanticsProperties.Text].first().text.removePrefix("Use ")
+        compose.onNodeWithTag(TestTags.PICK_USE).performClick()
+        await(hasTestTag(TestTags.WEIGHT) and hasText(weight, substring = true), "the weight on its row")
+        waitUntilListHolds(TestTags.MESSAGE, "the save confirmation")
         await(hasTestTag(TestTags.MESSAGE) and hasText("Profile saved."), "the save confirmation")
 
         // Sign out, sign back in: the weight is still there.
-        compose.onNodeWithTag(TestTags.SIGN_OUT).performScrollTo().performClick()
+        signOut()
         signIn()
-        await(hasTestTag(TestTags.SCREEN_TITLE) and hasText("Robin", substring = true), "Home after signing in again")
-        compose.onNodeWithTag(TestTags.tab("Profile")).performClick()
-        await(hasTestTag(TestTags.WEIGHT) and hasText(weight), "the saved weight after signing in again")
+        await(profileOf("Robin"), "Today after signing in again")
+        openProfile()
+        scrollTo(TestTags.WEIGHT)
+        await(hasTestTag(TestTags.WEIGHT) and hasText(weight, substring = true), "the saved weight after signing in again")
 
         // Delete an account: a new one, so the seeded account is there for the next run.
-        compose.onNodeWithTag(TestTags.SIGN_OUT).performScrollTo().performClick()
+        signOut()
         await(hasTestTag(TestTags.GO_REGISTER), "the sign-in screen")
         compose.onNodeWithTag(TestTags.GO_REGISTER).performScrollTo().performClick()
         await(hasTestTag(TestTags.REGISTER_EMAIL), "the register screen")
@@ -134,10 +135,10 @@ class SmokeTest {
         compose.onNodeWithTag(TestTags.REGISTER_PASSWORD).performTextInput(PASSWORD)
         Espresso.closeSoftKeyboard()
         compose.onNodeWithTag(TestTags.CREATE_ACCOUNT).performScrollTo().performClick()
-        await(hasTestTag(TestTags.SCREEN_TITLE) and hasText("Deletable", substring = true), "Home for the new account")
-        compose.onNodeWithTag(TestTags.tab("Profile")).performClick()
-        await(hasTestTag(TestTags.DELETE_ACCOUNT), "the delete button")
-        compose.onNodeWithTag(TestTags.DELETE_ACCOUNT).performScrollTo().performClick()
+        await(profileOf("Deletable"), "Today for the new account")
+        openProfile()
+        scrollTo(TestTags.DELETE_ACCOUNT)
+        compose.onNodeWithTag(TestTags.DELETE_ACCOUNT).performClick()
         await(hasTestTag(TestTags.DELETE_PASSWORD), "the delete dialog")
         compose.onNodeWithTag(TestTags.DELETE_PASSWORD).performTextInput(PASSWORD)
         Espresso.closeSoftKeyboard()
@@ -150,6 +151,26 @@ class SmokeTest {
         await(hasTestTag(TestTags.MESSAGE) and hasText("Invalid email or password"), "the sign-in error")
     }
 
+    /** The round button with someone's initials, on Today and Progress; a screen reader hears whose profile it is. */
+    private fun profileOf(name: String) = hasTestTag(TestTags.OPEN_PROFILE) and hasContentDescription(name, substring = true)
+
+    private val weightWheel = hasContentDescription("Weight") and SemanticsMatcher.keyIsDefined(SemanticsActions.SetProgress)
+
+    private fun openProfile() {
+        compose.onNodeWithTag(TestTags.OPEN_PROFILE).performClick()
+        // The page is a list: its parts are there once it has the profile and is scrolled to them.
+        waitUntilListHolds(TestTags.WEIGHT, "the profile")
+        audit.check("the profile")
+    }
+
+    private fun signOut() {
+        scrollTo(TestTags.SIGN_OUT)
+        compose.onNodeWithTag(TestTags.SIGN_OUT).performClick()
+    }
+
+    private fun waitUntilListHolds(tag: String, what: String) =
+        waitFor(what, TIMEOUT_MS) { runCatching { scrollTo(tag) }.isSuccess }
+
     private fun signIn() {
         await(hasTestTag(TestTags.EMAIL), "the sign-in screen")
         compose.onNodeWithTag(TestTags.EMAIL).performTextInput(EMAIL)
@@ -159,7 +180,6 @@ class SmokeTest {
         compose.onNodeWithTag(TestTags.SIGN_IN).performScrollTo().performClick()
     }
 
-    /** Network calls are not something Compose waits for, so wait for what they lead to. */
     /** Scrolls until [tag] shows, in whichever list holds it: on a tablet a run's page sits beside the activities list. */
     private fun scrollTo(tag: String) {
         val lists = compose.onAllNodes(hasScrollToNodeAction())
@@ -176,6 +196,7 @@ class SmokeTest {
         throw AssertionError("No list on screen holds $tag", last)
     }
 
+    /** Network calls are not something Compose waits for, so wait for what they lead to. */
     private fun await(matcher: SemanticsMatcher, what: String, timeoutMs: Long = TIMEOUT_MS) {
         waitFor(what, timeoutMs) { compose.onAllNodes(matcher).fetchSemanticsNodes().isNotEmpty() }
         compose.waitForIdle()
@@ -198,6 +219,7 @@ class SmokeTest {
         // The account UiTestServer creates (test data only).
         const val EMAIL = "robin@fitplatform.test"
         const val PASSWORD = "smoke-test-password"
+        const val WORKOUT = "Smoke test run"
         const val TIMEOUT_MS = 15_000L
         const val MAP_TIMEOUT_MS = 60_000L
     }

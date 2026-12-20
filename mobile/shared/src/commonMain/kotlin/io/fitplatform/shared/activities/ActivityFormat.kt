@@ -1,5 +1,21 @@
 package io.fitplatform.shared.activities
 
+import kotlin.math.roundToInt
+import io.fitplatform.shared.calendar.TrainingFormat
+import io.fitplatform.domain.ActivitySummary
+import io.fitplatform.shared.resources.sports_other
+import io.fitplatform.shared.resources.sports_multisport
+import io.fitplatform.shared.resources.sports_strength
+import io.fitplatform.shared.resources.sports_hiking
+import io.fitplatform.shared.resources.sports_walking
+import io.fitplatform.shared.resources.sports_swimming
+import io.fitplatform.shared.resources.sports_cycling
+import io.fitplatform.shared.resources.sports_running
+import io.fitplatform.shared.resources.day_with_time
+import io.fitplatform.shared.resources.unit_mph
+import io.fitplatform.shared.resources.unit_kmh
+import io.fitplatform.shared.resources.per_mile
+import io.fitplatform.shared.resources.per_km
 import io.fitplatform.contracts.api.activity.DeviceDto
 import io.fitplatform.contracts.api.activity.EffortType
 import io.fitplatform.contracts.api.activity.Sport
@@ -143,6 +159,84 @@ object ActivityFormat {
         return uiText(if (units == UnitSystem.IMPERIAL) Res.string.value_ft else Res.string.value_m, "$sign${kotlin.math.abs(rounded)}")
     }
 
+    /** "8.4 km", "35 km": to a tenth, for where a glance is enough. Null when it wasn't recorded or there was none. */
+    fun distanceRound(meters: Double?, units: UnitSystem): UiText? {
+        if (meters == null || meters <= 0) return null
+        return distanceUnit(distanceNumber(meters, units), units)
+    }
+
+    /** "8.4", "35": the same without its unit. */
+    fun distanceNumber(meters: Double, units: UnitSystem): UiText =
+        UiText.Number(fixed(if (units == UnitSystem.IMPERIAL) meters / Units.METERS_PER_MILE else meters / Units.METERS_PER_KM, 1).removeSuffix(".0"))
+
+    /** How much it was: its distance, or its time where there is no distance (a strength session). */
+    fun size(a: ActivitySummary, units: UnitSystem): UiText? =
+        distanceRound(a.distanceM, units) ?: (a.movingS ?: a.elapsedS)?.let { TrainingFormat.hoursMinutes(it.roundToInt()) }
+
+    /** "5:12", without its unit. */
+    fun paceNumber(speedMps: Double?, units: UnitSystem): String? {
+        if (speedMps == null || speedMps <= 0.0) return null
+        val seconds = ((if (units == UnitSystem.IMPERIAL) Units.METERS_PER_MILE else Units.METERS_PER_KM) / speedMps).roundToLong()
+        return if (seconds >= 100 * 60) null else "${seconds / 60}:${two(seconds % 60)}"
+    }
+
+    /** "25.4", without its unit. */
+    fun speedNumber(speedMps: Double?, units: UnitSystem): UiText? =
+        speedMps?.takeIf { it >= 0 }?.let { UiText.Number(fixed(it * 3600 / (if (units == UnitSystem.IMPERIAL) Units.METERS_PER_MILE else 1000.0), 1)) }
+
+    /** What [paceNumber] or [speedNumber] is in: "per km", "km/h". */
+    fun paceOrSpeedUnit(sport: Sport, units: UnitSystem): UiText {
+        val imperial = units == UnitSystem.IMPERIAL
+        return uiText(
+            if (usesPace(sport)) (if (imperial) Res.string.per_mile else Res.string.per_km) else (if (imperial) Res.string.unit_mph else Res.string.unit_kmh),
+        )
+    }
+
+    fun paceOrSpeedNumber(sport: Sport, speedMps: Double?, units: UnitSystem): UiText? =
+        if (usesPace(sport)) paceNumber(speedMps, units)?.let { UiText.Plain(it) } else speedNumber(speedMps, units)
+
+    /** "5:12 per km", "25.4 km/h". */
+    fun paceOrSpeedWords(sport: Sport, speedMps: Double?, units: UnitSystem): UiText? =
+        paceOrSpeedNumber(sport, speedMps, units)?.let { listOf(it, paceOrSpeedUnit(sport, units)).joinedBy(" ") }
+
+    /** The line under an activity's name: "8.4 km, 34:22, 5:38 per km", "48 min, 112 bpm". */
+    fun lineWithSize(a: ActivitySummary, units: UnitSystem): UiText {
+        val moved = (a.distanceM ?: 0.0) > 0
+        val speed = if (moved) paceOrSpeedWords(a.sport, a.avgSpeedMps, units) else null
+        return listOfNotNull(
+            size(a, units),
+            if (moved) duration(a.movingS ?: a.elapsedS)?.let { UiText.Plain(it) } else null,
+            speed,
+            if (speed == null) a.avgHr?.let { bpm(it) } else null,
+        ).joinedBy(", ")
+    }
+
+    /** The line under an activity's size: "34:22, 5:38 per km", "Strength, 118 bpm". Runs go without saying. */
+    fun line(a: ActivitySummary, units: UnitSystem): UiText {
+        val moved = (a.distanceM ?: 0.0) > 0
+        val speed = if (moved) paceOrSpeedWords(a.sport, a.avgSpeedMps, units) else null
+        return listOfNotNull(
+            if (a.sport == Sport.RUNNING && moved) null else sportLabel(a.sport),
+            if (moved) duration(a.movingS ?: a.elapsedS)?.let { UiText.Plain(it) } else null,
+            speed,
+            if (speed == null) a.avgHr?.let { bpm(it) } else null,
+        ).joinedBy(", ")
+    }
+
+    /** The sport of a list of activities: "Runs". */
+    fun sportsLabel(sport: Sport): UiText = uiText(
+        when (sport) {
+            Sport.RUNNING -> Res.string.sports_running
+            Sport.CYCLING -> Res.string.sports_cycling
+            Sport.SWIMMING -> Res.string.sports_swimming
+            Sport.WALKING -> Res.string.sports_walking
+            Sport.HIKING -> Res.string.sports_hiking
+            Sport.STRENGTH -> Res.string.sports_strength
+            Sport.MULTISPORT -> Res.string.sports_multisport
+            Sport.OTHER -> Res.string.sports_other
+        },
+    )
+
     /** "2.6 km": one decimal, for chart axes. */
     fun distanceShort(meters: Double, units: UnitSystem): UiText {
         val value = if (units == UnitSystem.IMPERIAL) meters / Units.METERS_PER_MILE else meters / Units.METERS_PER_KM
@@ -208,6 +302,14 @@ object ActivityFormat {
         }
         return listOf(day, UiText.Plain(time)).joinedBy()
     }
+
+    /** "Today, 07:30", "Friday, 20:51" in the last week, "Sunday 13 December, 09:12" before that. */
+    fun startWords(startAt: Instant, utcOffsetS: Int?, fallbackZone: TimeZone, today: LocalDate): UiText {
+        val local = localStart(startAt, utcOffsetS, fallbackZone)
+        return uiText(Res.string.day_with_time, Dates.dayWords(local.date, today), clockTime(local))
+    }
+
+    fun clockTime(at: LocalDateTime): String = "${two(at.hour.toLong())}:${two(at.minute.toLong())}"
 
     fun localStart(startAt: Instant, utcOffsetS: Int?, fallbackZone: TimeZone): LocalDateTime {
         val zone = utcOffsetS?.let { FixedOffsetTimeZone(UtcOffset(seconds = it)) } ?: fallbackZone

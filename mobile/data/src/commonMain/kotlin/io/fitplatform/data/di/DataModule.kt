@@ -10,28 +10,23 @@ import io.fitplatform.data.push.PushRegistrar
 import io.fitplatform.data.push.PushTokens
 import io.fitplatform.data.repository.ActivityRepositoryImpl
 import io.fitplatform.data.repository.AuthRepositoryImpl
-import io.fitplatform.data.repository.CoachRepositoryImpl
 import io.fitplatform.data.repository.AccountRepositoryImpl
 import io.fitplatform.data.repository.IntegrationRepositoryImpl
 import io.fitplatform.data.repository.ProgressRepositoryImpl
-import io.fitplatform.data.repository.PreferencesRepositoryImpl
 import io.fitplatform.data.repository.ProfileRepositoryImpl
 import io.fitplatform.data.repository.SignOutCleanup
 import io.fitplatform.data.repository.TrainingRepositoryImpl
 import io.fitplatform.domain.ActivityRepository
 import io.fitplatform.domain.AuthRepository
-import io.fitplatform.domain.CoachRepository
 import io.fitplatform.domain.AccountRepository
 import io.fitplatform.domain.IntegrationRepository
 import io.fitplatform.domain.ProgressRepository
 import io.fitplatform.domain.LoginUseCase
-import io.fitplatform.domain.PreferencesRepository
 import io.fitplatform.domain.ProfileRepository
 import io.fitplatform.domain.RegisterUseCase
 import io.fitplatform.domain.SaveProfileUseCase
 import io.fitplatform.domain.TrainingRepository
 import app.cash.sqldelight.db.SqlDriver
-import com.russhwolf.settings.Settings
 import io.ktor.client.engine.HttpClientEngine
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -58,8 +53,6 @@ fun dataModule(config: ApiConfig): Module = module {
     single<ProfileRepository> { ProfileRepositoryImpl(get(), get(), get(), Dispatchers.IO) }
     single<ActivityRepository> { ActivityRepositoryImpl(get(), get(), get(), Dispatchers.IO) }
     single<TrainingRepository> { TrainingRepositoryImpl(get(), get(), get(), Dispatchers.IO) }
-    single<PreferencesRepository> { PreferencesRepositoryImpl(get<Settings>()) }
-    single<CoachRepository> { CoachRepositoryImpl(get()) }
     single<ProgressRepository> { ProgressRepositoryImpl(get()) }
     single<AccountRepository> { AccountRepositoryImpl(get(), get(), Dispatchers.IO) }
     single<IntegrationRepository> { IntegrationRepositoryImpl(get()) }

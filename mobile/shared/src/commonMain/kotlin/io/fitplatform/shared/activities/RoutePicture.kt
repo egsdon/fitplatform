@@ -1,0 +1,180 @@
+package io.fitplatform.shared.activities
+
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.calculateEndPadding
+import androidx.compose.foundation.layout.calculateStartPadding
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.draw.drawWithCache
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.StrokeJoin
+import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.drawText
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.DpSize
+import androidx.compose.ui.unit.IntSize
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import io.fitplatform.designsystem.FitColors
+import io.fitplatform.designsystem.MapColors
+import io.fitplatform.shared.resources.Res
+import io.fitplatform.shared.resources.map_of_route
+import io.fitplatform.shared.resources.route_shape
+import org.jetbrains.compose.resources.stringResource
+
+/** A numbered place on the route: after 1 km, 2 km, … */
+data class RouteMark(val label: String, val at: Pair<Double, Double>)
+
+/** Shows a run where it was: [route] in orange over a still picture of the map, or on plain ground while there is none. */
+@Composable
+fun RoutePicture(
+    route: RouteGeometry?,
+    modifier: Modifier = Modifier,
+    /** Other runs, fainter, under it. */
+    others: List<RouteGeometry> = emptyList(),
+    /** What the picture shows all of; the routes unless given. */
+    bounds: MapBounds? = null,
+    /** Kept clear of the route: what lies over the picture's edges. */
+    padding: PaddingValues = PaddingValues(24.dp),
+    lineWidth: Dp = 5.dp,
+    marks: List<RouteMark> = emptyList(),
+    cursor: Pair<Double, Double>? = null,
+    /** Without the map, for pictures too small to read one. */
+    streets: Boolean = true,
+    /** Where the credit of the map's makers goes, from the bottom; null where the page shows it elsewhere. */
+    creditBottom: Dp? = null,
+    onTap: (() -> Unit)? = null,
+    description: String? = null,
+) {
+    val shown = bounds ?: remember(route, others) { MapBounds.around(listOfNotNull(route) + others) } ?: return
+    BoxWithConstraints(modifier.clipToBounds().background(MapColors.Block)) {
+        val ltr = LocalLayoutDirection.current
+        val frame = remember(shown, maxWidth, maxHeight, padding, ltr) {
+            MapFrame.fit(
+                shown, DpSize(maxWidth, maxHeight),
+                left = padding.calculateStartPadding(ltr), top = padding.calculateTopPadding(),
+                right = padding.calculateEndPadding(ltr), bottom = padding.calculateBottomPadding(),
+            )
+        }
+        val picture = if (streets) rememberMapPicture(frame) else null
+        val text = description ?: stringResource(if (picture != null) Res.string.map_of_route else Res.string.route_shape)
+        Box(
+            Modifier.fillMaxSize()
+                .then(if (onTap != null) Modifier.clickable(interactionSource = null, indication = null, role = Role.Button, onClick = onTap) else Modifier)
+                .semantics { contentDescription = text },
+        ) {
+            if (picture != null) MapPicture(picture)
+            RouteLines(frame, route, others, lineWidth)
+            RouteMarks(frame, route, marks, cursor, lineWidth)
+        }
+        if (picture != null && creditBottom != null) {
+            Text(
+                MapStyle.CREDIT,
+                Modifier.align(Alignment.BottomStart).padding(start = 22.dp, end = 22.dp, bottom = creditBottom).clearAndSetSemantics { },
+                style = MaterialTheme.typography.labelSmall.copy(fontSize = 11.sp, lineHeight = 14.sp, fontWeight = FontWeight.Normal),
+                color = FitColors.Muted,
+            )
+        }
+    }
+}
+
+@Composable
+private fun MapPicture(picture: ImageBitmap) {
+    // Fades in over the plain ground, so a map that arrives late doesn't jump.
+    var shown by remember { mutableStateOf(false) }
+    LaunchedEffect(Unit) { shown = true }
+    val alpha by animateFloatAsState(if (shown) 1f else 0f)
+    Canvas(Modifier.fillMaxSize()) {
+        drawImage(picture, dstSize = IntSize(size.width.toInt(), size.height.toInt()), alpha = alpha)
+    }
+}
+
+private fun RouteGeometry.path(frame: MapFrame, density: Density) = Path().apply {
+    segments.forEach { segment ->
+        segment.forEachIndexed { i, p -> frame.at(p, density).let { if (i == 0) moveTo(it.x, it.y) else lineTo(it.x, it.y) } }
+    }
+}
+
+@Composable
+private fun RouteLines(frame: MapFrame, route: RouteGeometry?, others: List<RouteGeometry>, width: Dp) {
+    Box(
+        Modifier.fillMaxSize().drawWithCache {
+            val line = route?.path(frame, this)
+            val rest = others.map { it.path(frame, this) }
+            val stroke = Stroke(width.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round)
+            // A dark edge keeps the line readable over busy streets.
+            val casing = Stroke((width * 2).toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round)
+            onDrawBehind {
+                rest.forEach { drawPath(it, FitColors.Accent, alpha = 0.38f, style = stroke) }
+                if (line != null) {
+                    drawPath(line, MapColors.Block, style = casing)
+                    drawPath(line, FitColors.Accent, style = stroke)
+                }
+            }
+        },
+    )
+}
+
+/** The kilometres, where it started, and the moment picked on a chart. */
+@Composable
+private fun RouteMarks(frame: MapFrame, route: RouteGeometry?, marks: List<RouteMark>, cursor: Pair<Double, Double>?, width: Dp) {
+    if (route == null) return
+    val density = LocalDensity.current
+    val measurer = rememberTextMeasurer()
+    val style = markStyle()
+    Canvas(Modifier.fillMaxSize()) {
+        marks.forEach { m ->
+            val at = frame.at(m.at, density)
+            val laid = measurer.measure(m.label, style)
+            drawCircle(FitColors.OnAccent, maxOf(11.dp.toPx(), laid.size.width / 2f + 4.dp.toPx()), at)
+            drawText(laid, topLeft = at - Offset(laid.size.width / 2f, laid.size.height / 2f))
+        }
+        dot(frame.at(route.start, density), FitColors.White, width)
+        if (cursor != null) {
+            val at = frame.at(cursor, density)
+            drawCircle(FitColors.Accent, 10.dp.toPx(), at)
+            drawCircle(FitColors.White, 6.dp.toPx(), at)
+        }
+    }
+}
+
+@Composable
+internal fun markStyle(): TextStyle = MaterialTheme.typography.labelSmall.copy(fontSize = 12.sp, lineHeight = 14.sp, fontWeight = FontWeight.Bold, color = FitColors.White)
+
+private fun DrawScope.dot(at: Offset, color: Color, line: Dp) {
+    val r = (line * 1.3f).toPx()
+    drawCircle(MapColors.Block, r + 2.5.dp.toPx(), at)
+    drawCircle(color, r, at)
+}

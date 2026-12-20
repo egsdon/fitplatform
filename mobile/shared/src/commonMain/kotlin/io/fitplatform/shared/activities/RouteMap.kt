@@ -1,86 +1,78 @@
 package io.fitplatform.shared.activities
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.asPaddingValues
-import androidx.compose.foundation.layout.calculateEndPadding
-import androidx.compose.foundation.layout.calculateStartPadding
-import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
-import androidx.compose.material3.FilledTonalIconButton
-import androidx.compose.material3.Icon
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.minimumInteractiveComponentSize
-import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.graphics.luminance
-import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
+import io.fitplatform.designsystem.FitColors
 import io.fitplatform.designsystem.FitIcons
+import io.fitplatform.designsystem.MapColors
+import io.fitplatform.designsystem.RoundButton
+import io.fitplatform.designsystem.StatGrid
+import io.fitplatform.designsystem.StatValue
+import io.fitplatform.designsystem.TopPill
 import io.fitplatform.shared.resources.Res
 import io.fitplatform.shared.resources.map_close
 import io.fitplatform.shared.resources.map_of_route
+import io.fitplatform.shared.resources.map_shape_only
+import io.fitplatform.shared.resources.map_zoom_in
+import io.fitplatform.shared.resources.map_zoom_out
 import io.fitplatform.shared.ui.TestTags
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.stringResource
 import org.maplibre.compose.camera.CameraFit
 import org.maplibre.compose.camera.CameraPosition
+import org.maplibre.compose.camera.CameraUpdate
 import org.maplibre.compose.expressions.dsl.const
 import org.maplibre.compose.expressions.value.LineCap
 import org.maplibre.compose.expressions.value.LineJoin
-import org.maplibre.compose.interaction.ClickResult
 import org.maplibre.compose.interaction.MapInteractions
-import org.maplibre.compose.layers.CircleLayer
 import org.maplibre.compose.layers.LineLayer
 import org.maplibre.compose.map.CameraConstraints
+import org.maplibre.compose.map.MapState
 import org.maplibre.compose.map.MaplibreMap
 import org.maplibre.compose.map.StyleLoadState
 import org.maplibre.compose.map.rememberMapState
-import org.maplibre.compose.material3.DisappearingCompassButton
-import org.maplibre.compose.material3.DisappearingScaleBar
 import org.maplibre.compose.material3.ExpandingAttributionButton
-import org.maplibre.compose.material3.ZoomButtons
-import org.maplibre.compose.map.MapState
-import org.maplibre.compose.overlay.LocalViewportInsets
-import org.maplibre.compose.overlay.MapOverlay
-import org.maplibre.compose.overlay.MaplibreLogo
-import org.maplibre.compose.overlay.attributions
+import org.maplibre.compose.overlay.MapOverlayScope
 import org.maplibre.compose.sources.GeoJsonData
 import org.maplibre.compose.sources.rememberGeoJsonSource
 import org.maplibre.compose.style.BaseStyle
 import org.maplibre.compose.util.DpPadding
 import org.maplibre.spatialk.geojson.BoundingBox
 import org.maplibre.spatialk.geojson.MultiLineString
-import org.maplibre.spatialk.geojson.Point
 import org.maplibre.spatialk.geojson.Position
 import kotlin.time.Duration.Companion.seconds
-
-/**
- * Map styles from OpenFreeMap (openfreemap.org): free, no account or key, OpenStreetMap data.
- * MapLibre shows the attribution they require. The public service promises no uptime, so the
- * screen shows the drawn route shape whenever a map can't load (offline included).
- */
-internal object MapStyles {
-    const val DARK = "https://tiles.openfreemap.org/styles/dark"
-    const val LIGHT = "https://tiles.openfreemap.org/styles/positron"
-}
 
 /** A recorded route as map geometry, points as (latitude, longitude). */
 data class RouteGeometry(
@@ -125,130 +117,103 @@ data class RouteGeometry(
 private fun Pair<Double, Double>.position() = Position(longitude = second, latitude = first)
 
 /** Where the map is: still loading (or waiting for a connection), drawn, or failed for good. */
-enum class MapStatus { LOADING, READY, FAILED }
+private enum class MapStatus { LOADING, READY, FAILED }
 
 /** How long the map may take before the screen says it isn't available. */
 private val MAP_PATIENCE = 8.seconds
 
-/**
- * The route on a map once the map has loaded, and the drawn [RouteShape] until then. The map keeps
- * trying underneath, so it replaces the shape as soon as a connection is back. MapLibre retries a
- * style it can't fetch without reporting a failure, so "unavailable" in [onStatus] means failed, or
- * still not loaded after [MAP_PATIENCE].
- *
- * [interactive] off: the map stays still (so the list around it scrolls), a tap calls [onTap], and
- * the map credit goes to [onAttributions] for the caller to show beside the map (MapLibre's own
- * credit button only folds away once the map moves).
- */
+/** The route's map over the whole screen, free to pan and zoom, with [title] and the run's main numbers on it. */
 @Composable
-fun RouteView(
+fun FullScreenRouteMap(
     route: RouteGeometry,
-    points: List<Pair<Double, Double>?>,
-    cursor: Int?,
-    interactive: Boolean,
-    modifier: Modifier = Modifier,
-    viewportInsets: PaddingValues = PaddingValues(0.dp),
-    onTap: () -> Unit = {},
-    onAttributions: (List<String>) -> Unit = {},
-    onStatus: (status: MapStatus, unavailable: Boolean) -> Unit = { _, _ -> },
+    marks: List<RouteMark>,
+    cursor: Pair<Double, Double>?,
+    title: String?,
+    stats: List<StatValue>,
+    onClose: () -> Unit,
 ) {
-    var status by remember { mutableStateOf(MapStatus.LOADING) }
-    var waitedLong by remember { mutableStateOf(false) }
-    LaunchedEffect(status) {
-        if (status == MapStatus.LOADING) {
-            delay(MAP_PATIENCE)
-            waitedLong = true
-        }
-    }
-    val unavailable = status == MapStatus.FAILED || (status == MapStatus.LOADING && waitedLong)
-    LaunchedEffect(status, unavailable) { onStatus(status, unavailable) }
-
-    Box(modifier) {
-        if (status != MapStatus.FAILED) {
-            RouteMap(
-                route = route,
-                cursorPoint = cursor?.let { points.getOrNull(it) },
-                interactive = interactive,
-                onStatus = { status = it },
-                modifier = Modifier.matchParentSize(),
-                viewportInsets = viewportInsets,
-                onTap = onTap,
-                onAttributions = onAttributions,
-            )
-        }
-        if (status != MapStatus.READY) {
-            RouteShape(
-                points,
-                cursor,
-                Modifier.matchParentSize().background(MaterialTheme.colorScheme.surfaceContainerHigh).padding(viewportInsets),
-            )
+    Dialog(onDismissRequest = onClose, properties = DialogProperties(usePlatformDefaultWidth = false)) {
+        Box(Modifier.fillMaxSize().background(MapColors.Block)) {
+            var status by remember { mutableStateOf(MapStatus.LOADING) }
+            var waitedLong by remember { mutableStateOf(false) }
+            // MapLibre retries a style it can't fetch without reporting a failure, so too long is as good as failed.
+            LaunchedEffect(status) {
+                if (status == MapStatus.LOADING) {
+                    delay(MAP_PATIENCE)
+                    waitedLong = true
+                }
+            }
+            val state = rememberRouteMapState(route) { status = it }
+            if (status != MapStatus.READY) {
+                RoutePicture(route, Modifier.fillMaxSize(), padding = FullScreenEdges, marks = marks, cursor = cursor, streets = false)
+            }
+            if (status != MapStatus.FAILED) LiveMap(state, route, marks, cursor)
+            Row(
+                Modifier.align(Alignment.TopStart).windowInsetsPadding(WindowInsets.safeDrawing).padding(horizontal = 16.dp, vertical = 10.dp),
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
+                RoundButton(FitIcons.Close, stringResource(Res.string.map_close), onClose, Modifier.testTag(TestTags.MAP_CLOSE))
+                if (title != null) TopPill(title)
+            }
+            Column(
+                Modifier.align(Alignment.BottomCenter).windowInsetsPadding(WindowInsets.safeDrawing).padding(16.dp).widthIn(max = 560.dp),
+                horizontalAlignment = Alignment.End,
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                if (status == MapStatus.READY) ZoomButtons(state)
+                if (status == MapStatus.FAILED || (status == MapStatus.LOADING && waitedLong)) {
+                    TopPill(stringResource(Res.string.map_shape_only), Modifier.align(Alignment.CenterHorizontally))
+                }
+                if (stats.isNotEmpty()) {
+                    Box(Modifier.fillMaxWidth().background(FitColors.Ground, MaterialTheme.shapes.large).padding(horizontal = 22.dp, vertical = 16.dp)) {
+                        StatGrid(stats, style = MaterialTheme.typography.titleLarge)
+                    }
+                }
+            }
         }
     }
 }
 
-@Composable
-private fun RouteMap(
-    route: RouteGeometry,
-    cursorPoint: Pair<Double, Double>?,
-    interactive: Boolean,
-    onStatus: (MapStatus) -> Unit,
-    modifier: Modifier,
-    viewportInsets: PaddingValues,
-    onTap: () -> Unit,
-    onAttributions: (List<String>) -> Unit,
-) {
-    val colors = MaterialTheme.colorScheme
-    val dark = colors.surface.luminance() < 0.5f
-    val line = colors.primary
-    val ring = colors.surfaceContainer
-    val finish = colors.onSurface
-    val lines = remember(route) {
-        GeoJsonData.Features(MultiLineString(route.segments.map { seg -> seg.map { it.position() } }))
-    }
-    val startData = remember(route) { GeoJsonData.Features(Point(route.start.position())) }
-    val finishData = remember(route) { GeoJsonData.Features(Point(route.finish.position())) }
-    val cursorData = remember(cursorPoint) { cursorPoint?.let { GeoJsonData.Features(Point(it.position())) } }
+/** Clear of the buttons on top and the numbers below. */
+private val FullScreenEdges = androidx.compose.foundation.layout.PaddingValues(start = 40.dp, top = 130.dp, end = 40.dp, bottom = 220.dp)
 
+@Composable
+private fun ZoomButtons(state: MapState) {
+    val scope = rememberCoroutineScope()
+    fun zoom(by: Double) {
+        scope.launch { state.animateCamera(CameraUpdate(zoom = state.cameraPosition.zoom + by)) }
+    }
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        RoundButton(FitIcons.Plus, stringResource(Res.string.map_zoom_in), { zoom(1.0) })
+        RoundButton(FitIcons.Minus, stringResource(Res.string.map_zoom_out), { zoom(-1.0) })
+    }
+}
+
+@Composable
+private fun rememberRouteMapState(route: RouteGeometry, onStatus: (MapStatus) -> Unit): MapState {
+    val lines = remember(route) { GeoJsonData.Features(MultiLineString(route.segments.map { seg -> seg.map { it.position() } })) }
     val state = rememberMapState(
-        baseStyle = BaseStyle.Uri(if (dark) MapStyles.DARK else MapStyles.LIGHT),
+        baseStyle = remember { BaseStyle.Json(MapStyle.NAMED) },
         initialCameraPosition = CameraPosition(
             center = Position(longitude = (route.west + route.east) / 2, latitude = (route.south + route.north) / 2),
             zoom = 12.0,
         ),
     ) {
-        // Drawn in order: a surface-coloured casing keeps the line readable over busy streets.
+        // A dark edge keeps the line readable over busy streets.
         val path = rememberGeoJsonSource(lines)
         LineLayer(
-            id = "route-casing", source = path, color = const(ring), width = const(7.dp),
+            id = "route-casing", source = path, color = const(MapColors.Block), width = const(10.dp),
             cap = const(LineCap.Round), join = const(LineJoin.Round),
         )
         LineLayer(
-            id = "route", source = path, color = const(line), width = const(4.dp),
+            id = "route", source = path, color = const(FitColors.Accent), width = const(5.dp),
             cap = const(LineCap.Round), join = const(LineJoin.Round),
         )
-        CircleLayer(
-            id = "finish", source = rememberGeoJsonSource(finishData),
-            color = const(finish), radius = const(5.dp), strokeColor = const(ring), strokeWidth = const(2.dp),
-        )
-        CircleLayer(
-            id = "start", source = rememberGeoJsonSource(startData),
-            color = const(line), radius = const(5.dp), strokeColor = const(ring), strokeWidth = const(2.dp),
-        )
-        if (cursorData != null) {
-            val cursor = rememberGeoJsonSource(cursorData)
-            CircleLayer(
-                id = "cursor", source = cursor,
-                color = const(finish), radius = const(7.dp), strokeColor = const(ring), strokeWidth = const(2.dp),
-            )
-            CircleLayer(id = "cursor-dot", source = cursor, color = const(line), radius = const(3.5.dp))
-        }
     }
-
-    LaunchedEffect(state, route, interactive) {
+    LaunchedEffect(state, route) {
         state.fitCameraToBounds(
             BoundingBox(west = route.west, south = route.south, east = route.east, north = route.north),
-            // Full screen: clear of the zoom buttons on the end edge.
-            CameraFit(fitPadding = if (interactive) DpPadding(64.dp, 48.dp, 64.dp, 56.dp) else DpPadding(28.dp, 28.dp, 28.dp, 36.dp)),
+            CameraFit(fitPadding = DpPadding(40.dp, 130.dp, 40.dp, 220.dp)),
         )
     }
     val status = when (state.style.loadState) {
@@ -257,94 +222,41 @@ private fun RouteMap(
         else -> MapStatus.LOADING
     }
     LaunchedEffect(status) { onStatus(status) }
-    val attributions = if (status == MapStatus.READY) state.style.attributions() else emptyList()
-    LaunchedEffect(attributions) { onAttributions(attributions) }
-    val description = stringResource(Res.string.map_of_route)
+    return state
+}
 
+@Composable
+private fun LiveMap(state: MapState, route: RouteGeometry, marks: List<RouteMark>, cursor: Pair<Double, Double>?) {
+    val description = stringResource(Res.string.map_of_route)
     MaplibreMap(
-        modifier = modifier.semantics { contentDescription = description },
+        modifier = Modifier.fillMaxSize().semantics { contentDescription = description },
         state = state,
-        viewportInsets = viewportInsets,
         cameraConstraints = remember { CameraConstraints { maxZoom = 18.0 } },
-        interactions = if (interactive) {
-            MapInteractions.Standard
-        } else {
-            MapInteractions(MapInteractions.None) {
-                callbacks { click { onEvent { onTap(); ClickResult.Consume } } }
-            }
-        },
+        interactions = MapInteractions.Standard,
         overlay = {
-            if (interactive) {
-                FullControls(state)
-            } else {
-                Box(Modifier.fillMaxSize().padding(MapOverlay.Spacing)) { Logo(Modifier.align(Alignment.BottomStart)) }
+            marks.forEach { KilometreMark(it) }
+            Dot(route.start, 16.dp, 2.5.dp, edge = false)
+            cursor?.let { Dot(it, 20.dp, 4.dp, edge = true) }
+            Box(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing)) {
+                ExpandingAttributionButton(Modifier.align(Alignment.TopEnd).padding(10.dp))
             }
         },
     )
 }
 
-/** The route map over the whole screen, free to pan and zoom. */
 @Composable
-fun FullScreenRouteMap(
-    route: RouteGeometry,
-    points: List<Pair<Double, Double>?>,
-    cursor: Int?,
-    onClose: () -> Unit,
-) {
-    Dialog(onDismissRequest = onClose, properties = DialogProperties(usePlatformDefaultWidth = false)) {
-        Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.surface) {
-            val safe = WindowInsets.safeDrawing.asPaddingValues()
-            val ltr = LocalLayoutDirection.current
-            Box(Modifier.fillMaxSize()) {
-                RouteView(
-                    route = route,
-                    points = points,
-                    cursor = cursor,
-                    interactive = true,
-                    modifier = Modifier.fillMaxSize(),
-                    // Keeps the map's own controls clear of the close button and system bars.
-                    viewportInsets = PaddingValues(
-                        start = safe.calculateStartPadding(ltr),
-                        top = safe.calculateTopPadding() + 64.dp,
-                        end = safe.calculateEndPadding(ltr),
-                        bottom = safe.calculateBottomPadding(),
-                    ),
-                )
-                FilledTonalIconButton(
-                    onClick = onClose,
-                    modifier = Modifier.align(Alignment.TopStart).windowInsetsPadding(WindowInsets.safeDrawing).padding(12.dp).testTag(TestTags.MAP_CLOSE),
-                ) { Icon(FitIcons.Close, contentDescription = stringResource(Res.string.map_close)) }
-            }
-        }
-    }
-}
-
-/**
- * MapLibre's Material3Full overlay, rebuilt for one change: [Logo]. The stock one puts the logo 8dp off the
- * bottom, so the screen edge cut its tap area to 43dp.
- */
-@Composable
-private fun FullControls(state: MapState) {
-    val insets = LocalViewportInsets.current
+private fun MapOverlayScope.KilometreMark(mark: RouteMark) {
     Box(
-        Modifier.fillMaxSize()
-            .padding(insets)
-            .consumeWindowInsets(insets)
-            .windowInsetsPadding(WindowInsets.safeDrawing)
-            .padding(MapOverlay.Spacing),
-    ) {
-        DisappearingScaleBar(
-            metersPerDp = { state.viewport?.metersPerDpAtCenter ?: 0.0 },
-            zoom = { state.cameraPosition.zoom },
-            modifier = Modifier.align(Alignment.TopStart),
-        )
-        DisappearingCompassButton(modifier = Modifier.align(Alignment.TopEnd))
-        ZoomButtons(Modifier.align(Alignment.CenterEnd))
-        Logo(Modifier.align(Alignment.BottomStart))
-        ExpandingAttributionButton(Modifier.align(Alignment.BottomEnd))
-    }
+        Modifier.placedAt(mark.at.position(), Alignment.Center).size(24.dp).background(FitColors.OnAccent, CircleShape).clearAndSetSemantics { },
+        contentAlignment = Alignment.Center,
+    ) { Text(mark.label, style = markStyle(), softWrap = false) }
 }
 
-/** MapLibre's 23dp-high logo, a link to its website, laid out at the 48dp a tap target needs. */
+/** White: the start, with a dark ring, or the moment picked on a chart, with an orange one ([edge]). */
 @Composable
-private fun Logo(modifier: Modifier) = MaplibreLogo(modifier.minimumInteractiveComponentSize())
+private fun MapOverlayScope.Dot(at: Pair<Double, Double>, size: Dp, ring: Dp, edge: Boolean) {
+    Box(
+        Modifier.placedAt(at.position(), Alignment.Center).size(size)
+            .background(if (edge) FitColors.Accent else MapColors.Block, CircleShape).padding(ring).background(FitColors.White, CircleShape),
+    )
+}

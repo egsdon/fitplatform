@@ -1,6 +1,7 @@
 plugins {
     alias(libs.plugins.kotlin.multiplatform)
     alias(libs.plugins.kotlin.compose)
+    alias(libs.plugins.compose.multiplatform)
     alias(libs.plugins.android.kmp.library)
 }
 
@@ -13,6 +14,8 @@ kotlin {
         }
         minSdk = libs.versions.android.minSdk.get().toInt()
         withHostTest {}
+        // The font (composeResources) reaches the APK as an Android asset only with this on.
+        androidResources { enable = true }
     }
     iosArm64()
     iosSimulatorArm64()
@@ -24,9 +27,17 @@ kotlin {
             api(libs.compose.ui)
             api(libs.compose.material3)
             implementation(libs.compose.ui.tooling.preview)
+            implementation(libs.compose.components.resources)
         }
         commonTest.dependencies {
             implementation(libs.kotlin.test)
         }
     }
+}
+
+// The app's font: Instrument Sans (SIL Open Font License, licenses/InstrumentSans-OFL.txt).
+compose.resources {
+    packageOfResClass = "io.fitplatform.designsystem.resources"
+    publicResClass = false
+    generateResClass = always
 }

@@ -1,5 +1,18 @@
 package io.fitplatform.shared.progress
 
+import io.fitplatform.contracts.api.activity.Sport
+import io.fitplatform.domain.ActivityRepository
+import io.fitplatform.shared.activities.RouteGeometry
+import io.fitplatform.shared.activities.decodePolyline
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.flowOn
+import kotlinx.coroutines.flow.map
+import kotlinx.datetime.TimeZone
+import kotlinx.datetime.atStartOfDayIn
+import kotlin.math.PI
+import kotlin.math.cos
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import io.fitplatform.contracts.api.profile.UnitSystem
@@ -26,21 +39,44 @@ data class ProgressState(
     val progress: ProgressDto? = null,
     val error: String? = null,
     val units: UnitSystem = UnitSystem.METRIC,
-    val measure: VolumeMeasure = VolumeMeasure.TIME,
+    val measure: VolumeMeasure = VolumeMeasure.DISTANCE,
+    val name: String = "",
+    /** The runs of these weeks around where you usually start, for the map. */
+    val routes: List<RouteGeometry> = emptyList(),
     /** The week picked on the running chart, by index; the last one until you pick. */
     val selectedWeek: Int? = null,
     /** The day picked on the load chart, by index; today until you pick. */
     val selectedDay: Int? = null,
 )
 
+/** The routes that start within 8 km of the place most of them start at: one map can show those. */
+internal fun nearby(routes: List<RouteGeometry>): List<RouteGeometry> {
+    fun close(a: RouteGeometry, b: RouteGeometry): Boolean {
+        val north = (a.start.first - b.start.first) * 111.2
+        val east = (a.start.second - b.start.second) * 111.2 * cos(a.start.first * PI / 180)
+        return north * north + east * east <= 64
+    }
+    val home = routes.maxByOrNull { a -> routes.count { close(a, it) } } ?: return emptyList()
+    return routes.filter { close(home, it) }
+}
+
 /** The Progress tab: your running over 12, 26 or 52 weeks, fetched each time the tab opens. */
-class ProgressViewModel(private val repo: ProgressRepository, profiles: ProfileRepository) : ViewModel() {
+class ProgressViewModel(private val repo: ProgressRepository, profiles: ProfileRepository, activities: ActivityRepository? = null) : ViewModel() {
     private val _state = MutableStateFlow(ProgressState())
     val state: StateFlow<ProgressState> = _state.asStateFlow()
     private var fetch: Job? = null
 
     init {
-        viewModelScope.launch { profiles.observe().filterNotNull().collect { p -> _state.update { it.copy(units = p.unitSystem) } } }
+        viewModelScope.launch { profiles.observe().filterNotNull().collect { p -> _state.update { it.copy(units = p.unitSystem, name = p.displayName.trim()) } } }
+        if (activities != null) {
+            viewModelScope.launch {
+                combine(activities.observe(Sport.RUNNING), _state.map { it.progress?.weeks?.firstOrNull()?.startsOn }.distinctUntilChanged()) { runs, from ->
+                    if (from == null) return@combine emptyList()
+                    val since = from.atStartOfDayIn(TimeZone.currentSystemDefault())
+                    nearby(runs.filter { it.startAt >= since && it.polyline != null }.take(MOST_ROUTES).mapNotNull { RouteGeometry.of(decodePolyline(it.polyline!!)) })
+                }.flowOn(Dispatchers.Default).collect { routes -> _state.update { it.copy(routes = routes) } }
+            }
+        }
         refresh()
     }
 
@@ -67,4 +103,9 @@ class ProgressViewModel(private val repo: ProgressRepository, profiles: ProfileR
     fun selectWeek(index: Int) = _state.update { it.copy(selectedWeek = index) }
 
     fun selectDay(index: Int) = _state.update { it.copy(selectedDay = index) }
+
+    private companion object {
+        /** More than this many lines on one small map say nothing new. */
+        const val MOST_ROUTES = 120
+    }
 }

@@ -51,4 +51,3 @@ data class ProfileDraft(
     val preferredRestDays: Set<Int>,
 )
 
-enum class ThemeMode { SYSTEM, LIGHT, DARK }

@@ -1,9 +1,6 @@
 package io.fitplatform.data.api
 
 import io.fitplatform.contracts.api.ApiPaths
-import io.fitplatform.contracts.api.coach.AthleteSnapshotDto
-import io.fitplatform.contracts.api.coach.CoachProposalDto
-import io.fitplatform.contracts.api.coach.CoachProposalListDto
 import io.fitplatform.contracts.api.integration.ConnectIntegrationDto
 import io.fitplatform.contracts.api.integration.GarminSyncDto
 import io.fitplatform.contracts.api.integration.IntegrationDto
@@ -226,8 +223,6 @@ class FitApi(engine: HttpClientEngine, config: ApiConfig, private val session: S
             setBody(req)
         }.bodyOrThrow()
 
-    suspend fun coachSnapshot(): AthleteSnapshotDto = client.get(ApiPaths.COACH_SNAPSHOT).bodyOrThrow()
-
     suspend fun progress(weeks: Int): ProgressDto = client.get(ApiPaths.PROGRESS) { parameter("weeks", weeks) }.bodyOrThrow()
 
     /** Streams the export ZIP into [path], never holding it in memory: with every original file it can be large. */
@@ -261,8 +256,6 @@ class FitApi(engine: HttpClientEngine, config: ApiConfig, private val session: S
         client.post(ApiPaths.ME_DELETE) { setBody(DeleteAccountRequest(password)) }.ensureSuccess()
     }
 
-    suspend fun coachProposals(): CoachProposalListDto = client.get(ApiPaths.COACH_PROPOSALS).bodyOrThrow()
-
     suspend fun integrations(): List<IntegrationDto> = client.get(ApiPaths.INTEGRATIONS).bodyOrThrow()
 
     suspend fun connectGarmin(): ConnectIntegrationDto = client.post(ApiPaths.GARMIN_CONNECT).bodyOrThrow()
@@ -278,12 +271,6 @@ class FitApi(engine: HttpClientEngine, config: ApiConfig, private val session: S
     suspend fun disconnectGarmin() {
         client.delete(ApiPaths.INTEGRATION_GARMIN).ensureSuccess()
     }
-
-    suspend fun coachReview(): CoachProposalDto = client.post(ApiPaths.COACH_ADAPTATIONS_RUN).bodyOrThrow()
-
-    suspend fun applyCoachProposal(id: String): CoachProposalDto = client.post(ApiPaths.coachProposalApply(id)).bodyOrThrow()
-
-    suspend fun dismissCoachProposal(id: String): CoachProposalDto = client.post(ApiPaths.coachProposalDismiss(id)).bodyOrThrow()
 
     suspend fun updateScheduledWorkout(id: String, req: UpdateScheduledWorkoutRequest, expectedVersion: Long): ScheduledWorkoutDto =
         client.patch(ApiPaths.scheduledWorkout(id)) {

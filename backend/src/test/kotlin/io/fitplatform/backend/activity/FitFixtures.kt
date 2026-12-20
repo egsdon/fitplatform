@@ -265,6 +265,47 @@ object FitFixtures {
         return lat to 20.45 + x / (111_320.0 * kotlin.math.cos(Math.toRadians(44.8)))
     }
 
+    /**
+     * A 40-minute strength session as a Garmin watch writes it: heart rate every 10 s, and distance and speed
+     * fixed at 0 because the watch doesn't measure them in this sport.
+     */
+    fun strengthSession(start: Instant = Instant.parse("2026-12-08T17:00:00Z"), elapsedS: Long = 2400): ByteArray {
+        val end = start.plusSeconds(elapsedS)
+        val messages = mutableListOf<Mesg>()
+        messages += FileIdMesg().apply {
+            type = File.ACTIVITY
+            manufacturer = Manufacturer.GARMIN
+            garminProduct = GarminProduct.FR965
+            serialNumber = 3_456_789_012L
+            timeCreated = dt(start)
+        }
+        for (t in 0..elapsedS step 10) {
+            messages += RecordMesg().apply {
+                timestamp = dt(start.plusSeconds(t))
+                distance = 0f
+                enhancedSpeed = 0f
+                heartRate = (100 + t / 10 % 40).toShort()
+            }
+        }
+        messages += lap(start, end, elapsedS.toFloat(), elapsedS.toFloat(), 0.0, LapTrigger.SESSION_END)
+        messages += SessionMesg().apply {
+            timestamp = dt(end)
+            startTime = dt(start)
+            sport = Sport.TRAINING
+            subSport = SubSport.STRENGTH_TRAINING
+            totalElapsedTime = elapsedS.toFloat()
+            totalTimerTime = elapsedS.toFloat()
+            totalDistance = 0f
+            enhancedAvgSpeed = 0f
+            enhancedMaxSpeed = 0f
+            avgHeartRate = 119
+            maxHeartRate = 139
+            totalCalories = 260
+            numLaps = 1
+        }
+        return encode(messages)
+    }
+
     /** A valid FIT file that is a planned workout, not a recorded activity. */
     fun workoutFile(): ByteArray = encode(
         listOf(

@@ -59,6 +59,23 @@ class FitParsingAndMetricsTest {
     }
 
     @Test
+    fun `a sport without distance has no distance, speed or moving time instead of zeros`() {
+        val strength = FitActivityParser.parse(FitFixtures.strengthSession())
+        assertEquals(Sport.STRENGTH, strength.sport)
+        assertEquals(2400.0, strength.elapsedS)
+        assertEquals(119, strength.avgHr)
+        assertNull(strength.distanceM)
+        assertNull(strength.avgSpeedMps)
+        assertNull(strength.maxSpeedMps)
+        assertNull(strength.laps.single().distanceM)
+        val s = strength.samples
+        assertNull(s[StreamMetric.DISTANCE])
+        assertNull(s[StreamMetric.SPEED])
+        assertEquals(241, assertNotNull(s[StreamMetric.HR]).size)
+        assertNull(ActivityMetrics.movingTimeline(s.time, s[StreamMetric.DISTANCE], s[StreamMetric.SPEED]))
+    }
+
+    @Test
     fun `rejects files that are not activities, damaged, or not FIT`() {
         assertContains(assertFailsWith<FitFileException> { FitActivityParser.parse(FitFixtures.workoutFile()) }.message!!, "not an activity")
         val damaged = FitFixtures.activity().also { it[it.size / 2] = (it[it.size / 2] + 1).toByte() }

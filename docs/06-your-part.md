@@ -4,7 +4,7 @@ The app is for you alone. It runs on your phone, talks to a server you run, and 
 
 | Goal | What it needs from you | Item |
 |---|---|---|
-| The app on your iPhone | A friend's Mac (free, but again every 7 days) or the Apple Developer Program (USD 99 a year, no Mac) | 3 |
+| The app on your iPhone | This Windows PC with Sideloadly, or a friend's Mac (both free, both again every 7 days), or the Apple Developer Program (USD 99 a year, no Mac, no renewing every week) | 3 |
 | Activities from your watch show up in the app | A Garmin Personal API key, and your server | 1, 4 |
 | Workouts and plans on the watch | A USB cable now; a small watch app later. Garmin's calendar itself is for businesses only | 2 |
 
@@ -44,7 +44,7 @@ Not an option: tools that sign in to Garmin Connect with your password. Garmin's
 
 ## 3. The app on your iPhone
 
-Apple lets you install your own app in only two ways: from a Mac with Xcode, or through the Apple Developer Program.
+Apple itself offers two ways to install your own app: from a Mac with Xcode, or through the Apple Developer Program. Tools by others do from Windows what Xcode does (c). None of the three has been tried on a real iPhone yet.
 
 **a. A friend's Mac, free, but again every 7 days.**
 - Xcode, signed in with your own Apple ID, builds the app and installs it on your iPhone over the cable.
@@ -71,8 +71,18 @@ Apple lets you install your own app in only two ways: from a Mac with Xcode, or 
   4. Install TestFlight from the App Store on your iPhone.
 - **Where it goes:** the key file's contents, its Key ID and the Issuer ID go in the repository's GitHub Actions secrets (repository Settings → Secrets and variables → Actions), never in a chat. Tell me when they're there, and your Team ID (Membership details), which isn't secret.
 - **Ready on our side:** the iOS app builds and is tested in CI on an iPhone simulator. Still to do: the CI job that signs the app and uploads it to TestFlight. It gets written and tested once the account exists.
-- **Not recommended:** Windows tools that install apps with a free Apple ID (such as Sideloadly). The app stops opening every 7 days until you install it again from this computer, and the tool needs your Apple ID password.
 - **If you also want it on an Android phone:** that's free, as a signed APK installed directly. No Google account needed.
+
+**c. This Windows PC with [Sideloadly](https://sideloadly.io/), free, again every 7 days.** The quickest way to see the app on your iPhone:
+
+- **How it works:** GitHub's Mac builds the app (the workflow "iPhone with a free Apple ID"), `iphone-from-windows.ps1` puts your server's address in, and Sideloadly signs it with an Apple ID and installs it over the cable.
+- **The catch:** Sideloadly isn't made by Apple, and you give it an Apple ID and its password. Use a second, free Apple ID for this, not the one with your photos and payments. Apple's limits for free accounts hold here too: 7 days, and at most 3 such apps on the phone. Sideloadly can renew the app by itself while it runs on this PC.
+- **How:**
+  1. In PowerShell, in the project's folder: `mobile\iosApp\iphone-from-windows.ps1 https://<your server>/`. It writes `build\FitPlatform.ipa`.
+  2. Install iTunes and iCloud from Apple's website, not from the Microsoft Store (Sideloadly's site links both), then Sideloadly.
+  3. Connect the iPhone with a cable and tap Trust on it. In Sideloadly choose the iPhone, drop `FitPlatform.ipa` in, enter the Apple ID and press Start.
+  4. On the iPhone: Settings → General → VPN & Device Management → the Apple ID → Trust. Then Settings → Privacy & Security → Developer Mode, and restart it.
+- **Checked so far:** the script, on Windows in CI, with the app GitHub's Mac built. Not checked: Sideloadly, signing and a real iPhone.
 
 ## 4. Your server
 

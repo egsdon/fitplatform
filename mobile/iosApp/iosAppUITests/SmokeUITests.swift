@@ -219,6 +219,9 @@ final class SmokeUITests: XCTestCase {
     /// once more, then logged and skipped: that is the simulator's speed, not something on the screen.
     private func audit(_ what: String, again: Bool = true) {
         guard #available(iOS 17.0, *) else { return }
+        // A finding fails the test without ending it, so one run shows them all.
+        continueAfterFailure = true
+        defer { continueAfterFailure = false }
         do {
             try app.performAccessibilityAudit { issue in
                 let accepted = self.isAccepted(issue)
@@ -248,12 +251,20 @@ final class SmokeUITests: XCTestCase {
     ///   exposed. It comes and goes between runs and screens. Where it shows every run, Progress's chart, the text
     ///   is the axis labels, which are drawn; each bar is read with its value and week instead.
     /// - The account's email address, shown on Profile, taken for a label that isn't human-readable.
+    /// - A button too small to tap because the page's edge cuts it off: the rest of it is a scroll away.
     @available(iOS 17.0, *)
     private func isAccepted(_ issue: XCUIAccessibilityAuditIssue) -> Bool {
         switch issue.auditType {
         case .elementDetection: return issue.element == nil
         case .sufficientElementDescription: return issue.element?.label == email
+        case .hitRegion: return issue.element.map { isCutOff($0.frame) } ?? false
         default: return false
+        }
+    }
+
+    private func isCutOff(_ frame: CGRect) -> Bool {
+        app.scrollViews.allElementsBoundByIndex.map(\.frame).contains { page in
+            abs(frame.maxY - page.maxY) < 1 || abs(frame.minY - page.minY) < 1
         }
     }
 

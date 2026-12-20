@@ -3,7 +3,10 @@ package io.fitplatform.backend
 import com.garmin.fit.SubSport
 import io.fitplatform.backend.activity.FitFixtures
 import io.fitplatform.contracts.api.ApiPaths
+import io.fitplatform.contracts.api.progress.GarminPredictionDto
+import io.fitplatform.contracts.api.progress.GarminPredictionsDto
 import io.fitplatform.contracts.api.progress.ProgressDto
+import io.fitplatform.contracts.api.progress.SetGarminPredictionRequest
 import java.time.ZoneOffset
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -43,6 +46,29 @@ class ProgressApiTest : IntegrationTest() {
 
         assertEquals(400, perform(get("${ApiPaths.PROGRESS}?weeks=7", token)).response.status)
         assertEquals(401, perform(get(ApiPaths.PROGRESS)).response.status)
+    }
+
+    @Test
+    fun `Garmin's predicted times are what the user set, one distance at a time`() {
+        val token = register().accessToken
+        fun set(meters: Double, seconds: Int?) = perform(put(ApiPaths.PROGRESS_GARMIN_PREDICTIONS, SetGarminPredictionRequest(meters, seconds), token))
+        fun mine() = perform(get(ApiPaths.PROGRESS, token)).decode<ProgressDto>()
+        assertTrue(mine().garminPredictions.isEmpty())
+
+        set(10_000.0, 2_700)
+        val both = set(5_000.0, 1_272).decode<GarminPredictionsDto>().times
+        assertEquals(listOf(GarminPredictionDto(5_000.0, 1_272, today), GarminPredictionDto(10_000.0, 2_700, today)), both)
+        set(5_000.0, 1_260)
+        assertEquals(listOf(1_260, 2_700), mine().garminPredictions.map { it.seconds })
+        assertEquals(listOf(1_260, 2_700), mine().timesNow.map { it.seconds })
+        assertTrue(mine().garminSourced)
+        assertTrue(mine().predictions.isEmpty(), "the app's own estimate stays apart")
+
+        assertEquals(listOf(2_700), set(5_000.0, null).decode<GarminPredictionsDto>().times.map { it.seconds })
+        assertEquals(400, set(3_000.0, 700).response.status)
+        assertEquals(400, set(5_000.0, 500).response.status)
+        assertEquals(401, perform(put(ApiPaths.PROGRESS_GARMIN_PREDICTIONS, SetGarminPredictionRequest(5_000.0, 1_272))).response.status)
+        assertTrue(perform(get(ApiPaths.PROGRESS, register().accessToken)).decode<ProgressDto>().garminPredictions.isEmpty(), "only theirs")
     }
 
     @Test

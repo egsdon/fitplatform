@@ -143,7 +143,7 @@ class ActivityApiTest : IntegrationTest() {
         assertContains(sameStart.message!!, "same time")
 
         val listed = perform(get(ApiPaths.ACTIVITIES, token)).decode<ActivityPageDto>().items.single()
-        assertEquals("Garmin FR965", listed.garminAttribution, "the list names the Garmin device it came from")
+        assertEquals("Garmin Forerunner 965", listed.garminAttribution, "the list names the Garmin device it came from")
     }
 
     @Test

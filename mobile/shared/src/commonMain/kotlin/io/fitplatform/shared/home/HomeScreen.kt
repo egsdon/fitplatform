@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
@@ -29,7 +30,6 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.LifecycleResumeEffect
@@ -52,7 +52,6 @@ import io.fitplatform.designsystem.part
 import io.fitplatform.domain.ActivitySummary
 import io.fitplatform.domain.PlannedWorkout
 import io.fitplatform.domain.Profile
-import io.fitplatform.domain.garminSourced
 import io.fitplatform.shared.Dates
 import io.fitplatform.shared.activities.ActivityFormat
 import io.fitplatform.shared.activities.RoutePicture
@@ -76,6 +75,7 @@ import io.fitplatform.shared.resources.action_try_again
 import io.fitplatform.shared.resources.calendar_not_saved_title
 import io.fitplatform.shared.resources.calendar_not_saved_week
 import io.fitplatform.shared.resources.calendar_run_may_match
+import io.fitplatform.shared.resources.calendar_this_week
 import io.fitplatform.shared.resources.date_today
 import io.fitplatform.shared.resources.date_tonight
 import io.fitplatform.shared.resources.home_how_it_went
@@ -96,7 +96,7 @@ import io.fitplatform.shared.resources.home_workout
 import io.fitplatform.shared.resources.move_dots
 import io.fitplatform.shared.resources.move_title
 import io.fitplatform.shared.resources.workout_move
-import io.fitplatform.shared.ui.GarminDerivedNote
+import io.fitplatform.shared.ui.GarminWatches
 import io.fitplatform.shared.ui.TestTags
 import io.fitplatform.shared.ui.heroHeight
 import io.fitplatform.shared.ui.loadingPart
@@ -137,10 +137,9 @@ fun HomeScreen(
         top = { LastRun(s.lastRun, onOpenActivity) },
         bar = {
             Box(Modifier.weight(1f)) {
-                s.lastRun?.let { run ->
-                    val day = Dates.dayWords(ActivityFormat.localStart(run.startAt, run.utcOffsetS, zone).date, s.today).resolve()
-                    val size = ActivityFormat.size(run, s.units)?.resolve()
-                    TopPill(if (size == null) day else stringResource(Res.string.home_last_run, day, size)) { onOpenActivity(run.id) }
+                // Today's own run is named just below the map.
+                s.lastRun?.let { it to ActivityFormat.localStart(it.startAt, it.utcOffsetS, zone).date }?.takeIf { it.second != s.today }?.let { (run, day) ->
+                    TopPill(stringResource(Res.string.home_last_run, Dates.dayWords(day, s.today).resolve())) { onOpenActivity(run.id) }
                 }
             }
             val name = profile?.displayName?.trim().orEmpty()
@@ -177,10 +176,13 @@ fun HomeScreen(
             part(key = "week", top = 28.dp) {
                 val (done, remark) = thisWeekWords(week, s.today, s.units)
                 Column(Modifier.testTag(TestTags.HOME_WEEK)) {
-                    Row(Modifier.fillMaxWidth().semantics(mergeDescendants = true) { }.padding(bottom = 12.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                        Text(done?.resolve() ?: "—", Modifier.alignByBaseline(), style = MaterialTheme.typography.headlineSmall, maxLines = 1)
-                        Text(remark.resolve(), Modifier.weight(1f).alignByBaseline(), style = MaterialTheme.typography.bodyMedium, color = FitColors.Muted, textAlign = TextAlign.End)
+                    Row(Modifier.fillMaxWidth().semantics(mergeDescendants = true) { }, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                        Text(stringResource(Res.string.calendar_this_week), Modifier.weight(1f).alignByBaseline(), style = MaterialTheme.typography.headlineSmall, maxLines = 1)
+                        if (done != null) Text(done.resolve(), Modifier.alignByBaseline(), style = MaterialTheme.typography.headlineSmall, maxLines = 1)
+                        if (remark != null) Text(remark.resolve(), Modifier.alignByBaseline(), style = MaterialTheme.typography.bodyMedium, color = FitColors.Muted, maxLines = 1)
                     }
+                    GarminWatches(week.days.flatMap { it.activities })
+                    Spacer(Modifier.height(12.dp))
                     WeekCircles(week, s.today, s.units)
                 }
             }
@@ -199,7 +201,6 @@ fun HomeScreen(
                 FitRow("Garmin", remark = GarminStatus.home(garmin, zone, s.today).resolve(), icon = FitIcons.Watch, onClick = onOpenProfile)
             }
             if (s.offline) SmallNote(stringResource(Res.string.home_offline))
-            if (week?.days.orEmpty().any { d -> d.activities.any { it.garminSourced } }) GarminDerivedNote(Modifier.padding(top = 4.dp))
         }
     }
 

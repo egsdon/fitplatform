@@ -65,7 +65,6 @@ import io.fitplatform.domain.CalendarDay
 import io.fitplatform.domain.CalendarWeek
 import io.fitplatform.domain.PlanSummary
 import io.fitplatform.domain.PlannedWorkout
-import io.fitplatform.domain.garminSourced
 import io.fitplatform.shared.Dates
 import io.fitplatform.shared.UiText
 import io.fitplatform.shared.activities.ActivityFormat
@@ -97,7 +96,6 @@ import io.fitplatform.shared.resources.calendar_not_saved_month
 import io.fitplatform.shared.resources.calendar_not_saved_title
 import io.fitplatform.shared.resources.calendar_not_saved_week
 import io.fitplatform.shared.resources.calendar_nothing_planned
-import io.fitplatform.shared.resources.calendar_on_target
 import io.fitplatform.shared.resources.calendar_open_week
 import io.fitplatform.shared.resources.calendar_phase
 import io.fitplatform.shared.resources.calendar_plan_until
@@ -106,7 +104,6 @@ import io.fitplatform.shared.resources.calendar_previous_month
 import io.fitplatform.shared.resources.calendar_previous_week
 import io.fitplatform.shared.resources.calendar_rest_day
 import io.fitplatform.shared.resources.calendar_run_may_match
-import io.fitplatform.shared.resources.calendar_steps_done
 import io.fitplatform.shared.resources.calendar_this_week
 import io.fitplatform.shared.resources.calendar_today
 import io.fitplatform.shared.resources.calendar_totals_incomplete
@@ -121,7 +118,7 @@ import io.fitplatform.shared.resources.plan_race_on
 import io.fitplatform.shared.resources.tab_plan
 import io.fitplatform.shared.resources.week_row_of
 import io.fitplatform.shared.resources.week_row_planned
-import io.fitplatform.shared.ui.GarminDerivedNote
+import io.fitplatform.shared.ui.GarminWatches
 import io.fitplatform.shared.ui.PageTitle
 import io.fitplatform.shared.ui.TestTags
 import io.fitplatform.shared.ui.loadingPart
@@ -272,7 +269,7 @@ private fun LazyListScope.weekParts(
             Text(remark.resolve(), Modifier.weight(1f).alignByBaseline(), style = MaterialTheme.typography.bodyLarge, color = FitColors.Muted, textAlign = TextAlign.End)
         }
         if (leavesOut(week.planned) || leavesOut(week.actual)) SmallNote(stringResource(Res.string.calendar_totals_incomplete))
-        if (week.days.any { d -> d.activities.any { it.garminSourced } }) GarminDerivedNote()
+        GarminWatches(week.days.flatMap { it.activities })
     }
     part(key = "plan", top = 14.dp) { PlanCard(s.currentPlan, week, s.today, onOpenPlan, onNewPlan) }
     // A run matched to a workout shows on the workout, not again on its own.
@@ -424,12 +421,7 @@ private fun OtherRow(a: ActivitySummary, extra: Boolean, units: UnitSystem, onCl
 internal fun workoutLine(w: PlannedWorkout, units: UnitSystem): UiText {
     val c = w.compliance
     if (c != null) {
-        return buildList {
-            c.distanceMeters?.let { m -> ActivityFormat.distanceRound(m, units)?.let { add(it) } }
-            c.durationSeconds?.let { s -> ActivityFormat.duration(s)?.let { add(UiText.Plain(it)) } }
-            c.stepsCompleted?.let { if (it < c.stepsPlanned) add(uiText(Res.string.calendar_steps_done, it, c.stepsPlanned)) }
-            c.inTargetPercent?.let { add(uiText(Res.string.calendar_on_target, it)) }
-        }.joinedBy(", ")
+        return ActivityFormat.inTime(c.distanceMeters?.let { ActivityFormat.distanceRound(it, units) }, c.durationSeconds)
     }
     return listOfNotNull(
         TrainingFormat.roleUnlessNamed(w),
@@ -541,7 +533,7 @@ private fun LazyListScope.monthParts(s: CalendarUiState, onOpenWeek: (LocalDate)
     }
     part(key = "weeks-title", top = 22.dp) {
         SectionTitle(stringResource(Res.string.calendar_weeks))
-        if (s.monthMondays.any { m -> s.weeks[m]?.days.orEmpty().any { d -> d.activities.any { it.garminSourced } } }) GarminDerivedNote()
+        GarminWatches(s.monthMondays.flatMap { m -> s.weeks[m]?.days.orEmpty().flatMap { it.activities } })
     }
     val longest = s.monthMondays.maxOf { m -> s.weeks[m]?.let { maxOf(it.planned.seconds, it.actual.seconds) } ?: 0 }.coerceAtLeast(1)
     s.monthMondays.forEachIndexed { i, monday ->

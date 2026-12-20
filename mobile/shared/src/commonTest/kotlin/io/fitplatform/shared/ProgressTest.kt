@@ -4,6 +4,7 @@ import io.fitplatform.contracts.api.activity.EffortType
 import io.fitplatform.contracts.api.activity.PersonalRecordDto
 import io.fitplatform.contracts.api.profile.UnitSystem
 import io.fitplatform.contracts.api.progress.ConsistencyDto
+import io.fitplatform.contracts.api.progress.GarminPredictionDto
 import io.fitplatform.contracts.api.progress.LoadPointDto
 import io.fitplatform.contracts.api.progress.ProgressDto
 import io.fitplatform.contracts.api.progress.ProgressWeekDto
@@ -33,7 +34,9 @@ import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertNull
+import kotlin.test.assertTrue
 import kotlin.time.Instant
 
 private val aWeek = ProgressWeekDto(LocalDate(2026, 12, 7), runs = 3, seconds = 7800.0, meters = 24_100.0, paceSecondsPerKm = 324.0)
@@ -62,7 +65,6 @@ class ProgressFormatTest {
         assertEquals("Fitness 48.2 · Fatigue 50.0 · Form −1.8", ProgressFormat.loadLine(LoadPointDto(LocalDate(2026, 12, 15), 48.2, 50.0, -1.8)).english())
         assertEquals("5 km", ProgressFormat.raceName(5_000.0, UnitSystem.METRIC).english())
         assertEquals("Half marathon", ProgressFormat.raceName(21_097.5, UnitSystem.METRIC).english())
-        assertEquals("22:00 · 4:24 /km", ProgressFormat.prediction(5_000.0, 1320, UnitSystem.METRIC).english())
         val record = PersonalRecordDto(EffortType.KM_5, 1330.0, "a1", "Morning run", Instant.parse("2026-12-13T07:00:00Z"))
         assertEquals("22:10 · Morning run · 13 Dec 2026", ProgressFormat.record(record, TimeZone.of("Europe/Belgrade")).english())
     }
@@ -98,7 +100,11 @@ class ProgressViewModelTest {
 
     private class FakeProgress : ProgressRepository {
         val asked = mutableListOf<Int>()
+        val saved = mutableMapOf<Int, ProgressDto>()
         var result: (Int) -> Outcome<ProgressDto> = { Outcome.Success(aProgress(it)) }
+        var setting: Outcome<List<GarminPredictionDto>> = Outcome.Success(emptyList())
+        override suspend fun cached(weeks: Int) = saved[weeks]
+        override suspend fun setGarminPrediction(distanceMeters: Double, seconds: Int?) = setting
         override suspend fun progress(weeks: Int): Outcome<ProgressDto> {
             asked += weeks
             return result(weeks)
@@ -129,6 +135,44 @@ class ProgressViewModelTest {
         repo.result = { Outcome.Failure(AppError.Network) }
         vm.setRange(52)
         assertEquals(26, vm.state.value.progress?.weeks?.size, "the last one stays shown")
+        assertEquals(AppError.Network.userMessage(), vm.state.value.error)
+    }
+
+    @Test
+    fun withoutAConnectionTheSavedCopyShowsAndSaysSo() = runTest {
+        val repo = FakeProgress().apply {
+            saved[12] = aProgress(12)
+            result = { Outcome.Failure(AppError.Network) }
+        }
+        val vm = ProgressViewModel(repo, NoProfiles())
+        assertEquals(12, vm.state.value.progress?.weeks?.size)
+        assertTrue(vm.state.value.offline)
+        assertNull(vm.state.value.error)
+
+        vm.selectWeek(3)
+        repo.result = { Outcome.Success(aProgress(it)) }
+        vm.refresh()
+        assertFalse(vm.state.value.offline)
+        assertEquals(3, vm.state.value.selectedWeek, "the same weeks again: what was picked stays")
+
+        repo.result = { Outcome.Failure(AppError.NotFound) }
+        vm.refresh()
+        assertFalse(vm.state.value.offline, "only a missing connection is offline")
+        assertEquals(AppError.NotFound.userMessage(), vm.state.value.error)
+    }
+
+    @Test
+    fun aTimeGarminPredictsShowsOnceItIsSet() = runTest {
+        val repo = FakeProgress()
+        val vm = ProgressViewModel(repo, NoProfiles())
+        val five = GarminPredictionDto(5_000.0, 1_272, LocalDate(2026, 12, 20))
+        repo.setting = Outcome.Success(listOf(five))
+        vm.setGarminPrediction(5_000.0, 1_272)
+        assertEquals(listOf(five), vm.state.value.progress?.garminPredictions)
+
+        repo.setting = Outcome.Failure(AppError.Network)
+        vm.setGarminPrediction(5_000.0, null)
+        assertEquals(listOf(five), vm.state.value.progress?.garminPredictions, "nothing changed")
         assertEquals(AppError.Network.userMessage(), vm.state.value.error)
     }
 }

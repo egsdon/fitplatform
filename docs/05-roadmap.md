@@ -409,6 +409,13 @@ Done: **smoother scrolling and charts** (app). Nothing looks different: eight sc
   Opening a run and scrolling Progress changed less than the rounds differ. The emulator draws in software, so these compare versions; they don't say how fast a phone is.
 - **Both startup profiles are recorded again** with this code, now also sliding on a chart.
 
+Done: **everything opens offline, Garmin's own race times, plainer words** (backend and app).
+- **Offline:** Progress is saved on the phone for 12 weeks, 6 months and 1 year, and the newest 20 activities are fetched in full without opening them (`OfflineCopies`: when the app opens, and after a push).
+- **"If you raced today" shows Garmin's predicted times** for 5 km, 10 km, half and marathon, copied from the watch on a wheel. The app's own estimate is no longer shown there.
+- **Watches have their names:** "Garmin Forerunner 265S" instead of "Garmin FR265_SMALL".
+- **Text:** Today says the run, the week and what is next, and nothing twice. Notes on all pages are one short sentence.
+- **Checked:** on the emulator with the network off (Today, Progress, 1 year, a run never opened by hand), and the Android UI smoke test.
+
 Still to do:
 - Performance: measure the baseline profile on a real Android phone.
 - Accessibility: a pass by hand with TalkBack and VoiceOver.

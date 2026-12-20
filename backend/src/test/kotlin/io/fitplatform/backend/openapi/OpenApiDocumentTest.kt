@@ -31,6 +31,7 @@ import io.fitplatform.contracts.api.plan.WorkoutRole
 import io.fitplatform.contracts.api.profile.ProfileDto
 import io.fitplatform.contracts.api.profile.Sex
 import io.fitplatform.contracts.api.profile.UpdateProfileRequest
+import io.fitplatform.contracts.api.progress.SetGarminPredictionRequest
 import io.fitplatform.contracts.api.push.PushDeviceDto
 import io.fitplatform.contracts.api.push.PushPlatform
 import io.fitplatform.contracts.workout.StepDuration
@@ -239,6 +240,8 @@ class OpenApiDocumentTest : IntegrationTest() {
         api.call("progressProgress", 200, get("${ApiPaths.PROGRESS}?weeks=12", token))
         api.call("progressProgress", 400, get("${ApiPaths.PROGRESS}?weeks=7", token))
         api.call("progressProgress", 401, get(ApiPaths.PROGRESS))
+        api.call("progressSetGarminPrediction", 200, put(ApiPaths.PROGRESS_GARMIN_PREDICTIONS, SetGarminPredictionRequest(5_000.0, 1_272), token))
+        api.call("progressSetGarminPrediction", 400, put(ApiPaths.PROGRESS_GARMIN_PREDICTIONS, SetGarminPredictionRequest(3_000.0, 700), token))
         api.call("coachSnapshot", 200, get(ApiPaths.COACH_SNAPSHOT, token))
         api.call("coachSnapshot", 401, get(ApiPaths.COACH_SNAPSHOT))
 

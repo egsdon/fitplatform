@@ -1,11 +1,14 @@
 package io.fitplatform.android
 
 import android.util.Log
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.SemanticsNode
 import androidx.test.platform.app.InstrumentationRegistry
 import com.google.android.apps.common.testing.accessibility.framework.AccessibilityCheckPreset
 import com.google.android.apps.common.testing.accessibility.framework.AccessibilityCheckResult.AccessibilityCheckResultType
 import com.google.android.apps.common.testing.accessibility.framework.AccessibilityHierarchyCheckResult
 import com.google.android.apps.common.testing.accessibility.framework.Parameters
+import com.google.android.apps.common.testing.accessibility.framework.checks.TouchTargetSizeCheck
 import com.google.android.apps.common.testing.accessibility.framework.uielement.AccessibilityHierarchyAndroid
 import com.google.android.apps.common.testing.accessibility.framework.utils.contrast.BitmapImage
 import java.util.Locale
@@ -17,8 +20,10 @@ import java.util.Locale
  * logcat (tag A11y), once each.
  *
  * Call it from the test thread: the app's main thread has to answer the system's questions about the tree.
+ *
+ * [nodes] are Compose's own elements, which know their size even where scrolling has cut part of them off.
  */
-class AccessibilityAudit {
+class AccessibilityAudit(private val nodes: () -> List<SemanticsNode>) {
     private val instrumentation = InstrumentationRegistry.getInstrumentation()
 
     // Connecting UiAutomation turns accessibility on in the app's process, as a screen reader would.
@@ -46,7 +51,21 @@ class AccessibilityAudit {
         results.filter { it.type == AccessibilityCheckResultType.WARNING }
             .map(::describe).filter(warned::add)
             .forEach { Log.w("A11y", "$where: $it") }
-        return results.filter { it.type == AccessibilityCheckResultType.ERROR }.map(::describe)
+        return results.filter { it.type == AccessibilityCheckResultType.ERROR && !isCutOff(it) }.map(::describe)
+    }
+
+    /** A touch target large enough, of which the system's tree has only the part not scrolled out of sight. */
+    private fun isCutOff(r: AccessibilityHierarchyCheckResult): Boolean {
+        if (r.sourceCheckClass != TouchTargetSizeCheck::class.java) return false
+        val seen = r.element?.boundsInScreen ?: return false
+        val enough = 48 * instrumentation.targetContext.resources.displayMetrics.density
+        return nodes().filter { SemanticsActions.OnClick in it.config || SemanticsActions.OnLongClick in it.config }.any { n ->
+            val b = n.boundsInWindow
+            // Scrolling under the header or the tab bar takes away from one side.
+            val cut = listOf(seen.left - b.left, seen.top - b.top, b.right - seen.right, b.bottom - seen.bottom)
+            cut.all { it >= -1 } && cut.count { it > 1 } <= 1 &&
+                n.size.width >= enough && n.size.height >= enough
+        }
     }
 
     private fun describe(r: AccessibilityHierarchyCheckResult): String {

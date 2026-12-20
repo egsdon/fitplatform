@@ -18,6 +18,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -42,7 +43,9 @@ import io.fitplatform.designsystem.FitLineChart
 import io.fitplatform.designsystem.FitPage
 import io.fitplatform.designsystem.FitPrimaryButton
 import io.fitplatform.designsystem.FitRow
+import io.fitplatform.designsystem.FitSecondaryButton
 import io.fitplatform.designsystem.FitSegments
+import io.fitplatform.designsystem.FitSheet
 import io.fitplatform.designsystem.HoldForMore
 import io.fitplatform.designsystem.InitialsButton
 import io.fitplatform.designsystem.LineSeries
@@ -60,17 +63,19 @@ import io.fitplatform.shared.Dates
 import io.fitplatform.shared.activities.ActivityFormat
 import io.fitplatform.shared.activities.RouteGeometry
 import io.fitplatform.shared.activities.RoutePicture
+import io.fitplatform.shared.calendar.TimeWheels
 import io.fitplatform.shared.calendar.TrainingFormat
 import io.fitplatform.shared.home.initials
 import io.fitplatform.shared.resolve
 import io.fitplatform.shared.resources.Res
+import io.fitplatform.shared.resources.action_cancel
 import io.fitplatform.shared.resources.action_try_again
 import io.fitplatform.shared.resources.count_weeks
 import io.fitplatform.shared.resources.home_profile
 import io.fitplatform.shared.resources.home_profile_of
+import io.fitplatform.shared.resources.pick_use
 import io.fitplatform.shared.resources.progress_calculated
 import io.fitplatform.shared.resources.progress_consistency
-import io.fitplatform.shared.resources.progress_consistency_note
 import io.fitplatform.shared.resources.progress_empty_text
 import io.fitplatform.shared.resources.progress_empty_title
 import io.fitplatform.shared.resources.progress_error_text
@@ -93,7 +98,13 @@ import io.fitplatform.shared.resources.progress_measure_distance
 import io.fitplatform.shared.resources.progress_measure_time
 import io.fitplatform.shared.resources.progress_not_known
 import io.fitplatform.shared.resources.progress_of
+import io.fitplatform.shared.resources.progress_offline
+import io.fitplatform.shared.resources.progress_prediction_clear
+import io.fitplatform.shared.resources.progress_prediction_on
+import io.fitplatform.shared.resources.progress_prediction_set
+import io.fitplatform.shared.resources.progress_prediction_where
 import io.fitplatform.shared.resources.progress_predictions
+import io.fitplatform.shared.resources.progress_predictions_none
 import io.fitplatform.shared.resources.progress_predictions_note
 import io.fitplatform.shared.resources.progress_records
 import io.fitplatform.shared.resources.progress_records_note
@@ -103,7 +114,6 @@ import io.fitplatform.shared.resources.progress_this_week
 import io.fitplatform.shared.resources.progress_today
 import io.fitplatform.shared.resources.progress_vo2max
 import io.fitplatform.shared.resources.progress_vo2max_description
-import io.fitplatform.shared.resources.progress_vo2max_from_garmin
 import io.fitplatform.shared.resources.progress_vo2max_garmin_note
 import io.fitplatform.shared.resources.progress_vo2max_no_decimals
 import io.fitplatform.shared.resources.progress_vo2max_note
@@ -156,6 +166,7 @@ fun ProgressScreen(onOpenActivity: (String) -> Unit, onOpenProfile: () -> Unit) 
         picture = true,
     ) {
         val p = s.progress
+        if (s.offline) part(key = "offline") { SmallNote(stringResource(Res.string.progress_offline), Modifier.padding(bottom = 12.dp)) }
         s.error?.takeIf { p != null }?.let { part(key = "error") { MessageBanner(it, Modifier.padding(bottom = 12.dp), isError = true) } }
         when {
             p != null -> progressParts(p, s, vm, onOpenActivity)
@@ -214,7 +225,7 @@ private fun LazyListScope.progressParts(p: ProgressDto, s: ProgressState, vm: Pr
     part(key = "consistency", top = 30.dp) { Consistency(p) }
     part(key = "load", top = 30.dp) { Column(Modifier.testTag(TestTags.PROGRESS_LOAD)) { Load(p, s, vm) } }
     part(key = "fitness", top = 30.dp) { Column(Modifier.testTag(TestTags.PROGRESS_FITNESS)) { Fitness(p) } }
-    part(key = "predictions", top = 30.dp) { Predictions(p, s.units) }
+    part(key = "predictions", top = 30.dp) { Column(Modifier.testTag(TestTags.PROGRESS_PREDICTIONS)) { Predictions(p, s.units, vm::setGarminPrediction) } }
     if (p.records.isNotEmpty()) part(key = "records", top = 30.dp) { Column(Modifier.testTag(TestTags.PROGRESS_RECORDS)) { Records(p, onOpenActivity) } }
     if (p.garminSourced) part(key = "garmin", top = 16.dp) { GarminDerivedNote() }
 }
@@ -302,7 +313,6 @@ private fun Consistency(p: ProgressDto) {
         Modifier.padding(top = 16.dp),
         style = MaterialTheme.typography.titleLarge,
     )
-    SmallNote(stringResource(Res.string.progress_consistency_note), Modifier.padding(top = 10.dp))
 }
 
 @Composable
@@ -352,11 +362,6 @@ private fun Legend(name: String, color: Color) {
 }
 
 /** Something the server can't work out yet, and why. */
-/** The server writes its dates as 2026-12-17; here they read like the others. */
-@Composable
-private fun datesInWords(text: String): String =
-    ProgressFormat.datesIn(text).fold(text) { t, d -> t.replace(d.toString(), Dates.dayMonthYear(d).resolve()) }
-
 @Composable
 private fun Unknown(note: String?) {
     Text(stringResource(Res.string.progress_not_known), style = MaterialTheme.typography.titleMedium)
@@ -368,12 +373,8 @@ private fun Unknown(note: String?) {
 private fun Fitness(p: ProgressDto) {
     val garmin = p.garminVo2max
     val points = garmin?.weeks ?: p.vo2max
-    val remark = when {
-        garmin != null -> Res.string.progress_vo2max_from_garmin
-        points.isNotEmpty() -> Res.string.progress_calculated
-        else -> null
-    }
-    SectionTitle(stringResource(Res.string.progress_vo2max), remark = remark?.let { stringResource(it) })
+    val own = garmin == null && points.isNotEmpty()
+    SectionTitle(stringResource(Res.string.progress_vo2max), remark = if (own) stringResource(Res.string.progress_calculated) else null)
     val whole = garmin?.value ?: points.lastOrNull()?.vo2max?.roundToInt()
     if (whole == null) {
         Unknown(p.notes["vo2max"])
@@ -412,25 +413,61 @@ private fun Fitness(p: ProgressDto) {
     )
 }
 
+/**
+ * The race times Garmin predicts. Only the watch and Garmin's own app know them, so they are set here by hand. The app's
+ * own estimate is not shown in their place: after a 5 km in 22:05 it says 22:05, which predicts nothing.
+ */
 @Composable
-private fun Predictions(p: ProgressDto, units: UnitSystem) {
-    SectionTitle(stringResource(Res.string.progress_predictions), remark = if (p.predictions.isNotEmpty()) stringResource(Res.string.progress_calculated) else null)
-    if (p.predictions.isEmpty()) {
-        Unknown(p.notes["predictions"])
-        return
-    }
+private fun Predictions(p: ProgressDto, units: UnitSystem, onSet: (Double, Int?) -> Unit) {
+    var choosing by remember { mutableStateOf<Double?>(null) }
+    SectionTitle(stringResource(Res.string.progress_predictions))
     RowsCard(
-        p.predictions.map { r ->
+        ProgressDto.PREDICTED.map { meters ->
             {
+                val time = p.garminPredictions.firstOrNull { it.distanceMeters == meters }
                 FitRow(
-                    ProgressFormat.raceName(r.distanceMeters, units).resolve(),
-                    remark = ActivityFormat.pace(r.distanceMeters / r.seconds, units)?.resolve(),
-                    value = TrainingFormat.clock(r.seconds),
+                    ProgressFormat.raceName(meters, units).resolve(),
+                    Modifier.testTag(TestTags.prediction(meters)),
+                    remark = time?.let { t ->
+                        stringResource(Res.string.progress_prediction_on, ActivityFormat.pace(meters / t.seconds, units)?.resolve().orEmpty(), ProgressFormat.shortDate(t.on).resolve())
+                    },
+                    value = time?.let { TrainingFormat.clock(it.seconds) } ?: stringResource(Res.string.progress_prediction_set),
+                    onClick = { choosing = meters },
                 )
             }
         },
     )
-    p.predictionSource?.let { SmallNote(stringResource(Res.string.progress_predictions_note, datesInWords(it)), Modifier.padding(top = 10.dp)) }
+    SmallNote(
+        stringResource(if (p.garminPredictions.isEmpty()) Res.string.progress_predictions_none else Res.string.progress_predictions_note),
+        Modifier.padding(top = 10.dp),
+    )
+    choosing?.let { meters ->
+        // The wheels begin near your level; whole minutes, so it doesn't look like a time from Garmin.
+        val near = p.predictions.firstOrNull { it.distanceMeters == meters }?.seconds ?: (meters * 0.36).roundToInt()
+        PredictionSheet(meters, p.garminPredictions.firstOrNull { it.distanceMeters == meters }?.seconds, near / 60 * 60, units, { onSet(meters, it) }, { choosing = null })
+    }
+}
+
+/** One of Garmin's times on the wheels, to the second, as the watch shows it. */
+@Composable
+private fun PredictionSheet(meters: Double, current: Int?, start: Int, units: UnitSystem, onUse: (Int?) -> Unit, onDismiss: () -> Unit) {
+    var seconds by remember { mutableIntStateOf(current ?: start) }
+    val clock = TrainingFormat.clock(seconds)
+    FitSheet(
+        title = "${ProgressFormat.raceName(meters, units).resolve()} · $clock",
+        subtitle = stringResource(Res.string.progress_prediction_where),
+        onDismiss = onDismiss,
+        draggable = false,
+        buttons = { sheet ->
+            // The server takes 2 to 30 minutes a kilometre.
+            val possible = seconds / (meters / 1000) in 120.0..1800.0
+            FitPrimaryButton(stringResource(Res.string.pick_use, clock), { sheet.close { onUse(seconds) } }, Modifier.weight(1f).testTag(TestTags.PICK_USE), enabled = possible)
+            if (current == null) FitSecondaryButton(stringResource(Res.string.action_cancel), { sheet.close() }, container = FitColors.Field)
+            else FitSecondaryButton(stringResource(Res.string.progress_prediction_clear), { sheet.close { onUse(null) } }, container = FitColors.Field)
+        },
+    ) {
+        TimeWheels(seconds, { seconds = it }, everySecond = true)
+    }
 }
 
 @Composable

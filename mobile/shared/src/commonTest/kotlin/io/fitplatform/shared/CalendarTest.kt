@@ -21,6 +21,7 @@ import io.fitplatform.contracts.api.plan.WorkoutRole
 import io.fitplatform.contracts.api.profile.Sex
 import io.fitplatform.contracts.api.profile.UnitSystem
 import io.fitplatform.contracts.api.progress.ConsistencyDto
+import io.fitplatform.contracts.api.progress.GarminPredictionDto
 import io.fitplatform.contracts.api.progress.PredictionDto
 import io.fitplatform.contracts.api.progress.ProgressDto
 import io.fitplatform.contracts.workout.StepDuration
@@ -75,6 +76,7 @@ import io.fitplatform.shared.resources.Res
 import io.fitplatform.shared.resources.editor_conflict
 import io.fitplatform.shared.resources.editor_not_editable_done
 import io.fitplatform.shared.resources.plan_paused
+import io.fitplatform.shared.ui.garminWatches
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
@@ -108,6 +110,8 @@ class TrainingFormatTest {
         assertTrue(garmin.garminSourced, "Garmin's guidelines: what is derived from it says so")
         assertFalse(aRun("w", "2026-12-09T06:00:00Z").copy(device = DeviceDto("WAHOO_FITNESS", "ELEMNT")).garminSourced)
         assertFalse(aRun("n", "2026-12-09T06:00:00Z").garminSourced)
+        val week = listOf(garmin, garmin, aRun("n", "2026-12-09T06:00:00Z"), garmin.copy(device = DeviceDto("GARMIN", "EPIX_GEN2")))
+        assertEquals(listOf("Garmin Forerunner 965", "Garmin epix (Gen 2)"), garminWatches(week), "each watch once; other makers' aren't Garmin's")
     }
 
     @Test
@@ -231,7 +235,7 @@ class TrainingFormatTest {
         assertEquals("Easy, 5.4 km, about 30 min", workoutLine(named, UnitSystem.METRIC).english())
         val done = workout("a", LocalDate(2026, 12, 9), ScheduledWorkoutStatus.COMPLETED)
             .copy(compliance = ComplianceSummaryDto(StepAlignment.LAPS, 10, 9, 87, 2340.0, 7300.0))
-        assertEquals("7.3 km, 39:00, 9 of 10 steps, 87 % on target", workoutLine(done, UnitSystem.METRIC).english())
+        assertEquals("7.3 km in 39:00", workoutLine(done, UnitSystem.METRIC).english())
     }
 }
 
@@ -719,10 +723,13 @@ class PlanViewModelsTest {
         val zone = TimeZone.currentSystemDefault()
         fun record(type: EffortType, seconds: Double, on: String) = PersonalRecordDto(type, seconds, "a", "Run", Instant.parse("${on}T10:00:00Z"))
         val progress = object : ProgressRepository {
+            override suspend fun cached(weeks: Int) = error("unused")
+            override suspend fun setGarminPrediction(distanceMeters: Double, seconds: Int?) = error("unused")
             override suspend fun progress(weeks: Int): Outcome<ProgressDto> = Outcome.Success(
                 ProgressDto(
                     asOf = LocalDate(2026, 12, 9), weeks = emptyList(), consistency = ConsistencyDto(0, 0, 0, 0), load = emptyList(), vo2max = emptyList(),
-                    predictions = listOf(PredictionDto(10_000.0, 2730), PredictionDto(21_097.5, 6050)),
+                    predictions = listOf(PredictionDto(10_000.0, 2790), PredictionDto(21_097.5, 6050)),
+                    garminPredictions = listOf(GarminPredictionDto(10_000.0, 2730, LocalDate(2026, 12, 8))), // goes before the app's own
                     records = listOf(
                         record(EffortType.KM_1, 210.0, "2026-12-01"), // not a distance to set paces from
                         record(EffortType.KM_5, 1330.0, "2026-12-01"),

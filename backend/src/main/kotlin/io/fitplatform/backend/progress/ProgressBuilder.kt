@@ -10,6 +10,7 @@ import io.fitplatform.backend.training.monday
 import io.fitplatform.contracts.api.activity.PersonalRecordDto
 import io.fitplatform.contracts.api.activity.Sport
 import io.fitplatform.contracts.api.progress.ConsistencyDto
+import io.fitplatform.contracts.api.progress.GarminPredictionDto
 import io.fitplatform.contracts.api.progress.GarminVo2maxDto
 import io.fitplatform.contracts.api.progress.LoadPointDto
 import io.fitplatform.contracts.api.progress.PredictionDto
@@ -35,13 +36,13 @@ class ProgressInput(
     val records: List<PersonalRecordDto>,
     /** Garmin's own, oldest first, from [AthleteSnapshotBuilder.EFFORT_DAYS] before the first week to today. */
     val garminVo2max: List<GarminVo2max> = emptyList(),
+    val garminPredictions: List<GarminPredictionDto> = emptyList(),
 )
 
 /** Progress by fixed rules, from what was recorded: the same rules and methods as the athlete snapshot. */
 object ProgressBuilder {
     /** Days of load before the first week, so fitness has built up by then instead of starting from zero. */
     const val LOAD_WARM_UP_DAYS = 90
-    val PREDICTED = listOf(5_000.0, 10_000.0, 21_097.5, 42_195.0)
 
     fun build(input: ProgressInput): ProgressDto {
         val thisWeek = monday(input.today)
@@ -74,7 +75,8 @@ object ProgressBuilder {
             load = load,
             vo2max = vo2max,
             garminVo2max = garminVo2max(input.garminVo2max, starts, input.today),
-            predictions = current?.let { (f, _) -> PREDICTED.map { PredictionDto(it, f.predictSeconds(it)) } }.orEmpty(),
+            garminPredictions = input.garminPredictions,
+            predictions = current?.let { (f, _) -> ProgressDto.PREDICTED.map { PredictionDto(it, f.predictSeconds(it)) } }.orEmpty(),
             predictionSource = current?.second?.note,
             records = input.records,
             notes = notes,
@@ -132,13 +134,13 @@ object ProgressBuilder {
         val byDay = window.mapNotNull { a -> a.activity.summary.trainingLoad?.value?.let { a.date to it } }
             .groupBy({ it.first }, { it.second }).mapValues { (_, v) -> v.sum() }
         if (byDay.isEmpty()) {
-            notes["load"] = if (window.isEmpty()) "No activities in these weeks." else "No activity here has a load: it needs heart rate and your max heart rate."
+            notes["load"] = if (window.isEmpty()) "No activities in these weeks." else "This needs activities with heart rate, and your highest heart rate in Profile."
             return emptyList()
         }
         val withoutLoad = window.count { it.date >= first && it.activity.summary.trainingLoad == null }
         listOfNotNull(
-            if (withoutLoad > 0) "$withoutLoad activit${if (withoutLoad == 1) "y has" else "ies have"} no load (no heart rate, or no max heart rate) and count${if (withoutLoad == 1) "s" else ""} as 0." else null,
-            if (window.none { it.date < first.minus(42, DateTimeUnit.DAY) }) "Little history before these weeks, so fitness starts low and builds up." else null,
+            if (withoutLoad > 0) "$withoutLoad activit${if (withoutLoad == 1) "y" else "ies"} without heart rate count${if (withoutLoad == 1) "s" else ""} as 0." else null,
+            if (window.none { it.date < first.minus(42, DateTimeUnit.DAY) }) "Fitness starts low here: there is little history before these weeks." else null,
         ).joinToString(" ").takeIf { it.isNotEmpty() }?.let { notes["load"] = it }
 
         var fitness = 0.0

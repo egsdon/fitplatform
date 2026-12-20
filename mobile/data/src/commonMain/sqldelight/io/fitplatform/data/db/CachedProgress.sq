@@ -1,0 +1,18 @@
+-- The Progress tab as last fetched, one for each range of weeks, for offline reads.
+-- Stored as the server's JSON document: it is always read and replaced as a whole.
+CREATE TABLE cached_progress (
+    user_id TEXT NOT NULL,
+    weeks INTEGER NOT NULL,
+    json TEXT NOT NULL,
+    fetched_at_epoch_ms INTEGER NOT NULL,
+    PRIMARY KEY (user_id, weeks)
+);
+
+selectByWeeks:
+SELECT json, fetched_at_epoch_ms FROM cached_progress WHERE user_id = ? AND weeks = ?;
+
+upsert:
+INSERT OR REPLACE INTO cached_progress (user_id, weeks, json, fetched_at_epoch_ms) VALUES (?, ?, ?, ?);
+
+deleteAll:
+DELETE FROM cached_progress;

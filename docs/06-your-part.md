@@ -38,13 +38,17 @@ Putting a workout in Garmin Connect's calendar takes Garmin's Training API. Garm
 - **c. Apply for Starter access.** The only way into Garmin Connect's calendar, but unlikely for a personal app.
   - [Garmin's form](https://www.garmin.com/en-US/forms/StarterGarminConnectDeveloperAccess/) says it's for "businesses, organizations and other commercial entities", and points people who want their own data to the Personal API (item 1).
   - It asks for a legal company name, a website, a privacy policy and a business model. It's only worth filling in if you have a company behind it.
-- **d. By hand.** The app shows the plan, and you create the workouts in Garmin Connect yourself.
+- **d. Through [intervals.icu](https://intervals.icu), without a cable.** Not built yet.
+  - intervals.icu is a training site with Garmin's approval. It [puts the next 7 days' workouts into your Garmin Connect calendar](https://forum.intervals.icu/t/upload-planned-workouts-to-garmin-connect/1521), from where the watch takes them. Other apps may [add workouts to it](https://forum.intervals.icu/t/uploading-planned-workouts-to-intervals-icu/63624) as the FIT files this app already makes, and [a "Connect" button](https://forum.intervals.icu/t/intervals-icu-oauth-support/2759) is allowed once they approve the app.
+  - It needs from you: a free account there, with Garmin connected and "Upload planned workouts" ticked. Your workouts then pass through their servers.
+  - Activities of other people's watches could come the same way today, but intervals.icu [expects to have to block Garmin's data for other apps](https://forum.intervals.icu/t/api-access-to-intervals-icu/609/752).
+- **e. By hand.** The app shows the plan, and you create the workouts in Garmin Connect yourself.
 
 Not an option: tools that sign in to Garmin Connect with your password. Garmin's terms forbid them, and so do this project's own rules.
 
 ## 3. The app on your iPhone
 
-Apple itself offers two ways to install your own app: from a Mac with Xcode, or through the Apple Developer Program. Tools by others do from Windows what Xcode does (c). None of the three has been tried on a real iPhone yet.
+Apple itself offers two ways to install your own app: from a Mac with Xcode, or through the Apple Developer Program. Tools by others do from Windows what Xcode does (c). The third is tried: the app runs on an iPhone that way.
 
 **a. A friend's Mac, free, but again every 7 days.**
 - Xcode, signed in with your own Apple ID, builds the app and installs it on your iPhone over the cable.
@@ -83,7 +87,7 @@ Apple itself offers two ways to install your own app: from a Mac with Xcode, or 
   3. Connect the iPhone with a cable, open iTunes once, and tap Trust on the iPhone. In Sideloadly choose the iPhone, drop `FitPlatform.ipa` in, enter the Apple ID, leave automatic refreshing on and press Start. "Apple's login server refused the request (HTTP 503)" is Apple's sign-in, not the app: wait 10 minutes and press Start once more.
   4. On the iPhone: Settings → General → VPN & Device Management → the Apple ID → Trust. Then Settings → Privacy & Security → Developer Mode → on, and let it restart.
 - **Every 7 days** Sideloadly renews the app by itself when this PC is on and sees the iPhone, over the cable, or over Wi-Fi once that is set up. Otherwise do step 3 again; the app keeps its data as long as it is the same Apple ID.
-- **Checked so far:** the script, on Windows in CI, with the app GitHub's Mac built; and on 20 December 2026 Sideloadly 0.80 signed it and installed it on an iPhone with iOS 26.6.1. Not checked yet: using the app there.
+- **Checked so far:** the script, on Windows in CI, with the app GitHub's Mac built; and on 20 December 2026 Sideloadly 0.80 signed it and installed it on an iPhone with iOS 26.6.1, where the app signs in and shows today's run.
 
 ## 4. Your server
 

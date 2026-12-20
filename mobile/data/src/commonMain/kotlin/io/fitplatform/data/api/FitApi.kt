@@ -4,7 +4,9 @@ import io.fitplatform.contracts.api.ApiPaths
 import io.fitplatform.contracts.api.integration.ConnectIntegrationDto
 import io.fitplatform.contracts.api.integration.GarminSyncDto
 import io.fitplatform.contracts.api.integration.IntegrationDto
+import io.fitplatform.contracts.api.progress.GarminPredictionsDto
 import io.fitplatform.contracts.api.progress.ProgressDto
+import io.fitplatform.contracts.api.progress.SetGarminPredictionRequest
 import io.fitplatform.contracts.api.ContractsJson
 import io.fitplatform.contracts.api.activity.ActivityDetailDto
 import io.fitplatform.contracts.api.activity.ActivityStreamsDto
@@ -224,6 +226,9 @@ class FitApi(engine: HttpClientEngine, config: ApiConfig, private val session: S
         }.bodyOrThrow()
 
     suspend fun progress(weeks: Int): ProgressDto = client.get(ApiPaths.PROGRESS) { parameter("weeks", weeks) }.bodyOrThrow()
+
+    suspend fun setGarminPrediction(req: SetGarminPredictionRequest): GarminPredictionsDto =
+        client.put(ApiPaths.PROGRESS_GARMIN_PREDICTIONS) { setBody(req) }.bodyOrThrow()
 
     /** Streams the export ZIP into [path], never holding it in memory: with every original file it can be large. */
     suspend fun exportAccount(path: Path) = download(ApiPaths.ME_EXPORT, path)

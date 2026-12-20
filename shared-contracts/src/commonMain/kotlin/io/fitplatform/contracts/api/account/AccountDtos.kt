@@ -9,6 +9,7 @@ import io.fitplatform.contracts.api.integration.IntegrationDto
 import io.fitplatform.contracts.api.plan.PlanDto
 import io.fitplatform.contracts.api.plan.ScheduledWorkoutDto
 import io.fitplatform.contracts.api.profile.ProfileDto
+import io.fitplatform.contracts.api.progress.GarminPredictionDto
 import io.fitplatform.contracts.api.push.ExportedPushDeviceDto
 import kotlinx.datetime.LocalDate
 import kotlinx.serialization.Serializable
@@ -46,6 +47,8 @@ data class AccountExportDto(
     val pushDevices: List<ExportedPushDeviceDto> = emptyList(),
     /** Garmin's own VO2max for running (ml/kg/min), on the days Garmin sent one. */
     val garminVo2max: List<ExportedVo2maxDto> = emptyList(),
+    /** Garmin's predicted race times, as you copied them from your watch. */
+    val garminPredictions: List<GarminPredictionDto> = emptyList(),
 ) {
     companion object {
         const val FORMAT = 1
@@ -78,7 +81,7 @@ data class ExportedActivityFilesDto(
 @Serializable
 data class ExportedActivityDto(
     /**
-     * "Garmin FR965" (or "Garmin") for an activity recorded on a Garmin device or sent by Garmin; null otherwise.
+     * "Garmin Forerunner 965" (or "Garmin") for an activity recorded on a Garmin device or sent by Garmin; null otherwise.
      * Garmin's brand guidelines ask that it stay with the data wherever the data goes.
      */
     val attribution: String? = null,

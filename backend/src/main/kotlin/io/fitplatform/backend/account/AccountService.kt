@@ -10,6 +10,7 @@ import io.fitplatform.backend.common.uuid
 import io.fitplatform.backend.integration.IntegrationRepository
 import io.fitplatform.backend.integration.garmin.GarminConnectionService
 import io.fitplatform.backend.integration.garmin.GarminSyncRepository
+import io.fitplatform.backend.progress.GarminPredictionRepository
 import io.fitplatform.backend.profile.ProfileRepository
 import io.fitplatform.backend.push.PushDeviceRepository
 import io.fitplatform.backend.storage.BlobStore
@@ -126,6 +127,7 @@ class AccountService(
     private val integrations: IntegrationRepository,
     private val garmin: GarminConnectionService,
     private val garminSync: GarminSyncRepository,
+    private val garminPredictions: GarminPredictionRepository,
     private val pushDevices: PushDeviceRepository,
     private val blobs: BlobStore,
     private val passwordEncoder: PasswordEncoder,
@@ -205,6 +207,7 @@ class AccountService(
                 pushDevices = pushDevices.export(userId),
                 garminVo2max = garminSync.vo2max(userId, java.time.LocalDate.of(1900, 1, 1), farFuture.toJavaLocalDate())
                     .map { ExportedVo2maxDto(it.day.toKotlinLocalDate(), it.value, it.precise) },
+                garminPredictions = garminPredictions.all(userId),
             )
             put(AccountExportDto.ACCOUNT_FILE, ContractsJson.encodeToString(AccountExportDto.serializer(), document).toByteArray())
         }
@@ -220,7 +223,8 @@ class AccountService(
             account.json   Your account, profile, records, plans (with their weeks and workouts), workouts you
                            added yourself, the coach's proposals, every request to the coach's language
                            model (what it was sent about you and what it answered), your connections to
-                           other services, such as Garmin, and the VO2max Garmin sent.
+                           other services, such as Garmin, the VO2max Garmin sent, and Garmin's predicted
+                           race times as you set them.
             activities/    For each activity: <date>_<id>.json, the activity as its page shows it (summary,
                            laps, splits, best efforts) and every recorded sample; and, if you imported a file,
                            that file exactly as you uploaded it.
@@ -229,7 +233,7 @@ class AccountService(
             by the app, or entered by you, the files say so too ("source"). Nothing is filled in.
 
             Activities recorded on a Garmin device, or sent by Garmin, say so in "attribution" (for example
-            "Garmin FR965"). If you share them, keep that with them: Garmin asks that its data stay credited.
+            "Garmin Forerunner 965"). If you share them, keep that with them: Garmin asks that its data stay credited.
 
             Not included: your password (only a one-way hash of it is stored), sign-in tokens (ours, and
             those of services you connected), and records the server keeps to avoid doing a request twice.

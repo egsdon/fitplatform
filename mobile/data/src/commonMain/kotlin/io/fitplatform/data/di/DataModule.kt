@@ -12,6 +12,7 @@ import io.fitplatform.data.repository.ActivityRepositoryImpl
 import io.fitplatform.data.repository.AuthRepositoryImpl
 import io.fitplatform.data.repository.AccountRepositoryImpl
 import io.fitplatform.data.repository.IntegrationRepositoryImpl
+import io.fitplatform.data.repository.OfflineCopiesImpl
 import io.fitplatform.data.repository.ProgressRepositoryImpl
 import io.fitplatform.data.repository.ProfileRepositoryImpl
 import io.fitplatform.data.repository.SignOutCleanup
@@ -20,6 +21,7 @@ import io.fitplatform.domain.ActivityRepository
 import io.fitplatform.domain.AuthRepository
 import io.fitplatform.domain.AccountRepository
 import io.fitplatform.domain.IntegrationRepository
+import io.fitplatform.domain.OfflineCopies
 import io.fitplatform.domain.ProgressRepository
 import io.fitplatform.domain.LoginUseCase
 import io.fitplatform.domain.ProfileRepository
@@ -47,13 +49,14 @@ fun dataModule(config: ApiConfig): Module = module {
     single(createdAtStart = true) { SignOutCleanup(get(), get()) }
     single<AuthRepository> { AuthRepositoryImpl(get(), get(), get()) }
     single { PushTokens() }
-    single { PushHandler(get(), get(), get()) }
+    single { PushHandler(get(), get(), get(), get()) }
     // Created at start: registers this phone's push address whenever someone is signed in.
     single(createdAtStart = true) { PushRegistrar(get(), get(), get()).also { it.start(CoroutineScope(SupervisorJob() + Dispatchers.Default)) } }
     single<ProfileRepository> { ProfileRepositoryImpl(get(), get(), get(), Dispatchers.IO) }
     single<ActivityRepository> { ActivityRepositoryImpl(get(), get(), get(), Dispatchers.IO) }
     single<TrainingRepository> { TrainingRepositoryImpl(get(), get(), get(), Dispatchers.IO) }
-    single<ProgressRepository> { ProgressRepositoryImpl(get()) }
+    single<ProgressRepository> { ProgressRepositoryImpl(get(), get(), get(), Dispatchers.IO) }
+    single<OfflineCopies> { OfflineCopiesImpl(get(), get(), get(), get(), Dispatchers.IO) }
     single<AccountRepository> { AccountRepositoryImpl(get(), get(), Dispatchers.IO) }
     single<IntegrationRepository> { IntegrationRepositoryImpl(get()) }
     factory { RegisterUseCase(get()) }

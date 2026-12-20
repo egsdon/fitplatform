@@ -51,7 +51,7 @@ A `GarminAccess` strategy (`PersonalPullAccess`, `DeveloperProgramAccess`) hides
   2. Older ones, newest first: 20 downloads a run, half a second apart. An app asking goes ahead of them.
   3. Failed downloads again, after 10, 40, 160 minutes and so on, six tries in all.
 - **Each file is imported like an upload**, with `source: GARMIN`: a file uploaded before isn't doubled, and planned workouts are matched. What came of each Garmin activity is kept (`garmin_activity`), so none is downloaded twice and one deleted here stays deleted. Activities entered by hand at Garmin have no file and are passed over.
-- **Garmin's own VO2max** comes along (`GET /metrics-service/metrics/maxmet/daily/{from}/{to}`, its "generic" value, the one for running): after each new activity and every 6 hours, and the 460 days before today a month at a time. It is kept a day at a time (`garmin_vo2max`) and shown on Progress as Garmin's. Where Garmin has sent none, Progress shows this app's own estimate and says so. Race predictions and records stay the app's own, from your outdoor runs: the Personal API has neither (checked 2026-12-20, all 28 requests on its [Swagger page](https://developer.garmin.com/gc-developer-program/personal/swagger-docs/); an activity only says whether it holds a record, `isPR`, not which). On the watch itself Connect IQ does give Garmin's predicted 5 km, 10 km, half and marathon times ([`Toybox.Complications`](https://developer.garmin.com/connect-iq/api-docs/Toybox/Complications.html), API level 4.2.0, Forerunner 265S included), but [only to watch faces](https://developer.garmin.com/connect-iq/core-topics/complications/), not to apps: it would take a watch face of our own. Without an answer to this question the activities still come.
+- **Garmin's own VO2max** comes along (`GET /metrics-service/metrics/maxmet/daily/{from}/{to}`, its "generic" value, the one for running): after each new activity and every 6 hours, and the 460 days before today a month at a time. It is kept a day at a time (`garmin_vo2max`) and shown on Progress as Garmin's. Where Garmin has sent none, Progress shows this app's own estimate and says so. Records are the app's own, from your outdoor runs. Garmin's race predictions are copied from the watch by hand (Progress, "If you raced today"; `PUT /progress/garmin-predictions`, kept in `garmin_prediction`), and the app never shows its own guess in their place. The Personal API has neither (checked 2026-12-20, all 28 requests on its [Swagger page](https://developer.garmin.com/gc-developer-program/personal/swagger-docs/); an activity only says whether it holds a record, `isPR`, not which). On the watch itself Connect IQ does give Garmin's predicted 5 km, 10 km, half and marathon times ([`Toybox.Complications`](https://developer.garmin.com/connect-iq/api-docs/Toybox/Complications.html), API level 4.2.0, Forerunner 265S included), but [only to watch faces](https://developer.garmin.com/connect-iq/core-topics/complications/), not to apps: it would take a watch face of our own. Without an answer to this question the activities still come.
 - **When something is wrong:** asked to slow down (429), it waits as long as Garmin says, or 30 minutes. A refused key makes the connection `NEEDS_REAUTH` with the reason, and is tried again every 6 hours. Anything else is retried on the next run. The app shows the reason.
 - **Not built:** health data, and the activity details Garmin calculates itself (training effect). Workouts can't be sent with a Personal key at all.
 
@@ -140,14 +140,15 @@ Garmin's API Brand Guidelines (version 6.30.2025, a PDF linked from [developer.g
 
 | Where | What it shows |
 |---|---|
-| Activities list | Each week names the devices its activities are from ("Garmin FR965"), under its heading. |
+| Activities list | Each week names the devices its activities are from ("Garmin Forerunner 965"), under its heading. |
 | An activity's page | The device, under the title. |
-| Today and Plan | A week's totals made partly from Garmin runs say "Insights derived in part from Garmin device-sourced data." |
-| Progress | That sentence, when any number shown came in part from Garmin data (`garminSourced` from the server). |
+| Today and Plan | The same devices, under the heading of the week's or month's totals. |
+| Progress | "With data from Garmin devices.", when any number shown came in part from Garmin data (`garminSourced` from the server). |
 | The coach's model | Gets the snapshot with `garminSourced`. |
-| Data export | Each Garmin activity's file carries `"attribution": "Garmin FR965"`, and the README asks to keep it if the data is shared. |
+| Data export | Each Garmin activity's file carries `"attribution": "Garmin Forerunner 965"`, and the README asks to keep it if the data is shared. |
 | Profile's Garmin card | Titled "Garmin Connect" in full. |
+
+**Device names:** a FIT file names the watch in Garmin's code ("FR265_SMALL"). `garminModel` in shared-contracts turns it into the name Garmin sells it under ("Forerunner 265S"), by family, leaving out region endings. A code it doesn't know is shown as it is.
 
 **Not done yet:**
 - **The Garmin Connect tile on the connect card:** with approval, from Garmin's branding files.
-- **Device names:** they are as the FIT file names them ("FR965"). Garmin's API may give the product's own name ("Forerunner 965"). Use it once the API docs show where it comes from.

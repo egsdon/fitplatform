@@ -24,8 +24,11 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
       - name: Start an S3-compatible server (SeaweedFS) for the storage tests
         run: |
+          image=chrislusf/seaweedfs:4.57
+          # Docker Hub has its hiccups (502 once): try for a while before calling it a failure.
+          for wait in 10 20 40 0; do docker pull -q "$image" && break; sleep "$wait"; done
           docker run -d --name s3 -p 8333:8333 -v "$PWD/infra/seaweedfs/s3.json:/etc/seaweedfs/s3.json:ro" \
-            chrislusf/seaweedfs:4.57 server -s3 -s3.port=8333 -s3.config=/etc/seaweedfs/s3.json
+            "$image" server -s3 -s3.port=8333 -s3.config=/etc/seaweedfs/s3.json
           # Ready when it answers and asks for credentials.
           for _ in $(seq 1 60); do
             if [ "$(curl -s -o /dev/null -w '%{http_code}' http://localhost:8333/ || true)" = 403 ]; then sleep 2; exit 0; fi

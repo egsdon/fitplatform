@@ -33,10 +33,6 @@ import kotlin.math.roundToInt
 
 /** Progress as text: weeks, loads and predictions in your units, in the phone's language (formats.xml). */
 object ProgressFormat {
-    /** The dates written as 2026-12-17 in [text]. */
-    fun datesIn(text: String): Set<LocalDate> =
-        Regex("""\b\d{4}-\d{2}-\d{2}\b""").findAll(text).mapNotNull { m -> runCatching { LocalDate.parse(m.value) }.getOrNull() }.toSet()
-
     fun rangeLabel(weeks: Int): UiText = when (weeks) {
         26 -> UiText.Counted(Res.plurals.count_months, 6)
         52 -> UiText.Counted(Res.plurals.count_years, 1)
@@ -114,13 +110,6 @@ object ProgressFormat {
             ActivityFormat.distance(meters, units) ?: UiText.Plain("")
         }
     }
-
-    /** "22:00 · 4:24 /km". */
-    fun prediction(meters: Double, seconds: Int, units: UnitSystem): UiText =
-        listOfNotNull(
-            ActivityFormat.duration(seconds.toDouble())?.let { UiText.Plain(it) },
-            ActivityFormat.pace(meters / seconds, units),
-        ).joinedBy()
 
     /** "22:10 · Morning run · 13 Dec 2026". */
     fun record(r: PersonalRecordDto, zone: TimeZone): UiText {

@@ -1,4 +1,4 @@
--- Detail and chart samples of activities the user has opened, so they open again offline.
+-- Detail and chart samples of the newest activities and of those the user has opened, so they open offline.
 -- Stored as the server's JSON documents. Removed with the activity (sync DELETE, 404) and on sign-out.
 CREATE TABLE cached_activity_detail (
     id TEXT NOT NULL PRIMARY KEY,
@@ -10,6 +10,14 @@ CREATE TABLE cached_activity_detail (
 
 selectById:
 SELECT detail_json, streams_json FROM cached_activity_detail WHERE id = ? AND user_id = ?;
+
+-- Of the newest :limit activities, those whose detail isn't saved.
+selectMissing:
+SELECT a.id FROM (
+    SELECT id, start_at_epoch_ms FROM cached_activity WHERE user_id = :userId ORDER BY start_at_epoch_ms DESC, id DESC LIMIT :limit
+) AS a
+WHERE a.id NOT IN (SELECT id FROM cached_activity_detail)
+ORDER BY a.start_at_epoch_ms DESC;
 
 upsert:
 INSERT OR REPLACE INTO cached_activity_detail (id, user_id, detail_json, streams_json, fetched_at_epoch_ms)

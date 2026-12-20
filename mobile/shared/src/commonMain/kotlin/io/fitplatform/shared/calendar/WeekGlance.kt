@@ -29,9 +29,7 @@ import io.fitplatform.shared.resolve
 import io.fitplatform.shared.resources.Res
 import io.fitplatform.shared.resources.home_planned_week
 import io.fitplatform.shared.resources.home_rest_short
-import io.fitplatform.shared.resources.home_this_week_small
 import io.fitplatform.shared.resources.home_to_go
-import io.fitplatform.shared.resources.home_week_done
 import io.fitplatform.shared.resources.week_of_planned
 import io.fitplatform.shared.resources.week_planned
 import io.fitplatform.shared.resources.week_planned_time
@@ -104,22 +102,17 @@ internal fun volumeWords(v: Volume, units: UnitSystem): UiText? =
 /** Whether the number shown for [v] leaves something out; a time shown for want of any distance doesn't. */
 internal fun leavesOut(v: Volume): Boolean = !v.complete && v.meters > 0
 
-/** The week's running so far, and what is still to come: "23 km", "22 to go this week". */
-internal fun thisWeekWords(week: CalendarWeek, today: LocalDate, units: UnitSystem): Pair<UiText?, UiText> {
+/** The week's running so far and what is still to come: "23 km" and "22 to go"; before its first run only "45 km planned". */
+internal fun thisWeekWords(week: CalendarWeek, today: LocalDate, units: UnitSystem): Pair<UiText?, UiText?> {
     val toDo = week.days.flatMap { it.workouts }.filter { it.definition.sport == Sport.RUNNING && TrainingFormat.state(it, today) == WorkoutState.PLANNED }
     val (meters, seconds) = planned(toDo)
     val left = when {
         meters > 0 -> weekNumber(meters, units)
         seconds > 0 -> TrainingFormat.hoursMinutes(seconds)
-        else -> null
+        else -> return volumeWords(week.actual, units) to null
     }
-    val began = week.actual.seconds > 0 || week.actual.meters > 0
-    val remark = when {
-        left != null -> uiText(if (began) Res.string.home_to_go else Res.string.home_planned_week, left)
-        began && week.planned.seconds > 0 && toDo.isEmpty() -> uiText(Res.string.home_week_done)
-        else -> uiText(Res.string.home_this_week_small)
-    }
-    return volumeWords(week.actual, units) to remark
+    if (week.actual.seconds > 0 || week.actual.meters > 0) return volumeWords(week.actual, units) to uiText(Res.string.home_to_go, left)
+    return null to uiText(Res.string.home_planned_week, if (meters > 0) ActivityFormat.distanceUnit(left, units) else left)
 }
 
 /** Any week's running against its plan: "23 km", "of 45 planned"; "47 km", "planned" for one still to come. */

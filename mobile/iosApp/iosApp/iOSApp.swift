@@ -27,7 +27,7 @@ enum AppSettings {
 }
 
 /// Starts the app's services at launch, and takes Apple's push callbacks: the app's pushes are silent background
-/// notifications that make it refresh (docs/06-your-part.md, item 8).
+/// notifications that make it refresh (docs/06-your-part.md, "Optional").
 final class AppDelegate: NSObject, UIApplicationDelegate {
     func application(
         _ application: UIApplication,
@@ -45,7 +45,7 @@ final class AppDelegate: NSObject, UIApplicationDelegate {
     }
 
     func application(_ application: UIApplication, didFailToRegisterForRemoteNotificationsWithError error: Error) {
-        // A build without the push entitlement (unsigned, or the simulator without it): the app refreshes when opened.
+        // A build without the push entitlement (a free Apple ID, or unsigned): the app refreshes when opened.
         NSLog("No push address from Apple: %@", error.localizedDescription)
     }
 

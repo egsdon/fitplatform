@@ -113,7 +113,7 @@ jobs:
           for _ in 1 2; do
             printf 'GARMIN_PERSONAL_API_KEY=%s\r\n' "$key" | infra/server/garmin-key.sh 2>&1 | tee out.txt || true
             grep -q "Garmin didn't work: Garmin couldn't be reached" out.txt
-            ! grep -qF "$key" out.txt
+            if grep -qF "$key" out.txt; then echo "The key was printed"; exit 1; fi
           done
           [ "$(grep -c '^GARMIN_PERSONAL_API_KEY=' "$ENV_FILE")" = 1 ] && grep -q '^JWT_SECRET=' "$ENV_FILE"
           [ "$(stat -c %a "$ENV_FILE")" = 600 ]

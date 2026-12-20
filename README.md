@@ -110,6 +110,8 @@ cd mobile/iosApp && xcodegen generate && open iosApp.xcodeproj
 
 Pick an iOS simulator and run. The Xcode build calls Gradle to compile the Kotlin framework (the first build takes a while). Debug builds talk to `http://localhost:8080/`, which reaches a backend running on the same Mac. Without a Mac, the `ios` job in CI does this once the project is on GitHub.
 
+For your own iPhone with a free Apple ID, run `mobile/iosApp/install-on-iphone.sh https://<your server>/` on the Mac instead ([docs/06-your-part.md](docs/06-your-part.md), item 3).
+
 ## Tests
 
 ```powershell

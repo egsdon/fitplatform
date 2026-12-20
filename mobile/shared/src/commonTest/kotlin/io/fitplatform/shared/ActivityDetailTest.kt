@@ -196,7 +196,7 @@ class ActivityDetailViewModelTest {
     @Test
     fun opensWithTheSavedCopyThenShowsTheServers() = runTest {
         val repo = FakeRepo().apply { saved = bundle("Saved name") }
-        val vm = ActivityDetailViewModel("a", repo, FakeProfiles())
+        val vm = ActivityDetailViewModel("a", repo, FakeProfiles(), work = Dispatchers.Main)
         with(vm.state.value) {
             assertFalse(loading)
             assertTrue(refreshing)
@@ -216,7 +216,7 @@ class ActivityDetailViewModelTest {
     @Test
     fun offlineWithASavedCopySaysSoQuietly() = runTest {
         val repo = FakeRepo().apply { saved = bundle("Saved"); server.complete(Outcome.Failure(AppError.Network)) }
-        val vm = ActivityDetailViewModel("a", repo, FakeProfiles())
+        val vm = ActivityDetailViewModel("a", repo, FakeProfiles(), work = Dispatchers.Main)
         assertEquals(ActivityDetailViewModel.OFFLINE_SAVED, vm.state.value.message)
         assertFalse(vm.state.value.messageIsError)
         assertNotNull(vm.state.value.detail)
@@ -225,7 +225,7 @@ class ActivityDetailViewModelTest {
     @Test
     fun offlineAndNeverOpenedShowsTheListEntry() = runTest {
         val repo = FakeRepo().apply { listEntry = summary("From the list"); server.complete(Outcome.Failure(AppError.Network)) }
-        val vm = ActivityDetailViewModel("a", repo, FakeProfiles())
+        val vm = ActivityDetailViewModel("a", repo, FakeProfiles(), work = Dispatchers.Main)
         with(vm.state.value) {
             assertEquals("From the list", summary?.name)
             assertNull(detail)
@@ -235,9 +235,26 @@ class ActivityDetailViewModelTest {
     }
 
     @Test
+    fun theMapShowsTheRecordedTrackAndUntilThereIsOneTheListsLine() = runTest {
+        val listed = summary().copy(polyline = "_p~iF~ps|U_ulLnnqC_mqNvxq`@")
+        val repo = FakeRepo().apply { listEntry = listed }
+        val vm = ActivityDetailViewModel("a", repo, FakeProfiles(), work = Dispatchers.Main)
+        assertEquals(38.5 to -120.2, vm.state.value.route?.start, "the list's line shows while the server answers")
+
+        val indoor = bundle("No GPS")
+        val recorded = streams(time, distance, StreamMetric.LAT to listOf(44.8, 44.801, 44.802, 44.803), StreamMetric.LNG to List(4) { 20.45 })
+        repo.server.complete(Outcome.Success(indoor.copy(detail = indoor.detail.copy(summary = listed), streams = recorded)))
+        assertEquals(44.8 to 20.45, vm.state.value.route?.start)
+
+        repo.server = CompletableDeferred(Outcome.Success(indoor))
+        vm.refresh()
+        assertNull(vm.state.value.route, "no track and no line: no map")
+    }
+
+    @Test
     fun deletedElsewhereStopsRefreshing() = runTest {
         val repo = FakeRepo().apply { listEntry = summary(); server.complete(Outcome.Failure(AppError.NotFound)) }
-        val vm = ActivityDetailViewModel("a", repo, FakeProfiles())
+        val vm = ActivityDetailViewModel("a", repo, FakeProfiles(), work = Dispatchers.Main)
         assertTrue(vm.state.value.deleted)
         vm.refresh()
         assertEquals(1, repo.refreshes, "nothing left to refresh")

@@ -5,12 +5,14 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.calculateEndPadding
 import androidx.compose.foundation.layout.calculateStartPadding
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -25,12 +27,14 @@ import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.semantics.Role
@@ -48,6 +52,7 @@ import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import io.fitplatform.designsystem.FitColors
+import io.fitplatform.designsystem.LocalPageMoving
 import io.fitplatform.designsystem.MapColors
 import io.fitplatform.shared.resources.Res
 import io.fitplatform.shared.resources.map_of_route
@@ -70,45 +75,86 @@ fun RoutePicture(
     padding: PaddingValues = PaddingValues(24.dp),
     lineWidth: Dp = 5.dp,
     marks: List<RouteMark> = emptyList(),
-    cursor: Pair<Double, Double>? = null,
+    /** The moment picked on a chart; asked for only as it is drawn, so moving it redraws nothing else. */
+    cursor: (() -> Pair<Double, Double>?)? = null,
     /** Without the map, for pictures too small to read one. */
     streets: Boolean = true,
     /** Where the credit of the map's makers goes, from the bottom; null where the page shows it elsewhere. */
     creditBottom: Dp? = null,
     onTap: (() -> Unit)? = null,
     description: String? = null,
+    /** For the small ones in a list, how large they are: finding out first would cost each more than drawing it. */
+    size: DpSize? = null,
 ) {
     val shown = bounds ?: remember(route, others) { MapBounds.around(listOfNotNull(route) + others) } ?: return
-    BoxWithConstraints(modifier.clipToBounds().background(MapColors.Block)) {
-        val ltr = LocalLayoutDirection.current
-        val frame = remember(shown, maxWidth, maxHeight, padding, ltr) {
-            MapFrame.fit(
-                shown, DpSize(maxWidth, maxHeight),
-                left = padding.calculateStartPadding(ltr), top = padding.calculateTopPadding(),
-                right = padding.calculateEndPadding(ltr), bottom = padding.calculateBottomPadding(),
-            )
-        }
-        val picture = if (streets) rememberMapPicture(frame) else null
-        val text = description ?: stringResource(if (picture != null) Res.string.map_of_route else Res.string.route_shape)
-        Box(
-            Modifier.fillMaxSize()
-                .then(if (onTap != null) Modifier.clickable(interactionSource = null, indication = null, role = Role.Button, onClick = onTap) else Modifier)
-                .semantics { contentDescription = text },
-        ) {
+    val picture: @Composable BoxScope.(DpSize) -> Unit = { of ->
+        Picture(of, shown, route, others, padding, lineWidth, marks, cursor, streets, creditBottom, onTap, description, small = size != null)
+    }
+    val ground = modifier.clipToBounds().background(MapColors.Block)
+    if (size != null) Box(ground.size(size)) { picture(size) } else BoxWithConstraints(ground) { picture(DpSize(maxWidth, maxHeight)) }
+}
+
+@Composable
+private fun BoxScope.Picture(
+    size: DpSize,
+    shown: MapBounds,
+    route: RouteGeometry?,
+    others: List<RouteGeometry>,
+    padding: PaddingValues,
+    lineWidth: Dp,
+    marks: List<RouteMark>,
+    cursor: (() -> Pair<Double, Double>?)?,
+    streets: Boolean,
+    creditBottom: Dp?,
+    onTap: (() -> Unit)?,
+    description: String?,
+    small: Boolean,
+) {
+    val ltr = LocalLayoutDirection.current
+    val frame = remember(shown, size, padding, ltr) {
+        MapFrame.fit(
+            shown, size,
+            left = padding.calculateStartPadding(ltr), top = padding.calculateTopPadding(),
+            right = padding.calculateEndPadding(ltr), bottom = padding.calculateBottomPadding(),
+        )
+    }
+    val picture = if (streets) rememberMapPicture(frame) else null
+    val text = description ?: stringResource(if (picture != null) Res.string.map_of_route else Res.string.route_shape)
+    Box(
+        Modifier.fillMaxSize()
+            .then(if (onTap != null) Modifier.clickable(interactionSource = null, indication = null, role = Role.Button, onClick = onTap) else Modifier)
+            .semantics { contentDescription = text },
+    ) {
+        Box(Modifier.fillMaxSize().keptAsPicture(unless = if (small) LocalPageMoving.current else Never)) {
             if (picture != null) MapPicture(picture)
             RouteLines(frame, route, others, lineWidth)
-            RouteMarks(frame, route, marks, cursor, lineWidth)
+            RouteMarks(frame, route, marks, lineWidth)
         }
-        if (picture != null && creditBottom != null) {
-            Text(
-                MapStyle.CREDIT,
-                Modifier.align(Alignment.BottomStart).padding(start = 22.dp, end = 22.dp, bottom = creditBottom).clearAndSetSemantics { },
-                style = MaterialTheme.typography.labelSmall.copy(fontSize = 11.sp, lineHeight = 14.sp, fontWeight = FontWeight.Normal),
-                color = FitColors.Muted,
-            )
+        if (cursor != null) Canvas(Modifier.fillMaxSize().graphicsLayer { }) {
+            val at = cursor()?.let { frame.at(it, this) } ?: return@Canvas
+            drawCircle(FitColors.Accent, 10.dp.toPx(), at)
+            drawCircle(FitColors.White, 6.dp.toPx(), at)
         }
     }
+    if (picture != null && creditBottom != null) {
+        Text(
+            MapStyle.CREDIT,
+            Modifier.align(Alignment.BottomStart).padding(start = 22.dp, end = 22.dp, bottom = creditBottom).clearAndSetSemantics { },
+            style = MaterialTheme.typography.labelSmall.copy(fontSize = 11.sp, lineHeight = 14.sp, fontWeight = FontWeight.Normal),
+            color = FitColors.Muted,
+        )
+    }
 }
+
+/**
+ * Drawn once and then moved or faded as one picture: lines of hundreds of points would be drawn anew in each frame while
+ * one page gives way to the next. Not while [unless]: for the many small ones of a list going by, keeping each costs
+ * more than drawing it.
+ */
+internal fun Modifier.keptAsPicture(unless: () -> Boolean = Never) =
+    graphicsLayer { compositingStrategy = if (unless()) CompositingStrategy.Auto else CompositingStrategy.Offscreen }
+
+private val Never = { false }
 
 @Composable
 private fun MapPicture(picture: ImageBitmap) {
@@ -147,9 +193,9 @@ private fun RouteLines(frame: MapFrame, route: RouteGeometry?, others: List<Rout
     )
 }
 
-/** The kilometres, where it started, and the moment picked on a chart. */
+/** The kilometres, and where it started. */
 @Composable
-private fun RouteMarks(frame: MapFrame, route: RouteGeometry?, marks: List<RouteMark>, cursor: Pair<Double, Double>?, width: Dp) {
+private fun RouteMarks(frame: MapFrame, route: RouteGeometry?, marks: List<RouteMark>, width: Dp) {
     if (route == null) return
     val density = LocalDensity.current
     val measurer = rememberTextMeasurer()
@@ -162,11 +208,6 @@ private fun RouteMarks(frame: MapFrame, route: RouteGeometry?, marks: List<Route
             drawText(laid, topLeft = at - Offset(laid.size.width / 2f, laid.size.height / 2f))
         }
         dot(frame.at(route.start, density), FitColors.White, width)
-        if (cursor != null) {
-            val at = frame.at(cursor, density)
-            drawCircle(FitColors.Accent, 10.dp.toPx(), at)
-            drawCircle(FitColors.White, 6.dp.toPx(), at)
-        }
     }
 }
 

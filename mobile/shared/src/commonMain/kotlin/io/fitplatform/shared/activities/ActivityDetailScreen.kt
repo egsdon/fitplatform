@@ -137,27 +137,27 @@ fun ActivityDetailScreen(id: String, onBack: () -> Unit) {
     // Keyed by the activity: beside the list (ActivitiesPanes) one screen shows one activity after another.
     val vm = koinViewModel<ActivityDetailViewModel>(key = "activity-$id") { parametersOf(id) }
     val s by vm.state.collectAsStateWithLifecycle()
-    // One cursor for every chart and the map, so they all read the same moment.
-    var cursorState by rememberSaveable(id) { mutableStateOf<Int?>(null) }
     var fullScreen by rememberSaveable(id) { mutableStateOf(false) }
     val charts = s.charts
-    val cursor = cursorState?.takeIf { charts != null && it < charts.size }
+    // One cursor for every chart and the map, so they all read the same moment. It is asked for only where it is
+    // shown: sliding along a chart then moves the markers and their numbers, and leaves the rest of the page alone.
+    val picked = rememberSaveable(id) { mutableStateOf<Int?>(null) }
+    val cursor: () -> Int? = remember(picked, charts) { { picked.value?.takeIf { charts != null && it < charts.size } } }
+    val onCursor: (Int?) -> Unit = remember(picked) { { picked.value = it } }
 
     val zone = remember(s.timezone) {
         s.timezone?.let { runCatching { TimeZone.of(it) }.getOrNull() } ?: TimeZone.currentSystemDefault()
     }
     val summary = s.summary?.takeUnless { s.deleted }
-    // The recorded GPS track once the detail is here, else the list entry's simplified line.
     val recorded = charts?.route?.takeIf { it.isNotEmpty() }
-    val points = remember(recorded, summary?.polyline) { recorded ?: summary?.polyline?.let(::decodePolyline) }
-    val route = remember(points) { points?.let(RouteGeometry::of) }
+    val route = s.route?.takeIf { recorded != null || summary != null }
     val marks = remember(charts, s.units) { charts?.distanceMarks(if (s.units == UnitSystem.IMPERIAL) Units.METERS_PER_MILE else Units.METERS_PER_KM).orEmpty() }
-    val onRoute = cursor?.let { recorded?.getOrNull(it) }
+    val onRoute: () -> Pair<Double, Double>? = remember(cursor, recorded) { { cursor()?.let { recorded?.getOrNull(it) } } }
     // Without a map the heart rate is what the page opens with.
     val heartRate = charts?.series?.firstOrNull { it.metric == ChartMetric.HEART_RATE }.takeIf { route == null }
 
     val list = rememberLazyListState()
-    val topGone by remember(list) { derivedStateOf { list.firstVisibleItemIndex > 0 } }
+    val apart by remember(list, onRoute) { derivedStateOf { list.firstVisibleItemIndex > 0 && onRoute() != null } }
     Box {
         FitPage(
             state = list,
@@ -173,7 +173,7 @@ fun ActivityDetailScreen(id: String, onBack: () -> Unit) {
                 when {
                     route != null -> RunMap(route, marks, onRoute) { fullScreen = true }
                     charts != null && heartRate != null -> HeartRateTop(
-                        charts, heartRate, s.units, cursor, { cursorState = it },
+                        charts, heartRate, s.units, cursor, onCursor,
                         top = pageTopPadding(), bottom = PanelOverlap, modifier = Modifier.fillMaxWidth().height(heroHeight()),
                     )
                     else -> Spacer(Modifier.fillMaxWidth().height(pageTopPadding() + PanelOverlap))
@@ -203,7 +203,7 @@ fun ActivityDetailScreen(id: String, onBack: () -> Unit) {
                     val detail = s.detail
                     part(key = "size") { Size(summary, s.units) }
                     if (detail != null) splits(detail, s.units)
-                    if (charts != null) through(charts, heartRate, summary, detail, s.units, onMap = recorded != null && route != null, cursor) { cursorState = it }
+                    if (charts != null) through(charts, heartRate, summary, detail, s.units, onMap = recorded != null && route != null, cursor, onCursor)
                     if (detail != null) {
                         numbers(summary, detail, s.units)
                         load(summary, detail)
@@ -216,7 +216,7 @@ fun ActivityDetailScreen(id: String, onBack: () -> Unit) {
         }
         // The map has scrolled away while a chart is read: a small one stays, showing the moment on the route.
         AnimatedVisibility(
-            visible = topGone && route != null && onRoute != null,
+            visible = apart && route != null,
             modifier = Modifier.align(Alignment.TopEnd).padding(top = pageTopPadding(), end = 16.dp),
             enter = fadeIn(),
             exit = fadeOut(),
@@ -235,7 +235,7 @@ fun ActivityDetailScreen(id: String, onBack: () -> Unit) {
         val day = Dates.dayWords(ActivityFormat.localStart(summary.startAt, summary.utcOffsetS, zone).date, today)
         val size = ActivityFormat.size(summary, s.units)
         FullScreenRouteMap(
-            route, marks, onRoute,
+            route, marks, onRoute(),
             title = (if (size == null) day else uiText(Res.string.day_with_time, day, size)).resolve(),
             stats = buildList {
                 addAll(mainStats(summary, s.units).take(2))
@@ -253,7 +253,7 @@ private fun started(a: ActivitySummary, zone: TimeZone): UiText {
 }
 
 @Composable
-private fun RunMap(route: RouteGeometry, marks: List<RouteMark>, cursor: Pair<Double, Double>?, onOpen: () -> Unit) {
+private fun RunMap(route: RouteGeometry, marks: List<RouteMark>, cursor: () -> Pair<Double, Double>?, onOpen: () -> Unit) {
     Box {
         RoutePicture(
             route,
@@ -358,22 +358,23 @@ private fun LazyListScope.through(
     detail: ActivityDetail?,
     units: UnitSystem,
     onMap: Boolean,
-    cursor: Int?,
+    cursor: () -> Int?,
     onCursor: (Int?) -> Unit,
 ) {
     val shown = charts.series.filter { it !== onTop }
     if (shown.isEmpty()) return
     part(key = "through", top = 30.dp) {
+        val at = cursor()
         Row {
             SectionTitle(
                 stringResource(if (summary.sport == Sport.RUNNING) Res.string.detail_through_run else Res.string.detail_through_activity),
                 Modifier.weight(1f),
-                remark = cursor?.let { stringResource(Res.string.detail_at, moment(charts, it, units).resolve()) },
+                remark = at?.let { stringResource(Res.string.detail_at, moment(charts, it, units).resolve()) },
             )
         }
-        Row(Modifier.padding(bottom = 10.dp).heightIn(min = if (cursor == null) 0.dp else 48.dp), verticalAlignment = Alignment.CenterVertically) {
+        Row(Modifier.padding(bottom = 10.dp).heightIn(min = if (at == null) 0.dp else 48.dp), verticalAlignment = Alignment.CenterVertically) {
             SmallNote(stringResource(if (onMap) Res.string.detail_slide_map else Res.string.detail_slide), Modifier.weight(1f))
-            if (cursor != null) FitTextButton(stringResource(Res.string.action_clear), { onCursor(null) })
+            if (at != null) FitTextButton(stringResource(Res.string.action_clear), { onCursor(null) })
         }
     }
     shown.forEach { series ->

@@ -32,6 +32,7 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -136,8 +137,8 @@ fun ActivitiesScreen(onOpen: (String) -> Unit, modifier: Modifier = Modifier, ch
                 )
             }
             else -> weeks.forEachIndexed { i, (monday, list) ->
-                part(key = "week-$monday", top = if (i == 0) 0.dp else 24.dp) { WeekTitle(monday, today, list, s.units) }
-                items(list, key = { it.id }) { a ->
+                part(key = "week-$monday", top = if (i == 0) 0.dp else 24.dp, like = "week") { WeekTitle(monday, today, list, s.units) }
+                items(list, key = { it.id }, contentType = { if (it.id == latest) "latest" else "row" }) { a ->
                     PagePart {
                         if (a.id == latest) {
                             LatestCard(a, s.units, zone, today, chosen) { onOpen(a.id) }
@@ -232,13 +233,16 @@ internal fun ActivityRow(a: ActivitySummary, units: UnitSystem, over: UiText, ch
 
 private fun Modifier.marked(chosen: Boolean?) = if (chosen == null) this else semantics { selected = chosen }
 
+private val TileSize = DpSize(76.dp, 76.dp)
+private val TilePadding = PaddingValues(13.dp)
+
 /** The route on its streets, or the sport's icon where there is no route. */
 @Composable
 internal fun ActivityTile(a: ActivitySummary, modifier: Modifier = Modifier) {
     val route = rememberRoute(a.polyline)
-    Box(modifier.size(76.dp).clip(MaterialTheme.shapes.medium).background(FitColors.Top).clearAndSetSemantics { }, contentAlignment = Alignment.Center) {
+    Box(modifier.size(TileSize).clip(MaterialTheme.shapes.medium).background(FitColors.Top).clearAndSetSemantics { }, contentAlignment = Alignment.Center) {
         if (route != null) {
-            RoutePicture(route, Modifier.matchParentSize(), padding = PaddingValues(13.dp), lineWidth = 3.dp)
+            RoutePicture(route, padding = TilePadding, lineWidth = 3.dp, size = TileSize)
         } else {
             Icon(sportIcon(a.sport), null, Modifier.size(28.dp))
         }

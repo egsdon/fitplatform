@@ -18,17 +18,22 @@ import io.fitplatform.shared.resources.activity_offline_nothing
 import io.fitplatform.shared.resources.activity_offline_saved
 import io.fitplatform.shared.resources.activity_offline_summary_only
 import io.fitplatform.shared.uiText
+import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 data class ActivityDetailUiState(
     /** The list entry: enough for the header and the main stats before the detail arrives. */
     val summary: ActivitySummary? = null,
     val detail: ActivityDetail? = null,
     val charts: ChartData? = null,
+    /** Where it went: the recorded GPS track once the detail is here, else the list entry's simplified line. */
+    val route: RouteGeometry? = null,
     /** True until the saved copy has been read; then whatever is known is shown while [refreshing]. */
     val loading: Boolean = true,
     val refreshing: Boolean = false,
@@ -44,6 +49,8 @@ class ActivityDetailViewModel(
     private val id: String,
     private val activities: ActivityRepository,
     profiles: ProfileRepository,
+    /** Where charts and routes are worked out: thousands of samples, so never on the thread that draws. */
+    private val work: CoroutineDispatcher = Dispatchers.Default,
 ) : ViewModel() {
     private val _state = MutableStateFlow(ActivityDetailUiState())
     val state: StateFlow<ActivityDetailUiState> = _state.asStateFlow()
@@ -58,7 +65,9 @@ class ActivityDetailViewModel(
             // The saved copy first, so the screen opens instantly and offline; then the server's.
             val summary = activities.cachedSummary(id)
             val saved = activities.cachedDetail(id)
-            _state.update { it.copy(summary = saved?.detail?.summary ?: summary, loading = false).with(saved) }
+            val shown = saved?.let { workedOut(it) }
+            val route = shown?.route ?: withContext(work) { routeOf(summary?.polyline) }
+            _state.update { it.copy(summary = saved?.detail?.summary ?: summary, loading = false, route = route).with(shown) }
             refresh()
         }
     }
@@ -69,13 +78,14 @@ class ActivityDetailViewModel(
         _state.update { it.copy(refreshing = true) }
         viewModelScope.launch {
             val result = activities.refreshDetail(id)
+            val shown = (result as? Outcome.Success)?.let { workedOut(it.value) }
             _state.update { s ->
                 when (result) {
                     is Outcome.Success -> s.copy(
                         summary = result.value.detail.summary,
                         refreshing = false,
                         message = null,
-                    ).with(result.value)
+                    ).with(shown)
                     is Outcome.Failure -> when (result.error) {
                         AppError.NotFound -> s.copy(refreshing = false, deleted = true, message = DELETED, messageIsError = true)
                         AppError.Network -> s.copy(
@@ -96,11 +106,18 @@ class ActivityDetailViewModel(
 
     fun dismissMessage() = _state.update { it.copy(message = null) }
 
-    private fun ActivityDetailUiState.with(bundle: ActivityDetailBundle?): ActivityDetailUiState {
-        if (bundle == null) return this
+    private class WorkedOut(val detail: ActivityDetail, val charts: ChartData?, val route: RouteGeometry?)
+
+    private suspend fun workedOut(bundle: ActivityDetailBundle) = withContext(work) {
         val charts = bundle.streams?.let { Charts.build(it, bundle.detail.summary.sport) }
-        return copy(detail = bundle.detail, charts = charts)
+        val recorded = charts?.route?.takeIf { it.isNotEmpty() }
+        WorkedOut(bundle.detail, charts, if (recorded != null) RouteGeometry.of(recorded) else routeOf(bundle.detail.summary.polyline))
     }
+
+    private fun routeOf(polyline: String?): RouteGeometry? = polyline?.let { RouteGeometry.of(decodePolyline(it)) }
+
+    private fun ActivityDetailUiState.with(shown: WorkedOut?): ActivityDetailUiState =
+        if (shown == null) this else copy(detail = shown.detail, charts = shown.charts, route = shown.route)
 
     companion object {
         val OFFLINE_SAVED: UiText = uiText(Res.string.activity_offline_saved)

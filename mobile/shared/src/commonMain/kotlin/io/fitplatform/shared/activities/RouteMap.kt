@@ -145,7 +145,7 @@ fun FullScreenRouteMap(
             }
             val state = rememberRouteMapState(route) { status = it }
             if (status != MapStatus.READY) {
-                RoutePicture(route, Modifier.fillMaxSize(), padding = FullScreenEdges, marks = marks, cursor = cursor, streets = false)
+                RoutePicture(route, Modifier.fillMaxSize(), padding = FullScreenEdges, marks = marks, cursor = { cursor }, streets = false)
             }
             if (status != MapStatus.FAILED) LiveMap(state, route, marks, cursor)
             Row(

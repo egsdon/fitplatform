@@ -20,6 +20,8 @@ data class ProgressDto(
     val load: List<LoadPointDto>,
     /** Week by week, the VO2max the best effort of the 12 weeks before implies; a week with none has no point. */
     val vo2max: List<Vo2maxPointDto>,
+    /** Garmin's own VO2max, which comes from your watch; null when Garmin has sent none. [vo2max] stays this app's estimate. */
+    val garminVo2max: GarminVo2maxDto? = null,
     /** Race times the current VO2max estimate predicts; empty without one. Method [FITNESS_METHOD]. */
     val predictions: List<PredictionDto>,
     /** Where the current estimate comes from, e.g. "From your fastest 5 km in a run, on 2026-12-13." */
@@ -72,6 +74,22 @@ data class Vo2maxPointDto(
     /** The Monday of the week; the estimate is as of its last day (or today, for this week). */
     val weekOf: LocalDate,
     val vo2max: Double,
+)
+
+/** The VO2max Garmin works out from your runs, for running. As Garmin sent it. */
+@Serializable
+data class GarminVo2maxDto(
+    /** The newest one, as the whole number Garmin gives. */
+    val value: Int,
+    /** The same with decimals; null when Garmin sent only the whole number. */
+    val precise: Double? = null,
+    /** The day it is of. */
+    val on: LocalDate,
+    /**
+     * Week by week, the newest one of at most 12 weeks before the week's end, with decimals where Garmin sent them; a
+     * week with none has no point.
+     */
+    val weeks: List<Vo2maxPointDto>,
 )
 
 @Serializable

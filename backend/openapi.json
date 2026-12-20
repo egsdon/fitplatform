@@ -1453,7 +1453,7 @@
           "Progress"
         ],
         "summary": "Read your progress",
-        "description": "Your running over the last 12, 26 or 52 weeks, oldest first and this week last: runs, time, distance and pace a week (measured; pace calculated), weeks with running and streaks, daily fitness, fatigue and form from activity loads, the VO2max the best effort of the 12 weeks before each week implies, race times predicted from today's estimate, and your records. Calculated values name their method; what can't be known is empty, and `notes` say why.",
+        "description": "Your running over the last 12, 26 or 52 weeks, oldest first and this week last: runs, time, distance and pace a week (measured; pace calculated), weeks with running and streaks, daily fitness, fatigue and form from activity loads, the VO2max the best effort of the 12 weeks before each week implies and Garmin's own, race times predicted from today's estimate, and your records. Calculated values name their method; what can't be known is empty, and `notes` say why.",
         "operationId": "progressProgress",
         "parameters": [
           {
@@ -3203,6 +3203,37 @@
           }
         }
       },
+      "GarminVo2maxDto": {
+        "type": "object",
+        "required": [
+          "value",
+          "on",
+          "weeks"
+        ],
+        "properties": {
+          "value": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "precise": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "format": "double"
+          },
+          "on": {
+            "type": "string",
+            "format": "date"
+          },
+          "weeks": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Vo2maxPointDto"
+            }
+          }
+        }
+      },
       "HeartRateZoneDto": {
         "type": "object",
         "required": [
@@ -4146,6 +4177,16 @@
             "items": {
               "$ref": "#/components/schemas/Vo2maxPointDto"
             }
+          },
+          "garminVo2max": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/GarminVo2maxDto"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "predictions": {
             "type": "array",

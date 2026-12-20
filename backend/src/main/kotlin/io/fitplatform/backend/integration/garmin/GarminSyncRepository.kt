@@ -3,6 +3,7 @@ package io.fitplatform.backend.integration.garmin
 import io.fitplatform.backend.common.toOffsetDateTime
 import org.springframework.jdbc.core.simple.JdbcClient
 import org.springframework.stereotype.Repository
+import java.sql.Types
 import java.time.LocalDate
 import java.util.UUID
 import kotlin.time.Instant
@@ -58,5 +59,33 @@ class GarminSyncRepository(private val jdbc: JdbcClient) {
             """.trimIndent(),
         ).param("u", userId).param("before", h.before).param("skip", h.skip).param("done", h.done)
             .param("now", now.toOffsetDateTime()).update()
+    }
+
+    fun saveVo2max(userId: UUID, values: List<GarminVo2max>, now: Instant) = values.forEach { v ->
+        jdbc.sql(
+            """
+            insert into garmin_vo2max (user_id, day, value, precise, updated_at) values (:u, :day, :v, :p, :now)
+            on conflict (user_id, day) do update set value = excluded.value, precise = excluded.precise, updated_at = excluded.updated_at
+            """.trimIndent(),
+        ).param("u", userId).param("day", v.day).param("v", v.value).param("p", v.precise, Types.NUMERIC).param("now", now.toOffsetDateTime()).update()
+    }
+
+    /** Garmin's VO2max from [from] to [to], oldest first. */
+    fun vo2max(userId: UUID, from: LocalDate, to: LocalDate): List<GarminVo2max> =
+        jdbc.sql("select day, value, precise from garmin_vo2max where user_id = :u and day between :from and :to order by day")
+            .param("u", userId).param("from", from).param("to", to)
+            .query { rs, _ -> GarminVo2max(rs.getObject(1, LocalDate::class.java), rs.getInt(2), rs.getBigDecimal(3)?.toDouble()) }.list()
+
+    fun lastVo2maxDay(userId: UUID): LocalDate? =
+        jdbc.sql("select max(day) from garmin_vo2max where user_id = :u").param("u", userId)
+            .query { rs, _ -> rs.getObject(1, LocalDate::class.java) }.list().firstOrNull()
+
+    /** The earliest day Garmin has been asked about its VO2max; null before the first time. */
+    fun vo2maxFrom(userId: UUID): LocalDate? =
+        jdbc.sql("select vo2max_from from garmin_history where user_id = :u").param("u", userId)
+            .query { rs, _ -> rs.getObject(1, LocalDate::class.java) }.list().firstOrNull()
+
+    fun saveVo2maxFrom(userId: UUID, day: LocalDate) {
+        jdbc.sql("update garmin_history set vo2max_from = :day where user_id = :u").param("u", userId).param("day", day).update()
     }
 }

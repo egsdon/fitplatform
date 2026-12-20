@@ -3,6 +3,7 @@ package io.fitplatform.backend.progress
 import io.fitplatform.backend.activity.TimedActivity
 import io.fitplatform.backend.coach.DatedActivity
 import io.fitplatform.backend.coach.EffortInput
+import io.fitplatform.backend.integration.garmin.GarminVo2max
 import io.fitplatform.backend.training.engine.RunningFitness
 import io.fitplatform.contracts.api.activity.ActivitySource
 import io.fitplatform.contracts.api.activity.ActivitySummaryDto
@@ -12,17 +13,20 @@ import io.fitplatform.contracts.api.activity.SourcedValue
 import io.fitplatform.contracts.api.activity.Sport
 import io.fitplatform.contracts.api.progress.ConsistencyDto
 import io.fitplatform.contracts.api.progress.ProgressWeekDto
+import kotlin.math.roundToInt
+import kotlin.test.assertEquals
+import kotlin.test.assertNotNull
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
+import kotlin.time.Duration.Companion.hours
 import kotlinx.datetime.DateTimeUnit
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.atStartOfDayIn
 import kotlinx.datetime.minus
+import kotlinx.datetime.plus
+import kotlinx.datetime.toJavaLocalDate
 import org.junit.jupiter.api.Test
-import kotlin.math.roundToInt
-import kotlin.test.assertEquals
-import kotlin.test.assertNull
-import kotlin.test.assertTrue
-import kotlin.time.Duration.Companion.hours
 
 class ProgressBuilderTest {
     /** A Tuesday: this week began on Monday the 14th. */
@@ -115,4 +119,23 @@ class ProgressBuilderTest {
     }
 
     private fun assertEquals(expected: Int, actual: Int, tolerance: Int) = assertTrue(kotlin.math.abs(expected - actual) <= tolerance, "$actual is not $expected ± $tolerance")
+
+    @Test
+    fun `Garmin's VO2max stands until the next one, for 12 weeks, beside this app's estimate`() {
+        fun garmin(vararg values: Pair<LocalDate, Double>) =
+            ProgressBuilder.build(ProgressInput(today, 12, emptyList(), emptyList(), emptyList(), emptyList(), emptyList(), values.map { (on, v) -> GarminVo2max(on.toJavaLocalDate(), v.toInt(), v) })).garminVo2max
+        assertNull(garmin())
+
+        val mine = assertNotNull(garmin(weeksAgo(9) to 48.0, weeksAgo(3) to 49.5, monday to 50.2))
+        assertEquals(50, mine.value)
+        assertEquals(50.2, mine.precise)
+        assertEquals(monday, mine.on)
+        assertEquals(10, mine.weeks.size, "none in the first two weeks")
+        assertEquals(listOf(48.0, 48.0, 48.0, 48.0, 48.0, 48.0, 49.5, 49.5, 49.5, 50.2), mine.weeks.map { it.vo2max })
+        assertEquals(monday, mine.weeks.last().weekOf)
+
+        assertNull(garmin(today.minus(84, DateTimeUnit.DAY) to 50.0), "too old to say anything about now")
+        assertNotNull(garmin(today.minus(83, DateTimeUnit.DAY) to 50.0))
+        assertNull(garmin(today.plus(1, DateTimeUnit.DAY) to 50.0), "not yet")
+    }
 }

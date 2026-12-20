@@ -51,8 +51,9 @@ A `GarminAccess` strategy (`PersonalPullAccess`, `DeveloperProgramAccess`) hides
   2. Older ones, newest first: 20 downloads a run, half a second apart. An app asking goes ahead of them.
   3. Failed downloads again, after 10, 40, 160 minutes and so on, six tries in all.
 - **Each file is imported like an upload**, with `source: GARMIN`: a file uploaded before isn't doubled, and planned workouts are matched. What came of each Garmin activity is kept (`garmin_activity`), so none is downloaded twice and one deleted here stays deleted. Activities entered by hand at Garmin have no file and are passed over.
+- **Garmin's own VO2max** comes along (`GET /metrics-service/metrics/maxmet/daily/{from}/{to}`, its "generic" value, the one for running): after each new activity and every 6 hours, and the 460 days before today a month at a time. It is kept a day at a time (`garmin_vo2max`) and shown on Progress as Garmin's. Where Garmin has sent none, Progress shows this app's own estimate and says so. Race predictions stay the app's own, from your fastest efforts. Without an answer to this question the activities still come.
 - **When something is wrong:** asked to slow down (429), it waits as long as Garmin says, or 30 minutes. A refused key makes the connection `NEEDS_REAUTH` with the reason, and is tried again every 6 hours. Anything else is retried on the next run. The app shows the reason.
-- **Not built:** health data, and the activity details Garmin calculates itself (training effect, VO2max). Workouts can't be sent with a Personal key at all.
+- **Not built:** health data, and the activity details Garmin calculates itself (training effect). Workouts can't be sent with a Personal key at all.
 
 ## 4.3 Activity sync flow (Garmin → app)
 

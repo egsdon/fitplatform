@@ -62,6 +62,8 @@ class SnapshotInput(
     val races: List<RaceDone>,
     val entered: List<EnteredResult>,
     val plan: PlanSummaryDto?,
+    /** Garmin's own VO2max: the newest of the last [AthleteSnapshotBuilder.EFFORT_DAYS] days, with its day. */
+    val garminVo2max: Pair<LocalDate, Double>? = null,
 )
 
 /**
@@ -180,7 +182,13 @@ object AthleteSnapshotBuilder {
             ),
             zone2PaceSecondsPerKm = at("running.zone2PaceSecondsPerKm", zone2Pace(recent, maxHr), true),
             zone2PacePreviousSecondsPerKm = at("running.zone2PacePreviousSecondsPerKm", zone2Pace(before, maxHr), true),
-            vo2maxDevice = at("running.vo2maxDevice", missing("Measured by some Garmin watches; this app doesn't read it yet."), true),
+            // An estimate too, but Garmin's.
+            vo2maxDevice = at(
+                "running.vo2maxDevice",
+                input.garminVo2max?.let { (on, value) -> SnapshotFact(value, Provenance.CALCULATED, "garmin", "Garmin's own figure, of $on.") }
+                    ?: missing("Garmin has sent none in the last 12 weeks."),
+                true,
+            ),
             vo2maxEstimate = at(
                 "running.vo2maxEstimate",
                 fitness?.let { (f, source) -> SnapshotFact(round1(f.vo2max), Provenance.CALCULATED, RunningFitness.METHOD, source.note, source.ids) }

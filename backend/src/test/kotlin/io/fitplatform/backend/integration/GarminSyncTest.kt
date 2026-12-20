@@ -14,8 +14,10 @@ import io.fitplatform.backend.integration.garmin.GarminPersonalClient
 import io.fitplatform.backend.integration.garmin.GarminProperties
 import io.fitplatform.backend.integration.garmin.GarminSyncRepository
 import io.fitplatform.backend.integration.garmin.GarminSyncService
+import io.fitplatform.backend.integration.garmin.GarminVo2max
 import io.fitplatform.backend.postAction
 import io.fitplatform.contracts.api.ApiPaths
+import io.fitplatform.contracts.api.account.AccountExportDto
 import io.fitplatform.contracts.api.activity.ActivitySource
 import io.fitplatform.contracts.api.auth.TokenResponse
 import io.fitplatform.contracts.api.integration.AccessTier
@@ -23,12 +25,7 @@ import io.fitplatform.contracts.api.integration.ConnectIntegrationDto
 import io.fitplatform.contracts.api.integration.GarminSyncDto
 import io.fitplatform.contracts.api.integration.IntegrationDto
 import io.fitplatform.contracts.api.integration.IntegrationStatus
-import org.junit.jupiter.api.BeforeEach
-import org.junit.jupiter.api.Test
-import org.springframework.beans.factory.annotation.Autowired
-import org.springframework.jdbc.core.simple.JdbcClient
-import org.springframework.test.context.DynamicPropertyRegistry
-import org.springframework.test.context.DynamicPropertySource
+import io.fitplatform.contracts.api.progress.ProgressDto
 import java.io.ByteArrayOutputStream
 import java.net.InetSocketAddress
 import java.time.Clock
@@ -42,6 +39,7 @@ import java.util.concurrent.ConcurrentLinkedDeque
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
 import java.util.zip.ZipEntry
+import java.util.zip.ZipInputStream
 import java.util.zip.ZipOutputStream
 import kotlin.concurrent.thread
 import kotlin.test.assertContains
@@ -50,6 +48,12 @@ import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import org.junit.jupiter.api.BeforeEach
+import org.junit.jupiter.api.Test
+import org.springframework.beans.factory.annotation.Autowired
+import org.springframework.jdbc.core.simple.JdbcClient
+import org.springframework.test.context.DynamicPropertyRegistry
+import org.springframework.test.context.DynamicPropertySource
 
 /**
  * The owner's activities, from a stand-in for Garmin's Personal API that answers as its documentation says: the key
@@ -375,6 +379,79 @@ class GarminSyncTest : IntegrationTest() {
         assertEquals(0, garmin.lists.size)
     }
 
+    @Test
+    fun `Garmin's own VO2max comes along, a year and more of it, and shows in the progress`() {
+        val today = LocalDate.ofInstant(clock.at, ZoneOffset.UTC)
+        garmin.vo2max[today.minusDays(400)] = "\"vo2MaxPreciseValue\":47.12,\"vo2MaxValue\":47.0"
+        garmin.vo2max[today.minusDays(20)] = "\"vo2MaxPreciseValue\":50.26,\"vo2MaxValue\":50.0"
+        garmin.vo2max[today.minusDays(2)] = "\"vo2MaxPreciseValue\":null,\"vo2MaxValue\":51.0"
+        garmin.vo2max[today.minusDays(1)] = "\"vo2MaxPreciseValue\":0,\"vo2MaxValue\":0"
+        garmin.add(1, today.minusDays(2).toString())
+        repeat(5) { clock.forward(10); sync.runDue() }
+
+        assertEquals(listOf(47 to 47.12, 50 to 50.26, 51 to null), repo.vo2max(user, today.minusDays(500), today).map { it.value to it.precise })
+        val asked = garmin.vo2maxCalls.toList()
+        assertEquals(today.minusDays(460), asked.minOf { it.first })
+        assertTrue(asked.all { (from, to) -> from <= to && to <= today && to < from.plusDays(28) }, "A month at a time")
+
+        val p = perform(get("${ApiPaths.PROGRESS}?weeks=12", me.accessToken)).decode<ProgressDto>()
+        val mine = assertNotNull(p.garminVo2max)
+        assertEquals(51, mine.value)
+        assertNull(mine.precise, "Garmin sent only the whole number for that day")
+        assertEquals(today.minusDays(2).toString(), mine.on.toString())
+        assertEquals(listOf(50.26, 51.0), mine.weeks.map { it.vo2max }.distinct())
+        assertTrue(p.garminSourced)
+        assertContains(accountJson(), "\"garminVo2max\":[{\"on\":\"${today.minusDays(400)}\",\"value\":47,\"precise\":47.12}", message = "in the export too")
+
+        // Then only now and again, until a new activity: that one brings its own.
+        garmin.vo2maxCalls.clear()
+        clock.forward(10)
+        sync.runDue()
+        assertEquals(0, garmin.vo2maxCalls.size)
+        garmin.vo2max[today] = "\"vo2MaxPreciseValue\":51.4,\"vo2MaxValue\":51.0"
+        garmin.add(2, today.toString())
+        clock.forward(1)
+        assertEquals(1, sync.checkNow(user).imported)
+        assertEquals(1, garmin.vo2maxCalls.size)
+        assertEquals(GarminVo2max(today, 51, 51.4), repo.vo2max(user, today, today).single())
+    }
+
+    @Test
+    fun `no VO2max from Garmin doesn't hold up the activities`() {
+        garmin.vo2maxStatus = 500
+        garmin.add(1, "2026-12-01")
+        sync.runDue()
+        assertEquals(listOf("IMPORTED"), results())
+        assertNull(status().lastError)
+        assertNull(perform(get(ApiPaths.PROGRESS, me.accessToken)).decode<ProgressDto>().garminVo2max)
+
+        // Asked again after a few hours, not every ten minutes.
+        val calls = garmin.vo2maxCalls.size
+        clock.forward(10)
+        sync.runDue()
+        assertEquals(calls, garmin.vo2maxCalls.size)
+        garmin.vo2maxStatus = 200
+        clock.forward(6 * 60)
+        sync.runDue()
+        assertTrue(garmin.vo2maxCalls.size > calls)
+    }
+
+    @Test
+    fun `a 404 means no VO2max for those days`() {
+        garmin.vo2maxStatus = 404
+        garmin.add(1, "2026-12-01")
+        repeat(6) { clock.forward(10); sync.runDue() }
+        assertNull(status().lastError)
+        assertEquals(LocalDate.ofInstant(clock.at, ZoneOffset.UTC).minusDays(460), repo.vo2maxFrom(user))
+    }
+
+    /** account.json of the export, without spaces and line ends. */
+    private fun accountJson(): String = ZipInputStream(perform(get(ApiPaths.ME_EXPORT, me.accessToken)).response.contentAsByteArray.inputStream()).use { zip ->
+        @Suppress("ControlFlowWithEmptyBody")
+        while (zip.nextEntry.name != AccountExportDto.ACCOUNT_FILE) { }
+        zip.readBytes().decodeToString().replace(Regex("\\s"), "")
+    }
+
     private fun status() = perform(get(ApiPaths.INTEGRATIONS, me.accessToken)).decode<List<IntegrationDto>>().single()
 
     /** The sources of the activities here, by start. */
@@ -400,6 +477,11 @@ class GarminSyncTest : IntegrationTest() {
         @Volatile var retryAfter: String? = null
         @Volatile var onDownload: (Long) -> Unit = {}
 
+        /** The fields of "generic", by day. */
+        val vo2max = ConcurrentHashMap<LocalDate, String>()
+        val vo2maxCalls = ConcurrentLinkedDeque<Pair<LocalDate, LocalDate>>()
+        @Volatile var vo2maxStatus = 200
+
         val server: HttpServer = HttpServer.create(InetSocketAddress("127.0.0.1", 0), 0).apply {
             createContext("/personalapitoken-service/personal-api/personal-api-key/token") { x ->
                 tokenCalls += x.requestHeaders.getFirst("Authorization").orEmpty()
@@ -415,6 +497,15 @@ class GarminSyncTest : IntegrationTest() {
                 val page = items.values.filter { i -> q["endDate"]?.let { i.start.take(10) <= it } ?: true }.sortedByDescending { it.start }
                     .drop(q.getValue("start").toInt()).take(q.getValue("limit").toInt())
                 x.answer(200, page.joinToString(",", "[", "]") { """{"activityId":${it.id},"activityName":"Run","startTimeLocal":"${it.start}","activityType":{"typeKey":"running"}}""" }.encodeToByteArray())
+            }
+            createContext("/metrics-service/metrics/maxmet/daily/") { x ->
+                if (!x.allowed()) return@createContext
+                val (from, to) = x.requestURI.path.split('/').takeLast(2).map(LocalDate::parse)
+                vo2maxCalls += from to to
+                if (vo2maxStatus != 200) return@createContext x.answer(vo2maxStatus, ByteArray(0))
+                x.answer(200, vo2max.filterKeys { it in from..to }.entries.sortedBy { it.key }.joinToString(",", "[", "]") { (day, fields) ->
+                    """{"generic":{"calendarDate":"$day",$fields},"cycling":{"calendarDate":"$day","vo2MaxPreciseValue":61.0,"vo2MaxValue":61.0}}"""
+                }.encodeToByteArray())
             }
             createContext("/download-service/files/activity/") { x ->
                 if (!x.allowed()) return@createContext
@@ -450,6 +541,7 @@ class GarminSyncTest : IntegrationTest() {
         fun reset() {
             items.clear(); tokenCalls.clear(); lists.clear(); downloads.clear()
             token = "first"; tokenAnswer = DEFAULT_ANSWER; tokenStatus = 200; listStatus = 200; retryAfter = null; onDownload = {}
+            vo2max.clear(); vo2maxCalls.clear(); vo2maxStatus = 200
         }
     }
 

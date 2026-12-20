@@ -210,6 +210,7 @@ The connection tables follow the sketch above, with these changes:
 - `oauth_pending_auth` has no `redirect_after`: the browser always goes back to the app's own link. Its code verifier is encrypted the same way. A state is deleted when used, and expired ones are swept when a new sign-in starts.
 - `connected_device`, `inbound_event`, `sync_job` and `synchronization_history` come with Garmin's push tiers, when there is something to queue and record.
 - **`V11__garmin_sync.sql`**, for the sync with a Personal API key. `garmin_activity` keeps what came of each Garmin activity (`IMPORTED`, `DUPLICATE`, `NO_FILE`, `UNREADABLE`, `FAILED` with its tries), so none is downloaded twice and one deleted here stays deleted. `garmin_history` keeps how far back the older ones have been fetched. With a Personal key `external_integration` has no tokens: the key is in the server's settings, and the access token it buys is only in memory.
+- **`V13__garmin_vo2max.sql`** keeps Garmin's own VO2max for running, a row for each day Garmin has one (`garmin_vo2max`), and how far back it has been asked for (`garmin_history.vo2max_from`). The app's own estimate is never stored: it is worked out when asked for.
 
 ## 2.4 Mobile cache (SQLDelight)
 

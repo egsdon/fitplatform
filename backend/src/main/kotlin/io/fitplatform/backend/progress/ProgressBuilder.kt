@@ -5,20 +5,23 @@ import io.fitplatform.backend.coach.DatedActivity
 import io.fitplatform.backend.coach.EffortInput
 import io.fitplatform.backend.coach.EnteredResult
 import io.fitplatform.backend.coach.RaceDone
+import io.fitplatform.backend.integration.garmin.GarminVo2max
 import io.fitplatform.backend.training.monday
 import io.fitplatform.contracts.api.activity.PersonalRecordDto
 import io.fitplatform.contracts.api.activity.Sport
 import io.fitplatform.contracts.api.progress.ConsistencyDto
+import io.fitplatform.contracts.api.progress.GarminVo2maxDto
 import io.fitplatform.contracts.api.progress.LoadPointDto
 import io.fitplatform.contracts.api.progress.PredictionDto
 import io.fitplatform.contracts.api.progress.ProgressDto
 import io.fitplatform.contracts.api.progress.ProgressWeekDto
 import io.fitplatform.contracts.api.progress.Vo2maxPointDto
+import kotlin.math.roundToInt
 import kotlinx.datetime.DateTimeUnit
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.minus
 import kotlinx.datetime.plus
-import kotlin.math.roundToInt
+import kotlinx.datetime.toKotlinLocalDate
 
 class ProgressInput(
     val today: LocalDate,
@@ -30,6 +33,8 @@ class ProgressInput(
     val races: List<RaceDone>,
     val entered: List<EnteredResult>,
     val records: List<PersonalRecordDto>,
+    /** Garmin's own, oldest first, from [AthleteSnapshotBuilder.EFFORT_DAYS] before the first week to today. */
+    val garminVo2max: List<GarminVo2max> = emptyList(),
 )
 
 /** Progress by fixed rules, from what was recorded: the same rules and methods as the athlete snapshot. */
@@ -68,11 +73,21 @@ object ProgressBuilder {
             consistency = consistency(weeks),
             load = load,
             vo2max = vo2max,
+            garminVo2max = garminVo2max(input.garminVo2max, starts, input.today),
             predictions = current?.let { (f, _) -> PREDICTED.map { PredictionDto(it, f.predictSeconds(it)) } }.orEmpty(),
             predictionSource = current?.second?.note,
             records = input.records,
             notes = notes,
         )
+    }
+
+    /** Garmin only sends a value when it changes something, so one stands until the next, for as long as an effort counts. */
+    private fun garminVo2max(values: List<GarminVo2max>, starts: List<LocalDate>, today: LocalDate): GarminVo2maxDto? {
+        val byDay = values.map { it.day.toKotlinLocalDate() to it }
+        fun asOf(day: LocalDate) = byDay.lastOrNull { (d, _) -> d <= day && d > day.minus(AthleteSnapshotBuilder.EFFORT_DAYS, DateTimeUnit.DAY) }
+        val (on, newest) = asOf(today) ?: return null
+        val weeks = starts.mapNotNull { s -> asOf(minOf(s.plus(6, DateTimeUnit.DAY), today))?.let { (_, v) -> Vo2maxPointDto(s, v.best) } }
+        return GarminVo2maxDto(newest.value, newest.precise, on, weeks)
     }
 
     private fun List<DatedActivity>.inWeek(start: LocalDate) = filter { it.date >= start && it.date <= start.plus(6, DateTimeUnit.DAY) }

@@ -8,6 +8,7 @@ import io.fitplatform.backend.coach.EnteredResult
 import io.fitplatform.backend.coach.RaceDone
 import io.fitplatform.backend.common.ApiException
 import io.fitplatform.backend.common.userId
+import io.fitplatform.backend.integration.garmin.GarminSyncRepository
 import io.fitplatform.backend.training.PlanRepository
 import io.fitplatform.backend.training.TrainingSupport
 import io.fitplatform.backend.training.monday
@@ -20,6 +21,7 @@ import kotlinx.datetime.DateTimeUnit
 import kotlinx.datetime.atStartOfDayIn
 import kotlinx.datetime.minus
 import kotlinx.datetime.plus
+import kotlinx.datetime.toJavaLocalDate
 import kotlinx.datetime.toLocalDateTime
 import org.springframework.http.HttpStatus
 import org.springframework.security.core.annotation.AuthenticationPrincipal
@@ -35,6 +37,7 @@ class ProgressService(
     private val support: TrainingSupport,
     private val activities: ActivityRepository,
     private val plans: PlanRepository,
+    private val garminSync: GarminSyncRepository,
 ) {
     @Transactional(readOnly = true)
     fun progress(userId: UUID, weeks: Int): ProgressDto {
@@ -63,15 +66,16 @@ class ProgressService(
             plan.inputs.recentResult?.let { EnteredResult(plan.createdAt.toLocalDateTime(zone).date, it.distanceMeters, it.durationSeconds) }
         }
         val records = activities.personalRecords(userId)
-        val garmin = dated.any { it.activity.summary.garminSourced } || races.any { it.activity.summary.garminSourced } ||
+        val vo2max = garminSync.vo2max(userId, first.minus(AthleteSnapshotBuilder.EFFORT_DAYS, DateTimeUnit.DAY).toJavaLocalDate(), today.toJavaLocalDate())
+        val garmin = vo2max.isNotEmpty() || dated.any { it.activity.summary.garminSourced } || races.any { it.activity.summary.garminSourced } ||
             activities.anyGarminSourced(userId, efforts.map { it.activityId } + records.map { it.activityId })
-        return ProgressBuilder.build(ProgressInput(today, weeks, dated, efforts, races, entered, records)).copy(garminSourced = garmin)
+        return ProgressBuilder.build(ProgressInput(today, weeks, dated, efforts, races, entered, records, vo2max)).copy(garminSourced = garmin)
     }
 }
 
 @RestController
 class ProgressController(private val progress: ProgressService) {
-    /** Your progress over 12, 26 or 52 weeks: weekly running, consistency, load, the VO2max estimate, predictions and records. */
+    /** Your progress over 12, 26 or 52 weeks: weekly running, consistency, load, VO2max, predictions and records. */
     @GetMapping(ApiPaths.PROGRESS)
     fun progress(@AuthenticationPrincipal jwt: Jwt, @RequestParam(defaultValue = "12") weeks: Int): ProgressDto =
         progress.progress(jwt.userId(), weeks)

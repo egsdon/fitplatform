@@ -9,13 +9,9 @@ import io.fitplatform.contracts.api.activity.ImportStatus
 import io.fitplatform.contracts.api.integration.AccessTier
 import io.fitplatform.contracts.api.integration.ConnectIntegrationDto
 import io.fitplatform.contracts.api.integration.GarminSyncDto
-import org.slf4j.LoggerFactory
-import org.springframework.boot.autoconfigure.condition.ConditionalOnBooleanProperty
-import org.springframework.context.annotation.Configuration
-import org.springframework.scheduling.annotation.EnableScheduling
-import org.springframework.scheduling.annotation.Scheduled
-import org.springframework.stereotype.Service
 import java.time.Clock
+import java.time.LocalDate
+import java.time.ZoneOffset
 import java.util.UUID
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.locks.ReentrantLock
@@ -27,11 +23,17 @@ import kotlin.time.Instant
 import kotlin.time.TimeSource
 import kotlin.time.toKotlinDuration
 import kotlin.time.toKotlinInstant
+import org.slf4j.LoggerFactory
+import org.springframework.boot.autoconfigure.condition.ConditionalOnBooleanProperty
+import org.springframework.context.annotation.Configuration
+import org.springframework.scheduling.annotation.EnableScheduling
+import org.springframework.scheduling.annotation.Scheduled
+import org.springframework.stereotype.Service
 
 /**
  * Brings the owner's activities over from Garmin with their Personal API key: asks for the newest, downloads each
  * original file that isn't here yet, and imports it like an upload. The older ones follow, newest first, a few per
- * run. Runs on a schedule ([GarminSyncSchedule]) and when an app asks ([checkNow]), one at a time.
+ * run. Garmin's own VO2max comes along. Runs on a schedule ([GarminSyncSchedule]) and when an app asks ([checkNow]), one at a time.
  *
  * One key reads one person's data, so this is for one account: the server's only allowed email.
  */
@@ -57,6 +59,10 @@ class GarminSyncService(
 
     @Volatile
     private var keyChecked = false
+
+    /** When Garmin is next asked for its newest VO2max; after a new activity, on the very next run. */
+    @Volatile
+    private var vo2maxDue: Instant? = null
 
     /** How much one run may do, and how gently. */
     private inner class Budget(var downloads: Int, val limit: Duration, val pause: Duration) {
@@ -117,6 +123,7 @@ class GarminSyncService(
             repo.saveHistory(userId, GarminHistory(), now)
             pausedUntil = null
             lastCheck = null
+            vo2maxDue = null
             ConnectIntegrationDto(connection.appReturn("connected", null).toString())
         } catch (e: GarminApiException) {
             // Asked to connect, so a refused key shows as "connect again" even after a disconnect.
@@ -140,6 +147,7 @@ class GarminSyncService(
             if (started) newest(userId, budget, count)
             if (scheduled || !started) older(userId, budget, count)
             if (scheduled) repo.failed(userId, MAX_ATTEMPTS, limit = 5, now()).forEach { if (!budget.spentForOlder) fetch(userId, it, budget, count) }
+            vo2max(userId, budget, count, scheduled)
             null
         } catch (e: GarminApiException) {
             e
@@ -193,6 +201,48 @@ class GarminSyncService(
             }
             repo.saveHistory(userId, at, now())
         }
+    }
+
+    /**
+     * Garmin's own VO2max: the newest after a new activity and every few hours, and the past year or so a few months
+     * a run. An extra: without it the activities still come.
+     */
+    private fun vo2max(userId: UUID, budget: Budget, count: Count, scheduled: Boolean) {
+        val now = now()
+        val due = vo2maxDue.let { it == null || now >= it }
+        if (count.imported == 0 && !(scheduled && due) || !active(userId)) return
+        try {
+            val today = LocalDate.ofInstant(clock.instant(), ZoneOffset.UTC)
+            val oldest = today.minusDays(VO2MAX_HISTORY_DAYS)
+            // From two weeks before the last one known, so days Garmin reworked, or missed while it was down, come too.
+            val recent = maxOf((repo.lastVo2maxDay(userId) ?: today).minusDays(VO2MAX_AGAIN_DAYS), oldest)
+            var from = recent
+            while (from <= today && (from == recent || !budget.spent)) {
+                askVo2max(userId, from, minOf(from.plusDays(VO2MAX_CHUNK_DAYS - 1), today))
+                from = from.plusDays(VO2MAX_CHUNK_DAYS)
+            }
+            // Garmin can be minutes behind with an activity that has just come in: once more on the next run.
+            vo2maxDue = if (count.imported > 0) now else now + VO2MAX_EVERY
+            var before = repo.vo2maxFrom(userId) ?: recent
+            var chunks = 0
+            while (scheduled && before > oldest && chunks++ < VO2MAX_CHUNKS_PER_RUN && !budget.spentForOlder) {
+                val start = maxOf(before.minusDays(VO2MAX_CHUNK_DAYS), oldest)
+                askVo2max(userId, start, before.minusDays(1))
+                before = start
+                repo.saveVo2maxFrom(userId, start)
+            }
+            if (before > oldest) vo2maxDue = now
+        } catch (e: GarminApiException) {
+            if (e.reason == GarminApiException.Reason.KEY_REFUSED || e.reason == GarminApiException.Reason.RATE_LIMITED) throw e
+            log.warn("No VO2max from Garmin: {}", e.message)
+            vo2maxDue = now + VO2MAX_EVERY
+        }
+    }
+
+    private fun askVo2max(userId: UUID, from: LocalDate, to: LocalDate) {
+        val values = client.vo2max(from, to)
+        repo.saveVo2max(userId, values, now())
+        if (values.isNotEmpty()) log.info("Garmin has a VO2max for {} days from {} to {}", values.size, from, to)
     }
 
     private fun fetch(userId: UUID, garminId: Long, budget: Budget, count: Count) {
@@ -258,6 +308,15 @@ class GarminSyncService(
         val CHECK_AT_MOST_EVERY = 30.seconds
         val LIMIT_PAUSE = 30.minutes
         val KEY_PAUSE = 6.hours
+        val VO2MAX_EVERY = 6.hours
+
+        /** A year of progress, and the weeks before it that its first weeks look back on. */
+        const val VO2MAX_HISTORY_DAYS = 460L
+        const val VO2MAX_AGAIN_DAYS = 13L
+
+        /** Garmin doesn't say how many days it answers for at once. */
+        const val VO2MAX_CHUNK_DAYS = 28L
+        const val VO2MAX_CHUNKS_PER_RUN = 4
         const val KEY_REFUSED_TEXT =
             "Garmin no longer accepts this server's key: it expired or was deleted. Create a new one in Garmin Connect and put it on the server."
     }

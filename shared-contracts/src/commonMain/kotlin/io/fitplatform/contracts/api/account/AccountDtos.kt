@@ -10,6 +10,7 @@ import io.fitplatform.contracts.api.plan.PlanDto
 import io.fitplatform.contracts.api.plan.ScheduledWorkoutDto
 import io.fitplatform.contracts.api.profile.ProfileDto
 import io.fitplatform.contracts.api.push.ExportedPushDeviceDto
+import kotlinx.datetime.LocalDate
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.JsonElement
 import kotlin.time.Instant
@@ -43,6 +44,8 @@ data class AccountExportDto(
     val integrations: List<IntegrationDto> = emptyList(),
     /** Phones that receive the app's silent pushes: which platform, and when; never their push addresses. */
     val pushDevices: List<ExportedPushDeviceDto> = emptyList(),
+    /** Garmin's own VO2max for running (ml/kg/min), on the days Garmin sent one. */
+    val garminVo2max: List<ExportedVo2maxDto> = emptyList(),
 ) {
     companion object {
         const val FORMAT = 1
@@ -52,6 +55,9 @@ data class AccountExportDto(
         const val MEDIA_TYPE = "application/zip"
     }
 }
+
+@Serializable
+data class ExportedVo2maxDto(val on: LocalDate, val value: Int, val precise: Double? = null)
 
 @Serializable
 data class ExportedAccountDto(val id: String, val email: String, val createdAt: Instant)

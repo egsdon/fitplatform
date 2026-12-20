@@ -3,6 +3,7 @@ package io.fitplatform.baselineprofile
 import androidx.benchmark.macro.MacrobenchmarkScope
 import androidx.test.uiautomator.By
 import androidx.test.uiautomator.Direction
+import androidx.test.uiautomator.StaleObjectException
 import androidx.test.uiautomator.Until
 
 // What the generator and the benchmark do in the app. Test tags are exposed as resource ids (AndroidApp.kt),
@@ -28,21 +29,33 @@ internal fun MacrobenchmarkScope.everyScreen() {
     if (device.wait(Until.hasObject(By.res("activity-card")), TIMEOUT)) {
         device.findObject(By.res("activity-card")).click()
         device.wait(Until.hasObject(By.res("detail-splits")), TIMEOUT)
-        device.findObject(By.scrollable(true))?.fling(Direction.DOWN)
+        flingDown()
         device.pressBack()
         device.wait(Until.hasObject(By.res("activity-card")), TIMEOUT)
     }
-    device.findObject(By.scrollable(true))?.fling(Direction.DOWN)
+    flingDown()
 
     for (name in listOf("Plan", "Progress", "Today")) {
         tab(name)
         device.waitForIdle()
-        device.findObject(By.scrollable(true))?.fling(Direction.DOWN)
+        flingDown()
     }
     device.findObject(By.res("open-profile"))?.click()
     device.waitForIdle()
-    device.findObject(By.scrollable(true))?.fling(Direction.DOWN)
+    flingDown()
     device.pressBack()
+}
+
+/** Down the page. A list that redraws itself as its data arrives is another one by the time it is flung: found again. */
+private fun MacrobenchmarkScope.flingDown() {
+    repeat(3) {
+        try {
+            device.findObject(By.scrollable(true))?.fling(Direction.DOWN)
+            return
+        } catch (_: StaleObjectException) {
+            device.waitForIdle()
+        }
+    }
 }
 
 private fun MacrobenchmarkScope.tab(name: String) {

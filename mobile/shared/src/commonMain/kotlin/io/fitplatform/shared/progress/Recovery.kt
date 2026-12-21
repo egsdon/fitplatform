@@ -8,6 +8,12 @@ import io.fitplatform.shared.resources.recovery_hint_sleep
 import io.fitplatform.shared.resources.recovery_hint_hrv
 import io.fitplatform.shared.resources.recovery_step_goal
 import io.fitplatform.shared.resources.recovery_steps
+import io.fitplatform.shared.resources.recovery_intensity
+import io.fitplatform.shared.resources.progress_recovery_note_total
+import io.fitplatform.shared.resources.recovery_intensity_goal
+import io.fitplatform.shared.resources.recovery_intensity_minutes
+import io.fitplatform.shared.resources.unit_minutes_short
+import io.fitplatform.shared.resources.recovery_intensity_week
 import io.fitplatform.shared.resources.recovery_stress
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
@@ -62,6 +68,7 @@ enum class RecoveryMeasure(val value: (RecoveryWeekDto) -> Double?) {
     HRV({ it.hrv?.toDouble() }),
     STRESS({ it.stress?.toDouble() }),
     STEPS({ it.steps?.toDouble() }),
+    INTENSITY({ it.intensityMinutes?.toDouble() }),
     RESTING({ it.restingHr?.toDouble() }),
     WEIGHT({ it.weightKg }),
     ;
@@ -69,7 +76,7 @@ enum class RecoveryMeasure(val value: (RecoveryWeekDto) -> Double?) {
     companion object {
         /** The two sections' choices: how you recovered, and your body day to day. */
         val RECOVERY = listOf(SLEEP, HRV, STRESS)
-        val BODY = listOf(STEPS, RESTING, WEIGHT)
+        val BODY = listOf(STEPS, INTENSITY, RESTING, WEIGHT)
     }
 }
 
@@ -82,9 +89,12 @@ object RecoveryFormat {
         r.bodyBattery?.let { add(Triple(UiText.Number("$it"), uiText(Res.string.recovery_body_battery), null)) }
     }
 
-    /** Today's steps, resting heart rate and newest weight, the ones Garmin sent. */
+    /** Today's steps, this week's intensity minutes, resting heart rate and newest weight, the ones Garmin sent. */
     fun body(r: RecoveryDto): List<Triple<UiText, UiText, UiText?>> = buildList {
         r.steps?.let { add(Triple(UiText.Plain(grouped(it)), uiText(Res.string.recovery_steps), r.stepGoal?.let { g -> uiText(Res.string.recovery_step_goal, grouped(g)) })) }
+        r.intensityMinutes?.let {
+            add(Triple(UiText.Number("$it"), uiText(Res.string.recovery_intensity_minutes), r.intensityGoal?.let { g -> uiText(Res.string.recovery_intensity_goal, "$g") } ?: uiText(Res.string.recovery_intensity_week)))
+        }
         r.restingHr?.let { add(Triple(UiText.Number("$it"), uiText(Res.string.recovery_resting), null)) }
         r.weightKg?.let { add(Triple(value(RecoveryMeasure.WEIGHT, it), uiText(Res.string.recovery_weight), null)) }
     }
@@ -126,6 +136,7 @@ object RecoveryFormat {
             RecoveryMeasure.HRV -> Res.string.recovery_hrv
             RecoveryMeasure.STRESS -> Res.string.recovery_stress
             RecoveryMeasure.STEPS -> Res.string.recovery_steps
+            RecoveryMeasure.INTENSITY -> Res.string.recovery_intensity
             RecoveryMeasure.RESTING -> Res.string.recovery_resting
             RecoveryMeasure.WEIGHT -> Res.string.recovery_weight
         },
@@ -136,6 +147,7 @@ object RecoveryFormat {
         RecoveryMeasure.SLEEP -> TrainingFormat.hoursMinutesShort((v * 3600).roundToInt())
         RecoveryMeasure.STRESS -> UiText.Number("${v.roundToInt()}")
         RecoveryMeasure.STEPS -> UiText.Plain(grouped(v.roundToInt()))
+        RecoveryMeasure.INTENSITY -> UiText.Joined(listOf(UiText.Number("${v.roundToInt()}"), uiText(Res.string.unit_minutes_short)))
         RecoveryMeasure.HRV -> UiText.Joined(listOf(UiText.Number("${v.roundToInt()}"), uiText(Res.string.unit_ms)))
         RecoveryMeasure.RESTING -> UiText.Joined(listOf(UiText.Number("${v.roundToInt()}"), uiText(Res.string.unit_bpm)))
         RecoveryMeasure.WEIGHT -> UiText.Joined(listOf(UiText.Number(ProgressFormat.decimal(v)), uiText(Res.string.unit_kg)))
@@ -199,5 +211,5 @@ private fun ByWeek(p: ProgressDto, r: RecoveryDto, options: List<RecoveryMeasure
             byWeek[i]?.let { stringResource(Res.string.progress_week_value, RecoveryFormat.value(measure, it).resolve(), ProgressFormat.shortDate(p.weeks[i].startsOn).resolve()) }
         },
     )
-    SmallNote(stringResource(Res.string.progress_recovery_note), Modifier.padding(top = 10.dp))
+    SmallNote(stringResource(if (measure == RecoveryMeasure.INTENSITY) Res.string.progress_recovery_note_total else Res.string.progress_recovery_note), Modifier.padding(top = 10.dp))
 }

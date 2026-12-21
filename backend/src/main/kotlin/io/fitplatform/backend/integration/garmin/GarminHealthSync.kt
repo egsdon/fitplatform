@@ -18,7 +18,7 @@ import org.springframework.stereotype.Component
 /**
  * Garmin's health numbers, an extra to the activities: without them the activities still come.
  * - The last few days: every hour, and when the app opens if the last time was over 15 minutes ago.
- * - Heart rate zones: every 6 hours. Garmin's maximum and resting heart rate go into the profile when they change, and
+ * - Heart rate zones, fitness age and the first day of Garmin's week: every 6 hours. Garmin's maximum and resting heart rate go into the profile when they change, and
  *   a new weight when one arrives; what you type there stays until Garmin has something newer.
  * - The year before: a month of each kind on each scheduled run, newest first.
  * Called by [GarminSyncService], one run at a time.
@@ -65,6 +65,8 @@ class GarminHealthSync(
         if (zonesDue.let { it == null || now >= it }) {
             zonesDue = now + ZONES_EVERY
             safely(null) { zones(userId) }
+            safely(null) { reader.fitnessAge(today)?.let { repo.saveFitnessAge(userId, it, now()) } }
+            safely(null) { reader.weekStartsOn()?.let { repo.saveWeekStartsOn(userId, it, now()) } }
         }
         if (!scheduled) return
         val oldest = today.minusDays(HISTORY_DAYS)

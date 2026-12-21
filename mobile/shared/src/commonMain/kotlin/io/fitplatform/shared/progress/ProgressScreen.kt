@@ -113,6 +113,8 @@ import io.fitplatform.shared.resources.progress_runs_in
 import io.fitplatform.shared.resources.progress_this_week
 import io.fitplatform.shared.resources.progress_today
 import io.fitplatform.shared.resources.progress_vo2max
+import io.fitplatform.shared.resources.progress_fitness_age
+import io.fitplatform.shared.resources.progress_your_age
 import io.fitplatform.shared.resources.progress_vo2max_description
 import io.fitplatform.shared.resources.progress_vo2max_garmin_note
 import io.fitplatform.shared.resources.progress_vo2max_no_decimals
@@ -374,6 +376,17 @@ private fun Unknown(note: String?) {
     note?.let { SmallNote(it, Modifier.padding(top = 4.dp)) }
 }
 
+/** Garmin's fitness age, as it sent it, and the age it compared it to. Nothing when Garmin has none. */
+@Composable
+private fun FitnessAge(p: ProgressDto) {
+    val f = p.garminFitnessAge ?: return
+    StatGrid(
+        listOf(StatValue(ProgressFormat.decimal(f.value), stringResource(Res.string.progress_fitness_age), f.age?.let { stringResource(Res.string.progress_your_age, "$it") })),
+        Modifier.padding(top = 18.dp).testTag(TestTags.PROGRESS_FITNESS_AGE),
+        style = MaterialTheme.typography.titleLarge,
+    )
+}
+
 /** Garmin's own VO2max where it has sent one, this app's estimate otherwise. The number is whole; holding it says the rest. */
 @Composable
 private fun Fitness(p: ProgressDto) {
@@ -384,6 +397,7 @@ private fun Fitness(p: ProgressDto) {
     val whole = garmin?.value ?: points.lastOrNull()?.vo2max?.roundToInt()
     if (whole == null) {
         Unknown(p.notes["vo2max"])
+        FitnessAge(p)
         return
     }
     val precise = if (garmin != null) garmin.precise else points.last().vo2max
@@ -393,6 +407,7 @@ private fun Fitness(p: ProgressDto) {
         description = stringResource(Res.string.progress_vo2max_value, more ?: "$whole"),
         modifier = Modifier.testTag(TestTags.PROGRESS_VO2MAX),
     ) { Text("$whole", style = MaterialTheme.typography.displaySmall) }
+    FitnessAge(p)
     if (points.size > 1) {
         var picked by remember(points) { mutableStateOf<Int?>(null) }
         val byWeek = p.weeks.map { w -> points.firstOrNull { it.weekOf == w.startsOn } }

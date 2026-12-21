@@ -174,10 +174,13 @@ class GarminSyncService(
                 if (budget.spent) {
                     // More new ones than one run takes: go through the history again, so none is missed.
                     repo.saveHistory(userId, GarminHistory(), now())
+                    repo.saveTrainingEffects(userId, page.filter { it.hasEffect })
                     return
                 }
                 fetch(userId, a.id, budget, count)
             }
+            // After the downloads, so the new ones get theirs too.
+            repo.saveTrainingEffects(userId, page.filter { it.hasEffect })
             if (known.isNotEmpty() || page.size < PAGE) return
             skip += PAGE
         }
@@ -193,9 +196,13 @@ class GarminSyncService(
             repo.saveHistory(userId, at, now())
             for (a in page) {
                 if (a.id in known) continue
-                if (budget.spentForOlder) return // this page again next time
+                if (budget.spentForOlder) {
+                    repo.saveTrainingEffects(userId, page.filter { it.hasEffect })
+                    return // this page again next time
+                }
                 fetch(userId, a.id, budget, count)
             }
+            repo.saveTrainingEffects(userId, page.filter { it.hasEffect })
             val oldest = page.mapNotNull { it.startedOn }.minOrNull()
             at = when {
                 page.size < PAGE -> at.copy(done = true)

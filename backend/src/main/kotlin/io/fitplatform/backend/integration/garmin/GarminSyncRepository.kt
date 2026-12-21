@@ -17,6 +17,25 @@ data class GarminHistory(val before: LocalDate? = null, val skip: Int = 0, val d
 @Repository
 class GarminSyncRepository(private val jdbc: JdbcClient) {
 
+    /**
+     * Garmin's training effect on the activities here that started when these did (to a second or two: the file and
+     * Garmin's list can round differently). Only where it changed; activities not here yet are left for later.
+     */
+    fun saveTrainingEffects(userId: UUID, list: List<GarminActivity>) = list.forEach { a ->
+        val at = a.startedAt ?: return@forEach
+        jdbc.sql(
+            """
+            update activity set garmin_aerobic_te = :aerobic, garmin_anaerobic_te = :anaerobic, garmin_te_label = :label
+            where user_id = :u and deleted_at is null and start_at between :from and :to
+              and (garmin_aerobic_te is distinct from :aerobic or garmin_anaerobic_te is distinct from :anaerobic
+                   or garmin_te_label is distinct from :label)
+            """.trimIndent(),
+        ).param("u", userId).param("from", java.time.OffsetDateTime.ofInstant(at.minusSeconds(2), java.time.ZoneOffset.UTC))
+            .param("to", java.time.OffsetDateTime.ofInstant(at.plusSeconds(2), java.time.ZoneOffset.UTC))
+            .param("aerobic", a.aerobicEffect?.toBigDecimal(), Types.NUMERIC).param("anaerobic", a.anaerobicEffect?.toBigDecimal(), Types.NUMERIC)
+            .param("label", a.effectLabel, Types.VARCHAR).update()
+    }
+
     fun known(userId: UUID, ids: Collection<Long>): Set<Long> {
         if (ids.isEmpty()) return emptySet()
         return jdbc.sql("select garmin_id from garmin_activity where user_id = :u and garmin_id in (:ids)")

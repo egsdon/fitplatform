@@ -221,6 +221,7 @@ internal fun ActivityDetailDto.toDomain() = ActivityDetail(
     splitsMile = splitsMile,
     bestEfforts = bestEfforts,
     shoe = shoe,
+    trainingEffect = trainingEffect,
 )
 
 internal fun ActivityStreamsDto.toDomain() = ActivityStreams(originalSampleCount, cadenceUnit, streams)

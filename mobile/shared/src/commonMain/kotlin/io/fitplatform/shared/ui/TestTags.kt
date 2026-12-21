@@ -40,6 +40,8 @@ object TestTags {
     const val SHOE_ADD = "shoe-add"
     const val SHOE_NAME = "shoe-name"
     const val ACTIVITY_SHOE = "activity-shoe"
+    const val ACTIVITY_EFFECT = "activity-effect"
+    const val PROGRESS_FITNESS_AGE = "progress-fitness-age"
     const val PROGRESS_RUNNING = "progress-running"
     const val PROGRESS_LOAD = "progress-load"
     const val PROGRESS_FITNESS = "progress-fitness"

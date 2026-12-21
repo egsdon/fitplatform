@@ -127,6 +127,18 @@ class ChartsTest {
 class DetailFormatTest {
 
     @Test
+    fun garminsTrainingEffectLabelsReadPlainly() {
+        assertEquals(
+            listOf("Recovery", "Base", "Tempo", "Threshold", "VO₂max", "Anaerobic", "Sprint", "Aerobic capacity"),
+            listOf("RECOVERY", "AEROBIC_BASE", "TEMPO", "LACTATE_THRESHOLD", "VO2MAX", "ANAEROBIC_CAPACITY", "SPEED", "AEROBIC_CAPACITY")
+                .map { ActivityFormat.benefit(it)!!.english() },
+            "a name Garmin adds later is still said in words",
+        )
+        assertEquals(null, ActivityFormat.benefit(null))
+        assertEquals(null, ActivityFormat.benefit("UNKNOWN"))
+    }
+
+    @Test
     fun splitAndEffortLabels() {
         assertEquals("+3 m", ActivityFormat.elevationDiff(3.4, UnitSystem.METRIC)?.english())
         assertEquals("−3 m", ActivityFormat.elevationDiff(-2.6, UnitSystem.METRIC)?.english())

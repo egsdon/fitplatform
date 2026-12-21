@@ -33,6 +33,9 @@ import io.fitplatform.contracts.api.integration.GarminSyncDto
 import io.fitplatform.contracts.api.integration.IntegrationDto
 import io.fitplatform.contracts.api.integration.IntegrationStatus
 import io.fitplatform.contracts.api.progress.ProgressDto
+import io.fitplatform.contracts.api.progress.GarminFitnessAgeDto
+import io.fitplatform.contracts.api.activity.ActivityDetailDto
+import io.fitplatform.contracts.api.activity.TrainingEffectDto
 import java.io.ByteArrayOutputStream
 import java.net.InetSocketAddress
 import java.time.Clock
@@ -487,6 +490,63 @@ class GarminSyncTest : IntegrationTest() {
     }
 
     @Test
+    fun `Garmin's training effect comes with each run, and for runs already here once the list is gone through again`() {
+        garmin.add(1, "2026-12-01")
+        garmin.items.getValue(1).fields = ""","aerobicTrainingEffect":3.43,"anaerobicTrainingEffect":1.2,"trainingEffectLabel":"TEMPO",""" +
+            """"aerobicTrainingEffectMessage":"IMPROVING_AEROBIC_BASE_8""""
+        garmin.add(2, "2026-12-02")
+        sync.runDue()
+        assertEquals(TrainingEffectDto(3.4, 1.2, "TEMPO"), detailOf("2026-12-01").trainingEffect)
+        assertNull(detailOf("2026-12-02").trainingEffect, "none when Garmin has none")
+
+        // Garmin rated the second one later, as after this server first had it: the list is gone through again (V19).
+        garmin.items.getValue(2).fields = ""","aerobicTrainingEffect":2.1,"anaerobicTrainingEffect":0.0,"trainingEffectLabel":"AEROBIC_BASE""""
+        repo.saveHistory(user, GarminHistory(), kotlin.time.Instant.fromEpochMilliseconds(clock.instant().toEpochMilli()))
+        clock.forward(10)
+        sync.runDue()
+        assertEquals(TrainingEffectDto(2.1, 0.0, "AEROBIC_BASE"), detailOf("2026-12-02").trainingEffect)
+        assertEquals(listOf(2L, 1L), garmin.downloads.toList(), "newest first, and nothing downloaded twice")
+    }
+
+    @Test
+    fun `intensity minutes count from the first day of Garmin's week, and fitness age is Garmin's`() {
+        val today = today()
+        garmin.weekStartsOn = "sunday"
+        garmin.fitnessAge = """{"chronologicalAge":31,"fitnessAge":27.46,"achievableFitnessAge":25.0,"previousFitnessAge":28.0,"lastUpdated":"2026-12-20T07:00:00.0"}"""
+        // From last Sunday to today, Garmin's week, and the Saturday before, which isn't in it.
+        val sunday = today.minusDays(((today.dayOfWeek.value % 7)).toLong())
+        val minutes = mutableMapOf<LocalDate, Int>()
+        garmin.summaries[sunday.minusDays(1)] = """"intensityMinutes":{"goal":150,"moderate":40,"vigorous":0}"""
+        minutes[sunday.minusDays(1)] = 40
+        var d = sunday
+        while (d <= today) {
+            garmin.summaries[d] = """"intensityMinutes":{"goal":150,"moderate":10,"vigorous":5}"""
+            minutes[d] = 20
+            d = d.plusDays(1)
+        }
+        val expected = minutes.filterKeys { it >= sunday }.values.sum()
+        val monday = today.minusDays(today.dayOfWeek.value - 1L)
+        sync.runDue()
+
+        val p = perform(get("${ApiPaths.PROGRESS}?weeks=12", me.accessToken)).decode<ProgressDto>()
+        assertEquals(GarminFitnessAgeDto(27.5, 31), p.garminFitnessAge)
+        assertTrue(p.garminSourced)
+        val r = assertNotNull(p.recovery)
+        assertEquals(expected to 150, r.intensityMinutes to r.intensityGoal, "a vigorous minute counts twice, from Sunday on")
+        // The chart's weeks run Monday to Sunday: this one has the days since Monday.
+        assertEquals(minutes.filterKeys { it >= monday }.values.sum(), r.weeks.last().intensityMinutes)
+        assertContains(accountJson(), "\"garminFitness\":{\"fitnessAge\":27.5,\"age\":31,\"weekStartsOn\":\"SUNDAY\"}")
+        assertContains(accountJson(), "\"intensityModerate\":10,\"intensityVigorous\":5,\"intensityGoal\":150")
+    }
+
+    @Test
+    fun `no fitness age from Garmin leaves it out`() {
+        sync.runDue()
+        assertNull(perform(get("${ApiPaths.PROGRESS}?weeks=12", me.accessToken)).decode<ProgressDto>().garminFitnessAge)
+        assertTrue(garmin.healthCalls.any { it.first == "fitness age" && it.second == today() })
+    }
+
+    @Test
     fun `the year before comes a month at a time, then only the newest days now and again`() {
         val today = today()
         garmin.sleep[today.minusDays(300)] = """"sleepTimeSeconds":25000"""
@@ -564,6 +624,13 @@ class GarminSyncTest : IntegrationTest() {
 
     private fun status() = perform(get(ApiPaths.INTEGRATIONS, me.accessToken)).decode<List<IntegrationDto>>().single()
 
+    /** The detail of the activity that started on [day]. */
+    private fun detailOf(day: String): ActivityDetailDto {
+        val id = jdbc.sql("select id from activity where user_id = :u and deleted_at is null and start_at::date = :d::date").param("u", user).param("d", day)
+            .query { rs, _ -> rs.getString(1) }.single()
+        return perform(get(ApiPaths.activity(id), me.accessToken)).decode<ActivityDetailDto>()
+    }
+
     /** The sources of the activities here, by start. */
     private fun sources(): List<String> =
         jdbc.sql("select source from activity where user_id = :u and deleted_at is null order by start_at").param("u", user)
@@ -574,7 +641,8 @@ class GarminSyncTest : IntegrationTest() {
 
     /** Garmin's Personal API, as far as the server uses it. */
     private class FakeGarmin {
-        class Item(val id: Long, val start: String, val file: ByteArray?, val status: Int)
+        /** [fields] are more of Garmin's fields for the list, such as its training effect. */
+        class Item(val id: Long, val start: String, val file: ByteArray?, val status: Int, @Volatile var fields: String = "")
 
         val items = ConcurrentHashMap<Long, Item>()
         val tokenCalls = ConcurrentLinkedDeque<String>()
@@ -598,6 +666,8 @@ class GarminSyncTest : IntegrationTest() {
         val summaries = ConcurrentHashMap<LocalDate, String>()
         val weights = ConcurrentHashMap<LocalDate, Double>()
         @Volatile var zones: String? = null
+        @Volatile var fitnessAge: String? = null
+        @Volatile var weekStartsOn = "monday"
         val healthCalls = ConcurrentLinkedDeque<Triple<String, LocalDate, LocalDate>>()
         @Volatile var sleepStatus = 200
 
@@ -615,7 +685,10 @@ class GarminSyncTest : IntegrationTest() {
                 if (listStatus != 200) return@createContext x.answer(listStatus, ByteArray(0))
                 val page = items.values.filter { i -> q["endDate"]?.let { i.start.take(10) <= it } ?: true }.sortedByDescending { it.start }
                     .drop(q.getValue("start").toInt()).take(q.getValue("limit").toInt())
-                x.answer(200, page.joinToString(",", "[", "]") { """{"activityId":${it.id},"activityName":"Run","startTimeLocal":"${it.start}","activityType":{"typeKey":"running"}}""" }.encodeToByteArray())
+                x.answer(200, page.joinToString(",", "[", "]") {
+                    // The fixtures' files start at the same UTC time as their local time here.
+                    """{"activityId":${it.id},"activityName":"Run","startTimeLocal":"${it.start}","startTimeGMT":"${it.start}","activityType":{"typeKey":"running"}${it.fields}}"""
+                }.encodeToByteArray())
             }
             createContext("/metrics-service/metrics/maxmet/daily/") { x ->
                 if (!x.allowed()) return@createContext
@@ -652,6 +725,15 @@ class GarminSyncTest : IntegrationTest() {
                 x.answer(200, weights.within(from, to).joinToString(",", """{"dailyWeightSummaries":[""", "]}") { (d, kg) ->
                     """{"summaryDate":"$d","numOfWeightEntries":1,"latestWeight":{"calendarDate":"$d","weight":$kg}}"""
                 }.encodeToByteArray())
+            }
+            createContext("/fitnessage-service/fitnessage/v2/") { x ->
+                if (!x.allowed()) return@createContext
+                healthCalls += Triple("fitness age", LocalDate.parse(x.requestURI.path.substringAfterLast('/')), LocalDate.MIN)
+                x.answer(200, (fitnessAge ?: """{"chronologicalAge":31,"invalidReason":"USER_EMPTY_AGE"}""").encodeToByteArray())
+            }
+            createContext("/userprofile-service/userprofile/settings") { x ->
+                if (!x.allowed()) return@createContext
+                x.answer(200, """{"displayName":"x","firstDayOfWeek":{"dayId":${if (weekStartsOn == "sunday") 1 else 2},"dayName":"$weekStartsOn","sortOrder":1,"isPossibleFirstDay":true}}""".encodeToByteArray())
             }
             createContext("/biometric-service/heartRateZones/v2") { x ->
                 if (!x.allowed()) return@createContext
@@ -701,6 +783,7 @@ class GarminSyncTest : IntegrationTest() {
             token = "first"; tokenAnswer = DEFAULT_ANSWER; tokenStatus = 200; listStatus = 200; retryAfter = null; onDownload = {}
             vo2max.clear(); vo2maxCalls.clear(); vo2maxStatus = 200
             sleep.clear(); hrv.clear(); summaries.clear(); weights.clear(); zones = null; healthCalls.clear(); sleepStatus = 200
+            fitnessAge = null; weekStartsOn = "monday"
         }
     }
 

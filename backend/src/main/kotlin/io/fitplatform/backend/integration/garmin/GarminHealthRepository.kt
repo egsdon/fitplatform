@@ -4,6 +4,7 @@ import io.fitplatform.backend.training.HrZones
 import io.fitplatform.backend.common.toOffsetDateTime
 import java.sql.ResultSet
 import java.sql.Types
+import java.time.DayOfWeek
 import java.time.LocalDate
 import java.util.UUID
 import kotlin.time.Instant
@@ -32,7 +33,16 @@ data class GarminHealthDay(
     val steps: Int? = null,
     val stepGoal: Int? = null,
     val stressAvg: Int? = null,
-)
+    val intensityModerate: Int? = null,
+    val intensityVigorous: Int? = null,
+    val intensityGoal: Int? = null,
+) {
+    /** The day's intensity minutes as Garmin adds them up: a vigorous minute counts twice. */
+    val intensityMinutes: Int? get() = if (intensityModerate == null && intensityVigorous == null) null else (intensityModerate ?: 0) + 2 * (intensityVigorous ?: 0)
+}
+
+/** What Garmin last said of fitness age and of its week (V19__garmin_numbers.sql); null where it hasn't. */
+data class GarminFitness(val fitnessAge: Double? = null, val age: Int? = null, val weekStartsOn: DayOfWeek? = null)
 
 /** The kinds of health data, each asked for and filled in on its own. */
 enum class GarminHealthKind(val fromColumn: String) { SLEEP("sleep_from"), HRV("hrv_from"), SUMMARY("summary_from"), WEIGHT("weight_from") }
@@ -61,6 +71,7 @@ class GarminHealthRepository(private val jdbc: JdbcClient) {
             userId, d.day, now,
             "resting_hr" to d.restingHr, "body_battery_high" to d.bodyBatteryHigh, "body_battery_low" to d.bodyBatteryLow,
             "body_battery_latest" to d.bodyBatteryLatest, "steps" to d.steps, "step_goal" to d.stepGoal, "stress_avg" to d.stressAvg,
+            "intensity_moderate" to d.intensityModerate, "intensity_vigorous" to d.intensityVigorous, "intensity_goal" to d.intensityGoal,
         )
     }
 
@@ -126,6 +137,29 @@ class GarminHealthRepository(private val jdbc: JdbcClient) {
         ).param("u", userId).param("day", day).param("now", now.toOffsetDateTime()).update()
     }
 
+    fun fitness(userId: UUID): GarminFitness? =
+        jdbc.sql("select fitness_age, age, week_starts_on from garmin_fitness where user_id = :u").param("u", userId)
+            .query { rs, _ -> GarminFitness(rs.getBigDecimal("fitness_age")?.toDouble(), rs.int("age"), rs.int("week_starts_on")?.let(DayOfWeek::of)) }
+            .optional().orElse(null)
+
+    fun saveFitnessAge(userId: UUID, f: GarminFitnessAge, now: Instant) {
+        jdbc.sql(
+            """
+            insert into garmin_fitness (user_id, fitness_age, age, updated_at) values (:u, :fa, :age, :now)
+            on conflict (user_id) do update set fitness_age = excluded.fitness_age, age = excluded.age, updated_at = excluded.updated_at
+            """.trimIndent(),
+        ).param("u", userId).param("fa", f.fitnessAge).param("age", f.age, Types.INTEGER).param("now", now.toOffsetDateTime()).update()
+    }
+
+    fun saveWeekStartsOn(userId: UUID, day: DayOfWeek, now: Instant) {
+        jdbc.sql(
+            """
+            insert into garmin_fitness (user_id, week_starts_on, updated_at) values (:u, :d, :now)
+            on conflict (user_id) do update set week_starts_on = excluded.week_starts_on, updated_at = excluded.updated_at
+            """.trimIndent(),
+        ).param("u", userId).param("d", day.value).param("now", now.toOffsetDateTime()).update()
+    }
+
     /** Garmin's zones as workouts use them; null before Garmin sent any. */
     fun hrZones(userId: UUID): HrZones? = zones(userId)?.let { HrZones(it.floors, it.maxHr) }
 
@@ -188,6 +222,7 @@ class GarminHealthRepository(private val jdbc: JdbcClient) {
         restingHr = int("resting_hr"), bodyBatteryHigh = int("body_battery_high"), bodyBatteryLow = int("body_battery_low"),
         bodyBatteryLatest = int("body_battery_latest"), weightKg = getBigDecimal("weight_kg")?.toDouble(),
         steps = int("steps"), stepGoal = int("step_goal"), stressAvg = int("stress_avg"),
+        intensityModerate = int("intensity_moderate"), intensityVigorous = int("intensity_vigorous"), intensityGoal = int("intensity_goal"),
     )
 
     private fun ResultSet.int(column: String): Int? = getInt(column).takeUnless { wasNull() }

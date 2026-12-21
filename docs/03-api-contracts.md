@@ -166,7 +166,8 @@ Every metric carries its provenance, so the UI and the coach never present an es
 - **Not built yet:** `replace` (PATCH edits the definition; templates come later) and `sync` (Phase 5).
 - **Versions and times:** workouts have an `ETag`/`If-Match` version like the profile. Plan actions (approve, pause, resume, abandon) check the plan's status instead. Dates are the user's local days, in the profile's time zone.
 - **Ended plans:** a plan past its last day reads as `COMPLETED` straight away. A paused general-fitness plan does not, because resuming moves its end.
-- **Estimates:** all estimates are calculated. When a plan has a recent result, its zone paces are estimated from it (Daniels–Gilbert: zones 1–3 at 55, 65 and 75 % of VO2max, zone 4 at threshold pace, zone 5 at interval pace). They turn time into distance, for the plan's workouts and for workouts you add while it is current.
+- **Estimates:** all estimates are calculated. When a plan has paces, its zone paces are estimated from them: zone 2 is your easy pace, zone 1 thirty seconds slower, zone 3 between easy and tempo, zone 4 tempo, zone 5 intervals. They only turn time into distance, for the plan's workouts and for workouts you add while it is current. (Plans from older apps, made from a recent result, have zone paces from the Daniels–Gilbert equations.)
+- **Paces:** `CreatePlanDraftRequest.paces` holds the easy, tempo and interval paces you pick (2:30 to 15:00 a km, intervals fastest, then tempo, then easy). Easy and long runs aim at the easy pace (±15 s), tempo and intervals at theirs (±5 s). Without paces every session goes by heart-rate zone. Race pace comes only from a target time: the app predicts no race times.
 
 ### Workout definition (shared, platform-independent)
 

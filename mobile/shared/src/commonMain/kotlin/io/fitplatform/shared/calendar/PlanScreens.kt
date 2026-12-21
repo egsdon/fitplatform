@@ -103,6 +103,10 @@ import io.fitplatform.shared.resources.plan_draft_line
 import io.fitplatform.shared.resources.plan_draft_passed
 import io.fitplatform.shared.resources.plan_draft_text
 import io.fitplatform.shared.resources.plan_finished_on
+import io.fitplatform.shared.resources.plan_pace_easy
+import io.fitplatform.shared.resources.plan_pace_intervals
+import io.fitplatform.shared.resources.plan_pace_tempo
+import io.fitplatform.shared.resources.plan_paces_you_picked
 import io.fitplatform.shared.resources.plan_fitness_vo2max
 import io.fitplatform.shared.resources.plan_from
 import io.fitplatform.shared.resources.plan_from_your_profile
@@ -551,8 +555,21 @@ private fun BuiltFrom(plan: Plan, units: UnitSystem) {
 @Composable
 private fun Paces(plan: Plan, units: UnitSystem) {
     val i = plan.inputs
-    val has = i.zonePacesSecondsPerKm.isNotEmpty()
+    val picked = i.paces
+    val has = picked != null || i.zonePacesSecondsPerKm.isNotEmpty()
     SectionTitle(stringResource(Res.string.plan_your_paces), remark = if (has) WorkoutWords.paceUnit(Sport.RUNNING, units).resolve() else null)
+    if (picked != null) {
+        StatGrid(
+            listOf(
+                StatValue(WorkoutDrafts.paceText(picked.easySecondsPerKm, units), stringResource(Res.string.plan_pace_easy)),
+                StatValue(WorkoutDrafts.paceText(picked.tempoSecondsPerKm, units), stringResource(Res.string.plan_pace_tempo)),
+                StatValue(WorkoutDrafts.paceText(picked.intervalSecondsPerKm, units), stringResource(Res.string.plan_pace_intervals)),
+            ),
+        )
+        SmallNote(stringResource(Res.string.plan_paces_you_picked), Modifier.padding(top = 12.dp))
+        return
+    }
+    // Older plans: paces worked out from a result.
     if (!has) {
         SmallNote(stringResource(Res.string.plan_no_paces))
         return

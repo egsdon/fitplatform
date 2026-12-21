@@ -7,6 +7,7 @@ import io.fitplatform.backend.training.engine.WeekPhase.RACE
 import io.fitplatform.backend.training.engine.WeekPhase.RECOVERY
 import io.fitplatform.backend.training.engine.WeekPhase.TAPER
 import io.fitplatform.contracts.api.profile.UnitSystem
+import io.fitplatform.contracts.workout.StepIntent
 import io.fitplatform.contracts.workout.StepTarget
 import io.fitplatform.contracts.workout.WorkoutStep
 import io.fitplatform.contracts.workout.WorkoutText
@@ -15,6 +16,7 @@ import kotlinx.datetime.LocalDate
 import org.junit.jupiter.api.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
+import kotlin.math.roundToInt
 
 class PlanGeneratorTest {
     /** 12 weeks to a half marathon on Sunday 28 March 2027, from 3 h a week, 4 runs, rest Monday and Friday. */
@@ -28,7 +30,7 @@ class PlanGeneratorTest {
         restDays = setOf(DayOfWeek.MONDAY, DayOfWeek.FRIDAY),
         longRunDay = DayOfWeek.SUNDAY,
         targetTimeSeconds = 6300,
-        fitness = RunningFitness.fromPerformance(10_000.0, 48 * 60.0),
+        paces = Paces(easy = 330, tempo = 275, interval = 255),
     )
 
     private val plan = PlanGenerator.generate(half)
@@ -82,10 +84,23 @@ class PlanGeneratorTest {
     }
 
     @Test
-    fun withoutAResultHardSessionsUseHeartRateZones() {
-        val zones = PlanGenerator.generate(half.copy(fitness = null, targetTimeSeconds = null))
+    fun chosenPacesAreWhatSessionsAimAt() {
+        fun singles(steps: List<WorkoutStep>): List<WorkoutStep.Single> = steps.flatMap { if (it is WorkoutStep.Repeat) singles(it.steps) else listOf(it as WorkoutStep.Single) }
+        fun targets(role: SessionRole) = plan.days.filter { it.role == role }.flatMap { singles(it.workout!!.steps) }.filter { it.intent == StepIntent.ACTIVE }.map { it.target }.toSet()
+        assertTrue(StepTarget.Pace(330, WorkoutLibrary.EASY_TOLERANCE) in targets(SessionRole.EASY))
+        assertTrue(StepTarget.Pace(275, WorkoutLibrary.PACE_TOLERANCE) in targets(SessionRole.THRESHOLD))
+        assertTrue(StepTarget.Pace(255, WorkoutLibrary.PACE_TOLERANCE) in targets(SessionRole.INTERVALS))
+        // The race's pace is the target time's.
+        assertEquals((6300 / 21.097).roundToInt(), plan.goalPaceSecondsPerKm)
+    }
+
+    @Test
+    fun withoutPacesSessionsUseHeartRateZones() {
+        val zones = PlanGenerator.generate(half.copy(paces = null, targetTimeSeconds = null))
         val threshold = zones.days.first { it.role == SessionRole.THRESHOLD }.workout!!
         assertTrue("HR zone 4" in WorkoutText.summary(threshold, UnitSystem.METRIC), WorkoutText.summary(threshold, UnitSystem.METRIC))
+        val easy = zones.days.first { it.role == SessionRole.EASY }.workout!!
+        assertTrue("HR zone 2" in WorkoutText.summary(easy, UnitSystem.METRIC), WorkoutText.summary(easy, UnitSystem.METRIC))
         assertEquals(null, zones.goalPaceSecondsPerKm)
         assertTrue(zones.warnings.any { it.code == "NO_PACES" })
         assertTrue(zones.days.none { it.workout?.name?.contains("strides") == true }, "strides need a pace")

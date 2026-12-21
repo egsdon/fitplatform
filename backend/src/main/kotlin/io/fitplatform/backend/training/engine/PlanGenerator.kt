@@ -185,9 +185,8 @@ object PlanGenerator {
         private val endDate = inputs.raceDate ?: firstMonday.plus(weekCount * 7 - 1, DateTimeUnit.DAY)
         private val goalPace: Int? = goal.raceMeters?.let { meters ->
             inputs.targetTimeSeconds?.let { (it / (meters / 1000.0)).roundToInt() }
-                ?: inputs.fitness?.let { (it.predictSeconds(meters.toDouble()) / (meters / 1000.0)).roundToInt() }
         }
-        private val library = WorkoutLibrary(inputs.fitness, goalPace)
+        private val library = WorkoutLibrary(inputs.paces, goalPace)
         private val context = EstimateContext(inputs.zonePaces, inputs.maxHr)
         private val startWeekly = max(inputs.currentWeeklySeconds, MIN_START_WEEKLY)
         private val cap = max(goal.peakCapSeconds, startWeekly)
@@ -353,14 +352,8 @@ object PlanGenerator {
             if (inputs.currentWeeklySeconds < MIN_START_WEEKLY) {
                 add(PlanWarning("LOW_START", "You run ${WorkoutText.time(inputs.currentWeeklySeconds)} a week now; the plan starts at ${WorkoutText.time(MIN_START_WEEKLY)}."))
             }
-            if (inputs.fitness == null) {
-                add(PlanWarning("NO_PACES", "Hard sessions use heart-rate zones. Add a recent race or best effort for pace targets."))
-            }
-            val meters = goal.raceMeters
-            val target = inputs.targetTimeSeconds
-            val predicted = meters?.let { inputs.fitness?.predictSeconds(it.toDouble()) }
-            if (target != null && predicted != null && target < predicted * 0.95) {
-                add(PlanWarning("AMBITIOUS_TARGET", "Your recent result predicts about ${WorkoutText.time(predicted / 60 * 60)} for this race; the target ${WorkoutText.time(target)} is more than 5 % faster."))
+            if (inputs.paces == null) {
+                add(PlanWarning("NO_PACES", "Sessions use heart-rate zones. Choose your paces for pace targets."))
             }
             val peak = weeks.maxOf { it.trainingSeconds }
             goal.recommendedPeakSeconds?.let { if (peak < it) add(PlanWarning("LIGHT_PEAK", "The plan peaks at ${WorkoutText.time(peak)} a week; ${goalLabel(goal)} plans usually reach ${WorkoutText.time(it)}. A longer plan would allow more.")) }

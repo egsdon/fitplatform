@@ -2,13 +2,10 @@ package io.fitplatform.shared.calendar
 
 import io.fitplatform.contracts.api.progress.ProgressDto
 import io.fitplatform.domain.ProgressRepository
-import kotlin.math.abs
-import kotlin.math.pow
 import kotlin.math.roundToInt
-import kotlinx.datetime.daysUntil
-import kotlinx.datetime.toLocalDateTime
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import io.fitplatform.contracts.api.plan.PlanPacesDto
 import io.fitplatform.contracts.api.plan.PlanStatus
 import io.fitplatform.contracts.api.plan.TrainingGoal
 import io.fitplatform.contracts.api.profile.UnitSystem
@@ -26,14 +23,10 @@ import io.fitplatform.shared.resources.plan_approved
 import io.fitplatform.shared.resources.plan_check_fields
 import io.fitplatform.shared.resources.plan_choose_race_date
 import io.fitplatform.shared.resources.plan_enter_minutes
-import io.fitplatform.shared.resources.plan_enter_result_time
 import io.fitplatform.shared.resources.plan_enter_target_time
 import io.fitplatform.shared.resources.plan_enter_weeks
+import io.fitplatform.shared.resources.plan_paces_order
 import io.fitplatform.shared.resources.plan_paused
-import io.fitplatform.shared.resources.plan_result_10k
-import io.fitplatform.shared.resources.plan_result_5k
-import io.fitplatform.shared.resources.plan_result_half_marathon
-import io.fitplatform.shared.resources.plan_result_marathon
 import io.fitplatform.shared.resources.plan_resumed
 import io.fitplatform.shared.resources.plan_stopped
 import io.fitplatform.shared.uiText
@@ -46,7 +39,6 @@ import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.todayIn
 import kotlin.time.Clock
-import org.jetbrains.compose.resources.StringResource
 
 data class PlanUiState(
     val today: LocalDate,
@@ -168,18 +160,26 @@ class PlansViewModel(private val training: TrainingRepository) : ViewModel() {
     }
 }
 
-/** A recent race or time trial, for the plan's paces. */
-enum class ResultDistance(val meters: Int, val label: StringResource) {
-    FIVE_K(5_000, Res.string.plan_result_5k),
-    TEN_K(10_000, Res.string.plan_result_10k),
-    HALF_MARATHON(21_097, Res.string.plan_result_half_marathon),
-    MARATHON(42_195, Res.string.plan_result_marathon),
+/** The new-plan builder, one question at a time. */
+enum class PlanStep {
+    GOAL, WHEN, WEEK, PACES, NOW;
+
+    /** The server's fields this step asks for, to go back to the step with a problem. */
+    val fields: Set<String>
+        get() = when (this) {
+            GOAL -> setOf("goal")
+            WHEN -> setOf("raceDate", "targetTimeSeconds", "weeks", "startDate")
+            WEEK -> setOf("runDaysPerWeek", "restDays", "longRunDay")
+            PACES -> setOf("paces", "recentResult")
+            NOW -> setOf("currentWeeklySeconds", "longestRecentRunSeconds")
+        }
 }
 
-/** One of your records, as a result to set paces from. */
-data class RecordResult(val distance: ResultDistance, val seconds: Int, val on: LocalDate)
+/** Which of the three paces. */
+enum class PaceKind { EASY, TEMPO, INTERVALS }
 
 data class PlanFormState(
+    val step: PlanStep = PlanStep.GOAL,
     val goal: TrainingGoal = TrainingGoal.TEN_K,
     val raceDate: LocalDate? = null,
     val weeks: String = "12",
@@ -195,8 +195,10 @@ data class PlanFormState(
     /** Minutes; blank to measure from recent runs. */
     val weeklyMinutes: String = "",
     val longestMinutes: String = "",
-    val resultDistance: ResultDistance? = null,
-    val resultTime: String = "",
+    /** Whether sessions aim at [paces]; otherwise at heart-rate zones. */
+    val pacesOn: Boolean = false,
+    /** The paces you picked, in seconds per km. */
+    val paces: PlanPacesDto = DEFAULT_PACES,
     /** By the server's field names. */
     val errors: Map<String, UiText> = emptyMap(),
     val submitting: Boolean = false,
@@ -204,25 +206,31 @@ data class PlanFormState(
     /** The draft just created, to open. */
     val createdPlanId: String? = null,
     val units: UnitSystem = UnitSystem.METRIC,
-    /** Your records at race distances, to pick from; empty while unknown. */
-    val records: List<RecordResult> = emptyList(),
-    /** Race distance in meters to the time predicted for it today, in seconds. */
-    val predictions: Map<Int, Int> = emptyMap(),
+    /** Garmin's predicted times as you copied them, race distance in meters to seconds: where a target starts. */
+    val garminTimes: Map<Int, Int> = emptyMap(),
 ) {
     val shownRestDays: Set<Int> get() = restDays ?: profileRestDays
+
+    fun pace(kind: PaceKind): Int = when (kind) {
+        PaceKind.EASY -> paces.easySecondsPerKm
+        PaceKind.TEMPO -> paces.tempoSecondsPerKm
+        PaceKind.INTERVALS -> paces.intervalSecondsPerKm
+    }
 
     companion object {
         /** How long a plan without a race can be. */
         val WEEKS = 4..24
+
+        /** Where the paces start, to be changed: 6:00, 5:00 and 4:30 a km. */
+        val DEFAULT_PACES = PlanPacesDto(easySecondsPerKm = 360, tempoSecondsPerKm = 300, intervalSecondsPerKm = 270)
     }
 }
 
-/** The form for a new plan. The server builds it as a draft, which the user reviews before approving. */
+/** The builder for a new plan. The server builds it as a draft, which the user reviews before approving. */
 class PlanDraftViewModel(
     private val training: TrainingRepository,
     profiles: ProfileRepository,
     progress: ProgressRepository? = null,
-    private val clock: Clock = Clock.System,
 ) : ViewModel() {
     private val _state = MutableStateFlow(PlanFormState())
     val state: StateFlow<PlanFormState> = _state.asStateFlow()
@@ -238,25 +246,9 @@ class PlanDraftViewModel(
         }
     }
 
-    /** Offers your records and predicted times, and starts from the best record while it is recent enough to say how fit you are now. */
-    private fun known(p: ProgressDto) {
-        val zone = TimeZone.currentSystemDefault()
-        val records = p.records.mapNotNull { r ->
-            val distance = ResultDistance.entries.firstOrNull { abs(it.meters - r.type.distanceM) < 10 } ?: return@mapNotNull null
-            RecordResult(distance, r.elapsedS.roundToInt(), r.achievedAt.toLocalDateTime(zone).date)
-        }
-        val today = clock.todayIn(zone)
-        // Riegel's formula puts times over different distances side by side.
-        val best = records.filter { it.on.daysUntil(today) <= RECENT_DAYS }.minByOrNull { it.seconds * (10_000.0 / it.distance.meters).pow(1.06) }
-        _state.update { s ->
-            val start = best?.takeIf { s.resultDistance == null && s.resultTime.isBlank() }
-            s.copy(
-                records = records,
-                predictions = p.timesNow.associate { r -> (ResultDistance.entries.firstOrNull { abs(it.meters - r.distanceMeters) < 10 }?.meters ?: r.distanceMeters.roundToInt()) to r.seconds },
-                resultDistance = start?.distance ?: s.resultDistance,
-                resultTime = start?.let { TrainingFormat.clock(it.seconds) } ?: s.resultTime,
-            )
-        }
+    /** Garmin's own race times, where you copied them: a target time starts there. This app predicts none. */
+    private fun known(p: ProgressDto) = _state.update { s ->
+        s.copy(garminTimes = p.timesNow.associate { it.distanceMeters.roundToInt() to it.seconds })
     }
 
     fun update(change: (PlanFormState) -> PlanFormState) = _state.update { change(it).copy(message = null) }
@@ -266,42 +258,84 @@ class PlanDraftViewModel(
         s.copy(restDays = if (day in days) days - day else days + day)
     }
 
+    fun usePaces(on: Boolean) = update { it.copy(pacesOn = on, errors = it.errors - "paces") }
+
+    fun setPace(kind: PaceKind, secondsPerKm: Int) = update { s ->
+        val p = s.paces
+        s.copy(
+            paces = when (kind) {
+                PaceKind.EASY -> p.copy(easySecondsPerKm = secondsPerKm)
+                PaceKind.TEMPO -> p.copy(tempoSecondsPerKm = secondsPerKm)
+                PaceKind.INTERVALS -> p.copy(intervalSecondsPerKm = secondsPerKm)
+            },
+            errors = s.errors - "paces",
+        )
+    }
+
+    /** On to the next question once this one is answered; the last one makes the plan. */
+    fun next() {
+        val s = _state.value
+        val problems = problems(s).filterKeys { it in s.step.fields }
+        if (problems.isNotEmpty()) {
+            _state.update { it.copy(errors = it.errors + problems, message = null) }
+            return
+        }
+        val following = PlanStep.entries.getOrNull(s.step.ordinal + 1)
+        if (following == null) submit() else _state.update { it.copy(step = following, errors = it.errors - s.step.fields, message = null) }
+    }
+
+    /** Back a question; false on the first, which leaves the builder. */
+    fun back(): Boolean {
+        val s = _state.value
+        val previous = PlanStep.entries.getOrNull(s.step.ordinal - 1) ?: return false
+        _state.update { it.copy(step = previous, message = null) }
+        return true
+    }
+
+    fun goTo(step: PlanStep) = _state.update { it.copy(step = step, message = null) }
+
+    /** What can be told before asking the server, by its field names. */
+    private fun problems(s: PlanFormState): Map<String, UiText> = buildMap {
+        val race = TrainingFormat.isRace(s.goal)
+        if (race && s.raceDate == null) put("raceDate", uiText(Res.string.plan_choose_race_date))
+        if (!race && s.weeks.trim().toIntOrNull() == null) put("weeks", uiText(Res.string.plan_enter_weeks))
+        if (race && s.targetTime.isNotBlank() && TrainingFormat.parseTime(s.targetTime) == null) put("targetTimeSeconds", uiText(Res.string.plan_enter_target_time))
+        if (s.pacesOn) {
+            val p = s.paces
+            if (p.intervalSecondsPerKm > p.tempoSecondsPerKm || p.tempoSecondsPerKm > p.easySecondsPerKm) put("paces", uiText(Res.string.plan_paces_order))
+        }
+        listOf("currentWeeklySeconds" to s.weeklyMinutes, "longestRecentRunSeconds" to s.longestMinutes).forEach { (field, text) ->
+            if (text.isNotBlank() && (text.trim().toIntOrNull() ?: -1) < 0) put(field, uiText(Res.string.plan_enter_minutes))
+        }
+    }
+
+    /** The first question with a problem: where the builder goes back to. */
+    private fun stepOf(fields: Set<String>): PlanStep? = PlanStep.entries.firstOrNull { step -> step.fields.any { it in fields } }
+
     fun submit() {
         val s = _state.value
         if (s.submitting) return
-        val errors = mutableMapOf<String, UiText>()
-        val race = TrainingFormat.isRace(s.goal)
-        if (race && s.raceDate == null) errors["raceDate"] = uiText(Res.string.plan_choose_race_date)
-        val weeks = if (race) null else s.weeks.trim().toIntOrNull().also { if (it == null) errors["weeks"] = uiText(Res.string.plan_enter_weeks) }
-        val target = s.targetTime.takeIf { race && it.isNotBlank() }?.let { text ->
-            TrainingFormat.parseTime(text).also { if (it == null) errors["targetTimeSeconds"] = uiText(Res.string.plan_enter_target_time) }
-        }
-        val weekly = minutes(s.weeklyMinutes, "currentWeeklySeconds", errors)
-        val longest = minutes(s.longestMinutes, "longestRecentRunSeconds", errors)
-        val result = s.resultDistance?.let { distance ->
-            val seconds = TrainingFormat.parseTime(s.resultTime)
-            if (seconds == null) errors["recentResult"] = uiText(Res.string.plan_enter_result_time)
-            seconds?.let { distance.meters to it }
-        }
+        val errors = problems(s)
         if (errors.isNotEmpty()) {
-            _state.update { it.copy(errors = errors, message = uiText(Res.string.plan_check_fields)) }
+            _state.update { it.copy(errors = errors, message = uiText(Res.string.plan_check_fields), step = stepOf(errors.keys) ?: it.step) }
             return
         }
+        val race = TrainingFormat.isRace(s.goal)
         _state.update { it.copy(submitting = true, errors = emptyMap(), message = null) }
         viewModelScope.launch {
             val outcome = training.createDraft(
                 PlanDraftInput(
                     goal = s.goal,
                     raceDate = s.raceDate.takeIf { race },
-                    weeks = weeks,
-                    targetTimeSeconds = target,
+                    weeks = if (race) null else s.weeks.trim().toInt(),
+                    targetTimeSeconds = s.targetTime.takeIf { race && it.isNotBlank() }?.let(TrainingFormat::parseTime),
                     startDate = s.startDate,
                     runDaysPerWeek = s.runDaysPerWeek,
                     restDays = s.restDays,
                     longRunDay = s.longRunDay,
-                    currentWeeklySeconds = weekly,
-                    longestRecentRunSeconds = longest,
-                    recentResult = result,
+                    currentWeeklySeconds = s.weeklyMinutes.trim().toIntOrNull()?.times(60),
+                    longestRecentRunSeconds = s.longestMinutes.trim().toIntOrNull()?.times(60),
+                    paces = s.paces.takeIf { s.pacesOn },
                 ),
             )
             _state.update { st ->
@@ -314,6 +348,7 @@ class PlanDraftViewModel(
                                 submitting = false,
                                 errors = error.fieldErrors.mapValues { (_, v) -> UiText.Plain(v) },
                                 message = error.message?.let(UiText::Plain) ?: uiText(Res.string.plan_check_fields),
+                                step = stepOf(error.fieldErrors.keys) ?: st.step,
                             )
                         } else {
                             st.copy(submitting = false, message = UiText.Plain(error.userMessage()))
@@ -326,19 +361,4 @@ class PlanDraftViewModel(
 
     /** After opening the created draft, so going back to the form doesn't open it again. */
     fun opened() = _state.update { it.copy(createdPlanId = null) }
-
-    private companion object {
-        /** About four months: a record older than that is offered, not chosen. */
-        const val RECENT_DAYS = 120
-    }
-
-    private fun minutes(text: String, field: String, errors: MutableMap<String, UiText>): Int? {
-        if (text.isBlank()) return null
-        val minutes = text.trim().toIntOrNull()
-        if (minutes == null || minutes < 0) {
-            errors[field] = uiText(Res.string.plan_enter_minutes)
-            return null
-        }
-        return minutes * 60
-    }
 }

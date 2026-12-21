@@ -27,7 +27,6 @@ import io.fitplatform.shared.calendar.blocks
 import io.fitplatform.shared.calendar.dayGlance
 import io.fitplatform.shared.calendar.phaseStarts
 import io.fitplatform.shared.calendar.suggestedName
-import io.fitplatform.shared.calendar.targetIdeas
 import io.fitplatform.shared.calendar.thisWeekWords
 import io.fitplatform.shared.calendar.leavesOut
 import io.fitplatform.shared.calendar.TrainingFormat
@@ -59,13 +58,6 @@ class PickersTest {
     fun aWheelKeepsAValueThatIsNotOneOfItsSteps() {
         assertEquals(listOf(0, 5, 10, 12, 15), wheelValues(0..15, 5, 12))
         assertEquals(listOf(0, 5, 10), wheelValues(0..10, 5, 10, -1))
-    }
-
-    @Test
-    fun targetTimesOfferedAreRoundAndEachFaster() {
-        assertEquals(listOf(2730, 2670, 2580, 2460), targetIdeas(2730)) // 45:30 over 10 km
-        assertEquals(listOf(6050, 5940, 5700, 5400), targetIdeas(6050)) // 1:40:50, a half marathon
-        assertTrue(targetIdeas(600).zipWithNext().all { (a, b) -> b < a })
     }
 
     @Test

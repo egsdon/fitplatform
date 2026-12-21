@@ -51,9 +51,13 @@ enum class InputSource {
     ACTIVITIES,
 }
 
-/** A race or a hard effort: the plan's paces are worked out from it. */
+/** Older apps: a race or a hard effort, which the plan's paces are worked out from. Apps now send [PlanPacesDto]. */
 @Serializable
 data class RecentResultDto(val distanceMeters: Int, val durationSeconds: Int)
+
+/** Paces you chose for a plan, in seconds per km: easy and long runs, tempo, and intervals. */
+@Serializable
+data class PlanPacesDto(val easySecondsPerKm: Int, val tempoSecondsPerKm: Int, val intervalSecondsPerKm: Int)
 
 /** `POST /plans/drafts`. Days of the week are ISO numbers: 1 is Monday, 7 is Sunday. */
 @Serializable
@@ -75,7 +79,9 @@ data class CreatePlanDraftRequest(
     val currentWeeklySeconds: Int? = null,
     /** Your longest run lately; measured from your activities when left out. */
     val longestRecentRunSeconds: Int? = null,
-    /** For pace targets. Without one, hard sessions use heart-rate zones. */
+    /** The paces to aim for, as you choose them. Without them, sessions use heart-rate zones. */
+    val paces: PlanPacesDto? = null,
+    /** Older apps: paces worked out from a recent result. [paces] wins when both are sent. */
     val recentResult: RecentResultDto? = null,
 )
 
@@ -91,9 +97,11 @@ data class PlanInputsDto(
     val longestRecentRunSeconds: Int,
     val longestRecentRunSource: InputSource,
     val recentResult: RecentResultDto? = null,
-    /** Estimated from [recentResult] (see [paceMethod]). */
+    /** The paces you chose; null for a plan made from a recent result or without paces. */
+    val paces: PlanPacesDto? = null,
+    /** Older plans: estimated from [recentResult] (see [paceMethod]). */
     val vo2max: Double? = null,
-    /** Estimated pace in heart-rate zones 1 to 5, in seconds per km, from [recentResult]. */
+    /** Estimated pace in heart-rate zones 1 to 5, in seconds per km, from [paces] (or [recentResult]); for distance estimates. */
     val zonePacesSecondsPerKm: Map<Int, Int> = emptyMap(),
     val paceMethod: String? = null,
     /** From your profile: places heart-rate targets in zones for the load estimate. */
@@ -111,7 +119,7 @@ data class PlanSummaryDto(
     val goal: TrainingGoal,
     val raceDate: LocalDate? = null,
     val targetTimeSeconds: Int? = null,
-    /** From the target time, or else predicted from the recent result. */
+    /** From the target time. */
     val goalPaceSecondsPerKm: Int? = null,
     val startDate: LocalDate,
     val endDate: LocalDate,

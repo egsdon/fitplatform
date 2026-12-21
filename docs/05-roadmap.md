@@ -145,7 +145,7 @@ Done: **the plan generator** (`backend/…/training/engine`).
 - **What it makes:** running plans for a 5K, 10K, half marathon or marathon on a race date, or general fitness for 4 to 24 weeks. Every day from the start to the race is a workout or a rest day, and every workout is a real structured workout in the format above, with its estimate.
 - **Inputs:** current weekly running time, longest recent run, 3 to 6 runs a week, rest days, long-run day, an optional target time and an optional recent race or best effort. Bad inputs get an error per field: a race too soon for the distance says how many weeks there would be, and one too far off gives the earliest start that works.
 - **Rules:** base, build and peak phases, then a taper of 1 to 3 weeks by distance. Three loading weeks to one recovery week. A week grows at most 10 % over the biggest week so far, and a long run at most 15 minutes over the longest so far, within caps per distance. Hard sessions take at most half the week and never land next to each other when the week allows. No AI is involved: the same inputs always give the same plan.
-- **Paces:** from a recent result, with the Daniels–Gilbert equations (VO2max, threshold and interval paces, race predictions). Without one, hard sessions use heart-rate zones and the plan says so. A target well ahead of the prediction gets a warning.
+- **Paces:** from a recent result, with the Daniels–Gilbert equations (VO2max, threshold and interval paces, race predictions). Without one, hard sessions use heart-rate zones and the plan says so. A target well ahead of the prediction gets a warning. *(Later replaced: you pick your paces, and nothing is predicted. See "Plan builder" below.)*
 - **Tests:** 18. The pace model and a 12-week half-marathon plan are checked against values worked out by hand. Hundreds of random plans (every goal, start day, rest-day pattern, volume and fitness, from a fixed seed) are checked against every rule: weekly growth, long-run growth and cap, rest days, recovery weeks, the taper stepping down, the race on race day, valid workouts and the same plan twice.
 
 Done: **plans and the calendar on the backend** ([§3.6](03-api-contracts.md#36-training-plans-and-calendar), [data model](02-data-model.md#as-built-in-phase-4-v4__training_planssql)).
@@ -292,7 +292,7 @@ Done: **the Progress tab** (backend and app).
   - Each week: runs, time and distance (measured), pace (time over distance), runs left out for lacking a value, and the week's load from every sport.
   - Consistency: weeks with running of the full weeks, the current streak and the longest.
   - Daily fitness (42 days), fatigue (7 days) and form, warmed up on the 90 days before, so the first week doesn't start from zero.
-  - The VO2max estimate week by week (Daniels–Gilbert, best effort, race or entered result of the 12 weeks before), race predictions from today's, and all-time records.
+  - The VO2max estimate week by week (Daniels–Gilbert, best effort, race or entered result of the 12 weeks before), and all-time records. (Race predictions were dropped later: only Garmin's own times, as you copy them, are shown.)
   - What can't be known is empty, and `notes` say why.
 - **App:** 12 weeks, 6 months or 1 year.
   - A bar chart of weekly time or distance; tap or drag to pick a week, which is then described under the chart. This week, not over, is outlined.
@@ -434,6 +434,12 @@ Done: **sleep, HRV, Body Battery, weight and heart rate zones from Garmin** (bac
 - **Home screen widget** (Android): today's workout, or the run done, a rest day and what's next, then the week's running against its plan, with an orange bar when a distance is planned. The same words as Today, from the calendar saved on the phone, so it works offline. Drawn again when the app reads the calendar, on sign-out and just after midnight; tapping it opens the app. **iPhone:** not built. A widget reads the app's data through an App Group, and Sideloadly drops that entitlement when it signs with a free Apple ID, so the widget would install but never see anything. The words are in shared code (`TodayWidget`), ready if the app is ever signed another way.
 - **Workouts:** heart rate zones are the watch's own, in its file, in intervals.icu and in the comparison after a run.
 - **Checked:** backend tests against a Garmin stand-in (the year back a month at a time, then only the newest days; weight typed in the app kept; Garmin down doesn't hold up the activities), app tests, and on the emulator with sample days. **Not checked:** against Garmin itself; the sleep score's name in Garmin's answer is assumed (`overall`), and the log says the names it finds if it isn't.
+- **Today as cards:** what is on today, the last run small (its route on a tile), last night, then the week with what comes next. A thin band of streets on top instead of a map over half the screen.
+- **Plan builder:** a new plan is five short questions, one at a time, with a bar of steps on top: what for, when, your week, paces or heart rate, and where you are now, which ends with the whole plan in three rows, each leading back to its question. Steps slide in and out.
+  - **You pick your paces:** easy, tempo and intervals, on wheels. Or none: the watch then guides by heart-rate zone. The records list ("set my paces from") is gone.
+  - **Nothing is predicted:** no race times from the app anywhere (Progress, the target time, the workout editor, plan warnings). A target time starts at Garmin's own time where you copied it.
+- **Matching:** a run of the right size on a day with strides, intervals or a progression is matched to it only when its laps follow the steps; otherwise the app asks.
+- **Account page:** export (asks first), sign out and delete, apart from Profile.
 
 Still to do:
 - Performance: measure the baseline profile on a real Android phone.

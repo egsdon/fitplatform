@@ -1,17 +1,27 @@
 package io.fitplatform.shared.calendar
 
-import androidx.compose.foundation.border
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.SizeTransform
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.lazy.LazyListScope
-import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -25,8 +35,11 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
@@ -35,10 +48,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.fitplatform.contracts.api.activity.Sport
 import io.fitplatform.contracts.api.plan.TrainingGoal
-import io.fitplatform.contracts.api.profile.UnitSystem
 import io.fitplatform.designsystem.DayPicker
-import io.fitplatform.designsystem.DayState
-import io.fitplatform.designsystem.DayStateMark
 import io.fitplatform.designsystem.FieldError
 import io.fitplatform.designsystem.FitColors
 import io.fitplatform.designsystem.FitIcons
@@ -53,7 +63,6 @@ import io.fitplatform.designsystem.FitWheels
 import io.fitplatform.designsystem.MessageBanner
 import io.fitplatform.designsystem.PanelOverlap
 import io.fitplatform.designsystem.PickField
-import io.fitplatform.designsystem.PickTile
 import io.fitplatform.designsystem.RoundButton
 import io.fitplatform.designsystem.RowsCard
 import io.fitplatform.designsystem.SectionTitle
@@ -67,73 +76,94 @@ import io.fitplatform.shared.UiText
 import io.fitplatform.shared.activities.ActivityFormat
 import io.fitplatform.shared.resolve
 import io.fitplatform.shared.resources.Res
+import io.fitplatform.shared.resources.action_back
 import io.fitplatform.shared.resources.action_cancel
 import io.fitplatform.shared.resources.action_close
+import io.fitplatform.shared.resources.date_today
 import io.fitplatform.shared.resources.editor_fewer
 import io.fitplatform.shared.resources.editor_more
-import io.fitplatform.shared.resources.move_to_today
 import io.fitplatform.shared.resources.pick_day
 import io.fitplatform.shared.resources.pick_day_use
 import io.fitplatform.shared.resources.pick_no_target
 import io.fitplatform.shared.resources.pick_use
 import io.fitplatform.shared.resources.plan_a_race
 import io.fitplatform.shared.resources.plan_a_week
-import io.fitplatform.shared.resources.plan_another_time
-import io.fitplatform.shared.resources.plan_another_time_text
 import io.fitplatform.shared.resources.plan_create_draft
+import io.fitplatform.shared.resources.plan_first_day
 import io.fitplatform.shared.resources.plan_goal_fitter
 import io.fitplatform.shared.resources.plan_goal_fitter_text
 import io.fitplatform.shared.resources.plan_how_many_weeks
-import io.fitplatform.shared.resources.plan_how_much_now
-import io.fitplatform.shared.resources.plan_idea_big
-import io.fitplatform.shared.resources.plan_idea_bit
-import io.fitplatform.shared.resources.plan_idea_faster
-import io.fitplatform.shared.resources.plan_idea_now
 import io.fitplatform.shared.resources.plan_long_run_day
 import io.fitplatform.shared.resources.plan_longest_is
 import io.fitplatform.shared.resources.plan_longest_recent_run
 import io.fitplatform.shared.resources.plan_measure_it
 import io.fitplatform.shared.resources.plan_measured_from_runs
 import io.fitplatform.shared.resources.plan_new
-import io.fitplatform.shared.resources.plan_no_result
-import io.fitplatform.shared.resources.plan_no_result_text
+import io.fitplatform.shared.resources.plan_next
 import io.fitplatform.shared.resources.plan_no_target
+import io.fitplatform.shared.resources.plan_pace_easy
+import io.fitplatform.shared.resources.plan_pace_easy_text
 import io.fitplatform.shared.resources.plan_pace_for
+import io.fitplatform.shared.resources.plan_pace_intervals
+import io.fitplatform.shared.resources.plan_pace_intervals_text
+import io.fitplatform.shared.resources.plan_pace_tempo
+import io.fitplatform.shared.resources.plan_pace_tempo_text
+import io.fitplatform.shared.resources.plan_paces_heart_rate
+import io.fitplatform.shared.resources.plan_paces_hr_note
+import io.fitplatform.shared.resources.plan_paces_mine
+import io.fitplatform.shared.resources.plan_paces_note
+import io.fitplatform.shared.resources.plan_q_goal
+import io.fitplatform.shared.resources.plan_q_now
+import io.fitplatform.shared.resources.plan_q_paces
+import io.fitplatform.shared.resources.plan_q_race
+import io.fitplatform.shared.resources.plan_q_week
+import io.fitplatform.shared.resources.plan_q_weeks
 import io.fitplatform.shared.resources.plan_race_day
 import io.fitplatform.shared.resources.plan_rest_days
-import io.fitplatform.shared.resources.plan_result_value
 import io.fitplatform.shared.resources.plan_running_a_week
 import io.fitplatform.shared.resources.plan_runs_a_week
 import io.fitplatform.shared.resources.plan_see_first
-import io.fitplatform.shared.resources.plan_set_paces_from
-import io.fitplatform.shared.resources.plan_starts_on
-import io.fitplatform.shared.resources.plan_starts_today
+import io.fitplatform.shared.resources.plan_step_of
+import io.fitplatform.shared.resources.plan_summary
+import io.fitplatform.shared.resources.plan_summary_aiming
+import io.fitplatform.shared.resources.plan_summary_long_run
+import io.fitplatform.shared.resources.plan_summary_runs
+import io.fitplatform.shared.resources.plan_summary_weeks
 import io.fitplatform.shared.resources.plan_target_time
 import io.fitplatform.shared.resources.plan_you_entered_this
-import io.fitplatform.shared.resources.plan_your_records
+import io.fitplatform.shared.resources.plan_your_paces
 import io.fitplatform.shared.resources.unit_hours_short
 import io.fitplatform.shared.resources.unit_minutes_short
+import io.fitplatform.shared.resources.unit_seconds_short
 import io.fitplatform.shared.resources.wheel_hours
 import io.fitplatform.shared.resources.wheel_minutes
+import io.fitplatform.shared.resources.wheel_seconds
 import io.fitplatform.shared.ui.PageTitle
 import io.fitplatform.shared.ui.TestTags
 import kotlinx.datetime.DatePeriod
+import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.plus
-import kotlinx.datetime.toLocalDateTime
 import kotlinx.datetime.todayIn
+import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
+import kotlin.math.abs
+import kotlin.math.roundToInt
 import kotlin.time.Clock
 
-private enum class PlanChoice { RACE_DAY, START_DAY, TARGET, RESULT, WEEKLY, LONGEST }
+private enum class PlanChoice { RACE_DAY, START_DAY, TARGET, WEEKLY, LONGEST }
 
-/** A new plan: every answer picked, most of them already filled in from what is known. The server builds it as a draft. */
+/**
+ * A new plan, one question at a time: what for, when, your week, your paces and how much you run now. Every answer
+ * is picked, most of them already filled in. The server builds it as a draft, which you see before anything is added.
+ */
 @Composable
 fun PlanDraftScreen(onBack: () -> Unit, onCreated: (String) -> Unit) {
     val vm = koinViewModel<PlanDraftViewModel>()
     val s by vm.state.collectAsStateWithLifecycle()
     var choice by remember { mutableStateOf<PlanChoice?>(null) }
+    var pace by remember { mutableStateOf<PaceKind?>(null) }
     val today = remember { Clock.System.todayIn(TimeZone.currentSystemDefault()) }
     val errors = s.errors.mapValues { (_, v) -> v.resolve() }
     val race = TrainingFormat.isRace(s.goal)
@@ -149,20 +179,11 @@ fun PlanDraftScreen(onBack: () -> Unit, onCreated: (String) -> Unit) {
         top = {
             Column(
                 Modifier.align(Alignment.TopCenter).widthIn(max = 720.dp).fillMaxWidth()
-                    .padding(start = 18.dp, end = 18.dp, top = pageTopPadding() + 4.dp, bottom = PanelOverlap + 14.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp),
+                    .padding(start = 22.dp, end = 22.dp, top = pageTopPadding() + 10.dp, bottom = PanelOverlap + 22.dp),
             ) {
-                TileGrid(
-                    TrainingGoal.entries.filter { it != TrainingGoal.GENERAL_FITNESS }.map { goal ->
-                        { m: Modifier ->
-                            val meters = TrainingFormat.raceMeters(goal) ?: 0
-                            val note = if (meters > 10_000) ActivityFormat.distanceRound(meters.toDouble(), s.units)?.resolve().orEmpty() else stringResource(Res.string.plan_a_race)
-                            GoalTile(TrainingFormat.goal(goal).resolve(), note, s.goal == goal, m) { vm.update { it.copy(goal = goal, targetTime = if (goal == it.goal) it.targetTime else "") } }
-                        }
-                    },
-                )
-                GoalTile(stringResource(Res.string.plan_goal_fitter), stringResource(Res.string.plan_goal_fitter_text), s.goal == TrainingGoal.GENERAL_FITNESS, Modifier.fillMaxWidth()) {
-                    vm.update { it.copy(goal = TrainingGoal.GENERAL_FITNESS) }
+                StepBar(s.step)
+                AnimatedContent(s.step, transitionSpec = { fadeIn(tween(240)) togetherWith fadeOut(tween(120)) }, label = "question") { step ->
+                    Text(stringResource(question(step, race)), Modifier.padding(top = 18.dp).semantics { heading() }, style = MaterialTheme.typography.headlineMedium)
                 }
             }
         },
@@ -172,76 +193,38 @@ fun PlanDraftScreen(onBack: () -> Unit, onCreated: (String) -> Unit) {
         },
     ) {
         s.message?.let { part(key = "message") { MessageBanner(it.resolve(), Modifier.padding(bottom = 12.dp), isError = true) } }
-        errors["goal"]?.let { part(key = "goal") { FieldError(it) } }
-        part(key = "when") {
-            if (race) {
-                PickField(
-                    stringResource(Res.string.plan_race_day),
-                    s.raceDate?.let { Dates.fullDate(it, today.year).resolve() } ?: stringResource(Res.string.pick_day),
-                    { choice = PlanChoice.RACE_DAY }, icon = FitIcons.Calendar, error = errors["raceDate"], container = FitColors.Top, unset = s.raceDate == null,
-                )
-                PickField(
-                    stringResource(Res.string.plan_target_time), s.targetTime.ifBlank { stringResource(Res.string.plan_no_target) },
-                    { choice = PlanChoice.TARGET }, Modifier.padding(top = 10.dp), error = errors["targetTimeSeconds"], container = FitColors.Top, unset = s.targetTime.isBlank(),
-                )
-            } else {
-                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                    Text(stringResource(Res.string.plan_how_many_weeks), Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
-                    FitStepper(
-                        s.weeks.toIntOrNull() ?: 12, PlanFormState.WEEKS, { n -> vm.update { it.copy(weeks = n.toString()) } },
-                        lessLabel = stringResource(Res.string.editor_fewer), moreLabel = stringResource(Res.string.editor_more), container = FitColors.Raised,
-                    )
+        part(key = "step") {
+            AnimatedContent(
+                s.step,
+                transitionSpec = {
+                    val forward = targetState.ordinal > initialState.ordinal
+                    (slideInHorizontally(tween(280)) { w -> if (forward) w / 3 else -w / 3 } + fadeIn(tween(280)))
+                        .togetherWith(slideOutHorizontally(tween(200)) { w -> if (forward) -w / 3 else w / 3 } + fadeOut(tween(160)))
+                        .using(SizeTransform(clip = false))
+                },
+                label = "step",
+            ) { step ->
+                Column(Modifier.fillMaxWidth()) {
+                    when (step) {
+                        PlanStep.GOAL -> GoalStep(s, vm, errors)
+                        PlanStep.WHEN -> WhenStep(s, vm, today, errors) { choice = it }
+                        PlanStep.WEEK -> WeekStep(s, vm, errors)
+                        PlanStep.PACES -> PacesStep(s, vm, errors) { pace = it }
+                        PlanStep.NOW -> NowStep(s, today, errors, { choice = it }, vm::goTo)
+                    }
                 }
-                errors["weeks"]?.let { FieldError(it) }
             }
         }
-        part(key = "days", top = 18.dp) {
-            val names = (1..7).map { TrainingFormat.dayName(it).resolve() }
-            val initials = names.map { it.take(1) }
-            Label(stringResource(Res.string.plan_runs_a_week))
-            FitSegments((3..6).map { it to "$it" }, s.runDaysPerWeek, { n -> vm.update { it.copy(runDaysPerWeek = n) } }, container = FitColors.Top)
-            errors["runDaysPerWeek"]?.let { FieldError(it) }
-            Label(stringResource(Res.string.plan_rest_days), Modifier.padding(top = 18.dp))
-            DayPicker(initials, names, s.shownRestDays, vm::toggleRestDay)
-            errors["restDays"]?.let { FieldError(it) }
-            Label(stringResource(Res.string.plan_long_run_day), Modifier.padding(top = 18.dp))
-            DayPicker(initials, names, setOf(s.longRunDay), { d -> vm.update { it.copy(longRunDay = d) } }, single = true)
-            errors["longRunDay"]?.let { FieldError(it) }
-        }
-        part(key = "result", top = 28.dp) { ResultRows(s, vm) { choice = PlanChoice.RESULT } }
-        part(key = "now", top = 28.dp) {
-            SectionTitle(stringResource(Res.string.plan_how_much_now))
-            val measured = stringResource(Res.string.plan_measured_from_runs)
-            val entered = stringResource(Res.string.plan_you_entered_this)
-            val weekly = s.weeklyMinutes.toIntOrNull()
-            val longest = s.longestMinutes.toIntOrNull()
-            RowsCard(
-                listOf(
-                    {
-                        FitRow(
-                            weekly?.let { stringResource(Res.string.plan_a_week, TrainingFormat.hoursMinutes(it * 60).resolve()) } ?: stringResource(Res.string.plan_running_a_week),
-                            remark = if (weekly != null) entered else measured, onClick = { choice = PlanChoice.WEEKLY },
-                        )
-                    },
-                    {
-                        FitRow(
-                            longest?.let { stringResource(Res.string.plan_longest_is, TrainingFormat.hoursMinutes(it * 60).resolve()) } ?: stringResource(Res.string.plan_longest_recent_run),
-                            remark = if (longest != null) entered else measured, onClick = { choice = PlanChoice.LONGEST },
-                        )
-                    },
-                    {
-                        FitRow(
-                            s.startDate?.let { stringResource(Res.string.plan_starts_on, Dates.fullDate(it, today.year).resolve()) } ?: stringResource(Res.string.plan_starts_today),
-                            onClick = { choice = PlanChoice.START_DAY },
-                        )
-                    },
-                ),
-            )
-            listOf("currentWeeklySeconds", "longestRecentRunSeconds", "startDate").forEach { f -> errors[f]?.let { FieldError(it) } }
-        }
-        part(key = "submit", top = 24.dp) {
-            FitPrimaryButton(stringResource(Res.string.plan_create_draft), vm::submit, Modifier.fillMaxWidth().testTag(TestTags.CREATE_DRAFT), loading = s.submitting)
-            SmallNote(stringResource(Res.string.plan_see_first), Modifier.fillMaxWidth().padding(top = 12.dp), align = TextAlign.Center)
+        part(key = "buttons", top = 26.dp) {
+            val last = s.step == PlanStep.entries.last()
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                if (s.step != PlanStep.entries.first()) FitSecondaryButton(stringResource(Res.string.action_back), { vm.back() }, enabled = !s.submitting)
+                FitPrimaryButton(
+                    stringResource(if (last) Res.string.plan_create_draft else Res.string.plan_next), vm::next,
+                    Modifier.weight(1f).testTag(if (last) TestTags.CREATE_DRAFT else TestTags.PLAN_NEXT), loading = s.submitting,
+                )
+            }
+            if (last) SmallNote(stringResource(Res.string.plan_see_first), Modifier.fillMaxWidth().padding(top = 12.dp), align = TextAlign.Center)
         }
     }
 
@@ -254,21 +237,20 @@ fun PlanDraftScreen(onBack: () -> Unit, onCreated: (String) -> Unit) {
             min = today,
             max = today.plus(DatePeriod(days = 365 + 24 * 7)),
             confirm = { stringResource(Res.string.pick_day_use, Dates.dayMonthLong(it).resolve()) },
-            onPick = { d -> vm.update { it.copy(raceDate = d) } },
+            onPick = { d -> vm.update { it.copy(raceDate = d, errors = it.errors - "raceDate") } },
             onDismiss = { choice = null },
         )
         PlanChoice.START_DAY -> DaySheet(
-            title = stringResource(Res.string.pick_day),
+            title = stringResource(Res.string.plan_first_day),
             initial = s.startDate ?: today,
             today = today,
             min = today,
             max = today.plus(DatePeriod(days = 365)),
-            confirm = { if (it == today) stringResource(Res.string.plan_starts_today) else stringResource(Res.string.pick_day_use, Dates.dayMonthLong(it).resolve()) },
+            confirm = { if (it == today) stringResource(Res.string.pick_day_use, stringResource(Res.string.date_today)) else stringResource(Res.string.pick_day_use, Dates.dayMonthLong(it).resolve()) },
             onPick = { d -> vm.update { it.copy(startDate = d.takeIf { it != today }) } },
             onDismiss = { choice = null },
         )
-        PlanChoice.TARGET -> TargetTimeSheet(s, { seconds -> vm.update { it.copy(targetTime = seconds?.let(TrainingFormat::clock).orEmpty()) } }) { choice = null }
-        PlanChoice.RESULT -> ResultSheet(s, { distance, seconds -> vm.update { it.copy(resultDistance = distance, resultTime = TrainingFormat.clock(seconds)) } }) { choice = null }
+        PlanChoice.TARGET -> TargetTimeSheet(s, { seconds -> vm.update { it.copy(targetTime = seconds?.let(TrainingFormat::clock).orEmpty(), errors = it.errors - "targetTimeSeconds") } }) { choice = null }
         PlanChoice.WEEKLY -> MinutesSheet(
             stringResource(Res.string.plan_running_a_week), s.weeklyMinutes.toIntOrNull() ?: 180, 24,
             { minutes -> vm.update { it.copy(weeklyMinutes = minutes?.toString().orEmpty()) } },
@@ -278,6 +260,175 @@ fun PlanDraftScreen(onBack: () -> Unit, onCreated: (String) -> Unit) {
             { minutes -> vm.update { it.copy(longestMinutes = minutes?.toString().orEmpty()) } },
         ) { choice = null }
     }
+    pace?.let { kind -> PaceSheet(kind, s, { vm.setPace(kind, it) }) { pace = null } }
+}
+
+private fun question(step: PlanStep, race: Boolean): StringResource = when (step) {
+    PlanStep.GOAL -> Res.string.plan_q_goal
+    PlanStep.WHEN -> if (race) Res.string.plan_q_race else Res.string.plan_q_weeks
+    PlanStep.WEEK -> Res.string.plan_q_week
+    PlanStep.PACES -> Res.string.plan_q_paces
+    PlanStep.NOW -> Res.string.plan_q_now
+}
+
+/** How far along the builder is: a short bar for each question, orange up to this one. */
+@Composable
+private fun StepBar(step: PlanStep) {
+    val words = stringResource(Res.string.plan_step_of, step.ordinal + 1, PlanStep.entries.size)
+    Row(Modifier.fillMaxWidth().semantics { contentDescription = words }, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        PlanStep.entries.forEach { each ->
+            val color by animateColorAsState(if (each.ordinal <= step.ordinal) FitColors.Accent else FitColors.Field, tween(320), label = "step-bar")
+            Box(Modifier.weight(1f).height(4.dp).clip(CircleShape).background(color))
+        }
+    }
+}
+
+@Composable
+private fun GoalStep(s: PlanFormState, vm: PlanDraftViewModel, errors: Map<String, String>) {
+    TileGrid(
+        TrainingGoal.entries.filter { it != TrainingGoal.GENERAL_FITNESS }.map { goal ->
+            { m: Modifier ->
+                val meters = TrainingFormat.raceMeters(goal) ?: 0
+                val note = if (meters > 10_000) ActivityFormat.distanceRound(meters.toDouble(), s.units)?.resolve().orEmpty() else stringResource(Res.string.plan_a_race)
+                GoalTile(TrainingFormat.goal(goal).resolve(), note, s.goal == goal, m) { vm.update { it.copy(goal = goal, targetTime = if (goal == it.goal) it.targetTime else "") } }
+            }
+        },
+    )
+    GoalTile(stringResource(Res.string.plan_goal_fitter), stringResource(Res.string.plan_goal_fitter_text), s.goal == TrainingGoal.GENERAL_FITNESS, Modifier.fillMaxWidth().padding(top = 8.dp)) {
+        vm.update { it.copy(goal = TrainingGoal.GENERAL_FITNESS) }
+    }
+    errors["goal"]?.let { FieldError(it) }
+}
+
+@Composable
+private fun WhenStep(s: PlanFormState, vm: PlanDraftViewModel, today: LocalDate, errors: Map<String, String>, open: (PlanChoice) -> Unit) {
+    if (TrainingFormat.isRace(s.goal)) {
+        PickField(
+            stringResource(Res.string.plan_race_day),
+            s.raceDate?.let { Dates.fullDate(it, today.year).resolve() } ?: stringResource(Res.string.pick_day),
+            { open(PlanChoice.RACE_DAY) }, icon = FitIcons.Calendar, error = errors["raceDate"], container = FitColors.Top, unset = s.raceDate == null,
+        )
+        PickField(
+            stringResource(Res.string.plan_target_time), s.targetTime.ifBlank { stringResource(Res.string.plan_no_target) },
+            { open(PlanChoice.TARGET) }, Modifier.padding(top = 10.dp), error = errors["targetTimeSeconds"], container = FitColors.Top, unset = s.targetTime.isBlank(),
+        )
+    } else {
+        Row(Modifier.fillMaxWidth().heightIn(min = 62.dp), verticalAlignment = Alignment.CenterVertically) {
+            Text(stringResource(Res.string.plan_how_many_weeks), Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
+            FitStepper(
+                s.weeks.toIntOrNull() ?: 12, PlanFormState.WEEKS, { n -> vm.update { it.copy(weeks = n.toString()) } },
+                lessLabel = stringResource(Res.string.editor_fewer), moreLabel = stringResource(Res.string.editor_more), container = FitColors.Raised,
+            )
+        }
+        errors["weeks"]?.let { FieldError(it) }
+    }
+    PickField(
+        stringResource(Res.string.plan_first_day),
+        s.startDate?.let { Dates.fullDate(it, today.year).resolve() } ?: stringResource(Res.string.date_today),
+        { open(PlanChoice.START_DAY) }, Modifier.padding(top = 10.dp), icon = FitIcons.Calendar, error = errors["startDate"], container = FitColors.Top,
+    )
+}
+
+@Composable
+private fun WeekStep(s: PlanFormState, vm: PlanDraftViewModel, errors: Map<String, String>) {
+    val names = (1..7).map { TrainingFormat.dayName(it).resolve() }
+    val initials = names.map { it.take(1) }
+    Label(stringResource(Res.string.plan_runs_a_week))
+    FitSegments((3..6).map { it to "$it" }, s.runDaysPerWeek, { n -> vm.update { it.copy(runDaysPerWeek = n) } }, container = FitColors.Top)
+    errors["runDaysPerWeek"]?.let { FieldError(it) }
+    Label(stringResource(Res.string.plan_rest_days), Modifier.padding(top = 18.dp))
+    DayPicker(initials, names, s.shownRestDays, vm::toggleRestDay)
+    errors["restDays"]?.let { FieldError(it) }
+    Label(stringResource(Res.string.plan_long_run_day), Modifier.padding(top = 18.dp))
+    DayPicker(initials, names, setOf(s.longRunDay), { d -> vm.update { it.copy(longRunDay = d) } }, single = true)
+    errors["longRunDay"]?.let { FieldError(it) }
+}
+
+/** Heart rate, or the three paces you pick on wheels. Nothing is worked out for you. */
+@Composable
+private fun PacesStep(s: PlanFormState, vm: PlanDraftViewModel, errors: Map<String, String>, open: (PaceKind) -> Unit) {
+    FitSegments(
+        listOf(false to stringResource(Res.string.plan_paces_heart_rate), true to stringResource(Res.string.plan_paces_mine)),
+        s.pacesOn, vm::usePaces, Modifier.testTag(TestTags.PLAN_PACES_ON), container = FitColors.Top,
+    )
+    AnimatedVisibility(s.pacesOn, enter = expandVertically(tween(260)) + fadeIn(tween(260)), exit = shrinkVertically(tween(200)) + fadeOut(tween(160))) {
+        val unit = WorkoutWords.paceUnit(Sport.RUNNING, s.units).resolve()
+        RowsCard(
+            PaceKind.entries.map { kind ->
+                {
+                    FitRow(
+                        stringResource(paceName(kind)), Modifier.testTag(TestTags.planPace(kind.name)),
+                        remark = stringResource(paceUse(kind)), value = "${WorkoutDrafts.paceText(s.pace(kind), s.units)} $unit", onClick = { open(kind) },
+                    )
+                }
+            },
+            Modifier.padding(top = 14.dp),
+        )
+    }
+    errors["paces"]?.let { FieldError(it) }
+    errors["recentResult"]?.let { FieldError(it) }
+    SmallNote(stringResource(if (s.pacesOn) Res.string.plan_paces_note else Res.string.plan_paces_hr_note), Modifier.padding(top = 12.dp))
+}
+
+private fun paceName(kind: PaceKind) = when (kind) {
+    PaceKind.EASY -> Res.string.plan_pace_easy
+    PaceKind.TEMPO -> Res.string.plan_pace_tempo
+    PaceKind.INTERVALS -> Res.string.plan_pace_intervals
+}
+
+private fun paceUse(kind: PaceKind) = when (kind) {
+    PaceKind.EASY -> Res.string.plan_pace_easy_text
+    PaceKind.TEMPO -> Res.string.plan_pace_tempo_text
+    PaceKind.INTERVALS -> Res.string.plan_pace_intervals_text
+}
+
+/** How much you run now, then the whole plan in three rows, each leading back to its question. */
+@Composable
+private fun NowStep(s: PlanFormState, today: LocalDate, errors: Map<String, String>, open: (PlanChoice) -> Unit, goTo: (PlanStep) -> Unit) {
+    val measured = stringResource(Res.string.plan_measured_from_runs)
+    val entered = stringResource(Res.string.plan_you_entered_this)
+    val weekly = s.weeklyMinutes.toIntOrNull()
+    val longest = s.longestMinutes.toIntOrNull()
+    RowsCard(
+        listOf(
+            {
+                FitRow(
+                    weekly?.let { stringResource(Res.string.plan_a_week, TrainingFormat.hoursMinutes(it * 60).resolve()) } ?: stringResource(Res.string.plan_running_a_week),
+                    remark = if (weekly != null) entered else measured, onClick = { open(PlanChoice.WEEKLY) },
+                )
+            },
+            {
+                FitRow(
+                    longest?.let { stringResource(Res.string.plan_longest_is, TrainingFormat.hoursMinutes(it * 60).resolve()) } ?: stringResource(Res.string.plan_longest_recent_run),
+                    remark = if (longest != null) entered else measured, onClick = { open(PlanChoice.LONGEST) },
+                )
+            },
+        ),
+    )
+    listOf("currentWeeklySeconds", "longestRecentRunSeconds").forEach { f -> errors[f]?.let { FieldError(it) } }
+
+    SectionTitle(stringResource(Res.string.plan_summary), Modifier.padding(top = 24.dp))
+    val race = TrainingFormat.isRace(s.goal)
+    val day = s.raceDate?.let { Dates.fullDate(it, today.year).resolve() }
+    val whenWords = when {
+        !race -> stringResource(Res.string.plan_summary_weeks, s.weeks.toIntOrNull() ?: 12)
+        day != null && s.targetTime.isNotBlank() -> stringResource(Res.string.plan_summary_aiming, day, s.targetTime)
+        else -> day.orEmpty()
+    }
+    val unit = WorkoutWords.paceUnit(Sport.RUNNING, s.units).resolve()
+    val paces = if (s.pacesOn) PaceKind.entries.joinToString(" · ") { WorkoutDrafts.paceText(s.pace(it), s.units) } + " $unit" else stringResource(Res.string.plan_paces_heart_rate)
+    RowsCard(
+        listOf(
+            { FitRow(TrainingFormat.goal(s.goal).resolve(), remark = whenWords, onClick = { goTo(PlanStep.WHEN) }) },
+            {
+                FitRow(
+                    stringResource(Res.string.plan_summary_runs, s.runDaysPerWeek),
+                    remark = stringResource(Res.string.plan_summary_long_run, TrainingFormat.dayName(s.longRunDay).resolve()), onClick = { goTo(PlanStep.WEEK) },
+                )
+            },
+            { FitRow(stringResource(Res.string.plan_your_paces), remark = paces, onClick = { goTo(PlanStep.PACES) }) },
+        ),
+    )
 }
 
 @Composable
@@ -286,6 +437,7 @@ private fun Label(text: String, modifier: Modifier = Modifier) =
 
 @Composable
 private fun GoalTile(title: String, note: String, selected: Boolean, modifier: Modifier, onClick: () -> Unit) {
+    val color by animateColorAsState(if (selected) FitColors.White else FitColors.Raised, tween(220), label = "goal")
     Surface(
         onClick = onClick,
         modifier = modifier.semantics {
@@ -293,7 +445,7 @@ private fun GoalTile(title: String, note: String, selected: Boolean, modifier: M
             role = Role.RadioButton
         },
         shape = MaterialTheme.shapes.large,
-        color = if (selected) FitColors.White else FitColors.Raised,
+        color = color,
         contentColor = if (selected) FitColors.OnAccent else FitColors.White,
     ) {
         Column(Modifier.heightIn(min = 80.dp).padding(horizontal = 18.dp, vertical = 12.dp), verticalArrangement = Arrangement.Center) {
@@ -303,76 +455,14 @@ private fun GoalTile(title: String, note: String, selected: Boolean, modifier: M
     }
 }
 
-/** "Set my paces from": one of your records, another time, or none. */
-@Composable
-private fun ResultRows(s: PlanFormState, vm: PlanDraftViewModel, onOther: () -> Unit) {
-    val seconds = TrainingFormat.parseTime(s.resultTime)
-    val records = s.records
-    val picked = records.firstOrNull { it.distance == s.resultDistance && it.seconds == seconds }
-    val other = s.resultDistance != null && picked == null
-    SectionTitle(stringResource(Res.string.plan_set_paces_from), remark = if (records.isNotEmpty()) stringResource(Res.string.plan_your_records) else null)
-    RowsCard(
-        buildList<@Composable () -> Unit> {
-            records.forEach { r ->
-                add {
-                    ChoiceRow(
-                        stringResource(Res.string.plan_result_value, resultName(r.distance, s.units), TrainingFormat.clock(r.seconds)),
-                        Dates.dayMonthYear(r.on).resolve(), r == picked,
-                    ) { vm.update { it.copy(resultDistance = r.distance, resultTime = TrainingFormat.clock(r.seconds)) } }
-                }
-            }
-            add {
-                val distance = s.resultDistance
-                if (other) {
-                    ChoiceRow(stringResource(Res.string.plan_result_value, resultName(distance, s.units), s.resultTime), stringResource(Res.string.plan_you_entered_this), true, onOther)
-                } else {
-                    ChoiceRow(stringResource(Res.string.plan_another_time), stringResource(Res.string.plan_another_time_text), false, onOther)
-                }
-            }
-            add {
-                ChoiceRow(stringResource(Res.string.plan_no_result), stringResource(Res.string.plan_no_result_text), s.resultDistance == null) {
-                    vm.update { it.copy(resultDistance = null, resultTime = "") }
-                }
-            }
-        },
-    )
-    s.errors["recentResult"]?.let { FieldError(it.resolve()) }
-}
-
-@Composable
-private fun resultName(d: ResultDistance, units: UnitSystem): String =
-    if (d.meters > 10_000 || units == UnitSystem.IMPERIAL) stringResource(d.label) else ActivityFormat.distanceRound(d.meters.toDouble(), units)?.resolve().orEmpty()
-
-@Composable
-private fun ChoiceRow(title: String, remark: String, selected: Boolean, onClick: () -> Unit) {
-    Row(
-        Modifier.fillMaxWidth().selectable(selected, role = Role.RadioButton, onClick = onClick).heightIn(min = 64.dp).padding(vertical = 8.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
-    ) {
-        Column(Modifier.weight(1f)) {
-            Text(title, style = MaterialTheme.typography.titleMedium)
-            Text(remark, style = MaterialTheme.typography.bodyMedium, color = FitColors.Muted)
-        }
-        if (selected) DayStateMark(DayState.DONE) else Box(Modifier.size(30.dp).border(2.dp, FitColors.Ring, CircleShape))
-    }
-}
-
-/** Times worth aiming for from where [now] is: round ones, each faster than the last. */
-internal fun targetIdeas(now: Int): List<Int> {
-    fun down(value: Double, step: Int) = (value / step).toInt() * step
-    val long = now >= 3600
-    return listOf(now, down(now * 0.987, if (long) 60 else 30), down(now * 0.965, if (long) 300 else 60), down(now * 0.92, if (long) 300 else 60))
-        .fold(emptyList()) { acc, t -> if (acc.isEmpty() || t < acc.last()) acc + t else acc }
-}
-
+/** A finish time on wheels. It starts at Garmin's own time for the race, where you copied it: nothing is predicted here. */
 @Composable
 private fun TargetTimeSheet(s: PlanFormState, onUse: (Int?) -> Unit, onDismiss: () -> Unit) {
     val meters = TrainingFormat.raceMeters(s.goal) ?: return
-    val now = s.predictions[meters]
-    var seconds by remember { mutableIntStateOf(TrainingFormat.parseTime(s.targetTime) ?: now ?: (meters * 360 / 1000 / 300 * 300)) }
-    // A time from a tile needn't be a multiple of five seconds: it then gets its own place on the wheel.
-    var exact by remember { mutableIntStateOf(seconds) }
+    val garmin = s.garminTimes.entries.firstOrNull { abs(it.key - meters) < 60 }?.value
+    var seconds by remember { mutableIntStateOf(TrainingFormat.parseTime(s.targetTime) ?: garmin ?: (meters * 360 / 1000 / 300 * 300)) }
+    // A time from Garmin needn't be a multiple of five seconds: it then gets its own place on the wheel.
+    val start = remember { seconds }
     val clock = TrainingFormat.clock(seconds)
     FitSheet(
         title = clock,
@@ -387,57 +477,41 @@ private fun TargetTimeSheet(s: PlanFormState, onUse: (Int?) -> Unit, onDismiss: 
             FitSecondaryButton(stringResource(Res.string.pick_no_target), { sheet.close { onUse(null) } }, container = FitColors.Field)
         },
     ) {
-        if (now != null) {
-            val names = listOf(Res.string.plan_idea_now, Res.string.plan_idea_bit, Res.string.plan_idea_faster, Res.string.plan_idea_big)
-            TileGrid(
-                targetIdeas(now).mapIndexed { i, t ->
-                    { m: Modifier ->
-                        PickTile(TrainingFormat.clock(t), {
-                            exact = t
-                            seconds = t
-                        }, m, label = stringResource(names[i]), selected = t == seconds)
-                    }
-                },
-                Modifier.padding(bottom = 14.dp),
-            )
-        }
-        TimeWheels(seconds, { seconds = it }, exact = exact)
+        TimeWheels(seconds, { seconds = it }, exact = start)
     }
 }
 
-/** A race or time trial of your own: its distance and time. */
+/** One of your paces on wheels, in minutes and seconds a kilometre (or a mile). */
 @Composable
-private fun ResultSheet(s: PlanFormState, onUse: (ResultDistance, Int) -> Unit, onDismiss: () -> Unit) {
-    var distance by remember { mutableStateOf(s.resultDistance ?: ResultDistance.FIVE_K) }
-    var seconds by remember { mutableIntStateOf(TrainingFormat.parseTime(s.resultTime) ?: usualTime(distance)) }
-    val start = remember { seconds }
-    val words = stringResource(Res.string.plan_result_value, resultName(distance, s.units), TrainingFormat.clock(seconds))
+private fun PaceSheet(kind: PaceKind, s: PlanFormState, onUse: (Int) -> Unit, onDismiss: () -> Unit) {
+    val per = paceMeters(Sport.RUNNING, s.units)
+    var pace by remember { mutableIntStateOf((s.pace(kind) * per / 1000 / 5).roundToInt() * 5) }
+    val perKm = (pace * 1000 / per).roundToInt()
+    val text = WorkoutDrafts.paceText(perKm, s.units)
     FitSheet(
-        title = words,
+        title = "$text ${WorkoutWords.paceUnit(Sport.RUNNING, s.units).resolve()}",
+        subtitle = stringResource(paceUse(kind)),
         onDismiss = onDismiss,
         draggable = false,
         buttons = { sheet ->
-            FitPrimaryButton(stringResource(Res.string.pick_use, TrainingFormat.clock(seconds)), { sheet.close { onUse(distance, seconds) } }, Modifier.weight(1f).testTag(TestTags.PICK_USE), enabled = seconds > 0)
+            FitPrimaryButton(stringResource(Res.string.pick_use, text), { sheet.close { onUse(perKm) } }, Modifier.weight(1f).testTag(TestTags.PICK_USE))
             FitSecondaryButton(stringResource(Res.string.action_cancel), { sheet.close() }, container = FitColors.Field)
         },
     ) {
-        TileGrid(
-            ResultDistance.entries.map { d ->
-                { m: Modifier ->
-                    PickTile(stringResource(d.label), {
-                        // A time nobody touched goes with its distance.
-                        if (seconds == usualTime(distance)) seconds = usualTime(d)
-                        distance = d
-                    }, m, selected = d == distance)
-                }
-            },
+        val minutes = remember { (2..15).toList() }
+        val seconds = remember { (0..55 step 5).toList() }
+        FitWheels(
+            listOf(
+                WheelColumn(stringResource(Res.string.wheel_minutes), minutes.map { "$it" }, minutes.indexOf(pace / 60).coerceAtLeast(0), stringResource(Res.string.unit_minutes_short), 56.dp) {
+                    pace = minutes[it] * 60 + pace % 60
+                },
+                WheelColumn(stringResource(Res.string.wheel_seconds), seconds.map { it.toString().padStart(2, '0') }, seconds.indexOf(pace % 60).coerceAtLeast(0), stringResource(Res.string.unit_seconds_short), 56.dp) {
+                    pace = pace / 60 * 60 + seconds[it]
+                },
+            ),
         )
-        TimeWheels(seconds, { seconds = it }, Modifier.padding(top = 14.dp), exact = start)
     }
 }
-
-/** Where the wheels start for a distance: six minutes a kilometre, only to begin near something likely. */
-private fun usualTime(d: ResultDistance): Int = d.meters * 360 / 1000 / 300 * 300
 
 /** Hours and minutes, or back to measuring it from your runs. */
 @Composable

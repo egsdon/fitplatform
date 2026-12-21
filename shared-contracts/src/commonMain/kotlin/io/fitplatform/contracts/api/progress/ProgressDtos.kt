@@ -24,15 +24,15 @@ data class ProgressDto(
     val garminVo2max: GarminVo2maxDto? = null,
     /** Garmin's fitness age, the newest it has; null when it has none. */
     val garminFitnessAge: GarminFitnessAgeDto? = null,
-    /** Garmin's predicted race times, as you set them, shortest first; empty until you do. [predictions] stay this app's. */
+    /** Garmin's predicted race times, as you set them, shortest first; empty until you do. */
     val garminPredictions: List<GarminPredictionDto> = emptyList(),
-    /** Race times the current VO2max estimate predicts; empty without one. Method [FITNESS_METHOD]. */
-    val predictions: List<PredictionDto>,
-    /** Where the current estimate comes from, e.g. "From your fastest 5 km in a run, on 2026-12-13." */
+    /** Older apps read this app's own predictions here. It predicts none now: always empty. */
+    val predictions: List<PredictionDto> = emptyList(),
+    /** Older apps: where those predictions came from. Always null now. */
     val predictionSource: String? = null,
     /** Your fastest efforts of all time, by distance, in runs measured outdoors with GPS. MEASURED. */
     val records: List<PersonalRecordDto>,
-    /** Why something is missing or partial, keyed by what: `load`, `vo2max`, `predictions`, `weeks`. */
+    /** Why something is missing or partial, keyed by what: `load`, `vo2max`, `weeks`. */
     val notes: Map<String, String> = emptyMap(),
     /** Some of these numbers come from activities recorded on Garmin devices, which the screen says (Garmin's terms). */
     val garminSourced: Boolean = false,
@@ -48,12 +48,9 @@ data class ProgressDto(
         val PREDICTED = listOf(5_000.0, 10_000.0, 21_097.5, 42_195.0)
     }
 
-    /** What you would run now: Garmin's time where you set it, this app's estimate otherwise. */
+    /** What you would run now, by Garmin's times as you set them; empty until you do. */
     val timesNow: List<PredictionDto>
-        get() = PREDICTED.mapNotNull { d ->
-            garminPredictions.firstOrNull { it.distanceMeters == d }?.let { PredictionDto(d, it.seconds) }
-                ?: predictions.firstOrNull { it.distanceMeters == d }
-        }
+        get() = PREDICTED.mapNotNull { d -> garminPredictions.firstOrNull { it.distanceMeters == d }?.let { PredictionDto(d, it.seconds) } }
 }
 
 @Serializable

@@ -55,12 +55,31 @@ data class PlanInputs(
     val restDays: Set<DayOfWeek> = emptySet(),
     val longRunDay: DayOfWeek = DayOfWeek.SUNDAY,
     val targetTimeSeconds: Int? = null,
-    /** From a recent race or best effort. Without it, hard sessions use heart-rate zones instead of paces. */
-    val fitness: RunningFitness? = null,
+    /** The paces the athlete chose. Without them, sessions use heart-rate zones instead of paces. */
+    val paces: Paces? = null,
     /** The athlete's usual pace per heart-rate zone (seconds per km), for distance estimates only. */
     val zonePaces: Map<Int, Int> = emptyMap(),
     val maxHr: Int? = null,
 )
+
+/** Paces in seconds per km, as the athlete chose them: easy and long running, tempo, and intervals. */
+data class Paces(val easy: Int, val tempo: Int, val interval: Int) {
+    /**
+     * Estimated pace in heart-rate zones 1 to 5, only for turning planned time into distance: zone 2 is the easy
+     * pace, zone 1 a little slower, zone 3 between easy and tempo, zone 4 tempo and zone 5 intervals.
+     */
+    fun zonePaces(): Map<Int, Int> = mapOf(1 to easy + ZONE_1_SLOWER, 2 to easy, 3 to (easy + tempo) / 2, 4 to tempo, 5 to interval)
+
+    companion object {
+        const val ZONE_1_SLOWER = 30
+
+        /** What can be chosen: 2:30 to 15:00 a km. */
+        val RANGE = 150..900
+
+        /** Older apps send a recent result instead: its paces. */
+        fun of(fitness: RunningFitness): Paces = Paces(fitness.zonePaces().getValue(2), fitness.thresholdSecondsPerKm, fitness.intervalSecondsPerKm)
+    }
+}
 
 enum class WeekPhase { BASE, BUILD, PEAK, TAPER, RECOVERY, RACE }
 
@@ -100,7 +119,7 @@ data class GeneratedPlan(
     val endDate: LocalDate,
     /** The weekly running time the plan starts from: the current volume, or a floor for runners doing less. */
     val startWeeklySeconds: Int,
-    /** Race pace in seconds per km: from the target time, else predicted from fitness, else null. */
+    /** Race pace in seconds per km, from the target time; null without one. */
     val goalPaceSecondsPerKm: Int?,
     val weeks: List<PlannedWeek>,
     val warnings: List<PlanWarning>,

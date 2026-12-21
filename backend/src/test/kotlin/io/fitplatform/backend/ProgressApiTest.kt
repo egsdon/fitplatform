@@ -25,7 +25,7 @@ class ProgressApiTest : IntegrationTest() {
         val empty = perform(get(ApiPaths.PROGRESS, token)).decode<ProgressDto>()
         assertEquals(today, empty.asOf)
         assertEquals(12, empty.weeks.size)
-        assertTrue(empty.predictions.isEmpty() && "predictions" in empty.notes)
+        assertTrue(empty.predictions.isEmpty() && "predictions" !in empty.notes)
         assertFalse(empty.garminSourced)
 
         val start = java.time.LocalDate.parse(today.toString()).atTime(6, 0).toInstant(ZoneOffset.UTC)
@@ -38,8 +38,7 @@ class ProgressApiTest : IntegrationTest() {
         assertEquals(1560.0, week.seconds)
         assertEquals(5200.0, week.meters)
         assertEquals(1, p.consistency.currentStreakWeeks)
-        assertEquals(4, p.predictions.size)
-        assertTrue(p.predictionSource!!.startsWith("From your fastest"))
+        assertTrue(p.predictions.isEmpty() && p.predictionSource == null, "this app predicts no race times")
         assertTrue(p.vo2max.isNotEmpty())
         assertTrue(p.records.isNotEmpty())
         assertTrue(p.garminSourced, "a run from a Garmin watch went into these numbers")
@@ -62,7 +61,7 @@ class ProgressApiTest : IntegrationTest() {
         assertEquals(listOf(1_260, 2_700), mine().garminPredictions.map { it.seconds })
         assertEquals(listOf(1_260, 2_700), mine().timesNow.map { it.seconds })
         assertTrue(mine().garminSourced)
-        assertTrue(mine().predictions.isEmpty(), "the app's own estimate stays apart")
+        assertTrue(mine().predictions.isEmpty(), "this app predicts nothing of its own")
 
         assertEquals(listOf(2_700), set(5_000.0, null).decode<GarminPredictionsDto>().times.map { it.seconds })
         assertEquals(400, set(3_000.0, 700).response.status)
@@ -72,15 +71,15 @@ class ProgressApiTest : IntegrationTest() {
     }
 
     @Test
-    fun `a fast treadmill run changes neither the records nor the predictions`() {
+    fun `a fast treadmill run changes neither the records nor the VO2max estimate`() {
         val token = register().accessToken
         val start = java.time.LocalDate.parse(today.toString()).atTime(6, 0).toInstant(ZoneOffset.UTC)
         val treadmill = FitFixtures.Spec(start = start, subSport = SubSport.TREADMILL, gps = false, speedMps = 5.0, pauseAtM = null)
         importFit(token, FitFixtures.activity(treadmill))
         val alone = perform(get(ApiPaths.PROGRESS, token)).decode<ProgressDto>()
         assertEquals(1, alone.weeks.last().runs, "it is still a run")
-        assertTrue(alone.records.isEmpty() && alone.predictions.isEmpty() && alone.vo2max.isEmpty())
-        assertTrue("outdoor" in alone.notes.getValue("predictions"))
+        assertTrue(alone.records.isEmpty() && alone.vo2max.isEmpty())
+        assertTrue("outdoor" in alone.notes.getValue("vo2max"))
 
         val other = register().accessToken
         val outside = FitFixtures.activity(FitFixtures.Spec(start = start.minusSeconds(86_400)))
@@ -88,7 +87,6 @@ class ProgressApiTest : IntegrationTest() {
         importFit(other, outside)
         val both = perform(get(ApiPaths.PROGRESS, token)).decode<ProgressDto>()
         val without = perform(get(ApiPaths.PROGRESS, other)).decode<ProgressDto>()
-        assertEquals(without.predictions, both.predictions)
         assertEquals(without.vo2max, both.vo2max)
         assertEquals(without.records.map { it.type to it.elapsedS }, both.records.map { it.type to it.elapsedS })
     }

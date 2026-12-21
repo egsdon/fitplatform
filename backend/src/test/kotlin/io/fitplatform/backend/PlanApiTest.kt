@@ -10,6 +10,7 @@ import io.fitplatform.contracts.api.plan.CreateScheduledWorkoutRequest
 import io.fitplatform.contracts.api.plan.InputSource
 import io.fitplatform.contracts.api.plan.PlanDto
 import io.fitplatform.contracts.api.plan.PlanListDto
+import io.fitplatform.contracts.api.plan.PlanPacesDto
 import io.fitplatform.contracts.api.plan.PlanStatus
 import io.fitplatform.contracts.api.plan.RecentResultDto
 import io.fitplatform.contracts.api.plan.ScheduledWorkoutDto
@@ -71,8 +72,33 @@ class PlanApiTest : IntegrationTest() {
         restDays = listOf(1, 5),
         currentWeeklySeconds = 3 * 3600,
         longestRecentRunSeconds = 75 * 60,
-        recentResult = RecentResultDto(10_000, 48 * 60),
+        paces = PlanPacesDto(easySecondsPerKm = 330, tempoSecondsPerKm = 275, intervalSecondsPerKm = 255),
     )
+
+    @Test
+    fun `a plan aims at the paces you chose and predicts nothing`() {
+        val token = register().accessToken
+        val draft = draft(token, half)
+        assertEquals(half.paces, draft.inputs.paces)
+        assertNull(draft.inputs.recentResult)
+        assertNull(draft.inputs.vo2max)
+        assertEquals(330, draft.inputs.zonePacesSecondsPerKm[2])
+        fun singles(steps: List<WorkoutStep>): List<WorkoutStep.Single> = steps.flatMap { if (it is WorkoutStep.Repeat) singles(it.steps) else listOf(it as WorkoutStep.Single) }
+        val targets = draft.weeks.flatMap { it.workouts }.flatMap { singles(it.definition.steps) }.map { it.target }.toSet()
+        assertTrue(StepTarget.Pace(330, 15) in targets, "easy running at the easy pace: $targets")
+        assertTrue(StepTarget.Pace(275, 5) in targets, "tempo at the tempo pace: $targets")
+        assertTrue(targets.none { it is StepTarget.HeartRateZone }, "no heart-rate zones once paces are chosen: $targets")
+        // Race pace is the target time's, and nothing is predicted from the paces.
+        assertEquals((6300 / 21.097).roundToInt(), draft.summary.goalPaceSecondsPerKm)
+        assertTrue(draft.warnings.none { it.code == "NO_PACES" }, "${draft.warnings}")
+
+        val older = draft(token, half.copy(paces = null, recentResult = RecentResultDto(10_000, 48 * 60)))
+        assertNotNull(older.inputs.recentResult, "older apps still send a result")
+        assertNull(older.inputs.paces)
+        val none = draft(token, half.copy(paces = null, targetTimeSeconds = null))
+        assertNull(none.summary.goalPaceSecondsPerKm, "no target, no race pace")
+        assertTrue(none.warnings.any { it.code == "NO_PACES" })
+    }
 
     @Test
     fun `a draft measures what you leave out and stays off the calendar until approved`() {
@@ -318,7 +344,9 @@ class PlanApiTest : IntegrationTest() {
         fun codes(req: CreatePlanDraftRequest) = perform(post(ApiPaths.PLAN_DRAFTS, req, token)).problem(400).fieldErrors.map { "${it.field}:${it.code}" }
         assertEquals(listOf("raceDate:TOO_SOON"), codes(half.copy(raceDate = today.plus(20, DateTimeUnit.DAY))))
         assertEquals(listOf("startDate:IN_PAST"), codes(general.copy(startDate = today.minus(1, DateTimeUnit.DAY))))
-        assertEquals(listOf("recentResult:OUT_OF_RANGE"), codes(half.copy(recentResult = RecentResultDto(400, 60))))
+        assertEquals(listOf("recentResult:OUT_OF_RANGE"), codes(half.copy(paces = null, recentResult = RecentResultDto(400, 60))))
+        assertEquals(listOf("paces:OUT_OF_ORDER"), codes(half.copy(paces = PlanPacesDto(300, 320, 250))))
+        assertEquals(listOf("paces:OUT_OF_RANGE"), codes(half.copy(paces = PlanPacesDto(330, 275, 100))))
         assertEquals(listOf("restDays:OUT_OF_RANGE", "longRunDay:OUT_OF_RANGE"), codes(general.copy(restDays = listOf(8), longRunDay = 0)))
         assertEquals(listOf("weeks:OUT_OF_RANGE"), codes(general.copy(weeks = 30)))
         assertEquals(listOf("runDaysPerWeek:OUT_OF_RANGE"), codes(general.copy(runDaysPerWeek = 2)))

@@ -61,7 +61,7 @@ class ProgressBuilderTest {
         assertTrue(p.weeks.all { it.runs == 0 && it.seconds == 0.0 && it.paceSecondsPerKm == null && it.load == null })
         assertEquals(ConsistencyDto(0, 11, 0, 0), p.consistency)
         assertTrue(p.load.isEmpty() && p.vo2max.isEmpty() && p.predictions.isEmpty())
-        assertEquals(setOf("load", "vo2max", "predictions"), p.notes.keys)
+        assertEquals(setOf("load", "vo2max"), p.notes.keys)
     }
 
     @Test
@@ -104,7 +104,7 @@ class ProgressBuilderTest {
     }
 
     @Test
-    fun `the VO2max estimate follows the best effort of the 12 weeks before each week, and predicts races from today's`() {
+    fun `the VO2max estimate follows the best effort of the 12 weeks before each week, and predicts no races`() {
         val fast = EffortInput(EffortType.KM_5, 24 * 60.0, "a1", weeksAgo(8))
         val faster = EffortInput(EffortType.KM_5, 22 * 60.0, "a2", weeksAgo(2))
         val p = build(efforts = listOf(fast, faster))
@@ -112,9 +112,9 @@ class ProgressBuilderTest {
         assertEquals(weeksAgo(8, day = 1), p.vo2max.first().weekOf, "no point before the first effort")
         assertEquals(vo2(24 * 60.0), p.vo2max.first().vo2max)
         assertEquals(vo2(22 * 60.0), p.vo2max.last().vo2max)
-        assertEquals(listOf(5_000.0, 10_000.0, 21_097.5, 42_195.0), p.predictions.map { it.distanceMeters })
-        assertEquals(22 * 60, p.predictions.first().seconds, 2)
-        assertTrue(p.predictionSource!!.startsWith("From your fastest 5 km"))
+        // Race times are Garmin's alone: this app predicts none.
+        assertTrue(p.predictions.isEmpty() && p.timesNow.isEmpty())
+        assertNull(p.predictionSource)
         assertNull(p.notes["predictions"])
     }
 

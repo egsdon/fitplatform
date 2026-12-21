@@ -17,9 +17,13 @@ import io.fitplatform.shared.resources.Res
 import io.fitplatform.shared.resources.notify_done
 import io.fitplatform.shared.resources.notify_longest_this_year
 import io.fitplatform.shared.resources.notify_this_year
+import io.fitplatform.shared.resources.notify_trophy
 import io.fitplatform.shared.resources.notify_week_title
 import io.fitplatform.shared.resources.runs_count
 import io.fitplatform.shared.resources.weeks_in_a_row
+import io.fitplatform.shared.trophies.TrophyKind
+import io.fitplatform.shared.trophies.TrophyMath
+import io.fitplatform.shared.trophies.TrophyWords
 import io.fitplatform.shared.uiText
 import kotlin.math.floor
 import kotlin.math.roundToInt
@@ -81,7 +85,9 @@ class RunNews(
         val day = run.startAt.toLocalDateTime(tz).date
         val done = training?.cachedCalendar(day, day)?.weeks?.flatMap { it.days }?.flatMap { it.workouts }
             ?.firstOrNull { it.completedActivityId == run.id }?.definition?.name
-        val title = NewsWords.title(run, all.filter { it.sport == Sport.RUNNING && it.id != run.id }, done, tz, units)
+        val runs = all.filter { it.sport == Sport.RUNNING }
+        val trophy = TrophyMath.earnedBy(TrophyMath.all(runs, tz, units), run.id).firstOrNull()?.kind
+        val title = NewsWords.title(run, runs.filter { it.id != run.id }, done, tz, units, trophy)
         notifier.show(Nudge(run.id.hashCode(), clock.now(), words(title), words(NewsWords.line(run, units))))
     }
 
@@ -92,8 +98,12 @@ class RunNews(
 
 /** What the notes say. */
 internal object NewsWords {
-    /** A new round number of km (or miles) this year, the year's longest run, the planned workout done, or its name. */
-    fun title(run: ActivitySummary, earlier: List<ActivitySummary>, done: String?, tz: TimeZone, units: UnitSystem): UiText {
+    /**
+     * A trophy it earned, a new round number of km (or miles) this year, the year's longest run, the planned workout
+     * done, or its name.
+     */
+    fun title(run: ActivitySummary, earlier: List<ActivitySummary>, done: String?, tz: TimeZone, units: UnitSystem, trophy: TrophyKind? = null): UiText {
+        if (trophy != null) return uiText(Res.string.notify_trophy, TrophyWords.title(trophy, units))
         val year = run.startAt.toLocalDateTime(tz).year
         val thisYear = earlier.filter { it.startAt < run.startAt && it.startAt.toLocalDateTime(tz).year == year }
         val per = if (units == UnitSystem.IMPERIAL) METERS_PER_MILE else 1000.0

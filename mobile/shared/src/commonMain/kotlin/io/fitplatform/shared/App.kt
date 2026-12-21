@@ -71,6 +71,7 @@ import io.fitplatform.shared.resources.tab_activities
 import io.fitplatform.shared.resources.tab_plan
 import io.fitplatform.shared.resources.tab_progress
 import io.fitplatform.shared.resources.tab_today
+import io.fitplatform.shared.trophies.TrophiesScreen
 import io.fitplatform.shared.ui.TestTags
 import kotlin.reflect.KClass
 import kotlinx.datetime.LocalDate
@@ -97,6 +98,7 @@ import org.koin.compose.viewmodel.koinViewModel
 @Serializable data object NewPlanRoute
 @Serializable data object ProgressRoute
 @Serializable data object YearRoute
+@Serializable data object TrophiesRoute
 @Serializable data object ProfileRoute
 @Serializable data object AccountRoute
 
@@ -168,6 +170,7 @@ private fun MainShellLayout(nav: NavHostController, current: Tab, onTab: Boolean
                     onOpenActivity = { id -> nav.navigate(ActivityDetailRoute(id)) },
                     onNewPlan = { nav.navigate(NewPlanRoute) },
                     onNewWorkout = { date -> nav.navigate(NewWorkoutRoute(date.toString())) },
+                    onOpenTrophies = { nav.navigate(TrophiesRoute) { launchSingleTop = true } },
                 )
             }
             composable<ActivitiesRoute> { ActivitiesPanes(onOpen = { id -> nav.navigate(ActivityDetailRoute(id)) }) }
@@ -246,8 +249,10 @@ private fun MainShellLayout(nav: NavHostController, current: Tab, onTab: Boolean
                     onOpenActivity = { id -> nav.navigate(ActivityDetailRoute(id)) },
                     onOpenProfile = { nav.navigate(ProfileRoute) },
                     onOpenYear = { nav.navigate(YearRoute) { launchSingleTop = true } },
+                    onOpenTrophies = { nav.navigate(TrophiesRoute) { launchSingleTop = true } },
                 )
             }
+            composable<TrophiesRoute> { TrophiesScreen(onBack = { nav.popIfOn(TrophiesRoute::class) }, onOpenActivity = { id -> nav.navigate(ActivityDetailRoute(id)) }) }
             composable<YearRoute> { YearScreen(onBack = { nav.popIfOn(YearRoute::class) }, onOpenActivity = { id -> nav.navigate(ActivityDetailRoute(id)) }) }
             composable<ProfileRoute> { ProfileScreen(onBack = { nav.popIfOn(ProfileRoute::class) }, onOpenAccount = { nav.navigate(AccountRoute) { launchSingleTop = true } }) }
             composable<AccountRoute> { AccountScreen(onBack = { nav.popIfOn(AccountRoute::class) }) }

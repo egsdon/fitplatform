@@ -44,6 +44,7 @@ import io.fitplatform.contracts.api.profile.UnitSystem
 import io.fitplatform.shared.resources.tab_today
 import androidx.compose.ui.text.style.TextOverflow
 import io.fitplatform.shared.activities.ActivityTile
+import io.fitplatform.shared.trophies.NewTrophyCard
 import io.fitplatform.shared.ui.PageTitle
 import io.fitplatform.designsystem.FitCard
 import io.fitplatform.designsystem.FitIcons
@@ -126,10 +127,12 @@ fun HomeScreen(
     onOpenActivity: (String) -> Unit,
     onNewPlan: () -> Unit,
     onNewWorkout: (LocalDate) -> Unit,
+    onOpenTrophies: () -> Unit = {},
 ) {
     val vm = koinViewModel<HomeViewModel>()
     val profile by vm.profile.collectAsStateWithLifecycle()
     val s by vm.state.collectAsStateWithLifecycle()
+    val newTrophies by vm.newTrophies.collectAsStateWithLifecycle()
     LifecycleResumeEffect(Unit) {
         vm.refresh()
         onPauseOrDispose { }
@@ -174,6 +177,9 @@ fun HomeScreen(
                     hint = s.recovery?.let { RecoveryFormat.hint(it, s.today) },
                 )
             }
+        }
+        if (newTrophies.isNotEmpty()) {
+            part(key = "trophy", top = CARD_GAP) { NewTrophyCard(newTrophies, s.units, onOpenTrophies) }
         }
         lastRun?.let { (run, day) ->
             part(key = "last-run", top = CARD_GAP) { LastRunCard(run, day, s.today, s.units) { onOpenActivity(run.id) } }

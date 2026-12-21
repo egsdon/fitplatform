@@ -191,6 +191,47 @@ object FitIcons {
         }
     }
 
+    /** A medal on its ribbon: trophies. */
+    val Medal: ImageVector by lazy {
+        line("Medal") {
+            moveTo(8f, 3.5f); lineTo(10.6f, 10.2f)
+            moveTo(16f, 3.5f); lineTo(13.4f, 10.2f)
+            circle(12f, 15f, 5f)
+        }
+    }
+
+    /** Early in the day. */
+    val Sun: ImageVector by lazy {
+        line("Sun") {
+            circle(12f, 12f, 4f)
+            moveTo(12f, 2.5f); verticalLineTo(4.5f)
+            moveTo(12f, 19.5f); verticalLineTo(21.5f)
+            moveTo(2.5f, 12f); horizontalLineTo(4.5f)
+            moveTo(19.5f, 12f); horizontalLineTo(21.5f)
+            moveTo(5.3f, 5.3f); lineTo(6.7f, 6.7f)
+            moveTo(17.3f, 17.3f); lineTo(18.7f, 18.7f)
+            moveTo(5.3f, 18.7f); lineTo(6.7f, 17.3f)
+            moveTo(17.3f, 6.7f); lineTo(18.7f, 5.3f)
+        }
+    }
+
+    /** Late in the day. */
+    val Moon: ImageVector by lazy {
+        line("Moon") {
+            moveTo(20f, 14.5f)
+            arcTo(8f, 8f, 0f, isMoreThanHalf = true, isPositiveArc = true, x1 = 9.5f, y1 = 4f)
+            arcTo(6.5f, 6.5f, 0f, isMoreThanHalf = false, isPositiveArc = false, x1 = 20f, y1 = 14.5f)
+            close()
+        }
+    }
+
+    /** Up a hill. */
+    val Mountain: ImageVector by lazy {
+        line("Mountain") {
+            moveTo(2.5f, 19.5f); lineTo(9.5f, 6.5f); lineTo(13.2f, 13.2f); lineTo(15.6f, 9.2f); lineTo(21.5f, 19.5f); close()
+        }
+    }
+
     private fun PathBuilder.circle(x: Float, y: Float, r: Float) {
         moveTo(x - r, y)
         arcToRelative(r, r, 0f, isMoreThanHalf = true, isPositiveArc = true, dx1 = 2 * r, dy1 = 0f)

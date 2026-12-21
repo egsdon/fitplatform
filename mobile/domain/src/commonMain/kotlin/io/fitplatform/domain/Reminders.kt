@@ -23,4 +23,8 @@ interface ReminderSettings {
     /** When the newest activity already seen started, in the app or in a note; null before the first look. */
     fun seenUpTo(): Instant? = null
     fun seen(upTo: Instant?) {}
+
+    /** The trophies already seen on their page, by name; the others are new. */
+    fun trophiesSeen(): Set<String> = emptySet()
+    fun seeTrophies(names: Set<String>) {}
 }

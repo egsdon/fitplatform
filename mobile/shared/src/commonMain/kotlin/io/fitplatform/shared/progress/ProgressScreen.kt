@@ -125,6 +125,8 @@ import io.fitplatform.shared.resources.progress_vo2max_week
 import io.fitplatform.shared.resources.progress_your_longest
 import io.fitplatform.shared.resources.runs_count
 import io.fitplatform.shared.resources.tab_progress
+import io.fitplatform.shared.resources.trophies_count
+import io.fitplatform.shared.resources.trophies_title
 import io.fitplatform.shared.resources.year_title
 import io.fitplatform.shared.resources.unit_kilometers_short
 import io.fitplatform.shared.resources.unit_miles_short
@@ -142,7 +144,7 @@ import org.koin.compose.viewmodel.koinViewModel
 
 /** The Progress tab: where you ran, how much each week, and what it did to your fitness. */
 @Composable
-fun ProgressScreen(onOpenActivity: (String) -> Unit, onOpenProfile: () -> Unit, onOpenYear: () -> Unit = {}) {
+fun ProgressScreen(onOpenActivity: (String) -> Unit, onOpenProfile: () -> Unit, onOpenYear: () -> Unit = {}, onOpenTrophies: () -> Unit = {}) {
     val vm = koinViewModel<ProgressViewModel>()
     val s by vm.state.collectAsStateWithLifecycle()
 
@@ -173,7 +175,7 @@ fun ProgressScreen(onOpenActivity: (String) -> Unit, onOpenProfile: () -> Unit, 
         if (s.offline) part(key = "offline") { SmallNote(stringResource(Res.string.progress_offline), Modifier.padding(bottom = 12.dp)) }
         s.error?.takeIf { p != null }?.let { part(key = "error") { MessageBanner(it, Modifier.padding(bottom = 12.dp), isError = true) } }
         when {
-            p != null -> progressParts(p, s, vm, onOpenActivity, onOpenYear)
+            p != null -> progressParts(p, s, vm, onOpenActivity, onOpenYear, onOpenTrophies)
             s.loading -> loadingPart()
             else -> part(key = "failed") {
                 EmptyState(
@@ -206,7 +208,14 @@ private fun WhereYouRan(routes: List<RouteGeometry>) {
     }
 }
 
-private fun LazyListScope.progressParts(p: ProgressDto, s: ProgressState, vm: ProgressViewModel, onOpenActivity: (String) -> Unit, onOpenYear: () -> Unit) {
+private fun LazyListScope.progressParts(
+    p: ProgressDto,
+    s: ProgressState,
+    vm: ProgressViewModel,
+    onOpenActivity: (String) -> Unit,
+    onOpenYear: () -> Unit,
+    onOpenTrophies: () -> Unit,
+) {
     val none = p.weeks.none { it.runs > 0 }
     part(key = "total") {
         if (!none) Total(p, s.measure, s.units)
@@ -215,16 +224,31 @@ private fun LazyListScope.progressParts(p: ProgressDto, s: ProgressState, vm: Pr
             Modifier.padding(top = if (none) 0.dp else 16.dp), container = FitColors.Top, tag = { TestTags.progressRange(it) },
         )
     }
-    s.thisYear?.let { meters ->
+    val meters = s.thisYear
+    val trophies = s.trophies
+    if (meters != null || trophies != null) {
         part(key = "year", top = 16.dp) {
             RowsCard(
-                listOf {
-                    FitRow(
-                        stringResource(Res.string.year_title), Modifier.testTag(TestTags.OPEN_YEAR),
-                        value = meters.takeIf { it > 0 }?.let { YearFormat.distance(it, s.units).resolve() },
-                        onClick = onOpenYear,
-                    )
-                },
+                listOfNotNull(
+                    meters?.let {
+                        {
+                            FitRow(
+                                stringResource(Res.string.year_title), Modifier.testTag(TestTags.OPEN_YEAR),
+                                value = meters.takeIf { it > 0 }?.let { YearFormat.distance(it, s.units).resolve() },
+                                onClick = onOpenYear,
+                            )
+                        }
+                    },
+                    trophies?.let { (earned, all) ->
+                        {
+                            FitRow(
+                                stringResource(Res.string.trophies_title), Modifier.testTag(TestTags.OPEN_TROPHIES),
+                                value = stringResource(Res.string.trophies_count, earned, all),
+                                onClick = onOpenTrophies,
+                            )
+                        }
+                    },
+                ),
             )
         }
     }

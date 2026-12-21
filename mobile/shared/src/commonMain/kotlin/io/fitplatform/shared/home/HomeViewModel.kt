@@ -1,5 +1,8 @@
 package io.fitplatform.shared.home
 
+import io.fitplatform.shared.trophies.Trophy
+import io.fitplatform.shared.trophies.TrophyBook
+import io.fitplatform.shared.trophies.TrophyMath
 import io.fitplatform.shared.widget.HomeWidgets
 import io.fitplatform.shared.reminders.MorningReminders
 import io.fitplatform.shared.reminders.RunNews
@@ -39,6 +42,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -97,8 +101,13 @@ class HomeViewModel(
     private val reminders: MorningReminders? = null,
     private val widgets: HomeWidgets? = null,
     private val news: RunNews? = null,
+    trophies: TrophyBook? = null,
 ) : ViewModel() {
     val profile: StateFlow<Profile?> = profiles.observe().stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+
+    /** Trophies earned and not seen on their page yet, newest first. */
+    val newTrophies: StateFlow<List<Trophy>> = trophies?.let { book -> combine(book.observe(), book.seen) { all, seen -> TrophyMath.unseen(all, seen) } }
+        ?.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList()) ?: MutableStateFlow(emptyList())
 
     private var zone: TimeZone = TimeZone.currentSystemDefault()
     private val _state = MutableStateFlow(HomeState(today = clock.todayIn(zone)))

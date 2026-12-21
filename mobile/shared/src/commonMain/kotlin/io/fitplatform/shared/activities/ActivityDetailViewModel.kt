@@ -1,5 +1,8 @@
 package io.fitplatform.shared.activities
 
+import io.fitplatform.contracts.api.activity.ActivityShoeDto
+import io.fitplatform.contracts.api.activity.ShoeDto
+import io.fitplatform.domain.ShoeRepository
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import io.fitplatform.contracts.api.profile.UnitSystem
@@ -41,6 +44,8 @@ data class ActivityDetailUiState(
     val timezone: String? = null,
     val message: UiText? = null,
     val messageIsError: Boolean = false,
+    /** For the run's shoe: every pair, as saved and then from the server. */
+    val shoes: List<ShoeDto> = emptyList(),
     /** The activity no longer exists (deleted, possibly on another device). */
     val deleted: Boolean = false,
 )
@@ -51,6 +56,7 @@ class ActivityDetailViewModel(
     profiles: ProfileRepository,
     /** Where charts and routes are worked out: thousands of samples, so never on the thread that draws. */
     private val work: CoroutineDispatcher = Dispatchers.Default,
+    private val shoeRepo: ShoeRepository? = null,
 ) : ViewModel() {
     private val _state = MutableStateFlow(ActivityDetailUiState())
     val state: StateFlow<ActivityDetailUiState> = _state.asStateFlow()
@@ -69,6 +75,29 @@ class ActivityDetailViewModel(
             val route = shown?.route ?: withContext(work) { routeOf(summary?.polyline) }
             _state.update { it.copy(summary = saved?.detail?.summary ?: summary, loading = false, route = route).with(shown) }
             refresh()
+        }
+        shoeRepo?.let { repo ->
+            viewModelScope.launch {
+                repo.cached()?.let { saved -> _state.update { it.copy(shoes = saved) } }
+                (repo.refresh() as? Outcome.Success)?.let { r -> _state.update { it.copy(shoes = r.value) } }
+            }
+        }
+    }
+
+    /** The shoe the run was done in, or none; shown at once, put back if the server says no. */
+    fun setShoe(shoeId: String?) {
+        val repo = shoeRepo ?: return
+        val before = _state.value.detail ?: return
+        val picked = shoeId?.let { id -> _state.value.shoes.firstOrNull { it.id == id }?.let { ActivityShoeDto(it.id, it.name) } }
+        _state.update { it.copy(detail = before.copy(shoe = picked)) }
+        viewModelScope.launch {
+            when (val r = repo.setOnActivity(id, shoeId)) {
+                is Outcome.Success -> {
+                    val shoes = repo.cached()
+                    _state.update { s -> s.copy(detail = s.detail?.copy(shoe = r.value), shoes = shoes ?: s.shoes) }
+                }
+                is Outcome.Failure -> _state.update { s -> s.copy(detail = s.detail?.copy(shoe = before.shoe), message = UiText.Plain(r.error.userMessage()), messageIsError = true) }
+            }
         }
     }
 

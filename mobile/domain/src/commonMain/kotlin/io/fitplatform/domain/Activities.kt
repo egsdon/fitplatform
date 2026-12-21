@@ -1,5 +1,6 @@
 package io.fitplatform.domain
 
+import io.fitplatform.contracts.api.activity.ActivityShoeDto
 import io.fitplatform.contracts.api.activity.ActivitySource
 import io.fitplatform.contracts.api.activity.BestEffortDto
 import io.fitplatform.contracts.api.activity.CadenceUnit
@@ -62,6 +63,8 @@ data class ActivityDetail(
     val splitsKm: List<SplitDto>,
     val splitsMile: List<SplitDto>,
     val bestEfforts: List<BestEffortDto>,
+    /** The shoe it was done in, when set. */
+    val shoe: ActivityShoeDto? = null,
 )
 
 /**

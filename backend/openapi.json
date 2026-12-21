@@ -65,6 +65,10 @@
       "description": "Workouts on the calendar: add, move, change, skip or delete them."
     },
     {
+      "name": "Shoe",
+      "description": "Running shoes: how far each has run, and the shoe each run was done in."
+    },
+    {
       "name": "Sync",
       "description": "Changes for the app's offline copy."
     }
@@ -272,6 +276,61 @@
         "responses": {
           "204": {
             "description": "No Content"
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        }
+      }
+    },
+    "/api/v1/activities/{id}/shoe": {
+      "put": {
+        "tags": [
+          "Shoe"
+        ],
+        "summary": "Set the shoe a run was done in",
+        "description": "`shoeId` null takes it away. Answers with the shoe now set, or an empty object.",
+        "operationId": "shoeSetOnActivity",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/IdempotencyKey"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ActivityShoeDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ActivityShoeDto"
+                }
+              }
+            }
           },
           "400": {
             "$ref": "#/components/responses/BadRequest"
@@ -1250,6 +1309,169 @@
                 }
               }
             }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        }
+      }
+    },
+    "/api/v1/me/shoes": {
+      "get": {
+        "tags": [
+          "Shoe"
+        ],
+        "summary": "List your shoes",
+        "description": "In use first (the default first), then retired; each oldest first. `distanceM` is what the shoe had run before it was added plus every run done in it.",
+        "operationId": "shoeAll",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ShoesDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Shoe"
+        ],
+        "summary": "Add a shoe",
+        "description": "The first shoe becomes the default: new runs get it from the day it was added. A name of 1 to 60 characters; `startDistanceM` from 0 to 10,000 km. At most 50 shoes.",
+        "operationId": "shoeAdd",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/IdempotencyKey"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NewShoeRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ShoeDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        }
+      }
+    },
+    "/api/v1/me/shoes/{id}": {
+      "delete": {
+        "tags": [
+          "Shoe"
+        ],
+        "summary": "Delete a shoe",
+        "description": "Its runs stay, without a shoe.",
+        "operationId": "shoeDelete",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/IdempotencyKey"
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        }
+      },
+      "patch": {
+        "tags": [
+          "Shoe"
+        ],
+        "summary": "Change a shoe",
+        "description": "Only what is set changes. `isDefault: true` makes it the default in place of another; a retired shoe can't be the default, and retiring the default leaves none.",
+        "operationId": "shoeChange",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/IdempotencyKey"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ShoeChangeRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ShoeDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
           },
           "401": {
             "$ref": "#/components/responses/Unauthenticated"
@@ -2458,6 +2680,16 @@
             "items": {
               "$ref": "#/components/schemas/StreamMetric"
             }
+          },
+          "shoe": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ActivityShoeDto"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         }
       },
@@ -2474,6 +2706,23 @@
             }
           },
           "nextCursor": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      },
+      "ActivityShoeDto": {
+        "type": "object",
+        "properties": {
+          "shoeId": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "name": {
             "type": [
               "string",
               "null"
@@ -3963,6 +4212,21 @@
           }
         }
       },
+      "NewShoeRequest": {
+        "type": "object",
+        "required": [
+          "name"
+        ],
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "startDistanceM": {
+            "type": "number",
+            "format": "double"
+          }
+        }
+      },
       "NightDto": {
         "type": "object",
         "required": [
@@ -5300,6 +5564,93 @@
           "OTHER",
           "UNSPECIFIED"
         ]
+      },
+      "ShoeChangeRequest": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "startDistanceM": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "format": "double"
+          },
+          "isDefault": {
+            "type": [
+              "boolean",
+              "null"
+            ]
+          },
+          "retired": {
+            "type": [
+              "boolean",
+              "null"
+            ]
+          }
+        }
+      },
+      "ShoeDto": {
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "startDistanceM",
+          "distanceM",
+          "runs",
+          "isDefault",
+          "retired",
+          "addedOn"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "startDistanceM": {
+            "type": "number",
+            "format": "double"
+          },
+          "distanceM": {
+            "type": "number",
+            "format": "double"
+          },
+          "runs": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "isDefault": {
+            "type": "boolean"
+          },
+          "retired": {
+            "type": "boolean"
+          },
+          "addedOn": {
+            "type": "string",
+            "format": "date"
+          }
+        }
+      },
+      "ShoesDto": {
+        "type": "object",
+        "required": [
+          "shoes"
+        ],
+        "properties": {
+          "shoes": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ShoeDto"
+            }
+          }
+        }
       },
       "SnapshotFact": {
         "type": "object",

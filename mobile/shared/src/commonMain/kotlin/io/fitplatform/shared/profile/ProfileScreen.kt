@@ -1,5 +1,6 @@
 package io.fitplatform.shared.profile
 
+import io.fitplatform.shared.shoes.ShoesPart
 import io.fitplatform.shared.reminders.MorningReminderPart
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -217,6 +218,7 @@ fun ProfileScreen(onBack: () -> Unit) {
             DayPicker(names.map { it.take(1) }, names, form.restDays, { day -> vm.pick { copy(restDays = if (day in restDays) restDays - day else restDays + day) } })
             errors["preferredRestDays"]?.let { FieldError(it.resolve()) }
         }
+        part(key = "shoes", top = 28.dp) { ShoesPart(form.unitSystem) }
         part(key = "reminder", top = 28.dp) { MorningReminderPart() }
         part(key = "units", top = 28.dp) {
             SectionTitle(stringResource(Res.string.profile_units_and_time))

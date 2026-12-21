@@ -302,6 +302,29 @@ val operationNotes: Map<String, OperationNotes> = mapOf(
             "to other apps, so this keeps what the user copied from there, with the day. One distance at a time: 5 km, " +
             "10 km, half marathon or marathon; without `seconds` its time is taken away. Answers with all of them.",
     ),
+    "shoeAll" to OperationNotes(
+        summary = "List your shoes",
+        description = "In use first (the default first), then retired; each oldest first. `distanceM` is what the shoe " +
+            "had run before it was added plus every run done in it.",
+    ),
+    "shoeAdd" to OperationNotes(
+        summary = "Add a shoe",
+        description = "The first shoe becomes the default: new runs get it from the day it was added. A name of 1 to 60 " +
+            "characters; `startDistanceM` from 0 to 10,000 km. At most 50 shoes.",
+    ),
+    "shoeChange" to OperationNotes(
+        summary = "Change a shoe",
+        description = "Only what is set changes. `isDefault: true` makes it the default in place of another; a retired " +
+            "shoe can't be the default, and retiring the default leaves none.",
+    ),
+    "shoeDelete" to OperationNotes(
+        summary = "Delete a shoe",
+        description = "Its runs stay, without a shoe.",
+    ),
+    "shoeSetOnActivity" to OperationNotes(
+        summary = "Set the shoe a run was done in",
+        description = "`shoeId` null takes it away. Answers with the shoe now set, or an empty object.",
+    ),
     "coachSnapshot" to OperationNotes(
         summary = "Read the athlete snapshot",
         description = "What the coach knows about you, built by fixed rules from your profile, activities, plans and " +

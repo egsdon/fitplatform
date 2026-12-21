@@ -1,5 +1,6 @@
 package io.fitplatform.shared.activities
 
+import io.fitplatform.shared.shoes.ActivityShoe
 import io.fitplatform.contracts.api.activity.displayName
 import io.fitplatform.contracts.units.Units
 import androidx.compose.animation.AnimatedVisibility
@@ -202,6 +203,9 @@ fun ActivityDetailScreen(id: String, onBack: () -> Unit) {
                 else -> {
                     val detail = s.detail
                     part(key = "size") { Size(summary, s.units) }
+                    if (detail != null && summary.sport == Sport.RUNNING && (s.shoes.isNotEmpty() || detail.shoe != null)) {
+                        part(key = "shoe", top = 18.dp) { ActivityShoe(detail.shoe, s.shoes, vm::setShoe) }
+                    }
                     if (detail != null) splits(detail, s.units)
                     if (charts != null) through(charts, heartRate, summary, detail, s.units, onMap = recorded != null && route != null, cursor, onCursor)
                     if (detail != null) {

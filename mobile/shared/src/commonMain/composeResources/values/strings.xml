@@ -165,6 +165,26 @@
     <string name="reminder_note">Only on days with a workout.</string>
     <string name="reminder_denied">Notifications are off for FitPlatform. Turn them on in the phone\'s settings.</string>
     <string name="reminder_title">Today: %1$s</string>
+    <string name="shoes_heading">Shoes</string>
+    <string name="shoe_add">Add shoe</string>
+    <string name="shoe_add_button">Add</string>
+    <string name="shoe_name">Name</string>
+    <string name="shoe_already">Already run</string>
+    <string name="shoe_none_yet">Add a pair to see how far it has run.</string>
+    <string name="shoe_default">New runs get this shoe.</string>
+    <string name="shoe_for_new_runs">For new runs</string>
+    <string name="shoe_make_default">Use for new runs</string>
+    <string name="shoe_retire">Retire</string>
+    <string name="shoe_back_in_use">Back in use</string>
+    <string name="shoe_retired">Retired</string>
+    <string name="shoe_delete">Delete</string>
+    <string name="shoe_delete_sure">Delete? Its runs stay.</string>
+    <string name="activity_shoe">Shoe</string>
+    <string name="activity_shoe_none">None</string>
+    <plurals name="shoe_runs">
+        <item quantity="one">%1$d run</item>
+        <item quantity="other">%1$d runs</item>
+    </plurals>
     <string name="recovery_weight">Weight</string>
     <string name="progress_records_note">Your fastest stretch in any outdoor run. Treadmill runs don't count.</string>
     <string name="progress_calculated">calculated</string>

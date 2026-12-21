@@ -119,14 +119,16 @@ class ActivityRepository(private val jdbc: JdbcClient) {
               avg_hr, max_hr, avg_cadence, max_cadence, avg_power, max_power, total_ascent_m, total_descent_m, calories,
               training_load, training_load_method, training_load_max_hr, device_training_load,
               start_lat, start_lng, polyline, splits_km, splits_mile,
-              device_manufacturer, device_product, device_software, version, created_at, updated_at, change_seq
+              device_manufacturer, device_product, device_software, shoe_id, version, created_at, updated_at, change_seq
             ) values (
               :id, :u, :source, :key, :sha, :fileName, :sport, :subSport, :fitSport, :name,
               :startAt, :offset, :elapsed, :timer, :moving, :distance, :avgSpeed, :maxSpeed,
               :avgHr, :maxHr, :avgCadence, :maxCadence, :avgPower, :maxPower, :ascent, :descent, :calories,
               :load, :loadMethod, :loadMaxHr, :deviceLoad,
               :lat, :lng, :polyline, cast(:splitsKm as jsonb), cast(:splitsMile as jsonb),
-              :manufacturer, :product, :software, 0, :now, :now, nextval('sync_seq')
+              :manufacturer, :product, :software,
+              (select s.id from shoe s where s.user_id = :u and s.is_default and :sport = 'RUNNING' and s.in_use_from <= :startAt),
+              0, :now, :now, nextval('sync_seq')
             )
             """,
         )

@@ -1,5 +1,6 @@
 package io.fitplatform.backend.activity
 
+import io.fitplatform.backend.shoe.ShoeRepository
 import io.fitplatform.backend.common.ApiException
 import io.fitplatform.backend.storage.BlobStore
 import io.fitplatform.contracts.api.activity.ActivityDetailDto
@@ -28,6 +29,7 @@ class ActivityService(
     private val blobs: BlobStore,
     private val clock: Clock,
     private val events: ApplicationEventPublisher,
+    private val shoes: ShoeRepository,
 ) {
     private val log = LoggerFactory.getLogger(javaClass)
 
@@ -73,6 +75,7 @@ class ActivityService(
             splitsMile = row.splitsMile,
             bestEfforts = activities.bestEfforts(id),
             availableStreams = activities.streamMetrics(id),
+            shoe = shoes.ofActivity(id),
         )
     }
 

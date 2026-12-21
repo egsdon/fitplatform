@@ -1,5 +1,7 @@
 package io.fitplatform.data.di
 
+import io.fitplatform.data.repository.ShoeRepositoryImpl
+import io.fitplatform.domain.ShoeRepository
 import io.fitplatform.data.repository.ReminderSettingsImpl
 import io.fitplatform.domain.ReminderSettings
 import io.fitplatform.data.api.ApiConfig
@@ -65,6 +67,7 @@ fun dataModule(config: ApiConfig): Module = module {
     single<IntegrationRepository> { IntegrationRepositoryImpl(get()) }
     single<IntervalsRepository> { IntervalsRepositoryImpl(get()) }
     single<ReminderSettings> { ReminderSettingsImpl(get()) }
+    single<ShoeRepository> { ShoeRepositoryImpl(get(), get(), get(), get(), Dispatchers.IO) }
     factory { RegisterUseCase(get()) }
     factory { LoginUseCase(get()) }
     factory { SaveProfileUseCase(get()) }

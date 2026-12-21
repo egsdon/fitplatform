@@ -174,6 +174,8 @@ data class ActivityDetailDto(
     val splitsMile: List<SplitDto> = emptyList(),
     val bestEfforts: List<BestEffortDto> = emptyList(),
     val availableStreams: List<StreamMetric> = emptyList(),
+    /** The shoe it was done in, when set. */
+    val shoe: ActivityShoeDto? = null,
 )
 
 /**

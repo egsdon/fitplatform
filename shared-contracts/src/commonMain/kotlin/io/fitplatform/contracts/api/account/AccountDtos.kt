@@ -1,5 +1,6 @@
 package io.fitplatform.contracts.api.account
 
+import io.fitplatform.contracts.api.activity.ShoeDto
 import io.fitplatform.contracts.api.activity.ActivityDetailDto
 import io.fitplatform.contracts.api.activity.CadenceUnit
 import io.fitplatform.contracts.api.activity.RecordsDto
@@ -49,6 +50,8 @@ data class AccountExportDto(
     val garminVo2max: List<ExportedVo2maxDto> = emptyList(),
     /** Garmin's predicted race times, as you copied them from your watch. */
     val garminPredictions: List<GarminPredictionDto> = emptyList(),
+    /** Your running shoes; each activity names the one it was done in. */
+    val shoes: List<ShoeDto> = emptyList(),
     /** Garmin's sleep, HRV, resting heart rate, Body Battery and weight, a day at a time, as Garmin sent them. */
     val garminHealth: List<ExportedHealthDayDto> = emptyList(),
     /** Garmin's heart rate zones, as last sent. */

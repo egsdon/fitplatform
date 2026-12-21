@@ -462,8 +462,8 @@ class GarminSyncTest : IntegrationTest() {
         garmin.sleep[today] = """"sleepTimeSeconds":26100,"deepSleepSeconds":5400,"lightSleepSeconds":13500,"remSleepSeconds":6000,"awakeSleepSeconds":1200,"sleepScores":{"overall":{"value":82,"qualifierKey":"GOOD"}}"""
         garmin.sleep[today.minusDays(1)] = """"sleepTimeSeconds":0,"sleepScores":{}"""
         garmin.hrv[today] = """"lastNightAvg":52,"weeklyAvg":50,"status":"BALANCED","baseline":{"lowUpper":40,"balancedLow":45,"balancedUpper":60}"""
-        garmin.summaries[today] = """"heartRate":{"minValue":44,"maxValue":150,"restingValue":48},"bodyBattery":{"minValue":20,"maxValue":90,"latestValue":75}"""
-        garmin.summaries[today.minusDays(1)] = """"heartRate":{"restingValue":50},"bodyBattery":{"maxValue":0}"""
+        garmin.summaries[today] = """"heartRate":{"minValue":44,"maxValue":150,"restingValue":48},"bodyBattery":{"minValue":20,"maxValue":90,"latestValue":75},"movement":{"steps":{"value":8412,"goal":10000}},"stress":{"avgLevel":31}"""
+        garmin.summaries[today.minusDays(1)] = """"heartRate":{"restingValue":50},"bodyBattery":{"maxValue":0},"movement":{"steps":{"value":0,"goal":10000}},"stress":{"avgLevel":-1}"""
         garmin.weights[today.minusDays(3)] = 72.4
         sync.runDue()
 
@@ -473,6 +473,7 @@ class GarminSyncTest : IntegrationTest() {
             r.lastNight,
         )
         assertEquals(listOf(75, 90, 48), listOf(r.bodyBattery, r.bodyBatteryHigh, r.restingHr))
+        assertEquals(listOf(8412, 10000, 31), listOf(r.steps, r.stepGoal, r.stress))
         assertEquals(72.4 to today.minusDays(3).toKotlinLocalDate(), r.weightKg to r.weightOn)
         assertContains(accountJson(), "\"garminHealth\":[{\"on\":\"${today.minusDays(3)}\",\"weightKg\":72.4}")
         assertEquals(12, r.weeks.size)
@@ -480,6 +481,8 @@ class GarminSyncTest : IntegrationTest() {
         // Yesterday's night of no sleep and Body Battery of 0 are left out; its resting heart rate counts, if in this week.
         val restingThisWeek = if (today.dayOfWeek == java.time.DayOfWeek.MONDAY) 48 else 49
         assertEquals(listOf(26100, 82, 52, restingThisWeek, 90), listOf(week.sleepSeconds, week.sleepScore, week.hrv, week.restingHr, week.bodyBatteryHigh))
+        // Yesterday's 0 steps (watch not worn) and stress of -1 (Garmin couldn't tell) are left out.
+        assertEquals(listOf(8412, 31), listOf(week.steps, week.stress))
         assertTrue(r.weeks.dropLast(1).all { it.sleepSeconds == null && it.hrv == null }, "nothing made up for weeks without data")
     }
 

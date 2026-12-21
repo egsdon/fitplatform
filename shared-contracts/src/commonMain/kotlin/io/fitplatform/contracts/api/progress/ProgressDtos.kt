@@ -143,6 +143,11 @@ data class RecoveryDto(
     /** The newest weight, and its day. */
     val weightKg: Double? = null,
     val weightOn: LocalDate? = null,
+    /** Today's steps so far and the day's goal, as Garmin last had them. */
+    val steps: Int? = null,
+    val stepGoal: Int? = null,
+    /** Today's average stress level so far, 0 to 100. */
+    val stress: Int? = null,
     /** The same weeks as [ProgressDto.weeks]: averages of the days Garmin has, null for a week without any. */
     val weeks: List<RecoveryWeekDto> = emptyList(),
 )
@@ -175,4 +180,7 @@ data class RecoveryWeekDto(
     val bodyBatteryHigh: Int? = null,
     /** The week's last weight. */
     val weightKg: Double? = null,
+    /** Steps a day, and stress (0 to 100). */
+    val steps: Int? = null,
+    val stress: Int? = null,
 )

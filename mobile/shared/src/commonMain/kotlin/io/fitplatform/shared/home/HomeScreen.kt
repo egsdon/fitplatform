@@ -1,5 +1,6 @@
 package io.fitplatform.shared.home
 
+import io.fitplatform.shared.UiText
 import io.fitplatform.shared.resources.progress_recovery
 import io.fitplatform.shared.resources.home_last_night
 import io.fitplatform.shared.progress.RecoveryFormat
@@ -172,6 +173,7 @@ fun HomeScreen(
                     onSave = vm::saveForWatch,
                     onMove = { moving = it },
                     onRetry = vm::refresh,
+                    hint = s.recovery?.let { RecoveryFormat.hint(it, s.today) },
                 )
             }
         }
@@ -274,6 +276,7 @@ private fun Today(
     onSave: (PlannedWorkout) -> Unit,
     onMove: (PlannedWorkout) -> Unit,
     onRetry: () -> Unit,
+    hint: UiText? = null,
 ) {
     val day = s.todayDay
     val workouts = day?.workouts.orEmpty()
@@ -292,6 +295,7 @@ private fun Today(
             if (toDo.suggestedActivityId != null) {
                 FitRow(stringResource(Res.string.calendar_run_may_match), Modifier.padding(top = 8.dp), onClick = { onOpenWorkout(toDo.id) })
             }
+            hint?.let { SmallNote(it.resolve(), Modifier.padding(top = 12.dp).testTag(TestTags.HOME_HINT)) }
         }
         done != null -> {
             Headline(done.definition.name, today, workoutLine(done, s.units).resolve()) { onOpenWorkout(done.id) }

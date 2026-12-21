@@ -4917,6 +4917,27 @@
             ],
             "format": "date"
           },
+          "steps": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int32"
+          },
+          "stepGoal": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int32"
+          },
+          "stress": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int32"
+          },
           "weeks": {
             "type": "array",
             "items": {
@@ -4976,6 +4997,20 @@
               "null"
             ],
             "format": "double"
+          },
+          "steps": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int32"
+          },
+          "stress": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int32"
           }
         }
       },

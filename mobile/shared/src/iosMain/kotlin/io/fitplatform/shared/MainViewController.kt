@@ -3,6 +3,9 @@ package io.fitplatform.shared
 import androidx.compose.ui.window.ComposeUIViewController
 import io.fitplatform.data.api.ApiConfig
 import io.fitplatform.shared.di.initKoin
+import io.fitplatform.shared.reminders.IosNotifier
+import io.fitplatform.shared.reminders.Notifier
+import org.koin.dsl.module
 import platform.UIKit.UIViewController
 
 private var koinStarted = false
@@ -14,7 +17,9 @@ private var koinStarted = false
  */
 fun startApp(baseUrl: String, debugLogging: Boolean) {
     if (!koinStarted) {
-        initKoin(ApiConfig(baseUrl = baseUrl, logging = debugLogging))
+        initKoin(ApiConfig(baseUrl = baseUrl, logging = debugLogging)) {
+            modules(module { single<Notifier> { IosNotifier() } })
+        }
         koinStarted = true
     }
 }

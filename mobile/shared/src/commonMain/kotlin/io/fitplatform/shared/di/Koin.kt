@@ -1,5 +1,8 @@
 package io.fitplatform.shared.di
 
+import io.fitplatform.data.auth.SessionManager
+import io.fitplatform.shared.reminders.ReminderViewModel
+import io.fitplatform.shared.reminders.MorningReminders
 import io.fitplatform.data.api.ApiConfig
 import io.fitplatform.data.di.dataModule
 import io.fitplatform.data.di.platformDataModule
@@ -31,7 +34,7 @@ import org.koin.dsl.module
 
 val sharedModule = module {
     viewModelOf(::AppViewModel)
-    viewModel { HomeViewModel(get(), get(), get(), get(), offlineCopies = get(), progress = get()) }
+    viewModel { HomeViewModel(get(), get(), get(), get(), offlineCopies = get(), progress = get(), reminders = get()) }
     viewModelOf(::LoginViewModel)
     viewModel { RegisterViewModel(get()) }
     viewModelOf(::ProfileViewModel)
@@ -40,7 +43,10 @@ val sharedModule = module {
     viewModel { ProgressViewModel(get(), get(), get()) }
     viewModelOf(::ActivitiesViewModel)
     viewModel { (id: String) -> ActivityDetailViewModel(id, get(), get()) }
-    viewModel { CalendarViewModel(get(), get()) }
+    viewModel { CalendarViewModel(get(), get(), reminders = get()) }
+    // The platform gives the Notifier (see initKoin's callers). Made at start, so signing out clears the reminders.
+    single(createdAtStart = true) { MorningReminders(get(), get(), get(), get()).also { r -> get<SessionManager>().onSignOut(r::clear) } }
+    viewModelOf(::ReminderViewModel)
     viewModel { (id: String) -> WorkoutViewModel(id, get(), get(), get()) }
     // Any may be null: a new workout has a day and a start, an existing one an id. Told apart by type.
     viewModel { p ->

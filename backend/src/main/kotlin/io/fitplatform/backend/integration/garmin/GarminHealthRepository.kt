@@ -29,6 +29,9 @@ data class GarminHealthDay(
     val bodyBatteryLow: Int? = null,
     val bodyBatteryLatest: Int? = null,
     val weightKg: Double? = null,
+    val steps: Int? = null,
+    val stepGoal: Int? = null,
+    val stressAvg: Int? = null,
 )
 
 /** The kinds of health data, each asked for and filled in on its own. */
@@ -57,7 +60,7 @@ class GarminHealthRepository(private val jdbc: JdbcClient) {
         upsert(
             userId, d.day, now,
             "resting_hr" to d.restingHr, "body_battery_high" to d.bodyBatteryHigh, "body_battery_low" to d.bodyBatteryLow,
-            "body_battery_latest" to d.bodyBatteryLatest,
+            "body_battery_latest" to d.bodyBatteryLatest, "steps" to d.steps, "step_goal" to d.stepGoal, "stress_avg" to d.stressAvg,
         )
     }
 
@@ -184,6 +187,7 @@ class GarminHealthRepository(private val jdbc: JdbcClient) {
         hrvBalancedLow = int("hrv_balanced_low"), hrvBalancedHigh = int("hrv_balanced_high"),
         restingHr = int("resting_hr"), bodyBatteryHigh = int("body_battery_high"), bodyBatteryLow = int("body_battery_low"),
         bodyBatteryLatest = int("body_battery_latest"), weightKg = getBigDecimal("weight_kg")?.toDouble(),
+        steps = int("steps"), stepGoal = int("step_goal"), stressAvg = int("stress_avg"),
     )
 
     private fun ResultSet.int(column: String): Int? = getInt(column).takeUnless { wasNull() }

@@ -1,0 +1,99 @@
+package io.fitplatform.android
+
+import android.app.AlarmManager
+import android.app.NotificationChannel
+import android.app.NotificationManager
+import android.app.PendingIntent
+import android.content.BroadcastReceiver
+import android.content.Context
+import android.content.Intent
+import io.fitplatform.shared.reminders.Notifier
+import io.fitplatform.shared.reminders.Nudge
+import kotlin.time.Clock
+import kotlin.time.Instant
+
+/**
+ * The morning reminder on Android: an alarm a day, which wakes [ReminderReceiver] to show the notification. Not exact
+ * (no special permission needed): Android may let it come a few minutes late. Alarms don't survive a restart of the
+ * phone, so what is scheduled is also saved, and set again when the phone starts.
+ */
+class AndroidNotifier(private val context: Context, private val clock: Clock = Clock.System) : Notifier {
+    private val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+    private val alarms = context.getSystemService(AlarmManager::class.java)
+
+    override fun replace(nudges: List<Nudge>) {
+        prefs.getStringSet(SAVED, emptySet()).orEmpty().mapNotNull(::parse).forEach { alarms.cancel(pending(it)) }
+        val now = clock.now()
+        val ahead = nudges.filter { it.at > now }
+        ahead.forEach(::schedule)
+        prefs.edit().putStringSet(SAVED, ahead.map(::line).toSet()).apply()
+    }
+
+    /** After a restart: the saved ones still to come. */
+    fun again() {
+        val now = clock.now()
+        prefs.getStringSet(SAVED, emptySet()).orEmpty().mapNotNull(::parse).filter { it.at > now }.forEach(::schedule)
+    }
+
+    private fun schedule(n: Nudge) = alarms.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, n.at.toEpochMilliseconds(), pending(n))
+
+    private fun pending(n: Nudge): PendingIntent = PendingIntent.getBroadcast(
+        context, n.id,
+        Intent(context, ReminderReceiver::class.java).putExtra(TITLE, n.title).putExtra(TEXT, n.text).putExtra(ID, n.id),
+        PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
+    )
+
+    companion object {
+        private const val PREFS = "fitplatform_reminders"
+        private const val SAVED = "scheduled"
+        internal const val TITLE = "title"
+        internal const val TEXT = "text"
+        internal const val ID = "id"
+
+        // One line a nudge: id, time, title and text, split by a character neither can hold.
+        private const val SEP = '\u001F'
+
+        internal fun line(n: Nudge) = listOf(n.id, n.at.toEpochMilliseconds(), n.title, n.text).joinToString("$SEP")
+
+        internal fun parse(line: String): Nudge? {
+            val p = line.split(SEP)
+            if (p.size != 4) return null
+            val id = p[0].toIntOrNull() ?: return null
+            val at = p[1].toLongOrNull()?.let(Instant::fromEpochMilliseconds) ?: return null
+            return Nudge(id, at, p[2], p[3])
+        }
+    }
+}
+
+/** Shows the day's reminder; tapping it opens the app. Also sets the reminders again after the phone restarts. */
+class ReminderReceiver : BroadcastReceiver() {
+    override fun onReceive(context: Context, intent: Intent) {
+        when (intent.action) {
+            Intent.ACTION_BOOT_COMPLETED, Intent.ACTION_MY_PACKAGE_REPLACED -> AndroidNotifier(context).again()
+            else -> show(context, intent)
+        }
+    }
+
+    private fun show(context: Context, intent: Intent) {
+        val manager = context.getSystemService(NotificationManager::class.java)
+        if (!manager.areNotificationsEnabled()) return
+        manager.createNotificationChannel(NotificationChannel(CHANNEL, context.getString(R.string.reminder_channel), NotificationManager.IMPORTANCE_DEFAULT))
+        val open = context.packageManager.getLaunchIntentForPackage(context.packageName)?.let {
+            PendingIntent.getActivity(context, 0, it, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
+        }
+        val notification = android.app.Notification.Builder(context, CHANNEL)
+            .setSmallIcon(R.drawable.ic_notification)
+            .setColor(ORANGE)
+            .setContentTitle(intent.getStringExtra(AndroidNotifier.TITLE))
+            .setContentText(intent.getStringExtra(AndroidNotifier.TEXT))
+            .setContentIntent(open)
+            .setAutoCancel(true)
+            .build()
+        manager.notify(intent.getIntExtra(AndroidNotifier.ID, 0), notification)
+    }
+
+    private companion object {
+        const val CHANNEL = "morning_reminder"
+        const val ORANGE = 0xFFFF6B2C.toInt()
+    }
+}

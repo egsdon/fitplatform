@@ -1,5 +1,7 @@
 package io.fitplatform.android
 
+import io.fitplatform.shared.reminders.Notifier
+import org.koin.dsl.module
 import android.app.Application
 import android.content.Intent
 import android.graphics.Color
@@ -19,6 +21,7 @@ class FitApplication : Application() {
         super.onCreate()
         initKoin(ApiConfig(baseUrl = BuildConfig.API_BASE_URL, logging = BuildConfig.DEBUG)) {
             androidContext(this@FitApplication)
+            modules(module { single<Notifier> { AndroidNotifier(this@FitApplication) } })
         }
         AndroidPush.start(this)
     }

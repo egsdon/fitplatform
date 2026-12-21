@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- The notification channel's name in the phone's settings. -->
+    <string name="reminder_channel">Morning reminder</string>
+</resources>

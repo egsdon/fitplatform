@@ -216,7 +216,7 @@ class AccountService(
                     ExportedHealthDayDto(
                         it.day.toKotlinLocalDate(), it.sleepSeconds, it.deepSeconds, it.lightSeconds, it.remSeconds, it.awakeSeconds, it.sleepScore,
                         it.hrvNight, it.hrvWeek, it.hrvStatus, it.hrvBalancedLow, it.hrvBalancedHigh, it.restingHr,
-                        it.bodyBatteryHigh, it.bodyBatteryLow, it.bodyBatteryLatest, it.weightKg,
+                        it.bodyBatteryHigh, it.bodyBatteryLow, it.bodyBatteryLatest, it.weightKg, it.steps, it.stepGoal, it.stressAvg,
                     )
                 },
                 garminHrZones = garminHealth.zones(userId)?.let { ExportedHrZonesDto(it.sport, it.method, it.maxHr, it.restingHr, it.thresholdHr, it.floors) },

@@ -33,6 +33,8 @@ object RecoveryBuilder {
                 restingHr = week.average { it.restingHr },
                 bodyBatteryHigh = week.average { it.bodyBatteryHigh },
                 weightKg = week.lastOrNull { it.weightKg != null }?.weightKg,
+                steps = week.average { it.steps },
+                stress = week.average { it.stressAvg },
             )
         }.toList()
         return RecoveryDto(
@@ -48,6 +50,9 @@ object RecoveryBuilder {
             restingHr = todays?.restingHr ?: byDay[yesterday]?.restingHr,
             weightKg = newestWeight?.second,
             weightOn = newestWeight?.first,
+            steps = todays?.steps,
+            stepGoal = todays?.stepGoal,
+            stress = todays?.stressAvg,
             weeks = weeks,
         )
     }

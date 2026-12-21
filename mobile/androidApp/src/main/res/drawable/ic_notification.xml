@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The app's route mark in one colour, as Android draws notification icons. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="54"
+    android:viewportHeight="54"
+    android:tint="#FFFFFF">
+    <group android:translateX="-27" android:translateY="-27">
+        <path
+            android:pathData="M48,74 L42,56 L34,56 L32,44 L46,40 L46,33 L62,33 Q70,34 70,44 L76,54 Q78,64 68,68 Z"
+            android:strokeWidth="5"
+            android:strokeColor="#FFFFFF"
+            android:strokeLineCap="round"
+            android:strokeLineJoin="round"
+            android:fillColor="#00000000" />
+        <path
+            android:pathData="M58,71 m-4,0 a4,4 0 1,0 8,0 a4,4 0 1,0 -8,0"
+            android:fillColor="#FFFFFF" />
+    </group>
+</vector>

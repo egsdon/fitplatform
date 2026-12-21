@@ -1,5 +1,6 @@
 package io.fitplatform.backend.training.matching
 
+import io.fitplatform.backend.integration.garmin.GarminHealthRepository
 import io.fitplatform.backend.activity.ActivityDeleted
 import io.fitplatform.backend.activity.ActivityImported
 import io.fitplatform.backend.activity.ActivityRepository
@@ -41,6 +42,7 @@ class WorkoutMatchingService(
     private val activities: ActivityRepository,
     private val support: TrainingSupport,
     private val suggestions: MatchSuggestions,
+    private val garminHealth: GarminHealthRepository,
 ) {
 
     /** Matches a newly imported activity to the planned workout it clearly was, if any. Returns that workout's id. */
@@ -130,7 +132,7 @@ class WorkoutMatchingService(
     }
 
     private fun link(userId: UUID, workoutId: UUID, workout: ScheduledWorkoutDto, activity: TimedActivity, method: MatchMethod, time: TrainingSupport.UserTime) {
-        val compliance = WorkoutComparator.compare(workout.definition, recording(activity), time.profile.maxHr)
+        val compliance = WorkoutComparator.compare(workout.definition, recording(activity), time.profile.maxHr, garminHealth.hrZones(userId))
         plans.setMatch(userId, workoutId, UUID.fromString(activity.summary.id), method, compliance, time.now)
     }
 

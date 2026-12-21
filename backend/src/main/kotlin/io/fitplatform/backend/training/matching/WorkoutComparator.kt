@@ -1,5 +1,6 @@
 package io.fitplatform.backend.training.matching
 
+import io.fitplatform.backend.training.HrZones
 import io.fitplatform.backend.activity.ActivityMetrics
 import io.fitplatform.contracts.api.activity.LapDto
 import io.fitplatform.contracts.api.plan.ComparisonNote
@@ -86,7 +87,12 @@ object WorkoutComparator {
     /** True when the laps are one per step: the strongest sign that this recording is this workout. */
     fun stepsInLaps(definition: WorkoutDefinition, laps: List<LapDto>): Boolean = lapsFit(expand(definition).size, laps)
 
-    fun compare(definition: WorkoutDefinition, rec: Recording, maxHr: Int?): Compliance {
+    /** [zones] are Garmin's, which heart rate zone targets go by when given; otherwise [maxHr] decides them. */
+    /** What heart rate zone targets go by. */
+    private class Hr(val maxHr: Int?, val zones: HrZones?)
+
+    fun compare(definition: WorkoutDefinition, rec: Recording, maxHr: Int?, zones: HrZones? = null): Compliance {
+        val hr = Hr(maxHr, zones)
         val planned = expand(definition)
         val notes = mutableListOf<ComparisonNote>()
         val samples = Samples(rec)
@@ -108,9 +114,9 @@ object WorkoutComparator {
         if (alignment == StepAlignment.LAPS && rec.laps.size > planned.size) notes += ComparisonNote.EXTRA_LAP
 
         val steps = when (alignment) {
-            StepAlignment.WHOLE -> listOf(whole(planned.single(), rec, samples, maxHr))
-            StepAlignment.LAPS -> planned.mapIndexed { i, p -> byLap(i, p, rec.laps[i], rec, samples, maxHr) }
-            StepAlignment.DURATIONS -> byDurations(planned, samples, maxHr, notes)
+            StepAlignment.WHOLE -> listOf(whole(planned.single(), rec, samples, hr))
+            StepAlignment.LAPS -> planned.mapIndexed { i, p -> byLap(i, p, rec.laps[i], rec, samples, hr) }
+            StepAlignment.DURATIONS -> byDurations(planned, samples, hr, notes)
             StepAlignment.NONE -> emptyList()
         }
         val measured = steps.filter { it.second != null }
@@ -154,7 +160,7 @@ object WorkoutComparator {
     }
 
     /** A step and the seconds its time on target covers (null without one). */
-    private fun whole(p: Planned, rec: Recording, s: Samples, maxHr: Int?): Pair<StepComparisonDto, Double?> {
+    private fun whole(p: Planned, rec: Recording, s: Samples, hr: Hr): Pair<StepComparisonDto, Double?> {
         val window = if (s.size > 0) Window(0, s.size - 1) else null
         val duration = rec.timerS ?: rec.elapsedS ?: window?.let { s.timerBetween(it) } ?: 0.0
         val distance = rec.distanceM ?: window?.let { s.distanceBetween(it) }
@@ -167,10 +173,10 @@ object WorkoutComparator {
             avgCadence = window?.let { s.average(s.cadence, it) }?.let(::round1),
             avgPower = window?.let { s.average(s.power, it) }?.roundToInt(),
         )
-        return step(0, p, actual, window, s, maxHr, done(p.step.duration, actual, lapEnded = true))
+        return step(0, p, actual, window, s, hr, done(p.step.duration, actual, lapEnded = true))
     }
 
-    private fun byLap(i: Int, p: Planned, lap: LapDto, rec: Recording, s: Samples, maxHr: Int?): Pair<StepComparisonDto, Double?> {
+    private fun byLap(i: Int, p: Planned, lap: LapDto, rec: Recording, s: Samples, hr: Hr): Pair<StepComparisonDto, Double?> {
         val start = (lap.startAt - rec.startAt).inWholeMilliseconds / 1000.0
         val end = start + (lap.elapsedS ?: rec.laps.getOrNull(i + 1)?.let { (it.startAt - lap.startAt).inWholeMilliseconds / 1000.0 } ?: 0.0)
         val window = s.window(start, end)
@@ -185,10 +191,10 @@ object WorkoutComparator {
             avgCadence = (lap.avgCadence ?: window?.let { s.average(s.cadence, it) })?.let(::round1),
             avgPower = window?.let { s.average(s.power, it) }?.roundToInt(),
         )
-        return step(i, p, actual, window, s, maxHr, done(p.step.duration, actual, lapEnded = true))
+        return step(i, p, actual, window, s, hr, done(p.step.duration, actual, lapEnded = true))
     }
 
-    private fun byDurations(planned: List<Planned>, s: Samples, maxHr: Int?, notes: MutableList<ComparisonNote>): List<Pair<StepComparisonDto, Double?>> {
+    private fun byDurations(planned: List<Planned>, s: Samples, hr: Hr, notes: MutableList<ComparisonNote>): List<Pair<StepComparisonDto, Double?>> {
         val last = s.size - 1
         var cursor = 0
         var endedEarly = false
@@ -217,7 +223,7 @@ object WorkoutComparator {
                 avgCadence = s.average(s.cadence, window)?.let(::round1),
                 avgPower = s.average(s.power, window)?.roundToInt(),
             )
-            step(i, p, actual, window, s, maxHr, done(p.step.duration, actual, lapEnded = false))
+            step(i, p, actual, window, s, hr, done(p.step.duration, actual, lapEnded = false))
         }.also { if (endedEarly) notes += ComparisonNote.ENDED_EARLY }
     }
 
@@ -246,7 +252,7 @@ object WorkoutComparator {
         fun contains(v: Double) = v in min..max
     }
 
-    private fun range(target: StepTarget, maxHr: Int?): Range? = when (target) {
+    private fun range(target: StepTarget, hr: Hr): Range? = when (target) {
         StepTarget.Open -> null
         is StepTarget.Pace -> {
             val tolerance = max(target.toleranceSeconds, MIN_PACE_TOLERANCE_S)
@@ -255,8 +261,11 @@ object WorkoutComparator {
         }
         is StepTarget.Speed -> Range(TargetRangeDto(TargetMetric.SPEED, target.minMps, target.maxMps))
         is StepTarget.HeartRate -> Range(TargetRangeDto(TargetMetric.HEART_RATE, target.minBpm.toDouble(), target.maxBpm.toDouble()))
-        // The zones of WorkoutEstimator.zoneOfMaxHr: zone z is 40 + 10z to 50 + 10z % of max heart rate.
-        is StepTarget.HeartRateZone -> maxHr?.takeIf { it > 0 }?.let {
+        // Garmin's zones when known, as the watch has them.
+        is StepTarget.HeartRateZone -> if (hr.zones != null) {
+            Range(TargetRangeDto(TargetMetric.HEART_RATE, hr.zones.low(target.zone).toDouble(), if (target.zone >= 5) null else hr.zones.high(target.zone)?.toDouble()))
+        } else hr.maxHr?.takeIf { it > 0 }?.let {
+            // The zones of WorkoutEstimator.zoneOfMaxHr: zone z is 40 + 10z to 50 + 10z % of max heart rate.
             Range(TargetRangeDto(TargetMetric.HEART_RATE, round1((0.4 + 0.1 * target.zone) * it), if (target.zone >= 5) null else round1((0.5 + 0.1 * target.zone) * it)))
         }
         is StepTarget.Cadence -> Range(TargetRangeDto(TargetMetric.CADENCE, target.min.toDouble(), target.max.toDouble()))
@@ -269,10 +278,10 @@ object WorkoutComparator {
         actual: StepActualDto,
         window: Window?,
         s: Samples,
-        maxHr: Int?,
+        hr: Hr,
         completed: Boolean,
     ): Pair<StepComparisonDto, Double?> {
-        val range = range(p.step.target, maxHr)
+        val range = range(p.step.target, hr)
         var percent: Int? = null
         var covered: Double? = null
         var gap: TargetCheckGap? = null

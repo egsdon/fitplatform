@@ -1,5 +1,9 @@
 package io.fitplatform.shared.home
 
+import io.fitplatform.shared.resources.progress_recovery
+import io.fitplatform.shared.resources.home_last_night
+import io.fitplatform.shared.progress.RecoveryFormat
+import io.fitplatform.shared.progress.NightStats
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -169,6 +173,18 @@ fun HomeScreen(
                     onMove = { moving = it },
                     onRetry = vm::refresh,
                 )
+            }
+        }
+        s.recovery?.takeIf { RecoveryFormat.night(it).isNotEmpty() }?.let { r ->
+            part(key = "night", top = 28.dp) {
+                Column(Modifier.testTag(TestTags.HOME_NIGHT)) {
+                    Text(
+                        stringResource(if (r.lastNight != null) Res.string.home_last_night else Res.string.progress_recovery),
+                        Modifier.padding(bottom = 12.dp).semantics { heading() },
+                        style = MaterialTheme.typography.headlineSmall, maxLines = 1,
+                    )
+                    NightStats(r)
+                }
             }
         }
         val week = s.week

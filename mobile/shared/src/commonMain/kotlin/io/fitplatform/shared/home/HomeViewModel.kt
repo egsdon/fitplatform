@@ -1,5 +1,9 @@
 package io.fitplatform.shared.home
 
+import kotlin.time.Duration.Companion.minutes
+import kotlin.time.Instant
+import io.fitplatform.domain.ProgressRepository
+import io.fitplatform.contracts.api.progress.RecoveryDto
 import io.fitplatform.shared.resources.workout_watch_file_saved
 import io.fitplatform.shared.resources.workout_moved_to
 import io.fitplatform.shared.resources.Res
@@ -64,6 +68,8 @@ data class HomeState(
     val watchFile: LocalFile? = null,
     val message: UiText? = null,
     val messageIsError: Boolean = false,
+    /** Garmin's last night and today, as last fetched or saved; null without any. */
+    val recovery: RecoveryDto? = null,
 ) {
     val todayDay: CalendarDay? get() = week?.days?.firstOrNull { it.date == today }
 
@@ -84,6 +90,7 @@ class HomeViewModel(
     private val activities: ActivityRepository,
     private val clock: Clock = Clock.System,
     private val offlineCopies: OfflineCopies = OfflineCopies { },
+    private val progress: ProgressRepository? = null,
 ) : ViewModel() {
     val profile: StateFlow<Profile?> = profiles.observe().stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
@@ -105,6 +112,7 @@ class HomeViewModel(
             }
         }
         viewModelScope.launch { readSaved() }
+        viewModelScope.launch { progress?.cached(RECOVERY_WEEKS)?.let { p -> _state.update { s -> if (s.recovery == null) s.copy(recovery = p.recovery) else s } } }
         viewModelScope.launch {
             activities.observe().collect { list -> _state.update { s -> s.copy(lastRun = list.firstOrNull { it.polyline != null }) } }
         }
@@ -160,6 +168,7 @@ class HomeViewModel(
         if (garminJob?.isActive != true) garminJob = viewModelScope.launch {
             activities.sync() // the map above shows the last run, also for someone who just signed in
             checkGarmin()
+            fetchRecovery()
             // Apart from this job: it may take a while, and the next visit should look at Garmin again meanwhile.
             viewModelScope.launch { offlineCopies.topUp() }
         }
@@ -172,6 +181,18 @@ class HomeViewModel(
         if (activities.fetchFromGarmin()) fetchCalendar()
         readGarmin()
     }
+
+    /** Last night, which the server has just asked Garmin for. At most every few minutes; saved with the Progress tab. */
+    private suspend fun fetchRecovery() {
+        val repo = progress ?: return
+        val now = clock.now()
+        if (recoveryAt?.let { now - it < RECOVERY_EVERY } == true) return
+        val r = repo.progress(RECOVERY_WEEKS) as? Outcome.Success ?: return
+        recoveryAt = now
+        _state.update { it.copy(recovery = r.value.recovery) }
+    }
+
+    private var recoveryAt: Instant? = null
 
     /** Not saved on the device: null when it can't be read, and the line stays as it was. */
     private suspend fun readGarmin(): IntegrationDto? = (integrations.garmin() as? Outcome.Success)?.value
@@ -213,5 +234,11 @@ class HomeViewModel(
     private fun window(): Pair<LocalDate, LocalDate> {
         val monday = TrainingFormat.monday(_state.value.today)
         return monday to monday.plus(DatePeriod(days = 13))
+    }
+
+    private companion object {
+        /** The shortest Progress range: it has last night like the others. */
+        const val RECOVERY_WEEKS = 12
+        val RECOVERY_EVERY = 5.minutes
     }
 }

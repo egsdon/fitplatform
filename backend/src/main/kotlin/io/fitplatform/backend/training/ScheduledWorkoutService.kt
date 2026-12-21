@@ -1,5 +1,6 @@
 package io.fitplatform.backend.training
 
+import io.fitplatform.backend.integration.garmin.GarminHealthRepository
 import io.fitplatform.backend.common.ApiException
 import io.fitplatform.backend.common.Uuid7
 import io.fitplatform.backend.training.fit.WorkoutFitFile
@@ -34,6 +35,7 @@ class ScheduledWorkoutService(
     private val plans: PlanRepository,
     private val support: TrainingSupport,
     private val suggestions: MatchSuggestions,
+    private val garminHealth: GarminHealthRepository,
 ) {
 
     @Transactional
@@ -66,7 +68,7 @@ class ScheduledWorkoutService(
         val month = day.month.name.take(3).lowercase().replaceFirstChar(Char::uppercase)
         // The same workout gives the same number until it changes, so its file replaces itself instead of piling up.
         val serial = CRC32().apply { update("$id:${workout.version}".toByteArray()) }.value.coerceAtLeast(1)
-        val bytes = WorkoutFitFile.encode(definition, "${day.day} $month ${definition.name}", serial, java.time.Instant.ofEpochMilli(time.now.toEpochMilliseconds()), time.profile.maxHr)
+        val bytes = WorkoutFitFile.encode(definition, "${day.day} $month ${definition.name}", serial, java.time.Instant.ofEpochMilli(time.now.toEpochMilliseconds()), time.profile.maxHr, garminHealth.hrZones(userId))
         val slug = definition.name.lowercase().replace(Regex("[^a-z0-9]+"), "-").trim('-').take(40).trim('-').ifEmpty { "workout" }
         return WatchFile("$day-$slug.fit", bytes)
     }

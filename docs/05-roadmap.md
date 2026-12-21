@@ -421,6 +421,13 @@ Done: **everything opens offline, Garmin's own race times, plainer words** (back
 - **Text:** Today says the run, the week and what is next, and nothing twice. Notes on all pages are one short sentence.
 - **Checked:** on the emulator with the network off (Today, Progress, 1 year, a run never opened by hand), and the Android UI smoke test.
 
+Done: **sleep, HRV, Body Battery, weight and heart rate zones from Garmin** (backend and app; [04-garmin-integration.md](04-garmin-integration.md)).
+- **Today** shows last night: sleep and its score, HRV and its status, Body Battery.
+- **Progress** has Recovery: last night, and sleep, HRV, resting heart rate or weight week by week.
+- **Profile:** weight, max and resting heart rate follow Garmin's.
+- **Workouts:** heart rate zones are the watch's own, in its file, in intervals.icu and in the comparison after a run.
+- **Checked:** backend tests against a Garmin stand-in (the year back a month at a time, then only the newest days; weight typed in the app kept; Garmin down doesn't hold up the activities), app tests, and on the emulator with sample days. **Not checked:** against Garmin itself; the sleep score's name in Garmin's answer is assumed (`overall`), and the log says the names it finds if it isn't.
+
 Still to do:
 - Performance: measure the baseline profile on a real Android phone.
 - Accessibility: a pass by hand with TalkBack and VoiceOver.

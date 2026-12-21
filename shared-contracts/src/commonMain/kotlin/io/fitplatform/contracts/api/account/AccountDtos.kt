@@ -49,6 +49,10 @@ data class AccountExportDto(
     val garminVo2max: List<ExportedVo2maxDto> = emptyList(),
     /** Garmin's predicted race times, as you copied them from your watch. */
     val garminPredictions: List<GarminPredictionDto> = emptyList(),
+    /** Garmin's sleep, HRV, resting heart rate, Body Battery and weight, a day at a time, as Garmin sent them. */
+    val garminHealth: List<ExportedHealthDayDto> = emptyList(),
+    /** Garmin's heart rate zones, as last sent. */
+    val garminHrZones: ExportedHrZonesDto? = null,
 ) {
     companion object {
         const val FORMAT = 1
@@ -58,6 +62,32 @@ data class AccountExportDto(
         const val MEDIA_TYPE = "application/zip"
     }
 }
+
+/** One day of Garmin's health data. Seconds; HRV in milliseconds; scores and Body Battery 0 to 100. */
+@Serializable
+data class ExportedHealthDayDto(
+    val on: LocalDate,
+    val sleepSeconds: Int? = null,
+    val deepSeconds: Int? = null,
+    val lightSeconds: Int? = null,
+    val remSeconds: Int? = null,
+    val awakeSeconds: Int? = null,
+    val sleepScore: Int? = null,
+    val hrvNight: Int? = null,
+    val hrvWeek: Int? = null,
+    val hrvStatus: String? = null,
+    val hrvBalancedLow: Int? = null,
+    val hrvBalancedHigh: Int? = null,
+    val restingHr: Int? = null,
+    val bodyBatteryHigh: Int? = null,
+    val bodyBatteryLow: Int? = null,
+    val bodyBatteryLatest: Int? = null,
+    val weightKg: Double? = null,
+)
+
+/** [floors] are the lowest beats per minute of zones 1 to 5. */
+@Serializable
+data class ExportedHrZonesDto(val sport: String, val method: String? = null, val maxHr: Int? = null, val restingHr: Int? = null, val thresholdHr: Int? = null, val floors: List<Int>)
 
 @Serializable
 data class ExportedVo2maxDto(val on: LocalDate, val value: Int, val precise: Double? = null)

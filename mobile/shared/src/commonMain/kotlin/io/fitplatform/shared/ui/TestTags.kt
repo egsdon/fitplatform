@@ -33,10 +33,12 @@ object TestTags {
     const val OPEN_PROFILE = "open-profile"
     const val HOME_TODAY = "home-today"
     const val HOME_WEEK = "home-week"
+    const val HOME_NIGHT = "home-night"
     const val PROGRESS_RUNNING = "progress-running"
     const val PROGRESS_LOAD = "progress-load"
     const val PROGRESS_FITNESS = "progress-fitness"
     const val PROGRESS_VO2MAX = "progress-vo2max"
+    const val PROGRESS_RECOVERY = "progress-recovery"
     const val PROGRESS_RECORDS = "progress-records"
     const val PROGRESS_PREDICTIONS = "progress-predictions"
 

@@ -8,6 +8,7 @@ import io.fitplatform.backend.coach.EnteredResult
 import io.fitplatform.backend.coach.RaceDone
 import io.fitplatform.backend.common.ApiException
 import io.fitplatform.backend.common.userId
+import io.fitplatform.backend.integration.garmin.GarminHealthRepository
 import io.fitplatform.backend.integration.garmin.GarminSyncRepository
 import io.fitplatform.backend.training.PlanRepository
 import io.fitplatform.backend.training.TrainingSupport
@@ -25,6 +26,7 @@ import kotlinx.datetime.atStartOfDayIn
 import kotlinx.datetime.minus
 import kotlinx.datetime.plus
 import kotlinx.datetime.toJavaLocalDate
+import kotlinx.datetime.toKotlinLocalDate
 import kotlinx.datetime.toLocalDateTime
 import org.springframework.http.HttpStatus
 import org.springframework.security.core.annotation.AuthenticationPrincipal
@@ -44,6 +46,7 @@ class ProgressService(
     private val plans: PlanRepository,
     private val garminSync: GarminSyncRepository,
     private val garminPredictions: GarminPredictionRepository,
+    private val garminHealth: GarminHealthRepository,
 ) {
     @Transactional(readOnly = true)
     fun progress(userId: UUID, weeks: Int): ProgressDto {
@@ -74,9 +77,13 @@ class ProgressService(
         val records = activities.personalRecords(userId)
         val vo2max = garminSync.vo2max(userId, first.minus(AthleteSnapshotBuilder.EFFORT_DAYS, DateTimeUnit.DAY).toJavaLocalDate(), today.toJavaLocalDate())
         val predicted = garminPredictions.all(userId)
-        val garmin = vo2max.isNotEmpty() || predicted.isNotEmpty() || dated.any { it.activity.summary.garminSourced } || races.any { it.activity.summary.garminSourced } ||
+        val recovery = RecoveryBuilder.build(
+            today, first, garminHealth.days(userId, first.toJavaLocalDate(), today.toJavaLocalDate()),
+            garminHealth.newestWeight(userId)?.let { it.day.toKotlinLocalDate() to it.kg },
+        )
+        val garmin = recovery != null || vo2max.isNotEmpty() || predicted.isNotEmpty() || dated.any { it.activity.summary.garminSourced } || races.any { it.activity.summary.garminSourced } ||
             activities.anyGarminSourced(userId, efforts.map { it.activityId } + records.map { it.activityId })
-        return ProgressBuilder.build(ProgressInput(today, weeks, dated, efforts, races, entered, records, vo2max, predicted)).copy(garminSourced = garmin)
+        return ProgressBuilder.build(ProgressInput(today, weeks, dated, efforts, races, entered, records, vo2max, predicted)).copy(garminSourced = garmin, recovery = recovery)
     }
 
     /** Keeps Garmin's predicted time for one distance, as the user copied it from the watch, or takes it away. */

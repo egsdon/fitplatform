@@ -20,6 +20,7 @@
     <string name="home_offline">Offline. Showing saved data.</string>
     <!-- Beats per minute, after a heart rate -->
     <string name="unit_bpm">bpm</string>
+    <string name="unit_ms">ms</string>
     <!-- Minutes, after a number -->
     <string name="unit_minutes_short">min</string>
     <!-- When the connection's status can't be read, as when offline. -->
@@ -135,6 +136,21 @@
     <string name="progress_prediction_where">On your watch: performance glance, START, then DOWN.</string>
     <string name="progress_prediction_clear">Clear</string>
     <string name="progress_records">Records</string>
+    <string name="progress_recovery">Recovery</string>
+    <string name="progress_recovery_description">%1$s by week.</string>
+    <string name="progress_recovery_note">Weekly averages.</string>
+    <string name="progress_week_value">%1$s, week of %2$s</string>
+    <string name="home_last_night">Last night</string>
+    <string name="recovery_sleep">Sleep</string>
+    <string name="recovery_sleep_score">Score %1$d</string>
+    <string name="recovery_hrv">HRV</string>
+    <string name="recovery_hrv_balanced">Balanced</string>
+    <string name="recovery_hrv_unbalanced">Unbalanced</string>
+    <string name="recovery_hrv_low">Low</string>
+    <string name="recovery_hrv_poor">Poor</string>
+    <string name="recovery_body_battery">Body Battery</string>
+    <string name="recovery_resting">Resting HR</string>
+    <string name="recovery_weight">Weight</string>
     <string name="progress_records_note">Your fastest stretch in any outdoor run. Treadmill runs don't count.</string>
     <string name="progress_calculated">calculated</string>
     <string name="progress_hours">hours</string>

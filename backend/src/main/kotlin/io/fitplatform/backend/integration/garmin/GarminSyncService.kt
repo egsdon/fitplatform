@@ -45,6 +45,7 @@ class GarminSyncService(
     private val repo: GarminSyncRepository,
     private val integrations: IntegrationRepository,
     private val imports: ActivityImportService,
+    private val health: GarminHealthSync,
     private val clock: Clock,
 ) {
     private val log = LoggerFactory.getLogger(javaClass)
@@ -124,6 +125,7 @@ class GarminSyncService(
             pausedUntil = null
             lastCheck = null
             vo2maxDue = null
+            health.reset()
             ConnectIntegrationDto(connection.appReturn("connected", null).toString())
         } catch (e: GarminApiException) {
             // Asked to connect, so a refused key shows as "connect again" even after a disconnect.
@@ -148,6 +150,7 @@ class GarminSyncService(
             if (scheduled || !started) older(userId, budget, count)
             if (scheduled) repo.failed(userId, MAX_ATTEMPTS, limit = 5, now()).forEach { if (!budget.spentForOlder) fetch(userId, it, budget, count) }
             vo2max(userId, budget, count, scheduled)
+            if (active(userId)) health.run(userId, scheduled) { !budget.spentForOlder }
             null
         } catch (e: GarminApiException) {
             e

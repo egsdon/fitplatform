@@ -1,5 +1,7 @@
 package io.fitplatform.backend.integration.intervals
 
+import io.fitplatform.backend.training.HrZones
+import io.fitplatform.backend.integration.garmin.GarminHealthRepository
 import io.fitplatform.backend.common.ApiException
 import io.fitplatform.backend.common.sha256
 import io.fitplatform.backend.config.SecurityProperties
@@ -56,6 +58,7 @@ class IntervalsService(
     private val repo: IntervalsRepository,
     private val plans: PlanRepository,
     private val support: TrainingSupport,
+    private val garminHealth: GarminHealthRepository,
     private val clock: Clock,
 ) {
     private val log = LoggerFactory.getLogger(javaClass)
@@ -176,6 +179,7 @@ class IntervalsService(
         val time = support.userTime(user)
         val today = time.today
         val maxHr = time.profile.maxHr
+        val zones = garminHealth.hrZones(user)
         val coming = plans.workoutsBetween(user, today, today.plus(DAYS_AHEAD, DateTimeUnit.DAY))
         val planned = coming.filter { it.status == ScheduledWorkoutStatus.PLANNED }
         val (sendable, notSendable) = planned.partition { WorkoutFitFile.problems(it.definition).isEmpty() }
@@ -183,9 +187,9 @@ class IntervalsService(
         val key = key(c)
         val now = now()
 
-        val changed = sendable.map { it to hash(it, maxHr) }.filter { (w, hash) -> sent[UUID.fromString(w.id)]?.contentHash != hash }
+        val changed = sendable.map { it to hash(it, maxHr, zones) }.filter { (w, hash) -> sent[UUID.fromString(w.id)]?.contentHash != hash }
         changed.chunked(CHUNK).forEach { chunk ->
-            val saved = client.upsert(key, chunk.map { (w, _) -> event(w, maxHr, now) }).associate { it.externalId to it.id }
+            val saved = client.upsert(key, chunk.map { (w, _) -> event(w, maxHr, zones, now) }).associate { it.externalId to it.id }
             repo.markSent(user, chunk.map { (w, hash) -> SentWorkout(UUID.fromString(w.id), w.scheduledOn, hash, saved[w.id]) }, now)
         }
 
@@ -205,11 +209,11 @@ class IntervalsService(
     }
 
     /** The workout as a FIT file, named as in the app: the calendar gives the date. */
-    private fun event(w: ScheduledWorkoutDto, maxHr: Int?, now: Instant): IntervalsEvent {
+    private fun event(w: ScheduledWorkoutDto, maxHr: Int?, zones: HrZones?, now: Instant): IntervalsEvent {
         val d = w.definition
         // The same workout gives the same number until it changes, as for the file to copy by cable.
         val serial = CRC32().apply { update("${w.id}:${w.version}".toByteArray()) }.value.coerceAtLeast(1)
-        val bytes = WorkoutFitFile.encode(d, d.name, serial, java.time.Instant.ofEpochMilli(now.toEpochMilliseconds()), maxHr)
+        val bytes = WorkoutFitFile.encode(d, d.name, serial, java.time.Instant.ofEpochMilli(now.toEpochMilliseconds()), maxHr, zones)
         val slug = d.name.lowercase().replace(Regex("[^a-z0-9]+"), "-").trim('-').take(40).trim('-').ifEmpty { "workout" }
         return IntervalsEvent(
             startDateLocal = "${w.scheduledOn}T00:00:00",
@@ -255,9 +259,10 @@ class IntervalsService(
         /** What went into the file. A new [FORMAT] sends everything again. */
         private const val FORMAT = "fit-1"
 
-        private fun hash(w: ScheduledWorkoutDto, maxHr: Int?): String {
+        /** Garmin's zones count only once there are some, so files made without them aren't all sent again. */
+        private fun hash(w: ScheduledWorkoutDto, maxHr: Int?, zones: HrZones?): String {
             val definition = ContractsJson.encodeToString(WorkoutDefinition.serializer(), w.definition)
-            return sha256("$FORMAT|${w.scheduledOn}|$maxHr|$definition".toByteArray()).joinToString("") { "%02x".format(it) }
+            return sha256("$FORMAT|${w.scheduledOn}|$maxHr|${zones?.let { "$it|" } ?: ""}$definition".toByteArray()).joinToString("") { "%02x".format(it) }
         }
 
         /** 2, 4, 8 ... minutes, an hour at most. */

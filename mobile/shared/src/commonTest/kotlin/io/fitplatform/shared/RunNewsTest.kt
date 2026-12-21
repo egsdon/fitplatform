@@ -148,6 +148,8 @@ class RunNewsTest {
         assertEquals("Tempo run: done", title(run("x", now, 5.0), year, done = "Tempo run"))
         assertEquals("Run x", title(run("x", now, 5.0), year))
         assertEquals("Trophy: Half marathon", NewsWords.title(run("x", now, 21.2), year, "Tempo run", zone, UnitSystem.METRIC, TrophyKind.HALF).english(), "a trophy first")
+        assertEquals("Your best on this route", NewsWords.title(run("x", now, 5.0), year, "Tempo run", zone, UnitSystem.METRIC, routeBest = true).english(), "ahead of the plan")
+        assertEquals("Longest run this year", NewsWords.title(run("x", now, 12.0), year, null, zone, UnitSystem.METRIC, routeBest = true).english())
         assertEquals("Trophy: 100 mi month", NewsWords.title(run("x", now, 5.0), year, null, zone, UnitSystem.IMPERIAL, TrophyKind.MONTH_100).english())
     }
 

@@ -26,6 +26,9 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.flowOn
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -48,6 +51,8 @@ data class ActivityDetailUiState(
     val shoes: List<ShoeDto> = emptyList(),
     /** The activity no longer exists (deleted, possibly on another device). */
     val deleted: Boolean = false,
+    /** Every run on the same route, when there are others. */
+    val race: RouteRace? = null,
 )
 
 class ActivityDetailViewModel(
@@ -75,6 +80,10 @@ class ActivityDetailViewModel(
             val route = shown?.route ?: withContext(work) { routeOf(summary?.polyline) }
             _state.update { it.copy(summary = saved?.detail?.summary ?: summary, loading = false, route = route).with(shown) }
             refresh()
+        }
+        viewModelScope.launch {
+            activities.observe().map { all -> all.firstOrNull { it.id == id }?.let { SameRoute.race(it, all) } }
+                .flowOn(work).distinctUntilChanged().collect { r -> _state.update { it.copy(race = r) } }
         }
         shoeRepo?.let { repo ->
             viewModelScope.launch {

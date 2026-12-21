@@ -9,6 +9,7 @@ import io.fitplatform.domain.ReminderSettings
 import io.fitplatform.domain.TrainingRepository
 import io.fitplatform.shared.UiText
 import io.fitplatform.shared.activities.ActivityFormat
+import io.fitplatform.shared.activities.SameRoute
 import io.fitplatform.shared.calendar.TrainingFormat
 import io.fitplatform.shared.joinedBy
 import io.fitplatform.shared.load
@@ -19,6 +20,7 @@ import io.fitplatform.shared.resources.notify_longest_this_year
 import io.fitplatform.shared.resources.notify_this_year
 import io.fitplatform.shared.resources.notify_trophy
 import io.fitplatform.shared.resources.notify_week_title
+import io.fitplatform.shared.resources.route_best
 import io.fitplatform.shared.resources.runs_count
 import io.fitplatform.shared.resources.weeks_in_a_row
 import io.fitplatform.shared.trophies.TrophyKind
@@ -87,7 +89,9 @@ class RunNews(
             ?.firstOrNull { it.completedActivityId == run.id }?.definition?.name
         val runs = all.filter { it.sport == Sport.RUNNING }
         val trophy = TrophyMath.earnedBy(TrophyMath.all(runs, tz, units), run.id).firstOrNull()?.kind
-        val title = NewsWords.title(run, runs.filter { it.id != run.id }, done, tz, units, trophy)
+        val race = SameRoute.race(run, runs.filter { it.startAt <= run.startAt })
+        val routeBest = race != null && race.place == 0 && race.runs.size >= NewsWords.ENOUGH_ON_ROUTE
+        val title = NewsWords.title(run, runs.filter { it.id != run.id }, done, tz, units, trophy, routeBest)
         notifier.show(Nudge(run.id.hashCode(), clock.now(), words(title), words(NewsWords.line(run, units))))
     }
 
@@ -102,7 +106,15 @@ internal object NewsWords {
      * A trophy it earned, a new round number of km (or miles) this year, the year's longest run, the planned workout
      * done, or its name.
      */
-    fun title(run: ActivitySummary, earlier: List<ActivitySummary>, done: String?, tz: TimeZone, units: UnitSystem, trophy: TrophyKind? = null): UiText {
+    fun title(
+        run: ActivitySummary,
+        earlier: List<ActivitySummary>,
+        done: String?,
+        tz: TimeZone,
+        units: UnitSystem,
+        trophy: TrophyKind? = null,
+        routeBest: Boolean = false,
+    ): UiText {
         if (trophy != null) return uiText(Res.string.notify_trophy, TrophyWords.title(trophy, units))
         val year = run.startAt.toLocalDateTime(tz).year
         val thisYear = earlier.filter { it.startAt < run.startAt && it.startAt.toLocalDateTime(tz).year == year }
@@ -115,6 +127,7 @@ internal object NewsWords {
         }
         val longest = thisYear.maxOfOrNull { it.distanceM ?: 0.0 }
         if (thisYear.size >= ENOUGH_RUNS && longest != null && (run.distanceM ?: 0.0) > longest) return uiText(Res.string.notify_longest_this_year)
+        if (routeBest) return uiText(Res.string.route_best)
         if (done != null) return uiText(Res.string.notify_done, done)
         return UiText.Plain(run.name)
     }
@@ -158,6 +171,9 @@ internal object NewsWords {
 
     private const val STEP = 100
     private const val ENOUGH_RUNS = 3
+
+    /** Runs on one route before "your best on this route" says much. */
+    const val ENOUGH_ON_ROUTE = 3
     private const val METERS_PER_MILE = 1609.344
     const val RECAP_HOUR = 9
 }

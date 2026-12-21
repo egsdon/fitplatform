@@ -931,4 +931,16 @@
     <string name="trophy_year_text">%1$s in one year</string>
     <string name="trophy_runs">100 runs</string>
     <string name="trophy_runs_text">A hundred runs</string>
+    <!-- A run among every run on the same route. -->
+    <string name="route_title">Same route</string>
+    <string name="route_best">Your best on this route</string>
+    <string name="route_first">Your first time on this route</string>
+    <string name="route_faster">%1$s faster than last time</string>
+    <string name="route_slower">%1$s slower than last time</string>
+    <string name="route_same_time">Same time as last time</string>
+    <string name="route_last">Last time: %1$s, %2$s</string>
+    <string name="route_this_run">This run</string>
+    <string name="route_the_best">The best</string>
+    <string name="route_gap">+%1$s</string>
+    <string name="route_seconds">%1$d s</string>
 </resources>

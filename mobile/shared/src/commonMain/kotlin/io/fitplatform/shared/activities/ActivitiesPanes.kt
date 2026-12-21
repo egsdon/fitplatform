@@ -63,7 +63,7 @@ fun ActivitiesPanes(onOpen: (String) -> Unit) {
                             color = FitColors.Muted,
                             textAlign = TextAlign.Center,
                         )
-                        else -> key(id) { ActivityDetailScreen(id, onBack = { chosen = null }) }
+                        else -> key(id) { ActivityDetailScreen(id, onBack = { chosen = null }, onOpenActivity = { other -> chosen = other }) }
                     }
                 }
             }

@@ -175,7 +175,11 @@ private fun MainShellLayout(nav: NavHostController, current: Tab, onTab: Boolean
             }
             composable<ActivitiesRoute> { ActivitiesPanes(onOpen = { id -> nav.navigate(ActivityDetailRoute(id)) }) }
             composable<ActivityDetailRoute> { entry ->
-                ActivityDetailScreen(entry.toRoute<ActivityDetailRoute>().id, onBack = { nav.popIfOn(ActivityDetailRoute::class) })
+                ActivityDetailScreen(
+                    entry.toRoute<ActivityDetailRoute>().id,
+                    onBack = { nav.popIfOn(ActivityDetailRoute::class) },
+                    onOpenActivity = { other -> nav.navigate(ActivityDetailRoute(other)) },
+                )
             }
             composable<CalendarRoute> {
                 CalendarScreen(

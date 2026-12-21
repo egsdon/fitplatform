@@ -454,6 +454,9 @@ Done: **sleep, HRV, Body Battery, weight and heart rate zones from Garmin** (bac
   - Only runs count, and only what the run recorded: no guessing. Distances allow 0.5% for GPS, so a 10K that the watch makes 9.96 km still counts.
   - Progress has a Trophies row; the page shows those earned (the date, opening the run) and the rest with a ring for how close you are.
   - A trophy earned since the page was last open shows as a card on Today, and the note after a run names it ("Trophy: Half marathon"). What is seen is kept on the phone, and forgotten on signing out.
+- **Same route:** a run's page shows every run that went the same way, fastest first, and how this one went against last time ("28 s slower than last time"); another run opens on tap ([SameRoute.kt](../mobile/shared/src/commonMain/kotlin/io/fitplatform/shared/activities/SameRoute.kt)).
+  - The same way means much the same recorded distance (within 4%) and routes that stay close from start to finish, in the same direction. Worked out on the phone from each run's simplified line; runs without GPS never match.
+  - Times are the recorded ones the app shows, never adjusted. The note after a run says "Your best on this route" once three or more runs went that way.
 
 Still to do:
 - Performance: measure the baseline profile on a real Android phone.

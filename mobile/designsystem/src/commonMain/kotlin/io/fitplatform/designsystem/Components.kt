@@ -41,6 +41,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.material3.TextField
 import androidx.compose.material3.TextFieldColors
 import androidx.compose.material3.TextFieldDefaults
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.LaunchedEffect
@@ -422,9 +423,11 @@ fun FitCard(
 ) {
     val inner: @Composable () -> Unit = { Column(Modifier.padding(padding), content = content) }
     if (onClick != null) {
+        val press = remember { MutableInteractionSource() }
         Surface(
             onClick = onClick,
-            modifier = modifier.fillMaxWidth().then(
+            interactionSource = press,
+            modifier = modifier.fillMaxWidth().sinksWhenPressed(press).then(
                 if (selected != null) Modifier.semantics { this.selected = selected } else Modifier,
             ),
             shape = shape,

@@ -1,5 +1,6 @@
 package io.fitplatform.shared.activities
 
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import io.fitplatform.contracts.api.activity.displayName
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -51,6 +52,7 @@ import io.fitplatform.designsystem.SectionTitle
 import io.fitplatform.designsystem.SmallNote
 import io.fitplatform.designsystem.pageTopPadding
 import io.fitplatform.designsystem.part
+import io.fitplatform.designsystem.sinksWhenPressed
 import io.fitplatform.domain.ActivitySummary
 import io.fitplatform.shared.Dates
 import io.fitplatform.shared.UiText
@@ -182,9 +184,11 @@ private fun WeekTitle(monday: LocalDate, today: LocalDate, list: List<ActivitySu
 @Composable
 private fun LatestCard(a: ActivitySummary, units: UnitSystem, zone: TimeZone, today: LocalDate, chosen: Chosen?, onClick: () -> Unit) {
     val route = rememberRoute(a.polyline)
+    val press = remember { MutableInteractionSource() }
     Surface(
         onClick = onClick,
-        modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp).testTag(TestTags.ACTIVITY_CARD).marked(chosen?.let { it.id == a.id }),
+        interactionSource = press,
+        modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp).sinksWhenPressed(press).testTag(TestTags.ACTIVITY_CARD).marked(chosen?.let { it.id == a.id }),
         shape = MaterialTheme.shapes.large,
         color = FitColors.Top,
         contentColor = FitColors.White,

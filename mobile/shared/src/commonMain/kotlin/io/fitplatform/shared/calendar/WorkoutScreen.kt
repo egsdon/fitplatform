@@ -60,6 +60,7 @@ import io.fitplatform.designsystem.FitSecondaryButton
 import io.fitplatform.designsystem.FitSheet
 import io.fitplatform.designsystem.FitTextButton
 import io.fitplatform.designsystem.PanelOverlap
+import io.fitplatform.designsystem.RollingText
 import io.fitplatform.designsystem.RowLine
 import io.fitplatform.designsystem.SectionTitle
 import io.fitplatform.designsystem.SmallNote
@@ -376,7 +377,7 @@ private fun LazyListScope.doneParts(w: PlannedWorkout, s: WorkoutUiState, zone: 
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             Column(Modifier.weight(1f).semantics(mergeDescendants = true) { heading() }) {
                 if (percent != null) {
-                    Text(stringResource(Res.string.workout_percent, percent), style = MaterialTheme.typography.displayMedium)
+                    RollingText(stringResource(Res.string.workout_percent, percent), style = MaterialTheme.typography.displayMedium)
                     Text(stringResource(Res.string.workout_on_target_name, w.definition.name), Modifier.testTag(TestTags.SCREEN_TITLE), style = MaterialTheme.typography.bodyLarge, color = FitColors.Muted)
                 } else {
                     Text(w.definition.name, Modifier.testTag(TestTags.SCREEN_TITLE), style = headlineFor(w.definition.name))

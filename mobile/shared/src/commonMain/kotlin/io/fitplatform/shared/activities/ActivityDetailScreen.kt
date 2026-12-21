@@ -1,5 +1,6 @@
 package io.fitplatform.shared.activities
 
+import io.fitplatform.designsystem.RollingText
 import io.fitplatform.shared.resources.share_run
 import io.fitplatform.shared.shoes.ActivityShoe
 import io.fitplatform.contracts.api.activity.displayName
@@ -300,7 +301,7 @@ private fun sizeStyle(size: String) = when {
 @Composable
 private fun Size(a: ActivitySummary, units: UnitSystem) {
     val size = ActivityFormat.size(a, units)?.resolve() ?: ActivityFormat.sportLabel(a.sport).resolve()
-    Text(size, Modifier.semantics { heading() }.testTag(TestTags.SCREEN_TITLE), style = sizeStyle(size), maxLines = 1)
+    RollingText(size, Modifier.semantics { heading() }.testTag(TestTags.SCREEN_TITLE), style = sizeStyle(size))
     // With the device's name: Garmin asks that its data name its device.
     Text(
         listOfNotNull(

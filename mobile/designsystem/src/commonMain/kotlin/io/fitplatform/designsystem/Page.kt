@@ -40,8 +40,15 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.staticCompositionLocalOf
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.withTimeoutOrNull
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
@@ -90,13 +97,22 @@ fun FitPage(
     val scrolled by remember(state, barBottom) {
         derivedStateOf { state.firstVisibleItemIndex > 0 || state.layoutInfo.visibleItemsInfo.firstOrNull()?.let { it.offset + it.size <= barBottom } == true && state.canScrollBackward }
     }
+    // What comes up with the page moves into place; what is scrolled to later, or found again on coming back, is just there.
+    var settled by rememberSaveable { mutableStateOf(false) }
+    LaunchedEffect(state) {
+        if (!settled) {
+            withTimeoutOrNull(PAGE_FRESH_MS) { snapshotFlow { state.isScrollInProgress }.first { it } }
+            settled = true
+        }
+    }
+    val entrance = remember(state) { PageEntrance({ !settled }) }
     Box(modifier.fillMaxSize().background(FitColors.Ground)) {
         val list: @Composable () -> Unit = {
-            CompositionLocalProvider(LocalPageMoving provides remember(state) { { state.isScrollInProgress } }) {
+            CompositionLocalProvider(LocalPageMoving provides remember(state) { { state.isScrollInProgress } }, LocalPageEntrance provides entrance) {
                 LazyColumn(Modifier.fillMaxSize(), state, contentPadding = PaddingValues(bottom = 28.dp)) {
                     item(key = "page-top", contentType = "page-top") {
                         Box(Modifier.fillMaxWidth().background(FitColors.Top)) {
-                            top()
+                            CompositionLocalProvider(LocalAppearDelay provides remember { if (entrance.moving) 0 else null }) { top() }
                             PanelTop(handle, Modifier.align(Alignment.BottomCenter))
                         }
                     }
@@ -122,6 +138,9 @@ fun FitPage(
         }
     }
 }
+
+/** How long a page that isn't scrolled still counts as coming up. */
+private const val PAGE_FRESH_MS = 1500L
 
 /** The bar's buttons with a title between them that shows only while [scrolled]. */
 @Composable
@@ -156,7 +175,8 @@ private fun PanelTop(handle: Boolean, modifier: Modifier = Modifier) {
 
 /**
  * A part of a page's panel: as wide as reads well, with the page's padding. Parts that are [like] each other, such as
- * the titles in a long list, share what they are built from as they scroll by.
+ * the titles in a long list, share what they are built from as they scroll by. As the page comes up the parts rise
+ * into place one after another; see [PageEntrance].
  */
 fun LazyListScope.part(key: Any? = null, top: Dp = 0.dp, like: String? = null, content: @Composable ColumnScope.() -> Unit) = item(key = key, contentType = like ?: key) {
     PagePart(Modifier.padding(top = top), content)
@@ -164,8 +184,12 @@ fun LazyListScope.part(key: Any? = null, top: Dp = 0.dp, like: String? = null, c
 
 @Composable
 fun PagePart(modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) {
-    Box(modifier.fillMaxWidth(), contentAlignment = Alignment.TopCenter) {
-        Column(Modifier.widthIn(max = 720.dp).fillMaxWidth().padding(horizontal = LocalSpacing.current.page), content = content)
+    val entrance = LocalPageEntrance.current
+    val delay = remember { entrance?.nextDelay() }
+    Box(modifier.fillMaxWidth().risingIn(delay), contentAlignment = Alignment.TopCenter) {
+        CompositionLocalProvider(LocalAppearDelay provides delay) {
+            Column(Modifier.widthIn(max = 720.dp).fillMaxWidth().padding(horizontal = LocalSpacing.current.page), content = content)
+        }
     }
 }
 

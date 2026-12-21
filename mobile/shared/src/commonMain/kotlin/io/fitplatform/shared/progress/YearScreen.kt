@@ -31,6 +31,7 @@ import io.fitplatform.designsystem.FitPage
 import io.fitplatform.designsystem.FitRow
 import io.fitplatform.designsystem.FitSegments
 import io.fitplatform.designsystem.PanelOverlap
+import io.fitplatform.designsystem.RollingText
 import io.fitplatform.designsystem.RoundButton
 import io.fitplatform.designsystem.RowsCard
 import io.fitplatform.designsystem.SectionTitle
@@ -193,7 +194,7 @@ private fun Total(r: YearRunning, units: UnitSystem) {
     val total = YearFormat.distance(r.meters, units).resolve()
     val runs = pluralStringResource(Res.plurals.runs_count, r.runs, r.runs)
     Column(Modifier.testTag(TestTags.YEAR_TOTAL).semantics(mergeDescendants = true) { heading() }) {
-        Text(total, style = if (total.length <= 8) MaterialTheme.typography.displayLarge else MaterialTheme.typography.displaySmall, maxLines = 1, softWrap = false)
+        RollingText(total, style = if (total.length <= 8) MaterialTheme.typography.displayLarge else MaterialTheme.typography.displaySmall)
         Text(
             if (r.year == null) stringResource(Res.string.year_runs_since, runs, r.since.toString()) else stringResource(Res.string.progress_runs_in, runs, r.year.toString()),
             style = MaterialTheme.typography.bodyLarge, color = FitColors.Muted,

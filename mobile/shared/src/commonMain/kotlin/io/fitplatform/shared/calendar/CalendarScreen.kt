@@ -54,6 +54,7 @@ import io.fitplatform.designsystem.FitSegments
 import io.fitplatform.designsystem.FitTextButton
 import io.fitplatform.designsystem.LabeledBars
 import io.fitplatform.designsystem.PanelOverlap
+import io.fitplatform.designsystem.RollingText
 import io.fitplatform.designsystem.RoundButton
 import io.fitplatform.designsystem.RowLine
 import io.fitplatform.designsystem.SectionTitle
@@ -266,7 +267,7 @@ private fun LazyListScope.weekParts(
     part(key = "volume") {
         val (done, remark) = weekWords(week, s.today, s.units)
         Row(Modifier.fillMaxWidth().testTag(TestTags.CALENDAR_WEEK).semantics(mergeDescendants = true) { }, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            Text(done?.resolve() ?: "—", Modifier.alignByBaseline(), style = MaterialTheme.typography.displaySmall, maxLines = 1)
+            RollingText(done?.resolve() ?: "—", Modifier.alignByBaseline(), style = MaterialTheme.typography.displaySmall)
             Text(remark.resolve(), Modifier.weight(1f).alignByBaseline(), style = MaterialTheme.typography.bodyLarge, color = FitColors.Muted, textAlign = TextAlign.End)
         }
         if (leavesOut(week.planned) || leavesOut(week.actual)) SmallNote(stringResource(Res.string.calendar_totals_incomplete))

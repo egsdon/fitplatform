@@ -1,5 +1,6 @@
 package io.fitplatform.shared.activities
 
+import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -17,6 +18,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -30,6 +32,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.PathMeasure
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.DrawScope
@@ -54,6 +57,7 @@ import androidx.compose.ui.unit.sp
 import io.fitplatform.designsystem.FitColors
 import io.fitplatform.designsystem.LocalPageMoving
 import io.fitplatform.designsystem.MapColors
+import io.fitplatform.designsystem.rememberAppearing
 import io.fitplatform.shared.resources.Res
 import io.fitplatform.shared.resources.map_of_route
 import io.fitplatform.shared.resources.route_shape
@@ -119,6 +123,8 @@ private fun BoxScope.Picture(
         )
     }
     val picture = if (streets) rememberMapPicture(frame) else null
+    // As the page comes up the run is drawn from its start to its end, and then its marks show.
+    val drawn = rememberAppearing(durationMillis = 1000, easing = FastOutSlowInEasing)
     val text = description ?: stringResource(if (picture != null) Res.string.map_of_route else Res.string.route_shape)
     Box(
         Modifier.fillMaxSize()
@@ -127,8 +133,8 @@ private fun BoxScope.Picture(
     ) {
         Box(Modifier.fillMaxSize().keptAsPicture(unless = if (small) LocalPageMoving.current else Never)) {
             if (picture != null) MapPicture(picture)
-            RouteLines(frame, route, others, lineWidth)
-            RouteMarks(frame, route, marks, lineWidth)
+            RouteLines(frame, route, others, lineWidth, drawn)
+            RouteMarks(frame, route, marks, lineWidth, Modifier.graphicsLayer { alpha = ((drawn() - 0.75f) / 0.25f).coerceIn(0f, 1f) })
         }
         if (cursor != null) Canvas(Modifier.fillMaxSize().graphicsLayer { }) {
             val at = cursor()?.let { frame.at(it, this) } ?: return@Canvas
@@ -173,20 +179,45 @@ private fun RouteGeometry.path(frame: MapFrame, density: Density) = Path().apply
     }
 }
 
+/** Each stretch of the route, between pauses, measured: for drawing only so much of it. */
+private fun RouteGeometry.measured(frame: MapFrame, density: Density): List<PathMeasure> = segments.map { segment ->
+    PathMeasure().apply {
+        setPath(Path().apply { segment.forEachIndexed { i, p -> frame.at(p, density).let { if (i == 0) moveTo(it.x, it.y) else lineTo(it.x, it.y) } } }, false)
+    }
+}
+
 @Composable
-private fun RouteLines(frame: MapFrame, route: RouteGeometry?, others: List<RouteGeometry>, width: Dp) {
+private fun RouteLines(frame: MapFrame, route: RouteGeometry?, others: List<RouteGeometry>, width: Dp, drawn: () -> Float) {
+    // Measured only while the route is still being drawn: true until it is whole, then false for good.
+    val drawing by remember(drawn) { derivedStateOf { drawn() < 1f } }
     Box(
         Modifier.fillMaxSize().drawWithCache {
             val line = route?.path(frame, this)
             val rest = others.map { it.path(frame, this) }
+            val stretches = if (drawing) route?.measured(frame, this).orEmpty() else emptyList()
+            val lengths = stretches.map { it.length }
+            val total = lengths.sum()
+            val part = Path()
             val stroke = Stroke(width.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round)
             // A dark edge keeps the line readable over busy streets.
             val casing = Stroke((width * 2).toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round)
             onDrawBehind {
                 rest.forEach { drawPath(it, FitColors.Accent, alpha = 0.38f, style = stroke) }
                 if (line != null) {
-                    drawPath(line, MapColors.Block, style = casing)
-                    drawPath(line, FitColors.Accent, style = stroke)
+                    val p = drawn()
+                    val shown = if (p >= 1f || total <= 0f) {
+                        line
+                    } else {
+                        part.reset()
+                        var left = total * p
+                        stretches.forEachIndexed { i, stretch ->
+                            if (left > 0f) stretch.getSegment(0f, minOf(left, lengths[i]), part, true)
+                            left -= lengths[i]
+                        }
+                        part
+                    }
+                    drawPath(shown, MapColors.Block, style = casing)
+                    drawPath(shown, FitColors.Accent, style = stroke)
                 }
             }
         },
@@ -195,12 +226,12 @@ private fun RouteLines(frame: MapFrame, route: RouteGeometry?, others: List<Rout
 
 /** The kilometres, and where it started. */
 @Composable
-private fun RouteMarks(frame: MapFrame, route: RouteGeometry?, marks: List<RouteMark>, width: Dp) {
+private fun RouteMarks(frame: MapFrame, route: RouteGeometry?, marks: List<RouteMark>, width: Dp, modifier: Modifier = Modifier) {
     if (route == null) return
     val density = LocalDensity.current
     val measurer = rememberTextMeasurer()
     val style = markStyle()
-    Canvas(Modifier.fillMaxSize()) {
+    Canvas(modifier.fillMaxSize()) {
         marks.forEach { m ->
             val at = frame.at(m.at, density)
             val laid = measurer.measure(m.label, style)

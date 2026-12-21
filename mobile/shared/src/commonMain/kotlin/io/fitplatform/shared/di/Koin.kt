@@ -1,5 +1,7 @@
 package io.fitplatform.shared.di
 
+import io.fitplatform.shared.trophies.TrophiesViewModel
+import io.fitplatform.shared.trophies.TrophyBook
 import io.fitplatform.shared.widget.TodayWidget
 import io.fitplatform.shared.widget.HomeWidgets
 import io.fitplatform.shared.shoes.ShoesViewModel
@@ -41,13 +43,14 @@ import org.koin.dsl.module
 
 val sharedModule = module {
     viewModelOf(::AppViewModel)
-    viewModel { HomeViewModel(get(), get(), get(), get(), offlineCopies = get(), progress = get(), reminders = get(), widgets = getOrNull(), news = get()) }
+    viewModel { HomeViewModel(get(), get(), get(), get(), offlineCopies = get(), progress = get(), reminders = get(), widgets = getOrNull(), news = get(), trophies = get()) }
     viewModelOf(::LoginViewModel)
     viewModel { RegisterViewModel(get()) }
     viewModelOf(::ProfileViewModel)
     viewModelOf(::GarminViewModel)
     viewModelOf(::IntervalsViewModel)
-    viewModel { ProgressViewModel(get(), get(), get()) }
+    viewModel { ProgressViewModel(get(), get(), get(), trophies = get()) }
+    viewModel { TrophiesViewModel(get(), get()) }
     viewModel { YearViewModel(get(), get()) }
     viewModelOf(::ActivitiesViewModel)
     viewModel { (id: String) -> ActivityDetailViewModel(id, get(), get(), shoeRepo = get()) }
@@ -58,10 +61,11 @@ val sharedModule = module {
     single(createdAtStart = true) {
         MorningReminders(get(), get(), get(), get(), activities = get()).also { r ->
             val widgets = getOrNull<HomeWidgets>()
-            get<SessionManager>().onSignOut { r.clear(); get<RunNews>().forget(); widgets?.update() }
+            get<SessionManager>().onSignOut { r.clear(); get<RunNews>().forget(); get<TrophyBook>().forget(); widgets?.update() }
         }
     }
     single { RunNews(get(), get(), get(), training = get(), profiles = get()) }
+    single { TrophyBook(get(), get(), get()) }
     // Android's worker and iOS's background refresh run it, and a push where there is one.
     single {
         val session = get<SessionManager>()

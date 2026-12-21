@@ -16,6 +16,7 @@ import io.fitplatform.shared.reminders.NewsWords
 import io.fitplatform.shared.reminders.Notifier
 import io.fitplatform.shared.reminders.Nudge
 import io.fitplatform.shared.reminders.RunNews
+import io.fitplatform.shared.trophies.TrophyKind
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -92,7 +93,8 @@ class RunNewsTest {
 
     @Test
     fun aNewRunGetsOneNoteWithItsNumbers() = runTest {
-        val runs = Runs(run("a", "2026-12-01T06:00:00Z", 5.6), run("b", "2026-12-05T06:00:00Z", 5.6))
+        // Longer runs before it: this one earns no trophy.
+        val runs = Runs(run("a", "2026-12-01T06:00:00Z", 12.0), run("b", "2026-12-05T06:00:00Z", 12.0))
         val saved = Saved(seen = Instant.parse("2026-12-05T06:00:00Z"))
         val phone = Phone()
         runs.cache.value += run("c", "2026-12-16T06:00:00Z", 10.2, seconds = 3130.0)
@@ -121,6 +123,16 @@ class RunNewsTest {
     }
 
     @Test
+    fun aRunThatEarnsATrophySaysSo() = runTest {
+        val runs = Runs(run("a", "2026-12-01T06:00:00Z", 5.6), run("b", "2026-12-05T06:00:00Z", 5.6))
+        val saved = Saved(seen = Instant.parse("2026-12-05T06:00:00Z"))
+        val phone = Phone()
+        runs.cache.value += run("c", "2026-12-16T06:00:00Z", 10.2, seconds = 3130.0)
+        news(runs, saved, phone).tell()
+        assertEquals(listOf("Trophy: 10K / 10.2 km · 52:10 · 5:07 /km"), phone.shown.map { "${it.title} / ${it.text}" })
+    }
+
+    @Test
     fun theTitleSaysWhatIsTrue() {
         val now = "2026-12-16T06:00:00Z"
         val year = listOf(run("a", "2026-03-01T06:00:00Z", 5.6), run("b", "2026-06-01T06:00:00Z", 5.6), run("c", "2026-09-01T06:00:00Z", 5.6))
@@ -135,6 +147,10 @@ class RunNewsTest {
         assertEquals("100 mi this year", title(run("x", now, 5.0), listOf(run("a", "2026-03-01T06:00:00Z", 98 * 1.609344)), units = UnitSystem.IMPERIAL))
         assertEquals("Tempo run: done", title(run("x", now, 5.0), year, done = "Tempo run"))
         assertEquals("Run x", title(run("x", now, 5.0), year))
+        assertEquals("Trophy: Half marathon", NewsWords.title(run("x", now, 21.2), year, "Tempo run", zone, UnitSystem.METRIC, TrophyKind.HALF).english(), "a trophy first")
+        assertEquals("Your best on this route", NewsWords.title(run("x", now, 5.0), year, "Tempo run", zone, UnitSystem.METRIC, routeBest = true).english(), "ahead of the plan")
+        assertEquals("Longest run this year", NewsWords.title(run("x", now, 12.0), year, null, zone, UnitSystem.METRIC, routeBest = true).english())
+        assertEquals("Trophy: 100 mi month", NewsWords.title(run("x", now, 5.0), year, null, zone, UnitSystem.IMPERIAL, TrophyKind.MONTH_100).english())
     }
 
     private val weeks = listOf(

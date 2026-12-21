@@ -141,7 +141,7 @@ import kotlin.math.roundToLong
 import kotlin.time.Clock
 
 @Composable
-fun ActivityDetailScreen(id: String, onBack: () -> Unit) {
+fun ActivityDetailScreen(id: String, onBack: () -> Unit, onOpenActivity: (String) -> Unit = {}) {
     // Keyed by the activity: beside the list (ActivitiesPanes) one screen shows one activity after another.
     val vm = koinViewModel<ActivityDetailViewModel>(key = "activity-$id") { parametersOf(id) }
     val s by vm.state.collectAsStateWithLifecycle()
@@ -158,6 +158,7 @@ fun ActivityDetailScreen(id: String, onBack: () -> Unit) {
         s.timezone?.let { runCatching { TimeZone.of(it) }.getOrNull() } ?: TimeZone.currentSystemDefault()
     }
     val summary = s.summary?.takeUnless { s.deleted }
+    val thisYear = remember(zone) { Clock.System.now().toLocalDateTime(zone).year }
     val recorded = charts?.route?.takeIf { it.isNotEmpty() }
     val route = s.route?.takeIf { recorded != null || summary != null }
     val marks = remember(charts, s.units) { charts?.distanceMarks(if (s.units == UnitSystem.IMPERIAL) Units.METERS_PER_MILE else Units.METERS_PER_KM).orEmpty() }
@@ -218,6 +219,7 @@ fun ActivityDetailScreen(id: String, onBack: () -> Unit) {
                     if (detail != null && summary.sport == Sport.RUNNING && (s.shoes.isNotEmpty() || detail.shoe != null)) {
                         part(key = "shoe", top = 18.dp) { ActivityShoe(detail.shoe, s.shoes, vm::setShoe) }
                     }
+                    s.race?.let { race -> part(key = "route", top = 30.dp) { RouteRaceSection(race, zone, thisYear, onOpenActivity) } }
                     if (detail != null) splits(detail, s.units)
                     if (charts != null) through(charts, heartRate, summary, detail, s.units, onMap = recorded != null && route != null, cursor, onCursor)
                     if (detail != null) {

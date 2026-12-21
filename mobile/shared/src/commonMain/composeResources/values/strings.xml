@@ -891,4 +891,56 @@
     <string name="sign_in_new_here">New here?</string>
     <string name="register_have_one">Already have one?</string>
     <string name="app_name">FitPlatform</string>
+
+    <!-- Trophies: earned from the runs on the phone. -->
+    <string name="trophies_title">Trophies</string>
+    <string name="trophies_count">%1$d of %2$d</string>
+    <string name="trophies_line">earned with your runs</string>
+    <string name="trophies_earned">Earned</string>
+    <string name="trophies_to_get">Still to get</string>
+    <string name="trophies_new_label">New</string>
+    <string name="trophy_new">New trophy</string>
+    <string name="trophy_best">Best: %1$s</string>
+    <string name="trophy_with">%1$s, %2$s</string>
+    <string name="notify_trophy">Trophy: %1$s</string>
+    <string name="trophy_ten_k">10K</string>
+    <string name="trophy_ten_k_text">A run of 10 km</string>
+    <string name="trophy_half">Half marathon</string>
+    <string name="trophy_half_text">A run of 21.1 km</string>
+    <string name="trophy_marathon">Marathon</string>
+    <string name="trophy_marathon_text">A run of 42.2 km</string>
+    <string name="trophy_two_hours">Two hours</string>
+    <string name="trophy_two_hours_text">A run of two hours</string>
+    <string name="trophy_climb">Climber</string>
+    <string name="trophy_climb_text">%1$s up in one run</string>
+    <string name="trophy_early_bird">Early bird</string>
+    <string name="trophy_early_bird_text">A run before 6:00</string>
+    <string name="trophy_night_owl">Night owl</string>
+    <string name="trophy_night_owl_text">A run after 21:00</string>
+    <string name="trophy_christmas">Christmas run</string>
+    <string name="trophy_christmas_text">A run on 25 December</string>
+    <string name="trophy_new_year">New Year's run</string>
+    <string name="trophy_new_year_text">A run on 1 January</string>
+    <string name="trophy_days">Seven days</string>
+    <string name="trophy_days_text">A run every day for a week</string>
+    <string name="trophy_weeks">Twelve weeks</string>
+    <string name="trophy_weeks_text">Runs in 12 weeks in a row</string>
+    <string name="trophy_month">%1$s month</string>
+    <string name="trophy_month_text">%1$s in one month</string>
+    <string name="trophy_year">%1$s year</string>
+    <string name="trophy_year_text">%1$s in one year</string>
+    <string name="trophy_runs">100 runs</string>
+    <string name="trophy_runs_text">A hundred runs</string>
+    <!-- A run among every run on the same route. -->
+    <string name="route_title">Same route</string>
+    <string name="route_best">Your best on this route</string>
+    <string name="route_first">Your first time on this route</string>
+    <string name="route_faster">%1$s faster than last time</string>
+    <string name="route_slower">%1$s slower than last time</string>
+    <string name="route_same_time">Same time as last time</string>
+    <string name="route_last">Last time: %1$s, %2$s</string>
+    <string name="route_this_run">This run</string>
+    <string name="route_the_best">The best</string>
+    <string name="route_gap">+%1$s</string>
+    <string name="route_seconds">%1$d s</string>
 </resources>

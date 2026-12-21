@@ -127,6 +127,14 @@
         <item quantity="one">%1$d run</item>
         <item quantity="other">%1$d runs</item>
     </plurals>
+    <plurals name="new_trophies">
+        <item quantity="one">%1$d new trophy</item>
+        <item quantity="other">%1$d new trophies</item>
+    </plurals>
+    <plurals name="trophy_days_count">
+        <item quantity="one">%1$d day</item>
+        <item quantity="other">%1$d days</item>
+    </plurals>
     <plurals name="weeks_in_a_row">
         <item quantity="one">%1$d week in a row</item>
         <item quantity="other">%1$d weeks in a row</item>

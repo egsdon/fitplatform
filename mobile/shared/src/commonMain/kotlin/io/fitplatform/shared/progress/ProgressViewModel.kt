@@ -4,6 +4,7 @@ import io.fitplatform.contracts.api.activity.Sport
 import io.fitplatform.domain.ActivityRepository
 import io.fitplatform.shared.activities.RouteGeometry
 import io.fitplatform.shared.activities.decodePolyline
+import io.fitplatform.shared.trophies.TrophyBook
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -54,6 +55,8 @@ data class ProgressState(
     val selectedDay: Int? = null,
     /** How far you have run this year; null before your first run. */
     val thisYear: Double? = null,
+    /** Trophies earned, and how many there are; null until worked out. */
+    val trophies: Pair<Int, Int>? = null,
 )
 
 /** The routes that start within 8 km of the place most of them start at: one map can show those. */
@@ -68,7 +71,12 @@ internal fun nearby(routes: List<RouteGeometry>): List<RouteGeometry> {
 }
 
 /** The Progress tab: your running over 12, 26 or 52 weeks. The saved copy shows at once, then the server's each time the tab opens. */
-class ProgressViewModel(private val repo: ProgressRepository, profiles: ProfileRepository, activities: ActivityRepository? = null) : ViewModel() {
+class ProgressViewModel(
+    private val repo: ProgressRepository,
+    profiles: ProfileRepository,
+    activities: ActivityRepository? = null,
+    trophies: TrophyBook? = null,
+) : ViewModel() {
     private val _state = MutableStateFlow(ProgressState())
     val state: StateFlow<ProgressState> = _state.asStateFlow()
     private var fetch: Job? = null
@@ -91,6 +99,9 @@ class ProgressViewModel(private val repo: ProgressRepository, profiles: ProfileR
                     runs.filter { YearMath.dayOf(it, zone).year == year }.sumOf { it.distanceM ?: 0.0 }
                 }.flowOn(Dispatchers.Default).collect { m -> _state.update { it.copy(thisYear = m) } }
             }
+        }
+        if (trophies != null) {
+            viewModelScope.launch { trophies.observe().collect { all -> _state.update { it.copy(trophies = all.count { t -> t.earned } to all.size) } } }
         }
         refresh()
     }

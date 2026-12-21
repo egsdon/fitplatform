@@ -39,7 +39,7 @@ import kotlin.time.Instant
 private val UTC = TimeZone.UTC
 
 /** A route of two points in Belgrade, a little apart for each [n]. */
-private fun route(n: Int) = encode(listOf(44.80 + n * 0.001 to 20.46, 44.81 + n * 0.001 to 20.47))
+private fun route(n: Int) = encodePolyline(listOf(44.80 + n * 0.001 to 20.46, 44.81 + n * 0.001 to 20.47))
 
 private fun run(
     id: String, at: String, km: Double, offsetS: Int? = null, sport: Sport = Sport.RUNNING, subSport: String? = null,
@@ -196,7 +196,7 @@ private class YearProfiles : ProfileRepository {
 }
 
 /** Google's encoded polyline, precision 5, as the server sends routes. */
-private fun encode(points: List<Pair<Double, Double>>): String = buildString {
+internal fun encodePolyline(points: List<Pair<Double, Double>>): String = buildString {
     var lastLat = 0L
     var lastLng = 0L
     fun put(v: Long) {

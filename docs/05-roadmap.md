@@ -449,6 +449,14 @@ Done: **sleep, HRV, Body Battery, weight and heart rate zones from Garmin** (bac
   - As a page comes up its cards rise into place one after another; then bars grow, line charts are drawn from the left, a run's route draws itself from start to finish, the days of the week grow in and large numbers roll up figure by figure (and roll again where they change).
   - Only as the page first comes up: what is scrolled to, or found again on coming back to a tab, is just there. The picture to share never moves, so it is never sent half drawn.
   - Tappable cards sink a touch under the finger. On Android "Remove animations" turns all of it off.
+- **Trophies:** 14 badges earned with your own runs, worked out on the phone from the runs it has ([Trophies.kt](../mobile/shared/src/commonMain/kotlin/io/fitplatform/shared/trophies/Trophies.kt)).
+  - Distances (10K, half, marathon), two hours, 500 m of climb, a run before 6:00 or after 21:00, Christmas Day and New Year's Day, seven days and twelve weeks in a row, 100 km (or miles) in a month and 1000 in a year, and 100 runs.
+  - Only runs count, and only what the run recorded: no guessing. Distances allow 0.5% for GPS, so a 10K that the watch makes 9.96 km still counts.
+  - Progress has a Trophies row; the page shows those earned (the date, opening the run) and the rest with a ring for how close you are.
+  - A trophy earned since the page was last open shows as a card on Today, and the note after a run names it ("Trophy: Half marathon"). What is seen is kept on the phone, and forgotten on signing out.
+- **Same route:** a run's page shows every run that went the same way, fastest first, and how this one went against last time ("28 s slower than last time"); another run opens on tap ([SameRoute.kt](../mobile/shared/src/commonMain/kotlin/io/fitplatform/shared/activities/SameRoute.kt)).
+  - The same way means much the same recorded distance (within 4%) and routes that stay close from start to finish, in the same direction. Worked out on the phone from each run's simplified line; runs without GPS never match.
+  - Times are the recorded ones the app shows, never adjusted. The note after a run says "Your best on this route" once three or more runs went that way.
 
 Still to do:
 - Performance: measure the baseline profile on a real Android phone.

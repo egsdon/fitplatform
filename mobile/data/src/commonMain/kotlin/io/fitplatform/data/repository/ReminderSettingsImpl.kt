@@ -30,11 +30,18 @@ class ReminderSettingsImpl(private val settings: Settings) : ReminderSettings {
         if (upTo == null) settings.remove(SEEN) else settings.putLong(SEEN, upTo.toEpochMilliseconds())
     }
 
+    override fun trophiesSeen(): Set<String> = settings.getString(TROPHIES, "").split(',').filter { it.isNotBlank() }.toSet()
+
+    override fun seeTrophies(names: Set<String>) {
+        if (names.isEmpty()) settings.remove(TROPHIES) else settings.putString(TROPHIES, names.sorted().joinToString(","))
+    }
+
     private companion object {
         const val ON = "morning_reminder_on"
         const val MINUTE = "morning_reminder_minute"
         const val AFTER_RUN = "notify_after_run"
         const val WEEKLY = "notify_weekly"
         const val SEEN = "notify_seen_up_to"
+        const val TROPHIES = "trophies_seen"
     }
 }

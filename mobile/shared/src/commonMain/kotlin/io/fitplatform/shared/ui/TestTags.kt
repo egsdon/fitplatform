@@ -34,6 +34,10 @@ object TestTags {
     const val HOME_TODAY = "home-today"
     const val HOME_WEEK = "home-week"
     const val HOME_LAST_RUN = "home-last-run"
+    const val HOME_TROPHY = "home-trophy"
+    const val OPEN_TROPHIES = "open-trophies"
+    const val TROPHIES_COUNT = "trophies-count"
+    const val ROUTE_HEADLINE = "route-headline"
     const val HOME_NIGHT = "home-night"
     const val HOME_HINT = "home-hint"
     const val PROFILE_REMINDER = "profile-reminder"
@@ -105,4 +109,6 @@ object TestTags {
     const val INTERVALS_NOTE = "intervals-note"
 
     fun tab(label: String) = "tab-$label"
+    fun trophy(name: String) = "trophy-$name"
+    fun routeRun(id: String) = "route-run-$id"
 }

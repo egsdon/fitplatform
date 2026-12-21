@@ -139,7 +139,7 @@ class PlanGeneratorPropertyTest {
             restDays = restDays,
             longRunDay = (DayOfWeek.entries - restDays).random(r),
             targetTimeSeconds = meters?.takeIf { r.nextBoolean() }?.let { (it / 1000.0 * r.nextInt(180, 480)).roundToInt() },
-            fitness = if (r.nextBoolean()) RunningFitness.fromPerformance(5000.0, r.nextDouble(15.0, 40.0) * 60) else null,
+            paces = if (r.nextBoolean()) r.nextInt(200, 420).let { tempo -> Paces(easy = tempo + r.nextInt(30, 120), tempo = tempo, interval = tempo - r.nextInt(5, 40)) } else null,
             zonePaces = if (r.nextBoolean()) mapOf(1 to 420, 2 to 390, 3 to 340, 4 to 300, 5 to 280) else emptyMap(),
             maxHr = if (r.nextBoolean()) r.nextInt(160, 205) else null,
         )

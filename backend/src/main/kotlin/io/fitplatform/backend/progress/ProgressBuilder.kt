@@ -65,9 +65,6 @@ object ProgressBuilder {
         }
         if (vo2max.isEmpty()) notes["vo2max"] = "No outdoor run of a mile or longer, race or entered result in these weeks or the 12 before."
 
-        val current = AthleteSnapshotBuilder.fitness(input.today, input.efforts, input.races, input.entered)
-        if (current == null) notes["predictions"] = "Needs an outdoor run of a mile or longer, a race or an entered result in the last 12 weeks."
-
         return ProgressDto(
             asOf = input.today,
             weeks = weeks,
@@ -76,8 +73,8 @@ object ProgressBuilder {
             vo2max = vo2max,
             garminVo2max = garminVo2max(input.garminVo2max, starts, input.today),
             garminPredictions = input.garminPredictions,
-            predictions = current?.let { (f, _) -> ProgressDto.PREDICTED.map { PredictionDto(it, f.predictSeconds(it)) } }.orEmpty(),
-            predictionSource = current?.second?.note,
+            // Race times are Garmin's alone, as you set them: this app predicts none.
+            predictions = emptyList(),
             records = input.records,
             notes = notes,
         )

@@ -1,5 +1,6 @@
 package io.fitplatform.domain
 
+import io.fitplatform.contracts.api.plan.PlanPacesDto
 import io.fitplatform.contracts.api.plan.ComparisonNote
 import io.fitplatform.contracts.api.plan.ComplianceSummaryDto
 import io.fitplatform.contracts.api.plan.MatchMethod
@@ -112,8 +113,8 @@ data class PlanDraftInput(
     val longRunDay: Int,
     val currentWeeklySeconds: Int? = null,
     val longestRecentRunSeconds: Int? = null,
-    /** A recent race or time trial: distance in meters and time in seconds. */
-    val recentResult: Pair<Int, Int>? = null,
+    /** The paces sessions aim at, as picked; null for heart-rate zones. */
+    val paces: PlanPacesDto? = null,
 )
 
 /** A completed workout compared step by step with the run matched to it. */

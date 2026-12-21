@@ -8,6 +8,7 @@ import io.fitplatform.backend.training.engine.GeneratedPlan
 import io.fitplatform.backend.training.engine.PlanGenerator
 import io.fitplatform.backend.training.engine.PlanGoal
 import io.fitplatform.backend.training.engine.PlanInputs
+import io.fitplatform.backend.training.engine.Paces
 import io.fitplatform.backend.training.engine.RunningFitness
 import io.fitplatform.contracts.api.activity.Sport
 import io.fitplatform.contracts.api.error.ErrorCodes
@@ -61,11 +62,22 @@ class PlanService(
         val restDays = req.restDays ?: profile.preferredRestDays
         if (restDays.any { it !in 1..7 }) errors += FieldError("restDays", "OUT_OF_RANGE", "Use days 1 (Monday) to 7 (Sunday)")
         if (req.longRunDay !in 1..7) errors += FieldError("longRunDay", "OUT_OF_RANGE", "Use a day from 1 (Monday) to 7 (Sunday)")
-        val result = req.recentResult
+        val chosen = req.paces
+        if (chosen != null) {
+            val all = listOf(chosen.easySecondsPerKm, chosen.tempoSecondsPerKm, chosen.intervalSecondsPerKm)
+            if (all.any { it !in Paces.RANGE }) {
+                errors += FieldError("paces", "OUT_OF_RANGE", "Choose paces from 2:30 to 15:00 a km")
+            } else if (chosen.intervalSecondsPerKm > chosen.tempoSecondsPerKm || chosen.tempoSecondsPerKm > chosen.easySecondsPerKm) {
+                errors += FieldError("paces", "OUT_OF_ORDER", "Intervals are the fastest, then tempo, then easy")
+            }
+        }
+        // Older apps send a result to work the paces out from.
+        val result = req.recentResult.takeIf { chosen == null }
         val fitness = result?.let { RunningFitness.fromPerformance(it.distanceMeters.toDouble(), it.durationSeconds.toDouble()) }
         if (result != null && fitness == null) {
             errors += FieldError("recentResult", "OUT_OF_RANGE", "Use a result from 1.5 km to a marathon, run in 3.5 minutes to 5 hours")
         }
+        val paces = chosen?.let { Paces(it.easySecondsPerKm, it.tempoSecondsPerKm, it.intervalSecondsPerKm) } ?: fitness?.let(Paces::of)
         if (errors.isNotEmpty()) throw ApiException.validation(errors)
 
         val measured = if (req.currentWeeklySeconds == null || req.longestRecentRunSeconds == null) measure(userId, time) else null
@@ -80,8 +92,8 @@ class PlanService(
             restDays = restDays.map { DayOfWeek(it) }.toSet(),
             longRunDay = DayOfWeek(req.longRunDay),
             targetTimeSeconds = req.targetTimeSeconds,
-            fitness = fitness,
-            zonePaces = fitness?.zonePaces() ?: emptyMap(),
+            paces = paces,
+            zonePaces = if (chosen != null) paces!!.zonePaces() else fitness?.zonePaces().orEmpty(),
             maxHr = profile.maxHr,
         )
         PlanGenerator.validate(inputs).takeIf { it.isNotEmpty() }?.let { throw ApiException.validation(it) }
@@ -107,6 +119,7 @@ class PlanService(
                 longestRecentRunSeconds = inputs.longestRecentRunSeconds,
                 longestRecentRunSource = if (req.longestRecentRunSeconds != null) InputSource.ENTERED else InputSource.ACTIVITIES,
                 recentResult = result,
+                paces = chosen,
                 vo2max = fitness?.let { (it.vo2max * 10).roundToInt() / 10.0 },
                 zonePacesSecondsPerKm = inputs.zonePaces,
                 paceMethod = fitness?.let { RunningFitness.METHOD },

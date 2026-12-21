@@ -9,17 +9,17 @@ import io.fitplatform.contracts.workout.WorkoutStep
 import io.fitplatform.contracts.workout.WorkoutText
 
 /**
- * The sessions plans are built from. Easy running is heart-rate zone 2. Hard sessions aim at paces from
- * [fitness] when it is known, otherwise at heart-rate zones 4 (threshold) and 5 (intervals); race pace only
- * appears when there is a goal pace. Every session is timed, so its duration is always known.
+ * The sessions plans are built from. With [paces], easy running, tempo and intervals aim at the athlete's own paces;
+ * without them at heart-rate zones 2, 4 and 5. Race pace only appears when there is a goal pace. Every session is
+ * timed, so its duration is always known.
  */
-internal class WorkoutLibrary(private val fitness: RunningFitness?, private val goalPaceSecondsPerKm: Int?) {
-    private val easyTarget = StepTarget.HeartRateZone(2)
-    private val thresholdTarget: StepTarget = fitness?.let { StepTarget.Pace(it.thresholdSecondsPerKm, PACE_TOLERANCE) } ?: StepTarget.HeartRateZone(4)
-    private val intervalTarget: StepTarget = fitness?.let { StepTarget.Pace(it.intervalSecondsPerKm, PACE_TOLERANCE) } ?: StepTarget.HeartRateZone(5)
+internal class WorkoutLibrary(private val paces: Paces?, private val goalPaceSecondsPerKm: Int?) {
+    private val easyTarget: StepTarget = paces?.let { StepTarget.Pace(it.easy, EASY_TOLERANCE) } ?: StepTarget.HeartRateZone(2)
+    private val thresholdTarget: StepTarget = paces?.let { StepTarget.Pace(it.tempo, PACE_TOLERANCE) } ?: StepTarget.HeartRateZone(4)
+    private val intervalTarget: StepTarget = paces?.let { StepTarget.Pace(it.interval, PACE_TOLERANCE) } ?: StepTarget.HeartRateZone(5)
 
     /** Strides need a pace: at heart rate they would be over before the heart rate rose. */
-    val hasStrides: Boolean get() = fitness != null
+    val hasStrides: Boolean get() = paces != null
 
     fun easy(seconds: Int, strides: Boolean = false): WorkoutDefinition {
         if (!strides || !hasStrides || seconds < MIN_EASY_WITH_STRIDES) return run("Easy run", WorkoutStep.Single(StepIntent.ACTIVE, StepDuration.Time(seconds), easyTarget))
@@ -29,7 +29,7 @@ internal class WorkoutLibrary(private val fitness: RunningFitness?, private val 
             WorkoutStep.Repeat(
                 STRIDES,
                 listOf(
-                    WorkoutStep.Single(StepIntent.ACTIVE, StepDuration.Time(STRIDE_SECONDS), StepTarget.Pace(fitness!!.intervalSecondsPerKm, 10), notes = "Quick and relaxed, not a sprint"),
+                    WorkoutStep.Single(StepIntent.ACTIVE, StepDuration.Time(STRIDE_SECONDS), StepTarget.Pace(paces!!.interval, 10), notes = "Quick and relaxed, not a sprint"),
                     WorkoutStep.Single(StepIntent.RECOVERY, StepDuration.Time(STRIDE_RECOVERY_SECONDS), notes = "Walk or jog"),
                 ),
             ),
@@ -103,6 +103,9 @@ internal class WorkoutLibrary(private val fitness: RunningFitness?, private val 
 
     companion object {
         const val PACE_TOLERANCE = 5
+
+        /** Easy running has more room either way than hard work. */
+        const val EASY_TOLERANCE = 15
         const val WARMUP = 15 * 60
         const val COOLDOWN = 10 * 60
         const val RACE_WARMUP = 10 * 60

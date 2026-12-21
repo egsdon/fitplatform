@@ -8,7 +8,6 @@ import io.fitplatform.contracts.api.plan.CreateScheduledWorkoutRequest
 import io.fitplatform.contracts.api.plan.PlanDto
 import io.fitplatform.contracts.api.plan.PlanSummaryDto
 import io.fitplatform.contracts.api.plan.PlanWeekDto
-import io.fitplatform.contracts.api.plan.RecentResultDto
 import io.fitplatform.contracts.api.plan.ScheduledWorkoutDto
 import io.fitplatform.contracts.api.plan.UpdateScheduledWorkoutRequest
 import io.fitplatform.contracts.api.plan.VolumeDto
@@ -187,7 +186,7 @@ class TrainingRepositoryImpl(
                 longRunDay = input.longRunDay,
                 currentWeeklySeconds = input.currentWeeklySeconds,
                 longestRecentRunSeconds = input.longestRecentRunSeconds,
-                recentResult = input.recentResult?.let { (meters, seconds) -> RecentResultDto(meters, seconds) },
+                paces = input.paces,
             ),
         )
     }.map { it.toDomain() }

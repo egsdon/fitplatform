@@ -16,7 +16,7 @@ import io.fitplatform.contracts.api.plan.MatchActivityRequest
 import io.fitplatform.contracts.api.plan.MatchMethod
 import io.fitplatform.contracts.api.plan.PlanStatus
 import io.fitplatform.contracts.api.plan.PlanSummaryDto
-import io.fitplatform.contracts.api.plan.RecentResultDto
+import io.fitplatform.contracts.api.plan.PlanPacesDto
 import io.fitplatform.contracts.api.plan.ScheduledWorkoutDto
 import io.fitplatform.contracts.api.plan.ScheduledWorkoutKind
 import io.fitplatform.contracts.api.plan.ScheduledWorkoutStatus
@@ -294,7 +294,8 @@ class TrainingRepositoryTest {
         val h = Harness { req ->
             val body = ContractsJson.decodeFromString(CreatePlanDraftRequest.serializer(), req.bodyText())
             assertEquals(listOf(1, 5), body.restDays)
-            assertEquals(RecentResultDto(10_000, 2700), body.recentResult)
+            assertEquals(PlanPacesDto(330, 275, 255), body.paces)
+            assertNull(body.recentResult, "older apps' field: not sent")
             assertNull(body.currentWeeklySeconds)
             problem(400, "VALIDATION_FAILED")
         }
@@ -305,7 +306,7 @@ class TrainingRepositoryTest {
                 runDaysPerWeek = 4,
                 restDays = setOf(5, 1),
                 longRunDay = 7,
-                recentResult = 10_000 to 2700,
+                paces = PlanPacesDto(330, 275, 255),
             ),
         )
         assertIs<AppError.Validation>(assertIs<Outcome.Failure>(result).error)

@@ -84,6 +84,10 @@ object TestTags {
     const val NEXT_WEEK = "next-week"
     const val NEW_PLAN = "new-plan"
     const val CREATE_DRAFT = "create-draft"
+    const val PLAN_NEXT = "plan-next"
+    const val PLAN_PACES_ON = "plan-paces-on"
+
+    fun planPace(kind: String) = "plan-pace-${kind.lowercase()}"
     const val APPROVE_PLAN = "approve-plan"
     const val GARMIN_CARD = "garmin-card"
     const val GARMIN_CONNECT = "garmin-connect"

@@ -3507,6 +3507,16 @@
             ],
             "format": "int32"
           },
+          "paces": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PlanPacesDto"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "recentResult": {
             "anyOf": [
               {
@@ -4459,6 +4469,16 @@
               }
             ]
           },
+          "paces": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PlanPacesDto"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "vo2max": {
             "type": [
               "number",
@@ -4499,6 +4519,28 @@
             "items": {
               "$ref": "#/components/schemas/PlanSummaryDto"
             }
+          }
+        }
+      },
+      "PlanPacesDto": {
+        "type": "object",
+        "required": [
+          "easySecondsPerKm",
+          "tempoSecondsPerKm",
+          "intervalSecondsPerKm"
+        ],
+        "properties": {
+          "easySecondsPerKm": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "tempoSecondsPerKm": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "intervalSecondsPerKm": {
+            "type": "integer",
+            "format": "int32"
           }
         }
       },

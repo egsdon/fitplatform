@@ -3,8 +3,6 @@ package io.fitplatform.shared
 import io.fitplatform.contracts.api.progress.NightDto
 import io.fitplatform.contracts.api.progress.RecoveryDto
 import io.fitplatform.contracts.api.activity.DeviceDto
-import io.fitplatform.contracts.api.activity.EffortType
-import io.fitplatform.contracts.api.activity.PersonalRecordDto
 import io.fitplatform.contracts.api.activity.Sport
 import io.fitplatform.contracts.api.integration.IntegrationCapabilitiesDto
 import io.fitplatform.contracts.api.integration.IntegrationDto
@@ -14,6 +12,7 @@ import io.fitplatform.contracts.api.plan.ComplianceSummaryDto
 import io.fitplatform.contracts.api.plan.InputSource
 import io.fitplatform.contracts.api.plan.MatchMethod
 import io.fitplatform.contracts.api.plan.PlanInputsDto
+import io.fitplatform.contracts.api.plan.PlanPacesDto
 import io.fitplatform.contracts.api.plan.PlanStatus
 import io.fitplatform.contracts.api.plan.ScheduledWorkoutKind
 import io.fitplatform.contracts.api.plan.ScheduledWorkoutStatus
@@ -60,9 +59,10 @@ import io.fitplatform.shared.calendar.BlockDraft
 import io.fitplatform.shared.calendar.CalendarMode
 import io.fitplatform.shared.calendar.CalendarViewModel
 import io.fitplatform.shared.calendar.DurationKind
+import io.fitplatform.shared.calendar.PaceKind
 import io.fitplatform.shared.calendar.PlanDraftViewModel
+import io.fitplatform.shared.calendar.PlanStep
 import io.fitplatform.shared.calendar.PlanViewModel
-import io.fitplatform.shared.calendar.ResultDistance
 import io.fitplatform.shared.calendar.TargetKind
 import io.fitplatform.shared.calendar.TrainingFormat
 import io.fitplatform.shared.calendar.WorkoutEditorViewModel
@@ -102,7 +102,6 @@ import kotlinx.datetime.DatePeriod
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.plus
-import kotlinx.datetime.toLocalDateTime
 
 class TrainingFormatTest {
 
@@ -679,30 +678,64 @@ class PlanViewModelsTest {
     )
 
     @Test
-    fun theFormChecksWhatItCanBeforeSending() = runTest {
+    fun theBuilderAsksOneQuestionAtATimeAndChecksEachBeforeMovingOn() = runTest {
         val training = FakeTraining()
         val vm = PlanDraftViewModel(training, FakeProfiles(restDays = setOf(1)))
         assertEquals(setOf(1), vm.state.value.shownRestDays)
+        assertEquals(PlanStep.GOAL, vm.state.value.step)
+        assertFalse(vm.back(), "back from the first question leaves")
 
-        vm.update { it.copy(targetTime = "1:75") }
-        vm.update { it.copy(resultDistance = ResultDistance.FIVE_K) }
-        vm.submit()
-        val errors = vm.state.value.errors
-        assertEquals(setOf("raceDate", "targetTimeSeconds", "recentResult"), errors.keys)
+        vm.next()
+        assertEquals(PlanStep.WHEN, vm.state.value.step)
+        vm.next()
+        assertEquals(PlanStep.WHEN, vm.state.value.step, "a race needs its day")
+        assertEquals(setOf("raceDate"), vm.state.value.errors.keys)
+        vm.update { it.copy(raceDate = LocalDate(2027, 3, 14)) }
+        vm.next()
+        assertEquals(PlanStep.WEEK, vm.state.value.step)
+        assertTrue(vm.state.value.errors.isEmpty())
+        vm.next()
+        assertEquals(PlanStep.PACES, vm.state.value.step)
+
+        // Paces are picked, and they have to make sense together.
+        vm.usePaces(true)
+        vm.setPace(PaceKind.EASY, 280)
+        vm.next()
+        assertEquals(PlanStep.PACES, vm.state.value.step)
+        assertEquals(setOf("paces"), vm.state.value.errors.keys)
+        vm.setPace(PaceKind.EASY, 330)
+        vm.next()
+        assertEquals(PlanStep.NOW, vm.state.value.step)
+        assertTrue(vm.back())
+        assertEquals(PlanStep.PACES, vm.state.value.step)
         assertTrue(training.drafts.isEmpty())
     }
 
     @Test
-    fun aDraftSendsOnlyWhatWasEnteredAndOpensWhenCreated() = runTest {
+    fun aMistakeFoundWhenSendingGoesBackToItsQuestion() = runTest {
+        val training = FakeTraining()
+        val vm = PlanDraftViewModel(training, FakeProfiles())
+        vm.goTo(PlanStep.NOW)
+        vm.update { it.copy(targetTime = "1:75") }
+        vm.submit()
+        assertEquals(setOf("raceDate", "targetTimeSeconds"), vm.state.value.errors.keys)
+        assertEquals(PlanStep.WHEN, vm.state.value.step)
+        assertTrue(training.drafts.isEmpty())
+    }
+
+    @Test
+    fun aDraftSendsOnlyWhatWasPickedAndOpensWhenCreated() = runTest {
         val training = FakeTraining()
         training.draft = Outcome.Success(plan(PlanStatus.DRAFT))
         val vm = PlanDraftViewModel(training, FakeProfiles(restDays = setOf(1)))
-        vm.update { it.copy(raceDate = LocalDate(2027, 3, 14), targetTime = "45:00", resultDistance = ResultDistance.FIVE_K, resultTime = "21:30") }
+        vm.update { it.copy(raceDate = LocalDate(2027, 3, 14), targetTime = "45:00") }
+        vm.usePaces(true)
+        vm.setPace(PaceKind.TEMPO, 285)
         vm.submit()
         val sent = training.drafts.single()
         assertEquals(TrainingGoal.TEN_K, sent.goal)
         assertEquals(2700, sent.targetTimeSeconds)
-        assertEquals(5_000 to 1290, sent.recentResult)
+        assertEquals(PlanPacesDto(easySecondsPerKm = 360, tempoSecondsPerKm = 285, intervalSecondsPerKm = 270), sent.paces)
         assertNull(sent.restDays, "untouched rest days are the profile's: left to the server")
         assertNull(sent.currentWeeklySeconds)
         assertNull(sent.weeks)
@@ -710,50 +743,36 @@ class PlanViewModelsTest {
 
         vm.opened()
         vm.toggleRestDay(5)
+        vm.usePaces(false)
         vm.update { it.copy(goal = TrainingGoal.GENERAL_FITNESS, weeklyMinutes = "180") }
         vm.submit()
         val second = training.drafts.last()
         assertEquals(setOf(1, 5), second.restDays)
         assertNull(second.raceDate)
         assertNull(second.targetTimeSeconds)
+        assertNull(second.paces, "heart rate: no paces")
         assertEquals(12, second.weeks)
         assertEquals(10_800, second.currentWeeklySeconds)
     }
 
     @Test
-    fun yourBestRecentRecordIsPickedToStartFrom() = runTest {
-        val zone = TimeZone.currentSystemDefault()
-        fun record(type: EffortType, seconds: Double, on: String) = PersonalRecordDto(type, seconds, "a", "Run", Instant.parse("${on}T10:00:00Z"))
+    fun onlyGarminsOwnTimesAreKnownNothingIsPredicted() = runTest {
         val progress = object : ProgressRepository {
             override suspend fun cached(weeks: Int) = error("unused")
             override suspend fun setGarminPrediction(distanceMeters: Double, seconds: Int?) = error("unused")
             override suspend fun progress(weeks: Int): Outcome<ProgressDto> = Outcome.Success(
                 ProgressDto(
                     asOf = LocalDate(2026, 12, 9), weeks = emptyList(), consistency = ConsistencyDto(0, 0, 0, 0), load = emptyList(), vo2max = emptyList(),
-                    predictions = listOf(PredictionDto(10_000.0, 2790), PredictionDto(21_097.5, 6050)),
-                    garminPredictions = listOf(GarminPredictionDto(10_000.0, 2730, LocalDate(2026, 12, 8))), // goes before the app's own
-                    records = listOf(
-                        record(EffortType.KM_1, 210.0, "2026-12-01"), // not a distance to set paces from
-                        record(EffortType.KM_5, 1330.0, "2026-12-01"),
-                        record(EffortType.KM_10, 2700.0, "2026-06-01"), // faster, but half a year ago
-                    ),
+                    // An older server's own estimate: not used.
+                    predictions = listOf(PredictionDto(5_000.0, 1290), PredictionDto(21_097.5, 6050)),
+                    garminPredictions = listOf(GarminPredictionDto(10_000.0, 2730, LocalDate(2026, 12, 8))),
+                    records = emptyList(),
                 ),
             )
         }
-        val training = FakeTraining()
-        val vm = PlanDraftViewModel(training, FakeProfiles(), progress, FixedClock)
-        val s = vm.state.value
-        assertEquals(listOf(ResultDistance.FIVE_K, ResultDistance.TEN_K), s.records.map { it.distance })
-        assertEquals(Instant.parse("2026-12-01T10:00:00Z").toLocalDateTime(zone).date, s.records.first().on)
-        assertEquals(ResultDistance.FIVE_K, s.resultDistance)
-        assertEquals(1330, TrainingFormat.parseTime(s.resultTime))
-        assertEquals(2730, s.predictions[10_000])
-        assertEquals(6050, s.predictions[ResultDistance.HALF_MARATHON.meters])
-
-        training.draft = Outcome.Success(plan(PlanStatus.DRAFT))
-        vm.update { it.copy(raceDate = LocalDate(2027, 3, 14)) }
-        vm.submit()
-        assertEquals(5_000 to 1330, training.drafts.single().recentResult)
+        val vm = PlanDraftViewModel(FakeTraining(), FakeProfiles(), progress)
+        assertEquals(mapOf(10_000 to 2730), vm.state.value.garminTimes)
+        assertFalse(vm.state.value.pacesOn, "heart rate until paces are picked")
     }
 
     @Test
@@ -762,8 +781,10 @@ class PlanViewModelsTest {
         training.draft = Outcome.Failure(AppError.Validation(mapOf("longRunDay" to "The long run day is one of your rest days"), "Check the plan"))
         val vm = PlanDraftViewModel(training, FakeProfiles())
         vm.update { it.copy(raceDate = LocalDate(2027, 3, 14)) }
+        vm.goTo(PlanStep.NOW)
         vm.submit()
         assertEquals(UiText.Plain("The long run day is one of your rest days"), vm.state.value.errors["longRunDay"])
+        assertEquals(PlanStep.WEEK, vm.state.value.step, "back to the question it is about")
         assertEquals(UiText.Plain("Check the plan"), vm.state.value.message)
         assertNull(vm.state.value.createdPlanId)
     }

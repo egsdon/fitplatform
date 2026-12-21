@@ -1,5 +1,6 @@
 package io.fitplatform.android
 
+import io.fitplatform.shared.widget.HomeWidgets
 import io.fitplatform.shared.reminders.Notifier
 import org.koin.dsl.module
 import android.app.Application
@@ -21,7 +22,12 @@ class FitApplication : Application() {
         super.onCreate()
         initKoin(ApiConfig(baseUrl = BuildConfig.API_BASE_URL, logging = BuildConfig.DEBUG)) {
             androidContext(this@FitApplication)
-            modules(module { single<Notifier> { AndroidNotifier(this@FitApplication) } })
+            modules(
+                module {
+                    single<Notifier> { AndroidNotifier(this@FitApplication) }
+                    single<HomeWidgets> { AndroidHomeWidgets(this@FitApplication) }
+                },
+            )
         }
         AndroidPush.start(this)
     }

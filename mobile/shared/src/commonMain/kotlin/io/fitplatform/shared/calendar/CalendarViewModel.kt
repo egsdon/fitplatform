@@ -1,5 +1,6 @@
 package io.fitplatform.shared.calendar
 
+import io.fitplatform.shared.widget.HomeWidgets
 import io.fitplatform.shared.reminders.MorningReminders
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -66,6 +67,7 @@ class CalendarViewModel(
     profiles: ProfileRepository,
     private val clock: Clock = Clock.System,
     private val reminders: MorningReminders? = null,
+    private val widgets: HomeWidgets? = null,
 ) : ViewModel() {
     private var zone: TimeZone = TimeZone.currentSystemDefault()
     private val _state = MutableStateFlow(clock.todayIn(zone).let { CalendarUiState(today = it, weekStart = TrainingFormat.monday(it)) })
@@ -163,6 +165,7 @@ class CalendarViewModel(
                 fetched += result.value.weeks.map { it.startsOn }
                 planFetched = true
                 reminders?.let { r -> viewModelScope.launch { r.refreshQuietly() } }
+                widgets?.update()
             }
             _state.update { s ->
                 when (result) {

@@ -1,5 +1,6 @@
 package io.fitplatform.shared.home
 
+import io.fitplatform.shared.widget.HomeWidgets
 import io.fitplatform.shared.reminders.MorningReminders
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Instant
@@ -93,6 +94,7 @@ class HomeViewModel(
     private val offlineCopies: OfflineCopies = OfflineCopies { },
     private val progress: ProgressRepository? = null,
     private val reminders: MorningReminders? = null,
+    private val widgets: HomeWidgets? = null,
 ) : ViewModel() {
     val profile: StateFlow<Profile?> = profiles.observe().stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
@@ -206,6 +208,7 @@ class HomeViewModel(
             is Outcome.Success -> {
                 r.value.today?.let { todayFromServer = true; _state.update { s -> s.copy(today = it) } }
                 reminders?.let { viewModelScope.launch { it.refreshQuietly() } }
+                widgets?.update()
                 _state.update { s ->
                     s.copy(
                         loaded = true,

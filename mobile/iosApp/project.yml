@@ -33,8 +33,10 @@ targets:
         UILaunchScreen: {}
         # The app is dark whatever the phone is set to: white clock and battery, dark keyboard and dialogs.
         UIUserInterfaceStyle: Dark
-        # Silent pushes wake the app to refresh (docs/06-your-part.md, "Optional").
-        UIBackgroundModes: [remote-notification]
+        # Silent pushes wake the app to refresh (docs/06-your-part.md, "Optional"). Background refresh (fetch) checks
+        # for new runs now and then without push: it needs no entitlement, so free Apple IDs have it too.
+        UIBackgroundModes: [remote-notification, fetch]
+        BGTaskSchedulerPermittedIdentifiers: [io.fitplatform.check]
         CADisableMinimumFrameDurationOnPhone: true
         UISupportedInterfaceOrientations:
           - UIInterfaceOrientationPortrait

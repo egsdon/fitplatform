@@ -35,6 +35,9 @@ class AndroidNotifier(private val context: Context, private val clock: Clock = C
         prefs.getStringSet(SAVED, emptySet()).orEmpty().mapNotNull(::parse).filter { it.at > now }.forEach(::schedule)
     }
 
+    /** A note about a new run, on its own channel: it can be turned off apart from the reminders. */
+    override fun show(nudge: Nudge) = post(context, RUNS_CHANNEL, context.getString(R.string.runs_channel), nudge.id, nudge.title, nudge.text)
+
     private fun schedule(n: Nudge) = alarms.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, n.at.toEpochMilliseconds(), pending(n))
 
     private fun pending(n: Nudge): PendingIntent = PendingIntent.getBroadcast(
@@ -74,26 +77,32 @@ class ReminderReceiver : BroadcastReceiver() {
         }
     }
 
-    private fun show(context: Context, intent: Intent) {
-        val manager = context.getSystemService(NotificationManager::class.java)
-        if (!manager.areNotificationsEnabled()) return
-        manager.createNotificationChannel(NotificationChannel(CHANNEL, context.getString(R.string.reminder_channel), NotificationManager.IMPORTANCE_DEFAULT))
-        val open = context.packageManager.getLaunchIntentForPackage(context.packageName)?.let {
-            PendingIntent.getActivity(context, 0, it, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
-        }
-        val notification = android.app.Notification.Builder(context, CHANNEL)
-            .setSmallIcon(R.drawable.ic_notification)
-            .setColor(ORANGE)
-            .setContentTitle(intent.getStringExtra(AndroidNotifier.TITLE))
-            .setContentText(intent.getStringExtra(AndroidNotifier.TEXT))
-            .setContentIntent(open)
-            .setAutoCancel(true)
-            .build()
-        manager.notify(intent.getIntExtra(AndroidNotifier.ID, 0), notification)
-    }
+    private fun show(context: Context, intent: Intent) = post(
+        context, REMINDER_CHANNEL, context.getString(R.string.reminder_channel),
+        intent.getIntExtra(AndroidNotifier.ID, 0), intent.getStringExtra(AndroidNotifier.TITLE), intent.getStringExtra(AndroidNotifier.TEXT),
+    )
+}
 
-    private companion object {
-        const val CHANNEL = "morning_reminder"
-        const val ORANGE = 0xFFFF6B2C.toInt()
+// The channel keeps its first id: phones that had the morning reminder keep their setting for it.
+private const val REMINDER_CHANNEL = "morning_reminder"
+private const val RUNS_CHANNEL = "runs"
+private const val ORANGE = 0xFFFF6B2C.toInt()
+
+/** Shows a notification now; tapping it opens the app. Nothing when notifications are off for the app. */
+private fun post(context: Context, channel: String, channelName: String, id: Int, title: String?, text: String?) {
+    val manager = context.getSystemService(NotificationManager::class.java)
+    if (!manager.areNotificationsEnabled()) return
+    manager.createNotificationChannel(NotificationChannel(channel, channelName, NotificationManager.IMPORTANCE_DEFAULT))
+    val open = context.packageManager.getLaunchIntentForPackage(context.packageName)?.let {
+        PendingIntent.getActivity(context, 0, it, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
     }
+    val notification = android.app.Notification.Builder(context, channel)
+        .setSmallIcon(R.drawable.ic_notification)
+        .setColor(ORANGE)
+        .setContentTitle(title)
+        .setContentText(text)
+        .setContentIntent(open)
+        .setAutoCancel(true)
+        .build()
+    manager.notify(id, notification)
 }

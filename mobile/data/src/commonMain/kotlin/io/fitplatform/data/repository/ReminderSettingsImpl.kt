@@ -3,6 +3,8 @@ package io.fitplatform.data.repository
 import com.russhwolf.settings.Settings
 import io.fitplatform.domain.MorningReminder
 import io.fitplatform.domain.ReminderSettings
+import io.fitplatform.domain.RunNewsSettings
+import kotlin.time.Instant
 
 class ReminderSettingsImpl(private val settings: Settings) : ReminderSettings {
     override fun read() = MorningReminder(
@@ -15,8 +17,24 @@ class ReminderSettingsImpl(private val settings: Settings) : ReminderSettings {
         settings.putInt(MINUTE, reminder.minuteOfDay)
     }
 
+    override fun readNews() = RunNewsSettings(afterRun = settings.getBoolean(AFTER_RUN, false), weekly = settings.getBoolean(WEEKLY, false))
+
+    override fun saveNews(news: RunNewsSettings) {
+        settings.putBoolean(AFTER_RUN, news.afterRun)
+        settings.putBoolean(WEEKLY, news.weekly)
+    }
+
+    override fun seenUpTo(): Instant? = settings.getLongOrNull(SEEN)?.let(Instant::fromEpochMilliseconds)
+
+    override fun seen(upTo: Instant?) {
+        if (upTo == null) settings.remove(SEEN) else settings.putLong(SEEN, upTo.toEpochMilliseconds())
+    }
+
     private companion object {
         const val ON = "morning_reminder_on"
         const val MINUTE = "morning_reminder_minute"
+        const val AFTER_RUN = "notify_after_run"
+        const val WEEKLY = "notify_weekly"
+        const val SEEN = "notify_seen_up_to"
     }
 }

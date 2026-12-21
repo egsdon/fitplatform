@@ -2,6 +2,8 @@ package io.fitplatform.shared.reminders
 
 import androidx.compose.runtime.Composable
 import io.fitplatform.contracts.api.profile.UnitSystem
+import io.fitplatform.domain.ActivityRepository
+import io.fitplatform.domain.MorningReminder
 import io.fitplatform.domain.ProfileRepository
 import io.fitplatform.domain.ReminderSettings
 import io.fitplatform.domain.TrainingRepository
@@ -27,13 +29,16 @@ import kotlinx.datetime.plus
 import kotlinx.datetime.toInstant
 import kotlinx.datetime.todayIn
 
-/** A notification at [at], with its words. [id] is the day's, so a day has one at most. */
+/** A notification at [at], with its words. A run day's [id] is the day's, so a day has one at most. */
 data class Nudge(val id: Int, val at: Instant, val title: String, val text: String)
 
 /** The phone's own notifications. */
 interface Notifier {
     /** Replaces every nudge this app scheduled before with [nudges]. */
     fun replace(nudges: List<Nudge>)
+
+    /** Shows [nudge] now, as a note about a run: apart from the scheduled ones. */
+    fun show(nudge: Nudge)
 }
 
 /** Asks to show notifications, if not asked before; [onResult] says whether they may be shown. */
@@ -41,15 +46,17 @@ interface Notifier {
 expect fun rememberAskToNotify(onResult: (Boolean) -> Unit): () -> Unit
 
 /**
- * The morning reminder: on each of the next [DAYS] days with a workout planned, a notification at the chosen time
- * saying what it is. Worked out from the calendar as saved on this phone, each time the app reads it, so a moved
- * workout moves its reminder; nothing for rest days.
+ * The scheduled notifications. The morning reminder: on each of the next [DAYS] days with a workout planned, a
+ * notification at the chosen time saying what it is; nothing for rest days. And Monday's look back at last week, when
+ * on. Worked out from what is saved on this phone, each time the app reads it and at each [BackgroundCheck], so a
+ * moved workout moves its reminder.
  */
 class MorningReminders(
     private val training: TrainingRepository,
     private val settings: ReminderSettings,
     private val notifier: Notifier,
     private val profiles: ProfileRepository? = null,
+    private val activities: ActivityRepository? = null,
     private val clock: Clock = Clock.System,
     private val zone: () -> TimeZone = { TimeZone.currentSystemDefault() },
     private val words: suspend (UiText) -> String = { it.load() },
@@ -58,21 +65,29 @@ class MorningReminders(
 
     suspend fun refresh() = one.withLock {
         val reminder = settings.read()
-        if (!reminder.on) return@withLock notifier.replace(emptyList())
+        val weekly = settings.readNews().weekly && activities != null
+        if (!reminder.on && !weekly) return@withLock notifier.replace(emptyList())
         val tz = zone()
         val now = clock.now()
+        val units = profiles?.observe()?.first()?.unitSystem ?: UnitSystem.METRIC
+        val runDays = if (reminder.on) runDays(reminder, tz, now, units) else emptyList()
+        val recap = if (weekly) NewsWords.recap(activities.observe().first(), now, tz, units)?.let {
+            Nudge(RECAP_ID + it.monday.toEpochDays().toInt(), it.at, words(it.title), words(it.text))
+        } else null
+        notifier.replace((runDays + listOfNotNull(recap)).sortedBy { it.at })
+    }
+
+    private suspend fun runDays(reminder: MorningReminder, tz: TimeZone, now: Instant, units: UnitSystem): List<Nudge> {
         val today = clock.todayIn(tz)
         val last = today.plus(DatePeriod(days = DAYS - 1))
-        val calendar = training.cachedCalendar(today, last) ?: return@withLock notifier.replace(emptyList())
-        val units = profiles?.observe()?.first()?.unitSystem ?: UnitSystem.METRIC
+        val calendar = training.cachedCalendar(today, last) ?: return emptyList()
         val time = LocalTime(reminder.minuteOfDay / 60, reminder.minuteOfDay % 60)
-        val nudges = calendar.weeks.flatMap { it.days }.filter { it.date in today..last }.sortedBy { it.date }.mapNotNull { day ->
+        return calendar.weeks.flatMap { it.days }.filter { it.date in today..last }.sortedBy { it.date }.mapNotNull { day ->
             val workout = day.workouts.firstOrNull { TrainingFormat.state(it, today) == WorkoutState.PLANNED } ?: return@mapNotNull null
             val at = LocalDateTime(day.date, time).toInstant(tz)
             if (at <= now) return@mapNotNull null
             Nudge(day.date.toEpochDays().toInt(), at, words(uiText(Res.string.reminder_title, workout.definition.name)), words(WorkoutWords.line(workout, units)).replaceFirstChar { it.uppercase() })
         }
-        notifier.replace(nudges)
     }
 
     /** Signed out: nothing more about that account's workouts. */
@@ -89,8 +104,11 @@ class MorningReminders(
     }
 
     companion object {
-        /** A week ahead: the app is opened more often than that. */
+        /** A week ahead: the app, or a check in the background, comes more often than that. */
         const val DAYS = 7
+
+        /** Apart from the run days' ids, which are days since 1970. */
+        const val RECAP_ID = 1_000_000
     }
 }
 

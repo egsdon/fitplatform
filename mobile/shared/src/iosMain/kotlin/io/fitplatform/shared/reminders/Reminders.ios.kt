@@ -33,6 +33,17 @@ private suspend fun askToNotify(): Boolean = suspendCoroutine { done ->
 
 /** Local notifications, kept by iOS until they show: no server, no push. The app has no others, so all are replaced. */
 class IosNotifier(private val clock: Clock = Clock.System) : Notifier {
+    /** A note about a new run: shown at once (no trigger), so nothing waits to be replaced. */
+    override fun show(nudge: Nudge) {
+        val content = UNMutableNotificationContent().apply {
+            setTitle(nudge.title)
+            setBody(nudge.text)
+            setSound(UNNotificationSound.defaultSound())
+        }
+        UNUserNotificationCenter.currentNotificationCenter()
+            .addNotificationRequest(UNNotificationRequest.requestWithIdentifier("run-${nudge.id}", content, null), withCompletionHandler = null)
+    }
+
     override fun replace(nudges: List<Nudge>) {
         val center = UNUserNotificationCenter.currentNotificationCenter()
         center.removeAllPendingNotificationRequests()

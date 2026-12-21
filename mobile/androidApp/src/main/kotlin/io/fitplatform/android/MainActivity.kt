@@ -30,6 +30,7 @@ class FitApplication : Application() {
             )
         }
         AndroidPush.start(this)
+        CheckWorker.schedule(this)
     }
 }
 

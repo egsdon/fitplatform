@@ -70,7 +70,7 @@ class MorningReminders(
             val workout = day.workouts.firstOrNull { TrainingFormat.state(it, today) == WorkoutState.PLANNED } ?: return@mapNotNull null
             val at = LocalDateTime(day.date, time).toInstant(tz)
             if (at <= now) return@mapNotNull null
-            Nudge(day.date.toEpochDays().toInt(), at, words(uiText(Res.string.reminder_title, workout.definition.name)), words(WorkoutWords.line(workout, units)))
+            Nudge(day.date.toEpochDays().toInt(), at, words(uiText(Res.string.reminder_title, workout.definition.name)), words(WorkoutWords.line(workout, units)).replaceFirstChar { it.uppercase() })
         }
         notifier.replace(nudges)
     }

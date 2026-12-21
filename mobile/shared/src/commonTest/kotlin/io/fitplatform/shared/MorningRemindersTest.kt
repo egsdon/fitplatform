@@ -1,0 +1,76 @@
+package io.fitplatform.shared
+
+import io.fitplatform.contracts.api.plan.ScheduledWorkoutStatus
+import io.fitplatform.domain.MorningReminder
+import io.fitplatform.domain.ReminderSettings
+import io.fitplatform.shared.reminders.MorningReminders
+import io.fitplatform.shared.reminders.Notifier
+import io.fitplatform.shared.reminders.Nudge
+import io.fitplatform.shared.reminders.clockText
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.time.Clock
+import kotlin.time.Instant
+import kotlinx.coroutines.test.runTest
+import kotlinx.datetime.LocalDate
+import kotlinx.datetime.TimeZone
+
+class MorningRemindersTest {
+    private class Saved(var r: MorningReminder) : ReminderSettings {
+        override fun read() = r
+        override fun save(reminder: MorningReminder) { r = reminder }
+    }
+
+    private class Phone : Notifier {
+        var scheduled: List<Nudge>? = null
+        override fun replace(nudges: List<Nudge>) { scheduled = nudges }
+    }
+
+    private val zone = TimeZone.of("Europe/Belgrade")
+    private val monday = LocalDate(2026, 12, 14)
+
+    /** Tuesday 15 December, 08:30 in Belgrade: today's 07:00 has passed. */
+    private fun at(time: String) = object : Clock { override fun now() = Instant.parse(time) }
+
+    private fun reminders(training: FakeTraining, settings: ReminderSettings, phone: Phone, now: String = "2026-12-15T07:30:00Z") =
+        MorningReminders(training, settings, phone, clock = at(now), zone = { zone }, words = { it.english() })
+
+    private fun training() = FakeTraining().apply {
+        val tue = workout("a", LocalDate(2026, 12, 15))
+        val thu = workout("b", LocalDate(2026, 12, 17))
+        val fri = workout("c", LocalDate(2026, 12, 18), status = ScheduledWorkoutStatus.SKIPPED)
+        val mon = workout("d", LocalDate(2026, 12, 21))
+        val nextTue = workout("e", LocalDate(2026, 12, 22))
+        saved[monday] = week(monday, tue, thu, fri)
+        saved[LocalDate(2026, 12, 21)] = week(LocalDate(2026, 12, 21), mon, nextTue)
+    }
+
+    @Test
+    fun onlyDaysWithAWorkoutStillToDoAndOnlyTheWeekAhead() = runTest {
+        val phone = Phone()
+        reminders(training(), Saved(MorningReminder(on = true, minuteOfDay = 7 * 60)), phone).refresh()
+        // Today's 07:00 is gone, Friday's was skipped, next Tuesday is past the week.
+        assertEquals(
+            listOf("2026-12-17T06:00:00Z Today: Easy run / 5.4 km, about 30 min", "2026-12-21T06:00:00Z Today: Easy run / 5.4 km, about 30 min"),
+            phone.scheduled!!.map { "${it.at} ${it.title} / ${it.text}" },
+        )
+    }
+
+    @Test
+    fun offOrNothingSavedClearsWhatWasScheduled() = runTest {
+        val phone = Phone().apply { scheduled = listOf(Nudge(1, Instant.parse("2026-12-16T06:00:00Z"), "x", "y")) }
+        reminders(training(), Saved(MorningReminder(on = false)), phone).refresh()
+        assertEquals(emptyList(), phone.scheduled)
+        phone.scheduled = null
+        reminders(FakeTraining(), Saved(MorningReminder(on = true)), phone).refresh()
+        assertEquals(emptyList(), phone.scheduled, "no calendar on the phone: nothing to remind of")
+    }
+
+    @Test
+    fun theTimeIsTheOnePickedOnThePhonesClock() = runTest {
+        val phone = Phone()
+        reminders(training(), Saved(MorningReminder(on = true, minuteOfDay = 5 * 60 + 45)), phone, now = "2026-12-15T04:00:00Z").refresh()
+        assertEquals(Instant.parse("2026-12-15T04:45:00Z"), phone.scheduled!!.first().at, "05:45 in Belgrade, still to come")
+        assertEquals(listOf("07:00", "05:45", "23:55"), listOf(7 * 60, 5 * 60 + 45, 23 * 60 + 55).map(::clockText))
+    }
+}

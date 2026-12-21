@@ -157,6 +157,14 @@
     <string name="recovery_hint_sleep">Short night. Take it easy today.</string>
     <string name="recovery_hint_battery">Body Battery is low. Take it easy today.</string>
     <string name="progress_body">Body</string>
+    <string name="reminder_heading">Morning reminder</string>
+    <string name="reminder_remind_me">Remind me</string>
+    <string name="reminder_off">Off</string>
+    <string name="reminder_on">On</string>
+    <string name="reminder_time">Time</string>
+    <string name="reminder_note">Only on days with a workout.</string>
+    <string name="reminder_denied">Notifications are off for FitPlatform. Turn them on in the phone\'s settings.</string>
+    <string name="reminder_title">Today: %1$s</string>
     <string name="recovery_weight">Weight</string>
     <string name="progress_records_note">Your fastest stretch in any outdoor run. Treadmill runs don't count.</string>
     <string name="progress_calculated">calculated</string>

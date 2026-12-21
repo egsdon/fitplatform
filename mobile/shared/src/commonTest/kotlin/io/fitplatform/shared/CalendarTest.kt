@@ -275,7 +275,7 @@ internal fun aRun(id: String, startAt: String, sport: Sport = Sport.RUNNING) = A
     trainingLoad = null, polyline = null,
 )
 
-private val planSummary = PlanSummary(
+internal val planSummary = PlanSummary(
     id = "plan", status = PlanStatus.ACTIVE, goal = TrainingGoal.TEN_K, raceDate = LocalDate(2027, 3, 14), targetTimeSeconds = null,
     goalPaceSecondsPerKm = null, startDate = LocalDate(2026, 12, 7), endDate = LocalDate(2027, 3, 14), pausedOn = null, version = 1,
 )
@@ -332,7 +332,7 @@ private class FakeActivities(vararg runs: ActivitySummary) : ActivityRepository 
     override suspend fun refreshDetail(id: String): Outcome<ActivityDetailBundle> = error("unused")
 }
 
-private open class FakeTraining : TrainingRepository {
+internal open class FakeTraining : TrainingRepository {
     val saved = mutableMapOf<LocalDate, CalendarWeek>()
     var server: (LocalDate, LocalDate) -> Outcome<CalendarSnapshot> = { _, _ -> Outcome.Failure(AppError.Network) }
     val fetches = mutableListOf<Pair<LocalDate, LocalDate>>()

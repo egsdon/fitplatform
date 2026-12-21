@@ -35,6 +35,7 @@ object TestTags {
     const val HOME_WEEK = "home-week"
     const val HOME_NIGHT = "home-night"
     const val HOME_HINT = "home-hint"
+    const val PROFILE_REMINDER = "profile-reminder"
     const val PROGRESS_RUNNING = "progress-running"
     const val PROGRESS_LOAD = "progress-load"
     const val PROGRESS_FITNESS = "progress-fitness"

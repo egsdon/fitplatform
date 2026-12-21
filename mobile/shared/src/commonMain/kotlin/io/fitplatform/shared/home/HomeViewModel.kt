@@ -1,5 +1,6 @@
 package io.fitplatform.shared.home
 
+import io.fitplatform.shared.reminders.MorningReminders
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Instant
 import io.fitplatform.domain.ProgressRepository
@@ -91,6 +92,7 @@ class HomeViewModel(
     private val clock: Clock = Clock.System,
     private val offlineCopies: OfflineCopies = OfflineCopies { },
     private val progress: ProgressRepository? = null,
+    private val reminders: MorningReminders? = null,
 ) : ViewModel() {
     val profile: StateFlow<Profile?> = profiles.observe().stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
@@ -203,6 +205,7 @@ class HomeViewModel(
         when (val r = training.refreshCalendar(from, to)) {
             is Outcome.Success -> {
                 r.value.today?.let { todayFromServer = true; _state.update { s -> s.copy(today = it) } }
+                reminders?.let { viewModelScope.launch { it.refreshQuietly() } }
                 _state.update { s ->
                     s.copy(
                         loaded = true,

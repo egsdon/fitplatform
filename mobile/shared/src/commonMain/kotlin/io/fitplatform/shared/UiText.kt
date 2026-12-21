@@ -5,6 +5,8 @@ import io.fitplatform.shared.resources.Res
 import io.fitplatform.shared.resources.decimal_point
 import org.jetbrains.compose.resources.PluralStringResource
 import org.jetbrains.compose.resources.StringResource
+import org.jetbrains.compose.resources.getPluralString
+import org.jetbrains.compose.resources.getString
 import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 
@@ -45,6 +47,16 @@ fun UiText.resolve(): String = when (this) {
     is UiText.Joined -> parts.map { it.resolve() }.filter { it.isNotEmpty() }.joinToString(separator)
     is UiText.Number -> text.replace(".", stringResource(Res.string.decimal_point))
     is UiText.NoBreak -> text.resolve().replace(' ', NBSP)
+}
+
+/** The same words away from a screen, for a notification. */
+suspend fun UiText.load(): String = when (this) {
+    is UiText.Plain -> text
+    is UiText.Of -> getString(res, *args.map { if (it is UiText) it.load() else it }.toTypedArray())
+    is UiText.Counted -> getPluralString(res, count, count)
+    is UiText.Joined -> parts.map { it.load() }.filter { it.isNotEmpty() }.joinToString(separator)
+    is UiText.Number -> text.replace(".", getString(Res.string.decimal_point))
+    is UiText.NoBreak -> text.load().replace(' ', NBSP)
 }
 
 private const val NBSP = ' '

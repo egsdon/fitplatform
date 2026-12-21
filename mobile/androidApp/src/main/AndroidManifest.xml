@@ -3,8 +3,10 @@
     xmlns:tools="http://schemas.android.com/tools">
 
     <uses-permission android:name="android.permission.INTERNET" />
-    <!-- Firebase Messaging asks for this; the app's pushes are silent and never show a notification. -->
-    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" tools:node="remove" />
+    <!-- The morning reminder. Pushes from Firebase stay silent. -->
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <!-- To set the reminders again after the phone restarts: alarms don't survive it. -->
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
 
     <application
         android:name=".FitApplication"
@@ -30,6 +32,15 @@
                 <data android:scheme="fitplatform" android:host="integrations" />
             </intent-filter>
         </activity>
+        <!-- The morning reminder, and setting it again after a restart or an update: see Reminders.kt. -->
+        <receiver
+            android:name=".ReminderReceiver"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+            </intent-filter>
+        </receiver>
         <!-- Silent pushes from Firebase: see FitMessagingService. -->
         <service
             android:name=".FitMessagingService"

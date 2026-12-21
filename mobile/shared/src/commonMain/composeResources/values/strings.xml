@@ -288,6 +288,12 @@
     <string name="profile_enter_whole_number">Enter a whole number</string>
     <string name="profile_birth_date_format">Use the format YYYY-MM-DD</string>
     <string name="profile_your_data">Your data</string>
+    <string name="account_title">Account</string>
+    <string name="account_row_text">Export, sign out, delete</string>
+    <string name="account_signed_in_as">Signed in as %1$s</string>
+    <string name="account_export_ask_title">Export everything?</string>
+    <string name="account_export_ask_text">A ZIP with your profile, your plans and all your activities. It can take a minute, then you pick where it goes.</string>
+    <string name="account_export_start">Export</string>
     <string name="profile_export_title">Export everything</string>
     <string name="profile_export_text">A ZIP with your profile, your plans and all your activities</string>
     <string name="profile_preparing">Preparing…</string>
@@ -668,6 +674,7 @@
 
     <!-- Plan tab -->
     <string name="calendar_add_on">Add a workout on %1$s</string>
+    <string name="calendar_add_single">Add a single workout</string>
     <string name="calendar_mark_not_run">Not a run</string>
     <string name="calendar_not_in_plan">not in the plan</string>
     <string name="calendar_plan_week">%1$s, week %2$d of %3$d</string>

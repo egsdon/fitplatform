@@ -62,6 +62,7 @@ import io.fitplatform.shared.calendar.WorkoutEditorScreen
 import io.fitplatform.shared.calendar.WorkoutScreen
 import io.fitplatform.shared.calendar.WorkoutStart
 import io.fitplatform.shared.home.HomeScreen
+import io.fitplatform.shared.profile.AccountScreen
 import io.fitplatform.shared.profile.ProfileScreen
 import io.fitplatform.shared.progress.ProgressScreen
 import io.fitplatform.shared.progress.YearScreen
@@ -97,6 +98,7 @@ import org.koin.compose.viewmodel.koinViewModel
 @Serializable data object ProgressRoute
 @Serializable data object YearRoute
 @Serializable data object ProfileRoute
+@Serializable data object AccountRoute
 
 /** A tab: [title] is what it says, in the reader's language; [key] names it for the UI tests, in any language. */
 private enum class Tab(val route: Any, val routeClass: KClass<*>, val key: String, val title: StringResource, val icon: ImageVector) {
@@ -247,7 +249,8 @@ private fun MainShellLayout(nav: NavHostController, current: Tab, onTab: Boolean
                 )
             }
             composable<YearRoute> { YearScreen(onBack = { nav.popIfOn(YearRoute::class) }, onOpenActivity = { id -> nav.navigate(ActivityDetailRoute(id)) }) }
-            composable<ProfileRoute> { ProfileScreen(onBack = { nav.popIfOn(ProfileRoute::class) }) }
+            composable<ProfileRoute> { ProfileScreen(onBack = { nav.popIfOn(ProfileRoute::class) }, onOpenAccount = { nav.navigate(AccountRoute) { launchSingleTop = true } }) }
+            composable<AccountRoute> { AccountScreen(onBack = { nav.popIfOn(AccountRoute::class) }) }
         }
     }
 

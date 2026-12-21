@@ -74,6 +74,7 @@ import io.fitplatform.shared.resources.Res
 import io.fitplatform.shared.resources.action_try_again
 import io.fitplatform.shared.resources.calendar_about
 import io.fitplatform.shared.resources.calendar_add_on
+import io.fitplatform.shared.resources.calendar_add_single
 import io.fitplatform.shared.resources.calendar_add_workout
 import io.fitplatform.shared.resources.calendar_day_holds
 import io.fitplatform.shared.resources.calendar_day_today
@@ -274,10 +275,41 @@ private fun LazyListScope.weekParts(
     part(key = "plan", top = 14.dp) { PlanCard(s.currentPlan, week, s.today, onOpenPlan, onNewPlan) }
     // A run matched to a workout shows on the workout, not again on its own.
     val matched = week.matchedActivities()
-    week.days.forEachIndexed { i, day ->
+    val plan = s.currentPlan
+    // With a plan, every day is part of it, rest days too. Without one, only the days that have something.
+    val days = if (plan != null) week.days else week.days.filter { d -> d.workouts.isNotEmpty() || d.activities.any { it.id !in matched } }
+    days.forEachIndexed { i, day ->
         part(key = day.date.toString(), top = if (i == 0) 10.dp else 0.dp) {
             if (i > 0) RowLine()
             DayRow(day, s, matched, onOpenWorkout, onOpenActivity, onNewWorkout)
+        }
+    }
+    if (plan == null && week.days.any { it.date >= s.today }) {
+        part(key = "add-on", top = if (days.isEmpty()) 22.dp else 26.dp) { AddOnDay(week, s.today, onNewWorkout) }
+    }
+}
+
+/** No plan: the week's days in a row, to put a single workout on one still to come, instead of a row a day. */
+@Composable
+private fun AddOnDay(week: CalendarWeek, today: LocalDate, onNewWorkout: (LocalDate) -> Unit) {
+    Text(stringResource(Res.string.calendar_add_single), style = MaterialTheme.typography.titleMedium)
+    Row(Modifier.fillMaxWidth().padding(top = 10.dp).testTag(TestTags.ADD_ON_DAY), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        week.days.forEach { day ->
+            val open = day.date >= today
+            val isToday = day.date == today
+            val name = TrainingFormat.shortDayName(day.date.dayOfWeek).resolve()
+            val add = stringResource(Res.string.calendar_add_on, TrainingFormat.dayName(day.date.dayOfWeek).resolve())
+            Column(
+                Modifier.weight(1f).clip(MaterialTheme.shapes.medium)
+                    .then(if (open) Modifier.background(FitColors.Top).clickable(onClickLabel = add, role = Role.Button) { onNewWorkout(day.date) } else Modifier)
+                    .padding(vertical = 10.dp)
+                    .semantics(mergeDescendants = true) { },
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
+                Text(name, style = MaterialTheme.typography.labelMedium, color = if (isToday) FitColors.Accent else FitColors.Muted, maxLines = 1, softWrap = false)
+                Text(day.date.day.toString(), style = MaterialTheme.typography.titleMedium, color = if (isToday) FitColors.Accent else if (open) FitColors.White else FitColors.Muted)
+                if (open) Icon(FitIcons.Plus, null, Modifier.padding(top = 4.dp).size(16.dp), tint = FitColors.Muted) else Box(Modifier.padding(top = 4.dp).size(16.dp))
+            }
         }
     }
 }

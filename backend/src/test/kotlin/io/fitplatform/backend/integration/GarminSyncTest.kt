@@ -548,6 +548,8 @@ class GarminSyncTest : IntegrationTest() {
 
     @Test
     fun `the year before comes a month at a time, then only the newest days now and again`() {
+        // The test moves the clock almost 4 hours: from 08:00, its day stays the same day whenever it runs.
+        clock.at = today().plusDays(1).atTime(8, 0).atZone(java.time.ZoneId.of("Europe/Belgrade")).toInstant()
         val today = today()
         garmin.sleep[today.minusDays(300)] = """"sleepTimeSeconds":25000"""
         garmin.summaries[today.minusDays(360)] = """"heartRate":{"restingValue":52}"""

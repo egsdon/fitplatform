@@ -161,6 +161,10 @@
     <string name="progress_fitness_age">Fitness age</string>
     <string name="progress_your_age">You are %1$s</string>
     <string name="year_title">Your year</string>
+    <string name="share_run">Share this run as a picture</string>
+    <string name="share_button">Share</string>
+    <string name="share_picture">Picture of this run</string>
+    <string name="share_failed">The picture couldn't be made. Try again.</string>
     <string name="year_all">All</string>
     <string name="year_every">Every year</string>
     <string name="year_runs_since">%1$s since %2$s</string>

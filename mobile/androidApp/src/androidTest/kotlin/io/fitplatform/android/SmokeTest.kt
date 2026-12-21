@@ -69,6 +69,12 @@ class SmokeTest {
         await(hasTestTag(TestTags.MAP_CLOSE), "the full-screen map")
         compose.onNodeWithTag(TestTags.MAP_CLOSE).performClick()
         awaitGone(hasTestTag(TestTags.MAP_CLOSE), "the full-screen map to close")
+        // The run as a picture to share: its preview and the button that sends it. Back closes it, sending nothing.
+        compose.onNodeWithTag(TestTags.SHARE_RUN).performClick()
+        await(hasTestTag(TestTags.SHARE_PICTURE), "the picture to share")
+        compose.onNodeWithTag(TestTags.SHARE_PREVIEW).assertExists()
+        Espresso.pressBack()
+        awaitGone(hasTestTag(TestTags.SHARE_PICTURE), "the picture to close")
         scrollTo(TestTags.SPLITS)
         compose.onNodeWithTag(TestTags.BACK).performClick()
 

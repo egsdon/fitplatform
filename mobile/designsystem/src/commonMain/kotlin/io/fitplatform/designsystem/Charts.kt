@@ -46,7 +46,8 @@ import androidx.compose.ui.unit.dp
 import kotlin.math.max
 
 /**
- * Bars, one per period, the last one (still going on) in orange and the picked one in white, its value over it. Tap
+ * Bars, one per period, the one still going on ([ongoing], the last unless given) in orange and the picked one in white,
+ * its value over it. Tap
  * or drag across to pick one: the screen says what the picked bar is. For screen readers each bar is an element that
  * reads [barDescription], which should say all that picking it would, so the elements aren't tappable: twelve weeks
  * across a phone leaves each one half the 48dp a tap target needs.
@@ -61,6 +62,8 @@ fun FitBarChart(
     xLabels: Map<Int, String>,
     modifier: Modifier = Modifier,
     height: Dp = 176.dp,
+    /** The period still going on; null when all of them are over. */
+    ongoing: Int? = values.lastIndex,
 ) {
     val labelStyle = MaterialTheme.typography.labelSmall.copy(color = FitColors.Muted)
     val valueStyle = MaterialTheme.typography.titleSmall
@@ -86,14 +89,14 @@ fun FitBarChart(
             values.forEachIndexed { i, v ->
                 val h = max(4.dp.toPx(), ((v / most) * (bottom - top)).toFloat())
                 val color = when {
-                    i == values.lastIndex -> FitColors.Accent
+                    i == ongoing -> FitColors.Accent
                     i == selected -> FitColors.White
                     v <= 0 -> FitColors.Field
                     else -> FitColors.Bar
                 }
                 drawRoundRect(color, Offset(slot * i + gap / 2, bottom - h), Size(width, h), CornerRadius(minOf(7.dp.toPx(), width / 2, h / 2)))
                 if (i == selected && v > 0) {
-                    val laid = measurer.measure(label, valueStyle.copy(color = if (i == values.lastIndex) FitColors.Accent else FitColors.White))
+                    val laid = measurer.measure(label, valueStyle.copy(color = if (i == ongoing) FitColors.Accent else FitColors.White))
                     val x = slot * (i + 0.5f) - laid.size.width / 2f
                     drawText(laid, topLeft = Offset(x.coerceIn(0f, max(0f, size.width - laid.size.width)), bottom - h - laid.size.height - 3.dp.toPx()))
                 }

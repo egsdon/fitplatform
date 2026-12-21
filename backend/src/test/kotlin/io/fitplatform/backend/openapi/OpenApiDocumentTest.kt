@@ -32,6 +32,7 @@ import io.fitplatform.contracts.api.profile.ProfileDto
 import io.fitplatform.contracts.api.profile.Sex
 import io.fitplatform.contracts.api.profile.UpdateProfileRequest
 import io.fitplatform.contracts.api.progress.SetGarminPredictionRequest
+import io.fitplatform.contracts.api.integration.ConnectIntervalsRequest
 import io.fitplatform.contracts.api.push.PushDeviceDto
 import io.fitplatform.contracts.api.push.PushPlatform
 import io.fitplatform.contracts.workout.StepDuration
@@ -265,6 +266,12 @@ class OpenApiDocumentTest : IntegrationTest() {
         api.call("integrationSyncGarmin", 200, postAction(ApiPaths.GARMIN_SYNC, token))
         api.call("integrationGarminCallback", 302, get(ApiPaths.GARMIN_CALLBACK).param("state", "unknown").param("code", "x"))
         api.call("integrationDisconnectGarmin", 204, MockMvcRequestBuilders.delete(ApiPaths.INTEGRATION_GARMIN).header("Authorization", "Bearer $token"))
+
+        // intervals.icu, on a server that can't keep a key: IntervalsTest covers one that can.
+        api.call("intervalsStatus", 200, get(ApiPaths.INTEGRATION_INTERVALS, token))
+        api.call("intervalsStatus", 401, get(ApiPaths.INTEGRATION_INTERVALS))
+        api.call("intervalsConnect", 503, post(ApiPaths.INTERVALS_CONNECT, ConnectIntervalsRequest("test-intervals-key-0123456789"), token))
+        api.call("intervalsDisconnect", 204, MockMvcRequestBuilders.delete(ApiPaths.INTEGRATION_INTERVALS).header("Authorization", "Bearer $token"))
 
         // Push, on a server without its keys: PushTest covers one with them.
         api.call("pushDeviceRegister", 204, put(ApiPaths.ME_PUSH_DEVICES, PushDeviceDto(PushPlatform.ANDROID, "fcm:APA91bH-0123456789abcdef"), token))

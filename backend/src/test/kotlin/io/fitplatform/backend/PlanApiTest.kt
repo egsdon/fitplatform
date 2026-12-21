@@ -162,8 +162,9 @@ class PlanApiTest : IntegrationTest() {
         val third = draft(token, general)
         assertEquals(ErrorCodes.PLAN_ALREADY_ACTIVE, perform(postAction(ApiPaths.planApprove(third.summary.id), token)).problem(409).code)
 
-        // Once the plan has ended it no longer blocks a new one: it reads as completed straight away.
-        jdbc.sql("update training_plan set end_date = :d where id = :id")
+        // Once the plan has ended it no longer blocks a new one: it reads as completed straight away. It started
+        // earlier too: a plan drafted on a Monday starts that day, after yesterday's end.
+        jdbc.sql("update training_plan set end_date = :d, start_date = least(start_date, :d) where id = :id")
             .param("d", today.minus(1, DateTimeUnit.DAY).toJavaLocalDate()).param("id", UUID.fromString(second.summary.id)).update()
         assertEquals(PlanStatus.COMPLETED, perform(get(ApiPaths.plan(second.summary.id), token)).decode<PlanDto>().summary.status)
         assertEquals(third.summary.id, approve(token, third.summary.id).summary.id)

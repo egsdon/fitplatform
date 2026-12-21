@@ -12,6 +12,7 @@ import io.fitplatform.data.repository.ActivityRepositoryImpl
 import io.fitplatform.data.repository.AuthRepositoryImpl
 import io.fitplatform.data.repository.AccountRepositoryImpl
 import io.fitplatform.data.repository.IntegrationRepositoryImpl
+import io.fitplatform.data.repository.IntervalsRepositoryImpl
 import io.fitplatform.data.repository.OfflineCopiesImpl
 import io.fitplatform.data.repository.ProgressRepositoryImpl
 import io.fitplatform.data.repository.ProfileRepositoryImpl
@@ -21,6 +22,7 @@ import io.fitplatform.domain.ActivityRepository
 import io.fitplatform.domain.AuthRepository
 import io.fitplatform.domain.AccountRepository
 import io.fitplatform.domain.IntegrationRepository
+import io.fitplatform.domain.IntervalsRepository
 import io.fitplatform.domain.OfflineCopies
 import io.fitplatform.domain.ProgressRepository
 import io.fitplatform.domain.LoginUseCase
@@ -59,6 +61,7 @@ fun dataModule(config: ApiConfig): Module = module {
     single<OfflineCopies> { OfflineCopiesImpl(get(), get(), get(), get(), Dispatchers.IO) }
     single<AccountRepository> { AccountRepositoryImpl(get(), get(), Dispatchers.IO) }
     single<IntegrationRepository> { IntegrationRepositoryImpl(get()) }
+    single<IntervalsRepository> { IntervalsRepositoryImpl(get()) }
     factory { RegisterUseCase(get()) }
     factory { LoginUseCase(get()) }
     factory { SaveProfileUseCase(get()) }

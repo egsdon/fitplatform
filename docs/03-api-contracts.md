@@ -104,6 +104,21 @@ Every metric carries its provenance, so the UI and the coach never present an es
 - The callback sends the browser to `fitplatform://integrations/garmin?result=connected`, or `?result=error&reason=` with `denied`, `expired` (an unknown, used or 10-minute-old `state`), `exchange_failed`, `provider_error` or `not_configured`.
 - `DELETE /integrations/garmin` forgets the tokens and keeps imported activities. Calling Garmin's deregistration, `?purge=true`, the history, retry and the webhooks come with Starter access.
 
+## 3.5.1 intervals.icu (planned workouts to Garmin, `V15`)
+
+| Method | Path | Notes |
+|---|---|---|
+| GET | `/integrations/intervals` | → `{available, connected, keyRefused, athleteName, connectedAt, lastSentAt, upcoming, notSendable, lastError}` |
+| POST | `/integrations/intervals/connect` | Body `{apiKey}`: the personal API key from intervals.icu's Developer Settings. Checks it, keeps it encrypted, sends the coming workouts, then answers like GET. No `Idempotency-Key`: the body carries a key. |
+| DELETE | `/integrations/intervals` | Takes the coming workouts off intervals.icu (best effort) and forgets the key. 204. |
+
+- Not part of `GET /integrations`, so an older app never meets an unknown provider.
+- `available` is false on a server without `TOKEN_ENCRYPTION_KEY`; `connect` then answers `503 INTERVALS_NOT_CONFIGURED`.
+- A key intervals.icu refuses: `400 INTERVALS_KEY_REFUSED`, and nothing is kept. intervals.icu not answering: `502 INTERVALS_UNAVAILABLE`. A key with spaces or other odd characters: `400 VALIDATION_FAILED` on `apiKey`.
+- **Sending:** every minute the server checks for changed workouts, and at least once an hour. Planned workouts from today to a year ahead go as FIT files with `external_id` = the workout's id (`POST /api/v1/athlete/0/events/bulk?upsert=true`); only changed ones are sent again. Workouts no longer planned (deleted, skipped, moved before today, done) are taken off (`PUT …/events/bulk-delete`). Workouts the watch can't follow count as `notSendable`.
+- **Errors:** on a 429 the server waits as long as intervals.icu asks, at least a minute; on other failures it waits 2, 4, 8 … up to 60 minutes. When intervals.icu refuses the key later, sending stops, `keyRefused` is true, and the app asks to connect again.
+- **As built:** checked against a stand-in that answers as [intervals.icu's API documentation](https://intervals.icu/api/v1/docs) describes, not yet against intervals.icu.
+
 ## 3.6 Training plans and calendar
 
 | Method | Path | Notes |

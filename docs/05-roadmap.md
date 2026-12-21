@@ -221,6 +221,11 @@ Done: **workout files for the watch.** `GET /scheduled-workouts/{id}/fit` and **
 - **Tests:** 5 backend tests that read each file back with Garmin's decoder (steps, repeats, every ending and target, sports, the download), and 2 app tests. Checked on the Android emulator: the file is saved under its own name.
 - **Not checked:** the file on a real watch.
 
+Done: **workouts to Garmin without a cable, through intervals.icu** (backend and app; [03-api-contracts.md](03-api-contracts.md) §3.5.1).
+- Profile → intervals.icu: paste the API key once. The server sends planned workouts to intervals.icu as FIT files and keeps them in step; intervals.icu puts the next 7 days in Garmin Connect's calendar.
+- **Tests:** 9 backend tests against a stand-in (sending, only changes, unsendable, 429, refused key, disconnect, account deletion) and 3 app tests. Checked on the Android emulator: a wrong key, connect, 3 workouts sent, disconnect, all 3 taken off.
+- **Not checked:** intervals.icu itself and a real watch; that needs your key ([06-your-part.md](06-your-part.md), item 2d).
+
 Next: an app on the watch that fetches the workouts itself (Connect IQ), which needs the watch's model and Garmin's SDK ([06-your-part.md](06-your-part.md), item 2b).
 
 ## Phase 6: AI coach

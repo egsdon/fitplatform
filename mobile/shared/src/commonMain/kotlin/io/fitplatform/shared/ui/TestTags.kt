@@ -68,6 +68,12 @@ object TestTags {
     const val GARMIN_DISCONNECT = "garmin-disconnect"
     const val GARMIN_DISCONNECT_CONFIRM = "garmin-disconnect-confirm"
     const val GARMIN_NOTE = "garmin-note"
+    const val INTERVALS_CARD = "intervals-card"
+    const val INTERVALS_KEY = "intervals-key"
+    const val INTERVALS_CONNECT = "intervals-connect"
+    const val INTERVALS_DISCONNECT = "intervals-disconnect"
+    const val INTERVALS_DISCONNECT_CONFIRM = "intervals-disconnect-confirm"
+    const val INTERVALS_NOTE = "intervals-note"
 
     fun tab(label: String) = "tab-$label"
 }

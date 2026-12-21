@@ -2,6 +2,8 @@ package io.fitplatform.data.api
 
 import io.fitplatform.contracts.api.ApiPaths
 import io.fitplatform.contracts.api.integration.ConnectIntegrationDto
+import io.fitplatform.contracts.api.integration.ConnectIntervalsRequest
+import io.fitplatform.contracts.api.integration.IntervalsDto
 import io.fitplatform.contracts.api.integration.GarminSyncDto
 import io.fitplatform.contracts.api.integration.IntegrationDto
 import io.fitplatform.contracts.api.progress.GarminPredictionsDto
@@ -275,6 +277,29 @@ class FitApi(engine: HttpClientEngine, config: ApiConfig, private val session: S
 
     suspend fun disconnectGarmin() {
         client.delete(ApiPaths.INTEGRATION_GARMIN).ensureSuccess()
+    }
+
+    suspend fun intervals(): IntervalsDto = client.get(ApiPaths.INTEGRATION_INTERVALS).bodyOrThrow()
+
+    /**
+     * No `Idempotency-Key`: the server keeps no fingerprint of a request carrying a key. The server checks the key and
+     * sends the coming workouts before it answers, so allow more than for other requests.
+     */
+    suspend fun connectIntervals(apiKey: String): IntervalsDto = client.post(ApiPaths.INTERVALS_CONNECT) {
+        setBody(ConnectIntervalsRequest(apiKey))
+        timeout {
+            requestTimeoutMillis = GARMIN_TIMEOUT_MS
+            socketTimeoutMillis = GARMIN_TIMEOUT_MS
+        }
+    }.bodyOrThrow()
+
+    suspend fun disconnectIntervals() {
+        client.delete(ApiPaths.INTEGRATION_INTERVALS) {
+            timeout {
+                requestTimeoutMillis = GARMIN_TIMEOUT_MS
+                socketTimeoutMillis = GARMIN_TIMEOUT_MS
+            }
+        }.ensureSuccess()
     }
 
     suspend fun updateScheduledWorkout(id: String, req: UpdateScheduledWorkoutRequest, expectedVersion: Long): ScheduledWorkoutDto =

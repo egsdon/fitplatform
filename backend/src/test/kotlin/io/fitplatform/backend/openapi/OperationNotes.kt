@@ -370,4 +370,25 @@ val operationNotes: Map<String, OperationNotes> = mapOf(
         description = "Stops the sync and forgets the tokens; activities already imported stay. Garmin isn't told: " +
             "also remove the app's access, or the Personal API key, in Garmin Connect's settings.",
     ),
+    "intervalsStatus" to OperationNotes(
+        summary = "intervals.icu: the connection",
+        description = "Whether your planned workouts go to intervals.icu, which sends the next 7 days on to Garmin " +
+            "Connect. `available` is false when this server can't keep a key (no token encryption key). `upcoming` " +
+            "counts the coming workouts on your intervals.icu calendar, `notSendable` those a watch file can't hold. " +
+            "The key is never sent.",
+    ),
+    "intervalsConnect" to OperationNotes(
+        summary = "intervals.icu: connect with your API key",
+        description = "Checks the personal API key (intervals.icu → Settings → Developer Settings) with intervals.icu, " +
+            "keeps it encrypted, and sends your coming planned workouts as FIT workout files before answering. After " +
+            "that, new and changed workouts go out within a minute, and deleted or skipped ones are taken off. " +
+            "`400 INTERVALS_KEY_REFUSED` when intervals.icu doesn't accept the key, `502 INTERVALS_UNAVAILABLE` when " +
+            "it can't be reached, `503 INTERVALS_NOT_CONFIGURED` when this server can't keep a key. Send no " +
+            "`Idempotency-Key`: the server keeps no fingerprint of a request carrying a key.",
+    ),
+    "intervalsDisconnect" to OperationNotes(
+        summary = "intervals.icu: disconnect",
+        description = "Takes your coming workouts off intervals.icu, when it still accepts the key, and forgets the key. " +
+            "Done and past workouts stay there.",
+    ),
 )

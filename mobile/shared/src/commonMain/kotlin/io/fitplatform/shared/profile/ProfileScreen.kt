@@ -124,6 +124,7 @@ private enum class ProfileChoice { NAME, SEX, BIRTH_DATE, HEIGHT, WEIGHT, MAX_HR
 fun ProfileScreen(onBack: () -> Unit) {
     val vm = koinViewModel<ProfileViewModel>()
     val garmin = koinViewModel<GarminViewModel>()
+    val intervals = koinViewModel<IntervalsViewModel>()
     val s by vm.state.collectAsStateWithLifecycle()
     var choice by remember { mutableStateOf<ProfileChoice?>(null) }
 
@@ -132,6 +133,7 @@ fun ProfileScreen(onBack: () -> Unit) {
     LifecycleResumeEffect(Unit) {
         vm.refresh()
         garmin.refresh()
+        intervals.refresh()
         onPauseOrDispose { }
     }
     val save = rememberFileSaver(onDone = vm::exportHandled)
@@ -146,6 +148,7 @@ fun ProfileScreen(onBack: () -> Unit) {
         onRefresh = {
             vm.refresh()
             garmin.refresh()
+            intervals.refresh()
         },
         scrolledTitle = form?.displayName?.trim(),
         picture = true,
@@ -179,6 +182,7 @@ fun ProfileScreen(onBack: () -> Unit) {
             }
         }
         part(key = "garmin", top = 18.dp) { GarminCard(garmin) }
+        part(key = "intervals", top = 10.dp) { IntervalsCard(intervals) }
         part(key = "heart", top = 28.dp) {
             SectionTitle(stringResource(Res.string.profile_heart_rate))
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {

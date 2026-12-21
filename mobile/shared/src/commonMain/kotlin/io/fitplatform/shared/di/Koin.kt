@@ -18,6 +18,7 @@ import io.fitplatform.shared.calendar.WorkoutStart
 import io.fitplatform.shared.calendar.WorkoutViewModel
 import io.fitplatform.shared.auth.RegisterViewModel
 import io.fitplatform.shared.profile.GarminViewModel
+import io.fitplatform.shared.profile.IntervalsViewModel
 import io.fitplatform.shared.profile.ProfileViewModel
 import kotlinx.datetime.LocalDate
 import io.fitplatform.shared.progress.ProgressViewModel
@@ -35,6 +36,7 @@ val sharedModule = module {
     viewModel { RegisterViewModel(get()) }
     viewModelOf(::ProfileViewModel)
     viewModelOf(::GarminViewModel)
+    viewModelOf(::IntervalsViewModel)
     viewModel { ProgressViewModel(get(), get(), get()) }
     viewModelOf(::ActivitiesViewModel)
     viewModel { (id: String) -> ActivityDetailViewModel(id, get(), get()) }

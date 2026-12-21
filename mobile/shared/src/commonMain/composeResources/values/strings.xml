@@ -724,6 +724,36 @@
     <string name="garmin_is_connected">Garmin connected</string>
     <string name="garmin_checked">Last checked: %1$s</string>
 
+    <!-- Profile: intervals.icu, which sends planned workouts on to Garmin -->
+    <string name="intervals_title">intervals.icu</string>
+    <string name="intervals_off">Send your plan to Garmin, no cable</string>
+    <string name="intervals_connected">Connected</string>
+    <plurals name="intervals_sent">
+        <item quantity="one">%1$d workout sent</item>
+        <item quantity="other">%1$d workouts sent</item>
+    </plurals>
+    <string name="intervals_not_configured">Not set up on this server yet.</string>
+    <string name="intervals_sheet_title">Send workouts to Garmin</string>
+    <string name="intervals_sheet_free">Free, through intervals.icu.</string>
+    <string name="intervals_step_account">1. Make a free account at intervals.icu.</string>
+    <string name="intervals_step_garmin">2. In its settings, connect Garmin and tick Upload planned workouts.</string>
+    <string name="intervals_step_key">3. Copy the API key from Developer Settings and paste it here.</string>
+    <string name="intervals_open">Open intervals.icu</string>
+    <string name="intervals_key">API key</string>
+    <string name="intervals_connect">Connect</string>
+    <string name="intervals_connecting">Connecting…</string>
+    <string name="intervals_connected_as">Connected as %1$s</string>
+    <string name="intervals_next_days">Garmin gets the next 7 days.</string>
+    <plurals name="intervals_not_sendable">
+        <item quantity="one">%1$d can't go to a watch.</item>
+        <item quantity="other">%1$d can't go to a watch.</item>
+    </plurals>
+    <string name="intervals_disconnect">Disconnect</string>
+    <string name="intervals_disconnect_title">Disconnect intervals.icu?</string>
+    <string name="intervals_disconnect_text">Coming workouts are taken off intervals.icu.</string>
+    <string name="intervals_disconnected">intervals.icu disconnected.</string>
+    <string name="intervals_result_connected">Connected. Your plan goes to Garmin.</string>
+
     <!-- Sign in -->
     <string name="auth_show">Show</string>
     <string name="auth_hide">Hide</string>

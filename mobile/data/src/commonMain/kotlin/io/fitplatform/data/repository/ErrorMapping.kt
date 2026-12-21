@@ -39,6 +39,9 @@ internal fun ApiCallException.toAppError(): AppError {
             "You already have a plan in progress. Stop it from its page before approving this one.",
         )
         p?.code == ErrorCodes.GARMIN_NOT_CONFIGURED -> AppError.Server(status, "Garmin isn't set up on this server yet.")
+        p?.code == ErrorCodes.INTERVALS_KEY_REFUSED -> AppError.Server(status, "intervals.icu didn't accept this key. Copy it again.")
+        p?.code == ErrorCodes.INTERVALS_UNAVAILABLE -> AppError.Server(status, "intervals.icu can't be reached. Try again in a minute.")
+        p?.code == ErrorCodes.INTERVALS_NOT_CONFIGURED -> AppError.Server(status, "intervals.icu isn't set up on this server yet.")
         p?.code == ErrorCodes.RATE_LIMITED -> AppError.Server(status, p.detail ?: p.title)
         status == 401 -> AppError.SessionExpired
         status == 404 -> AppError.NotFound

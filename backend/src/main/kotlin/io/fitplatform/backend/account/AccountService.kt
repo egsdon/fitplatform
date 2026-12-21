@@ -1,5 +1,6 @@
 package io.fitplatform.backend.account
 
+import io.fitplatform.backend.shoe.ShoeRepository
 import io.fitplatform.contracts.api.account.ExportedHrZonesDto
 import io.fitplatform.contracts.api.account.ExportedHealthDayDto
 import io.fitplatform.backend.integration.garmin.GarminHealthRepository
@@ -132,6 +133,7 @@ class AccountService(
     private val garminSync: GarminSyncRepository,
     private val garminPredictions: GarminPredictionRepository,
     private val garminHealth: GarminHealthRepository,
+    private val shoes: ShoeRepository,
     private val pushDevices: PushDeviceRepository,
     private val blobs: BlobStore,
     private val passwordEncoder: PasswordEncoder,
@@ -212,6 +214,7 @@ class AccountService(
                 garminVo2max = garminSync.vo2max(userId, java.time.LocalDate.of(1900, 1, 1), farFuture.toJavaLocalDate())
                     .map { ExportedVo2maxDto(it.day.toKotlinLocalDate(), it.value, it.precise) },
                 garminPredictions = garminPredictions.all(userId),
+                shoes = shoes.all(userId),
                 garminHealth = garminHealth.days(userId, java.time.LocalDate.of(1900, 1, 1), farFuture.toJavaLocalDate()).map {
                     ExportedHealthDayDto(
                         it.day.toKotlinLocalDate(), it.sleepSeconds, it.deepSeconds, it.lightSeconds, it.remSeconds, it.awakeSeconds, it.sleepScore,

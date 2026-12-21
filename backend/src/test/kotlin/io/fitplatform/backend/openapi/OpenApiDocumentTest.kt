@@ -1,5 +1,10 @@
 package io.fitplatform.backend.openapi
 
+import java.util.UUID
+import io.fitplatform.contracts.api.activity.ActivityShoeDto
+import io.fitplatform.contracts.api.activity.ShoeChangeRequest
+import io.fitplatform.contracts.api.activity.ShoeDto
+import io.fitplatform.contracts.api.activity.NewShoeRequest
 import io.fitplatform.backend.IntegrationTest
 import io.fitplatform.backend.activity.FitFixtures
 import io.fitplatform.backend.decode
@@ -257,6 +262,19 @@ class OpenApiDocumentTest : IntegrationTest() {
         api.call("coachApply", 200, postAction(ApiPaths.coachProposalApply(second.id), token))
         api.call("coachApply", 409, postAction(ApiPaths.coachProposalApply(second.id), token))
         api.call("coachReview", 401, postAction(ApiPaths.COACH_ADAPTATIONS_RUN))
+        // Shoes: one added (the default), changed, put on the run and taken off, then deleted.
+        val shoe = api.call("shoeAdd", 201, post(ApiPaths.ME_SHOES, NewShoeRequest("Pegasus 41", 120_000.0), token)).decode<ShoeDto>()
+        api.call("shoeAdd", 400, post(ApiPaths.ME_SHOES, NewShoeRequest(" "), token))
+        api.call("shoeAll", 200, get(ApiPaths.ME_SHOES, token))
+        api.call("shoeAll", 401, get(ApiPaths.ME_SHOES))
+        api.call("shoeChange", 200, patch(ApiPaths.shoe(shoe.id), ShoeChangeRequest(name = "Pegasus 41 (blue)"), token))
+        api.call("shoeChange", 400, patch(ApiPaths.shoe(shoe.id), ShoeChangeRequest(isDefault = false), token))
+        api.call("shoeSetOnActivity", 200, put(ApiPaths.activityShoe(id), ActivityShoeDto(shoe.id), token))
+        api.call("activityDetail", 200, get(ApiPaths.activity(id), token))
+        api.call("shoeSetOnActivity", 200, put(ApiPaths.activityShoe(id), ActivityShoeDto(), token))
+        api.call("shoeSetOnActivity", 404, put(ApiPaths.activityShoe(UUID.randomUUID().toString()), ActivityShoeDto(shoe.id), token))
+        api.call("shoeDelete", 204, MockMvcRequestBuilders.delete(ApiPaths.shoe(shoe.id)).header("Authorization", "Bearer $token"))
+        api.call("shoeDelete", 404, MockMvcRequestBuilders.delete(ApiPaths.shoe(shoe.id)).header("Authorization", "Bearer $token"))
         api.call("activityDelete", 204, MockMvcRequestBuilders.delete(ApiPaths.activity(id)).header("Authorization", "Bearer $token"))
 
         // Garmin, on a server without its key: GarminConnectionTest covers a configured one.

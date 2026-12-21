@@ -356,6 +356,7 @@ class OpenApiGenerator(
             "ScheduledWorkout" to "Workouts on the calendar: add, move, change, skip or delete them.",
             "Coach" to "What the AI coach knows about you, each number with where it came from.",
             "Progress" to "Your running over weeks: volume, consistency, load, the VO2max estimate, predictions and records.",
+            "Shoe" to "Running shoes: how far each has run, and the shoe each run was done in.",
             "Account" to "Your account: export everything stored about you, or delete it all.",
             "Integration" to "Connections to other services: Garmin. With the owner's Personal API key, activities arrive by themselves.",
             "Intervals" to "intervals.icu, the free way to put planned workouts on a Garmin watch without a cable.",

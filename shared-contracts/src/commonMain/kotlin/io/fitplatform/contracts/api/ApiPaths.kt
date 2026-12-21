@@ -17,6 +17,10 @@ object ApiPaths {
     const val ME_DELETE = "$BASE/me/delete"
     /** `PUT` a `PushDeviceDto`: this phone receives silent pushes that tell the app to refresh. */
     const val ME_PUSH_DEVICES = "$BASE/me/push-devices"
+    /** Running shoes: `GET` the list, `POST` a `NewShoeRequest`. */
+    const val ME_SHOES = "$BASE/me/shoes"
+    /** `PATCH` a `ShoeChangeRequest`, or `DELETE`. */
+    const val ME_SHOE = "$ME_SHOES/{id}"
 
     const val ACTIVITIES = "$BASE/activities"
     /** `multipart/form-data` with one part named [IMPORT_FILE_PART]: a `.fit` file or a `.zip` of them. */
@@ -24,6 +28,8 @@ object ApiPaths {
     const val IMPORT_FILE_PART = "file"
     const val ACTIVITY = "$ACTIVITIES/{id}"
     const val ACTIVITY_STREAMS = "$ACTIVITIES/{id}/streams"
+    /** `PUT` an `ActivityShoeDto`: the shoe the run was done in, or none. */
+    const val ACTIVITY_SHOE = "$ACTIVITIES/{id}/shoe"
 
     const val SYNC_CHANGES = "$BASE/sync/changes"
 
@@ -68,6 +74,8 @@ object ApiPaths {
 
     fun activity(id: String) = "$ACTIVITIES/$id"
     fun activityStreams(id: String) = "$ACTIVITIES/$id/streams"
+    fun activityShoe(id: String) = "$ACTIVITIES/$id/shoe"
+    fun shoe(id: String) = "$ME_SHOES/$id"
     fun plan(id: String) = "$PLANS/$id"
     fun planApprove(id: String) = "$PLANS/$id/approve"
     fun planPause(id: String) = "$PLANS/$id/pause"

@@ -1,5 +1,6 @@
 package io.fitplatform.shared.di
 
+import io.fitplatform.shared.shoes.ShoesViewModel
 import io.fitplatform.data.auth.SessionManager
 import io.fitplatform.shared.reminders.ReminderViewModel
 import io.fitplatform.shared.reminders.MorningReminders
@@ -42,7 +43,8 @@ val sharedModule = module {
     viewModelOf(::IntervalsViewModel)
     viewModel { ProgressViewModel(get(), get(), get()) }
     viewModelOf(::ActivitiesViewModel)
-    viewModel { (id: String) -> ActivityDetailViewModel(id, get(), get()) }
+    viewModel { (id: String) -> ActivityDetailViewModel(id, get(), get(), shoeRepo = get()) }
+    viewModelOf(::ShoesViewModel)
     viewModel { CalendarViewModel(get(), get(), reminders = get()) }
     // The platform gives the Notifier (see initKoin's callers). Made at start, so signing out clears the reminders.
     single(createdAtStart = true) { MorningReminders(get(), get(), get(), get()).also { r -> get<SessionManager>().onSignOut(r::clear) } }

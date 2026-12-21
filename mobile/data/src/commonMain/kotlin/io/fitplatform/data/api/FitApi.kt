@@ -1,5 +1,10 @@
 package io.fitplatform.data.api
 
+import io.fitplatform.contracts.api.activity.ActivityShoeDto
+import io.fitplatform.contracts.api.activity.ShoeChangeRequest
+import io.fitplatform.contracts.api.activity.NewShoeRequest
+import io.fitplatform.contracts.api.activity.ShoeDto
+import io.fitplatform.contracts.api.activity.ShoesDto
 import io.fitplatform.contracts.api.ApiPaths
 import io.fitplatform.contracts.api.integration.ConnectIntegrationDto
 import io.fitplatform.contracts.api.integration.ConnectIntervalsRequest
@@ -231,6 +236,17 @@ class FitApi(engine: HttpClientEngine, config: ApiConfig, private val session: S
 
     suspend fun setGarminPrediction(req: SetGarminPredictionRequest): GarminPredictionsDto =
         client.put(ApiPaths.PROGRESS_GARMIN_PREDICTIONS) { setBody(req) }.bodyOrThrow()
+
+    suspend fun shoes(): ShoesDto = client.get(ApiPaths.ME_SHOES).bodyOrThrow()
+
+    suspend fun addShoe(req: NewShoeRequest): ShoeDto = client.post(ApiPaths.ME_SHOES) { setBody(req) }.bodyOrThrow()
+
+    suspend fun changeShoe(id: String, req: ShoeChangeRequest): ShoeDto = client.patch(ApiPaths.shoe(id)) { setBody(req) }.bodyOrThrow()
+
+    suspend fun deleteShoe(id: String) = client.delete(ApiPaths.shoe(id)).ensureSuccess()
+
+    suspend fun setActivityShoe(activityId: String, shoeId: String?): ActivityShoeDto =
+        client.put(ApiPaths.activityShoe(activityId)) { setBody(ActivityShoeDto(shoeId)) }.bodyOrThrow()
 
     /** Streams the export ZIP into [path], never holding it in memory: with every original file it can be large. */
     suspend fun exportAccount(path: Path) = download(ApiPaths.ME_EXPORT, path)

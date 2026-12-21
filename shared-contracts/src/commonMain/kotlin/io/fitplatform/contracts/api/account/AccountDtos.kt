@@ -56,6 +56,8 @@ data class AccountExportDto(
     val garminHealth: List<ExportedHealthDayDto> = emptyList(),
     /** Garmin's heart rate zones, as last sent. */
     val garminHrZones: ExportedHrZonesDto? = null,
+    /** Garmin's fitness age and the first day of its week, as last sent. */
+    val garminFitness: ExportedFitnessDto? = null,
 ) {
     companion object {
         const val FORMAT = 1
@@ -89,7 +91,14 @@ data class ExportedHealthDayDto(
     val steps: Int? = null,
     val stepGoal: Int? = null,
     val stressAvg: Int? = null,
+    val intensityModerate: Int? = null,
+    val intensityVigorous: Int? = null,
+    val intensityGoal: Int? = null,
 )
+
+/** [weekStartsOn] is a day's English name, MONDAY to SUNDAY. */
+@Serializable
+data class ExportedFitnessDto(val fitnessAge: Double? = null, val age: Int? = null, val weekStartsOn: String? = null)
 
 /** [floors] are the lowest beats per minute of zones 1 to 5. */
 @Serializable

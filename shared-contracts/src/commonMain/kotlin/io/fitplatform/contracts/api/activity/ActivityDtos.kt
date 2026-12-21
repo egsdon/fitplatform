@@ -176,7 +176,17 @@ data class ActivityDetailDto(
     val availableStreams: List<StreamMetric> = emptyList(),
     /** The shoe it was done in, when set. */
     val shoe: ActivityShoeDto? = null,
+    /** Garmin's own training effect, from its activity list; null when Garmin had none. */
+    val trainingEffect: TrainingEffectDto? = null,
 )
+
+/**
+ * How Garmin rated the activity: its aerobic and anaerobic training effect, 0.0 to 5.0, and the label of its main
+ * benefit, as Garmin names it: RECOVERY, AEROBIC_BASE, TEMPO, LACTATE_THRESHOLD, VO2MAX, ANAEROBIC_CAPACITY or SPEED,
+ * or another name Garmin adds later.
+ */
+@Serializable
+data class TrainingEffectDto(val aerobic: Double? = null, val anaerobic: Double? = null, val label: String? = null)
 
 /**
  * Time-aligned series for charts and maps. Every list has the same length as `TIME_OFFSET`

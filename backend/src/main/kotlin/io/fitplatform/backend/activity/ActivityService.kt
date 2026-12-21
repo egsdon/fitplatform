@@ -76,6 +76,7 @@ class ActivityService(
             bestEfforts = activities.bestEfforts(id),
             availableStreams = activities.streamMetrics(id),
             shoe = shoes.ofActivity(id),
+            trainingEffect = row.trainingEffect,
         )
     }
 

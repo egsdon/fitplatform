@@ -2690,6 +2690,16 @@
                 "type": "null"
               }
             ]
+          },
+          "trainingEffect": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/TrainingEffectDto"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         }
       },
@@ -3595,6 +3605,25 @@
           },
           "message": {
             "type": "string"
+          }
+        }
+      },
+      "GarminFitnessAgeDto": {
+        "type": "object",
+        "required": [
+          "value"
+        ],
+        "properties": {
+          "value": {
+            "type": "number",
+            "format": "double"
+          },
+          "age": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int32"
           }
         }
       },
@@ -4787,6 +4816,16 @@
               }
             ]
           },
+          "garminFitnessAge": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/GarminFitnessAgeDto"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "garminPredictions": {
             "type": "array",
             "items": {
@@ -5202,6 +5241,20 @@
             ],
             "format": "int32"
           },
+          "intensityMinutes": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int32"
+          },
+          "intensityGoal": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int32"
+          },
           "weeks": {
             "type": "array",
             "items": {
@@ -5270,6 +5323,13 @@
             "format": "int32"
           },
           "stress": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int32"
+          },
+          "intensityMinutes": {
             "type": [
               "integer",
               "null"
@@ -6373,6 +6433,31 @@
           "refreshTokenExpiresInSeconds": {
             "type": "integer",
             "format": "int64"
+          }
+        }
+      },
+      "TrainingEffectDto": {
+        "type": "object",
+        "properties": {
+          "aerobic": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "format": "double"
+          },
+          "anaerobic": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "format": "double"
+          },
+          "label": {
+            "type": [
+              "string",
+              "null"
+            ]
           }
         }
       },

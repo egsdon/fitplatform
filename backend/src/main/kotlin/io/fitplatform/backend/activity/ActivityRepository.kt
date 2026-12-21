@@ -9,6 +9,7 @@ import io.fitplatform.contracts.api.ContractsJson
 import io.fitplatform.contracts.api.activity.ActivitySource
 import io.fitplatform.contracts.api.activity.ActivitySummaryDto
 import io.fitplatform.contracts.api.activity.BestEffortDto
+import io.fitplatform.contracts.api.activity.TrainingEffectDto
 import io.fitplatform.contracts.api.activity.CadenceUnit
 import io.fitplatform.contracts.api.activity.DeviceDto
 import io.fitplatform.contracts.api.activity.EffortType
@@ -68,6 +69,7 @@ data class ActivityDetailRow(
     val device: DeviceDto?,
     val splitsKm: List<SplitDto>,
     val splitsMile: List<SplitDto>,
+    val trainingEffect: TrainingEffectDto? = null,
 )
 
 class StoredStream(val metric: StreamMetric, val values: DoubleArray)
@@ -255,6 +257,9 @@ class ActivityRepository(private val jdbc: JdbcClient) {
                     },
                     splitsKm = rs.splits("splits_km"),
                     splitsMile = rs.splits("splits_mile"),
+                    trainingEffect = TrainingEffectDto(
+                        rs.getBigDecimal("garmin_aerobic_te")?.toDouble(), rs.getBigDecimal("garmin_anaerobic_te")?.toDouble(), rs.getString("garmin_te_label"),
+                    ).takeIf { it.aerobic != null || it.anaerobic != null || it.label != null },
                 )
             }.optional().orElse(null)
 
@@ -340,7 +345,8 @@ class ActivityRepository(private val jdbc: JdbcClient) {
                 avg_power = null, max_power = null, total_ascent_m = null, total_descent_m = null, calories = null,
                 training_load = null, training_load_method = null, training_load_max_hr = null, device_training_load = null,
                 start_lat = null, start_lng = null, polyline = null, splits_km = null, splits_mile = null,
-                device_manufacturer = null, device_product = null, device_software = null
+                device_manufacturer = null, device_product = null, device_software = null,
+                garmin_aerobic_te = null, garmin_anaerobic_te = null, garmin_te_label = null
             from (select id, fit_file_key from activity where id = :id for update) old
             where a.id = old.id and a.user_id = :u and a.deleted_at is null
             returning coalesce(old.fit_file_key, '') as key

@@ -26,6 +26,13 @@ import io.fitplatform.shared.Dates
 import io.fitplatform.shared.UiText
 import io.fitplatform.shared.joinedBy
 import io.fitplatform.shared.resources.Res
+import io.fitplatform.shared.resources.benefit_anaerobic
+import io.fitplatform.shared.resources.benefit_base
+import io.fitplatform.shared.resources.benefit_recovery
+import io.fitplatform.shared.resources.benefit_sprint
+import io.fitplatform.shared.resources.benefit_tempo
+import io.fitplatform.shared.resources.benefit_threshold
+import io.fitplatform.shared.resources.benefit_vo2max
 import io.fitplatform.shared.resources.date_today
 import io.fitplatform.shared.resources.date_yesterday
 import io.fitplatform.shared.resources.effort_mile
@@ -76,6 +83,22 @@ import kotlinx.datetime.toLocalDateTime
  * wasn't recorded, so nothing is made up.
  */
 object ActivityFormat {
+
+    /**
+     * Garmin's name for a training effect's main benefit, said plainly: "Tempo", "Base". A name Garmin adds later is
+     * shown as Garmin wrote it, in words; none at all is null.
+     */
+    fun benefit(label: String?): UiText? = when (label?.uppercase()) {
+        null, "", "UNKNOWN", "NONE" -> null
+        "RECOVERY" -> uiText(Res.string.benefit_recovery)
+        "AEROBIC_BASE" -> uiText(Res.string.benefit_base)
+        "TEMPO" -> uiText(Res.string.benefit_tempo)
+        "LACTATE_THRESHOLD" -> uiText(Res.string.benefit_threshold)
+        "VO2MAX", "VO2_MAX" -> uiText(Res.string.benefit_vo2max)
+        "ANAEROBIC_CAPACITY" -> uiText(Res.string.benefit_anaerobic)
+        "SPEED", "SPRINT" -> uiText(Res.string.benefit_sprint)
+        else -> UiText.Plain(label.lowercase().replace('_', ' ').replaceFirstChar { it.uppercase() })
+    }
 
     private const val METERS_PER_FOOT = 0.3048
 

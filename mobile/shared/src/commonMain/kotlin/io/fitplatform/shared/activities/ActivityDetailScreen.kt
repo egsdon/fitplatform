@@ -90,6 +90,10 @@ import io.fitplatform.shared.resources.detail_best_parts
 import io.fitplatform.shared.resources.detail_cadence
 import io.fitplatform.shared.resources.detail_calculated_here
 import io.fitplatform.shared.resources.detail_calories
+import io.fitplatform.shared.resources.detail_benefit
+import io.fitplatform.shared.resources.detail_aerobic
+import io.fitplatform.shared.resources.detail_anaerobic
+import io.fitplatform.shared.resources.detail_training_effect
 import io.fitplatform.shared.resources.detail_climbed
 import io.fitplatform.shared.resources.detail_distance
 import io.fitplatform.shared.resources.detail_every_km
@@ -120,6 +124,7 @@ import io.fitplatform.shared.resources.stat_from_watch
 import io.fitplatform.shared.resources.stat_training_load
 import io.fitplatform.shared.ui.BackButton
 import io.fitplatform.shared.ui.TestTags
+import io.fitplatform.shared.progress.ProgressFormat
 import io.fitplatform.shared.ui.heroHeight
 import io.fitplatform.shared.ui.loadingPart
 import io.fitplatform.shared.ui.messagePart
@@ -210,6 +215,7 @@ fun ActivityDetailScreen(id: String, onBack: () -> Unit) {
                     if (charts != null) through(charts, heartRate, summary, detail, s.units, onMap = recorded != null && route != null, cursor, onCursor)
                     if (detail != null) {
                         numbers(summary, detail, s.units)
+                        effect(detail)
                         load(summary, detail)
                         bestParts(detail.bestEfforts)
                         if (detail.laps.size > 1) part(key = "laps", top = 12.dp) { Laps(detail.laps, summary.sport, s.units) }
@@ -413,6 +419,20 @@ private fun LazyListScope.numbers(a: ActivitySummary, d: ActivityDetail, units: 
     if (stats.isNotEmpty()) {
         SectionTitle(stringResource(Res.string.detail_all_numbers))
         StatGrid(stats, style = MaterialTheme.typography.titleLarge)
+    }
+}
+
+/** Garmin's training effect: its main benefit, and the aerobic and anaerobic numbers, 0.0 to 5.0. */
+private fun LazyListScope.effect(d: ActivityDetail) {
+    val e = d.trainingEffect ?: return
+    part(key = "effect", top = 30.dp) {
+        val stats = buildList {
+            ActivityFormat.benefit(e.label)?.let { add(StatValue(it.resolve(), stringResource(Res.string.detail_benefit))) }
+            e.aerobic?.let { add(StatValue(ProgressFormat.decimal(it), stringResource(Res.string.detail_aerobic))) }
+            e.anaerobic?.let { add(StatValue(ProgressFormat.decimal(it), stringResource(Res.string.detail_anaerobic))) }
+        }
+        SectionTitle(stringResource(Res.string.detail_training_effect))
+        StatGrid(stats, Modifier.testTag(TestTags.ACTIVITY_EFFECT), style = MaterialTheme.typography.titleLarge)
     }
 }
 

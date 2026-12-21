@@ -16,6 +16,7 @@ import io.fitplatform.backend.training.monday
 import io.fitplatform.contracts.api.ApiPaths
 import io.fitplatform.contracts.api.activity.garminSourced
 import io.fitplatform.contracts.api.error.ErrorCodes
+import io.fitplatform.contracts.api.progress.GarminFitnessAgeDto
 import io.fitplatform.contracts.api.progress.GarminPredictionDto
 import io.fitplatform.contracts.api.progress.GarminPredictionsDto
 import io.fitplatform.contracts.api.progress.ProgressDto
@@ -77,13 +78,16 @@ class ProgressService(
         val records = activities.personalRecords(userId)
         val vo2max = garminSync.vo2max(userId, first.minus(AthleteSnapshotBuilder.EFFORT_DAYS, DateTimeUnit.DAY).toJavaLocalDate(), today.toJavaLocalDate())
         val predicted = garminPredictions.all(userId)
+        val fitness = garminHealth.fitness(userId)
+        val fitnessAge = fitness?.fitnessAge?.let { GarminFitnessAgeDto(it, fitness.age) }
         val recovery = RecoveryBuilder.build(
             today, first, garminHealth.days(userId, first.toJavaLocalDate(), today.toJavaLocalDate()),
             garminHealth.newestWeight(userId)?.let { it.day.toKotlinLocalDate() to it.kg },
+            fitness?.weekStartsOn,
         )
-        val garmin = recovery != null || vo2max.isNotEmpty() || predicted.isNotEmpty() || dated.any { it.activity.summary.garminSourced } || races.any { it.activity.summary.garminSourced } ||
+        val garmin = recovery != null || fitnessAge != null || vo2max.isNotEmpty() || predicted.isNotEmpty() || dated.any { it.activity.summary.garminSourced } || races.any { it.activity.summary.garminSourced } ||
             activities.anyGarminSourced(userId, efforts.map { it.activityId } + records.map { it.activityId })
-        return ProgressBuilder.build(ProgressInput(today, weeks, dated, efforts, races, entered, records, vo2max, predicted)).copy(garminSourced = garmin, recovery = recovery)
+        return ProgressBuilder.build(ProgressInput(today, weeks, dated, efforts, races, entered, records, vo2max, predicted)).copy(garminSourced = garmin, recovery = recovery, garminFitnessAge = fitnessAge)
     }
 
     /** Keeps Garmin's predicted time for one distance, as the user copied it from the watch, or takes it away. */

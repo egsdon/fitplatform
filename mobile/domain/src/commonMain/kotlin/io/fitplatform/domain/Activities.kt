@@ -1,6 +1,7 @@
 package io.fitplatform.domain
 
 import io.fitplatform.contracts.api.activity.ActivityShoeDto
+import io.fitplatform.contracts.api.activity.TrainingEffectDto
 import io.fitplatform.contracts.api.activity.ActivitySource
 import io.fitplatform.contracts.api.activity.BestEffortDto
 import io.fitplatform.contracts.api.activity.CadenceUnit
@@ -65,6 +66,8 @@ data class ActivityDetail(
     val bestEfforts: List<BestEffortDto>,
     /** The shoe it was done in, when set. */
     val shoe: ActivityShoeDto? = null,
+    /** Garmin's own training effect; null when Garmin had none. */
+    val trainingEffect: TrainingEffectDto? = null,
 )
 
 /**

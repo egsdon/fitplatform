@@ -76,6 +76,21 @@ class ProgressFormatTest {
     }
 
     @Test
+    fun intensityMinutesAreThisWeeksAgainstGarminsGoal() {
+        assertEquals(
+            listOf("8 412 / Steps / ", "95 / Intensity minutes / Of 150 this week"),
+            RecoveryFormat.body(RecoveryDto(steps = 8412, intensityMinutes = 95, intensityGoal = 150)).map { (v, l, n) -> "${v.english()} / ${l.english()} / ${n?.english().orEmpty()}" },
+        )
+        assertEquals(
+            listOf("0 / Intensity minutes / This week"),
+            RecoveryFormat.body(RecoveryDto(intensityMinutes = 0)).map { (v, l, n) -> "${v.english()} / ${l.english()} / ${n?.english().orEmpty()}" },
+            "none yet is 0 when Garmin said so",
+        )
+        assertEquals("140 min", RecoveryFormat.value(RecoveryMeasure.INTENSITY, 140.0).english())
+        assertEquals("Intensity", RecoveryFormat.label(RecoveryMeasure.INTENSITY).english())
+    }
+
+    @Test
     fun lastNightReadsAsGarminSentIt() {
         val r = RecoveryDto(lastNight = NightDto(LocalDate(2026, 12, 15), sleepSeconds = 26_100, sleepScore = 82, hrv = 52, hrvStatus = "BALANCED"), bodyBattery = 75)
         assertEquals(

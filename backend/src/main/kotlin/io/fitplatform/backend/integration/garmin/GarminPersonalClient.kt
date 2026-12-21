@@ -34,8 +34,20 @@ class GarminApiException(
     enum class Reason { KEY_REFUSED, RATE_LIMITED, NOT_FOUND, UNAVAILABLE }
 }
 
-/** One activity in Garmin's list. [startedOn] is its local day, which is what the list is filtered by. */
-data class GarminActivity(val id: Long, val startedOn: LocalDate?)
+/**
+ * One activity in Garmin's list. [startedOn] is its local day, which is what the list is filtered by. Its training
+ * effect is Garmin's own: aerobic and anaerobic, 0.0 to 5.0, and the label of its main benefit (TEMPO, AEROBIC_BASE...).
+ */
+data class GarminActivity(
+    val id: Long,
+    val startedOn: LocalDate?,
+    val startedAt: Instant? = null,
+    val aerobicEffect: Double? = null,
+    val anaerobicEffect: Double? = null,
+    val effectLabel: String? = null,
+) {
+    val hasEffect: Boolean get() = aerobicEffect != null || anaerobicEffect != null || effectLabel != null
+}
 
 /** Garmin's own VO2max for running, in ml/kg/min, as of [day]: its whole number, and the same with decimals if it sent them. */
 data class GarminVo2max(val day: LocalDate, val value: Int, val precise: Double? = null) {
@@ -69,7 +81,13 @@ class GarminPersonalClient(private val props: GarminProperties, private val cloc
             ?: throw GarminApiException(UNAVAILABLE, "Garmin's activity list wasn't a list")
         return list.filterIsInstance<JsonObject>().mapNotNull { a ->
             val id = (a["activityId"] as? JsonPrimitive)?.longOrNull ?: return@mapNotNull null
-            GarminActivity(id, a.text("startTimeLocal")?.take(10)?.let(::day))
+            GarminActivity(
+                id, a.text("startTimeLocal")?.take(10)?.let(::day),
+                startedAt = a.text("startTimeGMT")?.let(::gmt),
+                aerobicEffect = a.effect("aerobicTrainingEffect"),
+                anaerobicEffect = a.effect("anaerobicTrainingEffect"),
+                effectLabel = a.text("trainingEffectLabel")?.takeIf { it.length <= 40 && it != "UNKNOWN" },
+            )
         }
     }
 
@@ -176,6 +194,17 @@ class GarminPersonalClient(private val props: GarminProperties, private val cloc
 
     /** A value above zero: Garmin's documentation shows 0 for "none". */
     private fun JsonObject.number(key: String): Double? = (this[key] as? JsonPrimitive)?.doubleOrNull?.takeIf { it > 0 && it < 100 }
+
+    /** One decimal, as Garmin shows it; out of 0 to 5 is not a training effect. */
+    private fun JsonObject.effect(key: String): Double? =
+        (this[key] as? JsonPrimitive)?.doubleOrNull?.takeIf { it in 0.0..5.0 }?.let { (it * 10).roundToInt() / 10.0 }
+
+    /** Garmin's "2026-08-31 22:01:18", in UTC. */
+    private fun gmt(text: String): Instant? = try {
+        java.time.LocalDateTime.parse(text.trim().replace(' ', 'T')).toInstant(java.time.ZoneOffset.UTC)
+    } catch (_: DateTimeParseException) {
+        null
+    }
 
     private fun JsonObject.text(key: String): String? = (this[key] as? JsonPrimitive)?.contentOrNull?.takeIf { it.isNotBlank() }
 

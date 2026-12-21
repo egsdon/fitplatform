@@ -1,5 +1,6 @@
 package io.fitplatform.backend.integration.garmin
 
+import java.time.DayOfWeek
 import java.time.LocalDate
 import java.time.format.DateTimeParseException
 import kotlin.math.roundToInt
@@ -45,7 +46,14 @@ data class GarminDaySummary(
     val stepGoal: Int? = null,
     /** Garmin's average stress level, 0 to 100. */
     val stressAvg: Int? = null,
+    /** The day's intensity minutes, as Garmin counted them, and the weekly goal it had that day. */
+    val intensityModerate: Int? = null,
+    val intensityVigorous: Int? = null,
+    val intensityGoal: Int? = null,
 )
+
+/** Garmin's fitness age, the latest it had, and the age it compared it to. */
+data class GarminFitnessAge(val fitnessAge: Double, val age: Int?)
 
 /** The latest weight entered or measured on [day]. */
 data class GarminWeight(val day: LocalDate, val kg: Double)
@@ -62,7 +70,7 @@ data class GarminZones(
 
 /**
  * Garmin's daily health numbers, read with the Personal API key: sleep, HRV, resting heart rate, Body Battery,
- * weight and heart rate zones, from the requests on its Swagger page
+ * weight, intensity minutes, heart rate zones and fitness age, from the requests on its Swagger page
  * (developer.garmin.com/gc-developer-program/personal/swagger-docs). Values are taken as Garmin sent them; one that is
  * missing, zero or out of range is left out, never guessed. When a value Garmin documents doesn't come, the log says
  * what came instead, by field names and never by values.
@@ -108,7 +116,7 @@ class GarminHealthReader(private val client: GarminPersonalClient) {
         }
     }
 
-    /** Resting heart rate, Body Battery, steps and stress from [from] to [to], at most a year. */
+    /** Resting heart rate, Body Battery, steps, stress and intensity minutes from [from] to [to], at most a year. */
     fun summaries(from: LocalDate, to: LocalDate): List<GarminDaySummary> {
         val body = client.json("/usersummary-service/v2/dailysummaries?startDate=$from&endDate=$to") ?: return emptyList()
         val list = list((body as? JsonObject)?.get("data") ?: body, "daily summaries")
@@ -117,6 +125,7 @@ class GarminHealthReader(private val client: GarminPersonalClient) {
             val hr = d["heartRate"] as? JsonObject
             val battery = d["bodyBattery"] as? JsonObject
             val steps = ((d["movement"] as? JsonObject)?.get("steps")) as? JsonObject
+            val intensity = d["intensityMinutes"] as? JsonObject
             GarminDaySummary(
                 day,
                 restingHr = hr?.int("restingValue", 25..150),
@@ -128,7 +137,13 @@ class GarminHealthReader(private val client: GarminPersonalClient) {
                 stepGoal = steps?.int("goal", 1..200_000),
                 // Garmin says -1 or -2 when it couldn't tell.
                 stressAvg = (d["stress"] as? JsonObject)?.int("avgLevel", 0..100),
-            ).takeIf { it.restingHr != null || it.bodyBatteryHigh != null || it.steps != null || it.stressAvg != null }
+                intensityModerate = intensity?.int("moderate", 0..1_440),
+                intensityVigorous = intensity?.int("vigorous", 0..1_440),
+                intensityGoal = intensity?.int("goal", 1..10_000),
+            ).takeIf {
+                it.restingHr != null || it.bodyBatteryHigh != null || it.steps != null || it.stressAvg != null ||
+                    it.intensityModerate != null || it.intensityVigorous != null
+            }
         }
     }
 
@@ -149,6 +164,25 @@ class GarminHealthReader(private val client: GarminPersonalClient) {
             log.warn("Garmin's weight had no usable value (fields: {})", (list.first { it["latestWeight"] is JsonObject }["latestWeight"] as JsonObject).keys.sorted())
         }
         return found
+    }
+
+    /** Garmin's latest fitness age as of [day]; null when it has none, with Garmin's reason in the log. */
+    fun fitnessAge(day: LocalDate): GarminFitnessAge? {
+        val body = client.json("/fitnessage-service/fitnessage/v2/$day") as? JsonObject ?: return null
+        val value = (body["fitnessAge"] as? JsonPrimitive)?.doubleOrNull?.takeIf { it in 5.0..120.0 }
+        if (value == null) {
+            body.text("invalidReason")?.let { log.info("Garmin has no fitness age: {}", it) }
+            return null
+        }
+        return GarminFitnessAge((value * 10).roundToInt() / 10.0, body.int("chronologicalAge", 1..120))
+    }
+
+    /** The first day of the week in Garmin's settings, which its weekly intensity minutes count from. */
+    fun weekStartsOn(): DayOfWeek? {
+        val settings = client.json("/userprofile-service/userprofile/settings") as? JsonObject ?: return null
+        val name = (settings["firstDayOfWeek"] as? JsonObject)?.text("dayName") ?: return null
+        return DayOfWeek.entries.firstOrNull { it.name.equals(name, ignoreCase = true) }
+            ?: null.also { log.warn("Garmin's first day of the week wasn't a day name") }
     }
 
     /** The zones for running if set, otherwise Garmin's default ones; null when it has none. */

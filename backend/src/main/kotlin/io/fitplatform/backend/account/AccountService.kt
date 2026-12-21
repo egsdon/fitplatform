@@ -1,6 +1,7 @@
 package io.fitplatform.backend.account
 
 import io.fitplatform.backend.shoe.ShoeRepository
+import io.fitplatform.contracts.api.account.ExportedFitnessDto
 import io.fitplatform.contracts.api.account.ExportedHrZonesDto
 import io.fitplatform.contracts.api.account.ExportedHealthDayDto
 import io.fitplatform.backend.integration.garmin.GarminHealthRepository
@@ -220,8 +221,10 @@ class AccountService(
                         it.day.toKotlinLocalDate(), it.sleepSeconds, it.deepSeconds, it.lightSeconds, it.remSeconds, it.awakeSeconds, it.sleepScore,
                         it.hrvNight, it.hrvWeek, it.hrvStatus, it.hrvBalancedLow, it.hrvBalancedHigh, it.restingHr,
                         it.bodyBatteryHigh, it.bodyBatteryLow, it.bodyBatteryLatest, it.weightKg, it.steps, it.stepGoal, it.stressAvg,
+                        it.intensityModerate, it.intensityVigorous, it.intensityGoal,
                     )
                 },
+                garminFitness = garminHealth.fitness(userId)?.let { ExportedFitnessDto(it.fitnessAge, it.age, it.weekStartsOn?.name) },
                 garminHrZones = garminHealth.zones(userId)?.let { ExportedHrZonesDto(it.sport, it.method, it.maxHr, it.restingHr, it.thresholdHr, it.floors) },
             )
             put(AccountExportDto.ACCOUNT_FILE, ContractsJson.encodeToString(AccountExportDto.serializer(), document).toByteArray())

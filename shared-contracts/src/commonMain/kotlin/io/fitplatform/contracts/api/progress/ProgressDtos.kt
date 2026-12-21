@@ -22,6 +22,8 @@ data class ProgressDto(
     val vo2max: List<Vo2maxPointDto>,
     /** Garmin's own VO2max, which comes from your watch; null when Garmin has sent none. [vo2max] stays this app's estimate. */
     val garminVo2max: GarminVo2maxDto? = null,
+    /** Garmin's fitness age, the newest it has; null when it has none. */
+    val garminFitnessAge: GarminFitnessAgeDto? = null,
     /** Garmin's predicted race times, as you set them, shortest first; empty until you do. [predictions] stay this app's. */
     val garminPredictions: List<GarminPredictionDto> = emptyList(),
     /** Race times the current VO2max estimate predicts; empty without one. Method [FITNESS_METHOD]. */
@@ -90,6 +92,10 @@ data class Vo2maxPointDto(
     val vo2max: Double,
 )
 
+/** How fit Garmin says you are, as an age: [value] as Garmin sent it, and the [age] it compared it to. */
+@Serializable
+data class GarminFitnessAgeDto(val value: Double, val age: Int? = null)
+
 /** The VO2max Garmin works out from your runs, for running. As Garmin sent it. */
 @Serializable
 data class GarminVo2maxDto(
@@ -148,6 +154,12 @@ data class RecoveryDto(
     val stepGoal: Int? = null,
     /** Today's average stress level so far, 0 to 100. */
     val stress: Int? = null,
+    /**
+     * This week's intensity minutes so far, a vigorous minute counted twice, from the first day of Garmin's week (as
+     * the watch counts them), and Garmin's weekly goal.
+     */
+    val intensityMinutes: Int? = null,
+    val intensityGoal: Int? = null,
     /** The same weeks as [ProgressDto.weeks]: averages of the days Garmin has, null for a week without any. */
     val weeks: List<RecoveryWeekDto> = emptyList(),
 )
@@ -183,4 +195,6 @@ data class RecoveryWeekDto(
     /** Steps a day, and stress (0 to 100). */
     val steps: Int? = null,
     val stress: Int? = null,
+    /** The week's intensity minutes, Monday to Sunday, a vigorous minute counted twice. */
+    val intensityMinutes: Int? = null,
 )

@@ -28,6 +28,7 @@ import io.fitplatform.shared.profile.IntervalsViewModel
 import io.fitplatform.shared.profile.ProfileViewModel
 import kotlinx.datetime.LocalDate
 import io.fitplatform.shared.progress.ProgressViewModel
+import io.fitplatform.shared.progress.YearViewModel
 import org.koin.core.KoinApplication
 import org.koin.core.context.startKoin
 import org.koin.core.module.dsl.viewModel
@@ -44,6 +45,7 @@ val sharedModule = module {
     viewModelOf(::GarminViewModel)
     viewModelOf(::IntervalsViewModel)
     viewModel { ProgressViewModel(get(), get(), get()) }
+    viewModel { YearViewModel(get(), get()) }
     viewModelOf(::ActivitiesViewModel)
     viewModel { (id: String) -> ActivityDetailViewModel(id, get(), get(), shoeRepo = get()) }
     viewModelOf(::ShoesViewModel)

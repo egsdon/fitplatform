@@ -64,6 +64,7 @@ import io.fitplatform.shared.calendar.WorkoutStart
 import io.fitplatform.shared.home.HomeScreen
 import io.fitplatform.shared.profile.ProfileScreen
 import io.fitplatform.shared.progress.ProgressScreen
+import io.fitplatform.shared.progress.YearScreen
 import io.fitplatform.shared.resources.Res
 import io.fitplatform.shared.resources.tab_activities
 import io.fitplatform.shared.resources.tab_plan
@@ -94,6 +95,7 @@ import org.koin.compose.viewmodel.koinViewModel
 @Serializable data object PlansRoute
 @Serializable data object NewPlanRoute
 @Serializable data object ProgressRoute
+@Serializable data object YearRoute
 @Serializable data object ProfileRoute
 
 /** A tab: [title] is what it says, in the reader's language; [key] names it for the UI tests, in any language. */
@@ -237,7 +239,14 @@ private fun MainShellLayout(nav: NavHostController, current: Tab, onTab: Boolean
                     onCreated = { id -> nav.navigate(PlanRoute(id)) { popUpTo<NewPlanRoute> { inclusive = true } } },
                 )
             }
-            composable<ProgressRoute> { ProgressScreen(onOpenActivity = { id -> nav.navigate(ActivityDetailRoute(id)) }, onOpenProfile = { nav.navigate(ProfileRoute) }) }
+            composable<ProgressRoute> {
+                ProgressScreen(
+                    onOpenActivity = { id -> nav.navigate(ActivityDetailRoute(id)) },
+                    onOpenProfile = { nav.navigate(ProfileRoute) },
+                    onOpenYear = { nav.navigate(YearRoute) { launchSingleTop = true } },
+                )
+            }
+            composable<YearRoute> { YearScreen(onBack = { nav.popIfOn(YearRoute::class) }, onOpenActivity = { id -> nav.navigate(ActivityDetailRoute(id)) }) }
             composable<ProfileRoute> { ProfileScreen(onBack = { nav.popIfOn(ProfileRoute::class) }) }
         }
     }

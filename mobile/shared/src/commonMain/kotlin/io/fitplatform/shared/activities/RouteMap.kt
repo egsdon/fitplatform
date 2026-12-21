@@ -122,16 +122,22 @@ private enum class MapStatus { LOADING, READY, FAILED }
 /** How long the map may take before the screen says it isn't available. */
 private val MAP_PATIENCE = 8.seconds
 
-/** The route's map over the whole screen, free to pan and zoom, with [title] and the run's main numbers on it. */
+/**
+ * The route's map over the whole screen, free to pan and zoom, with [title] and the run's main numbers on it. Without a
+ * [route], [others] are the lines: many runs, fainter, opening on [bounds].
+ */
 @Composable
 fun FullScreenRouteMap(
-    route: RouteGeometry,
+    route: RouteGeometry?,
     marks: List<RouteMark>,
     cursor: Pair<Double, Double>?,
     title: String?,
     stats: List<StatValue>,
     onClose: () -> Unit,
+    others: List<RouteGeometry> = emptyList(),
+    bounds: MapBounds? = null,
 ) {
+    val shown = bounds ?: route?.let { MapBounds(it.south, it.west, it.north, it.east) } ?: MapBounds.around(others) ?: return
     Dialog(onDismissRequest = onClose, properties = DialogProperties(usePlatformDefaultWidth = false)) {
         Box(Modifier.fillMaxSize().background(MapColors.Block)) {
             var status by remember { mutableStateOf(MapStatus.LOADING) }
@@ -143,9 +149,12 @@ fun FullScreenRouteMap(
                     waitedLong = true
                 }
             }
-            val state = rememberRouteMapState(route) { status = it }
+            val state = rememberRouteMapState(route, others, shown) { status = it }
             if (status != MapStatus.READY) {
-                RoutePicture(route, Modifier.fillMaxSize(), padding = FullScreenEdges, marks = marks, cursor = { cursor }, streets = false)
+                RoutePicture(
+                    route, Modifier.fillMaxSize(), others = others, bounds = shown, padding = FullScreenEdges,
+                    lineWidth = if (route == null) 3.dp else 5.dp, marks = marks, cursor = { cursor }, streets = false,
+                )
             }
             if (status != MapStatus.FAILED) LiveMap(state, route, marks, cursor)
             Row(
@@ -189,30 +198,42 @@ private fun ZoomButtons(state: MapState) {
     }
 }
 
+private fun List<RouteGeometry>.lines() = GeoJsonData.Features(MultiLineString(flatMap { r -> r.segments.map { seg -> seg.map { it.position() } } }))
+
 @Composable
-private fun rememberRouteMapState(route: RouteGeometry, onStatus: (MapStatus) -> Unit): MapState {
-    val lines = remember(route) { GeoJsonData.Features(MultiLineString(route.segments.map { seg -> seg.map { it.position() } })) }
+private fun rememberRouteMapState(route: RouteGeometry?, others: List<RouteGeometry>, shown: MapBounds, onStatus: (MapStatus) -> Unit): MapState {
+    val lines = remember(route) { route?.let { listOf(it).lines() } }
+    val faint = remember(others) { others.takeIf { it.isNotEmpty() }?.lines() }
     val state = rememberMapState(
         baseStyle = remember { BaseStyle.Json(MapStyle.NAMED) },
         initialCameraPosition = CameraPosition(
-            center = Position(longitude = (route.west + route.east) / 2, latitude = (route.south + route.north) / 2),
+            center = Position(longitude = (shown.west + shown.east) / 2, latitude = (shown.south + shown.north) / 2),
             zoom = 12.0,
         ),
     ) {
-        // A dark edge keeps the line readable over busy streets.
-        val path = rememberGeoJsonSource(lines)
-        LineLayer(
-            id = "route-casing", source = path, color = const(MapColors.Block), width = const(10.dp),
-            cap = const(LineCap.Round), join = const(LineJoin.Round),
-        )
-        LineLayer(
-            id = "route", source = path, color = const(FitColors.Accent), width = const(5.dp),
-            cap = const(LineCap.Round), join = const(LineJoin.Round),
-        )
+        if (faint != null) {
+            // Where many runs went the same way, the lines add up to a stronger orange.
+            LineLayer(
+                id = "others", source = rememberGeoJsonSource(faint), color = const(FitColors.Accent), opacity = const(0.38f),
+                width = const(3.dp), cap = const(LineCap.Round), join = const(LineJoin.Round),
+            )
+        }
+        if (lines != null) {
+            // A dark edge keeps the line readable over busy streets.
+            val path = rememberGeoJsonSource(lines)
+            LineLayer(
+                id = "route-casing", source = path, color = const(MapColors.Block), width = const(10.dp),
+                cap = const(LineCap.Round), join = const(LineJoin.Round),
+            )
+            LineLayer(
+                id = "route", source = path, color = const(FitColors.Accent), width = const(5.dp),
+                cap = const(LineCap.Round), join = const(LineJoin.Round),
+            )
+        }
     }
-    LaunchedEffect(state, route) {
+    LaunchedEffect(state, shown) {
         state.fitCameraToBounds(
-            BoundingBox(west = route.west, south = route.south, east = route.east, north = route.north),
+            BoundingBox(west = shown.west, south = shown.south, east = shown.east, north = shown.north),
             CameraFit(fitPadding = DpPadding(40.dp, 130.dp, 40.dp, 220.dp)),
         )
     }
@@ -226,7 +247,7 @@ private fun rememberRouteMapState(route: RouteGeometry, onStatus: (MapStatus) ->
 }
 
 @Composable
-private fun LiveMap(state: MapState, route: RouteGeometry, marks: List<RouteMark>, cursor: Pair<Double, Double>?) {
+private fun LiveMap(state: MapState, route: RouteGeometry?, marks: List<RouteMark>, cursor: Pair<Double, Double>?) {
     val description = stringResource(Res.string.map_of_route)
     MaplibreMap(
         modifier = Modifier.fillMaxSize().semantics { contentDescription = description },
@@ -235,7 +256,7 @@ private fun LiveMap(state: MapState, route: RouteGeometry, marks: List<RouteMark
         interactions = MapInteractions.Standard,
         overlay = {
             marks.forEach { KilometreMark(it) }
-            Dot(route.start, 16.dp, 2.5.dp, edge = false)
+            route?.let { Dot(it.start, 16.dp, 2.5.dp, edge = false) }
             cursor?.let { Dot(it, 20.dp, 4.dp, edge = true) }
             Box(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing)) {
                 ExpandingAttributionButton(Modifier.align(Alignment.TopEnd).padding(10.dp))

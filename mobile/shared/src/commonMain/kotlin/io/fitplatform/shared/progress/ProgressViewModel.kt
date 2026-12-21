@@ -11,6 +11,8 @@ import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.atStartOfDayIn
+import kotlinx.datetime.toLocalDateTime
+import kotlin.time.Clock
 import kotlin.math.PI
 import kotlin.math.cos
 import androidx.lifecycle.ViewModel
@@ -50,6 +52,8 @@ data class ProgressState(
     val selectedWeek: Int? = null,
     /** The day picked on the load chart, by index; today until you pick. */
     val selectedDay: Int? = null,
+    /** How far you have run this year; null before your first run. */
+    val thisYear: Double? = null,
 )
 
 /** The routes that start within 8 km of the place most of them start at: one map can show those. */
@@ -78,6 +82,14 @@ class ProgressViewModel(private val repo: ProgressRepository, profiles: ProfileR
                     val since = from.atStartOfDayIn(TimeZone.currentSystemDefault())
                     nearby(runs.filter { it.startAt >= since && it.polyline != null }.take(MOST_ROUTES).mapNotNull { RouteGeometry.of(decodePolyline(it.polyline!!)) })
                 }.flowOn(Dispatchers.Default).collect { routes -> _state.update { it.copy(routes = routes) } }
+            }
+            viewModelScope.launch {
+                activities.observe(Sport.RUNNING).map { runs ->
+                    if (runs.isEmpty()) return@map null
+                    val zone = TimeZone.currentSystemDefault()
+                    val year = Clock.System.now().toLocalDateTime(zone).year
+                    runs.filter { YearMath.dayOf(it, zone).year == year }.sumOf { it.distanceM ?: 0.0 }
+                }.flowOn(Dispatchers.Default).collect { m -> _state.update { it.copy(thisYear = m) } }
             }
         }
         refresh()

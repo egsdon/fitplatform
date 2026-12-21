@@ -1,5 +1,6 @@
 package io.fitplatform.shared.activities
 
+import io.fitplatform.shared.resources.share_run
 import io.fitplatform.shared.shoes.ActivityShoe
 import io.fitplatform.contracts.api.activity.displayName
 import io.fitplatform.contracts.units.Units
@@ -144,6 +145,7 @@ fun ActivityDetailScreen(id: String, onBack: () -> Unit) {
     val vm = koinViewModel<ActivityDetailViewModel>(key = "activity-$id") { parametersOf(id) }
     val s by vm.state.collectAsStateWithLifecycle()
     var fullScreen by rememberSaveable(id) { mutableStateOf(false) }
+    var sharing by rememberSaveable(id) { mutableStateOf(false) }
     val charts = s.charts
     // One cursor for every chart and the map, so they all read the same moment. It is asked for only where it is
     // shown: sliding along a chart then moves the markers and their numbers, and leaves the rest of the page alone.
@@ -173,7 +175,11 @@ fun ActivityDetailScreen(id: String, onBack: () -> Unit) {
             picture = route != null,
             bar = {
                 BackButton(onBack)
-                if (summary != null) TopPill(started(summary, zone).resolve())
+                if (summary != null) {
+                    // The date gives way to the share button: on a narrow phone it ends in "…".
+                    Box(Modifier.weight(1f)) { TopPill(started(summary, zone).resolve()) }
+                    RoundButton(FitIcons.Share, stringResource(Res.string.share_run), { sharing = true }, Modifier.testTag(TestTags.SHARE_RUN))
+                }
             },
             top = {
                 when {
@@ -240,6 +246,7 @@ fun ActivityDetailScreen(id: String, onBack: () -> Unit) {
             }
         }
     }
+    if (sharing && summary != null) ShareRunDialog(summary, route, s.units, zone) { sharing = false }
     if (fullScreen && route != null && summary != null) {
         val today = Clock.System.now().toLocalDateTime(zone).date
         val day = Dates.dayWords(ActivityFormat.localStart(summary.startAt, summary.utcOffsetS, zone).date, today)
@@ -308,7 +315,7 @@ private fun Size(a: ActivitySummary, units: UnitSystem) {
 }
 
 @Composable
-private fun mainStats(a: ActivitySummary, units: UnitSystem): List<StatValue> = buildList {
+internal fun mainStats(a: ActivitySummary, units: UnitSystem): List<StatValue> = buildList {
     // A strength session's size is its time already.
     if ((a.distanceM ?: 0.0) > 0) {
         ActivityFormat.duration(a.movingS ?: a.elapsedS)?.let { add(StatValue(it, stringResource(Res.string.detail_time))) }

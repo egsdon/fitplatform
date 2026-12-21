@@ -33,6 +33,7 @@ object TestTags {
     const val OPEN_PROFILE = "open-profile"
     const val HOME_TODAY = "home-today"
     const val HOME_WEEK = "home-week"
+    const val HOME_LAST_RUN = "home-last-run"
     const val HOME_NIGHT = "home-night"
     const val HOME_HINT = "home-hint"
     const val PROFILE_REMINDER = "profile-reminder"

@@ -109,7 +109,7 @@ There's no completion link from Garmin, so after every import:
 4. Compliance per step: target vs actual pace/HR, % time in range, completed repetitions. Stored in `scheduled_workout.compliance`, shown in Calendar and fed to the coach.
 
 **As built (Phase 4, `training/matching`):** steps 1, 3 and 4, for every import, with step 2 waiting for publishing (Phase 5):
-- **Auto-link:** same local day only, and the run is at least 80 % of the planned time and distance (`WorkoutMatcher`). Alternatively, one lap per planned step and at least half the size. When two workouts fit within 0.1 of each other, nothing is linked.
+- **Auto-link:** same local day only, and one lap per planned step with at least half the size (`WorkoutMatcher`). A steady workout (no repeats, one target for its active parts) is also linked when the run is at least 80 % of its planned time and distance. A run of the right size on a day with strides, intervals or a progression is not taken for that session by its size alone: it may have been an easy run instead, so the user is asked. When two workouts fit within 0.1 of each other, nothing is linked.
 - **Asking the user:** a suggestion computed when workouts are read. The candidates are a day either side; the score weighs the day and the size equally. A declined or unmatched pair is remembered.
 - **Lining up steps** (`WorkoutComparator`):
   - a one-step workout is the whole recording;

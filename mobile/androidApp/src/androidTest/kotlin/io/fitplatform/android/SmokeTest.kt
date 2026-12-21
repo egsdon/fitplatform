@@ -153,6 +153,12 @@ class SmokeTest {
         compose.onNodeWithTag(TestTags.CREATE_ACCOUNT).performScrollTo().performClick()
         await(profileOf("Deletable"), "Today for the new account")
         openProfile()
+        openAccount()
+        // Export asks first: a stray tap starts nothing.
+        compose.onNodeWithTag(TestTags.EXPORT_DATA).performClick()
+        await(hasTestTag(TestTags.CONFIRM_EXPORT), "the export question")
+        Espresso.pressBack()
+        awaitGone(hasTestTag(TestTags.CONFIRM_EXPORT), "the export question to close")
         scrollTo(TestTags.DELETE_ACCOUNT)
         compose.onNodeWithTag(TestTags.DELETE_ACCOUNT).performClick()
         await(hasTestTag(TestTags.DELETE_PASSWORD), "the delete dialog")
@@ -182,7 +188,15 @@ class SmokeTest {
         audit.check("the profile")
     }
 
+    /** From the profile: exporting, signing out and deleting are on the Account page. */
+    private fun openAccount() {
+        scrollTo(TestTags.OPEN_ACCOUNT)
+        compose.onNodeWithTag(TestTags.OPEN_ACCOUNT).performClick()
+        await(hasTestTag(TestTags.SIGN_OUT), "the account page")
+    }
+
     private fun signOut() {
+        openAccount()
         scrollTo(TestTags.SIGN_OUT)
         compose.onNodeWithTag(TestTags.SIGN_OUT).performClick()
     }

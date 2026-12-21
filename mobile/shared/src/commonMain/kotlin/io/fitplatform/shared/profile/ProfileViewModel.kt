@@ -104,6 +104,8 @@ data class ProfileUiState(
 
 /** Exporting your data and deleting the account. */
 data class YourDataState(
+    /** "Export everything?" is open: nothing starts until it is answered. */
+    val exportAsked: Boolean = false,
     val exporting: Boolean = false,
     /** A downloaded export waiting for the user to pick where it goes. */
     val export: LocalFile? = null,
@@ -226,10 +228,14 @@ class ProfileViewModel(
 
     private fun data(change: YourDataState.() -> YourDataState) = _state.update { it.copy(data = it.data.change()) }
 
+    fun askExport() = data { if (exporting || export != null) this else copy(exportAsked = true) }
+
+    fun closeExport() = data { copy(exportAsked = false) }
+
     /** Downloads the export; the screen then asks where to save it and reports back with [exportHandled]. */
     fun exportData() {
-        if (_state.value.data.exporting || _state.value.data.export != null) return
-        data { copy(exporting = true, exportMessage = null, exportFailed = false) }
+        if (_state.value.data.exporting || _state.value.data.export != null) return data { copy(exportAsked = false) }
+        data { copy(exportAsked = false, exporting = true, exportMessage = null, exportFailed = false) }
         viewModelScope.launch {
             when (val result = account.export()) {
                 is Outcome.Success -> data { copy(exporting = false, export = result.value) }

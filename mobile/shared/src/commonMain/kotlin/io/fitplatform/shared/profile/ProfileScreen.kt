@@ -11,18 +11,14 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.wrapContentSize
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -48,7 +44,6 @@ import io.fitplatform.designsystem.FitCard
 import io.fitplatform.designsystem.FitColors
 import io.fitplatform.designsystem.FitIcons
 import io.fitplatform.designsystem.FitPage
-import io.fitplatform.designsystem.FitPasswordField
 import io.fitplatform.designsystem.FitPrimaryButton
 import io.fitplatform.designsystem.FitRow
 import io.fitplatform.designsystem.FitSecondaryButton
@@ -66,21 +61,13 @@ import io.fitplatform.shared.calendar.TrainingFormat
 import io.fitplatform.shared.home.initials
 import io.fitplatform.shared.resolve
 import io.fitplatform.shared.resources.Res
-import io.fitplatform.shared.resources.action_cancel
+import io.fitplatform.shared.resources.account_row_text
+import io.fitplatform.shared.resources.account_title
 import io.fitplatform.shared.resources.action_try_again
-import io.fitplatform.shared.resources.auth_hide
-import io.fitplatform.shared.resources.auth_show
 import io.fitplatform.shared.resources.profile_about_you
 import io.fitplatform.shared.resources.profile_birth_date
-import io.fitplatform.shared.resources.profile_delete_account
-import io.fitplatform.shared.resources.profile_delete_dialog_text
-import io.fitplatform.shared.resources.profile_delete_text
-import io.fitplatform.shared.resources.profile_delete_title
-import io.fitplatform.shared.resources.profile_deleting
 import io.fitplatform.shared.resources.profile_discard
 import io.fitplatform.shared.resources.profile_distance
-import io.fitplatform.shared.resources.profile_export_text
-import io.fitplatform.shared.resources.profile_export_title
 import io.fitplatform.shared.resources.profile_heart_rate
 import io.fitplatform.shared.resources.profile_height
 import io.fitplatform.shared.resources.profile_hr_highest
@@ -91,7 +78,6 @@ import io.fitplatform.shared.resources.profile_miles
 import io.fitplatform.shared.resources.profile_name
 import io.fitplatform.shared.resources.profile_not_loaded
 import io.fitplatform.shared.resources.profile_not_set
-import io.fitplatform.shared.resources.profile_preparing
 import io.fitplatform.shared.resources.profile_rest_days
 import io.fitplatform.shared.resources.profile_resting_hr
 import io.fitplatform.shared.resources.profile_save_changes
@@ -108,8 +94,6 @@ import io.fitplatform.shared.resources.profile_source_not_set
 import io.fitplatform.shared.resources.profile_time_zone
 import io.fitplatform.shared.resources.profile_units_and_time
 import io.fitplatform.shared.resources.profile_weight
-import io.fitplatform.shared.resources.profile_your_data
-import io.fitplatform.shared.resources.profile_your_password
 import io.fitplatform.shared.resources.unit_cm
 import io.fitplatform.shared.resources.unit_kg
 import io.fitplatform.shared.ui.BackButton
@@ -123,7 +107,7 @@ private enum class ProfileChoice { NAME, SEX, BIRTH_DATE, HEIGHT, WEIGHT, MAX_HR
 
 /** You, and how the app behaves for you. What is picked is saved right away. */
 @Composable
-fun ProfileScreen(onBack: () -> Unit) {
+fun ProfileScreen(onBack: () -> Unit, onOpenAccount: () -> Unit) {
     val vm = koinViewModel<ProfileViewModel>()
     val garmin = koinViewModel<GarminViewModel>()
     val intervals = koinViewModel<IntervalsViewModel>()
@@ -138,9 +122,6 @@ fun ProfileScreen(onBack: () -> Unit) {
         intervals.refresh()
         onPauseOrDispose { }
     }
-    val save = rememberFileSaver(onDone = vm::exportHandled)
-    // Once downloaded, ask where it goes; the view model hears back from the saver.
-    LaunchedEffect(s.data.export) { s.data.export?.let(save) }
 
     val form = s.form
     FitPage(
@@ -240,12 +221,22 @@ fun ProfileScreen(onBack: () -> Unit) {
             )
             errors["timezone"]?.let { FieldError(it.resolve()) }
         }
-        part(key = "data", top = 28.dp) { YourData(s.data, vm) }
-        part(key = "sign-out", top = 20.dp) { SignOut(vm) }
+        // Exporting, signing out and deleting the account are on a page of their own.
+        part(key = "account", top = 28.dp) {
+            RowsCard(
+                listOf(
+                    {
+                        FitRow(
+                            stringResource(Res.string.account_title), Modifier.testTag(TestTags.OPEN_ACCOUNT),
+                            remark = stringResource(Res.string.account_row_text), onClick = onOpenAccount, icon = FitIcons.Profile,
+                        )
+                    },
+                ),
+            )
+        }
     }
 
     if (form != null) ProfileSheets(choice, form, vm) { choice = null }
-    if (s.data.deleteOpen) DeleteAccount(s.data, vm)
 }
 
 @Composable
@@ -328,49 +319,4 @@ private fun ProfileSheets(choice: ProfileChoice?, form: ProfileForm, vm: Profile
         )
         ProfileChoice.TIME_ZONE -> TimeZoneSheet(form.timezone, { v -> vm.pick { copy(timezone = v) } }, onDismiss)
     }
-}
-
-@Composable
-private fun YourData(d: YourDataState, vm: ProfileViewModel) {
-    SectionTitle(stringResource(Res.string.profile_your_data))
-    RowsCard(
-        listOf(
-            {
-                FitRow(
-                    stringResource(Res.string.profile_export_title), Modifier.testTag(TestTags.EXPORT_DATA),
-                    remark = if (d.exporting) stringResource(Res.string.profile_preparing) else d.exportMessage?.resolve() ?: stringResource(Res.string.profile_export_text),
-                    onClick = vm::exportData, enabled = !d.exporting && d.export == null,
-                )
-            },
-            { FitRow(stringResource(Res.string.profile_delete_account), Modifier.testTag(TestTags.DELETE_ACCOUNT), remark = stringResource(Res.string.profile_delete_text), onClick = vm::openDelete) },
-        ),
-    )
-}
-
-@Composable
-private fun DeleteAccount(d: YourDataState, vm: ProfileViewModel) {
-    AlertDialog(
-        onDismissRequest = vm::closeDelete,
-        containerColor = FitColors.Raised,
-        title = { Text(stringResource(Res.string.profile_delete_title)) },
-        text = {
-            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                Text(stringResource(Res.string.profile_delete_dialog_text))
-                FitPasswordField(
-                    d.password, vm::onDeletePassword, stringResource(Res.string.profile_your_password),
-                    Modifier.fillMaxWidth().testTag(TestTags.DELETE_PASSWORD),
-                    error = d.deleteError?.resolve(), container = FitColors.Field,
-                    showHide = stringResource(Res.string.auth_show) to stringResource(Res.string.auth_hide),
-                )
-            }
-        },
-        confirmButton = {
-            TextButton(vm::deleteAccount, Modifier.heightIn(min = 48.dp).testTag(TestTags.CONFIRM_DELETE), enabled = !d.deleting) {
-                Text(stringResource(if (d.deleting) Res.string.profile_deleting else Res.string.profile_delete_account), color = MaterialTheme.colorScheme.error)
-            }
-        },
-        dismissButton = {
-            TextButton(vm::closeDelete, Modifier.heightIn(min = 48.dp), enabled = !d.deleting) { Text(stringResource(Res.string.action_cancel), color = FitColors.White) }
-        },
-    )
 }

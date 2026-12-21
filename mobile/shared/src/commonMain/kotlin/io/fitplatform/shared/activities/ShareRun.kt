@@ -33,7 +33,7 @@ import androidx.compose.ui.graphics.rememberGraphicsLayer
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
-import androidx.compose.ui.window.DialogProperties
+import io.fitplatform.shared.ui.fullScreenDialog
 import io.fitplatform.contracts.api.activity.garminAttribution
 import io.fitplatform.contracts.api.profile.UnitSystem
 import io.fitplatform.designsystem.FitColors
@@ -81,7 +81,7 @@ fun ShareRunDialog(summary: ActivitySummary, route: RouteGeometry?, units: UnitS
     val share = rememberPictureSharer { error = it }
     val start = ActivityFormat.localStart(summary.startAt, summary.utcOffsetS, zone)
     val name = "run-${start.date}"
-    Dialog(onDismissRequest = onClose, properties = DialogProperties(usePlatformDefaultWidth = false)) {
+    Dialog(onDismissRequest = onClose, properties = fullScreenDialog()) {
         Column(
             Modifier.fillMaxSize().background(FitColors.Ground).windowInsetsPadding(WindowInsets.safeDrawing).padding(16.dp),
             horizontalAlignment = Alignment.CenterHorizontally,

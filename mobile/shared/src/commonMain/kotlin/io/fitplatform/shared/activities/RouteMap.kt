@@ -32,7 +32,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
-import androidx.compose.ui.window.DialogProperties
+import io.fitplatform.shared.ui.fullScreenDialog
 import io.fitplatform.designsystem.FitColors
 import io.fitplatform.designsystem.FitIcons
 import io.fitplatform.designsystem.MapColors
@@ -138,7 +138,7 @@ fun FullScreenRouteMap(
     bounds: MapBounds? = null,
 ) {
     val shown = bounds ?: route?.let { MapBounds(it.south, it.west, it.north, it.east) } ?: MapBounds.around(others) ?: return
-    Dialog(onDismissRequest = onClose, properties = DialogProperties(usePlatformDefaultWidth = false)) {
+    Dialog(onDismissRequest = onClose, properties = fullScreenDialog()) {
         Box(Modifier.fillMaxSize().background(MapColors.Block)) {
             var status by remember { mutableStateOf(MapStatus.LOADING) }
             var waitedLong by remember { mutableStateOf(false) }

@@ -19,6 +19,7 @@ import io.fitplatform.designsystem.DayCircle
 import io.fitplatform.designsystem.DayState
 import io.fitplatform.designsystem.FitColors
 import io.fitplatform.designsystem.TightText
+import io.fitplatform.designsystem.poppingIn
 import io.fitplatform.domain.CalendarDay
 import io.fitplatform.domain.CalendarWeek
 import io.fitplatform.domain.PlannedWorkout
@@ -140,11 +141,11 @@ internal fun CalendarWeek?.matchedActivities(): Set<String> =
 internal fun WeekCircles(week: CalendarWeek, today: LocalDate, units: UnitSystem, modifier: Modifier = Modifier) {
     val matched = week.matchedActivities()
     Row(modifier.fillMaxWidth()) {
-        week.days.forEach { day ->
+        week.days.forEachIndexed { i, day ->
             val g = dayGlance(day, today, units)
             val description = dayDescription(day.date, day, today, matched).resolve()
             Column(
-                Modifier.weight(1f).clearAndSetSemantics { contentDescription = description },
+                Modifier.weight(1f).poppingIn(i).clearAndSetSemantics { contentDescription = description },
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
                 DayCircle(TrainingFormat.shortDayName(day.date.dayOfWeek).resolve().take(1), g.state, size = 38.dp, muted = g.state == DayState.PLANNED)

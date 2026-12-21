@@ -18,6 +18,7 @@ import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -33,6 +34,8 @@ import androidx.compose.ui.graphics.rememberGraphicsLayer
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
+import io.fitplatform.designsystem.LocalAppearDelay
+import io.fitplatform.designsystem.LocalPageEntrance
 import io.fitplatform.shared.ui.fullScreenDialog
 import io.fitplatform.contracts.api.activity.garminAttribution
 import io.fitplatform.contracts.api.profile.UnitSystem
@@ -82,40 +85,42 @@ fun ShareRunDialog(summary: ActivitySummary, route: RouteGeometry?, units: UnitS
     val start = ActivityFormat.localStart(summary.startAt, summary.utcOffsetS, zone)
     val name = "run-${start.date}"
     Dialog(onDismissRequest = onClose, properties = fullScreenDialog()) {
-        Column(
-            Modifier.fillMaxSize().background(FitColors.Ground).windowInsetsPadding(WindowInsets.safeDrawing).padding(16.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-        ) {
-            Row(Modifier.fillMaxWidth()) { RoundButton(FitIcons.Close, stringResource(Res.string.map_close), onClose) }
-            BoxWithConstraints(Modifier.weight(1f).fillMaxWidth().padding(vertical = 16.dp), contentAlignment = Alignment.Center) {
-                val ratio = if (route != null) 4f / 5f else 1f
-                val width = minOf(maxWidth, maxHeight * ratio, 440.dp)
-                RunPicture(
-                    summary, route, units, zone,
-                    Modifier.size(width, width / ratio).clip(MaterialTheme.shapes.large)
-                        // Recorded without the rounded corners the screen gives it: the picture sent is square-cornered.
-                        .drawWithContent {
-                            layer.record { this@drawWithContent.drawContent() }
-                            drawLayer(layer)
+        CompositionLocalProvider(LocalPageEntrance provides null, LocalAppearDelay provides null) {
+            Column(
+                Modifier.fillMaxSize().background(FitColors.Ground).windowInsetsPadding(WindowInsets.safeDrawing).padding(16.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
+                Row(Modifier.fillMaxWidth()) { RoundButton(FitIcons.Close, stringResource(Res.string.map_close), onClose) }
+                BoxWithConstraints(Modifier.weight(1f).fillMaxWidth().padding(vertical = 16.dp), contentAlignment = Alignment.Center) {
+                    val ratio = if (route != null) 4f / 5f else 1f
+                    val width = minOf(maxWidth, maxHeight * ratio, 440.dp)
+                    RunPicture(
+                        summary, route, units, zone,
+                        Modifier.size(width, width / ratio).clip(MaterialTheme.shapes.large)
+                            // Recorded without the rounded corners the screen gives it: the picture sent is square-cornered.
+                            .drawWithContent {
+                                layer.record { this@drawWithContent.drawContent() }
+                                drawLayer(layer)
+                            }
+                            .testTag(TestTags.SHARE_PREVIEW),
+                    )
+                }
+                error?.let { Text(it.resolve(), Modifier.padding(bottom = 12.dp), style = MaterialTheme.typography.bodyMedium, color = FitColors.Muted) }
+                FitPrimaryButton(
+                    stringResource(Res.string.share_button),
+                    onClick = {
+                        error = null
+                        busy = true
+                        scope.launch {
+                            val picture = runCatching { layer.toImageBitmap() }.getOrNull()
+                            if (picture == null) error = PICTURE_NOT_SHARED else share(picture, name)
+                            busy = false
                         }
-                        .testTag(TestTags.SHARE_PREVIEW),
+                    },
+                    modifier = Modifier.fillMaxWidth().testTag(TestTags.SHARE_PICTURE),
+                    loading = busy,
                 )
             }
-            error?.let { Text(it.resolve(), Modifier.padding(bottom = 12.dp), style = MaterialTheme.typography.bodyMedium, color = FitColors.Muted) }
-            FitPrimaryButton(
-                stringResource(Res.string.share_button),
-                onClick = {
-                    error = null
-                    busy = true
-                    scope.launch {
-                        val picture = runCatching { layer.toImageBitmap() }.getOrNull()
-                        if (picture == null) error = PICTURE_NOT_SHARED else share(picture, name)
-                        busy = false
-                    }
-                },
-                modifier = Modifier.fillMaxWidth().testTag(TestTags.SHARE_PICTURE),
-                loading = busy,
-            )
         }
     }
 }

@@ -51,6 +51,7 @@ import io.fitplatform.designsystem.InitialsButton
 import io.fitplatform.designsystem.LineSeries
 import io.fitplatform.designsystem.MessageBanner
 import io.fitplatform.designsystem.PanelOverlap
+import io.fitplatform.designsystem.RollingText
 import io.fitplatform.designsystem.RowsCard
 import io.fitplatform.designsystem.SectionTitle
 import io.fitplatform.designsystem.SmallNote
@@ -260,7 +261,7 @@ private fun Total(p: ProgressDto, measure: VolumeMeasure, units: UnitSystem) {
     }?.resolve().orEmpty()
     val runs = p.weeks.sumOf { it.runs }
     Column(Modifier.semantics(mergeDescendants = true) { }) {
-        Text(total, style = if (total.length <= 8) MaterialTheme.typography.displayLarge else MaterialTheme.typography.displaySmall, maxLines = 1, softWrap = false)
+        RollingText(total, style = if (total.length <= 8) MaterialTheme.typography.displayLarge else MaterialTheme.typography.displaySmall)
         Text(
             stringResource(Res.string.progress_runs_in, pluralStringResource(Res.plurals.runs_count, runs, runs), ProgressFormat.rangeLabel(p.weeks.size).resolve()),
             style = MaterialTheme.typography.bodyLarge, color = FitColors.Muted,
@@ -420,7 +421,7 @@ private fun Fitness(p: ProgressDto) {
         more = more ?: stringResource(Res.string.progress_vo2max_no_decimals),
         description = stringResource(Res.string.progress_vo2max_value, more ?: "$whole"),
         modifier = Modifier.testTag(TestTags.PROGRESS_VO2MAX),
-    ) { Text("$whole", style = MaterialTheme.typography.displaySmall) }
+    ) { RollingText("$whole", style = MaterialTheme.typography.displaySmall) }
     FitnessAge(p)
     if (points.size > 1) {
         var picked by remember(points) { mutableStateOf<Int?>(null) }

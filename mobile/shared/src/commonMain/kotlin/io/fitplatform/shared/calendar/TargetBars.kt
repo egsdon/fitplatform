@@ -18,6 +18,7 @@ import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.text.style.TextAlign
@@ -28,6 +29,8 @@ import io.fitplatform.contracts.api.plan.StepComparisonDto
 import io.fitplatform.contracts.api.plan.TargetMetric
 import io.fitplatform.contracts.workout.StepIntent
 import io.fitplatform.designsystem.FitColors
+import io.fitplatform.designsystem.FitMotion
+import io.fitplatform.designsystem.rememberAppearing
 import org.jetbrains.compose.resources.stringResource
 
 /** What each step asked for and the average that was run in it, on one scale: faster, or a higher heart rate, is up. */
@@ -61,8 +64,10 @@ internal class TargetChart(val steps: List<Part>, val lowest: Double, val highes
 /** [chart] drawn: the targets as grey blocks, what was run as an orange line from one step's average to the next. */
 @Composable
 internal fun TargetBars(chart: TargetChart, description: String, modifier: Modifier = Modifier) {
+    val drawn = rememberAppearing(easing = FitMotion.Ease)
     Column(modifier.fillMaxWidth().clearAndSetSemantics { contentDescription = description }) {
         Canvas(Modifier.fillMaxWidth().height(140.dp)) {
+            val p = drawn()
             val gap = 5.dp.toPx()
             val total = chart.steps.sumOf { it.seconds }
             val least = total * 0.02
@@ -81,7 +86,7 @@ internal fun TargetBars(chart: TargetChart, description: String, modifier: Modif
                     val bottom = y(step.min ?: chart.lowest)
                     val height = maxOf(bottom - top, 10.dp.toPx())
                     val radius = minOf(9.dp.toPx(), width / 2)
-                    drawRoundRect(FitColors.BarLow, Offset(x, (top + bottom - height) / 2), Size(width, height), CornerRadius(radius, radius))
+                    drawRoundRect(FitColors.BarLow, Offset(x, (top + bottom - height) / 2), Size(width, height), CornerRadius(radius, radius), alpha = (p * 2.5f).coerceAtMost(1f))
                 }
                 if (step.average == null) {
                     drawing = false
@@ -101,8 +106,10 @@ internal fun TargetBars(chart: TargetChart, description: String, modifier: Modif
                 }
                 x += width + gap
             }
-            drawPath(line, FitColors.Top, style = Stroke(9.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round))
-            drawPath(line, FitColors.Accent, style = Stroke(4.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round))
+            clipRect(right = if (p < 1f) size.width * p + 6.dp.toPx() else size.width) {
+                drawPath(line, FitColors.Top, style = Stroke(9.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round))
+                drawPath(line, FitColors.Accent, style = Stroke(4.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round))
+            }
         }
         if (chart.steps.size in 2..4) {
             Row(Modifier.fillMaxWidth().padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(5.dp)) {

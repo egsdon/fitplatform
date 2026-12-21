@@ -21,7 +21,14 @@ import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.AnimationVector1D
+import androidx.compose.animation.core.tween
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.remember
+import androidx.compose.ui.graphics.drawscope.clipRect
+import kotlinx.coroutines.launch
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.CornerRadius
@@ -71,6 +78,7 @@ fun FitBarChart(
     val label = values.getOrNull(selected)?.let { valueLabel(it) }.orEmpty()
     val descriptions = values.indices.map { barDescription(it) }
     val labelsHeight = 22.dp
+    val shares = movingShares(values.shares(0.0))
 
     Box(modifier.fillMaxWidth().height(height)) {
         Canvas(
@@ -82,12 +90,11 @@ fun FitBarChart(
         ) {
             val bottom = size.height - labelsHeight.toPx()
             val top = 26.dp.toPx()
-            val most = values.maxOrNull()?.takeIf { it > 0 } ?: 1.0
             val slot = size.width / values.size
             val gap = if (slot > 12.dp.toPx()) 5.dp.toPx() else 2.dp.toPx()
             val width = max(1f, slot - gap)
             values.forEachIndexed { i, v ->
-                val h = max(4.dp.toPx(), ((v / most) * (bottom - top)).toFloat())
+                val h = max(4.dp.toPx(), shares.getOrNull(i)?.value?.let { it * (bottom - top) } ?: 0f)
                 val color = when {
                     i == ongoing -> FitColors.Accent
                     i == selected -> FitColors.White
@@ -146,7 +153,7 @@ fun LabeledBars(
     onClick: ((Int) -> Unit)? = null,
 ) {
     if (items.isEmpty()) return
-    val most = items.maxOf { it.value }
+    val shares = movingShares(items.map { it.value }.shares(from))
     BoxWithConstraints(modifier.fillMaxWidth()) {
         val gap = 7.dp
         val width = maxOf(minBarWidth, (maxWidth - gap * (items.size - 1)) / items.size)
@@ -157,7 +164,7 @@ fun LabeledBars(
             verticalAlignment = Alignment.Bottom,
         ) {
             items.forEachIndexed { i, bar ->
-                val share = if (most > from) ((bar.value - from) / (most - from)).coerceIn(0.0, 1.0).toFloat() else 0f
+                val share = shares.getOrNull(i)?.value?.coerceIn(0f, 1f) ?: 0f
                 Column(
                     Modifier.width(width).fillMaxHeight()
                         .then(if (onClick != null) Modifier.selectable(false, interactionSource = null, indication = null) { onClick(i) } else Modifier)
@@ -203,6 +210,7 @@ fun FitLineChart(
     val count = series.maxOfOrNull { it.values.size } ?: 0
     val all = series.flatMap { s -> s.values.filterNotNull() }
     val labelsHeight = 22.dp
+    val drawn = rememberAppearing(easing = FitMotion.Ease)
 
     Canvas(
         modifier.fillMaxWidth().height(height)
@@ -222,21 +230,9 @@ fun FitLineChart(
         fun x(i: Int) = if (count == 1) (edge + right) / 2 else edge + (right - edge) * i / (count - 1)
 
         selected?.let { drawLine(FitColors.Accent, Offset(x(it), 0f), Offset(x(it), bottom + edge), strokeWidth = 1.5.dp.toPx()) }
-        series.forEach { s ->
-            val path = Path()
-            var drawing = false
-            s.values.forEachIndexed { i, v ->
-                if (v == null) {
-                    drawing = false
-                    return@forEachIndexed
-                }
-                if (drawing) path.lineTo(x(i), y(v)) else path.moveTo(x(i), y(v))
-                val alone = s.values.getOrNull(i - 1) == null && s.values.getOrNull(i + 1) == null
-                if (alone) dot(Offset(x(i), y(v)), s.color)
-                drawing = true
-            }
-            drawPath(path, s.color, style = Stroke(2.5.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round))
-        }
+        // Drawn from the left as the page comes up.
+        val p = drawn()
+        if (p < 1f) clipRect(right = edge + (right - edge) * p + edge) { lines(series, { x(it) }, { y(it) }) } else lines(series, { x(it) }, { y(it) })
         selected?.let { i -> series.firstOrNull()?.values?.getOrNull(i)?.let { v -> dot(Offset(x(i), y(v)), FitColors.Accent) } }
         if (selected != null && selectedLabel != null) {
             val laid = measurer.measure(selectedLabel, bubbleStyle)
@@ -251,6 +247,56 @@ fun FitLineChart(
             drawText(laid, topLeft = Offset((x(i) - laid.size.width / 2f).coerceIn(0f, max(0f, size.width - laid.size.width)), size.height - labelsHeight.toPx() + 5.dp.toPx()))
         }
     }
+}
+
+/** Each of [series] as a line through its values, and a dot where a value has no neighbours. */
+private fun DrawScope.lines(series: List<LineSeries>, x: (Int) -> Float, y: (Double) -> Float) {
+    series.forEach { s ->
+        val path = Path()
+        var drawing = false
+        s.values.forEachIndexed { i, v ->
+            if (v == null) {
+                drawing = false
+                return@forEachIndexed
+            }
+            if (drawing) path.lineTo(x(i), y(v)) else path.moveTo(x(i), y(v))
+            val alone = s.values.getOrNull(i - 1) == null && s.values.getOrNull(i + 1) == null
+            if (alone) dot(Offset(x(i), y(v)), s.color)
+            drawing = true
+        }
+        drawPath(path, s.color, style = Stroke(2.5.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round))
+    }
+}
+
+/** Each value as a share of the way from [from] (a stub) up to the largest. */
+internal fun List<Double>.shares(from: Double): List<Float> {
+    val most = maxOrNull() ?: return emptyList()
+    return map { v -> if (most > from) ((v - from) / (most - from)).coerceIn(0.0, 1.0).toFloat() else 0f }
+}
+
+/** Whether a chart has grown in yet. */
+private class Grown {
+    var yes = false
+}
+
+/**
+ * Bar heights, 0 to 1 of the tallest, read as they are drawn. They grow from nothing one after another as the page
+ * comes up, and move from where they are when the values change; bars of a new count grow anew.
+ */
+@Composable
+private fun movingShares(shares: List<Float>): List<Animatable<Float, AnimationVector1D>> {
+    val appear = LocalAppearDelay.current
+    val grown = remember { Grown() }
+    val bars = remember(shares.size) { shares.map { Animatable(if (appear == null && !grown.yes) it else 0f) } }
+    LaunchedEffect(bars, shares) {
+        val wait = if (grown.yes) 0 else (appear ?: 0) + FitMotion.INSIDE_MS
+        grown.yes = true
+        val step = minOf(40, 480 / maxOf(1, shares.size))
+        shares.forEachIndexed { i, v ->
+            launch { bars[i].animateTo(v, tween(FitMotion.DRAW_MS - 150, wait + i * step, FitMotion.Ease)) }
+        }
+    }
+    return bars
 }
 
 /** A dot with a ring of the page's colour, so it stands off the line it sits on. */

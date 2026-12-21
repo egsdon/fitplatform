@@ -445,6 +445,10 @@ Done: **sleep, HRV, Body Battery, weight and heart rate zones from Garmin** (bac
   - **After a run:** when a new run comes in, a note with its distance, time and pace. Its title says what is true from the runs saved on the phone: a new hundred km (or miles) this year, the year's longest run, the planned workout done, or else the run's name. Nothing for runs already seen in the app, for old runs that arrive late, or for other sports.
   - **Monday recap:** at 09:00 on Monday, last week's distance, runs, time and weeks in a row. Nothing after a week without a run.
   - **The check in the background:** pulls new runs and this fortnight's calendar, sets the reminders again, redraws the widget and tells about a new run. Android runs it about every half hour with a connection (WorkManager); iOS when it allows (background refresh, which free Apple IDs have too). A push, where Firebase is set up, runs the note at once.
+- **Motion:** one quick curve, nothing that bounces or glows ([Motion.kt](../mobile/designsystem/src/commonMain/kotlin/io/fitplatform/designsystem/Motion.kt)).
+  - As a page comes up its cards rise into place one after another; then bars grow, line charts are drawn from the left, a run's route draws itself from start to finish, the days of the week grow in and large numbers roll up figure by figure (and roll again where they change).
+  - Only as the page first comes up: what is scrolled to, or found again on coming back to a tab, is just there. The picture to share never moves, so it is never sent half drawn.
+  - Tappable cards sink a touch under the finger. On Android "Remove animations" turns all of it off.
 
 Still to do:
 - Performance: measure the baseline profile on a real Android phone.

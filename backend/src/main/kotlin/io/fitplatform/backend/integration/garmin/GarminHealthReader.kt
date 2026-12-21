@@ -41,6 +41,10 @@ data class GarminDaySummary(
     val bodyBatteryHigh: Int? = null,
     val bodyBatteryLow: Int? = null,
     val bodyBatteryLatest: Int? = null,
+    val steps: Int? = null,
+    val stepGoal: Int? = null,
+    /** Garmin's average stress level, 0 to 100. */
+    val stressAvg: Int? = null,
 )
 
 /** The latest weight entered or measured on [day]. */
@@ -104,7 +108,7 @@ class GarminHealthReader(private val client: GarminPersonalClient) {
         }
     }
 
-    /** Resting heart rate and Body Battery from [from] to [to], at most a year. */
+    /** Resting heart rate, Body Battery, steps and stress from [from] to [to], at most a year. */
     fun summaries(from: LocalDate, to: LocalDate): List<GarminDaySummary> {
         val body = client.json("/usersummary-service/v2/dailysummaries?startDate=$from&endDate=$to") ?: return emptyList()
         val list = list((body as? JsonObject)?.get("data") ?: body, "daily summaries")
@@ -112,13 +116,19 @@ class GarminHealthReader(private val client: GarminPersonalClient) {
             val day = d.day("calendarDate") ?: return@mapNotNull null
             val hr = d["heartRate"] as? JsonObject
             val battery = d["bodyBattery"] as? JsonObject
+            val steps = ((d["movement"] as? JsonObject)?.get("steps")) as? JsonObject
             GarminDaySummary(
                 day,
                 restingHr = hr?.int("restingValue", 25..150),
                 bodyBatteryHigh = battery?.int("maxValue", 1..100),
                 bodyBatteryLow = battery?.int("minValue", 1..100),
                 bodyBatteryLatest = battery?.int("latestValue", 1..100),
-            ).takeIf { it.restingHr != null || it.bodyBatteryHigh != null }
+                // No steps is a day the watch wasn't worn, not a day of rest: left out.
+                steps = steps?.int("value", 1..200_000),
+                stepGoal = steps?.int("goal", 1..200_000),
+                // Garmin says -1 or -2 when it couldn't tell.
+                stressAvg = (d["stress"] as? JsonObject)?.int("avgLevel", 0..100),
+            ).takeIf { it.restingHr != null || it.bodyBatteryHigh != null || it.steps != null || it.stressAvg != null }
         }
     }
 

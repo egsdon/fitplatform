@@ -150,6 +150,13 @@
     <string name="recovery_hrv_poor">Poor</string>
     <string name="recovery_body_battery">Body Battery</string>
     <string name="recovery_resting">Resting HR</string>
+    <string name="recovery_stress">Stress</string>
+    <string name="recovery_steps">Steps</string>
+    <string name="recovery_step_goal">Goal %1$s</string>
+    <string name="recovery_hint_hrv">HRV is low. Take it easy today.</string>
+    <string name="recovery_hint_sleep">Short night. Take it easy today.</string>
+    <string name="recovery_hint_battery">Body Battery is low. Take it easy today.</string>
+    <string name="progress_body">Body</string>
     <string name="recovery_weight">Weight</string>
     <string name="progress_records_note">Your fastest stretch in any outdoor run. Treadmill runs don't count.</string>
     <string name="progress_calculated">calculated</string>

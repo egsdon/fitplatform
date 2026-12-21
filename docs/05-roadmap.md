@@ -425,6 +425,7 @@ Done: **sleep, HRV, Body Battery, weight and heart rate zones from Garmin** (bac
 - **Today** shows last night: sleep and its score, HRV and its status, Body Battery.
 - **Progress** has Recovery: last night, and sleep, HRV, resting heart rate or weight week by week.
 - **Profile:** weight, max and resting heart rate follow Garmin's.
+- **Steps and stress** (later the same day): Progress splits into Recovery (sleep, HRV, stress) and Body (steps, resting heart rate, weight). On a day with a workout planned, Today says "Take it easy today" when HRV is low, the night was under 6 hours, or Body Battery stayed under 40: a fixed rule, one line.
 - **Workouts:** heart rate zones are the watch's own, in its file, in intervals.icu and in the comparison after a run.
 - **Checked:** backend tests against a Garmin stand-in (the year back a month at a time, then only the newest days; weight typed in the app kept; Garmin down doesn't hold up the activities), app tests, and on the emulator with sample days. **Not checked:** against Garmin itself; the sleep score's name in Garmin's answer is assumed (`overall`), and the log says the names it finds if it isn't.
 

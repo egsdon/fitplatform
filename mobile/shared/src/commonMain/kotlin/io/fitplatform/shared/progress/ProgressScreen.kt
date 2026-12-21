@@ -225,7 +225,12 @@ private fun LazyListScope.progressParts(p: ProgressDto, s: ProgressState, vm: Pr
     part(key = "consistency", top = 30.dp) { Consistency(p) }
     part(key = "load", top = 30.dp) { Column(Modifier.testTag(TestTags.PROGRESS_LOAD)) { Load(p, s, vm) } }
     part(key = "fitness", top = 30.dp) { Column(Modifier.testTag(TestTags.PROGRESS_FITNESS)) { Fitness(p) } }
-    p.recovery?.let { r -> part(key = "recovery", top = 30.dp) { Column(Modifier.testTag(TestTags.PROGRESS_RECOVERY)) { Recovery(p, r) } } }
+    p.recovery?.let { r ->
+        if (RecoveryFormat.night(r).isNotEmpty() || RecoveryMeasure.RECOVERY.any { m -> r.weeks.count { m.value(it) != null } > 1 }) {
+            part(key = "recovery", top = 30.dp) { Column(Modifier.testTag(TestTags.PROGRESS_RECOVERY)) { Recovery(p, r) } }
+        }
+        if (hasBody(r)) part(key = "body", top = 30.dp) { Column(Modifier.testTag(TestTags.PROGRESS_BODY)) { Body(p, r) } }
+    }
     part(key = "predictions", top = 30.dp) { Column(Modifier.testTag(TestTags.PROGRESS_PREDICTIONS)) { Predictions(p, s.units, vm::setGarminPrediction) } }
     if (p.records.isNotEmpty()) part(key = "records", top = 30.dp) { Column(Modifier.testTag(TestTags.PROGRESS_RECORDS)) { Records(p, onOpenActivity) } }
     if (p.garminSourced) part(key = "garmin", top = 16.dp) { GarminDerivedNote() }

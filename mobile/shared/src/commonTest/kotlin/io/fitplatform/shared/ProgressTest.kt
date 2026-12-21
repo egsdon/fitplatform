@@ -54,6 +54,28 @@ private fun aProgress(weeks: Int = 12) = ProgressDto(
 
 class ProgressFormatTest {
     @Test
+    fun aHardNightSaysTakeItEasyOnceAndOnlyAboutToday() {
+        val today = LocalDate(2026, 12, 15)
+        fun night(sleep: Int? = 27_000, hrv: String? = "BALANCED", on: LocalDate = today) = NightDto(on, sleepSeconds = sleep, hrvStatus = hrv)
+        fun hint(r: RecoveryDto) = RecoveryFormat.hint(r, today)?.english()
+        assertEquals(null, hint(RecoveryDto(lastNight = night(), bodyBatteryHigh = 80)))
+        assertEquals("HRV is low. Take it easy today.", hint(RecoveryDto(lastNight = night(sleep = 18_000, hrv = "LOW"), bodyBatteryHigh = 20)), "one line, not three")
+        assertEquals("Short night. Take it easy today.", hint(RecoveryDto(lastNight = night(sleep = 18_000))))
+        assertEquals("Body Battery is low. Take it easy today.", hint(RecoveryDto(lastNight = night(), bodyBatteryHigh = 35)))
+        assertEquals(null, hint(RecoveryDto(lastNight = night(sleep = 18_000, on = LocalDate(2026, 12, 14)))), "yesterday's night is old news")
+    }
+
+    @Test
+    fun stepsAreGroupedAndTodaysBodyIsWhatGarminSent() {
+        assertEquals(listOf("950", "8\u202F412", "12\u202F000"), listOf(950, 8412, 12_000).map(RecoveryFormat::grouped))
+        assertEquals(
+            listOf("8\u202F412 / Steps / Goal 10\u202F000", "48 / Resting HR / ", "72.4 kg / Weight / "),
+            RecoveryFormat.body(RecoveryDto(steps = 8412, stepGoal = 10_000, restingHr = 48, weightKg = 72.4)).map { (v, l, n) -> "${v.english()} / ${l.english()} / ${n?.english().orEmpty()}" },
+        )
+        assertEquals("31", RecoveryFormat.value(RecoveryMeasure.STRESS, 30.6).english())
+    }
+
+    @Test
     fun lastNightReadsAsGarminSentIt() {
         val r = RecoveryDto(lastNight = NightDto(LocalDate(2026, 12, 15), sleepSeconds = 26_100, sleepScore = 82, hrv = 52, hrvStatus = "BALANCED"), bodyBattery = 75)
         assertEquals(

@@ -83,6 +83,9 @@ data class ExportedHealthDayDto(
     val bodyBatteryLow: Int? = null,
     val bodyBatteryLatest: Int? = null,
     val weightKg: Double? = null,
+    val steps: Int? = null,
+    val stepGoal: Int? = null,
+    val stressAvg: Int? = null,
 )
 
 /** [floors] are the lowest beats per minute of zones 1 to 5. */

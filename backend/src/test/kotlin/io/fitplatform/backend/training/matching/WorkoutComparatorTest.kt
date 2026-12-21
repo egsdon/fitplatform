@@ -1,5 +1,6 @@
 package io.fitplatform.backend.training.matching
 
+import io.fitplatform.backend.training.HrZones
 import io.fitplatform.contracts.api.activity.LapDto
 import io.fitplatform.contracts.api.activity.Sport
 import io.fitplatform.contracts.api.plan.ComparisonNote
@@ -236,6 +237,20 @@ class WorkoutComparatorTest {
         val short = WorkoutComparator.compare(steady, recording(listOf(Block(2000, 3.0, 145.0))), maxHr = null)
         assertEquals(0, short.summary.stepsCompleted)
         assertFalse(short.steps.single().completed)
+    }
+
+    @Test
+    fun `Garmin's zones decide a zone target when it sent them`() {
+        val zones = HrZones(listOf(110, 130, 150, 165, 178), 192)
+        assertEquals(
+            TargetRangeDto(TargetMetric.HEART_RATE, 130.0, 150.0),
+            WorkoutComparator.compare(intervals, recording(intervalBlocks), maxHr = null, zones = zones).steps[0].targetRange,
+        )
+        assertEquals(
+            TargetRangeDto(TargetMetric.HEART_RATE, 114.0, 133.0),
+            WorkoutComparator.compare(intervals, recording(intervalBlocks), maxHr = 190).steps[0].targetRange,
+            "without them, the app's own: 60 to 70 % of the maximum",
+        )
     }
 
     @Test

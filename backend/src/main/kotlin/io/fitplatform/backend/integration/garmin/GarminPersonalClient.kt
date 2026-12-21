@@ -103,6 +103,17 @@ class GarminPersonalClient(private val props: GarminProperties, private val cloc
         return found
     }
 
+    /** Garmin's answer to [path] as JSON, or null when it has nothing there (not found, or an empty answer). */
+    fun json(path: String): JsonElement? {
+        val body = try {
+            get(path)
+        } catch (e: GarminApiException) {
+            if (e.reason != NOT_FOUND) throw e
+            return null
+        }
+        return if (body.decodeToString().isBlank()) null else parse(body)
+    }
+
     /** Buys a new token with the key, which also checks that Garmin still accepts the key. */
     @Synchronized
     fun renewToken(): String {

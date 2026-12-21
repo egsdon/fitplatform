@@ -1,5 +1,9 @@
 package io.fitplatform.shared
 
+import io.fitplatform.shared.progress.RecoveryMeasure
+import io.fitplatform.shared.progress.RecoveryFormat
+import io.fitplatform.contracts.api.progress.NightDto
+import io.fitplatform.contracts.api.progress.RecoveryDto
 import io.fitplatform.contracts.api.activity.EffortType
 import io.fitplatform.contracts.api.activity.PersonalRecordDto
 import io.fitplatform.contracts.api.profile.UnitSystem
@@ -49,6 +53,21 @@ private fun aProgress(weeks: Int = 12) = ProgressDto(
 )
 
 class ProgressFormatTest {
+    @Test
+    fun lastNightReadsAsGarminSentIt() {
+        val r = RecoveryDto(lastNight = NightDto(LocalDate(2026, 12, 15), sleepSeconds = 26_100, sleepScore = 82, hrv = 52, hrvStatus = "BALANCED"), bodyBattery = 75)
+        assertEquals(
+            listOf("7 h 15 / Sleep / Score 82", "52 / HRV / Balanced", "75 / Body Battery / "),
+            RecoveryFormat.night(r).map { (v, l, n) -> "${v.english()} / ${l.english()} / ${n?.english().orEmpty()}" },
+        )
+        assertEquals(emptyList(), RecoveryFormat.night(RecoveryDto(restingHr = 48)), "nothing of last night or today")
+        assertEquals(null, RecoveryFormat.hrvStatus("NONE"))
+        assertEquals("7 h 12", RecoveryFormat.value(RecoveryMeasure.SLEEP, 7.2).english())
+        assertEquals("52 ms", RecoveryFormat.value(RecoveryMeasure.HRV, 52.4).english())
+        assertEquals("48 bpm", RecoveryFormat.value(RecoveryMeasure.RESTING, 48.0).english())
+        assertEquals("72.4 kg", RecoveryFormat.value(RecoveryMeasure.WEIGHT, 72.4).english())
+    }
+
     @Test
     fun weeksReadAsOneLineInYourUnits() {
         assertEquals("3 runs · 2:10:00 · 24.10 km · 5:24 /km", ProgressFormat.weekLine(aWeek, UnitSystem.METRIC).english())

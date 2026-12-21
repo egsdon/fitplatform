@@ -76,6 +76,7 @@ import org.springframework.test.context.DynamicPropertySource
  */
 class IntervalsTest : IntegrationTest() {
     @Autowired private lateinit var jdbc: JdbcClient
+    @Autowired private lateinit var garminHealth: io.fitplatform.backend.integration.garmin.GarminHealthRepository
     @Autowired private lateinit var service: IntervalsService
     @Autowired private lateinit var props: IntervalsProperties
     @Autowired private lateinit var security: SecurityProperties
@@ -257,7 +258,7 @@ class IntervalsTest : IntegrationTest() {
         assertEquals(0, mine())
     }
 
-    private fun newService(clock: Clock = Clock.systemUTC()) = IntervalsService(props, security, repo, plans, support, clock)
+    private fun newService(clock: Clock = Clock.systemUTC()) = IntervalsService(props, security, repo, plans, support, garminHealth, clock)
 
     private fun status() = perform(get(ApiPaths.INTEGRATION_INTERVALS, token)).decode<IntervalsDto>()
 

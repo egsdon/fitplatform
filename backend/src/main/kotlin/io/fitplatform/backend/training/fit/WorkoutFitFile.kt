@@ -1,5 +1,6 @@
 package io.fitplatform.backend.training.fit
 
+import io.fitplatform.backend.training.HrZones
 import com.garmin.fit.BufferEncoder
 import com.garmin.fit.DateTime
 import com.garmin.fit.File
@@ -61,12 +62,13 @@ object WorkoutFitFile {
 
     /**
      * [name] is what the watch lists. [serial] tells the file apart from others, so it must differ per workout.
-     * [maxHr] is the athlete's, for heart-rate zones; without it they are written as percentages of the watch's own.
+     * Heart-rate zones are Garmin's [zones] when given, as the watch has them. Otherwise [maxHr] is the athlete's, and
+     * without it they are written as percentages of the watch's own maximum.
      */
-    fun encode(definition: WorkoutDefinition, name: String, serial: Long, createdAt: Instant, maxHr: Int?): ByteArray {
+    fun encode(definition: WorkoutDefinition, name: String, serial: Long, createdAt: Instant, maxHr: Int?, zones: HrZones? = null): ByteArray {
         require(problems(definition).isEmpty()) { "Not every step fits in a FIT workout" }
         val steps = mutableListOf<WorkoutStepMesg>()
-        add(definition.steps, steps, maxHr)
+        add(definition.steps, steps, maxHr, zones)
 
         val encoder = BufferEncoder(Fit.ProtocolVersion.V1_0)
         encoder.write(
@@ -100,17 +102,17 @@ object WorkoutFitFile {
         Sport.WALKING, Sport.HIKING, Sport.OTHER, Sport.MULTISPORT -> com.garmin.fit.Sport.GENERIC to null // "Custom"
     }
 
-    private fun add(steps: List<WorkoutStep>, out: MutableList<WorkoutStepMesg>, maxHr: Int?) {
+    private fun add(steps: List<WorkoutStep>, out: MutableList<WorkoutStepMesg>, maxHr: Int?, zones: HrZones?) {
         for (step in steps) {
             when (step) {
-                is WorkoutStep.Single -> out += single(step, out.size, maxHr)
+                is WorkoutStep.Single -> out += single(step, out.size, maxHr, zones)
                 is WorkoutStep.Repeat ->
                     if (step.steps.any { it is WorkoutStep.Repeat }) {
                         // Garmin's documentation shows no repeat inside a repeat, so the outer one is written out.
-                        repeat(step.count) { add(step.steps, out, maxHr) }
+                        repeat(step.count) { add(step.steps, out, maxHr, zones) }
                     } else {
                         val from = out.size
-                        add(step.steps, out, maxHr)
+                        add(step.steps, out, maxHr, zones)
                         out += WorkoutStepMesg().apply {
                             messageIndex = out.size
                             durationType = WktStepDuration.REPEAT_UNTIL_STEPS_CMPLT
@@ -123,7 +125,7 @@ object WorkoutFitFile {
         }
     }
 
-    private fun single(step: WorkoutStep.Single, index: Int, maxHr: Int?) = WorkoutStepMesg().apply {
+    private fun single(step: WorkoutStep.Single, index: Int, maxHr: Int?, zones: HrZones?) = WorkoutStepMesg().apply {
         messageIndex = index
         step.notes?.takeIf { it.isNotBlank() }?.let { notes = text(it) }
         intensity = when (step.intent) {
@@ -165,7 +167,11 @@ object WorkoutFitFile {
             }
             is StepTarget.Speed -> aim(WktStepTarget.SPEED, mmPerS(t.minMps), mmPerS(t.maxMps))
             is StepTarget.HeartRate -> aim(WktStepTarget.HEART_RATE, t.minBpm + BPM_OFFSET.toLong(), t.maxBpm + BPM_OFFSET.toLong())
-            is StepTarget.HeartRateZone -> {
+            is StepTarget.HeartRateZone -> if (zones != null) {
+                // Garmin's zones, in beats per minute. Zone 5 without a maximum: 20 above its floor.
+                val low = zones.low(t.zone)
+                aim(WktStepTarget.HEART_RATE, low + BPM_OFFSET.toLong(), (zones.high(t.zone) ?: (low + 20)) + BPM_OFFSET.toLong())
+            } else {
                 // The app's zones (StepTarget.HeartRateZone), not the watch's, which can be set differently.
                 val low = 40 + 10 * t.zone
                 val high = low + 10

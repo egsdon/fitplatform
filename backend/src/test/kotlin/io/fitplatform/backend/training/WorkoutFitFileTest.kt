@@ -1,5 +1,6 @@
 package io.fitplatform.backend.training
 
+import io.fitplatform.backend.training.HrZones
 import com.garmin.fit.Decode
 import com.garmin.fit.File
 import com.garmin.fit.FitDecoder
@@ -41,8 +42,8 @@ class WorkoutFitFileTest : IntegrationTest() {
 
     private fun workout(vararg steps: WorkoutStep, sport: Sport = Sport.RUNNING) = WorkoutDefinition(sport = sport, name = "Test", steps = steps.toList())
 
-    private fun encode(definition: WorkoutDefinition, name: String = definition.name, maxHr: Int? = null) =
-        WorkoutFitFile.encode(definition, name, serial = 4_000_000_000, createdAt = Instant.parse("2026-12-20T10:00:00Z"), maxHr = maxHr)
+    private fun encode(definition: WorkoutDefinition, name: String = definition.name, maxHr: Int? = null, zones: HrZones? = null) =
+        WorkoutFitFile.encode(definition, name, serial = 4_000_000_000, createdAt = Instant.parse("2026-12-20T10:00:00Z"), maxHr = maxHr, zones = zones)
 
     private fun read(bytes: ByteArray): FitMessages {
         assertTrue(Decode().checkFileIntegrity(bytes.inputStream()), "the file's size or checksum is wrong")
@@ -97,6 +98,18 @@ class WorkoutFitFileTest : IntegrationTest() {
         assertEquals(WktStepTarget.OPEN, steps[2].targetType)
         assertEquals(1, steps[3].durationStep)
         assertEquals(4, steps[3].repeatSteps)
+    }
+
+    @Test
+    fun `with Garmin's zones a zone is what the watch means by it`() {
+        val zones = listOf(110, 130, 150, 165, 178)
+        val twoAndFive = workout(step(StepDuration.Time(600), StepTarget.HeartRateZone(2)), step(StepDuration.Time(60), StepTarget.HeartRateZone(5)))
+        assertEquals(
+            listOf(Triple(WktStepTarget.HEART_RATE, 230L, 250L), Triple(WktStepTarget.HEART_RATE, 278L, 292L)),
+            read(encode(twoAndFive, maxHr = 200, zones = HrZones(zones, 192))).workoutStepMesgs.map { it.aim() },
+            "Garmin's floors, in beats per minute plus 100, and its own maximum",
+        )
+        assertEquals(298L, read(encode(twoAndFive, zones = HrZones(zones, null))).workoutStepMesgs[1].customTargetValueHigh, "zone 5 without a maximum")
     }
 
     @Test

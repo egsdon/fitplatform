@@ -1,5 +1,12 @@
 package io.fitplatform.backend.integration
 
+import kotlinx.datetime.toKotlinLocalDate
+import io.fitplatform.contracts.api.profile.ValueSource
+import io.fitplatform.contracts.api.progress.NightDto
+import io.fitplatform.backend.profile.ProfileRepository
+import io.fitplatform.backend.integration.garmin.GarminHealthRepository
+import io.fitplatform.backend.integration.garmin.GarminHealthReader
+import io.fitplatform.backend.integration.garmin.GarminHealthSync
 import com.sun.net.httpserver.HttpExchange
 import com.sun.net.httpserver.HttpServer
 import io.fitplatform.backend.IntegrationTest
@@ -66,6 +73,8 @@ class GarminSyncTest : IntegrationTest() {
     @Autowired private lateinit var repo: GarminSyncRepository
     @Autowired private lateinit var integrations: IntegrationRepository
     @Autowired private lateinit var imports: ActivityImportService
+    @Autowired private lateinit var healthRepo: GarminHealthRepository
+    @Autowired private lateinit var profiles: ProfileRepository
 
     private class TestClock(var at: Instant = Instant.now()) : Clock() {
         override fun instant(): Instant = at
@@ -79,7 +88,9 @@ class GarminSyncTest : IntegrationTest() {
     private val clock = TestClock()
 
     /** As after a server start: nothing in memory. */
-    private fun newSync() = GarminSyncService(props, connection, GarminPersonalClient(props, clock), repo, integrations, imports, clock)
+    private fun newSync() = GarminPersonalClient(props, clock).let { client ->
+        GarminSyncService(props, connection, client, repo, integrations, imports, GarminHealthSync(GarminHealthReader(client), healthRepo, profiles, clock), clock)
+    }
     private lateinit var sync: GarminSyncService
 
     @BeforeEach
@@ -445,6 +456,102 @@ class GarminSyncTest : IntegrationTest() {
         assertEquals(LocalDate.ofInstant(clock.at, ZoneOffset.UTC).minusDays(460), repo.vo2maxFrom(user))
     }
 
+    @Test
+    fun `Garmin's sleep, HRV, Body Battery, resting heart rate and weight come along, and show on Progress`() {
+        val today = today()
+        garmin.sleep[today] = """"sleepTimeSeconds":26100,"deepSleepSeconds":5400,"lightSleepSeconds":13500,"remSleepSeconds":6000,"awakeSleepSeconds":1200,"sleepScores":{"overall":{"value":82,"qualifierKey":"GOOD"}}"""
+        garmin.sleep[today.minusDays(1)] = """"sleepTimeSeconds":0,"sleepScores":{}"""
+        garmin.hrv[today] = """"lastNightAvg":52,"weeklyAvg":50,"status":"BALANCED","baseline":{"lowUpper":40,"balancedLow":45,"balancedUpper":60}"""
+        garmin.summaries[today] = """"heartRate":{"minValue":44,"maxValue":150,"restingValue":48},"bodyBattery":{"minValue":20,"maxValue":90,"latestValue":75}"""
+        garmin.summaries[today.minusDays(1)] = """"heartRate":{"restingValue":50},"bodyBattery":{"maxValue":0}"""
+        garmin.weights[today.minusDays(3)] = 72.4
+        sync.runDue()
+
+        val r = assertNotNull(perform(get("${ApiPaths.PROGRESS}?weeks=12", me.accessToken)).decode<ProgressDto>().also { assertTrue(it.garminSourced) }.recovery)
+        assertEquals(
+            NightDto(today.toKotlinLocalDate(), 26100, 5400, 13500, 6000, 1200, 82, hrv = 52, hrvStatus = "BALANCED", hrvLow = 45, hrvHigh = 60),
+            r.lastNight,
+        )
+        assertEquals(listOf(75, 90, 48), listOf(r.bodyBattery, r.bodyBatteryHigh, r.restingHr))
+        assertEquals(72.4 to today.minusDays(3).toKotlinLocalDate(), r.weightKg to r.weightOn)
+        assertContains(accountJson(), "\"garminHealth\":[{\"on\":\"${today.minusDays(3)}\",\"weightKg\":72.4}")
+        assertEquals(12, r.weeks.size)
+        val week = r.weeks.last()
+        // Yesterday's night of no sleep and Body Battery of 0 are left out; its resting heart rate counts, if in this week.
+        val restingThisWeek = if (today.dayOfWeek == java.time.DayOfWeek.MONDAY) 48 else 49
+        assertEquals(listOf(26100, 82, 52, restingThisWeek, 90), listOf(week.sleepSeconds, week.sleepScore, week.hrv, week.restingHr, week.bodyBatteryHigh))
+        assertTrue(r.weeks.dropLast(1).all { it.sleepSeconds == null && it.hrv == null }, "nothing made up for weeks without data")
+    }
+
+    @Test
+    fun `the year before comes a month at a time, then only the newest days now and again`() {
+        val today = today()
+        garmin.sleep[today.minusDays(300)] = """"sleepTimeSeconds":25000"""
+        garmin.summaries[today.minusDays(360)] = """"heartRate":{"restingValue":52}"""
+        repeat(15) { clock.forward(10); sync.runDue() }
+
+        val calls = garmin.healthCalls.toList().filter { it.first != "zones" }
+        for (kind in listOf("sleep", "hrv", "summary", "weight")) {
+            val mine = calls.filter { it.first == kind }
+            assertEquals(today.minusDays(371), mine.minOf { it.second }, kind)
+            assertTrue(mine.all { (_, from, to) -> from <= to && to <= today && (kind == "summary" || to < from.plusDays(31)) }, "$kind: a month at a time")
+        }
+        val stored = healthRepo.days(user, today.minusDays(400), today)
+        assertEquals(25000, stored.single { it.day == today.minusDays(300) }.sleepSeconds)
+        assertEquals(52, stored.single { it.day == today.minusDays(360) }.restingHr)
+
+        // Done: within the hour, nothing more; after it, the newest days, and when the app opens after 15 minutes.
+        garmin.healthCalls.clear()
+        clock.forward(10)
+        sync.runDue()
+        assertEquals(emptyList(), garmin.healthCalls.toList())
+        clock.forward(60)
+        sync.runDue()
+        assertEquals(setOf(today.minusDays(2)), garmin.healthCalls.filter { it.first == "sleep" }.map { it.second }.toSet())
+        garmin.healthCalls.clear()
+        clock.forward(16)
+        sync.checkNow(user)
+        assertEquals(4, garmin.healthCalls.size, "sleep, HRV, summaries and weight")
+    }
+
+    @Test
+    fun `Garmin's zones and weight go into the profile, and a weight typed in the app stays until a newer one`() {
+        val today = today()
+        garmin.zones = """[{"sport":"DEFAULT","trainingMethod":"HR_MAX","zone1Floor":100,"zone2Floor":120,"zone3Floor":140,"zone4Floor":160,"zone5Floor":175,"maxHeartRateUsed":190,"restingHeartRateUsed":50},
+            {"sport":"RUNNING","trainingMethod":"HR_RESERVE","zone1Floor":110,"zone2Floor":130,"zone3Floor":150,"zone4Floor":165,"zone5Floor":178,"maxHeartRateUsed":192,"restingHeartRateUsed":48,"lactateThresholdHeartRateUsed":170}]"""
+        garmin.weights[today.minusDays(2)] = 72.44
+        sync.runDue()
+
+        assertEquals("110,130,150,165,178/192", healthRepo.hrZones(user).toString(), "running's, not the default")
+        val p = assertNotNull(profiles.find(user))
+        assertEquals(listOf(192, 48), listOf(p.maxHr, p.restingHr))
+        assertEquals(listOf(ValueSource.MEASURED, ValueSource.MEASURED), listOf(p.maxHrSource, p.restingHrSource))
+        assertEquals(72.4, p.weightKg)
+
+        jdbc.sql("update user_profile set weight_kg = 70.0 where user_id = :u").param("u", user).update()
+        clock.forward(61)
+        sync.runDue()
+        assertEquals(70.0, profiles.find(user)?.weightKg, "typed in the app: stays")
+        garmin.weights[today] = 71.8
+        clock.forward(61)
+        sync.runDue()
+        assertEquals(71.8, profiles.find(user)?.weightKg, "a newer one from Garmin")
+    }
+
+    @Test
+    fun `no health data from Garmin doesn't hold up the activities`() {
+        garmin.sleepStatus = 500
+        garmin.summaries[today()] = """"heartRate":{"restingValue":47}"""
+        garmin.add(1, "2026-12-01")
+        sync.runDue()
+        assertEquals(listOf("IMPORTED"), results())
+        assertNull(status().lastError)
+        assertEquals(47, perform(get(ApiPaths.PROGRESS, me.accessToken)).decode<ProgressDto>().recovery?.restingHr)
+    }
+
+    /** Today where the test user lives, as Garmin files days. */
+    private fun today(): LocalDate = LocalDate.ofInstant(clock.at, java.time.ZoneId.of("Europe/Belgrade"))
+
     /** account.json of the export, without spaces and line ends. */
     private fun accountJson(): String = ZipInputStream(perform(get(ApiPaths.ME_EXPORT, me.accessToken)).response.contentAsByteArray.inputStream()).use { zip ->
         @Suppress("ControlFlowWithEmptyBody")
@@ -482,6 +589,15 @@ class GarminSyncTest : IntegrationTest() {
         val vo2maxCalls = ConcurrentLinkedDeque<Pair<LocalDate, LocalDate>>()
         @Volatile var vo2maxStatus = 200
 
+        /** Health: each day's fields as Garmin sends them, and every request as (kind, from, to). */
+        val sleep = ConcurrentHashMap<LocalDate, String>()
+        val hrv = ConcurrentHashMap<LocalDate, String>()
+        val summaries = ConcurrentHashMap<LocalDate, String>()
+        val weights = ConcurrentHashMap<LocalDate, Double>()
+        @Volatile var zones: String? = null
+        val healthCalls = ConcurrentLinkedDeque<Triple<String, LocalDate, LocalDate>>()
+        @Volatile var sleepStatus = 200
+
         val server: HttpServer = HttpServer.create(InetSocketAddress("127.0.0.1", 0), 0).apply {
             createContext("/personalapitoken-service/personal-api/personal-api-key/token") { x ->
                 tokenCalls += x.requestHeaders.getFirst("Authorization").orEmpty()
@@ -507,6 +623,38 @@ class GarminSyncTest : IntegrationTest() {
                     """{"generic":{"calendarDate":"$day",$fields},"cycling":{"calendarDate":"$day","vo2MaxPreciseValue":61.0,"vo2MaxValue":61.0}}"""
                 }.encodeToByteArray())
             }
+            createContext("/sleep-service/sleep/dailySleepSummariesByDate") { x ->
+                if (!x.allowed()) return@createContext
+                val (from, to) = x.range()
+                healthCalls += Triple("sleep", from, to)
+                if (sleepStatus != 200) return@createContext x.answer(sleepStatus, ByteArray(0))
+                x.answer(200, sleep.within(from, to).joinToString(",", "[", "]") { (d, f) -> """{"calendarDate":"$d",$f}""" }.encodeToByteArray())
+            }
+            createContext("/hrv-service/hrv/daily/") { x ->
+                if (!x.allowed()) return@createContext
+                val (from, to) = x.requestURI.path.split('/').takeLast(2).map(LocalDate::parse)
+                healthCalls += Triple("hrv", from, to)
+                x.answer(200, hrv.within(from, to).joinToString(",", """{"userProfilePk":1,"hrvSummaries":[""", "]}") { (d, f) -> """{"calendarDate":"$d",$f}""" }.encodeToByteArray())
+            }
+            createContext("/usersummary-service/v2/dailysummaries") { x ->
+                if (!x.allowed()) return@createContext
+                val (from, to) = x.range()
+                healthCalls += Triple("summary", from, to)
+                x.answer(200, summaries.within(from, to).joinToString(",", """{"data":[""", "]}") { (d, f) -> """{"calendarDate":"$d",$f}""" }.encodeToByteArray())
+            }
+            createContext("/weight-service/weight/range/") { x ->
+                if (!x.allowed()) return@createContext
+                val (from, to) = x.requestURI.path.split('/').takeLast(2).map(LocalDate::parse)
+                healthCalls += Triple("weight", from, to)
+                x.answer(200, weights.within(from, to).joinToString(",", """{"dailyWeightSummaries":[""", "]}") { (d, kg) ->
+                    """{"summaryDate":"$d","numOfWeightEntries":1,"latestWeight":{"calendarDate":"$d","weight":$kg}}"""
+                }.encodeToByteArray())
+            }
+            createContext("/biometric-service/heartRateZones/v2") { x ->
+                if (!x.allowed()) return@createContext
+                healthCalls += Triple("zones", LocalDate.MIN, LocalDate.MIN)
+                x.answer(200, (zones ?: "[]").encodeToByteArray())
+            }
             createContext("/download-service/files/activity/") { x ->
                 if (!x.allowed()) return@createContext
                 val id = x.requestURI.path.substringAfterLast('/').toLong()
@@ -529,6 +677,13 @@ class GarminSyncTest : IntegrationTest() {
             return false
         }
 
+        private fun HttpExchange.range(): Pair<LocalDate, LocalDate> {
+            val q = requestURI.query.split('&').associate { it.substringBefore('=') to it.substringAfter('=') }
+            return LocalDate.parse(q.getValue("startDate")) to LocalDate.parse(q.getValue("endDate"))
+        }
+
+        private fun <V> Map<LocalDate, V>.within(from: LocalDate, to: LocalDate) = filterKeys { it in from..to }.entries.sortedBy { it.key }.map { it.key to it.value }
+
         private fun HttpExchange.answer(status: Int, body: ByteArray) {
             sendResponseHeaders(status, if (body.isEmpty()) -1 else body.size.toLong())
             responseBody.use { if (body.isNotEmpty()) it.write(body) }
@@ -542,6 +697,7 @@ class GarminSyncTest : IntegrationTest() {
             items.clear(); tokenCalls.clear(); lists.clear(); downloads.clear()
             token = "first"; tokenAnswer = DEFAULT_ANSWER; tokenStatus = 200; listStatus = 200; retryAfter = null; onDownload = {}
             vo2max.clear(); vo2maxCalls.clear(); vo2maxStatus = 200
+            sleep.clear(); hrv.clear(); summaries.clear(); weights.clear(); zones = null; healthCalls.clear(); sleepStatus = 200
         }
     }
 

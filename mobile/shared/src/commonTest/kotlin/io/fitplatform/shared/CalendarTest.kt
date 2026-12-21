@@ -1,5 +1,7 @@
 package io.fitplatform.shared
 
+import io.fitplatform.contracts.api.progress.NightDto
+import io.fitplatform.contracts.api.progress.RecoveryDto
 import io.fitplatform.contracts.api.activity.DeviceDto
 import io.fitplatform.contracts.api.activity.EffortType
 import io.fitplatform.contracts.api.activity.PersonalRecordDto
@@ -1047,5 +1049,30 @@ class HomeViewModelTest {
         integrations.result = Outcome.Success(connected.copy(status = IntegrationStatus.NOT_CONNECTED))
         vm.refresh()
         assertEquals(2, activities.garminChecks)
+    }
+
+    @Test
+    fun lastNightShowsAsSavedAndIsFetchedAgainAtMostEveryFewMinutes() = runTest {
+        val night = RecoveryDto(lastNight = NightDto(LocalDate(2026, 12, 9), sleepSeconds = 26_100), bodyBattery = 75)
+        fun progressOf(r: RecoveryDto) = ProgressDto(
+            asOf = LocalDate(2026, 12, 9), weeks = emptyList(), consistency = ConsistencyDto(0, 0, 0, 0), load = emptyList(),
+            vo2max = emptyList(), predictions = emptyList(), records = emptyList(), recovery = r,
+        )
+        val asked = mutableListOf<Int>()
+        val progress = object : ProgressRepository {
+            override suspend fun cached(weeks: Int) = progressOf(night.copy(bodyBattery = 40))
+            override suspend fun setGarminPrediction(distanceMeters: Double, seconds: Int?) = error("unused")
+            override suspend fun progress(weeks: Int): Outcome<ProgressDto> {
+                asked += weeks
+                return Outcome.Success(progressOf(night))
+            }
+        }
+        val vm = HomeViewModel(FakeProfiles(), FakeTraining(), FakeIntegrations(), FakeActivities(), FixedClock, progress = progress)
+        assertEquals(40, vm.state.value.recovery?.bodyBattery, "as saved, at once")
+
+        vm.refresh()
+        assertEquals(75, vm.state.value.recovery?.bodyBattery)
+        vm.refresh()
+        assertEquals(listOf(12), asked, "not again within minutes")
     }
 }

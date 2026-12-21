@@ -1,5 +1,8 @@
 package io.fitplatform.backend.account
 
+import io.fitplatform.contracts.api.account.ExportedHrZonesDto
+import io.fitplatform.contracts.api.account.ExportedHealthDayDto
+import io.fitplatform.backend.integration.garmin.GarminHealthRepository
 import io.fitplatform.backend.activity.ActivityRepository
 import io.fitplatform.backend.activity.ActivityService
 import io.fitplatform.backend.coach.proposal.CoachRepository
@@ -128,6 +131,7 @@ class AccountService(
     private val garmin: GarminConnectionService,
     private val garminSync: GarminSyncRepository,
     private val garminPredictions: GarminPredictionRepository,
+    private val garminHealth: GarminHealthRepository,
     private val pushDevices: PushDeviceRepository,
     private val blobs: BlobStore,
     private val passwordEncoder: PasswordEncoder,
@@ -208,6 +212,14 @@ class AccountService(
                 garminVo2max = garminSync.vo2max(userId, java.time.LocalDate.of(1900, 1, 1), farFuture.toJavaLocalDate())
                     .map { ExportedVo2maxDto(it.day.toKotlinLocalDate(), it.value, it.precise) },
                 garminPredictions = garminPredictions.all(userId),
+                garminHealth = garminHealth.days(userId, java.time.LocalDate.of(1900, 1, 1), farFuture.toJavaLocalDate()).map {
+                    ExportedHealthDayDto(
+                        it.day.toKotlinLocalDate(), it.sleepSeconds, it.deepSeconds, it.lightSeconds, it.remSeconds, it.awakeSeconds, it.sleepScore,
+                        it.hrvNight, it.hrvWeek, it.hrvStatus, it.hrvBalancedLow, it.hrvBalancedHigh, it.restingHr,
+                        it.bodyBatteryHigh, it.bodyBatteryLow, it.bodyBatteryLatest, it.weightKg,
+                    )
+                },
+                garminHrZones = garminHealth.zones(userId)?.let { ExportedHrZonesDto(it.sport, it.method, it.maxHr, it.restingHr, it.thresholdHr, it.floors) },
             )
             put(AccountExportDto.ACCOUNT_FILE, ContractsJson.encodeToString(AccountExportDto.serializer(), document).toByteArray())
         }
@@ -223,8 +235,9 @@ class AccountService(
             account.json   Your account, profile, records, plans (with their weeks and workouts), workouts you
                            added yourself, the coach's proposals, every request to the coach's language
                            model (what it was sent about you and what it answered), your connections to
-                           other services, such as Garmin, the VO2max Garmin sent, and Garmin's predicted
-                           race times as you set them.
+                           other services, such as Garmin, the VO2max Garmin sent, Garmin's predicted
+                           race times as you set them, and Garmin's sleep, HRV, resting heart rate, Body
+                           Battery, weight and heart rate zones.
             activities/    For each activity: <date>_<id>.json, the activity as its page shows it (summary,
                            laps, splits, best efforts) and every recorded sample; and, if you imported a file,
                            that file exactly as you uploaded it.

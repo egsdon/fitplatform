@@ -225,6 +225,7 @@ private fun LazyListScope.progressParts(p: ProgressDto, s: ProgressState, vm: Pr
     part(key = "consistency", top = 30.dp) { Consistency(p) }
     part(key = "load", top = 30.dp) { Column(Modifier.testTag(TestTags.PROGRESS_LOAD)) { Load(p, s, vm) } }
     part(key = "fitness", top = 30.dp) { Column(Modifier.testTag(TestTags.PROGRESS_FITNESS)) { Fitness(p) } }
+    p.recovery?.let { r -> part(key = "recovery", top = 30.dp) { Column(Modifier.testTag(TestTags.PROGRESS_RECOVERY)) { Recovery(p, r) } } }
     part(key = "predictions", top = 30.dp) { Column(Modifier.testTag(TestTags.PROGRESS_PREDICTIONS)) { Predictions(p, s.units, vm::setGarminPrediction) } }
     if (p.records.isNotEmpty()) part(key = "records", top = 30.dp) { Column(Modifier.testTag(TestTags.PROGRESS_RECORDS)) { Records(p, onOpenActivity) } }
     if (p.garminSourced) part(key = "garmin", top = 16.dp) { GarminDerivedNote() }
@@ -280,7 +281,7 @@ private fun Weeks(p: ProgressDto, s: ProgressState, vm: ProgressViewModel) {
 
 /** First and middle week's Monday, and this week, so a long range stays readable. */
 @Composable
-private fun weekLabels(p: ProgressDto): Map<Int, String> =
+internal fun weekLabels(p: ProgressDto): Map<Int, String> =
     listOf(0, p.weeks.lastIndex / 2).distinct().associateWith { ProgressFormat.shortDate(p.weeks[it].startsOn).resolve() } +
         (p.weeks.lastIndex to stringResource(Res.string.progress_this_week))
 

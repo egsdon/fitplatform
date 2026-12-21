@@ -34,6 +34,8 @@ data class ProgressDto(
     val notes: Map<String, String> = emptyMap(),
     /** Some of these numbers come from activities recorded on Garmin devices, which the screen says (Garmin's terms). */
     val garminSourced: Boolean = false,
+    /** Garmin's sleep, HRV, resting heart rate, Body Battery and weight; null when Garmin has sent none of them. */
+    val recovery: RecoveryDto? = null,
 ) {
     companion object {
         const val LOAD_METHOD = "exponential-average-42d-7d"
@@ -124,3 +126,53 @@ data class SetGarminPredictionRequest(val distanceMeters: Double, val seconds: I
 /** All of them after a change, shortest first. */
 @Serializable
 data class GarminPredictionsDto(val times: List<GarminPredictionDto>)
+
+/**
+ * Garmin's own health numbers, as your watch measured and Garmin worked them out: nothing here is this app's
+ * estimate. What Garmin hasn't sent is null.
+ */
+@Serializable
+data class RecoveryDto(
+    /** The newest night Garmin has, if it ended today or yesterday. */
+    val lastNight: NightDto? = null,
+    /** Today's Body Battery as Garmin last had it (5 to 100), and today's highest. */
+    val bodyBattery: Int? = null,
+    val bodyBatteryHigh: Int? = null,
+    /** Today's resting heart rate, or yesterday's. */
+    val restingHr: Int? = null,
+    /** The newest weight, and its day. */
+    val weightKg: Double? = null,
+    val weightOn: LocalDate? = null,
+    /** The same weeks as [ProgressDto.weeks]: averages of the days Garmin has, null for a week without any. */
+    val weeks: List<RecoveryWeekDto> = emptyList(),
+)
+
+/** One night, filed under the morning it ended. Seconds; [sleepScore] 0 to 100; HRV in milliseconds. */
+@Serializable
+data class NightDto(
+    val date: LocalDate,
+    val sleepSeconds: Int? = null,
+    val deepSeconds: Int? = null,
+    val lightSeconds: Int? = null,
+    val remSeconds: Int? = null,
+    val awakeSeconds: Int? = null,
+    val sleepScore: Int? = null,
+    val hrv: Int? = null,
+    /** Garmin's HRV status: BALANCED, UNBALANCED, LOW or POOR. */
+    val hrvStatus: String? = null,
+    /** Garmin's balanced range for you, in milliseconds. */
+    val hrvLow: Int? = null,
+    val hrvHigh: Int? = null,
+)
+
+@Serializable
+data class RecoveryWeekDto(
+    val startsOn: LocalDate,
+    val sleepSeconds: Int? = null,
+    val sleepScore: Int? = null,
+    val hrv: Int? = null,
+    val restingHr: Int? = null,
+    val bodyBatteryHigh: Int? = null,
+    /** The week's last weight. */
+    val weightKg: Double? = null,
+)

@@ -1,3 +1,4 @@
+import BackgroundTasks
 import SwiftUI
 import UIKit
 import Shared
@@ -37,6 +38,11 @@ final class AppDelegate: NSObject, UIApplicationDelegate {
         MainViewControllerKt.startApp(baseUrl: AppSettings.baseUrl, debugLogging: AppSettings.debugLogging)
         // Background notifications need no permission from the user.
         application.registerForRemoteNotifications()
+        // Registered before launching ends, as iOS asks.
+        BGTaskScheduler.shared.register(forTaskWithIdentifier: Checks.id, using: nil) { task in
+            Checks.run(task as! BGAppRefreshTask)
+        }
+        Checks.schedule()
         return true
     }
 
@@ -57,6 +63,24 @@ final class AppDelegate: NSObject, UIApplicationDelegate {
         IosPush.shared.received(type: userInfo["type"] as? String) { refreshed in
             completionHandler(refreshed.boolValue ? .newData : .noData)
         }
+    }
+}
+
+/// The check for new runs in the background (BackgroundCheck): asked for every hour or so; iOS decides when, from how
+/// the phone is used, and may wait longer. Works without push, so also with a free Apple ID.
+enum Checks {
+    static let id = "io.fitplatform.check"
+
+    static func schedule() {
+        let request = BGAppRefreshTaskRequest(identifier: id)
+        request.earliestBeginDate = Date(timeIntervalSinceNow: 60 * 60)
+        try? BGTaskScheduler.shared.submit(request)
+    }
+
+    static func run(_ task: BGAppRefreshTask) {
+        schedule()
+        task.expirationHandler = { IosBackground.shared.stop() }
+        IosBackground.shared.check { _ in task.setTaskCompleted(success: true) }
     }
 }
 

@@ -28,6 +28,7 @@ class MorningRemindersTest {
     private class Phone : Notifier {
         var scheduled: List<Nudge>? = null
         override fun replace(nudges: List<Nudge>) { scheduled = nudges }
+        override fun show(nudge: Nudge) = error("no notes here")
     }
 
     private val zone = TimeZone.of("Europe/Belgrade")

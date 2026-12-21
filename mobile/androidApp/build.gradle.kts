@@ -124,6 +124,8 @@ dependencies {
     implementation(project(":mobile:data"))
     implementation(libs.androidx.activity.compose)
     implementation(libs.koin.android)
+    // The check for new runs in the background (Checks.kt).
+    implementation(libs.androidx.work.runtime)
     implementation(project.dependencies.platform(libs.firebase.bom))
     implementation(libs.firebase.messaging)
     // Installs the baseline profile on devices where the store doesn't, e.g. a sideloaded APK.

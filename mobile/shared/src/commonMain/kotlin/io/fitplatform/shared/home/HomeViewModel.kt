@@ -2,6 +2,7 @@ package io.fitplatform.shared.home
 
 import io.fitplatform.shared.widget.HomeWidgets
 import io.fitplatform.shared.reminders.MorningReminders
+import io.fitplatform.shared.reminders.RunNews
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Instant
 import io.fitplatform.domain.ProgressRepository
@@ -95,6 +96,7 @@ class HomeViewModel(
     private val progress: ProgressRepository? = null,
     private val reminders: MorningReminders? = null,
     private val widgets: HomeWidgets? = null,
+    private val news: RunNews? = null,
 ) : ViewModel() {
     val profile: StateFlow<Profile?> = profiles.observe().stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
@@ -172,6 +174,8 @@ class HomeViewModel(
         if (garminJob?.isActive != true) garminJob = viewModelScope.launch {
             activities.sync() // the map above shows the last run, also for someone who just signed in
             checkGarmin()
+            // Shown here: no note about these runs later.
+            news?.seenInApp()
             fetchRecovery()
             // Apart from this job: it may take a while, and the next visit should look at Garmin again meanwhile.
             viewModelScope.launch { offlineCopies.topUp() }

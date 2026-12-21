@@ -127,6 +127,10 @@
         <item quantity="one">%1$d run</item>
         <item quantity="other">%1$d runs</item>
     </plurals>
+    <plurals name="weeks_in_a_row">
+        <item quantity="one">%1$d week in a row</item>
+        <item quantity="other">%1$d weeks in a row</item>
+    </plurals>
     <plurals name="count_weeks">
         <item quantity="one">%1$d week</item>
         <item quantity="other">%1$d weeks</item>

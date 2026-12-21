@@ -30,7 +30,12 @@ import io.fitplatform.shared.resources.reminder_heading
 import io.fitplatform.shared.resources.reminder_note
 import io.fitplatform.shared.resources.reminder_off
 import io.fitplatform.shared.resources.reminder_on
-import io.fitplatform.shared.resources.reminder_remind_me
+import io.fitplatform.shared.resources.notify_after_run
+import io.fitplatform.shared.resources.notify_after_run_text
+import io.fitplatform.shared.resources.notify_run_days
+import io.fitplatform.shared.resources.notify_run_days_text
+import io.fitplatform.shared.resources.notify_weekly
+import io.fitplatform.shared.resources.notify_weekly_text
 import io.fitplatform.shared.resources.reminder_time
 import io.fitplatform.shared.resources.wheel_hours
 import io.fitplatform.shared.resources.wheel_minutes
@@ -38,38 +43,71 @@ import io.fitplatform.shared.ui.TestTags
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
 
-/** Profile's "Morning reminder": on or off, and when. */
+/** Profile's notifications: run days (and when), after a run, and Monday's recap. Each asks the phone first. */
 @Composable
 internal fun MorningReminderPart(vm: ReminderViewModel = koinViewModel()) {
     val r by vm.state.collectAsStateWithLifecycle()
+    val news by vm.news.collectAsStateWithLifecycle()
     var denied by remember { mutableStateOf(false) }
     var picking by remember { mutableStateOf(false) }
+    // What to turn on once the phone allows it.
+    var asking by remember { mutableStateOf<(() -> Unit)?>(null) }
     val ask = rememberAskToNotify { allowed ->
         denied = !allowed
-        if (allowed) vm.setOn(true)
+        if (allowed) asking?.invoke()
+        asking = null
     }
+    val onOff = listOf(false to stringResource(Res.string.reminder_off), true to stringResource(Res.string.reminder_on))
+    fun toggle(on: Boolean, turnOn: () -> Unit, turnOff: () -> Unit) = if (on) { asking = turnOn; ask() } else turnOff()
     Column(Modifier.testTag(TestTags.PROFILE_REMINDER)) {
         SectionTitle(stringResource(Res.string.reminder_heading))
         RowsCard(
             listOfNotNull(
                 {
                     FitRow(
-                        stringResource(Res.string.reminder_remind_me),
+                        stringResource(Res.string.notify_run_days),
+                        remark = stringResource(Res.string.notify_run_days_text),
                         trailing = {
                             FitSegments(
-                                listOf(false to stringResource(Res.string.reminder_off), true to stringResource(Res.string.reminder_on)),
-                                r.on, { on -> if (on) ask() else vm.setOn(false) }, Modifier.width(176.dp), container = FitColors.Raised,
+                                onOff, r.on, { on -> toggle(on, { vm.setOn(true) }, { vm.setOn(false) }) },
+                                Modifier.width(SWITCH_WIDTH).testTag(TestTags.NOTIFY_RUN_DAYS), container = FitColors.Raised,
                             )
                         },
                     )
                 },
                 if (r.on) ({ FitRow(stringResource(Res.string.reminder_time), value = clockText(r.minuteOfDay), onClick = { picking = true }) }) else null,
+                {
+                    FitRow(
+                        stringResource(Res.string.notify_after_run),
+                        remark = stringResource(Res.string.notify_after_run_text),
+                        trailing = {
+                            FitSegments(
+                                onOff, news.afterRun, { on -> toggle(on, { vm.setAfterRun(true) }, { vm.setAfterRun(false) }) },
+                                Modifier.width(SWITCH_WIDTH).testTag(TestTags.NOTIFY_AFTER_RUN), container = FitColors.Raised,
+                            )
+                        },
+                    )
+                },
+                {
+                    FitRow(
+                        stringResource(Res.string.notify_weekly),
+                        remark = stringResource(Res.string.notify_weekly_text),
+                        trailing = {
+                            FitSegments(
+                                onOff, news.weekly, { on -> toggle(on, { vm.setWeekly(true) }, { vm.setWeekly(false) }) },
+                                Modifier.width(SWITCH_WIDTH).testTag(TestTags.NOTIFY_WEEKLY), container = FitColors.Raised,
+                            )
+                        },
+                    )
+                },
             ),
         )
         SmallNote(stringResource(if (denied) Res.string.reminder_denied else Res.string.reminder_note), Modifier.padding(top = 10.dp))
     }
     if (picking) TimeOfDaySheet(r.minuteOfDay, vm::setTime) { picking = false }
 }
+
+private val SWITCH_WIDTH = 132.dp
 
 /** Hours and minutes on wheels, minutes in fives unless the time set is between them. */
 @Composable

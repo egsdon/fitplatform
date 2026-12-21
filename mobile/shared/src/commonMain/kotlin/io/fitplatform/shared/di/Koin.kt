@@ -4,8 +4,11 @@ import io.fitplatform.shared.widget.TodayWidget
 import io.fitplatform.shared.widget.HomeWidgets
 import io.fitplatform.shared.shoes.ShoesViewModel
 import io.fitplatform.data.auth.SessionManager
+import io.fitplatform.domain.SessionState
 import io.fitplatform.shared.reminders.ReminderViewModel
+import io.fitplatform.shared.reminders.BackgroundCheck
 import io.fitplatform.shared.reminders.MorningReminders
+import io.fitplatform.shared.reminders.RunNews
 import io.fitplatform.data.api.ApiConfig
 import io.fitplatform.data.di.dataModule
 import io.fitplatform.data.di.platformDataModule
@@ -38,7 +41,7 @@ import org.koin.dsl.module
 
 val sharedModule = module {
     viewModelOf(::AppViewModel)
-    viewModel { HomeViewModel(get(), get(), get(), get(), offlineCopies = get(), progress = get(), reminders = get(), widgets = getOrNull()) }
+    viewModel { HomeViewModel(get(), get(), get(), get(), offlineCopies = get(), progress = get(), reminders = get(), widgets = getOrNull(), news = get()) }
     viewModelOf(::LoginViewModel)
     viewModel { RegisterViewModel(get()) }
     viewModelOf(::ProfileViewModel)
@@ -53,10 +56,16 @@ val sharedModule = module {
     // The platform gives the Notifier (see initKoin's callers). Made at start, so signing out clears the reminders,
     // and the home screen widget stops showing that account's day. Widgets are Android's only, for now.
     single(createdAtStart = true) {
-        MorningReminders(get(), get(), get(), get()).also { r ->
+        MorningReminders(get(), get(), get(), get(), activities = get()).also { r ->
             val widgets = getOrNull<HomeWidgets>()
-            get<SessionManager>().onSignOut { r.clear(); widgets?.update() }
+            get<SessionManager>().onSignOut { r.clear(); get<RunNews>().forget(); widgets?.update() }
         }
+    }
+    single { RunNews(get(), get(), get(), training = get(), profiles = get()) }
+    // Android's worker and iOS's background refresh run it, and a push where there is one.
+    single {
+        val session = get<SessionManager>()
+        BackgroundCheck({ session.state.value is SessionState.SignedIn }, get(), get(), get(), get(), widgets = getOrNull())
     }
     single { TodayWidget(get(), get()) }
     viewModelOf(::ReminderViewModel)

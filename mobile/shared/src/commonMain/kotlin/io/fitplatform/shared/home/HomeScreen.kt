@@ -40,6 +40,12 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.fitplatform.designsystem.FitColors
+import io.fitplatform.contracts.api.profile.UnitSystem
+import io.fitplatform.shared.resources.tab_today
+import androidx.compose.ui.text.style.TextOverflow
+import io.fitplatform.shared.activities.ActivityTile
+import io.fitplatform.shared.ui.PageTitle
+import io.fitplatform.designsystem.FitCard
 import io.fitplatform.designsystem.FitIcons
 import io.fitplatform.designsystem.FitPage
 import io.fitplatform.designsystem.FitPrimaryButton
@@ -50,7 +56,6 @@ import io.fitplatform.designsystem.PanelOverlap
 import io.fitplatform.designsystem.RowLine
 import io.fitplatform.designsystem.SmallNote
 import io.fitplatform.designsystem.Streets
-import io.fitplatform.designsystem.TopPill
 import io.fitplatform.designsystem.headlineFor
 import io.fitplatform.designsystem.pageTopPadding
 import io.fitplatform.designsystem.part
@@ -59,8 +64,6 @@ import io.fitplatform.domain.PlannedWorkout
 import io.fitplatform.domain.Profile
 import io.fitplatform.shared.Dates
 import io.fitplatform.shared.activities.ActivityFormat
-import io.fitplatform.shared.activities.RoutePicture
-import io.fitplatform.shared.activities.rememberRoute
 import io.fitplatform.shared.calendar.DaySheet
 import io.fitplatform.shared.calendar.TrainingFormat
 import io.fitplatform.shared.calendar.WeekCircles
@@ -103,7 +106,6 @@ import io.fitplatform.shared.resources.move_title
 import io.fitplatform.shared.resources.workout_move
 import io.fitplatform.shared.ui.GarminWatches
 import io.fitplatform.shared.ui.TestTags
-import io.fitplatform.shared.ui.heroHeight
 import io.fitplatform.shared.ui.loadingPart
 import io.fitplatform.shared.ui.messagePart
 import kotlinx.datetime.DatePeriod
@@ -138,15 +140,12 @@ fun HomeScreen(
     var moving by remember { mutableStateOf<PlannedWorkout?>(null) }
     val zone = remember(profile?.timezone) { zoneOf(profile) }
 
+    // An earlier day's run has a card of its own; today's is in the card about today.
+    val lastRun = s.lastRun?.let { it to ActivityFormat.localStart(it.startAt, it.utcOffsetS, zone).date }?.takeIf { it.second != s.today }
     FitPage(
-        top = { LastRun(s.lastRun, onOpenActivity) },
+        top = { Streets(Modifier.fillMaxWidth().height(pageTopPadding() + 40.dp + PanelOverlap)) },
         bar = {
-            Box(Modifier.weight(1f)) {
-                // Today's own run is named just below the map.
-                s.lastRun?.let { it to ActivityFormat.localStart(it.startAt, it.utcOffsetS, zone).date }?.takeIf { it.second != s.today }?.let { (run, day) ->
-                    TopPill(stringResource(Res.string.home_last_run, Dates.dayWords(day, s.today).resolve())) { onOpenActivity(run.id) }
-                }
-            }
+            PageTitle(stringResource(Res.string.tab_today))
             val name = profile?.displayName?.trim().orEmpty()
             InitialsButton(
                 initials(name),
@@ -155,7 +154,6 @@ fun HomeScreen(
                 Modifier.testTag(TestTags.OPEN_PROFILE),
             )
         },
-        handle = true,
         picture = true,
     ) {
         messagePart(s.message, s.messageIsError, vm::dismissMessage)
@@ -164,7 +162,7 @@ fun HomeScreen(
             return@FitPage
         }
         part(key = "today") {
-            Column(Modifier.testTag(TestTags.HOME_TODAY)) {
+            FitCard(Modifier.testTag(TestTags.HOME_TODAY), padding = PaddingValues(horizontal = 18.dp, vertical = 18.dp)) {
                 Today(
                     s,
                     evening = remember(s) { Clock.System.now().toLocalDateTime(zone).hour >= 17 },
@@ -177,43 +175,40 @@ fun HomeScreen(
                 )
             }
         }
+        lastRun?.let { (run, day) ->
+            part(key = "last-run", top = CARD_GAP) { LastRunCard(run, day, s.today, s.units) { onOpenActivity(run.id) } }
+        }
         s.recovery?.takeIf { RecoveryFormat.night(it).isNotEmpty() }?.let { r ->
-            part(key = "night", top = 28.dp) {
-                Column(Modifier.testTag(TestTags.HOME_NIGHT)) {
-                    Text(
-                        stringResource(if (r.lastNight != null) Res.string.home_last_night else Res.string.progress_recovery),
-                        Modifier.padding(bottom = 12.dp).semantics { heading() },
-                        style = MaterialTheme.typography.headlineSmall, maxLines = 1,
-                    )
+            part(key = "night", top = CARD_GAP) {
+                FitCard(Modifier.testTag(TestTags.HOME_NIGHT)) {
+                    CardTitle(stringResource(if (r.lastNight != null) Res.string.home_last_night else Res.string.progress_recovery))
                     NightStats(r)
                 }
             }
         }
         val week = s.week
         if (week != null && (s.currentPlan != null || week.days.any { it.workouts.isNotEmpty() || it.activities.isNotEmpty() })) {
-            part(key = "week", top = 28.dp) {
+            part(key = "week", top = CARD_GAP) {
                 val (done, remark) = thisWeekWords(week, s.today, s.units)
-                Column(Modifier.testTag(TestTags.HOME_WEEK)) {
+                val next = s.next
+                FitCard(Modifier.testTag(TestTags.HOME_WEEK)) {
                     Row(Modifier.fillMaxWidth().semantics(mergeDescendants = true) { }, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                        Text(stringResource(Res.string.calendar_this_week), Modifier.weight(1f).alignByBaseline(), style = MaterialTheme.typography.headlineSmall, maxLines = 1)
-                        if (done != null) Text(done.resolve(), Modifier.alignByBaseline(), style = MaterialTheme.typography.headlineSmall, maxLines = 1)
+                        Text(stringResource(Res.string.calendar_this_week), Modifier.weight(1f).alignByBaseline().semantics { heading() }, style = MaterialTheme.typography.titleLarge, maxLines = 1)
+                        if (done != null) Text(done.resolve(), Modifier.alignByBaseline(), style = MaterialTheme.typography.titleLarge, maxLines = 1)
                         if (remark != null) Text(remark.resolve(), Modifier.alignByBaseline(), style = MaterialTheme.typography.bodyMedium, color = FitColors.Muted, maxLines = 1)
                     }
                     GarminWatches(week.days.flatMap { it.activities })
-                    Spacer(Modifier.height(12.dp))
+                    Spacer(Modifier.height(14.dp))
                     WeekCircles(week, s.today, s.units)
+                    // A rest day has already said what comes next.
+                    if (next != null && s.todayDay?.workouts?.isNotEmpty() == true) {
+                        RowLine(Modifier.padding(top = 14.dp))
+                        NextRow(next, s) { onOpenWorkout(next.id) }
+                    }
                 }
             }
         }
-        val next = s.next
-        // A rest day has already said what comes next.
-        if (next != null && s.todayDay?.workouts?.isNotEmpty() == true) {
-            part(key = "next", top = 16.dp) {
-                RowLine()
-                NextRow(next, s) { onOpenWorkout(next.id) }
-            }
-        }
-        part(key = "notes", top = 8.dp) {
+        part(key = "notes", top = CARD_GAP) {
             val garmin = s.garmin
             if (GarminStatus.needsAttention(garmin)) {
                 FitRow("Garmin", remark = GarminStatus.home(garmin, zone, s.today).resolve(), icon = FitIcons.Watch, onClick = onOpenProfile)
@@ -246,20 +241,26 @@ internal fun initials(name: String): String {
 
 private fun zoneOf(p: Profile?) = p?.timezone?.let { runCatching { TimeZone.of(it) }.getOrNull() } ?: TimeZone.currentSystemDefault()
 
-/** The last run on the map; streets of nowhere in particular until there is one. */
+/** Between the page's cards. */
+private val CARD_GAP = 12.dp
+
 @Composable
-private fun LastRun(run: ActivitySummary?, onOpenActivity: (String) -> Unit) {
-    val height = Modifier.fillMaxWidth().height(heroHeight(0.47f))
-    val route = rememberRoute(run?.polyline)
-    if (run == null || route == null) {
-        Streets(height)
-    } else {
-        RoutePicture(
-            route, height,
-            padding = PaddingValues(start = 42.dp, end = 42.dp, top = pageTopPadding() + 16.dp, bottom = PanelOverlap + 30.dp),
-            creditBottom = PanelOverlap + 6.dp,
-            onTap = { onOpenActivity(run.id) },
-        )
+private fun CardTitle(text: String) =
+    Text(text, Modifier.padding(bottom = 12.dp).semantics { heading() }, style = MaterialTheme.typography.titleLarge, maxLines = 1)
+
+/** The last run, small: its route on a tile, its name, and how far and fast. "Last run: Saturday". */
+@Composable
+private fun LastRunCard(run: ActivitySummary, day: LocalDate, today: LocalDate, units: UnitSystem, onClick: () -> Unit) {
+    FitCard(Modifier.testTag(TestTags.HOME_LAST_RUN), onClick = onClick, padding = PaddingValues(start = 10.dp, end = 16.dp, top = 10.dp, bottom = 10.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+            ActivityTile(run)
+            Column(Modifier.weight(1f)) {
+                Text(stringResource(Res.string.home_last_run, Dates.dayWords(day, today).resolve()), style = MaterialTheme.typography.labelLarge, color = FitColors.Muted, maxLines = 1)
+                Text(run.name, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(ActivityFormat.lineWithSize(run, units).resolve(), style = MaterialTheme.typography.bodyMedium, color = FitColors.Muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            }
+            Icon(FitIcons.ChevronRight, null, Modifier.size(20.dp), tint = FitColors.Muted)
+        }
     }
 }
 

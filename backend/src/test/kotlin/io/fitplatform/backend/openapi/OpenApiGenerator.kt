@@ -357,7 +357,8 @@ class OpenApiGenerator(
             "Coach" to "What the AI coach knows about you, each number with where it came from.",
             "Progress" to "Your running over weeks: volume, consistency, load, the VO2max estimate, predictions and records.",
             "Account" to "Your account: export everything stored about you, or delete it all.",
-            "Integration" to "Connections to other services: Garmin. Connecting works; nothing syncs through it yet.",
+            "Integration" to "Connections to other services: Garmin. With the owner's Personal API key, activities arrive by themselves.",
+            "Intervals" to "intervals.icu, the free way to put planned workouts on a Garmin watch without a cable.",
             "PushDevice" to "Phones that receive silent pushes, which make the app refresh.",
         )
     }

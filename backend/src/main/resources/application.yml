@@ -38,7 +38,7 @@ fitplatform:
     issuer: ${JWT_ISSUER:fitplatform}
     access-token-ttl: 15m
     refresh-token-ttl: 60d
-    # Encrypts other services' tokens (Garmin) at rest. Base64 of 32 random bytes: `openssl rand -base64 32`.
+    # Encrypts other services' tokens and keys (Garmin, intervals.icu) at rest. Base64 of 32 random bytes: `openssl rand -base64 32`.
     # Required once Garmin is set up. Changing it makes saved Garmin connections unreadable: people connect again.
     token-encryption-key: ${TOKEN_ENCRYPTION_KEY:}
     # Emails that may create an account, separated by commas. Empty: anyone may (fine on your own computer).
@@ -58,6 +58,11 @@ fitplatform:
     redirect-uri: ${GARMIN_REDIRECT_URI:}    # https://<this server>/api/v1/integrations/garmin/callback, as registered with Garmin
     scopes: ${GARMIN_SCOPES:}
     access-tier: ${GARMIN_ACCESS_TIER:PERSONAL}  # PERSONAL until the Starter tier is approved
+  intervals:
+    # intervals.icu, the free way to get planned workouts onto a Garmin watch without a cable (docs/06-your-part.md,
+    # item 2d). Nothing to set: each person pastes their own key in the app; it is kept with token-encryption-key.
+    base-url: https://intervals.icu
+    sync-schedule: true  # sends changed workouts within a minute
   coach:
     # The weekly review. Its language model isn't set up yet: until an adapter and its key are configured, the review
     # answers 503 COACH_NOT_CONNECTED, and the snapshot is all there is.

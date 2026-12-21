@@ -38,7 +38,11 @@
     },
     {
       "name": "Integration",
-      "description": "Connections to other services: Garmin. Connecting works; nothing syncs through it yet."
+      "description": "Connections to other services: Garmin. With the owner's Personal API key, activities arrive by themselves."
+    },
+    {
+      "name": "Intervals",
+      "description": "intervals.icu, the free way to put planned workouts on a Garmin watch without a cable."
     },
     {
       "name": "Plan",
@@ -905,6 +909,107 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/GarminSyncDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        }
+      }
+    },
+    "/api/v1/integrations/intervals": {
+      "get": {
+        "tags": [
+          "Intervals"
+        ],
+        "summary": "intervals.icu: the connection",
+        "description": "Whether your planned workouts go to intervals.icu, which sends the next 7 days on to Garmin Connect. `available` is false when this server can't keep a key (no token encryption key). `upcoming` counts the coming workouts on your intervals.icu calendar, `notSendable` those a watch file can't hold. The key is never sent.",
+        "operationId": "intervalsStatus",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IntervalsDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "Intervals"
+        ],
+        "summary": "intervals.icu: disconnect",
+        "description": "Takes your coming workouts off intervals.icu, when it still accepts the key, and forgets the key. Done and past workouts stay there.",
+        "operationId": "intervalsDisconnect",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/IdempotencyKey"
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        }
+      }
+    },
+    "/api/v1/integrations/intervals/connect": {
+      "post": {
+        "tags": [
+          "Intervals"
+        ],
+        "summary": "intervals.icu: connect with your API key",
+        "description": "Checks the personal API key (intervals.icu → Settings → Developer Settings) with intervals.icu, keeps it encrypted, and sends your coming planned workouts as FIT workout files before answering. After that, new and changed workouts go out within a minute, and deleted or skipped ones are taken off. `400 INTERVALS_KEY_REFUSED` when intervals.icu doesn't accept the key, `502 INTERVALS_UNAVAILABLE` when it can't be reached, `503 INTERVALS_NOT_CONFIGURED` when this server can't keep a key. Send no `Idempotency-Key`: the server keeps no fingerprint of a request carrying a key.",
+        "operationId": "intervalsConnect",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/IdempotencyKey"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ConnectIntervalsRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IntervalsDto"
                 }
               }
             }
@@ -3035,6 +3140,17 @@
           }
         }
       },
+      "ConnectIntervalsRequest": {
+        "type": "object",
+        "required": [
+          "apiKey"
+        ],
+        "properties": {
+          "apiKey": {
+            "type": "string"
+          }
+        }
+      },
       "ConsistencyDto": {
         "type": "object",
         "required": [
@@ -3534,6 +3650,61 @@
           "NEEDS_REAUTH",
           "REVOKED_BY_USER"
         ]
+      },
+      "IntervalsDto": {
+        "type": "object",
+        "required": [
+          "available",
+          "connected",
+          "keyRefused",
+          "upcoming",
+          "notSendable"
+        ],
+        "properties": {
+          "available": {
+            "type": "boolean"
+          },
+          "connected": {
+            "type": "boolean"
+          },
+          "keyRefused": {
+            "type": "boolean"
+          },
+          "athleteName": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "connectedAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "lastSentAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "upcoming": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "notSendable": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "lastError": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
       },
       "LapDto": {
         "type": "object",

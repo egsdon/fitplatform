@@ -53,6 +53,15 @@ object ErrorCodes {
     /** This server doesn't have Garmin's keys yet, so connecting to Garmin isn't possible. */
     const val GARMIN_NOT_CONFIGURED = "GARMIN_NOT_CONFIGURED"
 
+    /** This server can't keep an intervals.icu key: its token encryption key isn't set. */
+    const val INTERVALS_NOT_CONFIGURED = "INTERVALS_NOT_CONFIGURED"
+
+    /** intervals.icu didn't accept the key. */
+    const val INTERVALS_KEY_REFUSED = "INTERVALS_KEY_REFUSED"
+
+    /** intervals.icu couldn't be reached, or asked to wait. */
+    const val INTERVALS_UNAVAILABLE = "INTERVALS_UNAVAILABLE"
+
     /** The coach's language model isn't set up on this server. */
     const val COACH_NOT_CONNECTED = "COACH_NOT_CONNECTED"
 

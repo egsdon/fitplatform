@@ -62,6 +62,9 @@ object ApiPaths {
     const val GARMIN_SYNC = "$INTEGRATION_GARMIN/sync"
     /** Where Garmin sends the browser after sign-in; not called by the apps. Public: the state ties it to an account. */
     const val GARMIN_CALLBACK = "$INTEGRATION_GARMIN/callback"
+    /** intervals.icu, which sends planned workouts on to Garmin: its status (GET) and disconnecting (DELETE). */
+    const val INTEGRATION_INTERVALS = "$INTEGRATIONS/intervals"
+    const val INTERVALS_CONNECT = "$INTEGRATION_INTERVALS/connect"
 
     fun activity(id: String) = "$ACTIVITIES/$id"
     fun activityStreams(id: String) = "$ACTIVITIES/$id/streams"

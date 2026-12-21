@@ -135,6 +135,7 @@ final class SmokeUITests: XCTestCase {
         app.typeText(password + "\n")
         waitFor(labelContaining("Deletable"), "Today for the new account")
         openProfile()
+        openAccount()
         let delete = tagged("delete-account")
         reveal(delete, "the delete button")
         delete.tap()
@@ -170,7 +171,16 @@ final class SmokeUITests: XCTestCase {
         audit("the profile")
     }
 
+    /// Profile's Account row: export, sign out and delete are on a page of their own.
+    private func openAccount() {
+        let row = tagged("open-account")
+        reveal(row, "the Account row")
+        row.tap()
+        waitFor(tagged("sign-out"), "the account page", audit: true)
+    }
+
     private func signOut() {
+        openAccount()
         let button = tagged("sign-out")
         reveal(button, "the sign-out button")
         button.tap()

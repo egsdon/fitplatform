@@ -165,6 +165,8 @@
     <string name="reminder_note">Only on days with a workout.</string>
     <string name="reminder_denied">Notifications are off for FitPlatform. Turn them on in the phone\'s settings.</string>
     <string name="reminder_title">Today: %1$s</string>
+    <string name="widget_not_saved_title">Not saved yet</string>
+    <string name="widget_not_saved_text">Open FitPlatform once.</string>
     <string name="shoes_heading">Shoes</string>
     <string name="shoe_add">Add shoe</string>
     <string name="shoe_add_button">Add</string>

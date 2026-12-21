@@ -1,5 +1,7 @@
 package io.fitplatform.shared.di
 
+import io.fitplatform.shared.widget.TodayWidget
+import io.fitplatform.shared.widget.HomeWidgets
 import io.fitplatform.shared.shoes.ShoesViewModel
 import io.fitplatform.data.auth.SessionManager
 import io.fitplatform.shared.reminders.ReminderViewModel
@@ -35,7 +37,7 @@ import org.koin.dsl.module
 
 val sharedModule = module {
     viewModelOf(::AppViewModel)
-    viewModel { HomeViewModel(get(), get(), get(), get(), offlineCopies = get(), progress = get(), reminders = get()) }
+    viewModel { HomeViewModel(get(), get(), get(), get(), offlineCopies = get(), progress = get(), reminders = get(), widgets = getOrNull()) }
     viewModelOf(::LoginViewModel)
     viewModel { RegisterViewModel(get()) }
     viewModelOf(::ProfileViewModel)
@@ -45,9 +47,16 @@ val sharedModule = module {
     viewModelOf(::ActivitiesViewModel)
     viewModel { (id: String) -> ActivityDetailViewModel(id, get(), get(), shoeRepo = get()) }
     viewModelOf(::ShoesViewModel)
-    viewModel { CalendarViewModel(get(), get(), reminders = get()) }
-    // The platform gives the Notifier (see initKoin's callers). Made at start, so signing out clears the reminders.
-    single(createdAtStart = true) { MorningReminders(get(), get(), get(), get()).also { r -> get<SessionManager>().onSignOut(r::clear) } }
+    viewModel { CalendarViewModel(get(), get(), reminders = get(), widgets = getOrNull()) }
+    // The platform gives the Notifier (see initKoin's callers). Made at start, so signing out clears the reminders,
+    // and the home screen widget stops showing that account's day. Widgets are Android's only, for now.
+    single(createdAtStart = true) {
+        MorningReminders(get(), get(), get(), get()).also { r ->
+            val widgets = getOrNull<HomeWidgets>()
+            get<SessionManager>().onSignOut { r.clear(); widgets?.update() }
+        }
+    }
+    single { TodayWidget(get(), get()) }
     viewModelOf(::ReminderViewModel)
     viewModel { (id: String) -> WorkoutViewModel(id, get(), get(), get()) }
     // Any may be null: a new workout has a day and a start, an existing one an id. Told apart by type.

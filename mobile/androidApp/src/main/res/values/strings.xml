@@ -2,4 +2,10 @@
 <resources>
     <!-- The notification channel's name in the phone's settings. -->
     <string name="reminder_channel">Morning reminder</string>
+    <!-- The home screen widget: its name and words in the widget list, and its words before it is first drawn. -->
+    <string name="widget_label">Today</string>
+    <string name="widget_description">Today\'s workout and the week so far.</string>
+    <string name="widget_heading">Today</string>
+    <string name="widget_title">FitPlatform</string>
+    <string name="widget_line">Open the app to see today.</string>
 </resources>

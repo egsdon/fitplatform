@@ -9,6 +9,7 @@ import io.fitplatform.shared.resources.recovery_hint_hrv
 import io.fitplatform.shared.resources.recovery_step_goal
 import io.fitplatform.shared.resources.recovery_steps
 import io.fitplatform.shared.resources.recovery_intensity
+import io.fitplatform.shared.resources.progress_recovery_note_total
 import io.fitplatform.shared.resources.recovery_intensity_goal
 import io.fitplatform.shared.resources.recovery_intensity_minutes
 import io.fitplatform.shared.resources.unit_minutes_short
@@ -210,5 +211,5 @@ private fun ByWeek(p: ProgressDto, r: RecoveryDto, options: List<RecoveryMeasure
             byWeek[i]?.let { stringResource(Res.string.progress_week_value, RecoveryFormat.value(measure, it).resolve(), ProgressFormat.shortDate(p.weeks[i].startsOn).resolve()) }
         },
     )
-    SmallNote(stringResource(Res.string.progress_recovery_note), Modifier.padding(top = 10.dp))
+    SmallNote(stringResource(if (measure == RecoveryMeasure.INTENSITY) Res.string.progress_recovery_note_total else Res.string.progress_recovery_note), Modifier.padding(top = 10.dp))
 }

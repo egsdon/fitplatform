@@ -139,6 +139,7 @@
     <string name="progress_recovery">Recovery</string>
     <string name="progress_recovery_description">%1$s by week.</string>
     <string name="progress_recovery_note">Weekly averages.</string>
+    <string name="progress_recovery_note_total">Weekly totals.</string>
     <string name="progress_week_value">%1$s, week of %2$s</string>
     <string name="home_last_night">Last night</string>
     <string name="recovery_sleep">Sleep</string>

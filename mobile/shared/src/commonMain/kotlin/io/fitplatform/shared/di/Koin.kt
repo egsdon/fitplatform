@@ -1,6 +1,7 @@
 package io.fitplatform.shared.di
 
 import io.fitplatform.shared.activities.ImportViewModel
+import io.fitplatform.shared.calendar.AdviceViewModel
 import io.fitplatform.shared.profile.MyAccountViewModel
 import io.fitplatform.shared.profile.PhotoViewModel
 import io.fitplatform.shared.sky.SkyModel
@@ -62,6 +63,7 @@ val sharedModule = module {
     viewModelOf(::ImportViewModel)
     viewModel { (id: String) -> ActivityDetailViewModel(id, get(), get(), shoeRepo = get()) }
     viewModelOf(::ShoesViewModel)
+    viewModelOf(::AdviceViewModel)
     viewModel { CalendarViewModel(get(), get(), reminders = get(), widgets = getOrNull()) }
     // The platform gives the Notifier (see initKoin's callers). Made at start, so signing out clears the reminders,
     // and the home screen widget stops showing that account's day. Widgets are Android's only, for now.

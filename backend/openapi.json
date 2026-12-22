@@ -53,6 +53,10 @@
       "description": "Running plans: generate a draft, approve it, pause, resume or abandon it."
     },
     {
+      "name": "PlanAdvice",
+      "description": "What the plan suggests changing, and days off from it."
+    },
+    {
       "name": "Profile",
       "description": "Your profile: body measurements, heart rate, units and preferences."
     },
@@ -1758,6 +1762,211 @@
         }
       }
     },
+    "/api/v1/plan-advice": {
+      "get": {
+        "tags": [
+          "PlanAdvice"
+        ],
+        "summary": "Read what the plan suggests changing",
+        "description": "At most one suggestion, from fixed rules and measured values: a hard day after a rough night, a missed hard session or long run, or paces the last sessions show to be too slow or too fast. None during a break. Nothing changes until it is accepted.",
+        "operationId": "planAdviceGet",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlanAdviceDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        }
+      }
+    },
+    "/api/v1/plan-advice/accept": {
+      "post": {
+        "tags": [
+          "PlanAdvice"
+        ],
+        "summary": "Make the suggested change",
+        "description": "Answers with what is suggested after it. `409 INVALID_STATE` when the plan changed since it was read.",
+        "operationId": "planAdviceAccept",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/IdempotencyKey"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AdviceAnswerRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlanAdviceDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        }
+      }
+    },
+    "/api/v1/plan-advice/decline": {
+      "post": {
+        "tags": [
+          "PlanAdvice"
+        ],
+        "summary": "Keep the plan as it is",
+        "description": "The same change isn't suggested again. `409 INVALID_STATE` when the plan changed since it was read.",
+        "operationId": "planAdviceDecline",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/IdempotencyKey"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AdviceAnswerRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlanAdviceDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        }
+      }
+    },
+    "/api/v1/plan-breaks": {
+      "post": {
+        "tags": [
+          "PlanAdvice"
+        ],
+        "summary": "Take days off",
+        "description": "Skips what is planned on those days. After a week or more off, or after being sick, the first runs back are easy and shorter. `409 INVALID_STATE` without an active plan, or while another break is open.",
+        "operationId": "planAdviceStartBreak",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/IdempotencyKey"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreatePlanBreakRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlanBreakDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        }
+      }
+    },
+    "/api/v1/plan-breaks/{id}": {
+      "delete": {
+        "tags": [
+          "PlanAdvice"
+        ],
+        "summary": "End a break early",
+        "description": "From today on, the workouts it changed are as they were, but for an easier start if the days already taken ask for one.",
+        "operationId": "planAdviceEndBreak",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "The break's id.",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/IdempotencyKey"
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        }
+      }
+    },
     "/api/v1/plans": {
       "get": {
         "tags": [
@@ -3203,6 +3412,160 @@
           }
         }
       },
+      "AdviceAnswerRequest": {
+        "type": "object",
+        "required": [
+          "id"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          }
+        }
+      },
+      "AdviceChangeDto": {
+        "type": "object",
+        "required": [
+          "workout",
+          "skipped"
+        ],
+        "properties": {
+          "workout": {
+            "$ref": "#/components/schemas/ScheduledWorkoutDto"
+          },
+          "to": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date"
+          },
+          "definition": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/WorkoutDefinition"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "estimate": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/WorkoutEstimate"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "skipped": {
+            "type": "boolean"
+          }
+        }
+      },
+      "AdviceDto": {
+        "type": "object",
+        "required": [
+          "id",
+          "kind",
+          "changes"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "kind": {
+            "$ref": "#/components/schemas/AdviceKind"
+          },
+          "changes": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AdviceChangeDto"
+            }
+          },
+          "night": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AdviceNightDto"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "pacesNow": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PlanPacesDto"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "pacesNew": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PlanPacesDto"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        }
+      },
+      "AdviceKind": {
+        "type": "string",
+        "enum": [
+          "EASE_TODAY",
+          "MISSED_RUN",
+          "DROP_MISSED",
+          "FASTER_PACES",
+          "SLOWER_PACES"
+        ]
+      },
+      "AdviceNightDto": {
+        "type": "object",
+        "required": [
+          "lowHrv"
+        ],
+        "properties": {
+          "sleepSeconds": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int32"
+          },
+          "sleepScore": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int32"
+          },
+          "hrv": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int32"
+          },
+          "hrvLow": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int32"
+          },
+          "lowHrv": {
+            "type": "boolean"
+          }
+        }
+      },
       "ApiProblem": {
         "type": "object",
         "required": [
@@ -3368,6 +3731,13 @@
             "$ref": "#/components/schemas/Sex"
           }
         }
+      },
+      "BreakReason": {
+        "type": "string",
+        "enum": [
+          "SICK",
+          "AWAY"
+        ]
       },
       "CadenceUnit": {
         "type": "string",
@@ -3753,6 +4123,27 @@
           "longestStreakWeeks": {
             "type": "integer",
             "format": "int32"
+          }
+        }
+      },
+      "CreatePlanBreakRequest": {
+        "type": "object",
+        "required": [
+          "reason",
+          "from",
+          "to"
+        ],
+        "properties": {
+          "reason": {
+            "$ref": "#/components/schemas/BreakReason"
+          },
+          "from": {
+            "type": "string",
+            "format": "date"
+          },
+          "to": {
+            "type": "string",
+            "format": "date"
           }
         }
       },
@@ -4707,6 +5098,63 @@
           "achievedAt": {
             "type": "string",
             "format": "date-time"
+          }
+        }
+      },
+      "PlanAdviceDto": {
+        "type": "object",
+        "properties": {
+          "advice": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AdviceDto"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "currentBreak": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PlanBreakDto"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        }
+      },
+      "PlanBreakDto": {
+        "type": "object",
+        "required": [
+          "id",
+          "reason",
+          "from",
+          "to"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "reason": {
+            "$ref": "#/components/schemas/BreakReason"
+          },
+          "from": {
+            "type": "string",
+            "format": "date"
+          },
+          "to": {
+            "type": "string",
+            "format": "date"
+          },
+          "easyUntil": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date"
           }
         }
       },

@@ -43,6 +43,15 @@ object TestTags {
 
     fun insight(name: String) = "insight-${name.lowercase()}"
     const val HOME_HINT = "home-hint"
+    /** What the plan suggests changing, on Home and Plan, and its two answers. */
+    const val ADVICE = "advice"
+    const val ADVICE_YES = "advice-yes"
+    const val ADVICE_NO = "advice-no"
+    /** The break you are on, and the button that ends it. */
+    const val BREAK = "break"
+    const val BREAK_END = "break-end"
+    const val BREAK_ASK = "break-ask"
+    const val BREAK_START = "break-start"
     const val PROFILE_REMINDER = "profile-reminder"
     const val NOTIFY_RUN_DAYS = "notify-run-days"
     const val NOTIFY_AFTER_RUN = "notify-after-run"

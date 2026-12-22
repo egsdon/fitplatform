@@ -20,8 +20,11 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -74,6 +77,7 @@ import io.fitplatform.shared.joinedBy
 import io.fitplatform.shared.resolve
 import io.fitplatform.shared.resources.Res
 import io.fitplatform.shared.resources.action_try_again
+import io.fitplatform.shared.resources.break_button
 import io.fitplatform.shared.resources.calendar_about
 import io.fitplatform.shared.resources.calendar_add_on
 import io.fitplatform.shared.resources.calendar_add_single
@@ -132,6 +136,7 @@ import kotlinx.datetime.DatePeriod
 import kotlinx.datetime.DayOfWeek
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.daysUntil
+import kotlinx.datetime.minus
 import kotlinx.datetime.plus
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
@@ -149,12 +154,17 @@ fun CalendarScreen(
 ) {
     val vm = koinViewModel<CalendarViewModel>()
     val s by vm.state.collectAsStateWithLifecycle()
+    val advisor = koinViewModel<AdviceViewModel>()
+    val adviceState by advisor.state.collectAsStateWithLifecycle()
+    var takingBreak by remember { mutableStateOf(false) }
 
     // Fetch whenever the tab comes back, so changes made on a workout's page or another device show.
     LifecycleResumeEffect(Unit) {
         vm.refresh()
+        advisor.refresh()
         onPauseOrDispose { }
     }
+    LaunchedEffect(adviceState.changed) { if (adviceState.changed > 0) vm.refresh() }
 
     val week = s.week
     val isMonth = s.mode == CalendarMode.MONTH
@@ -179,6 +189,7 @@ fun CalendarScreen(
         onRefresh = vm::refresh,
     ) {
         messagePart(s.message, s.messageIsError, vm::dismissMessage)
+        adviceParts(adviceState, s.today, s.units, advisor)
         part(key = "mode") {
             FitSegments(
                 listOf(CalendarMode.WEEK to stringResource(Res.string.calendar_mode_week), CalendarMode.MONTH to stringResource(Res.string.calendar_mode_month)),
@@ -202,8 +213,20 @@ fun CalendarScreen(
         }
         // Past plans and drafts, which the plan's own card doesn't lead to.
         part(key = "plans", top = 12.dp) {
-            FitSecondaryButton(stringResource(Res.string.calendar_your_plans), onAllPlans, Modifier.fillMaxWidth())
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                if (s.currentPlan?.status == PlanStatus.ACTIVE && adviceState.news.currentBreak == null) {
+                    FitSecondaryButton(stringResource(Res.string.break_button), { takingBreak = true }, Modifier.weight(1f).testTag(TestTags.BREAK_ASK), enabled = !adviceState.busy)
+                }
+                FitSecondaryButton(stringResource(Res.string.calendar_your_plans), onAllPlans, Modifier.weight(1f))
+            }
         }
+    }
+
+    val plan = s.currentPlan
+    if (takingBreak && plan != null) {
+        val last = plan.raceDate?.minus(DatePeriod(days = 1)) ?: plan.endDate
+        val first = maxOf(s.today, plan.startDate)
+        if (first <= last) BreakSheet(s.today, first, last, advisor::startBreak) { takingBreak = false }
     }
 }
 

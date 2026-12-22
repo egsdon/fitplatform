@@ -4,6 +4,10 @@ import io.fitplatform.backend.testJpeg
 import io.fitplatform.contracts.api.account.ChangePasswordRequest
 import io.fitplatform.contracts.api.account.UpdateAccountRequest
 import io.fitplatform.contracts.api.integration.GarminKeyRequest
+import io.fitplatform.contracts.api.plan.AdviceAnswerRequest
+import io.fitplatform.contracts.api.plan.BreakReason
+import io.fitplatform.contracts.api.plan.CreatePlanBreakRequest
+import io.fitplatform.contracts.api.plan.PlanBreakDto
 import java.util.UUID
 import io.fitplatform.contracts.api.activity.ActivityShoeDto
 import io.fitplatform.contracts.api.activity.ShoeChangeRequest
@@ -198,6 +202,16 @@ class OpenApiDocumentTest : IntegrationTest() {
         val own = api.call("scheduledWorkoutCreate", 201, post(ApiPaths.SCHEDULED_WORKOUTS, CreateScheduledWorkoutRequest(today, everyStep), token))
             .decode<ScheduledWorkoutDto>()
         api.call("scheduledWorkoutDelete", 204, delete(ApiPaths.scheduledWorkout(own.id), token))
+        api.call("planAdviceGet", 200, get(ApiPaths.PLAN_ADVICE, token))
+        api.call("planAdviceGet", 401, get(ApiPaths.PLAN_ADVICE))
+        api.call("planAdviceAccept", 409, post(ApiPaths.PLAN_ADVICE_ACCEPT, AdviceAnswerRequest("old"), token))
+        api.call("planAdviceDecline", 409, post(ApiPaths.PLAN_ADVICE_DECLINE, AdviceAnswerRequest("old"), token))
+        val away = CreatePlanBreakRequest(BreakReason.AWAY, today, today.plus(2, DateTimeUnit.DAY))
+        val pause = api.call("planAdviceStartBreak", 201, post(ApiPaths.PLAN_BREAKS, away, token)).decode<PlanBreakDto>()
+        api.call("planAdviceStartBreak", 409, post(ApiPaths.PLAN_BREAKS, away, token))
+        api.call("planAdviceStartBreak", 400, post(ApiPaths.PLAN_BREAKS, away.copy(to = today.plus(90, DateTimeUnit.DAY)), token))
+        api.call("planAdviceEndBreak", 204, delete(ApiPaths.planBreak(pause.id), token))
+        api.call("planAdviceEndBreak", 404, delete(ApiPaths.planBreak(pause.id), token))
         api.call("planPause", 200, postAction(ApiPaths.planPause(planId), token))
         api.call("planResume", 200, postAction(ApiPaths.planResume(planId), token))
         api.call("planDelete", 204, delete(ApiPaths.plan(planId), token))

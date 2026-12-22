@@ -15,6 +15,10 @@ import io.fitplatform.contracts.api.integration.GarminKeyRequest
 import io.fitplatform.contracts.api.integration.IntervalsDto
 import io.fitplatform.contracts.api.integration.GarminSyncDto
 import io.fitplatform.contracts.api.integration.IntegrationDto
+import io.fitplatform.contracts.api.plan.AdviceAnswerRequest
+import io.fitplatform.contracts.api.plan.CreatePlanBreakRequest
+import io.fitplatform.contracts.api.plan.PlanAdviceDto
+import io.fitplatform.contracts.api.plan.PlanBreakDto
 import io.fitplatform.contracts.api.progress.ProgressDto
 import io.fitplatform.contracts.api.ContractsJson
 import io.fitplatform.contracts.api.activity.ActivityDetailDto
@@ -411,6 +415,17 @@ class FitApi(engine: HttpClientEngine, config: ApiConfig, private val session: S
     suspend fun pausePlan(id: String): PlanDto = client.post(ApiPaths.planPause(id)).bodyOrThrow()
 
     suspend fun resumePlan(id: String): PlanDto = client.post(ApiPaths.planResume(id)).bodyOrThrow()
+
+    suspend fun planAdvice(): PlanAdviceDto = client.get(ApiPaths.PLAN_ADVICE).bodyOrThrow()
+
+    suspend fun answerAdvice(id: String, accept: Boolean): PlanAdviceDto =
+        client.post(if (accept) ApiPaths.PLAN_ADVICE_ACCEPT else ApiPaths.PLAN_ADVICE_DECLINE) { setBody(AdviceAnswerRequest(id)) }.bodyOrThrow()
+
+    suspend fun startBreak(req: CreatePlanBreakRequest): PlanBreakDto = client.post(ApiPaths.PLAN_BREAKS) { setBody(req) }.bodyOrThrow()
+
+    suspend fun endBreak(id: String) {
+        client.delete(ApiPaths.planBreak(id)).ensureSuccess()
+    }
 
     suspend fun deletePlan(id: String) {
         client.delete(ApiPaths.plan(id)).ensureSuccess()

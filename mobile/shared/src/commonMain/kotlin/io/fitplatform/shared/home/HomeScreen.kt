@@ -7,6 +7,8 @@ import io.fitplatform.designsystem.SkyLine
 import io.fitplatform.designsystem.SkyRunner
 import io.fitplatform.designsystem.TrailColor
 import io.fitplatform.shared.UiText
+import io.fitplatform.shared.calendar.AdviceViewModel
+import io.fitplatform.shared.calendar.adviceParts
 import io.fitplatform.shared.profile.AvatarButton
 import io.fitplatform.shared.progress.RecoveryFormat
 import androidx.compose.foundation.clickable
@@ -123,6 +125,12 @@ fun HomeScreen(
     val profile by vm.profile.collectAsStateWithLifecycle()
     val s by vm.state.collectAsStateWithLifecycle()
     val newTrophies by vm.newTrophies.collectAsStateWithLifecycle()
+    val advisor = koinViewModel<AdviceViewModel>()
+    val adviceState by advisor.state.collectAsStateWithLifecycle()
+    val advice = adviceState.news.advice
+    // Last night's sleep and a run just done arrive after the page opens: ask again with each.
+    LaunchedEffect(s.progress, s.week) { advisor.refresh() }
+    LaunchedEffect(adviceState.changed) { if (adviceState.changed > 0) vm.refresh() }
     LifecycleResumeEffect(Unit) {
         vm.refresh()
         onPauseOrDispose { }
@@ -164,8 +172,13 @@ fun HomeScreen(
             return@FitPage
         }
         val week = s.week?.takeIf { w -> s.currentPlan != null || s.next != null || w.days.any { it.workouts.isNotEmpty() || it.activities.isNotEmpty() } }
+        adviceParts(adviceState, s.today, s.units, advisor)
         part(key = "today") {
-            TodayActions(s, onOpenWorkout, onOpenActivity, onNewPlan, onSave = vm::saveForWatch, onRetry = vm::refresh, hint = s.recovery?.let { RecoveryFormat.hint(it, s.today) })
+            TodayActions(
+                s, onOpenWorkout, onOpenActivity, onNewPlan, onSave = vm::saveForWatch, onRetry = vm::refresh,
+                // The suggestion says it already, with something to do about it; and its button is the page's main one.
+                hint = s.recovery?.takeIf { advice == null }?.let { RecoveryFormat.hint(it, s.today) }, quiet = advice != null,
+            )
         }
         val progress = s.progress
         if (progress != null && cards.isNotEmpty()) {
@@ -281,13 +294,15 @@ private fun TodayActions(
     onSave: (PlannedWorkout) -> Unit,
     onRetry: () -> Unit,
     hint: UiText?,
+    quiet: Boolean,
 ) {
     val toDo = s.toDo
     val done = s.done
     val wide = Modifier.fillMaxWidth()
     when {
         toDo != null -> {
-            FitPrimaryButton(stringResource(Res.string.home_save_for_watch), { onSave(toDo) }, wide, loading = s.busy)
+            val save = stringResource(Res.string.home_save_for_watch)
+            if (quiet) FitSecondaryButton(save, { onSave(toDo) }, wide, loading = s.busy) else FitPrimaryButton(save, { onSave(toDo) }, wide, loading = s.busy)
             if (toDo.suggestedActivityId != null) {
                 FitRow(stringResource(Res.string.calendar_run_may_match), Modifier.padding(top = 8.dp), onClick = { onOpenWorkout(toDo.id) })
             }

@@ -199,6 +199,8 @@ The training tables follow the sketch above, with these changes:
 - `scheduled_workout` has no `week_id`: a workout belongs to the calendar week of its date. Rest days are not rows: a day of the current plan with nothing planned is a rest day. The estimate is one `jsonb` value (`WorkoutEstimate`, with the reasons for any unknown value) instead of three columns.
 - Statuses are `PLANNED`, `COMPLETED` and `SKIPPED`. A missed workout is a planned one whose day has passed: nothing is stored for it. `REPLACED` waits for a template library: a workout's definition is edited in place.
 - `training_plan` and `scheduled_workout` take a `change_seq` on every write, under the same per-user lock as activities, ready for the Calendar tab's offline copy.
+- `plan_advice_answer` keeps which suggestions were answered and when, so none is asked twice; the suggestions themselves are worked out on reading and never stored.
+- `plan_break` keeps a break's days and, as JSON, the workouts as they were before it, to put them back when it ends early.
 - `V5__workout_matching.sql` adds to `scheduled_workout` `matched_by` (`AUTOMATIC` or `MANUAL`) and `matched_at`. A unique index lets an activity complete one workout at most. `compliance` holds the whole comparison; workout reads take only its `summary`. `workout_match_dismissal` remembers the (workout, activity) pairs the user unmatched or declined, so they are not suggested again. There is no `activity.scheduled_workout_id`: the link lives on the workout only.
 
 ### As built in Phase 3 (`V9__external_integration.sql`)

@@ -1,10 +1,15 @@
 package io.fitplatform.data.repository
 
 import io.fitplatform.contracts.api.ContractsJson
+import io.fitplatform.contracts.api.plan.AdviceDto
+import io.fitplatform.contracts.api.plan.BreakReason
 import io.fitplatform.contracts.api.plan.CalendarDayDto
 import io.fitplatform.contracts.api.plan.CalendarWeekDto
+import io.fitplatform.contracts.api.plan.CreatePlanBreakRequest
 import io.fitplatform.contracts.api.plan.CreatePlanDraftRequest
 import io.fitplatform.contracts.api.plan.CreateScheduledWorkoutRequest
+import io.fitplatform.contracts.api.plan.PlanAdviceDto
+import io.fitplatform.contracts.api.plan.PlanBreakDto
 import io.fitplatform.contracts.api.plan.PlanDto
 import io.fitplatform.contracts.api.plan.PlanSummaryDto
 import io.fitplatform.contracts.api.plan.PlanWeekDto
@@ -12,10 +17,12 @@ import io.fitplatform.contracts.api.plan.ScheduledWorkoutDto
 import io.fitplatform.contracts.api.plan.UpdateScheduledWorkoutRequest
 import io.fitplatform.contracts.api.plan.VolumeDto
 import io.fitplatform.contracts.api.plan.WorkoutComparisonDto
+import io.fitplatform.contracts.api.plan.WorkoutRole
 import io.fitplatform.contracts.workout.WorkoutDefinition
 import io.fitplatform.data.api.FitApi
 import io.fitplatform.data.auth.SessionManager
 import io.fitplatform.data.db.FitDatabase
+import io.fitplatform.domain.AdviceChange
 import io.fitplatform.domain.AppError
 import io.fitplatform.domain.CalendarDay
 import io.fitplatform.domain.CalendarSnapshot
@@ -23,7 +30,9 @@ import io.fitplatform.domain.CalendarWeek
 import io.fitplatform.domain.LocalFile
 import io.fitplatform.domain.Outcome
 import io.fitplatform.domain.Plan
+import io.fitplatform.domain.PlanAdvice
 import io.fitplatform.domain.PlanDraftInput
+import io.fitplatform.domain.PlanNews
 import io.fitplatform.domain.PlanSummary
 import io.fitplatform.domain.PlanWeek
 import io.fitplatform.domain.PlannedWorkout
@@ -197,6 +206,15 @@ class TrainingRepositoryImpl(
 
     override suspend fun resume(id: String): Outcome<Plan> = apiCall { api.resumePlan(id) }.map { it.toDomain() }
 
+    override suspend fun planNews(): Outcome<PlanNews> = apiCall { api.planAdvice() }.map { it.toDomain() }
+
+    override suspend fun answerAdvice(id: String, accept: Boolean): Outcome<PlanNews> = apiCall { api.answerAdvice(id, accept) }.map { it.toDomain() }
+
+    override suspend fun startBreak(reason: BreakReason, from: LocalDate, to: LocalDate): Outcome<PlanBreakDto> =
+        apiCall { api.startBreak(CreatePlanBreakRequest(reason, from, to)) }
+
+    override suspend fun endBreak(id: String): Outcome<Unit> = apiCall { api.endBreak(id) }
+
     override suspend fun stop(id: String): Outcome<Unit> = apiCall { api.deletePlan(id) }
 
     /** Runs a call that returns the workout, and keeps the saved calendar in step with the answer. */
@@ -269,6 +287,26 @@ class TrainingRepositoryImpl(
         fun monday(date: LocalDate) = date.minus(DatePeriod(days = date.dayOfWeek.isoDayNumber - 1))
     }
 }
+
+internal fun PlanAdviceDto.toDomain() = PlanNews(advice?.toDomain(), currentBreak)
+
+private fun AdviceDto.toDomain() = PlanAdvice(
+    id = id,
+    kind = kind,
+    changes = changes.map { c ->
+        val before = c.workout.toDomain()
+        val definition = c.definition
+        val after = when {
+            c.skipped -> null
+            definition != null -> before.copy(definition = definition, estimate = c.estimate ?: before.estimate, role = WorkoutRole.EASY)
+            else -> before.copy(scheduledOn = c.to ?: before.scheduledOn)
+        }
+        AdviceChange(before, after)
+    },
+    night = night,
+    pacesNow = pacesNow,
+    pacesNew = pacesNew,
+)
 
 internal fun VolumeDto.toDomain() = Volume(seconds, meters, complete)
 

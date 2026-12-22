@@ -3,6 +3,7 @@ package io.fitplatform.backend.account
 import io.fitplatform.backend.common.toOffsetDateTime
 import io.fitplatform.backend.identity.AuthService
 import io.fitplatform.backend.shoe.ShoeRepository
+import io.fitplatform.backend.training.advice.PlanAdviceRepository
 import io.fitplatform.contracts.api.account.AccountDto
 import io.fitplatform.contracts.api.account.ChangePasswordRequest
 import io.fitplatform.contracts.api.account.ExportedFitnessDto
@@ -148,6 +149,7 @@ class AccountService(
     private val plans: PlanRepository,
     private val planService: PlanService,
     private val coach: CoachRepository,
+    private val planAdvice: PlanAdviceRepository,
     private val integrations: IntegrationRepository,
     private val garmin: GarminConnectionService,
     private val garminSync: GarminSyncRepository,
@@ -239,6 +241,7 @@ class AccountService(
                 plans = plans.listPlans(userId).map { planService.get(userId, it.id) },
                 workouts = plans.workoutsBetween(userId, LocalDate(1900, 1, 1), farFuture).filter { it.planId == null },
                 coachProposals = coach.listProposals(userId, Int.MAX_VALUE),
+                planBreaks = planAdvice.allBreaks(userId),
                 coachModelCalls = accounts.modelCalls(userId),
                 activities = files,
                 integrations = integrations.findAll(userId).map(garmin::toDto),
@@ -270,7 +273,7 @@ class AccountService(
             =====================
 
             account.json   Your account, profile, records, plans (with their weeks and workouts), workouts you
-                           added yourself, the coach's proposals, every request to the coach's language
+                           added yourself, breaks you took, the coach's proposals, every request to the coach's language
                            model (what it was sent about you and what it answered), your connections to
                            other services, such as Garmin, the VO2max Garmin sent, Garmin's predicted
                            race times as you set them, and Garmin's sleep, HRV, resting heart rate, Body

@@ -22,6 +22,7 @@ import io.fitplatform.contracts.api.plan.TrainingPhase
 import io.fitplatform.contracts.api.plan.WorkoutRole
 import io.fitplatform.contracts.workout.WorkoutDefinition
 import io.fitplatform.contracts.workout.WorkoutEstimate
+import java.sql.Types
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.toJavaLocalDate
 import kotlinx.datetime.toKotlinLocalDate
@@ -168,6 +169,18 @@ class PlanRepository(private val jdbc: JdbcClient) {
         touchWorkoutsOfPlan(plan.id)
     }
 
+    /** The paces a plan aims at from now on; its workouts are changed one by one. */
+    fun updateInputs(plan: PlanRow, inputs: PlanInputsDto, now: Instant) {
+        jdbc.lockUserChanges(plan.userId)
+        jdbc.sql(
+            """
+            update training_plan set inputs = cast(:inputs as jsonb), updated_at = :now, version = version + 1,
+              change_seq = nextval('sync_seq') where id = :id
+            """,
+        ).param("id", plan.id).param("inputs", ContractsJson.encodeToString(PlanInputsDto.serializer(), inputs))
+            .param("now", now.toOffsetDateTime()).update()
+    }
+
     /** Deletes the user's drafts other than [keep], with their weeks and workouts. */
     fun deleteDrafts(userId: UUID, keep: UUID? = null) {
         if (keep == null) {
@@ -275,17 +288,20 @@ class PlanRepository(private val jdbc: JdbcClient) {
         definition: WorkoutDefinition,
         estimate: WorkoutEstimate,
         now: Instant,
+        /** What it is for from now on; null leaves it. */
+        role: WorkoutRole? = null,
     ): Boolean {
         jdbc.lockUserChanges(userId)
         return jdbc.sql(
             """
             update scheduled_workout set scheduled_on = :on, sport = :sport, definition = cast(:definition as jsonb),
-              estimate = cast(:estimate as jsonb), updated_at = :now, version = version + 1, change_seq = nextval('sync_seq')
+              estimate = cast(:estimate as jsonb), role = coalesce(:role, role), updated_at = :now, version = version + 1,
+              change_seq = nextval('sync_seq')
             where id = :id and user_id = :u and version = :version and deleted_at is null
             """,
         )
             .param("id", id).param("u", userId).param("version", expectedVersion)
-            .param("on", scheduledOn.toJavaLocalDate()).param("sport", definition.sport.name)
+            .param("on", scheduledOn.toJavaLocalDate()).param("sport", definition.sport.name).param("role", role?.name, Types.VARCHAR)
             .param("definition", ContractsJson.encodeToString(WorkoutDefinition.serializer(), definition))
             .param("estimate", ContractsJson.encodeToString(WorkoutEstimate.serializer(), estimate))
             .param("now", now.toOffsetDateTime())

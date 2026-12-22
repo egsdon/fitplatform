@@ -47,6 +47,14 @@ object ApiPaths {
     const val PLAN_PAUSE = "$PLANS/{id}/pause"
     const val PLAN_RESUME = "$PLANS/{id}/resume"
 
+    /** What the plan suggests changing, if anything: `GET` a `PlanAdviceDto`; the answers are `POST`s of an `AdviceAnswerRequest`. */
+    const val PLAN_ADVICE = "$BASE/plan-advice"
+    const val PLAN_ADVICE_ACCEPT = "$PLAN_ADVICE/accept"
+    const val PLAN_ADVICE_DECLINE = "$PLAN_ADVICE/decline"
+    /** `POST` a `CreatePlanBreakRequest`; `DELETE` one to end it early. */
+    const val PLAN_BREAKS = "$BASE/plan-breaks"
+    const val PLAN_BREAK = "$PLAN_BREAKS/{id}"
+
     const val CALENDAR = "$BASE/calendar"
 
     const val SCHEDULED_WORKOUTS = "$BASE/scheduled-workouts"
@@ -89,6 +97,7 @@ object ApiPaths {
     fun planApprove(id: String) = "$PLANS/$id/approve"
     fun planPause(id: String) = "$PLANS/$id/pause"
     fun planResume(id: String) = "$PLANS/$id/resume"
+    fun planBreak(id: String) = "$PLAN_BREAKS/$id"
     fun coachProposalApply(id: String) = "$COACH_PROPOSALS/$id/apply"
     fun coachProposalDismiss(id: String) = "$COACH_PROPOSALS/$id/dismiss"
     fun scheduledWorkout(id: String) = "$SCHEDULED_WORKOUTS/$id"

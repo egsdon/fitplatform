@@ -225,6 +225,31 @@ val operationNotes: Map<String, OperationNotes> = mapOf(
             "removed, and the rest stays as history. `409 INVALID_STATE` for a plan that has ended.",
         params = mapOf("id" to ParamNote("The plan's id.")),
     ),
+    "planAdviceGet" to OperationNotes(
+        summary = "Read what the plan suggests changing",
+        description = "At most one suggestion, from fixed rules and measured values: a hard day after a rough night, a missed " +
+            "hard session or long run, or paces the last sessions show to be too slow or too fast. None during a break. " +
+            "Nothing changes until it is accepted.",
+    ),
+    "planAdviceAccept" to OperationNotes(
+        summary = "Make the suggested change",
+        description = "Answers with what is suggested after it. `409 INVALID_STATE` when the plan changed since it was read.",
+    ),
+    "planAdviceDecline" to OperationNotes(
+        summary = "Keep the plan as it is",
+        description = "The same change isn't suggested again. `409 INVALID_STATE` when the plan changed since it was read.",
+    ),
+    "planAdviceStartBreak" to OperationNotes(
+        summary = "Take days off",
+        description = "Skips what is planned on those days. After a week or more off, or after being sick, the first runs " +
+            "back are easy and shorter. `409 INVALID_STATE` without an active plan, or while another break is open.",
+    ),
+    "planAdviceEndBreak" to OperationNotes(
+        summary = "End a break early",
+        description = "From today on, the workouts it changed are as they were, but for an easier start if the days " +
+            "already taken ask for one.",
+        params = mapOf("id" to ParamNote("The break's id.")),
+    ),
     "calendarGet" to OperationNotes(
         summary = "Read the calendar",
         description = "Whole weeks, Monday to Sunday, covering `from` to `to`: planned workouts (drafts left out), " +

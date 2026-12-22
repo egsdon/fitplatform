@@ -1,5 +1,9 @@
 package io.fitplatform.domain
 
+import io.fitplatform.contracts.api.plan.AdviceKind
+import io.fitplatform.contracts.api.plan.AdviceNightDto
+import io.fitplatform.contracts.api.plan.BreakReason
+import io.fitplatform.contracts.api.plan.PlanBreakDto
 import io.fitplatform.contracts.api.plan.PlanPacesDto
 import io.fitplatform.contracts.api.plan.ComparisonNote
 import io.fitplatform.contracts.api.plan.ComplianceSummaryDto
@@ -129,6 +133,22 @@ data class WorkoutComparison(
     val notes: List<ComparisonNote>,
 )
 
+/** One workout of a suggestion, as it is and as it would be; [after] is null when it would be skipped. */
+data class AdviceChange(val before: PlannedWorkout, val after: PlannedWorkout?)
+
+/** A change to the plan worth making, worked out by the server from fixed rules. Nothing changes until it is accepted. */
+data class PlanAdvice(
+    val id: String,
+    val kind: AdviceKind,
+    val changes: List<AdviceChange> = emptyList(),
+    val night: AdviceNightDto? = null,
+    val pacesNow: PlanPacesDto? = null,
+    val pacesNew: PlanPacesDto? = null,
+)
+
+/** What the plan suggests now, if anything, and the break you are on or the next one. */
+data class PlanNews(val advice: PlanAdvice? = null, val currentBreak: PlanBreakDto? = null)
+
 /**
  * Training plans and the calendar. The calendar is read from the server and each week fetched is saved, so weeks
  * seen before open offline; changes need a connection.
@@ -184,6 +204,14 @@ interface TrainingRepository {
     suspend fun approve(id: String): Outcome<Plan>
     suspend fun pause(id: String): Outcome<Plan>
     suspend fun resume(id: String): Outcome<Plan>
+
+    /** What the plan suggests changing; not saved on the device, since it is about now. */
+    suspend fun planNews(): Outcome<PlanNews>
+
+    /** Makes the suggested change ([accept]) or keeps the plan; what is suggested after it comes back. */
+    suspend fun answerAdvice(id: String, accept: Boolean): Outcome<PlanNews>
+    suspend fun startBreak(reason: BreakReason, from: LocalDate, to: LocalDate): Outcome<PlanBreakDto>
+    suspend fun endBreak(id: String): Outcome<Unit>
 
     /** Deletes a draft, or ends an active or paused plan: its workouts from today on are removed. */
     suspend fun stop(id: String): Outcome<Unit>

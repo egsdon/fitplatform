@@ -54,9 +54,9 @@ fun RowScope.PageTitle(text: String) {
 fun BackButton(onBack: () -> Unit) = RoundButton(FitIcons.Back, stringResource(Res.string.action_back), onBack, Modifier.testTag(TestTags.BACK))
 
 /** The page's message, until it is dismissed. */
-fun LazyListScope.messagePart(text: UiText?, isError: Boolean, onDismiss: () -> Unit) {
+fun LazyListScope.messagePart(text: UiText?, isError: Boolean, onDismiss: () -> Unit, key: String = "message") {
     if (text == null) return
-    part(key = "message") {
+    part(key = key) {
         MessageBanner(
             text.resolve(), Modifier.padding(bottom = 16.dp), isError, TestTags.MESSAGE,
             dismissLabel = stringResource(Res.string.action_dismiss), onDismiss = onDismiss,

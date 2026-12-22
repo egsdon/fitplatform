@@ -1,5 +1,7 @@
 package io.fitplatform.shared
 
+import io.fitplatform.contracts.api.plan.BreakReason
+import io.fitplatform.contracts.api.plan.PlanBreakDto
 import io.fitplatform.contracts.api.progress.NightDto
 import io.fitplatform.contracts.api.progress.RecoveryDto
 import io.fitplatform.contracts.api.activity.Sport
@@ -44,6 +46,7 @@ import io.fitplatform.domain.LocalFile
 import io.fitplatform.domain.Outcome
 import io.fitplatform.domain.Plan
 import io.fitplatform.domain.PlanDraftInput
+import io.fitplatform.domain.PlanNews
 import io.fitplatform.domain.PlanSummary
 import io.fitplatform.domain.PlannedWorkout
 import io.fitplatform.domain.Profile
@@ -371,6 +374,20 @@ internal open class FakeTraining : TrainingRepository {
     override suspend fun createDraft(input: PlanDraftInput): Outcome<Plan> {
         drafts += input
         return draft
+    }
+    var news: Outcome<PlanNews> = Outcome.Success(PlanNews())
+    override suspend fun planNews() = news.also { calls += "news" }
+    override suspend fun answerAdvice(id: String, accept: Boolean): Outcome<PlanNews> {
+        calls += "answer $id $accept"
+        return news
+    }
+    override suspend fun startBreak(reason: BreakReason, from: LocalDate, to: LocalDate): Outcome<PlanBreakDto> {
+        calls += "break $reason $from $to"
+        return Outcome.Success(PlanBreakDto("b", reason, from, to))
+    }
+    override suspend fun endBreak(id: String): Outcome<Unit> {
+        calls += "endBreak $id"
+        return Outcome.Success(Unit)
     }
     override suspend fun approve(id: String) = plan.also { calls += "approve" }
     override suspend fun pause(id: String) = plan.also { calls += "pause" }

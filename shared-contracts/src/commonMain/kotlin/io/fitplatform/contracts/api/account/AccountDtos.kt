@@ -8,6 +8,7 @@ import io.fitplatform.contracts.api.activity.RecordsDto
 import io.fitplatform.contracts.api.activity.StreamMetric
 import io.fitplatform.contracts.api.coach.CoachProposalDto
 import io.fitplatform.contracts.api.integration.IntegrationDto
+import io.fitplatform.contracts.api.plan.PlanBreakDto
 import io.fitplatform.contracts.api.plan.PlanDto
 import io.fitplatform.contracts.api.plan.ScheduledWorkoutDto
 import io.fitplatform.contracts.api.profile.ProfileDto
@@ -55,6 +56,8 @@ data class AccountExportDto(
     /** Workouts you put on the calendar yourself, outside a plan. */
     val workouts: List<ScheduledWorkoutDto>,
     val coachProposals: List<CoachProposalDto>,
+    /** Days off you took from your plans. */
+    val planBreaks: List<PlanBreakDto> = emptyList(),
     /** Each request to the coach's language model: what it was sent about you, and what it answered. */
     val coachModelCalls: List<ExportedModelCallDto>,
     /** The activities, oldest first, and their files in this ZIP. */

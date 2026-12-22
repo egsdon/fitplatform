@@ -13,6 +13,7 @@ import io.fitplatform.contracts.api.activity.Sport
 import io.fitplatform.contracts.api.activity.StreamMetric
 import kotlin.time.Instant
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.map
 
 /** One activity as shown in the list. Values the device didn't record are null. */
 data class ActivitySummary(
@@ -99,6 +100,9 @@ data class ImportSummary(
 interface ActivityRepository {
     /** Cached activities of the signed-in user, newest first; [sport] null means all. */
     fun observe(sport: Sport? = null): Flow<List<ActivitySummary>>
+
+    /** The newest [limit] of them, for a list that asks for more as it is scrolled. */
+    fun observeLatest(sport: Sport?, limit: Int): Flow<List<ActivitySummary>> = observe(sport).map { it.take(limit) }
 
     /** Sports that occur in the cache, for filter chips. */
     fun observeSports(): Flow<Set<Sport>>

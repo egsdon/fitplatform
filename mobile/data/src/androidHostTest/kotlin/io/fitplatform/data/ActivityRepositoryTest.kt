@@ -105,6 +105,8 @@ class ActivityRepositoryTest {
         }
         assertEquals(Outcome.Success(2), h.repo.sync())
         assertEquals(listOf("b", "a"), h.cachedIds()) // newest first
+        assertEquals(listOf("b"), h.repo.observeLatest(null, 1).first().map { it.id })
+        assertEquals(listOf("b", "a"), h.repo.observeLatest(Sport.RUNNING, 5).first().map { it.id })
         assertEquals(7L, h.cursor())
 
         assertEquals(Outcome.Success(2), h.repo.sync())

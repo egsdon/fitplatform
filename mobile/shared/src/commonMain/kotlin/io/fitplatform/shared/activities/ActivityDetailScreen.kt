@@ -6,7 +6,6 @@ import io.fitplatform.designsystem.RollingText
 import io.fitplatform.designsystem.SkyHills
 import io.fitplatform.designsystem.SkyLine
 import io.fitplatform.designsystem.SkyNow
-import io.fitplatform.designsystem.SkyRunner
 import io.fitplatform.designsystem.StatCards
 import io.fitplatform.shared.resources.share_run
 import io.fitplatform.shared.shoes.ActivityShoe
@@ -192,7 +191,6 @@ fun ActivityDetailScreen(id: String, onBack: () -> Unit, onOpenActivity: (String
                     // It keeps the sky of its own hour; what the weather was, nobody wrote down.
                     sky = LocalSky.current.let { now -> SkyNow(time ?: now.time, living = now.living) },
                     lines = if (climbs != null) ClimbLine else emptyList(),
-                    runner = if (climbs != null) ClimbRunner else null,
                 ) { if (summary != null) Size(summary, s.units) }
             },
         ) {
@@ -277,7 +275,6 @@ private fun started(a: ActivitySummary, zone: TimeZone): UiText {
 
 private val PlainHills = SkyHills.plain()
 private val ClimbLine = listOf(SkyLine(FitColors.Accent))
-private val ClimbRunner = SkyRunner(from = 0f, to = 1f, perSecond = 22.dp, radius = 8.dp, color = FitColors.White)
 
 /** The route on its streets, as a card; a tap opens it over the whole screen. */
 @Composable

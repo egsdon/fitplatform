@@ -47,7 +47,7 @@ internal fun MacrobenchmarkScope.everyTab() {
     }
 }
 
-/** The pages behind the tabs with hills of their own: a workout, a new one, the settings. */
+/** The pages behind the tabs with hills of their own: a workout, a new one, the settings, the trophies, a race. */
 internal fun MacrobenchmarkScope.pagesBehind() {
     tab("Plan")
     visit("workout-card", "edit-workout")
@@ -55,6 +55,13 @@ internal fun MacrobenchmarkScope.pagesBehind() {
     if (visit("start-intervals", "save-workout")) device.pressBack()
     tab("Me")
     visit("open-settings", "living-sky")
+    // Down each of these pages: the trophies behind Progress, the race behind Home.
+    tab("Progress")
+    flingDown()
+    visit("open-trophies", "trophies-count")
+    tab("Home")
+    flingDown()
+    visit("home-race", "race-top")
 }
 
 /** Opens the page behind [button], waits for [shows] on it, goes down it and comes back. False when there is no such button. */

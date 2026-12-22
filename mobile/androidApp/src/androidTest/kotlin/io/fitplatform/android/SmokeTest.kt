@@ -118,7 +118,9 @@ class SmokeTest {
         awaitGone(hasTestTag(TestTags.CREATE_DRAFT), "the draft")
         waitFor("the button that approves the plan", TIMEOUT_MS) { runCatching { scrollTo(TestTags.APPROVE_PLAN) }.isSuccess }
         compose.onNodeWithTag(TestTags.APPROVE_PLAN).performClick()
-        awaitGone(hasTestTag(TestTags.APPROVE_PLAN), "the plan to be approved")
+        await(hasTestTag(TestTags.PLAN_BUILT), "the plan built and on the calendar")
+        compose.onNodeWithTag(TestTags.PLAN_BUILT).performClick()
+        awaitGone(hasTestTag(TestTags.PLAN_BUILT), "the plan's own page again")
         compose.onNodeWithTag(TestTags.BACK).performClick()
         await(hasTestTag(TestTags.CALENDAR_WEEK), "this week on Plan")
         scrollTo(TestTags.MODE_MONTH)

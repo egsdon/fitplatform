@@ -175,6 +175,26 @@ class ActivitiesViewModelTest {
     }
 
     @Test
+    fun olderActivitiesComeAsTheListIsScrolled() = runTest {
+        val repo = FakeActivities()
+        repo.cache.value = List(70) { activity("run-$it", if (it % 2 == 0) Sport.RUNNING else Sport.CYCLING) }
+        val vm = ActivitiesViewModel(repo, FakeProfiles(UnitSystem.METRIC))
+        assertEquals(30, vm.state.value.activities.size)
+        assertTrue(vm.state.value.more)
+        vm.more()
+        assertEquals(60, vm.state.value.activities.size)
+        vm.more()
+        assertEquals(70, vm.state.value.activities.size)
+        assertFalse(vm.state.value.more)
+        vm.more()
+        assertEquals(70, vm.state.value.activities.size)
+
+        // Another sport starts from its newest again.
+        vm.setFilter(Sport.CYCLING)
+        assertEquals(30, vm.state.value.activities.size)
+    }
+
+    @Test
     fun offlineSyncKeepsTheListAndSaysSo() = runTest {
         val repo = FakeActivities()
         repo.cache.value = listOf(activity("run", Sport.RUNNING))

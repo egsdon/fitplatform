@@ -18,7 +18,9 @@ import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
@@ -26,6 +28,8 @@ data class ActivitiesUiState(
     val activities: List<ActivitySummary> = emptyList(),
     /** False until the cache has been read once; distinguishes "loading" from "no activities". */
     val loaded: Boolean = false,
+    /** Older ones are saved too; [ActivitiesViewModel.more] brings the next of them. */
+    val more: Boolean = false,
     val sports: List<Sport> = emptyList(),
     val filter: Sport? = null,
     val units: UnitSystem = UnitSystem.METRIC,
@@ -43,13 +47,20 @@ class ActivitiesViewModel(
     private val _state = MutableStateFlow(ActivitiesUiState())
     val state: StateFlow<ActivitiesUiState> = _state.asStateFlow()
     private val filter = MutableStateFlow<Sport?>(null)
+    private val limit = MutableStateFlow(PAGE)
+
+    /** Whether more were asked for and haven't come yet. */
+    private var asking = false
 
     init {
         viewModelScope.launch {
             @OptIn(ExperimentalCoroutinesApi::class)
-            filter.flatMapLatest { activities.observe(it) }.collect { list ->
-                _state.update { it.copy(activities = list, loaded = true) }
-            }
+            combine(filter, limit) { sport, most -> sport to most }
+                .flatMapLatest { (sport, most) -> activities.observeLatest(sport, most).map { it to (it.size >= most) } }
+                .collect { (list, more) ->
+                    asking = false
+                    _state.update { it.copy(activities = list, loaded = true, more = more) }
+                }
         }
         viewModelScope.launch {
             activities.observeSports().collect { sports ->
@@ -65,7 +76,15 @@ class ActivitiesViewModel(
         }
     }
 
+    /** The end of the list is near: the next, older ones. */
+    fun more() {
+        if (asking || !_state.value.more) return
+        asking = true
+        limit.value += PAGE
+    }
+
     fun setFilter(sport: Sport?) {
+        if (sport != filter.value) limit.value = PAGE
         filter.value = sport
         _state.update { it.copy(filter = sport) }
     }
@@ -96,6 +115,8 @@ class ActivitiesViewModel(
     fun dismissMessage() = _state.update { it.copy(message = null) }
 
     companion object {
+        /** How many are read from the phone at a time. */
+        const val PAGE = 30
         val OFFLINE: UiText = uiText(Res.string.activities_offline)
     }
 }

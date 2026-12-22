@@ -61,7 +61,6 @@ import io.fitplatform.designsystem.FitTextButton
 import io.fitplatform.designsystem.RollingText
 import io.fitplatform.designsystem.RowLine
 import io.fitplatform.designsystem.SectionTitle
-import io.fitplatform.designsystem.SkyRunner
 import io.fitplatform.designsystem.SmallNote
 import io.fitplatform.designsystem.StatCards
 import io.fitplatform.designsystem.StatValue
@@ -138,7 +137,6 @@ import io.fitplatform.shared.resources.workout_wasnt_this_run
 import io.fitplatform.shared.resources.workout_which_run
 import io.fitplatform.shared.resources.workout_you
 import io.fitplatform.shared.resources.workout_you_skipped_it
-import io.fitplatform.shared.sky.WorkoutTrail
 import io.fitplatform.shared.sky.stretches
 import io.fitplatform.shared.sky.workoutHills
 import io.fitplatform.shared.ui.BackButton
@@ -193,7 +191,6 @@ fun WorkoutScreen(id: String, onBack: () -> Unit, onOpenActivity: (String) -> Un
         top = {
             SkyTop(
                 hills = trail?.first ?: SmallHills, room = 172.dp, lines = trail?.second.orEmpty(),
-                runner = if (trail != null) TrailRunner else null,
             ) { if (w != null && !s.gone) WorkoutTitle(w, s) }
         },
         bar = {
@@ -287,7 +284,6 @@ private fun whenWords(w: PlannedWorkout, today: LocalDate): UiText {
     return listOfNotNull(near, full, TrainingFormat.roleUnlessNamed(w)).joinedBy(", ")
 }
 
-private val TrailRunner = SkyRunner(WorkoutTrail.first, WorkoutTrail.second, perSecond = 24.dp, radius = 8.dp)
 
 /** What it is, and how long and far; once run, how much of it was on target. */
 @Composable

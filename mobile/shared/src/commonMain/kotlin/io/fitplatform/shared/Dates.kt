@@ -97,18 +97,23 @@ object Dates {
         0 -> uiText(Res.string.date_today)
         1 -> uiText(Res.string.date_tomorrow)
         in 2..6 -> weekday(date.dayOfWeek)
-        else -> dayMonthLong(date)
+        else -> dayMonthLong(date, today.year)
     }
 
-    /** "14 February". */
-    fun dayMonthLong(date: LocalDate): UiText = uiText(Res.string.date_day_month_long, date.day, month(date.month))
+    /** "14 February", with the year when it isn't [thisYear]. */
+    fun dayMonthLong(date: LocalDate, thisYear: Int? = null): UiText =
+        if (thisYear != null && date.year != thisYear) {
+            uiText(Res.string.date_day_month_year, date.day, month(date.month), date.year)
+        } else {
+            uiText(Res.string.date_day_month_long, date.day, month(date.month))
+        }
 
     /** "14 to 20 December", "30 November to 6 December". */
-    fun longRange(start: LocalDate, end: LocalDate): UiText =
-        if (start.month == end.month) {
+    fun longRange(start: LocalDate, end: LocalDate, thisYear: Int? = null): UiText =
+        if (start.month == end.month && start.year == end.year && (thisYear == null || end.year == thisYear)) {
             uiText(Res.string.date_range_long_in_month, start.day, end.day, month(end.month))
         } else {
-            uiText(Res.string.date_range_long, dayMonthLong(start), dayMonthLong(end))
+            uiText(Res.string.date_range_long, dayMonthLong(start, thisYear), dayMonthLong(end, thisYear))
         }
 
     /** "1 Dec". */

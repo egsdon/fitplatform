@@ -61,7 +61,14 @@ data class CalendarUiState(
     val week: CalendarWeek? get() = weeks[weekStart]
     val isThisWeek: Boolean get() = weekStart == TrainingFormat.monday(today)
     val isThisMonth: Boolean get() = month == TrainingFormat.firstOfMonth(today)
-    val isCurrent: Boolean get() = if (mode == CalendarMode.WEEK) isThisWeek else isThisMonth
+    val isCurrent: Boolean get() = if (mode == CalendarMode.WEEK) weekStart == homeWeek else month == homeMonth
+
+    /** The first day of a plan that only starts in a later week. */
+    val startsLater: LocalDate? get() = currentPlan?.startDate?.takeIf { TrainingFormat.monday(it) > TrainingFormat.monday(today) }
+
+    /** The week the page opens on: this one, or the first of a plan still to start, as nothing comes before it. */
+    val homeWeek: LocalDate get() = TrainingFormat.monday(startsLater ?: today)
+    val homeMonth: LocalDate get() = TrainingFormat.firstOfMonth(startsLater ?: today)
 
     /** The Mondays of the month on screen: each row of the month grid. */
     val monthMondays: List<LocalDate> get() = TrainingFormat.monthMondays(month)
@@ -86,6 +93,9 @@ class CalendarViewModel(
     /** Mondays fetched while this screen has been open. */
     private val fetched = mutableSetOf<LocalDate>()
 
+    /** Mondays of a later plan's start asked for already, so one the server leaves out isn't asked for again and again. */
+    private val asked = mutableSetOf<LocalDate>()
+
     /** Whether the current plan has come from the server yet; a saved copy's is older. */
     private var planFetched = false
 
@@ -106,7 +116,8 @@ class CalendarViewModel(
 
     fun next() = if (_state.value.mode == CalendarMode.WEEK) nextWeek() else showMonth(_state.value.month.plus(DatePeriod(months = 1)))
 
-    fun current() = if (_state.value.mode == CalendarMode.WEEK) thisWeek() else showMonth(_state.value.today)
+    /** Back to where the page opens. */
+    fun current() = if (_state.value.mode == CalendarMode.WEEK) showWeek(_state.value.homeWeek) else showMonth(_state.value.homeMonth)
 
     fun previousWeek() = showWeek(_state.value.weekStart.minus(DatePeriod(days = 7)))
 
@@ -120,15 +131,15 @@ class CalendarViewModel(
     fun showMonth(date: LocalDate) = show { it.copy(mode = CalendarMode.MONTH, month = TrainingFormat.firstOfMonth(date)) }
 
     /**
-     * Switches between week and month. A month opens on the one holding most of the week on screen (its Thursday);
-     * a week opens on this week if the month holds today, otherwise on the month's first week.
+     * Switches between week and month. A month opens on the one holding most of the week on screen (its Thursday), or a later plan's first day;
+     * a week opens on this week if the month holds today (a plan's first week if it holds that), otherwise on the month's first week.
      */
     fun setMode(mode: CalendarMode) {
         val s = _state.value
         if (mode == s.mode) return
         when (mode) {
-            CalendarMode.MONTH -> showMonth(s.weekStart.plus(DatePeriod(days = 3)))
-            CalendarMode.WEEK -> showWeek(TrainingFormat.monday(if (s.isThisMonth) s.today else s.month))
+            CalendarMode.MONTH -> showMonth(s.startsLater?.takeIf { s.isCurrent } ?: s.weekStart.plus(DatePeriod(days = 3)))
+            CalendarMode.WEEK -> showWeek(if (s.month == s.homeMonth) s.homeWeek else TrainingFormat.monday(s.month))
         }
     }
 
@@ -150,11 +161,12 @@ class CalendarViewModel(
     private suspend fun readSaved(on: CalendarUiState) {
         val (from, to) = window(on)
         val saved = training.cachedCalendar(from, to)
-        _state.update { s ->
+        val before = _state.value
+        val now = _state.updateAndGet { s ->
             if (saved == null) {
                 s.copy(loaded = true)
             } else {
-                s.copy(
+                s.openingOn(if (planFetched) s.currentPlan else saved.currentPlan).copy(
                     loaded = true,
                     planKnown = true,
                     // Weeks fetched in the meantime are newer than the saved copy.
@@ -163,6 +175,8 @@ class CalendarViewModel(
                 )
             }
         }
+        // Moved on to a later plan's first week, which is saved as well.
+        if (now.weekStart != before.weekStart && now.week == null) readSaved(now)
     }
 
     private fun fetch(on: CalendarUiState) {
@@ -177,9 +191,9 @@ class CalendarViewModel(
                 reminders?.let { r -> viewModelScope.launch { r.refreshQuietly() } }
                 widgets?.update()
             }
-            _state.update { s ->
+            val now = _state.updateAndGet { s ->
                 when (result) {
-                    is Outcome.Success -> s.withoutOldWeek(result.value.currentPlan).copy(
+                    is Outcome.Success -> s.withoutOldWeek(result.value.currentPlan).openingOn(result.value.currentPlan).copy(
                         loaded = true,
                         planKnown = true,
                         refreshing = false,
@@ -195,7 +209,19 @@ class CalendarViewModel(
                     )
                 }
             }
+            // The plan turned out to start further ahead than was asked for.
+            if (result is Outcome.Success && now.startsLater != null && mondaysOnScreen(now).any { it !in fetched && it !in asked }) {
+                asked += mondaysOnScreen(now)
+                fetch(now)
+            }
         }
+    }
+
+    /** A plan just found that starts in a later week: the page goes there, unless another week or month is being looked at. */
+    private fun CalendarUiState.openingOn(plan: PlanSummary?): CalendarUiState {
+        if (plan == null || plan.id == currentPlan?.id || !isThisWeek || mode != CalendarMode.WEEK) return this
+        val later = copy(currentPlan = plan)
+        return copy(weekStart = later.homeWeek, month = later.homeMonth)
     }
 
     /** A plan that is gone takes the week or month it was looked at with it: the next one starts on this week. */

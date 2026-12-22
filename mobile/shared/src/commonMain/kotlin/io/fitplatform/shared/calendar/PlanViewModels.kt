@@ -22,7 +22,6 @@ import io.fitplatform.domain.TrainingRepository
 import io.fitplatform.domain.userMessage
 import io.fitplatform.shared.UiText
 import io.fitplatform.shared.resources.Res
-import io.fitplatform.shared.resources.plan_approved
 import io.fitplatform.shared.resources.plan_check_fields
 import io.fitplatform.shared.resources.plan_choose_race_date
 import io.fitplatform.shared.resources.plan_enter_minutes
@@ -53,6 +52,8 @@ data class PlanUiState(
     val plan: Plan? = null,
     val loading: Boolean = true,
     val busy: Boolean = false,
+    /** A draft being added to the calendar, and then the look at what it became, until the user goes on. */
+    val building: Boolean = false,
     val units: UnitSystem = UnitSystem.METRIC,
     /** A discarded draft, or deleted elsewhere: nothing left to show. */
     val gone: Boolean = false,
@@ -93,7 +94,25 @@ class PlanViewModel(
         }
     }
 
-    fun approve() = change(uiText(Res.string.plan_approved)) { training.approve(id) }
+    /** Adds the draft's workouts to the calendar. */
+    fun approve() {
+        if (_state.value.busy) return
+        _state.update { it.copy(busy = true, building = true, message = null) }
+        viewModelScope.launch {
+            val result = training.approve(id)
+            _state.update { it.copy(busy = false) }
+            when (result) {
+                is Outcome.Success -> _state.update { it.copy(plan = result.value) }
+                is Outcome.Failure -> {
+                    _state.update { it.copy(building = false) }
+                    fail(result.error)
+                }
+            }
+        }
+    }
+
+    /** The user has seen it built. */
+    fun built() = _state.update { it.copy(building = false) }
 
     fun pause() = change(uiText(Res.string.plan_paused)) { training.pause(id) }
 

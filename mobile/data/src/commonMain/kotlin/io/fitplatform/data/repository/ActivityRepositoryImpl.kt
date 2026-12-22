@@ -58,6 +58,15 @@ class ActivityRepositoryImpl(
         query.asFlow().mapToList(io).map { rows -> rows.map { decode(it).toDomain() } }
     }
 
+    override fun observeLatest(sport: Sport?, limit: Int): Flow<List<ActivitySummary>> = signedInUser(emptyList()) { userId ->
+        val query = if (sport == null) {
+            db.cachedActivityQueries.selectLatest(userId, limit.toLong())
+        } else {
+            db.cachedActivityQueries.selectLatestOfSport(userId, sport.name, limit.toLong())
+        }
+        query.asFlow().mapToList(io).map { rows -> rows.map { decode(it).toDomain() } }
+    }
+
     @OptIn(ExperimentalCoroutinesApi::class)
     override fun observeSports(): Flow<Set<Sport>> = signedInUser(emptySet()) { userId ->
         db.cachedActivityQueries.selectSports(userId).asFlow().mapToList(io)

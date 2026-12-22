@@ -45,11 +45,13 @@ fun SkyTop(
     lines: List<SkyLine> = emptyList(),
     dots: List<SkyDot> = emptyList(),
     runner: SkyRunner? = null,
+    /** How far along the hills the way has been gone, while it is being drawn; see [SkyScene]. */
+    gone: (() -> Float)? = null,
     ground: @Composable BoxScope.() -> Unit = {},
     content: @Composable ColumnScope.() -> Unit = {},
 ) {
     Box(modifier.fillMaxWidth()) {
-        SkyScene(hills, Modifier.matchParentSize(), sky.time, sky.weather, sky.living, lines, dots, runner, wordsDownTo = room.takeIf { it > 0.dp })
+        SkyScene(hills, Modifier.matchParentSize(), sky.time, sky.weather, sky.living, lines, dots, runner, gone, wordsDownTo = room.takeIf { it > 0.dp })
         Column(
             Modifier.align(Alignment.TopCenter).widthIn(max = 720.dp).fillMaxWidth().heightIn(min = height)
                 .padding(start = 22.dp, end = 22.dp, top = pageTopPadding(), bottom = room),

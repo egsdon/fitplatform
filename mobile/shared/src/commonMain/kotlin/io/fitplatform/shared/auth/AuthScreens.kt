@@ -41,7 +41,6 @@ import io.fitplatform.designsystem.FitTextField
 import io.fitplatform.designsystem.MessageBanner
 import io.fitplatform.designsystem.SkyHills
 import io.fitplatform.designsystem.SkyLine
-import io.fitplatform.designsystem.SkyRunner
 import io.fitplatform.designsystem.TrailColor
 import io.fitplatform.designsystem.pageTopPadding
 import io.fitplatform.designsystem.part
@@ -116,7 +115,6 @@ fun RegisterScreen(onBackToLogin: () -> Unit) {
 
 private val AuthHills = SkyHills.plain()
 private val AuthTrail = listOf(SkyLine(TrailColor, dotted = true, below = 9.dp))
-private val AuthRunner = SkyRunner(below = 9.dp)
 
 /** A run under the sky of right now, and under it the form, which gets the picture's room while the keyboard is open. */
 @Composable
@@ -127,7 +125,7 @@ private fun AuthPage(title: String, subtitle: String, map: Float, content: @Comp
     FitPage(
         modifier = Modifier.imePadding(),
         sky = true,
-        top = { SkyTop(hills = AuthHills, room = 0.dp, height = shown, lines = AuthTrail, runner = AuthRunner) },
+        top = { SkyTop(hills = AuthHills, room = 0.dp, height = shown, lines = AuthTrail) },
         bar = { Text(stringResource(Res.string.app_name), Modifier.padding(start = 8.dp), style = MaterialTheme.typography.titleLarge) },
     ) {
         part(key = "form") {

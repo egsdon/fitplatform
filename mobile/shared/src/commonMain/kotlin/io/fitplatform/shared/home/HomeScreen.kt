@@ -5,7 +5,6 @@ import io.fitplatform.contracts.api.activity.Sport
 import io.fitplatform.designsystem.RowsCard
 import io.fitplatform.designsystem.SkyHills
 import io.fitplatform.designsystem.SkyLine
-import io.fitplatform.designsystem.SkyRunner
 import io.fitplatform.designsystem.TrailColor
 import io.fitplatform.shared.UiText
 import io.fitplatform.shared.calendar.AdviceViewModel
@@ -47,6 +46,7 @@ import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.fitplatform.designsystem.FitColors
 import io.fitplatform.contracts.api.profile.UnitSystem
+import io.fitplatform.shared.resources.calendar_plan_starts
 import io.fitplatform.shared.resources.home_afternoon
 import io.fitplatform.shared.resources.home_evening
 import io.fitplatform.shared.resources.home_morning
@@ -166,7 +166,7 @@ fun HomeScreen(
     FitPage(
         sky = true,
         top = {
-            SkyTop(Modifier.testTag(TestTags.HOME_TODAY), HomeHills, room = 148.dp, height = heroHeight(0.44f), lines = HomeTrail, runner = HomeRunner) {
+            SkyTop(Modifier.testTag(TestTags.HOME_TODAY), HomeHills, room = 148.dp, height = heroHeight(0.44f), lines = HomeTrail) {
                 if (today != null) {
                     val open = today.open
                     val tap = if (open != null) Modifier.clickable(interactionSource = null, indication = null, role = Role.Button, onClick = open) else Modifier
@@ -187,7 +187,7 @@ fun HomeScreen(
             loadingPart()
             return@FitPage
         }
-        val week = s.week?.takeIf { w -> s.currentPlan != null || s.next != null || w.days.any { it.workouts.isNotEmpty() || it.activities.isNotEmpty() } }
+        val week = s.week?.takeIf { w -> s.currentPlan?.let { it.startDate <= w.days.last().date } == true || w.days.any { it.workouts.isNotEmpty() || it.activities.isNotEmpty() } }
         adviceParts(adviceState, s.today, s.units, advisor)
         part(key = "today") {
             TodayActions(
@@ -277,7 +277,6 @@ private fun LastRunCard(run: ActivitySummary, day: LocalDate, today: LocalDate, 
 
 private val HomeHills = SkyHills.plain()
 private val HomeTrail = listOf(SkyLine(TrailColor, dotted = true, below = 9.dp))
-private val HomeRunner = SkyRunner(below = 9.dp)
 
 /** "Tuesday afternoon, 6°", or without the temperature while it isn't known. */
 internal fun dayPart(today: LocalDate, hour: Int, celsius: Double?, units: UnitSystem): UiText {
@@ -308,6 +307,7 @@ private fun todayOn(s: HomeState, onOpenWorkout: (String) -> Unit, onOpenActivit
     val done = s.done
     val run = s.runs.firstOrNull()
     val next = s.next?.let { nextWords(it, s) }
+        ?: s.currentPlan?.startDate?.takeIf { it > s.today }?.let { stringResource(Res.string.calendar_plan_starts, Dates.dayMonthLong(it, s.today.year).resolve()) }
     return when {
         toDo != null -> OnToday(toDo.definition.name, WorkoutWords.line(toDo, s.units).resolve().replaceFirstChar { it.uppercase() }) { onOpenWorkout(toDo.id) }
         done != null -> OnToday(done.definition.name, workoutLine(done, s.units).resolve()) { onOpenWorkout(done.id) }

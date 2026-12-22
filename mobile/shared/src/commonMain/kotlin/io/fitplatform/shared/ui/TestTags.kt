@@ -131,6 +131,7 @@ object TestTags {
 
     fun planPace(kind: String) = "plan-pace-${kind.lowercase()}"
     const val APPROVE_PLAN = "approve-plan"
+    const val PLAN_BUILT = "plan-built"
     const val GARMIN_CARD = "garmin-card"
     const val GARMIN_CONNECT = "garmin-connect"
     const val GARMIN_DISCONNECT = "garmin-disconnect"

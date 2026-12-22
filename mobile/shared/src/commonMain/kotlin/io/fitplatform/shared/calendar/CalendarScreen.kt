@@ -105,6 +105,8 @@ import io.fitplatform.shared.resources.calendar_not_saved_week
 import io.fitplatform.shared.resources.calendar_nothing_planned
 import io.fitplatform.shared.resources.calendar_open_week
 import io.fitplatform.shared.resources.calendar_phase
+import io.fitplatform.shared.resources.calendar_plan_start
+import io.fitplatform.shared.resources.calendar_plan_starts
 import io.fitplatform.shared.resources.calendar_plan_until
 import io.fitplatform.shared.resources.calendar_plan_week
 import io.fitplatform.shared.resources.calendar_previous_month
@@ -190,7 +192,7 @@ fun CalendarScreen(
             val plan = s.currentPlan
             val (n, of) = if (plan != null && !isMonth) planWeek(plan, s.weekStart) else 0 to 0
             PageTitle(if (n in 1..of) stringResource(Res.string.calendar_week_of, n, of) else stringResource(Res.string.tab_plan))
-            if (s.currentPlan != null && !s.isCurrent) FitTextButton(stringResource(Res.string.calendar_today), vm::current)
+            if (s.currentPlan != null && !s.isCurrent) FitTextButton(stringResource(if (s.startsLater != null) Res.string.calendar_plan_start else Res.string.calendar_today), vm::current)
             RoundButton(
                 FitIcons.Plus, stringResource(Res.string.calendar_add_workout),
                 // On today, or on a later week's Monday: workouts are for what is still to come.
@@ -337,7 +339,12 @@ private fun LazyListScope.weekParts(
     if (plan != null) part(key = "plan", top = 12.dp) { PlanCard(plan, week, s.today, onOpenPlan) }
     // A run matched to a workout shows on the workout, not again on its own.
     val matched = week.matchedActivities()
-    week.days.forEachIndexed { i, day ->
+    // Before a plan starts nothing is asked of a day, so an empty one says nothing either.
+    val days = week.days.filterNot { plan != null && it.beforeStart(plan) }
+    if (days.isEmpty() && plan != null) part(key = "starts", top = 22.dp) {
+        Text(stringResource(Res.string.calendar_plan_starts, Dates.dayMonthLong(plan.startDate, s.today.year).resolve()), style = MaterialTheme.typography.bodyLarge, color = FitColors.Muted)
+    }
+    days.forEachIndexed { i, day ->
         part(key = day.date.toString(), top = if (i == 0) 10.dp else 0.dp) {
             if (i > 0) RowLine()
             DayRow(day, s, matched, onOpenWorkout, onOpenActivity, onNewWorkout)
@@ -345,6 +352,9 @@ private fun LazyListScope.weekParts(
     }
     if (leavesOut(week.planned) || leavesOut(week.actual)) part(key = "incomplete", top = 10.dp) { SmallNote(stringResource(Res.string.calendar_totals_incomplete)) }
 }
+
+/** An empty day before [plan]'s first. */
+internal fun CalendarDay.beforeStart(plan: PlanSummary) = date < plan.startDate && workouts.isEmpty() && activities.isEmpty()
 
 /** Which of the plan's weeks holds [monday], from 1, and how many there are. */
 internal fun planWeek(plan: PlanSummary, monday: LocalDate): Pair<Int, Int> {
@@ -356,7 +366,7 @@ internal fun planWeek(plan: PlanSummary, monday: LocalDate): Pair<Int, Int> {
 private fun PlanCard(plan: PlanSummary, week: CalendarWeek, today: LocalDate, onOpenPlan: (String) -> Unit) {
     val title = TrainingFormat.planTitle(plan.goal).resolve()
     val (n, of) = planWeek(plan, week.startsOn)
-    val ends = plan.raceDate?.let { uiText(Res.string.plan_race_on, Dates.dayMonthLong(it)) } ?: uiText(Res.string.calendar_plan_until, Dates.dayMonthLong(plan.endDate))
+    val ends = plan.raceDate?.let { uiText(Res.string.plan_race_on, Dates.dayMonthLong(it, today.year)) } ?: uiText(Res.string.calendar_plan_until, Dates.dayMonthLong(plan.endDate, today.year))
     val phase = week.phase?.takeIf { week.planId == plan.id }?.let { uiText(Res.string.calendar_phase, TrainingFormat.phase(it)) }
     val paused = if (plan.status == PlanStatus.PAUSED) uiText(Res.string.plan_paused_since_short, Dates.dayMonthLong(plan.pausedOn ?: today)) else null
     FitCard(onClick = { onOpenPlan(plan.id) }) {
@@ -590,8 +600,10 @@ private fun LazyListScope.monthParts(s: CalendarUiState, onOpenWeek: (LocalDate)
     part(key = "weeks-title", top = 22.dp) {
         SectionTitle(stringResource(Res.string.calendar_weeks))
     }
+    val plan = s.currentPlan
+    val mondays = s.monthMondays.filterNot { m -> plan != null && s.weeks[m]?.days?.all { it.beforeStart(plan) } == true }
     val longest = s.monthMondays.maxOf { m -> s.weeks[m]?.let { maxOf(it.planned.seconds, it.actual.seconds) } ?: 0 }.coerceAtLeast(1)
-    s.monthMondays.forEachIndexed { i, monday ->
+    mondays.forEachIndexed { i, monday ->
         part(key = monday.toString()) {
             if (i > 0) RowLine()
             MonthWeek(s.weeks[monday], monday, s, longest) { onOpenWeek(monday) }

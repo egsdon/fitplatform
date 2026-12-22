@@ -344,7 +344,7 @@ private fun ChoosingSheet(choosing: Choosing?, s: WorkoutEditorState, form: Work
                 today = s.today,
                 min = s.today,
                 max = s.today.plus(DatePeriod(days = 366)),
-                confirm = { stringResource(Res.string.pick_day_use, Dates.dayMonthLong(it).resolve()) },
+                confirm = { stringResource(Res.string.pick_day_use, Dates.dayMonthLong(it, s.today.year).resolve()) },
                 onPick = { day -> vm.update { it.copy(date = day) } },
                 onDismiss = close,
                 busy = vm::busyDays,

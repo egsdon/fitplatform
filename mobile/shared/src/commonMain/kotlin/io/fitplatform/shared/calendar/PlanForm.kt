@@ -248,7 +248,7 @@ fun PlanDraftScreen(goal: TrainingGoal?, onBack: () -> Unit, onCreated: (String)
             today = today,
             min = today,
             max = today.plus(DatePeriod(days = 365 + 51 * 7)),
-            confirm = { stringResource(Res.string.pick_day_use, Dates.dayMonthLong(it).resolve()) },
+            confirm = { stringResource(Res.string.pick_day_use, Dates.dayMonthLong(it, today.year).resolve()) },
             onPick = { d -> vm.update { it.copy(raceDate = d, errors = it.errors - "raceDate") } },
             onDismiss = { choice = null },
         )
@@ -258,7 +258,7 @@ fun PlanDraftScreen(goal: TrainingGoal?, onBack: () -> Unit, onCreated: (String)
             today = today,
             min = today,
             max = today.plus(DatePeriod(days = 365)),
-            confirm = { if (it == today) stringResource(Res.string.pick_day_use, stringResource(Res.string.date_today)) else stringResource(Res.string.pick_day_use, Dates.dayMonthLong(it).resolve()) },
+            confirm = { if (it == today) stringResource(Res.string.pick_day_use, stringResource(Res.string.date_today)) else stringResource(Res.string.pick_day_use, Dates.dayMonthLong(it, today.year).resolve()) },
             onPick = { d -> vm.update { it.copy(startDate = d.takeIf { it != today }) } },
             onDismiss = { choice = null },
         )

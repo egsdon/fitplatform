@@ -16,6 +16,12 @@ SELECT json FROM cached_activity WHERE user_id = ? ORDER BY start_at_epoch_ms DE
 selectByUserAndSport:
 SELECT json FROM cached_activity WHERE user_id = ? AND sport = ? ORDER BY start_at_epoch_ms DESC, id DESC;
 
+selectLatest:
+SELECT json FROM cached_activity WHERE user_id = :userId ORDER BY start_at_epoch_ms DESC, id DESC LIMIT :limit;
+
+selectLatestOfSport:
+SELECT json FROM cached_activity WHERE user_id = :userId AND sport = :sport ORDER BY start_at_epoch_ms DESC, id DESC LIMIT :limit;
+
 selectById:
 SELECT json FROM cached_activity WHERE id = ? AND user_id = ?;
 

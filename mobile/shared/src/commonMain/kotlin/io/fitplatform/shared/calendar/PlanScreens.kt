@@ -171,6 +171,7 @@ import io.fitplatform.shared.ui.SkyTop
 import io.fitplatform.shared.ui.TestTags
 import io.fitplatform.shared.ui.loadingPart
 import io.fitplatform.shared.ui.messagePart
+import io.fitplatform.shared.ui.rememberGoing
 import io.fitplatform.shared.uiText
 import io.fitplatform.contracts.api.activity.Sport
 import kotlinx.datetime.DatePeriod
@@ -202,6 +203,11 @@ fun PlanScreen(id: String, onBack: () -> Unit, onOpenWorkout: (String) -> Unit, 
     val plan = s.plan
 
     LaunchedEffect(s.gone) { if (s.gone && discarding) onBack() }
+
+    if (s.building && plan != null) {
+        PlanBuilding(plan, s.today, s.units, vm::built)
+        return
+    }
 
     val title = plan?.let { TrainingFormat.planTitle(it.summary.goal).resolve() } ?: stringResource(Res.string.plan_title)
     FitPage(
@@ -309,11 +315,13 @@ private fun PlanTop(plan: Plan?, title: String, today: LocalDate) {
     val count = pluralStringResource(Res.plurals.count_weeks, weeks.size, weeks.size)
     val description = if (now >= 0) stringResource(Res.string.plan_chart_now, count, now + 1) else stringResource(Res.string.plan_chart, count)
     val hills = remember(plan) { planHills(weeks.map { it.planned.seconds }) }
-    val at = (now + 0.5f) / weeks.size
+    // Today's place in the week too, so it moves on every day.
+    val at = (now + (today.dayOfWeek.ordinal + 0.5f) / 7) / weeks.size
     SkyTop(
         hills = hills, room = 200.dp,
-        lines = remember(now, plan) { if (now >= 0) listOf(SkyLine(FitColors.Accent, to = at), SkyLine(TrailColor, from = at, dotted = true)) else listOf(SkyLine(TrailColor, dotted = true)) },
+        lines = remember(now, plan) { if (now >= 0) listOf(SkyLine(TrailColor, dotted = true), SkyLine(FitColors.Accent, to = at)) else listOf(SkyLine(TrailColor, dotted = true)) },
         dots = remember(now, plan) { if (now >= 0) listOf(SkyDot(at, 8.dp, FitColors.Accent, pulse = true)) else emptyList() },
+        gone = if (now >= 0) rememberGoing(at) else null,
         ground = {
             val starts = phaseStarts(weeks.map { it.phase })
             val current = starts.lastOrNull { it.first <= now }?.takeIf { now >= 0 }
@@ -327,11 +335,11 @@ private fun PlanTop(plan: Plan?, title: String, today: LocalDate) {
 }
 
 /** The weeks' running as hills, the biggest one the summit. */
-internal fun planHills(seconds: List<Int>): SkyHills {
+internal fun planHills(seconds: List<Int>, foot: Float = 42f, tall: Float = 86f, lift: Float = 80f): SkyHills {
     val most = seconds.max().coerceAtLeast(1)
-    val heights = seconds.map { 42f + 86f * it / most }
+    val heights = seconds.map { foot + tall * it / most }
     val half = 0.5f / heights.size
-    return SkyHills.behind({ x, w -> smoothThrough(heights, (x / w - half) / (1 - 2 * half)) }, lift = 80f)
+    return SkyHills.behind({ x, w -> smoothThrough(heights, (x / w - half) / (1 - 2 * half)) }, lift = lift)
 }
 
 /** "Race on 18 April, 117 days to go". */
@@ -339,7 +347,7 @@ internal fun planHills(seconds: List<Int>): SkyHills {
 private fun planLine(p: PlanSummary, today: LocalDate): String {
     val race = p.raceDate
     val toGo = race?.let { today.daysUntil(it) } ?: 0
-    val line = (if (race != null) uiText(Res.string.plan_race_on, Dates.dayMonthLong(race)) else Dates.longRange(p.startDate, p.endDate)).resolve()
+    val line = (if (race != null) uiText(Res.string.plan_race_on, Dates.dayMonthLong(race, today.year)) else Dates.longRange(p.startDate, p.endDate, today.year)).resolve()
     val days = if (toGo > 0 && p.status != PlanStatus.ABANDONED) pluralStringResource(Res.plurals.days_to_go, toGo, toGo) else null
     return listOfNotNull(line, days).joinToString(", ")
 }
@@ -428,7 +436,7 @@ private fun LazyListScope.weeksParts(
                     // A draft is exactly as generated, so a whole week with fewer runs than asked for is the
                     // generator leaving out easy runs; later, it may be the user's own deletes.
                     val whole = week.startsOn >= plan.summary.startDate && week.startsOn.plus(DatePeriod(days = 6)) <= plan.summary.endDate
-                    WeekRow(week, draft, s.today, s.units, plan.inputs.runDaysPerWeek.takeIf { draft && whole }, key in opened, { onOpen(key) }, onOpenWorkout)
+                    WeekRow(week, plan.summary.startDate, draft, s.today, s.units, plan.inputs.runDaysPerWeek.takeIf { draft && whole }, key in opened, { onOpen(key) }, onOpenWorkout)
                 }
             },
         )
@@ -445,6 +453,7 @@ private fun LazyListScope.weeksParts(
 @Composable
 private fun WeekRow(
     week: PlanWeek,
+    planStart: LocalDate,
     draft: Boolean,
     today: LocalDate,
     units: UnitSystem,
@@ -456,7 +465,7 @@ private fun WeekRow(
     val monday = TrainingFormat.monday(today)
     val thisWeek = !draft && week.startsOn == monday
     val name = listOfNotNull(week.index?.let { uiText(Res.string.plan_week_n, it + 1) }, week.phase?.let { TrainingFormat.phase(it) }).joinedBy(", ")
-    val from = if (thisWeek) uiText(Res.string.calendar_this_week) else uiText(Res.string.plan_from, Dates.dayMonthLong(week.startsOn))
+    val from = if (thisWeek) uiText(Res.string.calendar_this_week) else uiText(Res.string.plan_from, Dates.dayMonthLong(maxOf(week.startsOn, planStart)))
     val planned = volumeWords(week.planned, units)
     val value = when {
         draft || week.startsOn > monday -> planned?.let { uiText(Res.string.calendar_about, it) }
@@ -700,14 +709,14 @@ private fun PlanSummaryCard(p: PlanSummary, today: LocalDate, onDelete: (() -> U
     val (n, of) = planWeek(p, TrainingFormat.monday(today))
     val weeks = pluralStringResource(Res.plurals.count_weeks, of, of)
     val line: UiText = when (p.status) {
-        PlanStatus.DRAFT -> uiText(Res.string.plan_draft_line, UiText.Plain(weeks), Dates.dayMonthLong(p.startDate))
+        PlanStatus.DRAFT -> uiText(Res.string.plan_draft_line, UiText.Plain(weeks), Dates.dayMonthLong(p.startDate, today.year))
         PlanStatus.ACTIVE, PlanStatus.PAUSED -> listOfNotNull(
-            p.raceDate?.let { uiText(Res.string.plan_race_on, Dates.dayMonthLong(it)) } ?: uiText(Res.string.calendar_plan_until, Dates.dayMonthLong(p.endDate)),
+            p.raceDate?.let { uiText(Res.string.plan_race_on, Dates.dayMonthLong(it, today.year)) } ?: uiText(Res.string.calendar_plan_until, Dates.dayMonthLong(p.endDate, today.year)),
             uiText(Res.string.plan_week_of, n, of).takeIf { n in 1..of },
         ).joinedBy(", ")
-        PlanStatus.COMPLETED -> listOf(uiText(Res.string.plan_finished_on, Dates.dayMonthLong(p.endDate)), UiText.Plain(weeks)).joinedBy(", ")
+        PlanStatus.COMPLETED -> listOf(uiText(Res.string.plan_finished_on, Dates.dayMonthLong(p.endDate, today.year)), UiText.Plain(weeks)).joinedBy(", ")
         // When it was stopped isn't kept, only what it was meant to be.
-        PlanStatus.ABANDONED -> uiText(Res.string.plan_weeks_from, UiText.Plain(weeks), Dates.dayMonthLong(p.startDate))
+        PlanStatus.ABANDONED -> uiText(Res.string.plan_weeks_from, UiText.Plain(weeks), Dates.dayMonthLong(p.startDate, today.year))
     }
     FitCard(Modifier.padding(bottom = 10.dp), onClick = onClick, padding = PaddingValues(horizontal = 20.dp, vertical = 18.dp)) {
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {

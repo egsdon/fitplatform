@@ -23,6 +23,7 @@ import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -108,6 +109,8 @@ fun SkyScene(
     lines: List<SkyLine> = emptyList(),
     dots: List<SkyDot> = emptyList(),
     runner: SkyRunner? = null,
+    /** How far of the width the way has been gone, read as it is drawn: solid lines and the pulsing spot end there. Null for all of it. */
+    gone: (() -> Float)? = null,
     /** Words stand on the left of the sky, down to here over the bottom: no star or bright snowflake next to them, which would read as a full stop, and no cloud behind them. */
     wordsDownTo: Dp? = null,
 ) {
@@ -178,11 +181,12 @@ fun SkyScene(
                 drawPath(mid, midColor)
                 if (pines != null) drawPath(pines, pineColor)
                 drawPath(near, ground)
-                for ((line, path) in drawn) {
+                val end = gone?.invoke() ?: 1f
+                for ((line, path) in drawn) clipRect(right = if (line.dotted || end >= line.to) size.width else end * size.width) {
                     drawPath(path, line.color, style = if (line.dotted) Stroke(2.4f * dp, cap = StrokeCap.Round, pathEffect = PathEffect.dashPathEffect(floatArrayOf(0.5f * dp, 7 * dp))) else if (line.width == 4.dp) round else Stroke(line.width.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round))
                 }
                 for (d in dots) {
-                    val x = d.at * w
+                    val x = (if (d.pulse) minOf(d.at, end) else d.at) * w
                     val at = Offset(x * dp, (h - (if (d.onMid) hills.mid else hills.near).at(x, w) + d.below.value) * dp)
                     if (d.pulse) drawCircle(d.color, d.radius.toPx() + (3 + 3 * sin(n * 2.4f)) * dp, at, alpha = 0.25f)
                     drawCircle(d.color, d.radius.toPx(), at)

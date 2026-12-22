@@ -222,7 +222,6 @@
     <string name="race_tomorrow">Tomorrow</string>
     <string name="race_over">Race done</string>
     <string name="race_weather">Weather</string>
-    <string name="race_weather_later">The weather shows up here 15 days before.</string>
     <string name="race_weather_place">Around where you run.</string>
     <string name="race_the_temperature">temperature</string>
     <string name="race_chance_rain">chance of rain</string>
@@ -463,6 +462,8 @@
     <string name="calendar_totals_incomplete">Workouts without a time or distance aren't in these totals.</string>
     <string name="calendar_rest_day">Rest day</string>
     <string name="calendar_nothing_planned">Nothing planned</string>
+    <string name="calendar_plan_start">Plan start</string>
+    <string name="calendar_plan_starts">Your plan starts on %1$s.</string>
     <string name="calendar_run_may_match">A run may match this workout. Tap to check.</string>
     <string name="calendar_mode_week">Week</string>
     <string name="calendar_mode_month">Month</string>
@@ -651,7 +652,11 @@
     <string name="editor_check_values">Some values need a look; they're marked below.</string>
     <string name="editor_conflict">This workout was changed on another device since you opened it. Save again to replace that change with yours.</string>
     <string name="editor_deleted">This workout was deleted, here or on another device.</string>
-    <string name="plan_approved">Approved. Its workouts are on your calendar.</string>
+    <string name="plan_building">Building your plan</string>
+    <string name="plan_built">Your plan is ready</string>
+    <string name="plan_building_week">Week %1$d of %2$d</string>
+    <string name="plan_first_run">First: %1$s, %2$s</string>
+    <string name="plan_see">See my plan</string>
     <string name="plan_paused">Paused. Resume it when you're ready.</string>
     <string name="plan_resumed">Resumed.</string>
     <string name="plan_history">Plan history</string>

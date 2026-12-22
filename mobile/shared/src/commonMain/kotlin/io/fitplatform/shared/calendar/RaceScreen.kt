@@ -95,7 +95,6 @@ import io.fitplatform.shared.resources.race_today
 import io.fitplatform.shared.resources.race_tomorrow
 import io.fitplatform.shared.resources.race_until_then
 import io.fitplatform.shared.resources.race_weather
-import io.fitplatform.shared.resources.race_weather_later
 import io.fitplatform.shared.resources.race_weather_place
 import io.fitplatform.shared.resources.race_wind
 import io.fitplatform.shared.resources.race_wind_kmh
@@ -110,6 +109,7 @@ import io.fitplatform.shared.ui.SkyTitle
 import io.fitplatform.shared.ui.SkyTop
 import io.fitplatform.shared.ui.TestTags
 import io.fitplatform.shared.ui.loadingPart
+import io.fitplatform.shared.ui.rememberGoing
 import kotlin.math.roundToInt
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.daysUntil
@@ -145,7 +145,7 @@ fun RaceScreen(planId: String, onBack: () -> Unit, onOpenWorkout: (String) -> Un
         val p = plan.summary
         val toGo = s.today.daysUntil(race)
         part(key = "numbers", top = 14.dp) { RaceNumbers(p, s) }
-        if (toGo >= 0) part(key = "weather", top = 28.dp) { RaceWeather(s.weather, toGo, s.units) }
+        s.weather?.takeIf { toGo >= 0 }?.let { w -> part(key = "weather", top = 28.dp) { RaceWeather(w, s.units) } }
         val meters = TrainingFormat.raceMeters(p.goal)
         val target = p.targetTimeSeconds
         if (meters != null && target != null) part(key = "course", top = 28.dp) { Course(meters, target, s.units) }
@@ -175,12 +175,13 @@ private fun RaceTop(p: PlanSummary, race: LocalDate, s: RaceUiState) {
     val at = 0.06f + (GoalFlag.at - 0.06f) * progress
     SkyTop(
         Modifier.testTag(TestTags.RACE_TOP), goalHills(p.goal), room = 190.dp, sky = sky,
-        lines = remember(at) { listOf(SkyLine(FitColors.Accent, to = at), SkyLine(TrailColor, from = at, to = GoalFlag.at, dotted = true)) },
+        lines = remember(at) { listOf(SkyLine(TrailColor, to = GoalFlag.at, dotted = true), SkyLine(FitColors.Accent, to = at)) },
         dots = remember(at) { listOf(GoalFlag, SkyDot(at, 8.dp, FitColors.Accent, pulse = true)) },
+        gone = rememberGoing(at),
     ) {
         SkyTitle(
             daysToGo(s.today.daysUntil(race)),
-            stringResource(Res.string.race_the_day, TrainingFormat.goal(p.goal).resolve(), Dates.weekday(race.dayOfWeek).resolve(), Dates.dayMonthLong(race).resolve()),
+            stringResource(Res.string.race_the_day, TrainingFormat.goal(p.goal).resolve(), Dates.weekday(race.dayOfWeek).resolve(), Dates.dayMonthLong(race, s.today.year).resolve()),
         )
     }
 }
@@ -205,14 +206,9 @@ private fun RaceNumbers(p: PlanSummary, s: RaceUiState) {
     )
 }
 
-/** The day's forecast once there is one, for where the last runs were: the race itself may be elsewhere. */
+/** The day's forecast, for where the last runs were: the race itself may be elsewhere. */
 @Composable
-private fun RaceWeather(w: DayWeather?, toGo: Int, units: UnitSystem) {
-    if (w == null) {
-        // Known soon, and it can't be asked for right now: nothing to say.
-        if (toGo > Race.FORECAST_DAYS) SmallNote(stringResource(Res.string.race_weather_later))
-        return
-    }
+private fun RaceWeather(w: DayWeather, units: UnitSystem) {
     val sky = stringResource(
         when (w.kind) {
             WeatherKind.CLEAR -> Res.string.sky_clear

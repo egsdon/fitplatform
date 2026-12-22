@@ -74,6 +74,7 @@ import io.fitplatform.shared.calendar.WorkoutEditorViewModel
 import io.fitplatform.shared.calendar.WorkoutState
 import io.fitplatform.shared.calendar.WorkoutViewModel
 import io.fitplatform.shared.calendar.WorkoutWords
+import io.fitplatform.shared.calendar.beforeStart
 import io.fitplatform.shared.calendar.dayDescription
 import io.fitplatform.shared.calendar.errorsUnder
 import io.fitplatform.shared.calendar.monthState
@@ -478,6 +479,36 @@ class CalendarViewModelTest {
 
         vm.thisWeek()
         assertEquals(thisMonday, vm.state.value.weekStart)
+    }
+
+    @Test
+    fun aPlanThatStartsLaterOpensOnItsFirstWeek() = runTest {
+        val training = FakeTraining()
+        val later = planSummary.copy(id = "later", startDate = LocalDate(2027, 1, 1))
+        training.server = { from, to -> snapshot(from, to, plan = later) }
+        val vm = CalendarViewModel(training, FakeProfiles(), FixedClock)
+        vm.refresh()
+
+        val s = vm.state.value
+        assertEquals(LocalDate(2026, 12, 28), s.weekStart)
+        assertTrue(s.isCurrent)
+        assertEquals(2, training.fetches.size, "its weeks are further ahead than the first fetch")
+        assertTrue(s.week != null)
+        val empty = CalendarDay(LocalDate(2026, 12, 31), restDay = false, workouts = emptyList(), activities = emptyList())
+        assertTrue(empty.beforeStart(later))
+        assertFalse(empty.copy(date = LocalDate(2027, 1, 1)).beforeStart(later))
+
+        // A look at this week stays there when it is fetched again, and the way back is the plan's start.
+        vm.thisWeek()
+        vm.refresh()
+        assertEquals(thisMonday, vm.state.value.weekStart)
+        assertFalse(vm.state.value.isCurrent)
+        vm.current()
+        assertEquals(LocalDate(2026, 12, 28), vm.state.value.weekStart)
+        vm.setMode(CalendarMode.MONTH)
+        assertEquals(LocalDate(2027, 1, 1), vm.state.value.month)
+        vm.setMode(CalendarMode.WEEK)
+        assertEquals(LocalDate(2026, 12, 28), vm.state.value.weekStart)
     }
 
     @Test

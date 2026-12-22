@@ -129,6 +129,7 @@
     <string name="progress_load_note">Worked out from your heart rate. A form below zero means you are tired.</string>
     <!-- For screen readers. %1$s, %2$s: the first and latest values -->
     <string name="progress_vo2max_description">VO₂max by week, from %1$s to %2$s.</string>
+    <string name="progress_week_of">Week of %1$s</string>
     <string name="progress_vo2max_note">This app's estimate, from your best result in 12 weeks. Hold the number for its decimals.</string>
     <string name="progress_records">Records</string>
     <string name="progress_recovery">Recovery</string>
@@ -243,7 +244,6 @@
     </plurals>
     <string name="recovery_weight">Weight</string>
     <string name="progress_records_note">Your fastest stretch in any outdoor run. Treadmill runs don't count.</string>
-    <string name="progress_calculated">calculated</string>
     <string name="progress_hours">hours</string>
     <string name="progress_runs_in">%1$s in %2$s</string>
     <string name="progress_this_week">this week</string>
@@ -255,8 +255,6 @@
     <string name="progress_fatigue_small">fatigue</string>
     <string name="progress_form_small">form</string>
     <string name="progress_vo2max">VO₂max</string>
-    <!-- %1$s: the day Garmin last changed it -->
-    <string name="progress_vo2max_garmin_note">Last changed %1$s. Hold the number for its decimals.</string>
     <!-- In the bubble over the number, when Garmin sent only the whole one -->
     <string name="progress_vo2max_no_decimals">No decimals for this one</string>
     <!-- For screen readers. %1$s: the number, with its decimals -->
@@ -268,7 +266,6 @@
     <string name="vo2max_fair">Fair</string>
     <string name="vo2max_poor">Poor</string>
     <string name="vo2max_add_you">Set your birth date and sex in Profile to see your level.</string>
-    <string name="progress_vo2max_week">%1$s, week of %2$s</string>
 
     <!-- Sign-in and register -->
     <string name="auth_email">Email</string>

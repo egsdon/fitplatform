@@ -1,14 +1,18 @@
 package io.fitplatform.shared.progress
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -23,8 +27,10 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.LifecycleResumeEffect
@@ -65,7 +71,6 @@ import io.fitplatform.shared.resolve
 import io.fitplatform.shared.resources.Res
 import io.fitplatform.shared.resources.action_try_again
 import io.fitplatform.shared.resources.count_weeks
-import io.fitplatform.shared.resources.progress_calculated
 import io.fitplatform.shared.resources.progress_consistency
 import io.fitplatform.shared.resources.progress_empty_text
 import io.fitplatform.shared.resources.progress_empty_title
@@ -97,13 +102,12 @@ import io.fitplatform.shared.resources.progress_this_week
 import io.fitplatform.shared.resources.progress_today
 import io.fitplatform.shared.resources.progress_vo2max
 import io.fitplatform.shared.resources.progress_fitness_age
+import io.fitplatform.shared.resources.progress_week_of
 import io.fitplatform.shared.resources.progress_your_age
 import io.fitplatform.shared.resources.progress_vo2max_description
-import io.fitplatform.shared.resources.progress_vo2max_garmin_note
 import io.fitplatform.shared.resources.progress_vo2max_no_decimals
 import io.fitplatform.shared.resources.progress_vo2max_note
 import io.fitplatform.shared.resources.progress_vo2max_value
-import io.fitplatform.shared.resources.progress_vo2max_week
 import io.fitplatform.shared.resources.progress_your_longest
 import io.fitplatform.shared.resources.runs_count
 import io.fitplatform.shared.resources.tab_progress
@@ -120,6 +124,7 @@ import io.fitplatform.shared.ui.heroHeight
 import io.fitplatform.shared.ui.loadingPart
 import kotlin.math.roundToInt
 import kotlin.math.sin
+import kotlinx.coroutines.delay
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toLocalDateTime
 import org.jetbrains.compose.resources.pluralStringResource
@@ -166,7 +171,10 @@ fun ProgressScreen(onOpenActivity: (String) -> Unit, onOpenYear: () -> Unit = {}
     }
 }
 
-/** VO2max, large, and what it was over the weeks as the mountain behind the page, both in the colour of its level. */
+/**
+ * Everything about VO2max: large, with its level, and what it was over the weeks as the mountain behind the page. A
+ * finger along the mountain shows that week. Garmin's own where it has sent one, this app's estimate otherwise.
+ */
 @Composable
 private fun FitnessTop(p: ProgressDto?, me: Profile?) {
     val height = heroHeight(0.42f)
@@ -179,19 +187,53 @@ private fun FitnessTop(p: ProgressDto?, me: Profile?) {
     val level = remember(p, me) { Vo2maxLevel.of(p, me) }
     val color = level?.color ?: FitColors.Accent
     val mountain = remember(points, color) { vo2maxMountain(points.map { it.vo2max }, color) }
+    var picked by remember(points) { mutableStateOf<Int?>(null) }
+    val then = picked?.let(points::getOrNull)
+    val at = MOUNTAIN_END * (picked?.takeIf { then != null }?.let { it / points.lastIndex.toFloat() } ?: 1f)
+    val description = if (mountain != null) {
+        stringResource(Res.string.progress_vo2max_description, ProgressFormat.asSentText(points.first().vo2max).resolve(), ProgressFormat.asSentText(points.last().vo2max).resolve())
+    } else ""
     val precise = (if (p.garminVo2max != null) p.garminVo2max?.precise else points.last().vo2max)?.let { ProgressFormat.preciseText(it).resolve() }
     SkyTop(
         hills = mountain ?: PlainHills, room = 178.dp, height = height,
-        lines = if (mountain != null) listOf(SkyLine(color, to = MOUNTAIN_END, onMid = true)) else emptyList(),
-        dots = if (mountain != null) listOf(SkyDot(MOUNTAIN_END, 8.dp, color, onMid = true)) else emptyList(),
+        lines = if (mountain != null) listOf(SkyLine(color, to = at, onMid = true)) else emptyList(),
+        dots = if (mountain != null) listOf(SkyDot(at, 8.dp, color, onMid = true)) else emptyList(),
+        ground = {
+            if (mountain != null) {
+                Box(
+                    Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(170.dp).testTag(TestTags.PROGRESS_FITNESS)
+                        .semantics { contentDescription = description }
+                        .pointerInput(points) {
+                            fun week(x: Float) = weekAt(x / size.width, points.size)
+                            detectHorizontalDragGestures(
+                                onDragStart = { picked = week(it.x) }, onDragEnd = { picked = null }, onDragCancel = { picked = null },
+                            ) { change, _ -> picked = week(change.position.x) }
+                        }
+                        .pointerInput(points) {
+                            detectTapGestures(onPress = {
+                                // A finger that only passes, to scroll the page, shows nothing.
+                                delay(PRESS_MS)
+                                picked = weekAt(it.x / size.width, points.size)
+                                if (tryAwaitRelease()) picked = null
+                            })
+                        },
+                )
+            }
+        },
     ) {
         Text(stringResource(Res.string.progress_vo2max), style = MaterialTheme.typography.bodyLarge, color = FitColors.OnSky)
         HoldForMore(
             more = precise ?: stringResource(Res.string.progress_vo2max_no_decimals),
             description = stringResource(Res.string.progress_vo2max_value, precise ?: "$whole"),
             modifier = Modifier.testTag(TestTags.PROGRESS_VO2MAX),
-        ) { RollingText("$whole", style = MaterialTheme.typography.displayLarge) }
-        if (level != null) Text(stringResource(level.title), style = MaterialTheme.typography.titleLarge)
+        ) { RollingText(then?.let { ProgressFormat.asSentText(it.vo2max).resolve() } ?: "$whole", style = MaterialTheme.typography.displayLarge) }
+        if (then != null) {
+            Text(stringResource(Res.string.progress_week_of, ProgressFormat.shortDate(then.weekOf).resolve()), style = MaterialTheme.typography.titleLarge)
+        } else if (level != null) {
+            Text(stringResource(level.title), style = MaterialTheme.typography.titleLarge)
+        }
+        val shown = then?.let { Vo2maxLevel.of(p, me, earlier = it.vo2max) } ?: level
+        if (shown != null) LevelBar(shown, Modifier.padding(top = 8.dp).width(168.dp))
     }
 }
 
@@ -199,6 +241,12 @@ private val PlainHills = SkyHills.plain()
 
 /** The mountain stops a little short of the edge, so its last point shows whole. */
 private const val MOUNTAIN_END = 0.96f
+
+/** How long a finger rests on the mountain before it shows a week. */
+private const val PRESS_MS = 120L
+
+/** The week under a finger, [x] of the way across the page. */
+internal fun weekAt(x: Float, weeks: Int): Int = (x / MOUNTAIN_END * (weeks - 1)).roundToInt().coerceIn(0, weeks - 1)
 
 /** The weeks' values as the middle row of hills; a change of a point or two is a slope, not a cliff. */
 internal fun vo2maxMountain(values: List<Double>, color: Color): SkyHills? {
@@ -229,12 +277,22 @@ private fun LazyListScope.progressParts(
             Modifier.padding(top = if (none) 0.dp else 16.dp), container = FitColors.Top, tag = { TestTags.progressRange(it) },
         )
     }
+    part(key = "about-vo2max") { AboutVo2max(p, s.profile) }
     val meters = s.thisYear
     val trophies = s.trophies
-    if (meters != null || trophies != null) {
+    val age = p.garminFitnessAge
+    if (meters != null || trophies != null || age != null) {
         part(key = "year", top = 16.dp) {
             RowsCard(
                 listOfNotNull(
+                    age?.let {
+                        {
+                            FitRow(
+                                stringResource(Res.string.progress_fitness_age), Modifier.testTag(TestTags.PROGRESS_FITNESS_AGE),
+                                remark = it.age?.let { years -> stringResource(Res.string.progress_your_age, "$years") }, value = ProgressFormat.decimal(it.value),
+                            )
+                        }
+                    },
                     meters?.let {
                         {
                             FitRow(
@@ -270,7 +328,6 @@ private fun LazyListScope.progressParts(
     part(key = "weeks", top = 12.dp) { FitCard(Modifier.testTag(TestTags.PROGRESS_RUNNING)) { Weeks(p, s, vm) } }
     part(key = "consistency", top = 30.dp) { Consistency(p) }
     part(key = "load", top = 30.dp) { Column(Modifier.testTag(TestTags.PROGRESS_LOAD)) { Load(p, s, vm) } }
-    part(key = "fitness", top = 30.dp) { Column(Modifier.testTag(TestTags.PROGRESS_FITNESS)) { Fitness(p, s.profile) } }
     p.recovery?.let { r ->
         if (RecoveryFormat.night(r).isNotEmpty() || RecoveryMeasure.RECOVERY.any { m -> r.weeks.count { m.value(it) != null } > 1 }) {
             part(key = "recovery", top = 30.dp) { Column(Modifier.testTag(TestTags.PROGRESS_RECOVERY)) { Recovery(p, r) } }
@@ -416,61 +473,16 @@ private fun Unknown(note: String?) {
     note?.let { SmallNote(it, Modifier.padding(top = 4.dp)) }
 }
 
-/** Garmin's fitness age, as it sent it, and the age it compared it to. Nothing when Garmin has none. */
+/** What there is to say about the VO2max at the top: why there is none or no level, or that it is an estimate. Mostly nothing. */
 @Composable
-private fun FitnessAge(p: ProgressDto) {
-    val f = p.garminFitnessAge ?: return
-    StatGrid(
-        listOf(StatValue(ProgressFormat.decimal(f.value), stringResource(Res.string.progress_fitness_age), f.age?.let { stringResource(Res.string.progress_your_age, "$it") })),
-        Modifier.padding(top = 18.dp).testTag(TestTags.PROGRESS_FITNESS_AGE),
-        style = MaterialTheme.typography.titleLarge,
-    )
-}
-
-/** Garmin's own VO2max where it has sent one, this app's estimate otherwise. The number is whole; holding it says the rest. */
-@Composable
-private fun Fitness(p: ProgressDto, me: Profile?) {
-    val garmin = p.garminVo2max
-    val points = garmin?.weeks ?: p.vo2max
-    val own = garmin == null && points.isNotEmpty()
-    SectionTitle(stringResource(Res.string.progress_vo2max), remark = if (own) stringResource(Res.string.progress_calculated) else null)
-    val whole = garmin?.value ?: points.lastOrNull()?.vo2max?.roundToInt()
-    if (whole == null) {
-        Unknown(p.notes["vo2max"])
-        FitnessAge(p)
-        return
+private fun AboutVo2max(p: ProgressDto, me: Profile?) {
+    val note = when {
+        p.garminVo2max == null && p.vo2max.isEmpty() -> p.notes["vo2max"]
+        me != null && (me.birthDate == null || me.sex == Sex.UNSPECIFIED) && Vo2maxLevel.of(p, me) == null -> stringResource(Res.string.vo2max_add_you)
+        p.garminVo2max == null -> stringResource(Res.string.progress_vo2max_note)
+        else -> null
     }
-    val level = Vo2maxLevel.of(p, me)
-    if (level != null) {
-        LevelBar(level)
-    } else if (me != null && (me.birthDate == null || me.sex == Sex.UNSPECIFIED)) {
-        SmallNote(stringResource(Res.string.vo2max_add_you))
-    }
-    FitnessAge(p)
-    if (points.size > 1) {
-        var picked by remember(points) { mutableStateOf<Int?>(null) }
-        val byWeek = p.weeks.map { w -> points.firstOrNull { it.weekOf == w.startsOn } }
-        FitLineChart(
-            series = listOf(LineSeries(stringResource(Res.string.progress_vo2max), byWeek.map { it?.vo2max }, level?.color ?: FitTone.RUN.line)),
-            selected = picked,
-            onSelect = { i -> picked = i.takeIf { byWeek[it] != null } },
-            xLabels = weekLabels(p),
-            description = stringResource(
-                Res.string.progress_vo2max_description,
-                ProgressFormat.asSentText(points.first().vo2max).resolve(), ProgressFormat.asSentText(points.last().vo2max).resolve(),
-            ),
-            height = 110.dp,
-            modifier = Modifier.padding(top = 26.dp),
-            selectedLabel = picked?.let { byWeek[it] }?.let {
-                stringResource(Res.string.progress_vo2max_week, ProgressFormat.asSentText(it.vo2max).resolve(), ProgressFormat.shortDate(it.weekOf).resolve())
-            },
-        )
-    }
-    SmallNote(
-        if (garmin != null) stringResource(Res.string.progress_vo2max_garmin_note, ProgressFormat.shortDate(garmin.on).resolve())
-        else stringResource(Res.string.progress_vo2max_note),
-        Modifier.padding(top = 10.dp),
-    )
+    if (note != null) SmallNote(note, Modifier.padding(top = 12.dp))
 }
 
 @Composable

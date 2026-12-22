@@ -23,6 +23,7 @@ import io.fitplatform.shared.progress.ProgressFormat
 import io.fitplatform.shared.progress.ProgressViewModel
 import io.fitplatform.shared.progress.VolumeMeasure
 import io.fitplatform.shared.progress.nearby
+import io.fitplatform.shared.progress.weekAt
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
@@ -122,6 +123,12 @@ class ProgressFormatTest {
         assertEquals("Half marathon", ProgressFormat.raceName(21_097.5, UnitSystem.METRIC).english())
         val record = PersonalRecordDto(EffortType.KM_5, 1330.0, "a1", "Morning run", Instant.parse("2026-12-13T07:00:00Z"))
         assertEquals("22:10 · Morning run · 13 Dec 2026", ProgressFormat.record(record, TimeZone.of("Europe/Belgrade")).english())
+    }
+
+    @Test
+    fun aFingerOnTheMountainPicksTheWeekUnderIt() {
+        assertEquals(listOf(0, 6, 11, 11), listOf(0f, 0.5f, 0.96f, 1f).map { weekAt(it, 12) })
+        assertEquals(0, weekAt(-0.1f, 2))
     }
 
     @Test

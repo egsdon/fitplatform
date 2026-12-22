@@ -45,10 +45,10 @@ enum class Vo2maxLevel(val color: Color, val title: StringResource) {
             return entries[from.count { value >= it }]
         }
 
-        /** The level of the VO2max [p] shows. The age is from the birth date, or Garmin's own when that isn't set. */
-        fun of(p: ProgressDto, me: Profile?, today: LocalDate = p.asOf): Vo2maxLevel? {
+        /** The level of the VO2max [p] shows, or of [earlier], one from its weeks. The age is from the birth date, or Garmin's own when that isn't set. */
+        fun of(p: ProgressDto, me: Profile?, today: LocalDate = p.asOf, earlier: Double? = null): Vo2maxLevel? {
             val garmin = p.garminVo2max
-            val value = (if (garmin != null) garmin.precise ?: garmin.value.toDouble() else p.vo2max.lastOrNull()?.vo2max) ?: return null
+            val value = earlier ?: (if (garmin != null) garmin.precise ?: garmin.value.toDouble() else p.vo2max.lastOrNull()?.vo2max) ?: return null
             val age = me?.birthDate?.yearsUntil(today) ?: p.garminFitnessAge?.age ?: return null
             return of(value, age, me?.sex ?: return null)
         }

@@ -11,8 +11,8 @@ import io.fitplatform.data.api.FitApi
 import io.fitplatform.data.auth.SessionManager
 import io.fitplatform.data.db.FitDatabase
 import io.fitplatform.domain.Outcome
+import io.fitplatform.domain.ServerClock
 import io.fitplatform.domain.ShoeRepository
-import kotlin.time.Clock
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.SerializationException
@@ -62,7 +62,7 @@ class ShoeRepositoryImpl(
                 }
                 db.cachedActivityDetailQueries.upsert(
                     activityId, userId, ContractsJson.encodeToString(ActivityDetailDto.serializer(), detail.copy(shoe = shoe)), row.streams_json,
-                    Clock.System.now().toEpochMilliseconds(),
+                    ServerClock.now().toEpochMilliseconds(),
                 )
             }
         }

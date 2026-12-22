@@ -2,6 +2,7 @@ package io.fitplatform.shared.reminders
 
 import io.fitplatform.domain.ActivityRepository
 import io.fitplatform.domain.Outcome
+import io.fitplatform.domain.ServerClock
 import io.fitplatform.domain.TrainingRepository
 import io.fitplatform.shared.calendar.TrainingFormat
 import io.fitplatform.shared.widget.HomeWidgets
@@ -27,7 +28,7 @@ class BackgroundCheck(
     private val news: RunNews,
     private val widgets: HomeWidgets? = null,
     private val forecast: suspend () -> Unit = {},
-    private val clock: Clock = Clock.System,
+    private val clock: Clock = ServerClock,
     private val zone: () -> TimeZone = { TimeZone.currentSystemDefault() },
 ) {
     private val one = Mutex()

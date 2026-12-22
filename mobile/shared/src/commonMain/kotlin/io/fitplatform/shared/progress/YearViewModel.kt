@@ -6,6 +6,7 @@ import io.fitplatform.contracts.api.activity.Sport
 import io.fitplatform.contracts.api.profile.UnitSystem
 import io.fitplatform.domain.ActivityRepository
 import io.fitplatform.domain.ProfileRepository
+import io.fitplatform.domain.ServerClock
 import io.fitplatform.shared.activities.RouteGeometry
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -41,7 +42,7 @@ data class YearState(
 class YearViewModel(
     activities: ActivityRepository,
     profiles: ProfileRepository,
-    private val clock: Clock = Clock.System,
+    private val clock: Clock = ServerClock,
     private val zone: TimeZone = TimeZone.currentSystemDefault(),
 ) : ViewModel() {
     private val _state = MutableStateFlow(YearState())

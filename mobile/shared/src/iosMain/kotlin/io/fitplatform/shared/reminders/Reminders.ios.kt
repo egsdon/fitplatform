@@ -5,6 +5,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
+import io.fitplatform.domain.ServerClock
 import kotlin.coroutines.resume
 import kotlin.coroutines.suspendCoroutine
 import kotlin.time.Clock
@@ -32,7 +33,7 @@ private suspend fun askToNotify(): Boolean = suspendCoroutine { done ->
 }
 
 /** Local notifications, kept by iOS until they show: no server, no push. The app has no others, so all are replaced. */
-class IosNotifier(private val clock: Clock = Clock.System) : Notifier {
+class IosNotifier(private val clock: Clock = ServerClock) : Notifier {
     /** A note about a new run: shown at once (no trigger), so nothing waits to be replaced. */
     override fun show(nudge: Nudge) {
         val content = UNMutableNotificationContent().apply {

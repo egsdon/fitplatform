@@ -7,6 +7,7 @@ import io.fitplatform.designsystem.SkyHills
 import io.fitplatform.designsystem.SkyLine
 import io.fitplatform.designsystem.SkyNow
 import io.fitplatform.designsystem.StatCards
+import io.fitplatform.domain.ServerClock
 import io.fitplatform.shared.resources.share_run
 import io.fitplatform.shared.shoes.ActivityShoe
 import io.fitplatform.contracts.units.Units
@@ -139,7 +140,6 @@ import org.koin.compose.koinInject
 import org.koin.compose.viewmodel.koinViewModel
 import org.koin.core.parameter.parametersOf
 import kotlin.math.roundToLong
-import kotlin.time.Clock
 
 @Composable
 fun ActivityDetailScreen(id: String, onBack: () -> Unit, onOpenActivity: (String) -> Unit = {}) {
@@ -159,7 +159,7 @@ fun ActivityDetailScreen(id: String, onBack: () -> Unit, onOpenActivity: (String
         s.timezone?.let { runCatching { TimeZone.of(it) }.getOrNull() } ?: TimeZone.currentSystemDefault()
     }
     val summary = s.summary?.takeUnless { s.deleted }
-    val thisYear = remember(zone) { Clock.System.now().toLocalDateTime(zone).year }
+    val thisYear = remember(zone) { ServerClock.now().toLocalDateTime(zone).year }
     val recorded = charts?.route?.takeIf { it.isNotEmpty() }
     val route = s.route?.takeIf { recorded != null || summary != null }
     val marks = remember(charts, s.units) { charts?.distanceMarks(if (s.units == UnitSystem.IMPERIAL) Units.METERS_PER_MILE else Units.METERS_PER_KM).orEmpty() }
@@ -252,7 +252,7 @@ fun ActivityDetailScreen(id: String, onBack: () -> Unit, onOpenActivity: (String
     }
     if (sharing && summary != null) ShareRunDialog(summary, route, s.units, zone) { sharing = false }
     if (fullScreen && route != null && summary != null) {
-        val today = Clock.System.now().toLocalDateTime(zone).date
+        val today = ServerClock.now().toLocalDateTime(zone).date
         val day = Dates.dayWords(ActivityFormat.localStart(summary.startAt, summary.utcOffsetS, zone).date, today)
         val size = ActivityFormat.size(summary, s.units)
         FullScreenRouteMap(
@@ -270,7 +270,7 @@ fun ActivityDetailScreen(id: String, onBack: () -> Unit, onOpenActivity: (String
 /** "Friday 18 December, 20:51". */
 private fun started(a: ActivitySummary, zone: TimeZone): UiText {
     val at = ActivityFormat.localStart(a.startAt, a.utcOffsetS, zone)
-    return uiText(Res.string.day_with_time, Dates.fullDate(at.date, Clock.System.now().toLocalDateTime(zone).year), ActivityFormat.clockTime(at))
+    return uiText(Res.string.day_with_time, Dates.fullDate(at.date, ServerClock.now().toLocalDateTime(zone).year), ActivityFormat.clockTime(at))
 }
 
 private val PlainHills = SkyHills.plain()

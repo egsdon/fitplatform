@@ -5,6 +5,7 @@ import io.fitplatform.domain.DayWeather
 import io.fitplatform.domain.Forecast
 import io.fitplatform.domain.HourWeather
 import io.fitplatform.domain.Place
+import io.fitplatform.domain.ServerClock
 import io.fitplatform.domain.SkySettings
 import io.fitplatform.domain.Weather
 import io.fitplatform.domain.WeatherKind
@@ -28,7 +29,7 @@ import kotlin.time.Instant
  * The weather from Open-Meteo. It has a client of its own, so nothing of the account goes along: only the [Place], a
  * town's worth of the map. Not logged either.
  */
-class WeatherRepositoryImpl(engine: HttpClientEngine, private val clock: Clock = Clock.System) : WeatherRepository {
+class WeatherRepositoryImpl(engine: HttpClientEngine, private val clock: Clock = ServerClock) : WeatherRepository {
     private val client = HttpClient(engine) {
         expectSuccess = false
         install(HttpTimeout) {

@@ -32,13 +32,14 @@
                 <data android:scheme="fitplatform" android:host="integrations" />
             </intent-filter>
         </activity>
-        <!-- The morning reminder, and setting it again after a restart or an update: see Reminders.kt. -->
+        <!-- The morning reminder, and setting it again after a restart, an update or another time set on the phone: see Reminders.kt. -->
         <receiver
             android:name=".ReminderReceiver"
             android:exported="false">
             <intent-filter>
                 <action android:name="android.intent.action.BOOT_COMPLETED" />
                 <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+                <action android:name="android.intent.action.TIME_SET" />
             </intent-filter>
         </receiver>
         <!-- The home screen widget: see Widget.kt. -->

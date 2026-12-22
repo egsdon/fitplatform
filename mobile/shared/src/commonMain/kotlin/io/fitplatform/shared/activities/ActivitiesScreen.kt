@@ -44,6 +44,7 @@ import io.fitplatform.designsystem.SkyScene
 import io.fitplatform.designsystem.SkyWeather
 import io.fitplatform.designsystem.part
 import io.fitplatform.domain.ActivitySummary
+import io.fitplatform.domain.ServerClock
 import io.fitplatform.shared.Dates
 import io.fitplatform.shared.UiText
 import io.fitplatform.shared.calendar.TrainingFormat
@@ -73,7 +74,6 @@ import kotlinx.datetime.toLocalDateTime
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.koinInject
 import org.koin.compose.viewmodel.koinViewModel
-import kotlin.time.Clock
 
 /**
  * The list of activities, week by week, the latest with its map. [chosen] is set beside a detail pane (see
@@ -93,7 +93,7 @@ fun ActivitiesScreen(onOpen: (String) -> Unit, modifier: Modifier = Modifier, ch
     val zone = remember(s.timezone) {
         s.timezone?.let { runCatching { TimeZone.of(it) }.getOrNull() } ?: TimeZone.currentSystemDefault()
     }
-    val today = Clock.System.now().toLocalDateTime(zone).date
+    val today = ServerClock.now().toLocalDateTime(zone).date
     // By the week each started in, where it happened: that week's Monday.
     // While older ones are still to come the last week may lack some, and its total with them, so it waits for those.
     val weeks = remember(s.activities, s.more, zone) {

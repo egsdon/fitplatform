@@ -6,6 +6,7 @@ import io.fitplatform.designsystem.RowsCard
 import io.fitplatform.designsystem.SkyHills
 import io.fitplatform.designsystem.SkyLine
 import io.fitplatform.designsystem.TrailColor
+import io.fitplatform.domain.ServerClock
 import io.fitplatform.shared.UiText
 import io.fitplatform.shared.calendar.AdviceViewModel
 import io.fitplatform.shared.calendar.RaceCard
@@ -108,7 +109,6 @@ import io.fitplatform.shared.ui.loadingPart
 import io.fitplatform.shared.ui.messagePart
 import io.fitplatform.shared.uiText
 import kotlin.math.roundToInt
-import kotlin.time.Clock
 import kotlinx.coroutines.delay
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
@@ -159,7 +159,7 @@ fun HomeScreen(
     val halfHour = rememberHalfHour()
     val running = s.toDo?.takeIf { it.definition.sport == Sport.RUNNING }
     val runHours = remember(forecast, usualHour, s.today, halfHour, running?.id, running?.estimate) {
-        running?.let { BestTime.of(forecast, s.today, Clock.System.now(), TimeZone.currentSystemDefault(), it.estimate.durationSeconds, usualHour) }
+        running?.let { BestTime.of(forecast, s.today, ServerClock.now(), TimeZone.currentSystemDefault(), it.estimate.durationSeconds, usualHour) }
     }
     val now = dayPart(s.today, halfHour / 2, outside, s.units).resolve()
     val today = if (s.loaded) todayOn(s, onOpenWorkout, onOpenActivity) else null
@@ -246,7 +246,7 @@ private fun zoneOf(p: Profile?) = p?.timezone?.let { runCatching { TimeZone.of(i
 /** The half hours of the phone's clock since midnight, kept up while the page shows. */
 @Composable
 private fun rememberHalfHour(): Int {
-    fun half() = Clock.System.now().toLocalDateTime(TimeZone.currentSystemDefault()).let { it.hour * 2 + it.minute / 30 }
+    fun half() = ServerClock.now().toLocalDateTime(TimeZone.currentSystemDefault()).let { it.hour * 2 + it.minute / 30 }
     val now by produceState(half()) {
         while (true) {
             delay(60_000L)

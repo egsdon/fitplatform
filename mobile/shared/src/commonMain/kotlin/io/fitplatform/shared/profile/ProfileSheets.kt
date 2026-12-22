@@ -32,6 +32,7 @@ import io.fitplatform.designsystem.PickTile
 import io.fitplatform.designsystem.RowLine
 import io.fitplatform.designsystem.TileGrid
 import io.fitplatform.designsystem.WheelColumn
+import io.fitplatform.domain.ServerClock
 import io.fitplatform.shared.Dates
 import io.fitplatform.shared.resolve
 import io.fitplatform.shared.resources.Res
@@ -67,7 +68,6 @@ import kotlinx.datetime.number
 import kotlinx.datetime.plus
 import kotlinx.datetime.todayIn
 import org.jetbrains.compose.resources.stringResource
-import kotlin.time.Clock
 
 /** The one thing here that has to be typed. */
 @Composable
@@ -173,7 +173,7 @@ internal fun dayOf(year: Int, month: Int, day: Int): LocalDate {
 @Composable
 internal fun BirthDateSheet(date: LocalDate?, onUse: (LocalDate?) -> Unit, onDismiss: () -> Unit) {
     var born by remember { mutableStateOf(date ?: LocalDate(1995, 1, 1)) }
-    val latest = remember { Clock.System.todayIn(TimeZone.currentSystemDefault()).minus(DatePeriod(years = 10)) }
+    val latest = remember { ServerClock.todayIn(TimeZone.currentSystemDefault()).minus(DatePeriod(years = 10)) }
     val years = remember { (1920..latest.year).toList() }
     val words = Dates.dayMonthYear(born).resolve()
     FitSheet(

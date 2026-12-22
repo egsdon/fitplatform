@@ -12,6 +12,7 @@ import io.fitplatform.domain.LocalFile
 import io.fitplatform.domain.Outcome
 import io.fitplatform.domain.PlannedWorkout
 import io.fitplatform.domain.ProfileRepository
+import io.fitplatform.domain.ServerClock
 import io.fitplatform.domain.TrainingRepository
 import io.fitplatform.domain.WorkoutComparison
 import io.fitplatform.domain.userMessage
@@ -71,7 +72,7 @@ class WorkoutViewModel(
     private val training: TrainingRepository,
     private val activities: ActivityRepository,
     profiles: ProfileRepository,
-    private val clock: Clock = Clock.System,
+    private val clock: Clock = ServerClock,
 ) : ViewModel() {
     private var zone = TimeZone.currentSystemDefault()
     private val _state = MutableStateFlow(WorkoutUiState(today = clock.todayIn(zone)))

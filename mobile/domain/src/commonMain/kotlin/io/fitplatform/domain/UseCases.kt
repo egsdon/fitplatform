@@ -33,7 +33,7 @@ class LoginUseCase(private val auth: AuthRepository) {
 
 class SaveProfileUseCase(
     private val profiles: ProfileRepository,
-    private val clock: Clock = Clock.System,
+    private val clock: Clock = ServerClock,
 ) {
     suspend operator fun invoke(draft: ProfileDraft, expectedVersion: Long): Outcome<Profile> {
         val zone = runCatching { TimeZone.of(draft.timezone) }.getOrDefault(TimeZone.UTC)

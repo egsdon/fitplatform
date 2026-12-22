@@ -36,6 +36,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import io.fitplatform.designsystem.LocalAppearDelay
 import io.fitplatform.designsystem.LocalPageEntrance
+import io.fitplatform.domain.ServerClock
 import io.fitplatform.shared.ui.fullScreenDialog
 import io.fitplatform.contracts.api.activity.garminAttribution
 import io.fitplatform.contracts.api.profile.UnitSystem
@@ -59,7 +60,6 @@ import kotlinx.coroutines.launch
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toLocalDateTime
 import org.jetbrains.compose.resources.stringResource
-import kotlin.time.Clock
 
 /** Said when the picture couldn't be made or handed to the share sheet. */
 val PICTURE_NOT_SHARED: UiText = uiText(Res.string.share_failed)
@@ -129,7 +129,7 @@ fun ShareRunDialog(summary: ActivitySummary, route: RouteGeometry?, units: UnitS
 @Composable
 fun RunPicture(summary: ActivitySummary, route: RouteGeometry?, units: UnitSystem, zone: TimeZone, modifier: Modifier = Modifier) {
     val start = ActivityFormat.localStart(summary.startAt, summary.utcOffsetS, zone)
-    val thisYear = Clock.System.now().toLocalDateTime(zone).year
+    val thisYear = ServerClock.now().toLocalDateTime(zone).year
     val size = (ActivityFormat.size(summary, units) ?: ActivityFormat.sportLabel(summary.sport)).resolve()
     val description = stringResource(Res.string.share_picture)
     Column(modifier.background(FitColors.Top)) {

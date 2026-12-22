@@ -21,6 +21,7 @@ import io.fitplatform.domain.AppError
 import io.fitplatform.domain.Outcome
 import io.fitplatform.domain.PlannedWorkout
 import io.fitplatform.domain.ProfileRepository
+import io.fitplatform.domain.ServerClock
 import io.fitplatform.domain.TrainingRepository
 import io.fitplatform.domain.userMessage
 import io.fitplatform.shared.UiText
@@ -363,7 +364,7 @@ class WorkoutEditorViewModel(
     date: LocalDate?,
     private val training: TrainingRepository,
     profiles: ProfileRepository,
-    clock: Clock = Clock.System,
+    clock: Clock = ServerClock,
     private val requestKey: String = Uuid.random().toString(),
     private val start: WorkoutStart = WorkoutStart.BLANK,
     paces: KnownPaces? = null,

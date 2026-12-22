@@ -8,6 +8,7 @@ import io.fitplatform.domain.ActivityRepository
 import io.fitplatform.domain.ActivitySummary
 import io.fitplatform.domain.Forecast
 import io.fitplatform.domain.Place
+import io.fitplatform.domain.ServerClock
 import io.fitplatform.domain.SkySettings
 import io.fitplatform.domain.Weather
 import io.fitplatform.domain.WeatherKind
@@ -35,7 +36,7 @@ class SkyModel(
     private val settings: SkySettings,
     private val weather: WeatherRepository,
     private val activities: ActivityRepository,
-    private val clock: Clock = Clock.System,
+    private val clock: Clock = ServerClock,
     private val zone: () -> TimeZone = { TimeZone.currentSystemDefault() },
     /** Called with each new forecast: the morning reminder tells the best time from it. */
     private val onForecast: suspend () -> Unit = {},
@@ -97,7 +98,7 @@ class SkyModel(
         val now = clock.now()
         val last = settings.forecast
         if (last?.place == place && now - last.at in Duration.ZERO..FORECAST_EVERY) return
-        if (now - forecastAskedAt < ASK_AGAIN) return
+        if (now - forecastAskedAt in Duration.ZERO..ASK_AGAIN) return
         forecastAskedAt = now
         val new = weather.hours(place) ?: return
         if (settings.place != place) return
@@ -120,7 +121,7 @@ class SkyModel(
         val last = settings.weather
         // An answer is good for half an hour; without one, it is asked for again after five minutes.
         if (last?.place == place && now - last.at in Duration.ZERO..WEATHER_EVERY) return
-        if (now - askedAt < ASK_AGAIN) return
+        if (now - askedAt in Duration.ZERO..ASK_AGAIN) return
         askedAt = now
         settings.weather = weather.now(place) ?: return
         show()

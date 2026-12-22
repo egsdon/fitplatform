@@ -23,6 +23,7 @@ import io.fitplatform.contracts.api.profile.UnitSystem
 import io.fitplatform.designsystem.FitBarChart
 import io.fitplatform.designsystem.FitCard
 import io.fitplatform.designsystem.FitColors
+import io.fitplatform.domain.ServerClock
 import io.fitplatform.shared.resolve
 import io.fitplatform.shared.resources.Res
 import io.fitplatform.shared.resources.best_now
@@ -33,7 +34,6 @@ import io.fitplatform.shared.sky.RunHour
 import io.fitplatform.shared.sky.RunHours
 import io.fitplatform.shared.sky.clock
 import io.fitplatform.shared.ui.TestTags
-import kotlin.time.Clock
 import kotlinx.coroutines.delay
 import org.jetbrains.compose.resources.stringResource
 
@@ -63,7 +63,7 @@ internal fun BestTimeCard(h: RunHours, units: UnitSystem, onPeek: (RunHour?) -> 
         }
         val most = h.hours.maxOf { it.cost }.coerceAtLeast(20.0)
         val nowWord = stringResource(Res.string.best_now)
-        val clocks = remember(h, nowWord) { Clock.System.now().let { now -> h.hours.map { if (it.at <= now) nowWord else it.clock() } } }
+        val clocks = remember(h, nowWord) { ServerClock.now().let { now -> h.hours.map { if (it.at <= now) nowWord else it.clock() } } }
         val words = h.hours.map { BestTime.words(it, units).resolve() }
         FitBarChart(
             values = remember(h) { h.hours.map { (most - it.cost) / most * 0.88 + 0.12 } },

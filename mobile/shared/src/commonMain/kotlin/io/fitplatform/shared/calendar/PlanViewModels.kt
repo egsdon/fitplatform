@@ -5,6 +5,7 @@ import io.fitplatform.contracts.api.plan.PlanLengthDto
 import io.fitplatform.contracts.api.plan.RunningZonesDto
 import io.fitplatform.contracts.api.progress.ProgressDto
 import io.fitplatform.domain.ProgressRepository
+import io.fitplatform.domain.ServerClock
 import kotlin.math.roundToInt
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -66,7 +67,7 @@ class PlanViewModel(
     private val id: String,
     private val training: TrainingRepository,
     profiles: ProfileRepository,
-    private val clock: Clock = Clock.System,
+    private val clock: Clock = ServerClock,
 ) : ViewModel() {
     private val _state = MutableStateFlow(PlanUiState(today = clock.todayIn(TimeZone.currentSystemDefault())))
     val state: StateFlow<PlanUiState> = _state.asStateFlow()

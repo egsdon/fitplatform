@@ -2,7 +2,6 @@ package io.fitplatform.data.repository
 
 import app.cash.sqldelight.coroutines.asFlow
 import app.cash.sqldelight.coroutines.mapToOneOrNull
-import com.russhwolf.settings.Settings
 import io.fitplatform.contracts.api.ContractsJson
 import io.fitplatform.contracts.api.auth.LoginRequest
 import io.fitplatform.contracts.api.auth.RegisterRequest
@@ -19,6 +18,7 @@ import io.fitplatform.domain.Outcome
 import io.fitplatform.domain.Profile
 import io.fitplatform.domain.ProfileDraft
 import io.fitplatform.domain.ProfileRepository
+import io.fitplatform.domain.ServerClock
 import io.fitplatform.domain.SessionState
 import io.fitplatform.domain.map
 import io.fitplatform.domain.toRequest
@@ -68,7 +68,7 @@ class ProfileRepositoryImpl(
     private val db: FitDatabase,
     private val session: SessionManager,
     private val io: CoroutineDispatcher,
-    private val clock: Clock = Clock.System,
+    private val clock: Clock = ServerClock,
 ) : ProfileRepository {
 
     @OptIn(ExperimentalCoroutinesApi::class)

@@ -73,6 +73,7 @@ import io.fitplatform.designsystem.SmallNote
 import io.fitplatform.designsystem.TileGrid
 import io.fitplatform.designsystem.WheelColumn
 import io.fitplatform.designsystem.part
+import io.fitplatform.domain.ServerClock
 import io.fitplatform.shared.Dates
 import io.fitplatform.shared.UiText
 import io.fitplatform.shared.activities.ActivityFormat
@@ -162,7 +163,6 @@ import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
 import kotlin.math.abs
 import kotlin.math.roundToInt
-import kotlin.time.Clock
 
 private enum class PlanChoice { RACE_DAY, START_DAY, TARGET, WEEKLY, LONGEST }
 
@@ -177,7 +177,7 @@ fun PlanDraftScreen(goal: TrainingGoal?, onBack: () -> Unit, onCreated: (String)
     val s by vm.state.collectAsStateWithLifecycle()
     var choice by remember { mutableStateOf<PlanChoice?>(null) }
     var pace by remember { mutableStateOf<PaceKind?>(null) }
-    val today = remember { Clock.System.todayIn(TimeZone.currentSystemDefault()) }
+    val today = remember { ServerClock.todayIn(TimeZone.currentSystemDefault()) }
     val errors = s.errors.mapValues { (_, v) -> v.resolve() }
     val race = TrainingFormat.isRace(s.goal)
 

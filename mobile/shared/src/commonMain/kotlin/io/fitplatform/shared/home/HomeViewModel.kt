@@ -1,6 +1,7 @@
 package io.fitplatform.shared.home
 
 import io.fitplatform.contracts.api.progress.ProgressDto
+import io.fitplatform.domain.ServerClock
 import io.fitplatform.shared.trophies.Trophy
 import io.fitplatform.shared.trophies.TrophyBook
 import io.fitplatform.shared.trophies.TrophyMath
@@ -97,7 +98,7 @@ class HomeViewModel(
     private val training: TrainingRepository,
     private val integrations: IntegrationRepository,
     private val activities: ActivityRepository,
-    private val clock: Clock = Clock.System,
+    private val clock: Clock = ServerClock,
     private val offlineCopies: OfflineCopies = OfflineCopies { },
     private val progress: ProgressRepository? = null,
     private val reminders: MorningReminders? = null,

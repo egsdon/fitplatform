@@ -7,6 +7,7 @@ import android.app.PendingIntent
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
+import io.fitplatform.domain.ServerClock
 import io.fitplatform.shared.reminders.Notifier
 import io.fitplatform.shared.reminders.Nudge
 import kotlin.time.Clock
@@ -17,7 +18,7 @@ import kotlin.time.Instant
  * (no special permission needed): Android may let it come a few minutes late. Alarms don't survive a restart of the
  * phone, so what is scheduled is also saved, and set again when the phone starts.
  */
-class AndroidNotifier(private val context: Context, private val clock: Clock = Clock.System) : Notifier {
+class AndroidNotifier(private val context: Context, private val clock: Clock = ServerClock) : Notifier {
     private val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
     private val alarms = context.getSystemService(AlarmManager::class.java)
 
@@ -29,7 +30,7 @@ class AndroidNotifier(private val context: Context, private val clock: Clock = C
         prefs.edit().putStringSet(SAVED, ahead.map(::line).toSet()).apply()
     }
 
-    /** After a restart: the saved ones still to come. */
+    /** After a restart, or another time set on the phone: the saved ones still to come. */
     fun again() {
         val now = clock.now()
         prefs.getStringSet(SAVED, emptySet()).orEmpty().mapNotNull(::parse).filter { it.at > now }.forEach(::schedule)
@@ -38,7 +39,7 @@ class AndroidNotifier(private val context: Context, private val clock: Clock = C
     /** A note about a new run, on its own channel: it can be turned off apart from the reminders. */
     override fun show(nudge: Nudge) = post(context, RUNS_CHANNEL, context.getString(R.string.runs_channel), nudge.id, nudge.title, nudge.text)
 
-    private fun schedule(n: Nudge) = alarms.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, n.at.toEpochMilliseconds(), pending(n))
+    private fun schedule(n: Nudge) = alarms.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, ServerClock.phoneTime(n.at).toEpochMilliseconds(), pending(n))
 
     private fun pending(n: Nudge): PendingIntent = PendingIntent.getBroadcast(
         context, n.id,
@@ -68,11 +69,16 @@ class AndroidNotifier(private val context: Context, private val clock: Clock = C
     }
 }
 
-/** Shows the day's reminder; tapping it opens the app. Also sets the reminders again after the phone restarts. */
+/** Shows the day's reminder; tapping it opens the app. Also sets the reminders again after the phone restarts or its clock is set. */
 class ReminderReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         when (intent.action) {
             Intent.ACTION_BOOT_COMPLETED, Intent.ACTION_MY_PACKAGE_REPLACED -> AndroidNotifier(context).again()
+            Intent.ACTION_TIME_CHANGED -> {
+                ServerClock.forget()
+                AndroidNotifier(context).again()
+                AndroidHomeWidgets(context).update()
+            }
             else -> show(context, intent)
         }
     }

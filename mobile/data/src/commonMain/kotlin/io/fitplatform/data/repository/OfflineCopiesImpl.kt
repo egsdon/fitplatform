@@ -8,6 +8,7 @@ import io.fitplatform.domain.AppError
 import io.fitplatform.domain.OfflineCopies
 import io.fitplatform.domain.Outcome
 import io.fitplatform.domain.ProgressRepository
+import io.fitplatform.domain.ServerClock
 import kotlin.time.Clock
 import kotlin.time.Duration.Companion.hours
 import kotlinx.coroutines.CoroutineDispatcher
@@ -21,7 +22,7 @@ class OfflineCopiesImpl(
     private val db: FitDatabase,
     private val session: SessionManager,
     private val io: CoroutineDispatcher,
-    private val clock: Clock = Clock.System,
+    private val clock: Clock = ServerClock,
 ) : OfflineCopies {
     private val one = Mutex()
 

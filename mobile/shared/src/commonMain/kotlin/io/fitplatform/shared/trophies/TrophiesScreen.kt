@@ -35,6 +35,7 @@ import io.fitplatform.designsystem.SectionTitle
 import io.fitplatform.designsystem.SkyHills
 import io.fitplatform.designsystem.part
 import io.fitplatform.designsystem.poppingIn
+import io.fitplatform.domain.ServerClock
 import io.fitplatform.shared.resolve
 import io.fitplatform.shared.resources.Res
 import io.fitplatform.shared.resources.trophies_count
@@ -54,7 +55,6 @@ import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toLocalDateTime
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
-import kotlin.time.Clock
 
 /** Every trophy: those earned, newest first, then those still to get, nearest first. Each opens a sheet about it. */
 @Composable
@@ -64,7 +64,7 @@ fun TrophiesScreen(onBack: () -> Unit, onOpenActivity: (String) -> Unit) {
     val title = stringResource(Res.string.trophies_title)
     val earnedTitle = stringResource(Res.string.trophies_earned)
     val toGetTitle = stringResource(Res.string.trophies_to_get)
-    val thisYear = remember { Clock.System.now().toLocalDateTime(TimeZone.currentSystemDefault()).year }
+    val thisYear = remember { ServerClock.now().toLocalDateTime(TimeZone.currentSystemDefault()).year }
 
     var open by remember { mutableStateOf<Trophy?>(null) }
 

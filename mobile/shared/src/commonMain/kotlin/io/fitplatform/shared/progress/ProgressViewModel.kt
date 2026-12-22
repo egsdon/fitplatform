@@ -3,6 +3,7 @@ package io.fitplatform.shared.progress
 import io.fitplatform.contracts.api.activity.Sport
 import io.fitplatform.domain.ActivityRepository
 import io.fitplatform.domain.Profile
+import io.fitplatform.domain.ServerClock
 import io.fitplatform.shared.activities.RouteGeometry
 import io.fitplatform.shared.trophies.TrophyBook
 import kotlinx.coroutines.Dispatchers
@@ -10,7 +11,6 @@ import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toLocalDateTime
-import kotlin.time.Clock
 import kotlin.math.PI
 import kotlin.math.cos
 import androidx.lifecycle.ViewModel
@@ -85,7 +85,7 @@ class ProgressViewModel(
                 activities.observe(Sport.RUNNING).map { runs ->
                     if (runs.isEmpty()) return@map null
                     val zone = TimeZone.currentSystemDefault()
-                    val year = Clock.System.now().toLocalDateTime(zone).year
+                    val year = ServerClock.now().toLocalDateTime(zone).year
                     runs.filter { YearMath.dayOf(it, zone).year == year }.sumOf { it.distanceM ?: 0.0 }
                 }.flowOn(Dispatchers.Default).collect { m -> _state.update { it.copy(thisYear = m) } }
             }

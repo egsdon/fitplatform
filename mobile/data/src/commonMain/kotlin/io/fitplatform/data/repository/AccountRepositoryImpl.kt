@@ -11,6 +11,7 @@ import io.fitplatform.domain.AccountRepository
 import io.fitplatform.domain.AppError
 import io.fitplatform.domain.LocalFile
 import io.fitplatform.domain.Outcome
+import io.fitplatform.domain.ServerClock
 import io.fitplatform.domain.map
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.withContext
@@ -26,7 +27,7 @@ class AccountRepositoryImpl(
     private val session: SessionManager,
     private val io: CoroutineDispatcher,
     private val folder: Path = SystemTemporaryDirectory,
-    private val clock: Clock = Clock.System,
+    private val clock: Clock = ServerClock,
 ) : AccountRepository {
     override suspend fun get(): Outcome<Account> = apiCall { api.account() }.map { it.toDomain() }
 

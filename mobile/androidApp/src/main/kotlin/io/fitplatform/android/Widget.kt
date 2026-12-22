@@ -9,12 +9,13 @@ import android.content.Context
 import android.content.Intent
 import android.view.View
 import android.widget.RemoteViews
+import io.fitplatform.domain.ServerClock
 import io.fitplatform.shared.widget.HomeWidgets
 import io.fitplatform.shared.widget.TodayCard
 import io.fitplatform.shared.widget.TodayWidget
-import java.time.LocalDate
 import java.time.ZoneId
 import kotlin.coroutines.cancellation.CancellationException
+import kotlin.time.Instant
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -78,7 +79,9 @@ class TodayWidgetProvider : AppWidgetProvider() {
     /** Just after midnight "today" is another day. Not exact, and not waking the phone: it's drawn when next seen. */
     private fun nextMidnight(context: Context) {
         val zone = ZoneId.systemDefault()
-        val at = LocalDate.now(zone).plusDays(1).atStartOfDay(zone).plusMinutes(1).toInstant().toEpochMilli()
+        val today = java.time.Instant.ofEpochMilli(ServerClock.now().toEpochMilliseconds()).atZone(zone).toLocalDate()
+        val midnight = today.plusDays(1).atStartOfDay(zone).plusMinutes(1).toInstant().toEpochMilli()
+        val at = ServerClock.phoneTime(Instant.fromEpochMilliseconds(midnight)).toEpochMilliseconds()
         context.getSystemService(AlarmManager::class.java).set(AlarmManager.RTC, at, midnight(context))
     }
 

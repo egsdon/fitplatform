@@ -48,15 +48,19 @@ import io.fitplatform.contracts.api.push.PushDeviceDto
 import io.fitplatform.contracts.api.sync.SyncChangesDto
 import io.fitplatform.data.auth.SessionManager
 import io.fitplatform.data.auth.StoredTokens
+import io.fitplatform.domain.ServerClock
 import io.ktor.client.HttpClient
 import io.ktor.client.HttpClientConfig
 import io.ktor.client.call.body
 import io.ktor.client.engine.HttpClientEngine
 import io.ktor.client.plugins.HttpTimeout
+import io.ktor.client.plugins.api.createClientPlugin
 import io.ktor.client.request.prepareGet
 import io.ktor.client.statement.bodyAsBytes
 import io.ktor.client.statement.bodyAsChannel
+import io.ktor.http.fromHttpToGmtDate
 import io.ktor.utils.io.readAvailable
+import kotlin.time.Instant
 import kotlinx.io.buffered
 import kotlinx.io.files.Path
 import kotlinx.io.files.SystemFileSystem
@@ -114,6 +118,14 @@ internal fun safeFileName(name: String): String =
         .map { if (it.code in 32..126 && it != '"' && it != '\\') it else '_' }
         .joinToString("").take(200).ifBlank { "upload" }
 
+/** Hears the server's time from the Date of every answer: see [ServerClock]. */
+private val ServerTime = createClientPlugin("ServerTime") {
+    onResponse { response ->
+        val at = response.headers[HttpHeaders.Date]?.let { runCatching { it.fromHttpToGmtDate() }.getOrNull() }
+        if (at != null) ServerClock.heard(Instant.fromEpochMilliseconds(at.timestamp))
+    }
+}
+
 /** Typed client for the backend's /api/v1. All credentials stay in [SessionManager]. */
 class FitApi(engine: HttpClientEngine, config: ApiConfig, private val session: SessionManager) {
 
@@ -122,6 +134,7 @@ class FitApi(engine: HttpClientEngine, config: ApiConfig, private val session: S
     private fun HttpClientConfig<*>.configure(config: ApiConfig) {
         expectSuccess = false
         install(ContentNegotiation) { json(ContractsJson) }
+        install(ServerTime)
         install(HttpTimeout) {
             connectTimeoutMillis = 10_000
             requestTimeoutMillis = 30_000

@@ -13,6 +13,7 @@ import io.fitplatform.domain.Plan
 import io.fitplatform.domain.PlanSummary
 import io.fitplatform.domain.PlannedWorkout
 import io.fitplatform.domain.ProfileRepository
+import io.fitplatform.domain.ServerClock
 import io.fitplatform.domain.SkySettings
 import io.fitplatform.domain.TrainingRepository
 import io.fitplatform.domain.WeatherRepository
@@ -113,7 +114,7 @@ class RaceViewModel(
     profiles: ProfileRepository,
     private val weather: WeatherRepository,
     private val sky: SkySettings,
-    private val clock: Clock = Clock.System,
+    private val clock: Clock = ServerClock,
 ) : ViewModel() {
     private val _state = MutableStateFlow(RaceUiState(today = clock.todayIn(TimeZone.currentSystemDefault()), place = sky.place))
     val state: StateFlow<RaceUiState> = _state.asStateFlow()

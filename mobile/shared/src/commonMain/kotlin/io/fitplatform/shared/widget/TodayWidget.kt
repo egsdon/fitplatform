@@ -2,6 +2,7 @@ package io.fitplatform.shared.widget
 
 import io.fitplatform.contracts.api.profile.UnitSystem
 import io.fitplatform.domain.ProfileRepository
+import io.fitplatform.domain.ServerClock
 import io.fitplatform.domain.TrainingRepository
 import io.fitplatform.shared.Dates
 import io.fitplatform.shared.UiText
@@ -55,7 +56,7 @@ fun interface HomeWidgets {
 class TodayWidget(
     private val training: TrainingRepository,
     private val profiles: ProfileRepository? = null,
-    private val clock: Clock = Clock.System,
+    private val clock: Clock = ServerClock,
     private val zone: () -> TimeZone = { TimeZone.currentSystemDefault() },
     private val words: suspend (UiText) -> String = { it.load() },
 ) {

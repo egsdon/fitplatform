@@ -7,7 +7,7 @@ import io.fitplatform.data.auth.SessionManager
 import io.fitplatform.data.db.FitDatabase
 import io.fitplatform.domain.Outcome
 import io.fitplatform.domain.ProgressRepository
-import kotlin.time.Clock
+import io.fitplatform.domain.ServerClock
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.SerializationException
@@ -43,7 +43,7 @@ class ProgressRepositoryImpl(
         // A sign-out while the request was in flight already wiped the cache: write nothing.
         if (session.currentUserId != userId) return@transaction
         byWeeks.forEach { (weeks, p) ->
-            db.cachedProgressQueries.upsert(userId, weeks.toLong(), ContractsJson.encodeToString(ProgressDto.serializer(), p), Clock.System.now().toEpochMilliseconds())
+            db.cachedProgressQueries.upsert(userId, weeks.toLong(), ContractsJson.encodeToString(ProgressDto.serializer(), p), ServerClock.now().toEpochMilliseconds())
         }
     }
 }

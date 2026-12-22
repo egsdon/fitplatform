@@ -39,6 +39,7 @@ import io.fitplatform.domain.PlanNews
 import io.fitplatform.domain.PlanSummary
 import io.fitplatform.domain.PlanWeek
 import io.fitplatform.domain.PlannedWorkout
+import io.fitplatform.domain.ServerClock
 import io.fitplatform.domain.TrainingRepository
 import io.fitplatform.domain.Volume
 import io.fitplatform.domain.WorkoutComparison
@@ -63,7 +64,7 @@ class TrainingRepositoryImpl(
     private val db: FitDatabase,
     private val session: SessionManager,
     private val io: CoroutineDispatcher,
-    private val clock: Clock = Clock.System,
+    private val clock: Clock = ServerClock,
     private val folder: Path = SystemTemporaryDirectory,
 ) : TrainingRepository {
 

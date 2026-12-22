@@ -1,6 +1,7 @@
 package io.fitplatform.shared.calendar
 
 import io.fitplatform.domain.CalendarDay
+import io.fitplatform.domain.ServerClock
 import io.fitplatform.shared.widget.HomeWidgets
 import io.fitplatform.shared.reminders.MorningReminders
 import androidx.lifecycle.ViewModel
@@ -81,7 +82,7 @@ data class CalendarUiState(
 class CalendarViewModel(
     private val training: TrainingRepository,
     profiles: ProfileRepository,
-    private val clock: Clock = Clock.System,
+    private val clock: Clock = ServerClock,
     private val reminders: MorningReminders? = null,
     private val widgets: HomeWidgets? = null,
 ) : ViewModel() {

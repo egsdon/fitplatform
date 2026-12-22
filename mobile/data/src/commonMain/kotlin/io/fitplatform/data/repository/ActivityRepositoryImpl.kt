@@ -23,6 +23,7 @@ import io.fitplatform.domain.AppError
 import io.fitplatform.domain.ImportProblem
 import io.fitplatform.domain.ImportSummary
 import io.fitplatform.domain.Outcome
+import io.fitplatform.domain.ServerClock
 import io.fitplatform.domain.SessionState
 import io.fitplatform.domain.map
 import kotlinx.coroutines.CoroutineDispatcher
@@ -37,7 +38,6 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.SerializationException
-import kotlin.time.Clock
 
 class ActivityRepositoryImpl(
     private val api: FitApi,
@@ -169,7 +169,7 @@ class ActivityRepositoryImpl(
                     user_id = userId,
                     detail_json = ContractsJson.encodeToString(ActivityDetailDto.serializer(), detail.value),
                     streams_json = samples?.let { ContractsJson.encodeToString(ActivityStreamsDto.serializer(), it) },
-                    fetched_at_epoch_ms = Clock.System.now().toEpochMilliseconds(),
+                    fetched_at_epoch_ms = ServerClock.now().toEpochMilliseconds(),
                 )
                 true
             }

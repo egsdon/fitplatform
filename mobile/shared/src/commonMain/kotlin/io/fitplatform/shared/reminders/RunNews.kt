@@ -6,6 +6,7 @@ import io.fitplatform.domain.ActivityRepository
 import io.fitplatform.domain.ActivitySummary
 import io.fitplatform.domain.ProfileRepository
 import io.fitplatform.domain.ReminderSettings
+import io.fitplatform.domain.ServerClock
 import io.fitplatform.domain.TrainingRepository
 import io.fitplatform.shared.UiText
 import io.fitplatform.shared.activities.ActivityFormat
@@ -57,7 +58,7 @@ class RunNews(
     private val notifier: Notifier,
     private val training: TrainingRepository? = null,
     private val profiles: ProfileRepository? = null,
-    private val clock: Clock = Clock.System,
+    private val clock: Clock = ServerClock,
     private val zone: () -> TimeZone = { TimeZone.currentSystemDefault() },
     private val words: suspend (UiText) -> String = { it.load() },
 ) {

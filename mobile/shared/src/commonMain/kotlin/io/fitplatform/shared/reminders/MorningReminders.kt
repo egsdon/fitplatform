@@ -7,6 +7,7 @@ import io.fitplatform.domain.ActivityRepository
 import io.fitplatform.domain.MorningReminder
 import io.fitplatform.domain.ProfileRepository
 import io.fitplatform.domain.ReminderSettings
+import io.fitplatform.domain.ServerClock
 import io.fitplatform.domain.SkySettings
 import io.fitplatform.domain.TrainingRepository
 import io.fitplatform.shared.UiText
@@ -64,7 +65,7 @@ class MorningReminders(
     private val activities: ActivityRepository? = null,
     /** Where the last forecast is kept, to say when it is best to go. */
     private val sky: SkySettings? = null,
-    private val clock: Clock = Clock.System,
+    private val clock: Clock = ServerClock,
     private val zone: () -> TimeZone = { TimeZone.currentSystemDefault() },
     private val words: suspend (UiText) -> String = { it.load() },
 ) {

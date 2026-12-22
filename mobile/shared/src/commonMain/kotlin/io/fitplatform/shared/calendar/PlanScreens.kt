@@ -71,6 +71,7 @@ import io.fitplatform.domain.Plan
 import io.fitplatform.domain.PlanSummary
 import io.fitplatform.domain.PlanWeek
 import io.fitplatform.domain.PlannedWorkout
+import io.fitplatform.domain.ServerClock
 import io.fitplatform.shared.Dates
 import io.fitplatform.shared.UiText
 import io.fitplatform.shared.joinedBy
@@ -184,7 +185,6 @@ import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
 import org.koin.core.parameter.parametersOf
-import kotlin.time.Clock
 
 /** How many weeks a plan's page shows before "Show all". */
 private const val WEEKS_SHOWN = 4
@@ -628,7 +628,7 @@ fun PlanHistoryScreen(onBack: () -> Unit, onOpenPlan: (String) -> Unit) {
         vm.load()
         onPauseOrDispose { }
     }
-    val today = remember { Clock.System.todayIn(TimeZone.currentSystemDefault()) }
+    val today = remember { ServerClock.todayIn(TimeZone.currentSystemDefault()) }
     FitPage(
         sky = true,
         top = { SkyTop(room = 72.dp) },
@@ -665,7 +665,7 @@ fun PlansScreen(onBack: () -> Unit, onOpenPlan: (String) -> Unit, onNewPlan: () 
         vm.load()
         onPauseOrDispose { }
     }
-    val today = remember { Clock.System.todayIn(TimeZone.currentSystemDefault()) }
+    val today = remember { ServerClock.todayIn(TimeZone.currentSystemDefault()) }
     FitPage(
         sky = true,
         top = { SkyTop(room = 72.dp) },

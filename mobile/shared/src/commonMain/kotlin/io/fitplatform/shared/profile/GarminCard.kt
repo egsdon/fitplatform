@@ -31,6 +31,7 @@ import io.fitplatform.designsystem.FitSecondaryButton
 import io.fitplatform.designsystem.FitSheet
 import io.fitplatform.designsystem.FitTextButton
 import io.fitplatform.designsystem.MessageBanner
+import io.fitplatform.domain.ServerClock
 import io.fitplatform.shared.GarminSignInResult
 import io.fitplatform.shared.GarminSignInResult.Reason
 import io.fitplatform.shared.calendar.TrainingFormat
@@ -74,7 +75,6 @@ import io.fitplatform.shared.ui.TestTags
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toLocalDateTime
 import org.jetbrains.compose.resources.stringResource
-import kotlin.time.Clock
 
 /**
  * Garmin's status, and behind it the one action that fits. Connecting opens Garmin's sign-in page in the browser; the
@@ -91,7 +91,7 @@ fun GarminCard(vm: GarminViewModel) {
     }
     val connection = s.connection
     val zone = remember { TimeZone.currentSystemDefault() }
-    val today = Clock.System.now().toLocalDateTime(zone).date
+    val today = ServerClock.now().toLocalDateTime(zone).date
     val working = connection?.takeIf { it.configured && it.status == IntegrationStatus.CONNECTED }
     val connected = working != null
 
@@ -201,7 +201,7 @@ private fun statusLine(s: GarminCardState, connection: IntegrationDto?): String 
         IntegrationStatus.NOT_CONNECTED -> stringResource(Res.string.garmin_not_connected)
         IntegrationStatus.CONNECTED -> connection.connectedAt?.let {
             val zone = TimeZone.currentSystemDefault()
-            stringResource(Res.string.garmin_connected_since, TrainingFormat.date(it.toLocalDateTime(zone).date, Clock.System.now().toLocalDateTime(zone).year).resolve())
+            stringResource(Res.string.garmin_connected_since, TrainingFormat.date(it.toLocalDateTime(zone).date, ServerClock.now().toLocalDateTime(zone).year).resolve())
         } ?: stringResource(Res.string.garmin_connected)
         // The server says why when it isn't about signing in: its own key ended.
         IntegrationStatus.NEEDS_REAUTH -> connection.lastError?.takeIf { connection.capabilities.activityImport }

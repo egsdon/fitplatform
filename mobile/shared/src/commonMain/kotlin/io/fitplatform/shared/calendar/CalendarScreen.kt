@@ -251,11 +251,13 @@ private fun WeekTop(week: CalendarWeek?, s: CalendarUiState, onPrevious: () -> U
             Row(Modifier.align(Alignment.BottomCenter).fillMaxWidth().padding(bottom = 6.dp)) {
                 days.forEach { (date, _) ->
                     val description = dayDescription(date, week?.days?.firstOrNull { it.date == date }, s.today, matched).resolve()
-                    Text(
-                        TrainingFormat.shortDayName(date.dayOfWeek).resolve().take(1),
-                        Modifier.weight(1f).clearAndSetSemantics { contentDescription = description },
-                        style = MaterialTheme.typography.titleSmall, color = if (date == s.today) FitColors.Accent else FitColors.Muted, textAlign = TextAlign.Center,
-                    )
+                    // The day is its letter and its stop on the trail above it, tall enough to find with a finger and a screen reader.
+                    Box(Modifier.weight(1f).heightIn(min = 48.dp).clearAndSetSemantics { contentDescription = description }, Alignment.BottomCenter) {
+                        Text(
+                            TrainingFormat.shortDayName(date.dayOfWeek).resolve().take(1),
+                            style = MaterialTheme.typography.titleSmall, color = if (date == s.today) FitColors.Accent else FitColors.Muted,
+                        )
+                    }
                 }
             }
         },

@@ -65,7 +65,8 @@ class SmokeTest {
 
         // Its button appears only once the map has its style and tiles from OpenFreeMap.
         await(hasTestTag(TestTags.MAP_EXPAND), "the map to load", MAP_TIMEOUT_MS)
-        compose.onNodeWithTag(TestTags.MAP_EXPAND).performClick()
+        // On a small phone the map's button is below the screen.
+        compose.onNodeWithTag(TestTags.MAP_EXPAND).performScrollTo().performClick()
         await(hasTestTag(TestTags.MAP_CLOSE), "the full-screen map")
         compose.onNodeWithTag(TestTags.MAP_CLOSE).performClick()
         awaitGone(hasTestTag(TestTags.MAP_CLOSE), "the full-screen map to close")

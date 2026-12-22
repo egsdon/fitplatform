@@ -232,7 +232,6 @@
     <string name="sports_multisport">Multisport</string>
     <string name="sports_other">Other</string>
     <string name="date_tomorrow">Tomorrow</string>
-    <string name="date_tonight">Tonight</string>
     <!-- %1$d the day, %2$s a month: "14 February" -->
     <string name="date_day_month_long">%1$d %2$s</string>
     <!-- "14 to 20 December" -->

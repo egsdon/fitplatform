@@ -1,5 +1,11 @@
 package io.fitplatform.shared.home
 
+import io.fitplatform.designsystem.LocalSky
+import io.fitplatform.designsystem.RowsCard
+import io.fitplatform.designsystem.SkyHills
+import io.fitplatform.designsystem.SkyLine
+import io.fitplatform.designsystem.SkyRunner
+import io.fitplatform.designsystem.TrailColor
 import io.fitplatform.shared.UiText
 import io.fitplatform.shared.profile.AvatarButton
 import io.fitplatform.shared.progress.RecoveryFormat
@@ -8,7 +14,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -21,7 +26,6 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -38,38 +42,38 @@ import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.fitplatform.designsystem.FitColors
 import io.fitplatform.contracts.api.profile.UnitSystem
+import io.fitplatform.shared.resources.home_afternoon
+import io.fitplatform.shared.resources.home_evening
+import io.fitplatform.shared.resources.home_morning
+import io.fitplatform.shared.resources.home_night
+import io.fitplatform.shared.resources.home_nothing_today_title
+import io.fitplatform.shared.resources.home_outside
+import io.fitplatform.shared.resources.home_rest_day_title
 import io.fitplatform.shared.resources.profile_title
-import io.fitplatform.shared.resources.tab_home
 import androidx.compose.ui.text.style.TextOverflow
 import io.fitplatform.shared.activities.ActivityTile
+import io.fitplatform.shared.sky.SkyModel
 import io.fitplatform.shared.trophies.NewTrophyCard
-import io.fitplatform.shared.ui.PageTitle
 import io.fitplatform.designsystem.FitCard
 import io.fitplatform.designsystem.FitIcons
 import io.fitplatform.designsystem.FitPage
 import io.fitplatform.designsystem.FitPrimaryButton
 import io.fitplatform.designsystem.FitRow
 import io.fitplatform.designsystem.FitSecondaryButton
-import io.fitplatform.designsystem.PanelOverlap
 import io.fitplatform.designsystem.RowLine
 import io.fitplatform.designsystem.SmallNote
-import io.fitplatform.designsystem.Streets
 import io.fitplatform.designsystem.headlineFor
-import io.fitplatform.designsystem.pageTopPadding
 import io.fitplatform.designsystem.part
 import io.fitplatform.domain.ActivitySummary
 import io.fitplatform.domain.PlannedWorkout
 import io.fitplatform.domain.Profile
 import io.fitplatform.shared.Dates
 import io.fitplatform.shared.activities.ActivityFormat
-import io.fitplatform.shared.calendar.DaySheet
 import io.fitplatform.shared.calendar.TrainingFormat
 import io.fitplatform.shared.calendar.WeekCircles
 import io.fitplatform.shared.calendar.WorkoutState
 import io.fitplatform.shared.calendar.WorkoutWords
-import io.fitplatform.shared.calendar.canMove
 import io.fitplatform.shared.calendar.matchedActivities
-import io.fitplatform.shared.calendar.moveLabel
 import io.fitplatform.shared.calendar.thisWeekWords
 import io.fitplatform.shared.calendar.workoutLine
 import io.fitplatform.shared.joinedBy
@@ -82,9 +86,6 @@ import io.fitplatform.shared.resources.calendar_not_saved_title
 import io.fitplatform.shared.resources.calendar_not_saved_week
 import io.fitplatform.shared.resources.calendar_run_may_match
 import io.fitplatform.shared.resources.calendar_this_week
-import io.fitplatform.shared.resources.date_today
-import io.fitplatform.shared.resources.date_tonight
-import io.fitplatform.shared.resources.home_how_it_went
 import io.fitplatform.shared.resources.home_last_run
 import io.fitplatform.shared.resources.home_make_plan
 import io.fitplatform.shared.resources.home_next_run
@@ -93,21 +94,19 @@ import io.fitplatform.shared.resources.home_no_plan_title
 import io.fitplatform.shared.resources.home_offline
 import io.fitplatform.shared.resources.home_save_for_watch
 import io.fitplatform.shared.resources.home_tomorrow
-import io.fitplatform.shared.resources.home_workout
-import io.fitplatform.shared.resources.move_dots
-import io.fitplatform.shared.resources.move_title
-import io.fitplatform.shared.resources.workout_move
+import io.fitplatform.shared.ui.SkyLineText
+import io.fitplatform.shared.ui.SkyTop
 import io.fitplatform.shared.ui.TestTags
+import io.fitplatform.shared.ui.heroHeight
 import io.fitplatform.shared.ui.loadingPart
 import io.fitplatform.shared.ui.messagePart
-import kotlinx.datetime.DatePeriod
+import io.fitplatform.shared.uiText
+import kotlin.math.roundToInt
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
-import kotlinx.datetime.plus
-import kotlinx.datetime.toLocalDateTime
 import org.jetbrains.compose.resources.stringResource
+import org.koin.compose.koinInject
 import org.koin.compose.viewmodel.koinViewModel
-import kotlin.time.Clock
 
 /** Home: today's workout or run if there is one, how your body is doing, the last run, and how the week stands. */
 @Composable
@@ -118,7 +117,6 @@ fun HomeScreen(
     onOpenWorkout: (String) -> Unit,
     onOpenActivity: (String) -> Unit,
     onNewPlan: () -> Unit,
-    onNewWorkout: (LocalDate) -> Unit,
     onOpenTrophies: () -> Unit = {},
 ) {
     val vm = koinViewModel<HomeViewModel>()
@@ -132,19 +130,33 @@ fun HomeScreen(
     // Once downloaded, ask where the watch's file goes; the view model hears back from the saver.
     val save = rememberFileSaver(onDone = vm::watchFileHandled)
     LaunchedEffect(s.watchFile) { s.watchFile?.let(save) }
-    var moving by remember { mutableStateOf<PlannedWorkout?>(null) }
     val zone = remember(profile?.timezone) { zoneOf(profile) }
 
     // An earlier day's run has a card of its own; today's is in the card about today.
     val lastRun = s.lastRun?.let { it to ActivityFormat.localStart(it.startAt, it.utcOffsetS, zone).date }?.takeIf { it.second != s.today }
     val cards = remember(s.progress, s.today, profile) { s.progress?.let { Insights.of(it, s.today, profile) }.orEmpty() }
+    val sky = LocalSky.current
+    val outside by koinInject<SkyModel>().temperature.collectAsStateWithLifecycle()
+    val now = dayPart(s.today, sky.time.hour.toInt(), outside, s.units).resolve()
+    val today = if (s.loaded) todayOn(s, onOpenWorkout, onOpenActivity) else null
     FitPage(
-        top = { Streets(Modifier.fillMaxWidth().height(pageTopPadding() + 40.dp + PanelOverlap)) },
+        sky = true,
+        top = {
+            SkyTop(Modifier.testTag(TestTags.HOME_TODAY), HomeHills, room = 148.dp, height = heroHeight(0.44f), lines = HomeTrail, runner = HomeRunner) {
+                if (today != null) {
+                    val open = today.open
+                    val tap = if (open != null) Modifier.clickable(interactionSource = null, indication = null, role = Role.Button, onClick = open) else Modifier
+                    Column(Modifier.fillMaxWidth().then(tap)) {
+                        Text(today.title, Modifier.semantics { heading() }, style = headlineFor(today.title))
+                        if (today.line != null) SkyLineText(today.line)
+                    }
+                }
+            }
+        },
         bar = {
-            PageTitle(stringResource(Res.string.tab_home))
+            Text(now, Modifier.weight(1f).padding(start = 6.dp).testTag(TestTags.SCREEN_TITLE), style = MaterialTheme.typography.titleMedium, color = FitColors.OnSky, maxLines = 1, overflow = TextOverflow.Ellipsis)
             profile?.let { AvatarButton(it.displayName, stringResource(Res.string.profile_title), onOpenProfile, Modifier.testTag(TestTags.HOME_PROFILE)) }
         },
-        picture = true,
     ) {
         messagePart(s.message, s.messageIsError, vm::dismissMessage)
         if (!s.loaded) {
@@ -152,38 +164,21 @@ fun HomeScreen(
             return@FitPage
         }
         val week = s.week?.takeIf { w -> s.currentPlan != null || s.next != null || w.days.any { it.workouts.isNotEmpty() || it.activities.isNotEmpty() } }
-        // A day without a workout or a run has no card, unless there is nothing else to show either.
-        val onToday = s.todayDay?.let { it.workouts.isNotEmpty() || it.activities.isNotEmpty() } == true
-        val today = onToday || (cards.isEmpty() && week == null && lastRun == null)
-        if (today) {
-            part(key = "today") {
-                FitCard(Modifier.testTag(TestTags.HOME_TODAY), padding = PaddingValues(horizontal = 18.dp, vertical = 18.dp)) {
-                    Today(
-                        s,
-                        evening = remember(s) { Clock.System.now().toLocalDateTime(zone).hour >= 17 },
-                        onOpenWorkout, onOpenActivity, onNewPlan,
-                        onNewWorkout = { onNewWorkout(s.today) },
-                        onSave = vm::saveForWatch,
-                        onMove = { moving = it },
-                        onRetry = vm::refresh,
-                        hint = s.recovery?.let { RecoveryFormat.hint(it, s.today) },
-                    )
-                }
-            }
+        part(key = "today") {
+            TodayActions(s, onOpenWorkout, onOpenActivity, onNewPlan, onSave = vm::saveForWatch, onRetry = vm::refresh, hint = s.recovery?.let { RecoveryFormat.hint(it, s.today) })
         }
         val progress = s.progress
         if (progress != null && cards.isNotEmpty()) {
-            part(key = "insights", top = if (today) CARD_GAP else 0.dp) { InsightGrid(progress, cards) }
+            part(key = "insights", top = CARD_GAP) { InsightGrid(progress, cards) }
         }
-        val first = !today && cards.isEmpty()
         if (newTrophies.isNotEmpty()) {
-            part(key = "trophy", top = if (first) 0.dp else CARD_GAP) { NewTrophyCard(newTrophies, s.units, onOpenTrophies) }
+            part(key = "trophy", top = CARD_GAP) { NewTrophyCard(newTrophies, s.units, onOpenTrophies) }
         }
         lastRun?.let { (run, day) ->
-            part(key = "last-run", top = if (first && newTrophies.isEmpty()) 0.dp else CARD_GAP) { LastRunCard(run, day, s.today, s.units) { onOpenActivity(run.id) } }
+            part(key = "last-run", top = CARD_GAP) { LastRunCard(run, day, s.today, s.units) { onOpenActivity(run.id) } }
         }
         if (week != null) {
-            part(key = "week", top = if (first && newTrophies.isEmpty() && lastRun == null) 0.dp else CARD_GAP) {
+            part(key = "week", top = CARD_GAP) {
                 val (done, remark) = thisWeekWords(week, s.today, s.units)
                 val next = s.next
                 FitCard(Modifier.testTag(TestTags.HOME_WEEK), onClick = onOpenPlanTab) {
@@ -209,21 +204,6 @@ fun HomeScreen(
             if (s.offline) SmallNote(stringResource(Res.string.home_offline))
         }
     }
-
-    moving?.let { w ->
-        DaySheet(
-            title = stringResource(Res.string.move_title, w.definition.name),
-            subtitle = stringResource(Res.string.move_dots),
-            initial = s.today.plus(DatePeriod(days = 1)),
-            today = s.today,
-            min = s.today,
-            max = s.today.plus(DatePeriod(days = 366)),
-            confirm = { moveLabel(it, s.today) },
-            onPick = { vm.move(w, it) },
-            onDismiss = { moving = null },
-            busy = vm::busyDays,
-        )
-    }
 }
 
 private fun zoneOf(p: Profile?) = p?.timezone?.let { runCatching { TimeZone.of(it) }.getOrNull() } ?: TimeZone.currentSystemDefault()
@@ -247,99 +227,93 @@ private fun LastRunCard(run: ActivitySummary, day: LocalDate, today: LocalDate, 
     }
 }
 
-/** What is on today, large, and the one or two things to do about it. */
+private val HomeHills = SkyHills.plain()
+private val HomeTrail = listOf(SkyLine(TrailColor, dotted = true, below = 9.dp))
+private val HomeRunner = SkyRunner(below = 9.dp)
+
+/** "Tuesday afternoon, 6°", or without the temperature while it isn't known. */
+internal fun dayPart(today: LocalDate, hour: Int, celsius: Double?, units: UnitSystem): UiText {
+    val part = when (hour) {
+        in 5..11 -> Res.string.home_morning
+        in 12..16 -> Res.string.home_afternoon
+        in 17..21 -> Res.string.home_evening
+        else -> Res.string.home_night
+    }
+    val words = uiText(part, TrainingFormat.dayName(today.dayOfWeek))
+    if (celsius == null) return words
+    val degrees = if (units == UnitSystem.IMPERIAL) celsius * 9 / 5 + 32 else celsius
+    return uiText(Res.string.home_outside, words, degrees.roundToInt().toString())
+}
+
+/** What today is about: its name, a line about it, and the page it leads to. */
+private class OnToday(val title: String, val line: String?, val open: (() -> Unit)? = null)
+
+private val HomeState.toDo: PlannedWorkout? get() = todayDay?.workouts.orEmpty().firstOrNull { TrainingFormat.state(it, today) == WorkoutState.PLANNED }
+private val HomeState.done: PlannedWorkout? get() = todayDay?.workouts.orEmpty().firstOrNull { TrainingFormat.state(it, today) == WorkoutState.DONE }
+
+/** Today's runs that no workout asked for. */
+private val HomeState.runs: List<ActivitySummary> get() = week.matchedActivities().let { matched -> todayDay?.activities.orEmpty().filter { it.id !in matched } }
+
 @Composable
-private fun Today(
+private fun todayOn(s: HomeState, onOpenWorkout: (String) -> Unit, onOpenActivity: (String) -> Unit): OnToday {
+    val toDo = s.toDo
+    val done = s.done
+    val run = s.runs.firstOrNull()
+    val next = s.next?.let { nextWords(it, s) }
+    return when {
+        toDo != null -> OnToday(toDo.definition.name, WorkoutWords.line(toDo, s.units).resolve().replaceFirstChar { it.uppercase() }) { onOpenWorkout(toDo.id) }
+        done != null -> OnToday(done.definition.name, workoutLine(done, s.units).resolve()) { onOpenWorkout(done.id) }
+        run != null -> OnToday(run.name, ActivityFormat.lineWithSize(run, s.units).resolve()) { onOpenActivity(run.id) }
+        s.week == null -> OnToday(stringResource(Res.string.calendar_not_saved_title), stringResource(Res.string.calendar_not_saved_week))
+        s.currentPlan == null && next == null -> OnToday(stringResource(Res.string.home_no_plan_title), stringResource(Res.string.home_no_plan_text))
+        s.todayDay?.restDay == true -> OnToday(stringResource(Res.string.home_rest_day_title), next)
+        else -> OnToday(stringResource(Res.string.home_nothing_today_title), next)
+    }
+}
+
+/** The one thing to do about today, and whatever else the day holds. */
+@Composable
+private fun TodayActions(
     s: HomeState,
-    evening: Boolean,
     onOpenWorkout: (String) -> Unit,
     onOpenActivity: (String) -> Unit,
     onNewPlan: () -> Unit,
-    onNewWorkout: () -> Unit,
     onSave: (PlannedWorkout) -> Unit,
-    onMove: (PlannedWorkout) -> Unit,
     onRetry: () -> Unit,
-    hint: UiText? = null,
+    hint: UiText?,
 ) {
-    val day = s.todayDay
-    val workouts = day?.workouts.orEmpty()
-    val matched = s.week.matchedActivities()
-    val runs = day?.activities.orEmpty().filter { it.id !in matched }
-    val toDo = workouts.firstOrNull { TrainingFormat.state(it, s.today) == WorkoutState.PLANNED }
-    val done = workouts.firstOrNull { TrainingFormat.state(it, s.today) == WorkoutState.DONE }
-    val today = stringResource(Res.string.date_today)
+    val toDo = s.toDo
+    val done = s.done
+    val wide = Modifier.fillMaxWidth()
     when {
         toDo != null -> {
-            Headline(toDo.definition.name, if (evening) stringResource(Res.string.date_tonight) else today, WorkoutWords.line(toDo, s.units).resolve().replaceFirstChar { it.uppercase() }) { onOpenWorkout(toDo.id) }
-            Buttons {
-                FitPrimaryButton(stringResource(Res.string.home_save_for_watch), { onSave(toDo) }, Modifier.weight(1f), loading = s.busy)
-                if (toDo.canMove) FitSecondaryButton(stringResource(Res.string.workout_move), { onMove(toDo) }, enabled = !s.busy)
-            }
+            FitPrimaryButton(stringResource(Res.string.home_save_for_watch), { onSave(toDo) }, wide, loading = s.busy)
             if (toDo.suggestedActivityId != null) {
                 FitRow(stringResource(Res.string.calendar_run_may_match), Modifier.padding(top = 8.dp), onClick = { onOpenWorkout(toDo.id) })
             }
             hint?.let { SmallNote(it.resolve(), Modifier.padding(top = 12.dp).testTag(TestTags.HOME_HINT)) }
         }
-        done != null -> {
-            Headline(done.definition.name, today, workoutLine(done, s.units).resolve()) { onOpenWorkout(done.id) }
-            Buttons {
-                FitSecondaryButton(stringResource(Res.string.home_how_it_went), { onOpenWorkout(done.id) }, Modifier.weight(1f))
-                FitSecondaryButton(stringResource(Res.string.home_workout), onNewWorkout, Modifier.weight(1f), icon = FitIcons.Plus)
-            }
-        }
-        runs.isNotEmpty() -> {
-            val run = runs.first()
-            Headline(run.name, today, ActivityFormat.lineWithSize(run, s.units).resolve()) { onOpenActivity(run.id) }
-            Buttons {
-                FitSecondaryButton(stringResource(Res.string.home_how_it_went), { onOpenActivity(run.id) }, Modifier.weight(1f))
-                FitSecondaryButton(stringResource(Res.string.home_workout), onNewWorkout, Modifier.weight(1f), icon = FitIcons.Plus)
-            }
-        }
-        s.week == null -> {
-            Headline(stringResource(Res.string.calendar_not_saved_title), null, stringResource(Res.string.calendar_not_saved_week))
-            Buttons { FitSecondaryButton(stringResource(Res.string.action_try_again), onRetry, Modifier.weight(1f)) }
-        }
-        else -> {
-            Headline(stringResource(Res.string.home_no_plan_title), null, s.next?.let { nextWords(it, s) } ?: stringResource(Res.string.home_no_plan_text))
-            Buttons {
-                FitPrimaryButton(stringResource(Res.string.home_make_plan), onNewPlan, Modifier.weight(1f))
-                FitSecondaryButton(stringResource(Res.string.home_workout), onNewWorkout, icon = FitIcons.Plus)
-            }
-        }
+        done != null || s.runs.isNotEmpty() -> Unit
+        s.week == null -> FitSecondaryButton(stringResource(Res.string.action_try_again), onRetry, wide)
+        s.currentPlan == null && s.next == null -> FitPrimaryButton(stringResource(Res.string.home_make_plan), onNewPlan, wide)
     }
-    // Whatever else the day holds, under what it is about.
     val main = toDo ?: done
-    val alsoWorkouts = workouts.filter { it != main }
-    val alsoRuns = if (main == null) runs.drop(1) else runs
+    val alsoWorkouts = s.todayDay?.workouts.orEmpty().filter { it != main }
+    val alsoRuns = if (main == null) s.runs.drop(1) else s.runs
     if (alsoWorkouts.isNotEmpty() || alsoRuns.isNotEmpty()) {
-        Column(Modifier.padding(top = 12.dp)) {
-            alsoWorkouts.forEach { w ->
-                FitRow(
-                    w.definition.name,
-                    remark = listOf(TrainingFormat.stateLabel(TrainingFormat.state(w, s.today)), workoutLine(w, s.units)).joinedBy(", ").resolve(),
-                    onClick = { onOpenWorkout(w.id) },
-                )
-            }
-            alsoRuns.forEach { a -> FitRow(a.name, remark = ActivityFormat.lineWithSize(a, s.units).resolve(), onClick = { onOpenActivity(a.id) }) }
-        }
+        RowsCard(
+            alsoWorkouts.map<PlannedWorkout, @Composable () -> Unit> { w ->
+                {
+                    FitRow(
+                        w.definition.name,
+                        remark = listOf(TrainingFormat.stateLabel(TrainingFormat.state(w, s.today)), workoutLine(w, s.units)).joinedBy(", ").resolve(),
+                        onClick = { onOpenWorkout(w.id) },
+                    )
+                }
+            } + alsoRuns.map<ActivitySummary, @Composable () -> Unit> { a -> { FitRow(a.name, remark = ActivityFormat.lineWithSize(a, s.units).resolve(), onClick = { onOpenActivity(a.id) }) } },
+            Modifier.padding(top = if (toDo != null) CARD_GAP else 0.dp),
+        )
     }
-}
-
-@Composable
-private fun Headline(title: String, day: String?, line: String?, onClick: (() -> Unit)? = null) {
-    val tap = if (onClick != null) Modifier.clickable(interactionSource = null, indication = null, role = Role.Button, onClick = onClick) else Modifier
-    Column(Modifier.fillMaxWidth().then(tap)) {
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            Text(title, Modifier.weight(1f).alignByBaseline().semantics { heading() }, style = headlineFor(title))
-            if (day != null) Text(day, Modifier.alignByBaseline(), style = MaterialTheme.typography.titleMedium, color = FitColors.Muted)
-        }
-        if (line != null) Text(line, Modifier.padding(top = 2.dp), style = MaterialTheme.typography.bodyLarge, color = FitColors.Muted)
-    }
-}
-
-@Composable
-private fun Buttons(content: @Composable RowScope.() -> Unit) {
-    Row(Modifier.fillMaxWidth().padding(top = 18.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), content = content)
 }
 
 /** "Next: Tuesday, Easy run, 8 km". */

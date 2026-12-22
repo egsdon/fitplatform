@@ -3,9 +3,7 @@ package io.fitplatform.shared.profile
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -15,8 +13,6 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.semantics.heading
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.LifecycleResumeEffect
@@ -31,11 +27,8 @@ import io.fitplatform.designsystem.FitRow
 import io.fitplatform.designsystem.FitSecondaryButton
 import io.fitplatform.designsystem.FitSheet
 import io.fitplatform.designsystem.FitTextField
-import io.fitplatform.designsystem.PanelOverlap
 import io.fitplatform.designsystem.RowsCard
 import io.fitplatform.designsystem.SectionTitle
-import io.fitplatform.designsystem.Streets
-import io.fitplatform.designsystem.pageTopPadding
 import io.fitplatform.designsystem.part
 import io.fitplatform.shared.Dates
 import io.fitplatform.shared.resolve
@@ -73,6 +66,8 @@ import io.fitplatform.shared.resources.profile_your_data
 import io.fitplatform.shared.resources.profile_your_password
 import io.fitplatform.shared.resources.register_password_hint
 import io.fitplatform.shared.ui.BackButton
+import io.fitplatform.shared.ui.SkyTitle
+import io.fitplatform.shared.ui.SkyTop
 import io.fitplatform.shared.ui.TestTags
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toLocalDateTime
@@ -101,19 +96,14 @@ fun AccountScreen(onBack: () -> Unit) {
     val title = stringResource(Res.string.account_title)
 
     FitPage(
-        top = { Streets(Modifier.fillMaxWidth().height(pageTopPadding() + 40.dp + PanelOverlap)) },
+        sky = true,
+        top = {
+            val since = m.account?.let { Dates.monthYear(it.createdAt.toLocalDateTime(TimeZone.currentSystemDefault()).date).resolve() }
+            SkyTop { SkyTitle(title, since?.let { stringResource(Res.string.account_since, it) }) }
+        },
         bar = { BackButton(onBack) },
-        scrolledTitle = title,
-        picture = true,
     ) {
-        part(key = "who") {
-            Text(title, Modifier.testTag(TestTags.SCREEN_TITLE).semantics { heading() }, style = MaterialTheme.typography.headlineLarge)
-            m.account?.let {
-                val since = Dates.monthYear(it.createdAt.toLocalDateTime(TimeZone.currentSystemDefault()).date).resolve()
-                Text(stringResource(Res.string.account_since, since), Modifier.padding(top = 4.dp), style = MaterialTheme.typography.bodyLarge, color = FitColors.Muted)
-            }
-        }
-        part(key = "details", top = 24.dp) {
+        part(key = "details") {
             RowsCard(
                 listOf(
                     { FitRow(stringResource(Res.string.account_email), Modifier.testTag(TestTags.ACCOUNT_EMAIL), remark = m.account?.email ?: s.profile?.email) },

@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -13,7 +14,6 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Icon
@@ -21,6 +21,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -31,13 +32,13 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.fitplatform.contracts.api.activity.Sport
 import io.fitplatform.contracts.api.plan.PlanStatus
 import io.fitplatform.contracts.api.profile.UnitSystem
-import io.fitplatform.designsystem.BarItem
 import io.fitplatform.designsystem.DayCircle
 import io.fitplatform.designsystem.DayState
 import io.fitplatform.designsystem.DayStateMark
@@ -51,15 +52,16 @@ import io.fitplatform.designsystem.FitPrimaryButton
 import io.fitplatform.designsystem.FitSecondaryButton
 import io.fitplatform.designsystem.FitSegments
 import io.fitplatform.designsystem.FitTextButton
-import io.fitplatform.designsystem.LabeledBars
-import io.fitplatform.designsystem.PanelOverlap
-import io.fitplatform.designsystem.RollingText
 import io.fitplatform.designsystem.RoundButton
 import io.fitplatform.designsystem.RowLine
 import io.fitplatform.designsystem.SectionTitle
+import io.fitplatform.designsystem.SkyDot
+import io.fitplatform.designsystem.SkyHills
+import io.fitplatform.designsystem.SkyLine
 import io.fitplatform.designsystem.SmallNote
-import io.fitplatform.designsystem.pageTopPadding
+import io.fitplatform.designsystem.TrailColor
 import io.fitplatform.designsystem.part
+import io.fitplatform.designsystem.smoothThrough
 import io.fitplatform.domain.ActivitySummary
 import io.fitplatform.domain.CalendarDay
 import io.fitplatform.domain.CalendarWeek
@@ -110,6 +112,7 @@ import io.fitplatform.shared.resources.calendar_today
 import io.fitplatform.shared.resources.calendar_totals_incomplete
 import io.fitplatform.shared.resources.calendar_week_no_running
 import io.fitplatform.shared.resources.calendar_week_not_saved
+import io.fitplatform.shared.resources.calendar_week_of
 import io.fitplatform.shared.resources.calendar_week_planned_time_unknown
 import io.fitplatform.shared.resources.calendar_weeks
 import io.fitplatform.shared.resources.calendar_your_plans
@@ -120,6 +123,7 @@ import io.fitplatform.shared.resources.tab_plan
 import io.fitplatform.shared.resources.week_row_of
 import io.fitplatform.shared.resources.week_row_planned
 import io.fitplatform.shared.ui.PageTitle
+import io.fitplatform.shared.ui.SkyTop
 import io.fitplatform.shared.ui.TestTags
 import io.fitplatform.shared.ui.loadingPart
 import io.fitplatform.shared.ui.messagePart
@@ -157,20 +161,12 @@ fun CalendarScreen(
     val hasContent = if (isMonth) s.monthMondays.any { it in s.weeks } else week != null
 
     FitPage(
-        top = {
-            Column(Modifier.align(Alignment.TopCenter).widthIn(max = 720.dp).fillMaxWidth().padding(top = pageTopPadding(), bottom = PanelOverlap + 18.dp)) {
-                FitSegments(
-                    listOf(CalendarMode.WEEK to stringResource(Res.string.calendar_mode_week), CalendarMode.MONTH to stringResource(Res.string.calendar_mode_month)),
-                    s.mode, vm::setMode, Modifier.padding(horizontal = 18.dp),
-                    container = FitColors.Raised,
-                    tag = { if (it == CalendarMode.WEEK) TestTags.MODE_WEEK else TestTags.MODE_MONTH },
-                )
-                Pager(s, isMonth, vm::previous, vm::next)
-                if (isMonth) MonthGrid(s, vm::openDay) else WeekBars(week, s)
-            }
-        },
+        sky = true,
+        top = { if (isMonth) SkyTop { Pager(s, true, null, vm::previous, vm::next) } else WeekTop(week, s, vm::previous, vm::next) },
         bar = {
-            PageTitle(stringResource(Res.string.tab_plan))
+            val plan = s.currentPlan
+            val (n, of) = if (plan != null && !isMonth) planWeek(plan, s.weekStart) else 0 to 0
+            PageTitle(if (n in 1..of) stringResource(Res.string.calendar_week_of, n, of) else stringResource(Res.string.tab_plan))
             if (!s.isCurrent) FitTextButton(stringResource(Res.string.calendar_today), vm::current)
             RoundButton(
                 FitIcons.Plus, stringResource(Res.string.calendar_add_workout),
@@ -183,6 +179,14 @@ fun CalendarScreen(
         onRefresh = vm::refresh,
     ) {
         messagePart(s.message, s.messageIsError, vm::dismissMessage)
+        part(key = "mode") {
+            FitSegments(
+                listOf(CalendarMode.WEEK to stringResource(Res.string.calendar_mode_week), CalendarMode.MONTH to stringResource(Res.string.calendar_mode_month)),
+                s.mode, vm::setMode, container = FitColors.Top,
+                tag = { if (it == CalendarMode.WEEK) TestTags.MODE_WEEK else TestTags.MODE_MONTH },
+            )
+        }
+        if (isMonth) part(key = "month", top = 12.dp) { FitCard(padding = PaddingValues(horizontal = 4.dp, vertical = 14.dp)) { MonthGrid(s, vm::openDay) } }
         when {
             isMonth && hasContent -> monthParts(s, vm::showWeek)
             !isMonth && week != null -> weekParts(week, s, onOpenWorkout, onOpenActivity, onOpenPlan, onNewPlan, onNewWorkout)
@@ -203,54 +207,81 @@ fun CalendarScreen(
     }
 }
 
-/** "‹ 14 to 20 December ›". */
+/** "8 of 33 km" and "22 to 28 December" with the ways to the weeks beside it; for a month only its name. */
 @Composable
-private fun Pager(s: CalendarUiState, isMonth: Boolean, onPrevious: () -> Unit, onNext: () -> Unit) {
-    Row(Modifier.fillMaxWidth().padding(start = 12.dp, end = 12.dp, top = 12.dp, bottom = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+private fun Pager(s: CalendarUiState, isMonth: Boolean, week: CalendarWeek?, onPrevious: () -> Unit, onNext: () -> Unit) {
+    val see = FitColors.Ground.copy(alpha = 0.34f)
+    val dates = (if (isMonth) TrainingFormat.monthTitle(s.month) else Dates.longRange(s.weekStart, s.weekStart.plus(DatePeriod(days = 6)))).resolve()
+    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        Column(Modifier.weight(1f).padding(start = 0.dp).then(if (week != null) Modifier.testTag(TestTags.CALENDAR_WEEK) else Modifier).semantics(mergeDescendants = true) { }) {
+            if (week != null) {
+                val (done, remark) = weekWords(week, s.today, s.units)
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(done?.resolve() ?: "—", Modifier.alignByBaseline(), style = MaterialTheme.typography.headlineMedium, maxLines = 1)
+                    Text(remark.resolve(), Modifier.alignByBaseline(), style = MaterialTheme.typography.bodyLarge, color = FitColors.OnSky, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                }
+            }
+            Text(dates, style = if (isMonth) MaterialTheme.typography.titleLarge else MaterialTheme.typography.bodyLarge, color = FitColors.OnSky)
+        }
         RoundButton(
             FitIcons.ChevronLeft, stringResource(if (isMonth) Res.string.calendar_previous_month else Res.string.calendar_previous_week),
-            onPrevious, Modifier.testTag(TestTags.PREVIOUS_WEEK), container = FitColors.Top,
-        )
-        Text(
-            (if (isMonth) TrainingFormat.monthTitle(s.month) else Dates.longRange(s.weekStart, s.weekStart.plus(DatePeriod(days = 6)))).resolve(),
-            Modifier.weight(1f),
-            style = MaterialTheme.typography.titleMedium,
-            textAlign = TextAlign.Center,
+            onPrevious, Modifier.testTag(TestTags.PREVIOUS_WEEK), container = see,
         )
         RoundButton(
             FitIcons.ChevronRight, stringResource(if (isMonth) Res.string.calendar_next_month else Res.string.calendar_next_week),
-            onNext, Modifier.testTag(TestTags.NEXT_WEEK), container = FitColors.Top,
+            onNext, Modifier.testTag(TestTags.NEXT_WEEK), container = see,
         )
     }
 }
 
-/** The week's seven days by how long each took, or is meant to take. */
+/** The week as a trail: a stop a day, as high as the day is long, and its letter under it. */
 @Composable
-private fun WeekBars(week: CalendarWeek?, s: CalendarUiState) {
+private fun WeekTop(week: CalendarWeek?, s: CalendarUiState, onPrevious: () -> Unit, onNext: () -> Unit) {
     val matched = week.matchedActivities()
-    val items = (0 until 7).map { i ->
-        val date = s.weekStart.plus(DatePeriod(days = i))
-        val day = week?.days?.firstOrNull { it.date == date }
-        val g = day?.let { dayGlance(it, s.today, s.units) }
-        val isToday = date == s.today
-        val undone = g?.state == DayState.MISSED || g?.state == DayState.SKIPPED
-        BarItem(
-            value = g?.seconds?.toDouble() ?: 0.0,
-            over = g?.takeIf { !it.empty }?.value?.resolve(),
-            under = TrainingFormat.shortDayName(date.dayOfWeek).resolve(),
-            description = dayDescription(date, day, s.today, matched).resolve(),
-            color = when {
-                g == null || g.empty -> FitColors.BarLow
-                isToday -> FitColors.Accent
-                g.state == DayState.DONE -> FitColors.Done
-                undone -> FitColors.BarLow
-                else -> FitColors.Bar
-            },
-            overColor = if (isToday) FitColors.Accent else if (g?.state == DayState.DONE) FitColors.White else FitColors.Muted,
-            underColor = if (isToday) FitColors.Accent else FitColors.Muted,
-        )
+    val days = remember(week, s.weekStart, s.today, s.units) {
+        (0 until 7).map { i ->
+            val date = s.weekStart.plus(DatePeriod(days = i))
+            date to week?.days?.firstOrNull { it.date == date }?.let { dayGlance(it, s.today, s.units) }
+        }
     }
-    LabeledBars(items, Modifier.padding(horizontal = 18.dp), height = 150.dp, minBarWidth = 30.dp)
+    val trail = remember(days, s.today) { weekTrail(days.map { (date, g) -> g to (date == s.today) }) }
+    SkyTop(
+        hills = trail.first, room = 196.dp, lines = WeekLine, dots = trail.second,
+        ground = {
+            Row(Modifier.align(Alignment.BottomCenter).fillMaxWidth().padding(bottom = 6.dp)) {
+                days.forEach { (date, _) ->
+                    val description = dayDescription(date, week?.days?.firstOrNull { it.date == date }, s.today, matched).resolve()
+                    Text(
+                        TrainingFormat.shortDayName(date.dayOfWeek).resolve().take(1),
+                        Modifier.weight(1f).clearAndSetSemantics { contentDescription = description },
+                        style = MaterialTheme.typography.titleSmall, color = if (date == s.today) FitColors.Accent else FitColors.Muted, textAlign = TextAlign.Center,
+                    )
+                }
+            }
+        },
+    ) { Pager(s, false, week, onPrevious, onNext) }
+}
+
+private val WeekLine = listOf(SkyLine(TrailColor, dotted = true))
+
+/** The hills and stops of a week: each day's glance, and whether it is today. */
+internal fun weekTrail(days: List<Pair<DayGlance?, Boolean>>): Pair<SkyHills, List<SkyDot>> {
+    val most = days.maxOf { it.first?.seconds ?: 0 }.coerceAtLeast(1)
+    val heights = days.map { (g, _) -> 46f + 74f * (g?.seconds ?: 0) / most }
+    val half = 0.5f / days.size
+    val hills = SkyHills.behind({ x, w -> smoothThrough(heights, (x / w - half) / (1 - 2 * half)) }, lift = 80f)
+    val dots = days.mapIndexed { i, (g, today) ->
+        val at = half + i * 2 * half
+        val rest = g == null || g.empty
+        when {
+            today -> SkyDot(at, 9.dp, FitColors.Accent, pulse = true)
+            rest -> SkyDot(at, 4.dp, FitColors.Muted)
+            g.state == DayState.DONE -> SkyDot(at, 7.dp, FitColors.Done)
+            g.state == DayState.MISSED || g.state == DayState.SKIPPED -> SkyDot(at, 5.dp, FitColors.Muted)
+            else -> SkyDot(at, 7.dp, FitColors.White)
+        }
+    }
+    return hills to dots
 }
 
 private fun LazyListScope.weekParts(
@@ -262,16 +293,7 @@ private fun LazyListScope.weekParts(
     onNewPlan: () -> Unit,
     onNewWorkout: (LocalDate) -> Unit,
 ) {
-    part(key = "volume") {
-        val (done, remark) = weekWords(week, s.today, s.units)
-        Row(Modifier.fillMaxWidth().testTag(TestTags.CALENDAR_WEEK).semantics(mergeDescendants = true) { }, horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.Bottom) {
-            RollingText(done?.resolve() ?: "—", style = MaterialTheme.typography.displaySmall)
-            // Rolling figures have no baseline to stand on, so the words are lifted to theirs.
-            Text(remark.resolve(), Modifier.weight(1f).padding(bottom = 5.dp), style = MaterialTheme.typography.bodyLarge, color = FitColors.Muted, textAlign = TextAlign.End)
-        }
-        if (leavesOut(week.planned) || leavesOut(week.actual)) SmallNote(stringResource(Res.string.calendar_totals_incomplete))
-    }
-    part(key = "plan", top = 14.dp) { PlanCard(s.currentPlan, week, s.today, onOpenPlan, onNewPlan) }
+    part(key = "plan", top = 12.dp) { PlanCard(s.currentPlan, week, s.today, onOpenPlan, onNewPlan) }
     // A run matched to a workout shows on the workout, not again on its own.
     val matched = week.matchedActivities()
     val plan = s.currentPlan
@@ -283,6 +305,7 @@ private fun LazyListScope.weekParts(
             DayRow(day, s, matched, onOpenWorkout, onOpenActivity, onNewWorkout)
         }
     }
+    if (leavesOut(week.planned) || leavesOut(week.actual)) part(key = "incomplete", top = 10.dp) { SmallNote(stringResource(Res.string.calendar_totals_incomplete)) }
     if (plan == null && week.days.any { it.date >= s.today }) {
         part(key = "add-on", top = if (days.isEmpty()) 22.dp else 26.dp) { AddOnDay(week, s.today, onNewWorkout) }
     }
@@ -554,7 +577,7 @@ private fun MonthGrid(s: CalendarUiState, onOpenDay: (LocalDate) -> Unit) {
 }
 
 private fun LazyListScope.monthParts(s: CalendarUiState, onOpenWeek: (LocalDate) -> Unit) {
-    part(key = "legend") {
+    part(key = "legend", top = 16.dp) {
         FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(20.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Legend(DayState.DONE, Res.string.calendar_mark_done)
             Legend(DayState.PLANNED, Res.string.calendar_mark_planned)

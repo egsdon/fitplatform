@@ -7,13 +7,10 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -53,7 +50,6 @@ import io.fitplatform.designsystem.FitSecondaryButton
 import io.fitplatform.designsystem.FitSheet
 import io.fitplatform.designsystem.FitStepper
 import io.fitplatform.designsystem.FitTextField
-import io.fitplatform.designsystem.PanelOverlap
 import io.fitplatform.designsystem.PickField
 import io.fitplatform.designsystem.PickTile
 import io.fitplatform.designsystem.RoundButton
@@ -61,7 +57,6 @@ import io.fitplatform.designsystem.RowLine
 import io.fitplatform.designsystem.SmallNote
 import io.fitplatform.designsystem.TileGrid
 import io.fitplatform.designsystem.headlineFor
-import io.fitplatform.designsystem.pageTopPadding
 import io.fitplatform.designsystem.part
 import io.fitplatform.shared.Dates
 import io.fitplatform.shared.UiText
@@ -104,8 +99,13 @@ import io.fitplatform.shared.resources.editor_use_note
 import io.fitplatform.shared.resources.editor_what_for
 import io.fitplatform.shared.resources.pick_day
 import io.fitplatform.shared.resources.pick_day_use
+import io.fitplatform.shared.sky.stretches
+import io.fitplatform.shared.sky.workoutHills
 import io.fitplatform.shared.ui.BackButton
 import io.fitplatform.shared.ui.PageTitle
+import io.fitplatform.shared.ui.SkyLineText
+import io.fitplatform.shared.ui.SkyTop
+import io.fitplatform.shared.ui.SmallHills
 import io.fitplatform.shared.ui.TestTags
 import io.fitplatform.shared.ui.loadingPart
 import io.fitplatform.shared.ui.messagePart
@@ -149,18 +149,34 @@ fun WorkoutEditorScreen(id: String?, date: LocalDate?, start: WorkoutStart?, onB
 
     val form = s.form
     val sketch = remember(form, s.units) { form?.let { WorkoutDrafts.sketch(it, s.units) } }
+    val trail = remember(sketch) { sketch?.takeIf { it.steps.isNotEmpty() }?.let { workoutHills(stretches(it)) } }
     if (sketch != null) {
         val name = suggestedName(sketch, start ?: WorkoutStart.BLANK).resolve()
         LaunchedEffect(name) { vm.suggestName(name) }
     }
 
     FitPage(
+        sky = true,
+        // The hills are the workout, and change with every step added.
         top = {
-            Box(
-                Modifier.align(Alignment.TopCenter).widthIn(max = 720.dp).fillMaxWidth()
-                    .padding(start = 18.dp, end = 18.dp, top = pageTopPadding() + 14.dp, bottom = PanelOverlap + 18.dp),
-            ) {
-                if (sketch != null && s.notEditable == null) WorkoutPicture(sketch, s.units, height = 104.dp) else Spacer(Modifier.height(20.dp))
+            SkyTop(hills = trail?.first ?: SmallHills, room = 168.dp, lines = trail?.second.orEmpty()) {
+                if (form != null && s.notEditable == null) {
+                    val e = s.estimate
+                    val size = listOfNotNull(
+                        e?.distanceMeters?.takeIf { it > 0 }?.let { ActivityFormat.distanceRound(it.toDouble(), s.units) },
+                        e?.durationSeconds?.let { TrainingFormat.hoursMinutes(it) },
+                    )
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                        Column(Modifier.weight(1f)) {
+                            Text(form.name, style = headlineFor(form.name))
+                            if (size.isNotEmpty()) SkyLineText(uiText(Res.string.calendar_about, size.joinedBy(", ")).resolve())
+                        }
+                        RoundButton(
+                            FitIcons.More, stringResource(Res.string.editor_rename), { choosing = Choosing.Name },
+                            Modifier.testTag(TestTags.RENAME_WORKOUT), container = FitColors.Ground.copy(alpha = 0.34f),
+                        )
+                    }
+                }
             }
         },
         bar = {
@@ -181,22 +197,8 @@ fun WorkoutEditorScreen(id: String?, date: LocalDate?, start: WorkoutStart?, onB
             form == null -> loadingPart()
             else -> {
                 part(key = "name") {
-                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                        Column(Modifier.weight(1f)) {
-                            Text(form.name, style = headlineFor(form.name))
-                            val e = s.estimate
-                            val size = listOfNotNull(
-                                e?.distanceMeters?.takeIf { it > 0 }?.let { ActivityFormat.distanceRound(it.toDouble(), s.units) },
-                                e?.durationSeconds?.let { TrainingFormat.hoursMinutes(it) },
-                            )
-                            if (size.isNotEmpty()) {
-                                Text(uiText(Res.string.calendar_about, size.joinedBy(", ")).resolve(), style = MaterialTheme.typography.bodyLarge, color = FitColors.Muted)
-                            }
-                        }
-                        RoundButton(FitIcons.More, stringResource(Res.string.editor_rename), { choosing = Choosing.Name }, Modifier.testTag(TestTags.RENAME_WORKOUT), container = FitColors.Raised)
-                    }
                     (errors["name"] ?: errors["description"])?.let { FieldError(it) }
-                    Row(Modifier.padding(top = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         if (s.isNew) {
                             PickField(
                                 stringResource(Res.string.editor_day), Dates.comingWords(form.date, s.today).resolve(), { choosing = Choosing.Day },

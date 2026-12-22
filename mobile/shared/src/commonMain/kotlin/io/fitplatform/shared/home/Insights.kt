@@ -205,7 +205,7 @@ private fun Mark(mark: InsightMark, tone: Color) {
         when (mark) {
             is InsightMark.Stages -> clipRect(right = size.width * drawn()) {
                 val gap = 3.dp.toPx()
-                val shown = mark.seconds.zip(STAGE_COLORS).filter { it.first > 0 }
+                val shown = mark.seconds.zip(stageColors()).filter { it.first > 0 }
                 val room = size.width - gap * (shown.size - 1)
                 val total = shown.sumOf { it.first }.toFloat()
                 var x = 0f
@@ -238,7 +238,8 @@ private fun Mark(mark: InsightMark, tone: Color) {
 }
 
 private val BAR = 8.dp
-private val STAGE_COLORS = listOf(Color(0xFF9C91FF), FitColors.Night, Color(0xFF5349A8), FitColors.Field)
+/** Deep, REM, light, awake: the deeper the sleep, the brighter the moon. */
+private fun stageColors() = listOf(FitColors.Night, Color(0xFF9C94BC), Color(0xFF645D80), FitColors.Field)
 
 private fun DrawScope.pill(color: Color, x: Float, width: Float) =
     drawRoundRect(color, Offset(x, (size.height - BAR.toPx()) / 2), Size(width, BAR.toPx()), CornerRadius(BAR.toPx() / 2))

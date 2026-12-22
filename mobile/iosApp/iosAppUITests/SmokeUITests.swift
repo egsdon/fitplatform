@@ -26,6 +26,8 @@ final class SmokeUITests: XCTestCase {
             return false
         }
         app = XCUIApplication()
+        // The sky stands still: XCUITest waits for a screen to rest before every tap.
+        app.launchArguments += ["-sky_living", "NO"]
         app.launch()
     }
 
@@ -67,6 +69,11 @@ final class SmokeUITests: XCTestCase {
 
         // A workout of your own: started from a kind, named, then shown on its own page.
         tap(tagged("add-workout"))
+        // Once in CI this tap was lost on a busy simulator too, as in openTab.
+        if !tagged("start-easy").waitForExistence(timeout: 10) {
+            print("LOST TAP add-workout")
+            tap(tagged("add-workout"))
+        }
         tap(tagged("start-easy"), waitingFor: "the kinds of workout", audit: true)
         tap(tagged("rename-workout"), waitingFor: "the workout editor", audit: true)
         let workoutName = tagged("workout-name")

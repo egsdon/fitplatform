@@ -6,13 +6,10 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.CircleShape
@@ -35,6 +32,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -59,15 +57,13 @@ import io.fitplatform.designsystem.FitPrimaryButton
 import io.fitplatform.designsystem.FitSecondaryButton
 import io.fitplatform.designsystem.FitSheet
 import io.fitplatform.designsystem.FitTextButton
-import io.fitplatform.designsystem.PanelOverlap
 import io.fitplatform.designsystem.RollingText
 import io.fitplatform.designsystem.RowLine
 import io.fitplatform.designsystem.SectionTitle
+import io.fitplatform.designsystem.SkyRunner
 import io.fitplatform.designsystem.SmallNote
-import io.fitplatform.designsystem.StatGrid
+import io.fitplatform.designsystem.StatCards
 import io.fitplatform.designsystem.StatValue
-import io.fitplatform.designsystem.headlineFor
-import io.fitplatform.designsystem.pageTopPadding
 import io.fitplatform.designsystem.part
 import io.fitplatform.domain.ActivitySummary
 import io.fitplatform.domain.PlannedWorkout
@@ -83,6 +79,7 @@ import io.fitplatform.shared.resources.Res
 import io.fitplatform.shared.resources.action_cancel
 import io.fitplatform.shared.resources.action_delete
 import io.fitplatform.shared.resources.action_try_again
+import io.fitplatform.shared.resources.calendar_about
 import io.fitplatform.shared.resources.calendar_not_saved_title
 import io.fitplatform.shared.resources.date_today
 import io.fitplatform.shared.resources.date_tomorrow
@@ -90,7 +87,6 @@ import io.fitplatform.shared.resources.home_save_for_watch
 import io.fitplatform.shared.resources.move_dots
 import io.fitplatform.shared.resources.move_title
 import io.fitplatform.shared.resources.value_spm
-import io.fitplatform.shared.resources.workout_about
 import io.fitplatform.shared.resources.workout_back_to_calendar
 import io.fitplatform.shared.resources.workout_chart
 import io.fitplatform.shared.resources.workout_comparison_not_saved
@@ -101,7 +97,6 @@ import io.fitplatform.shared.resources.workout_edit
 import io.fitplatform.shared.resources.workout_estimated_note
 import io.fitplatform.shared.resources.workout_is_this_the_run
 import io.fitplatform.shared.resources.workout_its_this_run
-import io.fitplatform.shared.resources.workout_load_small
 import io.fitplatform.shared.resources.workout_match_a_run
 import io.fitplatform.shared.resources.workout_matched_automatically
 import io.fitplatform.shared.resources.workout_matched_by_you
@@ -142,7 +137,14 @@ import io.fitplatform.shared.resources.workout_wasnt_this_run
 import io.fitplatform.shared.resources.workout_which_run
 import io.fitplatform.shared.resources.workout_you
 import io.fitplatform.shared.resources.workout_you_skipped_it
+import io.fitplatform.shared.sky.WorkoutTrail
+import io.fitplatform.shared.sky.stretches
+import io.fitplatform.shared.sky.workoutHills
 import io.fitplatform.shared.ui.BackButton
+import io.fitplatform.shared.ui.SkyLineText
+import io.fitplatform.shared.ui.SkyTitle
+import io.fitplatform.shared.ui.SkyTop
+import io.fitplatform.shared.ui.SmallHills
 import io.fitplatform.shared.ui.TestTags
 import io.fitplatform.shared.ui.loadingPart
 import io.fitplatform.shared.ui.messagePart
@@ -184,31 +186,24 @@ fun WorkoutScreen(id: String, onBack: () -> Unit, onOpenActivity: (String) -> Un
     val zone = remember(s.timezone) { s.timezone?.let { runCatching { TimeZone.of(it) }.getOrNull() } ?: TimeZone.currentSystemDefault() }
     val comparison = s.comparison?.takeIf { w?.status == ScheduledWorkoutStatus.COMPLETED }
     val targets = remember(comparison) { comparison?.let { TargetChart.of(it.steps) } }
+    val trail = remember(w?.definition) { w?.definition?.let { workoutHills(stretches(it)) } }
     FitPage(
+        sky = true,
         top = {
-            Box(
-                Modifier.align(Alignment.TopCenter).widthIn(max = 720.dp).fillMaxWidth()
-                    .padding(start = 18.dp, end = 18.dp, top = pageTopPadding() + 18.dp, bottom = PanelOverlap + 18.dp),
-            ) {
-                when {
-                    w == null || s.gone -> Spacer(Modifier.height(40.dp))
-                    targets != null -> TargetBars(targets, stringResource(Res.string.workout_chart))
-                    else -> WorkoutPicture(w.definition, s.units, height = 140.dp, labels = true)
-                }
-            }
+            SkyTop(
+                hills = trail?.first ?: SmallHills, room = 172.dp, lines = trail?.second.orEmpty(),
+                runner = if (trail != null) TrailRunner else null,
+            ) { if (w != null && !s.gone) WorkoutTitle(w, s) }
         },
         bar = {
             BackButton(onBack)
-            if (targets != null) {
-                Spacer(Modifier.weight(1f))
-                Key(FitColors.Accent, stringResource(Res.string.workout_you))
-                Key(FitColors.Bar, stringResource(Res.string.workout_target))
+            if (w != null && !s.gone) {
+                Text(whenWords(w, s.today).resolve(), Modifier.weight(1f), style = MaterialTheme.typography.titleMedium, color = FitColors.OnSky, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                if (w.status == ScheduledWorkoutStatus.COMPLETED) DayStateMark(DayState.DONE)
             }
         },
         refreshing = s.refreshing && w != null,
         onRefresh = vm::refresh,
-        scrolledTitle = if (targets == null) w?.definition?.name.orEmpty() else null,
-        handle = true,
     ) {
         messagePart(s.message, s.messageIsError, vm::dismissMessage)
         when {
@@ -229,7 +224,7 @@ fun WorkoutScreen(id: String, onBack: () -> Unit, onOpenActivity: (String) -> Un
                     action = { FitPrimaryButton(text = stringResource(Res.string.action_try_again), onClick = vm::refresh) },
                 )
             }
-            w.status == ScheduledWorkoutStatus.COMPLETED -> doneParts(w, s, zone, onOpenActivity) { dialog = it }
+            w.status == ScheduledWorkoutStatus.COMPLETED -> doneParts(w, s, targets, zone, onOpenActivity) { dialog = it }
             else -> plannedParts(w, s, zone, onOpenActivity, onEdit, vm) { dialog = it }
         }
     }
@@ -291,6 +286,25 @@ private fun whenWords(w: PlannedWorkout, today: LocalDate): UiText {
     return listOfNotNull(near, full, TrainingFormat.roleUnlessNamed(w)).joinedBy(", ")
 }
 
+private val TrailRunner = SkyRunner(WorkoutTrail.first, WorkoutTrail.second, perSecond = 24.dp, radius = 8.dp)
+
+/** What it is, and how long and far; once run, how much of it was on target. */
+@Composable
+private fun WorkoutTitle(w: PlannedWorkout, s: WorkoutUiState) {
+    val name = w.definition.name
+    val percent = w.compliance?.inTargetPercent.takeIf { w.status == ScheduledWorkoutStatus.COMPLETED }
+    if (percent != null) {
+        RollingText(stringResource(Res.string.workout_percent, percent), style = MaterialTheme.typography.displayMedium)
+        SkyLineText(stringResource(Res.string.workout_on_target_name, name), Modifier.testTag(TestTags.SCREEN_TITLE).semantics { heading() })
+        return
+    }
+    val size = listOfNotNull(
+        w.estimate.durationSeconds?.let { TrainingFormat.hoursMinutes(it) },
+        w.estimate.distanceMeters?.let { m -> ActivityFormat.distanceRound(m.toDouble(), s.units)?.let { uiText(Res.string.calendar_about, it) } },
+    ).joinedBy(", ").resolve()
+    SkyTitle(name, size.takeIf { it.isNotEmpty() && w.status != ScheduledWorkoutStatus.COMPLETED })
+}
+
 private fun LazyListScope.plannedParts(
     w: PlannedWorkout,
     s: WorkoutUiState,
@@ -309,18 +323,8 @@ private fun LazyListScope.plannedParts(
             w.kind == ScheduledWorkoutKind.RACE -> Res.string.workout_race_day
             else -> null
         }
-        Text(w.definition.name, Modifier.testTag(TestTags.SCREEN_TITLE).semantics { heading() }, style = headlineFor(w.definition.name))
-        Text(whenWords(w, s.today).resolve(), style = MaterialTheme.typography.bodyLarge, color = FitColors.Muted)
         if (note != null) Text(stringResource(note), style = MaterialTheme.typography.bodyLarge, color = FitColors.Accent)
-        val e = w.estimate
-        val about = stringResource(Res.string.workout_about)
-        val stats = listOfNotNull(
-            e.durationSeconds?.let { StatValue(TrainingFormat.hoursMinutes(it).resolve(), about) },
-            e.distanceMeters?.let { m -> ActivityFormat.distanceRound(m.toDouble(), s.units)?.let { StatValue(it.resolve(), about) } },
-            e.load?.let { StatValue("$it", stringResource(Res.string.workout_load_small)) },
-        )
-        if (stats.isNotEmpty()) StatGrid(stats, Modifier.padding(top = 16.dp))
-        Row(Modifier.fillMaxWidth().padding(top = 18.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        Row(Modifier.fillMaxWidth().padding(top = if (note != null) 12.dp else 0.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             if (skipped) {
                 FitPrimaryButton(stringResource(Res.string.workout_plan_again), vm::unskip, Modifier.weight(1f), loading = s.busy)
             } else {
@@ -369,31 +373,28 @@ private fun LazyListScope.plannedParts(
 /** A plan's race stays with its plan. */
 private val PlannedWorkout.canDelete: Boolean get() = !(kind == ScheduledWorkoutKind.RACE && planId != null)
 
-private fun LazyListScope.doneParts(w: PlannedWorkout, s: WorkoutUiState, zone: TimeZone, onOpenActivity: (String) -> Unit, open: (WorkoutDialog) -> Unit) {
-    part(key = "title") {
-        val c = w.compliance
-        val percent = c?.inTargetPercent
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            Column(Modifier.weight(1f).semantics(mergeDescendants = true) { heading() }) {
-                if (percent != null) {
-                    RollingText(stringResource(Res.string.workout_percent, percent), style = MaterialTheme.typography.displayMedium)
-                    Text(stringResource(Res.string.workout_on_target_name, w.definition.name), Modifier.testTag(TestTags.SCREEN_TITLE), style = MaterialTheme.typography.bodyLarge, color = FitColors.Muted)
-                } else {
-                    Text(w.definition.name, Modifier.testTag(TestTags.SCREEN_TITLE), style = headlineFor(w.definition.name))
-                    Text(whenWords(w, s.today).resolve(), style = MaterialTheme.typography.bodyLarge, color = FitColors.Muted)
-                }
-            }
-            DayStateMark(DayState.DONE, size = 44.dp)
-        }
-        if (c != null) {
-            StatGrid(
+private fun LazyListScope.doneParts(w: PlannedWorkout, s: WorkoutUiState, targets: TargetChart?, zone: TimeZone, onOpenActivity: (String) -> Unit, open: (WorkoutDialog) -> Unit) {
+    val c = w.compliance
+    if (c != null) {
+        part(key = "title") {
+            StatCards(
                 listOfNotNull(
                     c.durationSeconds?.let { ActivityFormat.duration(it) }?.let { StatValue(it, stringResource(Res.string.workout_time_small)) },
                     c.distanceMeters?.let { ActivityFormat.distanceRound(it, s.units) }?.let { StatValue(it.resolve(), stringResource(Res.string.workout_distance_small)) },
                     c.stepsCompleted?.let { StatValue(stringResource(Res.string.workout_steps_of, it, c.stepsPlanned), stringResource(Res.string.workout_steps_done_small)) },
                 ),
-                Modifier.padding(top = 16.dp),
             )
+        }
+    }
+    if (targets != null) {
+        part(key = "targets", top = 12.dp) {
+            FitCard {
+                TargetBars(targets, stringResource(Res.string.workout_chart))
+                Row(Modifier.padding(top = 14.dp), horizontalArrangement = Arrangement.spacedBy(18.dp)) {
+                    Key(FitColors.Accent, stringResource(Res.string.workout_you))
+                    Key(FitColors.Bar, stringResource(Res.string.workout_target))
+                }
+            }
         }
     }
     s.matched?.let { run ->

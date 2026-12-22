@@ -3,7 +3,6 @@ package io.fitplatform.shared.auth
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.WindowInsets
@@ -14,7 +13,6 @@ import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -22,7 +20,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.heading
@@ -42,8 +39,10 @@ import io.fitplatform.designsystem.FitPasswordField
 import io.fitplatform.designsystem.FitPrimaryButton
 import io.fitplatform.designsystem.FitTextField
 import io.fitplatform.designsystem.MessageBanner
-import io.fitplatform.designsystem.PanelOverlap
-import io.fitplatform.designsystem.Streets
+import io.fitplatform.designsystem.SkyHills
+import io.fitplatform.designsystem.SkyLine
+import io.fitplatform.designsystem.SkyRunner
+import io.fitplatform.designsystem.TrailColor
 import io.fitplatform.designsystem.pageTopPadding
 import io.fitplatform.designsystem.part
 import io.fitplatform.shared.resources.Res
@@ -65,6 +64,7 @@ import io.fitplatform.shared.resources.sign_in_go_register
 import io.fitplatform.shared.resources.sign_in_new_here
 import io.fitplatform.shared.resources.sign_in_subtitle
 import io.fitplatform.shared.resources.sign_in_title
+import io.fitplatform.shared.ui.SkyTop
 import io.fitplatform.shared.ui.TestTags
 import io.fitplatform.shared.ui.heroHeight
 import org.jetbrains.compose.resources.stringResource
@@ -114,21 +114,20 @@ fun RegisterScreen(onBackToLogin: () -> Unit) {
     }
 }
 
-/** A run through a city that doesn't exist, and under it the form, which gets the picture's room while the keyboard is open. */
+private val AuthHills = SkyHills.plain()
+private val AuthTrail = listOf(SkyLine(TrailColor, dotted = true, below = 9.dp))
+private val AuthRunner = SkyRunner(below = 9.dp)
+
+/** A run under the sky of right now, and under it the form, which gets the picture's room while the keyboard is open. */
 @Composable
 private fun AuthPage(title: String, subtitle: String, map: Float, content: @Composable ColumnScope.() -> Unit) {
     val typing = WindowInsets.ime.getBottom(LocalDensity.current) > 0
     val full = heroHeight(map)
-    val shown by animateDpAsState(if (typing) pageTopPadding() + PanelOverlap else full, tween(200))
+    val shown by animateDpAsState(if (typing) pageTopPadding() + 24.dp else full, tween(200))
     FitPage(
         modifier = Modifier.imePadding(),
-        top = {
-            // Cut off rather than squeezed: what is left of it are the streets above the route.
-            Box(Modifier.height(shown).clipToBounds()) {
-                Streets(Modifier.fillMaxWidth().wrapContentHeight(Alignment.Top, unbounded = true).height(full), loopFrom = pageTopPadding() + 8.dp)
-            }
-        },
-        picture = true,
+        sky = true,
+        top = { SkyTop(hills = AuthHills, room = 0.dp, height = shown, lines = AuthTrail, runner = AuthRunner) },
         bar = { Text(stringResource(Res.string.app_name), Modifier.padding(start = 8.dp), style = MaterialTheme.typography.titleLarge) },
     ) {
         part(key = "form") {

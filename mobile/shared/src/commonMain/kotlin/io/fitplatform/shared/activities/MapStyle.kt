@@ -1,7 +1,7 @@
 package io.fitplatform.shared.activities
 
 /**
- * The app's own map: streets, parks and water in the app's greys and nothing else, so the route is what one sees. Drawn
+ * The app's own map: streets, parks and water in the app's dusk colours and nothing else, so the route is what one sees. Drawn
  * from OpenFreeMap's tiles (openfreemap.org): free, no account or key, OpenStreetMap data. The public service promises
  * no uptime, so wherever a map can't load (offline included) the route is drawn on plain ground instead.
  */
@@ -28,34 +28,34 @@ internal object MapStyle {
             (filter?.let { """"filter":$it,""" } ?: "") +
             """"layout":{"symbol-placement":"$placement","text-field":["coalesce",["get","name:latin"],["get","name"]],""" +
             """"text-font":["Noto Sans Regular"],"text-size":$size},""" +
-            """"paint":{"text-color":"$color","text-halo-color":"#17181B","text-halo-width":1.5}}"""
+            """"paint":{"text-color":"$color","text-halo-color":"#1A1728","text-halo-width":1.5}}"""
 
     private fun style(names: Boolean): String {
         val layers = buildList {
-            add("""{"id":"ground","type":"background","paint":{"background-color":"#17181B"}}""")
+            add("""{"id":"ground","type":"background","paint":{"background-color":"#1A1728"}}""")
             add(
                 """{"id":"wood","type":"fill","source":"map","source-layer":"landcover","filter":["in",["get","class"],["literal",["wood","grass"]]],""" +
-                    """"paint":{"fill-color":"#1C1F1E","fill-antialias":false}}""",
+                    """"paint":{"fill-color":"#201F2E","fill-antialias":false}}""",
             )
-            add("""{"id":"park","type":"fill","source":"map","source-layer":"park","paint":{"fill-color":"#1C1F1E","fill-antialias":false}}""")
+            add("""{"id":"park","type":"fill","source":"map","source-layer":"park","paint":{"fill-color":"#201F2E","fill-antialias":false}}""")
             add(
                 """{"id":"water","type":"fill","source":"map","source-layer":"water","filter":["!=",["get","brunnel"],"tunnel"],""" +
-                    """"paint":{"fill-color":"#0A0B0D"}}""",
+                    """"paint":{"fill-color":"#0F0D1A"}}""",
             )
             add(
                 """{"id":"river","type":"line","source":"map","source-layer":"waterway","filter":["!=",["get","brunnel"],"tunnel"],""" +
-                    """"paint":{"line-color":"#0A0B0D","line-width":${width(9 to 0.6, 13 to 2, 16 to 7)}}}""",
+                    """"paint":{"line-color":"#0F0D1A","line-width":${width(9 to 0.6, 13 to 2, 16 to 7)}}}""",
             )
-            add(road("path", "\"path\",\"track\"", "#222429", width(12 to 0.5, 14 to 1, 16 to 2, 18 to 5), from = 13))
-            add(road("rail", "\"rail\",\"transit\"", "#212328", width(10 to 0.5, 14 to 1.4, 16 to 2.5), from = 11))
-            add(road("minor", "\"minor\",\"service\"", "#26282D", width(11 to 0.4, 13 to 1.3, 14 to 2.6, 16 to 8, 18 to 22), from = 11))
-            add(road("main", "\"secondary\",\"tertiary\"", "#2A2C32", width(8 to 0.6, 12 to 1.8, 14 to 5, 16 to 12, 18 to 28), from = 8))
-            add(road("major", "\"motorway\",\"trunk\",\"primary\"", "#2F3239", width(5 to 0.6, 10 to 2, 13 to 4.5, 14 to 7, 16 to 15, 18 to 34), from = 5))
+            add(road("path", "\"path\",\"track\"", "#272338", width(12 to 0.5, 14 to 1, 16 to 2, 18 to 5), from = 13))
+            add(road("rail", "\"rail\",\"transit\"", "#262237", width(10 to 0.5, 14 to 1.4, 16 to 2.5), from = 11))
+            add(road("minor", "\"minor\",\"service\"", "#2C2740", width(11 to 0.4, 13 to 1.3, 14 to 2.6, 16 to 8, 18 to 22), from = 11))
+            add(road("main", "\"secondary\",\"tertiary\"", "#322C47", width(8 to 0.6, 12 to 1.8, 14 to 5, 16 to 12, 18 to 28), from = 8))
+            add(road("major", "\"motorway\",\"trunk\",\"primary\"", "#3A3351", width(5 to 0.6, 10 to 2, 13 to 4.5, 14 to 7, 16 to 15, 18 to 34), from = 5))
             if (names) {
-                add(names("street-names", "transportation_name", from = 14, size = 12, placement = "line", color = "#8A8F98"))
+                add(names("street-names", "transportation_name", from = 14, size = 12, placement = "line", color = "#968FA8"))
                 add(
                     names(
-                        "place-names", "place", from = 4, size = 14, placement = "point", color = "#9BA0A8",
+                        "place-names", "place", from = 4, size = 14, placement = "point", color = "#B0A9C2",
                         filter = """["in",["get","class"],["literal",["city","town","village","suburb"]]]""",
                     ),
                 )

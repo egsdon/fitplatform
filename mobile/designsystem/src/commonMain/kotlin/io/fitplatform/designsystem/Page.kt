@@ -38,6 +38,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.LaunchedEffect
@@ -69,6 +70,9 @@ val PageBarHeight: Dp = 68.dp
 /** Whether the page is being scrolled: what is costly and can wait, such as drawing a map, waits until it rests. */
 val LocalPageMoving = staticCompositionLocalOf<() -> Boolean> { { false } }
 
+/** What a round button in the page's bar stands on: see-through over a sky. */
+internal val LocalBarButton = compositionLocalOf { Color.Unspecified }
+
 /**
  * The page every screen is made of: at the top what it is about (a map, a chart, the choices), under the status bar
  * and edge to edge; below it a panel with a rounded top holding the rest. All of it scrolls; [bar] stays, and gets
@@ -90,6 +94,8 @@ fun FitPage(
     handle: Boolean = false,
     /** Whether a picture fills the top: it then shows behind the bar, until the panel comes up to it. */
     picture: Boolean = false,
+    /** Whether the top is a sky whose hills are the page's own ground: the page then goes on from them, without a panel's edge. */
+    sky: Boolean = false,
     content: LazyListScope.() -> Unit,
 ) {
     val barBottom = with(LocalDensity.current) { (pageTopPadding() + PanelOverlap).roundToPx() }
@@ -111,9 +117,9 @@ fun FitPage(
             CompositionLocalProvider(LocalPageMoving provides remember(state) { { state.isScrollInProgress } }, LocalPageEntrance provides entrance) {
                 LazyColumn(Modifier.fillMaxSize(), state, contentPadding = PaddingValues(bottom = 28.dp)) {
                     item(key = "page-top", contentType = "page-top") {
-                        Box(Modifier.fillMaxWidth().background(FitColors.Top)) {
+                        Box(Modifier.fillMaxWidth().background(if (sky) FitColors.Ground else FitColors.Top)) {
                             CompositionLocalProvider(LocalAppearDelay provides remember { if (entrance.moving) 0 else null }) { top() }
-                            PanelTop(handle, Modifier.align(Alignment.BottomCenter))
+                            if (!sky) PanelTop(handle, Modifier.align(Alignment.BottomCenter))
                         }
                     }
                     content()
@@ -127,14 +133,16 @@ fun FitPage(
         } else {
             list()
         }
-        val behind by animateColorAsState(if (scrolled) FitColors.Ground else if (picture) Color.Transparent else FitColors.Top, tween(120))
+        val behind by animateColorAsState(if (scrolled) FitColors.Ground else if (picture || sky) Color.Transparent else FitColors.Top, tween(120))
         Row(
             Modifier.fillMaxWidth().drawBehind { drawRect(behind) }.windowInsetsPadding(WindowInsets.statusBars)
                 .heightIn(min = PageBarHeight).padding(horizontal = 16.dp, vertical = 10.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(10.dp),
         ) {
-            if (scrolledTitle == null) bar() else ScrolledBar(scrolledTitle, scrolled, bar)
+            CompositionLocalProvider(LocalBarButton provides if (sky) FitColors.Ground.copy(alpha = 0.34f) else FitColors.Lifted) {
+                if (scrolledTitle == null) bar() else ScrolledBar(scrolledTitle, scrolled, bar)
+            }
         }
     }
 }

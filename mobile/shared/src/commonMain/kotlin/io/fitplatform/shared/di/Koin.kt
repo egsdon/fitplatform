@@ -3,6 +3,7 @@ package io.fitplatform.shared.di
 import io.fitplatform.shared.activities.ImportViewModel
 import io.fitplatform.shared.profile.MyAccountViewModel
 import io.fitplatform.shared.profile.PhotoViewModel
+import io.fitplatform.shared.sky.SkyModel
 import io.fitplatform.shared.trophies.TrophiesViewModel
 import io.fitplatform.shared.trophies.TrophyBook
 import io.fitplatform.shared.widget.TodayWidget
@@ -67,7 +68,7 @@ val sharedModule = module {
     single(createdAtStart = true) {
         MorningReminders(get(), get(), get(), get(), activities = get()).also { r ->
             val widgets = getOrNull<HomeWidgets>()
-            get<SessionManager>().onSignOut { r.clear(); get<RunNews>().forget(); get<TrophyBook>().forget(); widgets?.update() }
+            get<SessionManager>().onSignOut { r.clear(); get<RunNews>().forget(); get<TrophyBook>().forget(); get<SkyModel>().forget(); widgets?.update() }
         }
     }
     single { RunNews(get(), get(), get(), training = get(), profiles = get()) }
@@ -77,6 +78,7 @@ val sharedModule = module {
         val session = get<SessionManager>()
         BackgroundCheck({ session.state.value is SessionState.SignedIn }, get(), get(), get(), get(), widgets = getOrNull())
     }
+    single { SkyModel(get(), get(), get()) }
     single { TodayWidget(get(), get()) }
     viewModelOf(::ReminderViewModel)
     viewModel { (id: String) -> WorkoutViewModel(id, get(), get(), get()) }

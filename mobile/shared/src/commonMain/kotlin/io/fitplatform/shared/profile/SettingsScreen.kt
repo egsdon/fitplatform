@@ -1,21 +1,22 @@
 package io.fitplatform.shared.profile
 
-import androidx.compose.ui.semantics.heading
+import io.fitplatform.designsystem.LocalSky
 import io.fitplatform.shared.activities.ImportViewModel
 import io.fitplatform.shared.activities.rememberFilePicker
 import io.fitplatform.shared.resources.action_dismiss
 import io.fitplatform.shared.resources.import_text
 import io.fitplatform.shared.resources.import_title
+import io.fitplatform.shared.resources.reminder_off
+import io.fitplatform.shared.resources.reminder_on
+import io.fitplatform.shared.resources.settings_sky
+import io.fitplatform.shared.resources.settings_sky_text
 import io.fitplatform.shared.resources.settings_title
 import io.fitplatform.shared.reminders.MorningReminderPart
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -23,7 +24,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -38,11 +38,8 @@ import io.fitplatform.designsystem.FitRow
 import io.fitplatform.designsystem.FitSecondaryButton
 import io.fitplatform.designsystem.FitSegments
 import io.fitplatform.designsystem.MessageBanner
-import io.fitplatform.designsystem.PanelOverlap
 import io.fitplatform.designsystem.RowsCard
 import io.fitplatform.designsystem.SectionTitle
-import io.fitplatform.designsystem.Streets
-import io.fitplatform.designsystem.pageTopPadding
 import io.fitplatform.designsystem.part
 import io.fitplatform.shared.resolve
 import io.fitplatform.shared.resources.Res
@@ -58,10 +55,14 @@ import io.fitplatform.shared.resources.profile_save_changes
 import io.fitplatform.shared.resources.profile_sign_out
 import io.fitplatform.shared.resources.profile_time_zone
 import io.fitplatform.shared.resources.profile_units_and_time
+import io.fitplatform.shared.sky.SkyModel
 import io.fitplatform.shared.ui.BackButton
+import io.fitplatform.shared.ui.SkyTitle
+import io.fitplatform.shared.ui.SkyTop
 import io.fitplatform.shared.ui.TestTags
 import io.fitplatform.shared.ui.loadingPart
 import org.jetbrains.compose.resources.stringResource
+import org.koin.compose.koinInject
 import org.koin.compose.viewmodel.koinViewModel
 
 /** Settings, opened from Me: your account, what the app is connected to, and how it behaves for you. What is picked is saved right away. */
@@ -88,20 +89,16 @@ fun SettingsScreen(onBack: () -> Unit, onOpenAccount: () -> Unit) {
     val form = s.form
     val title = stringResource(Res.string.settings_title)
     FitPage(
-        top = { Streets(Modifier.fillMaxWidth().height(pageTopPadding() + 40.dp + PanelOverlap)) },
+        sky = true,
+        top = { SkyTop { SkyTitle(title) } },
         bar = { BackButton(onBack) },
-        scrolledTitle = title,
         refreshing = s.refreshing && form != null,
         onRefresh = {
             vm.refresh()
             garmin.refresh()
             intervals.refresh()
         },
-        picture = true,
     ) {
-        part(key = "title") {
-            Text(title, Modifier.padding(bottom = 20.dp).testTag(TestTags.SCREEN_TITLE).semantics { heading() }, style = MaterialTheme.typography.headlineLarge)
-        }
         if (form == null) {
             if (s.loading || s.refreshing) {
                 loadingPart()
@@ -162,6 +159,24 @@ fun SettingsScreen(onBack: () -> Unit, onOpenAccount: () -> Unit) {
             }
         }
         part(key = "reminder", top = 28.dp) { MorningReminderPart() }
+        part(key = "sky", top = 10.dp) {
+            val sky = koinInject<SkyModel>()
+            RowsCard(
+                listOf(
+                    {
+                        FitRow(
+                            stringResource(Res.string.settings_sky), remark = stringResource(Res.string.settings_sky_text),
+                            trailing = {
+                                FitSegments(
+                                    listOf(false to stringResource(Res.string.reminder_off), true to stringResource(Res.string.reminder_on)),
+                                    LocalSky.current.living, sky::setLiving, Modifier.width(112.dp).testTag(TestTags.LIVING_SKY), container = FitColors.Raised,
+                                )
+                            },
+                        )
+                    },
+                ),
+            )
+        }
         part(key = "units", top = 28.dp) {
             SectionTitle(stringResource(Res.string.profile_units_and_time))
             RowsCard(

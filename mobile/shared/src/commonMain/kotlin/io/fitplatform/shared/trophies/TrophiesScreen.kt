@@ -6,7 +6,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.material3.MaterialTheme
@@ -20,9 +19,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.role
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -30,11 +27,9 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.fitplatform.contracts.api.profile.UnitSystem
 import io.fitplatform.designsystem.FitColors
 import io.fitplatform.designsystem.FitPage
-import io.fitplatform.designsystem.PanelOverlap
 import io.fitplatform.designsystem.RollingText
 import io.fitplatform.designsystem.SectionTitle
-import io.fitplatform.designsystem.Streets
-import io.fitplatform.designsystem.pageTopPadding
+import io.fitplatform.designsystem.SkyHills
 import io.fitplatform.designsystem.part
 import io.fitplatform.designsystem.poppingIn
 import io.fitplatform.shared.resolve
@@ -47,6 +42,9 @@ import io.fitplatform.shared.resources.trophies_title
 import io.fitplatform.shared.resources.trophies_to_get
 import io.fitplatform.shared.resources.trophy_with
 import io.fitplatform.shared.ui.BackButton
+import io.fitplatform.shared.ui.SkyLineText
+import io.fitplatform.shared.ui.SkyTitle
+import io.fitplatform.shared.ui.SkyTop
 import io.fitplatform.shared.ui.TestTags
 import io.fitplatform.shared.ui.loadingPart
 import kotlinx.datetime.TimeZone
@@ -66,10 +64,17 @@ fun TrophiesScreen(onBack: () -> Unit, onOpenActivity: (String) -> Unit) {
     val thisYear = remember { Clock.System.now().toLocalDateTime(TimeZone.currentSystemDefault()).year }
 
     FitPage(
-        top = { Streets(Modifier.fillMaxWidth().height(pageTopPadding() + 40.dp + PanelOverlap)) },
+        sky = true,
+        top = {
+            SkyTop(hills = SkyHills.plain(), room = 132.dp) {
+                SkyTitle(title, style = MaterialTheme.typography.headlineLarge)
+                s.trophies?.let { all ->
+                    RollingText(stringResource(Res.string.trophies_count, all.count { it.earned }, all.size), Modifier.padding(top = 6.dp).testTag(TestTags.TROPHIES_COUNT), style = MaterialTheme.typography.displaySmall)
+                }
+                SkyLineText(stringResource(Res.string.trophies_line))
+            }
+        },
         bar = { BackButton(onBack) },
-        scrolledTitle = title,
-        picture = true,
     ) {
         val all = s.trophies
         if (all == null) {
@@ -78,11 +83,6 @@ fun TrophiesScreen(onBack: () -> Unit, onOpenActivity: (String) -> Unit) {
         }
         val earned = all.filter { it.earned }.sortedByDescending { it.on }
         val toGet = all.filter { !it.earned }.sortedByDescending { it.share }
-        part(key = "count") {
-            Text(title, Modifier.testTag(TestTags.SCREEN_TITLE).semantics { heading() }, style = MaterialTheme.typography.headlineLarge)
-            RollingText(stringResource(Res.string.trophies_count, earned.size, all.size), Modifier.padding(top = 6.dp).testTag(TestTags.TROPHIES_COUNT), style = MaterialTheme.typography.displaySmall)
-            Text(stringResource(Res.string.trophies_line), style = MaterialTheme.typography.bodyLarge, color = FitColors.Muted)
-        }
         grid("earned", earnedTitle, earned, s, thisYear, onOpenActivity)
         grid("to-get", toGetTitle, toGet, s, thisYear, onOpenActivity)
     }

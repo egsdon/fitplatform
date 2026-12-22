@@ -86,7 +86,7 @@ class ReminderReceiver : BroadcastReceiver() {
 // The channel keeps its first id: phones that had the morning reminder keep their setting for it.
 private const val REMINDER_CHANNEL = "morning_reminder"
 private const val RUNS_CHANNEL = "runs"
-private const val ORANGE = 0xFFFF6B2C.toInt()
+private const val ORANGE = 0xFFFF8A4F.toInt()
 
 /** Shows a notification now; tapping it opens the app. Nothing when notifications are off for the app. */
 private fun post(context: Context, channel: String, channelName: String, id: Int, title: String?, text: String?) {

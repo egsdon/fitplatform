@@ -4,10 +4,8 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -36,6 +34,7 @@ import io.fitplatform.contracts.api.profile.UnitSystem
 import io.fitplatform.contracts.api.progress.ProgressDto
 import io.fitplatform.designsystem.EmptyState
 import io.fitplatform.designsystem.FitBarChart
+import io.fitplatform.designsystem.FitCard
 import io.fitplatform.designsystem.FitColors
 import io.fitplatform.designsystem.FitIcons
 import io.fitplatform.designsystem.FitLineChart
@@ -47,21 +46,20 @@ import io.fitplatform.designsystem.FitTone
 import io.fitplatform.designsystem.HoldForMore
 import io.fitplatform.designsystem.LineSeries
 import io.fitplatform.designsystem.MessageBanner
-import io.fitplatform.designsystem.PanelOverlap
 import io.fitplatform.designsystem.RollingText
 import io.fitplatform.designsystem.RowsCard
 import io.fitplatform.designsystem.SectionTitle
+import io.fitplatform.designsystem.SkyDot
+import io.fitplatform.designsystem.SkyHills
+import io.fitplatform.designsystem.SkyLine
 import io.fitplatform.designsystem.SmallNote
 import io.fitplatform.designsystem.StatGrid
 import io.fitplatform.designsystem.StatValue
-import io.fitplatform.designsystem.Streets
-import io.fitplatform.designsystem.pageTopPadding
 import io.fitplatform.designsystem.part
+import io.fitplatform.designsystem.smoothThrough
 import io.fitplatform.domain.Profile
 import io.fitplatform.shared.Dates
 import io.fitplatform.shared.activities.ActivityFormat
-import io.fitplatform.shared.activities.RouteGeometry
-import io.fitplatform.shared.activities.RoutePicture
 import io.fitplatform.shared.calendar.TrainingFormat
 import io.fitplatform.shared.resolve
 import io.fitplatform.shared.resources.Res
@@ -86,7 +84,6 @@ import io.fitplatform.shared.resources.progress_in_a_row
 import io.fitplatform.shared.resources.progress_load
 import io.fitplatform.shared.resources.progress_load_description
 import io.fitplatform.shared.resources.progress_load_note
-import io.fitplatform.shared.resources.progress_map
 import io.fitplatform.shared.resources.progress_measure_distance
 import io.fitplatform.shared.resources.progress_measure_time
 import io.fitplatform.shared.resources.progress_not_known
@@ -117,10 +114,12 @@ import io.fitplatform.shared.resources.year_title
 import io.fitplatform.shared.resources.unit_kilometers_short
 import io.fitplatform.shared.resources.unit_miles_short
 import io.fitplatform.shared.ui.PageTitle
+import io.fitplatform.shared.ui.SkyTop
 import io.fitplatform.shared.ui.TestTags
 import io.fitplatform.shared.ui.heroHeight
 import io.fitplatform.shared.ui.loadingPart
 import kotlin.math.roundToInt
+import kotlin.math.sin
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toLocalDateTime
 import org.jetbrains.compose.resources.pluralStringResource
@@ -141,14 +140,13 @@ fun ProgressScreen(onOpenActivity: (String) -> Unit, onOpenYear: () -> Unit = {}
     }
 
     FitPage(
-        top = { WhereYouRan(s.routes) },
+        sky = true,
+        top = { FitnessTop(s.progress, s.profile) },
         bar = {
             PageTitle(stringResource(Res.string.tab_progress))
         },
         refreshing = s.loading && s.progress != null,
         onRefresh = vm::refresh,
-        handle = true,
-        picture = true,
     ) {
         val p = s.progress
         if (s.offline) part(key = "offline") { SmallNote(stringResource(Res.string.progress_offline), Modifier.padding(bottom = 12.dp)) }
@@ -168,23 +166,51 @@ fun ProgressScreen(onOpenActivity: (String) -> Unit, onOpenYear: () -> Unit = {}
     }
 }
 
-/** Every run near where you usually start, on one map; streets of nowhere in particular until there is one. */
+/** VO2max, large, and what it was over the weeks as the mountain behind the page, both in the colour of its level. */
 @Composable
-private fun WhereYouRan(routes: List<RouteGeometry>) {
-    val height = Modifier.fillMaxWidth().height(heroHeight(0.44f))
-    if (routes.isEmpty()) {
-        Streets(height)
-    } else {
-        RoutePicture(
-            route = null,
-            modifier = height,
-            others = routes,
-            padding = PaddingValues(start = 24.dp, end = 24.dp, top = pageTopPadding(), bottom = PanelOverlap + 26.dp),
-            lineWidth = 3.dp,
-            creditBottom = PanelOverlap + 6.dp,
-            description = stringResource(Res.string.progress_map),
-        )
+private fun FitnessTop(p: ProgressDto?, me: Profile?) {
+    val height = heroHeight(0.42f)
+    val points = p?.let { it.garminVo2max?.weeks ?: it.vo2max }.orEmpty()
+    val whole = p?.let { it.garminVo2max?.value ?: points.lastOrNull()?.vo2max?.roundToInt() }
+    if (p == null || whole == null) {
+        SkyTop(hills = PlainHills, room = 148.dp, height = height)
+        return
     }
+    val level = remember(p, me) { Vo2maxLevel.of(p, me) }
+    val color = level?.color ?: FitColors.Accent
+    val mountain = remember(points, color) { vo2maxMountain(points.map { it.vo2max }, color) }
+    val precise = (if (p.garminVo2max != null) p.garminVo2max?.precise else points.last().vo2max)?.let { ProgressFormat.preciseText(it).resolve() }
+    SkyTop(
+        hills = mountain ?: PlainHills, room = 178.dp, height = height,
+        lines = if (mountain != null) listOf(SkyLine(color, to = MOUNTAIN_END, onMid = true)) else emptyList(),
+        dots = if (mountain != null) listOf(SkyDot(MOUNTAIN_END, 8.dp, color, onMid = true)) else emptyList(),
+    ) {
+        Text(stringResource(Res.string.progress_vo2max), style = MaterialTheme.typography.bodyLarge, color = FitColors.OnSky)
+        HoldForMore(
+            more = precise ?: stringResource(Res.string.progress_vo2max_no_decimals),
+            description = stringResource(Res.string.progress_vo2max_value, precise ?: "$whole"),
+            modifier = Modifier.testTag(TestTags.PROGRESS_VO2MAX),
+        ) { RollingText("$whole", style = MaterialTheme.typography.displayLarge) }
+        if (level != null) Text(stringResource(level.title), style = MaterialTheme.typography.titleLarge)
+    }
+}
+
+private val PlainHills = SkyHills.plain()
+
+/** The mountain stops a little short of the edge, so its last point shows whole. */
+private const val MOUNTAIN_END = 0.96f
+
+/** The weeks' values as the middle row of hills; a change of a point or two is a slope, not a cliff. */
+internal fun vo2maxMountain(values: List<Double>, color: Color): SkyHills? {
+    if (values.size < 2) return null
+    val low = values.min()
+    val span = maxOf(values.max() - low, 4.0)
+    val heights = values.map { (62 + (it - low) / span * 84).toFloat() }
+    return SkyHills.plain().copy(
+        far = { x, _ -> 120 + 22 * sin(x / 62 + 0.4f) + 8 * sin(x / 21) },
+        mid = { x, w -> smoothThrough(heights, x / w / MOUNTAIN_END) },
+        pines = false, midColor = color, horizon = 84.dp, sunHeight = 66.dp, sunRadius = 23.dp, margin = 70.dp,
+    )
 }
 
 private fun LazyListScope.progressParts(
@@ -241,7 +267,7 @@ private fun LazyListScope.progressParts(
         }
         return
     }
-    part(key = "weeks", top = 28.dp) { Column(Modifier.testTag(TestTags.PROGRESS_RUNNING)) { Weeks(p, s, vm) } }
+    part(key = "weeks", top = 12.dp) { FitCard(Modifier.testTag(TestTags.PROGRESS_RUNNING)) { Weeks(p, s, vm) } }
     part(key = "consistency", top = 30.dp) { Consistency(p) }
     part(key = "load", top = 30.dp) { Column(Modifier.testTag(TestTags.PROGRESS_LOAD)) { Load(p, s, vm) } }
     part(key = "fitness", top = 30.dp) { Column(Modifier.testTag(TestTags.PROGRESS_FITNESS)) { Fitness(p, s.profile) } }
@@ -262,7 +288,7 @@ private fun Total(p: ProgressDto, measure: VolumeMeasure, units: UnitSystem) {
     }?.resolve().orEmpty()
     val runs = p.weeks.sumOf { it.runs }
     Column(Modifier.semantics(mergeDescendants = true) { }) {
-        RollingText(total, style = if (total.length <= 8) MaterialTheme.typography.displayLarge else MaterialTheme.typography.displaySmall)
+        RollingText(total, style = MaterialTheme.typography.displaySmall)
         Text(
             stringResource(Res.string.progress_runs_in, pluralStringResource(Res.plurals.runs_count, runs, runs), ProgressFormat.rangeLabel(p.weeks.size).resolve()),
             style = MaterialTheme.typography.bodyLarge, color = FitColors.Muted,
@@ -414,17 +440,9 @@ private fun Fitness(p: ProgressDto, me: Profile?) {
         FitnessAge(p)
         return
     }
-    val precise = if (garmin != null) garmin.precise else points.last().vo2max
     val level = Vo2maxLevel.of(p, me)
-    val more = precise?.let { ProgressFormat.preciseText(it).resolve() }
-    HoldForMore(
-        more = more ?: stringResource(Res.string.progress_vo2max_no_decimals),
-        description = stringResource(Res.string.progress_vo2max_value, more ?: "$whole"),
-        modifier = Modifier.testTag(TestTags.PROGRESS_VO2MAX),
-    ) { RollingText("$whole", style = MaterialTheme.typography.displaySmall, color = level?.color ?: FitColors.White) }
     if (level != null) {
-        Text(stringResource(level.title), style = MaterialTheme.typography.titleMedium, color = level.color)
-        LevelBar(level, Modifier.padding(top = 10.dp))
+        LevelBar(level)
     } else if (me != null && (me.birthDate == null || me.sex == Sex.UNSPECIFIED)) {
         SmallNote(stringResource(Res.string.vo2max_add_you))
     }

@@ -21,7 +21,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -61,7 +60,6 @@ import io.fitplatform.designsystem.FitSheet
 import io.fitplatform.designsystem.FitStepper
 import io.fitplatform.designsystem.FitWheels
 import io.fitplatform.designsystem.MessageBanner
-import io.fitplatform.designsystem.PanelOverlap
 import io.fitplatform.designsystem.PickField
 import io.fitplatform.designsystem.RoundButton
 import io.fitplatform.designsystem.RowsCard
@@ -69,7 +67,6 @@ import io.fitplatform.designsystem.SectionTitle
 import io.fitplatform.designsystem.SmallNote
 import io.fitplatform.designsystem.TileGrid
 import io.fitplatform.designsystem.WheelColumn
-import io.fitplatform.designsystem.pageTopPadding
 import io.fitplatform.designsystem.part
 import io.fitplatform.shared.Dates
 import io.fitplatform.shared.UiText
@@ -139,6 +136,7 @@ import io.fitplatform.shared.resources.wheel_hours
 import io.fitplatform.shared.resources.wheel_minutes
 import io.fitplatform.shared.resources.wheel_seconds
 import io.fitplatform.shared.ui.PageTitle
+import io.fitplatform.shared.ui.SkyTop
 import io.fitplatform.shared.ui.TestTags
 import kotlinx.datetime.DatePeriod
 import kotlinx.datetime.LocalDate
@@ -176,11 +174,9 @@ fun PlanDraftScreen(onBack: () -> Unit, onCreated: (String) -> Unit) {
     }
 
     FitPage(
+        sky = true,
         top = {
-            Column(
-                Modifier.align(Alignment.TopCenter).widthIn(max = 720.dp).fillMaxWidth()
-                    .padding(start = 22.dp, end = 22.dp, top = pageTopPadding() + 10.dp, bottom = PanelOverlap + 22.dp),
-            ) {
+            SkyTop(room = 88.dp) {
                 StepBar(s.step)
                 AnimatedContent(s.step, transitionSpec = { fadeIn(tween(240)) togetherWith fadeOut(tween(120)) }, label = "question") { step ->
                     Text(stringResource(question(step, race)), Modifier.padding(top = 18.dp).semantics { heading() }, style = MaterialTheme.typography.headlineMedium)

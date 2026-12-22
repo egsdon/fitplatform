@@ -4,7 +4,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -30,9 +29,7 @@ import io.fitplatform.designsystem.FitColors
 import io.fitplatform.designsystem.FitIcons
 import io.fitplatform.designsystem.FitPage
 import io.fitplatform.designsystem.FitSecondaryButton
-import io.fitplatform.designsystem.PanelOverlap
 import io.fitplatform.designsystem.RoundButton
-import io.fitplatform.designsystem.pageTopPadding
 import io.fitplatform.designsystem.part
 import io.fitplatform.domain.Outcome
 import io.fitplatform.domain.ProgressRepository
@@ -52,6 +49,7 @@ import io.fitplatform.shared.resources.start_tempo
 import io.fitplatform.shared.resources.start_tempo_line
 import io.fitplatform.shared.resources.start_title
 import io.fitplatform.shared.ui.PageTitle
+import io.fitplatform.shared.ui.SkyTop
 import io.fitplatform.shared.ui.TestTags
 import kotlinx.datetime.LocalDate
 import org.jetbrains.compose.resources.StringResource
@@ -110,7 +108,8 @@ class KnownPaces(private val progress: ProgressRepository, private val training:
 @Composable
 fun NewWorkoutScreen(onBack: () -> Unit, onPick: (WorkoutStart) -> Unit) {
     FitPage(
-        top = { Spacer(Modifier.height(pageTopPadding() + PanelOverlap)) },
+        sky = true,
+        top = { SkyTop(room = 72.dp) },
         bar = {
             RoundButton(FitIcons.Close, stringResource(Res.string.action_close), onBack, Modifier.testTag(TestTags.BACK))
             PageTitle(stringResource(Res.string.start_title))

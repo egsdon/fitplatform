@@ -8,9 +8,13 @@ import androidx.compose.material3.Typography
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
@@ -26,54 +30,83 @@ import io.fitplatform.designsystem.resources.instrument_sans_semibold
 import org.jetbrains.compose.resources.Font
 
 /**
- * The app's look, "Map": black, white and greys with one orange, always dark. Flat: no shadows, no gradients, no
- * second colour. A lighter grey lies on top of a darker one: [Ground], then [Top] and [Raised], then [Lifted], then [Field].
+ * The app's look, "Dusk": the sky as it is where you run, and under it a dark page that takes its tint from it. Flat: no
+ * shadows and no glow. Orange is for today and the one thing to do; everything else is ink, or a quiet tint of the page.
+ *
+ * The greys follow the sky ([FitLook], set by [show]), so they are read when something is drawn and never kept in a
+ * constant.
  */
 object FitColors {
-    val Accent = Color(0xFFFF6B2C)
-    val OnAccent = Color(0xFF111214)
+    /** Tints everything with the ground under the sky of [time]. */
+    fun show(time: SkyTime) {
+        val ground = skyColors(time).ground
+        if (ground != look.ground) look = FitLook(ground)
+    }
 
-    /** The page and its rounded panel. */
-    val Ground = Color(0xFF131417)
+    internal val scheme: ColorScheme get() = look.scheme
 
-    /** Behind the top of a page, cards and bottom sheets. */
-    val Top = Color(0xFF1B1D21)
+    val Accent = Color(0xFFFF8A4F)
+    val OnAccent = Color(0xFF14121F)
+
+    /** The page. */
+    val Ground: Color get() = look.ground
+
+    /** Cards and bottom sheets. */
+    val Top: Color get() = look.top
 
     /** Buttons and fields on the page. */
-    val Raised = Color(0xFF24262A)
+    val Raised: Color get() = look.raised
 
     /** Buttons on [Top]. */
-    val Lifted = Color(0xFF2A2D33)
+    val Lifted: Color get() = look.lifted
 
     /** Buttons and fields on [Raised]. */
-    val Field = Color(0xFF33363D)
-    val Line = Color(0xFF2A2D33)
-    val Ring = Color(0xFF4A4E57)
-    val White = Color(0xFFF5F6F7)
-    val Muted = Color(0xFF9BA0A8)
+    val Field: Color get() = look.field
+    val Line: Color get() = look.line
+    val Ring: Color get() = look.ring
+    val White = Color(0xFFFBF3EC)
+    val Muted = Color(0xFFB0A9C2)
+
+    /** Words on the sky that matter less than the ones over them. */
+    val OnSky = Color(0xFFF0E6F0)
 
     /** Bars that aren't the one spoken of. */
-    val Bar = Color(0xFF4A4E57)
-    val BarLow = Color(0xFF3B3F47)
+    val Bar = Color(0xFF6B5064)
+    val BarLow = Color(0xFF463847)
 
     /** Running that is over, beside [Accent] for today and this week. */
-    val Ran = Color(0xFFA3532F)
+    val Ran = Color(0xFF6B5064)
 
-    /** Sleep and the heart. */
-    val Night = Color(0xFF7C6FF0)
+    /** Sleep and the heart: the moon's colour. */
+    val Night = Color(0xFFD3CEE6)
 
-    /** Done, and the day's energy: battery, stress, steps. */
-    val Done = Color(0xFF22A88A)
+    /** Done: the sun's colour. */
+    val Done = Color(0xFFFFD9A8)
+
+    /** Last: a look is made of the colours over it, which must be there by then. */
+    private var look by mutableStateOf(FitLook(Color(0xFF14121F)))
 }
 
-/** What a number or graph is about, by colour: [line] for what is drawn, [text] for figures, lighter so they read well. */
+/** The page's own colours over a [ground]: each lies a step lighter on the one before, warm like the light on the hills. */
+internal class FitLook(val ground: Color) {
+    private fun lit(much: Float) = lerp(ground, Color(0xFFFFF0E6), much)
+    val top = lit(0.075f)
+    val raised = lit(0.115f)
+    val lifted = lit(0.13f)
+    val field = lit(0.18f)
+    val line = lit(0.14f)
+    val ring = lit(0.3f)
+    val scheme = colorScheme(this)
+}
+
+/** What a number or graph is about, by colour: [line] for what is drawn, [text] for figures. */
 enum class FitTone(val line: Color, val text: Color) {
     RUN(FitColors.Accent, FitColors.Accent),
-    NIGHT(FitColors.Night, Color(0xFFABA2FF)),
-    DAY(FitColors.Done, Color(0xFF55CDB0)),
+    NIGHT(FitColors.Night, FitColors.White),
+    DAY(FitColors.Done, FitColors.White),
 }
 
-private val Colors: ColorScheme = darkColorScheme(
+private fun colorScheme(look: FitLook): ColorScheme = darkColorScheme(
     primary = FitColors.Accent,
     onPrimary = FitColors.OnAccent,
     primaryContainer = FitColors.White,
@@ -84,29 +117,29 @@ private val Colors: ColorScheme = darkColorScheme(
     onSecondaryContainer = FitColors.OnAccent,
     tertiary = FitColors.Muted,
     onTertiary = FitColors.OnAccent,
-    background = FitColors.Ground,
+    background = look.ground,
     onBackground = FitColors.White,
-    surface = FitColors.Ground,
+    surface = look.ground,
     onSurface = FitColors.White,
-    surfaceVariant = FitColors.Raised,
+    surfaceVariant = look.raised,
     onSurfaceVariant = FitColors.Muted,
-    surfaceContainerLowest = Color(0xFF0E0F11),
-    surfaceContainerLow = FitColors.Top,
-    surfaceContainer = FitColors.Top,
-    surfaceContainerHigh = FitColors.Raised,
-    surfaceContainerHighest = FitColors.Field,
+    surfaceContainerLowest = look.ground,
+    surfaceContainerLow = look.top,
+    surfaceContainer = look.top,
+    surfaceContainerHigh = look.raised,
+    surfaceContainerHighest = look.field,
     inverseSurface = FitColors.White,
     inverseOnSurface = FitColors.OnAccent,
     inversePrimary = FitColors.Accent,
-    surfaceTint = FitColors.Top,
-    outline = FitColors.Ring,
-    outlineVariant = FitColors.Line,
+    surfaceTint = look.top,
+    outline = look.ring,
+    outlineVariant = look.line,
     // Errors keep to the orange too, a lighter one that reads on every grey.
-    error = Color(0xFFFF9A6E),
+    error = Color(0xFFFFB08A),
     onError = FitColors.OnAccent,
-    errorContainer = Color(0xFF3A2318),
-    onErrorContainer = Color(0xFFFFD9C8),
-    scrim = Color(0xFF08090A),
+    errorContainer = Color(0xFF4A2A2A),
+    onErrorContainer = Color(0xFFFFE0D2),
+    scrim = Color(0xFF07070F),
 )
 
 @Composable
@@ -143,7 +176,7 @@ private val FitShapes = Shapes(
     extraSmall = RoundedCornerShape(10.dp),
     small = RoundedCornerShape(14.dp),
     medium = RoundedCornerShape(18.dp),
-    large = RoundedCornerShape(24.dp),
+    large = RoundedCornerShape(22.dp),
     extraLarge = RoundedCornerShape(34.dp),
 )
 
@@ -165,7 +198,7 @@ val LocalSpacing = staticCompositionLocalOf { Spacing() }
 fun FitTheme(content: @Composable () -> Unit) {
     val family = instrumentSans()
     MaterialTheme(
-        colorScheme = Colors,
+        colorScheme = FitColors.scheme,
         typography = remember(family) { typography(family) },
         shapes = FitShapes,
         content = content,

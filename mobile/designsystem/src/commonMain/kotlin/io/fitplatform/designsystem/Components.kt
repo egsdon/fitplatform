@@ -9,10 +9,12 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
@@ -54,9 +56,13 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.focus.FocusDirection
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.takeOrElse
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.testTag
@@ -151,7 +157,7 @@ fun RoundButton(
     contentDescription: String,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
-    container: Color = FitColors.Lifted,
+    container: Color = LocalBarButton.current.takeOrElse { FitColors.Lifted },
     content: Color = FitColors.White,
     enabled: Boolean = true,
 ) {
@@ -498,6 +504,25 @@ fun StatGrid(stats: List<StatValue>, modifier: Modifier = Modifier, columns: Int
     }
 }
 
+/** A few numbers as cards of their own, two by two; the last one wide when it is alone. */
+@Composable
+fun StatCards(stats: List<StatValue>, modifier: Modifier = Modifier, columns: Int = 2) {
+    Column(modifier, verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        stats.chunked(columns).forEach { row ->
+            Row(Modifier.fillMaxWidth().height(IntrinsicSize.Max), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                row.forEach { s ->
+                    FitCard(Modifier.weight(1f).fillMaxHeight(), padding = PaddingValues(horizontal = 16.dp, vertical = 14.dp)) {
+                        Column(Modifier.semantics(mergeDescendants = true) { }) {
+                            Text(s.value, style = MaterialTheme.typography.headlineMedium, color = s.color, maxLines = 1)
+                            Text(s.label, style = MaterialTheme.typography.bodyMedium, color = FitColors.Muted)
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
 /** How far along something is: green, or orange for what is going on now, over a grey track. */
 @Composable
 fun FitBar(fraction: Float, modifier: Modifier = Modifier, color: Color = FitColors.Done, height: Dp = 8.dp) {
@@ -625,4 +650,14 @@ fun MessageBanner(
 @Composable
 fun SmallNote(text: String, modifier: Modifier = Modifier, align: TextAlign = TextAlign.Start) {
     Text(text, modifier, style = MaterialTheme.typography.bodySmall, color = FitColors.Muted, textAlign = align)
+}
+
+/** A ring of dashes: something that was planned and didn't happen. */
+internal fun Modifier.dashedRing(color: Color = FitColors.Ring) = drawBehind {
+    val width = 2.dp.toPx()
+    drawCircle(
+        color,
+        radius = (size.minDimension - width) / 2,
+        style = Stroke(width, pathEffect = PathEffect.dashPathEffect(floatArrayOf(4.dp.toPx(), 3.dp.toPx()))),
+    )
 }

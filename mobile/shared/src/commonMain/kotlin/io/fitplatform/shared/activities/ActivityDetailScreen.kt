@@ -1,6 +1,13 @@
 package io.fitplatform.shared.activities
 
+import androidx.compose.ui.text.style.TextOverflow
+import io.fitplatform.designsystem.LocalSky
 import io.fitplatform.designsystem.RollingText
+import io.fitplatform.designsystem.SkyHills
+import io.fitplatform.designsystem.SkyLine
+import io.fitplatform.designsystem.SkyNow
+import io.fitplatform.designsystem.SkyRunner
+import io.fitplatform.designsystem.StatCards
 import io.fitplatform.shared.resources.share_run
 import io.fitplatform.shared.shoes.ActivityShoe
 import io.fitplatform.contracts.units.Units
@@ -11,7 +18,6 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
@@ -54,7 +60,6 @@ import io.fitplatform.designsystem.FitPrimaryButton
 import io.fitplatform.designsystem.FitRow
 import io.fitplatform.designsystem.FitTextButton
 import io.fitplatform.designsystem.LabeledBars
-import io.fitplatform.designsystem.PanelOverlap
 import io.fitplatform.designsystem.RoundButton
 import io.fitplatform.designsystem.RowLine
 import io.fitplatform.designsystem.RowsCard
@@ -62,7 +67,6 @@ import io.fitplatform.designsystem.SectionTitle
 import io.fitplatform.designsystem.SmallNote
 import io.fitplatform.designsystem.StatGrid
 import io.fitplatform.designsystem.StatValue
-import io.fitplatform.designsystem.TopPill
 import io.fitplatform.designsystem.headlineFor
 import io.fitplatform.designsystem.pageTopPadding
 import io.fitplatform.designsystem.part
@@ -117,7 +121,11 @@ import io.fitplatform.shared.resources.map_open_full_screen
 import io.fitplatform.shared.resources.sources_calculated
 import io.fitplatform.shared.resources.stat_from_watch
 import io.fitplatform.shared.resources.stat_training_load
+import io.fitplatform.shared.sky.SkyModel
+import io.fitplatform.shared.sky.climbHills
 import io.fitplatform.shared.ui.BackButton
+import io.fitplatform.shared.ui.SkyLineText
+import io.fitplatform.shared.ui.SkyTop
 import io.fitplatform.shared.ui.TestTags
 import io.fitplatform.shared.progress.ProgressFormat
 import io.fitplatform.shared.ui.heroHeight
@@ -128,6 +136,7 @@ import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toLocalDateTime
 import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
+import org.koin.compose.koinInject
 import org.koin.compose.viewmodel.koinViewModel
 import org.koin.core.parameter.parametersOf
 import kotlin.math.roundToLong
@@ -156,35 +165,35 @@ fun ActivityDetailScreen(id: String, onBack: () -> Unit, onOpenActivity: (String
     val route = s.route?.takeIf { recorded != null || summary != null }
     val marks = remember(charts, s.units) { charts?.distanceMarks(if (s.units == UnitSystem.IMPERIAL) Units.METERS_PER_MILE else Units.METERS_PER_KM).orEmpty() }
     val onRoute: () -> Pair<Double, Double>? = remember(cursor, recorded) { { cursor()?.let { recorded?.getOrNull(it) } } }
-    // Without a map the heart rate is what the page opens with.
-    val heartRate = charts?.series?.firstOrNull { it.metric == ChartMetric.HEART_RATE }.takeIf { route == null }
+    val model = koinInject<SkyModel>()
+    val time = remember(summary?.id, summary?.startAt) { summary?.let(model::timeOf) }
+    // Its own climbs, once they are here; hills like any page's for a run indoors.
+    val climbs = remember(charts) { charts?.series?.firstOrNull { it.metric == ChartMetric.ELEVATION }?.let { climbHills(it.ys) } }
 
     val list = rememberLazyListState()
-    val apart by remember(list, onRoute) { derivedStateOf { list.firstVisibleItemIndex > 0 && onRoute() != null } }
+    val apart by remember(list, onRoute) { derivedStateOf { list.layoutInfo.visibleItemsInfo.none { it.key == "map" } && list.firstVisibleItemIndex > 0 && onRoute() != null } }
     Box {
         FitPage(
             state = list,
             refreshing = s.refreshing && !s.loading,
             onRefresh = vm::refresh,
-            handle = route != null || heartRate != null,
-            picture = route != null,
+            sky = true,
             bar = {
                 BackButton(onBack)
                 if (summary != null) {
                     // The date gives way to the share button: on a narrow phone it ends in "…".
-                    Box(Modifier.weight(1f)) { TopPill(started(summary, zone).resolve()) }
+                    Text(started(summary, zone).resolve(), Modifier.weight(1f), style = MaterialTheme.typography.titleMedium, color = FitColors.OnSky, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     RoundButton(FitIcons.Share, stringResource(Res.string.share_run), { sharing = true }, Modifier.testTag(TestTags.SHARE_RUN))
                 }
             },
             top = {
-                when {
-                    route != null -> RunMap(route, marks, onRoute) { fullScreen = true }
-                    charts != null && heartRate != null -> HeartRateTop(
-                        charts, heartRate, s.units, cursor, onCursor,
-                        top = pageTopPadding(), bottom = PanelOverlap, modifier = Modifier.fillMaxWidth().height(heroHeight()),
-                    )
-                    else -> Spacer(Modifier.fillMaxWidth().height(pageTopPadding() + PanelOverlap))
-                }
+                SkyTop(
+                    hills = climbs ?: PlainHills, room = if (climbs != null) 176.dp else 148.dp, height = heroHeight(0.42f),
+                    // It keeps the sky of its own hour; what the weather was, nobody wrote down.
+                    sky = LocalSky.current.let { now -> SkyNow(time ?: now.time, living = now.living) },
+                    lines = if (climbs != null) ClimbLine else emptyList(),
+                    runner = if (climbs != null) ClimbRunner else null,
+                ) { if (summary != null) Size(summary, s.units) }
             },
         ) {
             messagePart(s.message.takeUnless { s.deleted }, s.messageIsError, vm::dismissMessage)
@@ -208,13 +217,14 @@ fun ActivityDetailScreen(id: String, onBack: () -> Unit, onOpenActivity: (String
                 }
                 else -> {
                     val detail = s.detail
-                    part(key = "size") { Size(summary, s.units) }
+                    part(key = "size") { MainCards(summary, s.units) }
+                    if (route != null) part(key = "map", top = 12.dp) { RunMap(route, marks, onRoute) { fullScreen = true } }
                     if (detail != null && summary.sport == Sport.RUNNING && (s.shoes.isNotEmpty() || detail.shoe != null)) {
                         part(key = "shoe", top = 18.dp) { ActivityShoe(detail.shoe, s.shoes, vm::setShoe) }
                     }
                     s.race?.let { race -> part(key = "route", top = 30.dp) { RouteRaceSection(race, zone, thisYear, onOpenActivity) } }
                     if (detail != null) splits(detail, s.units)
-                    if (charts != null) through(charts, heartRate, summary, detail, s.units, onMap = recorded != null && route != null, cursor, onCursor)
+                    if (charts != null) through(charts, null, summary, detail, s.units, onMap = recorded != null && route != null, cursor, onCursor)
                     if (detail != null) {
                         numbers(summary, detail, s.units)
                         effect(detail)
@@ -265,21 +275,26 @@ private fun started(a: ActivitySummary, zone: TimeZone): UiText {
     return uiText(Res.string.day_with_time, Dates.fullDate(at.date, Clock.System.now().toLocalDateTime(zone).year), ActivityFormat.clockTime(at))
 }
 
+private val PlainHills = SkyHills.plain()
+private val ClimbLine = listOf(SkyLine(FitColors.Accent))
+private val ClimbRunner = SkyRunner(from = 0f, to = 1f, perSecond = 22.dp, radius = 8.dp, color = FitColors.White)
+
+/** The route on its streets, as a card; a tap opens it over the whole screen. */
 @Composable
 private fun RunMap(route: RouteGeometry, marks: List<RouteMark>, cursor: () -> Pair<Double, Double>?, onOpen: () -> Unit) {
-    Box {
+    Box(Modifier.clip(MaterialTheme.shapes.large)) {
         RoutePicture(
             route,
-            Modifier.fillMaxWidth().height(heroHeight()).testTag(TestTags.ROUTE_MAP),
-            padding = PaddingValues(start = 30.dp, top = pageTopPadding() + 8.dp, end = 30.dp, bottom = PanelOverlap + 34.dp),
+            Modifier.fillMaxWidth().height(260.dp).testTag(TestTags.ROUTE_MAP),
+            padding = PaddingValues(start = 30.dp, top = 30.dp, end = 30.dp, bottom = 40.dp),
             marks = marks,
             cursor = cursor,
-            creditBottom = PanelOverlap + 6.dp,
+            creditBottom = 8.dp,
             onTap = onOpen,
         )
         RoundButton(
             FitIcons.Expand, stringResource(Res.string.map_open_full_screen), onOpen,
-            Modifier.align(Alignment.BottomEnd).padding(end = 16.dp, bottom = PanelOverlap + 28.dp).testTag(TestTags.MAP_EXPAND),
+            Modifier.align(Alignment.BottomEnd).padding(12.dp).testTag(TestTags.MAP_EXPAND),
         )
     }
 }
@@ -292,18 +307,19 @@ private fun sizeStyle(size: String) = when {
     else -> headlineFor(size)
 }
 
-/** How far it was, large, what it was, and the numbers one looks for first. */
+/** How far it was, large, and what it was. */
 @Composable
 private fun Size(a: ActivitySummary, units: UnitSystem) {
     val size = ActivityFormat.size(a, units)?.resolve() ?: ActivityFormat.sportLabel(a.sport).resolve()
     RollingText(size, Modifier.semantics { heading() }.testTag(TestTags.SCREEN_TITLE), style = sizeStyle(size))
-    Text(
-        a.name.ifBlank { null } ?: ActivityFormat.sportLabel(a.sport).resolve(),
-        Modifier.padding(bottom = 18.dp),
-        style = MaterialTheme.typography.bodyMedium,
-        color = FitColors.Muted,
-    )
-    StatGrid(mainStats(a, units))
+    SkyLineText(a.name.ifBlank { null } ?: ActivityFormat.sportLabel(a.sport).resolve())
+}
+
+/** The numbers one looks for first, two by two. */
+@Composable
+private fun MainCards(a: ActivitySummary, units: UnitSystem) {
+    val climbed = ActivityFormat.elevation(a.totalAscentM, units)?.let { StatValue(it.resolve(), stringResource(Res.string.detail_climbed)) }
+    StatCards(mainStats(a, units) + listOfNotNull(climbed))
 }
 
 @Composable

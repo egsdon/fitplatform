@@ -4,15 +4,11 @@ import io.fitplatform.contracts.api.activity.Sport
 import io.fitplatform.domain.ActivityRepository
 import io.fitplatform.domain.Profile
 import io.fitplatform.shared.activities.RouteGeometry
-import io.fitplatform.shared.activities.decodePolyline
 import io.fitplatform.shared.trophies.TrophyBook
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.flow.combine
-import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.datetime.TimeZone
-import kotlinx.datetime.atStartOfDayIn
 import kotlinx.datetime.toLocalDateTime
 import kotlin.time.Clock
 import kotlin.math.PI
@@ -50,7 +46,6 @@ data class ProgressState(
     val profile: Profile? = null,
     val measure: VolumeMeasure = VolumeMeasure.DISTANCE,
     /** The runs of these weeks around where you usually start, for the map. */
-    val routes: List<RouteGeometry> = emptyList(),
     /** The week picked on the running chart, by index; the last one until you pick. */
     val selectedWeek: Int? = null,
     /** The day picked on the load chart, by index; today until you pick. */
@@ -86,13 +81,6 @@ class ProgressViewModel(
     init {
         viewModelScope.launch { profiles.observe().filterNotNull().collect { p -> _state.update { it.copy(units = p.unitSystem, profile = p) } } }
         if (activities != null) {
-            viewModelScope.launch {
-                combine(activities.observe(Sport.RUNNING), _state.map { it.progress?.weeks?.firstOrNull()?.startsOn }.distinctUntilChanged()) { runs, from ->
-                    if (from == null) return@combine emptyList()
-                    val since = from.atStartOfDayIn(TimeZone.currentSystemDefault())
-                    nearby(runs.filter { it.startAt >= since && it.polyline != null }.take(MOST_ROUTES).mapNotNull { RouteGeometry.of(decodePolyline(it.polyline!!)) })
-                }.flowOn(Dispatchers.Default).collect { routes -> _state.update { it.copy(routes = routes) } }
-            }
             viewModelScope.launch {
                 activities.observe(Sport.RUNNING).map { runs ->
                     if (runs.isEmpty()) return@map null

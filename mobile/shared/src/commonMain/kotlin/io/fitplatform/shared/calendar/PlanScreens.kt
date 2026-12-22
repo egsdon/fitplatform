@@ -1,6 +1,5 @@
 package io.fitplatform.shared.calendar
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -8,16 +7,13 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyListScope
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -35,7 +31,6 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.unit.Constraints
@@ -59,16 +54,17 @@ import io.fitplatform.designsystem.FitPrimaryButton
 import io.fitplatform.designsystem.FitRow
 import io.fitplatform.designsystem.FitSecondaryButton
 import io.fitplatform.designsystem.MessageBanner
-import io.fitplatform.designsystem.PanelOverlap
 import io.fitplatform.designsystem.RowsCard
 import io.fitplatform.designsystem.SectionTitle
+import io.fitplatform.designsystem.SkyDot
+import io.fitplatform.designsystem.SkyHills
+import io.fitplatform.designsystem.SkyLine
 import io.fitplatform.designsystem.SmallNote
 import io.fitplatform.designsystem.StatGrid
 import io.fitplatform.designsystem.StatValue
-import io.fitplatform.designsystem.TopPill
-import io.fitplatform.designsystem.headlineFor
-import io.fitplatform.designsystem.pageTopPadding
+import io.fitplatform.designsystem.TrailColor
 import io.fitplatform.designsystem.part
+import io.fitplatform.designsystem.smoothThrough
 import io.fitplatform.domain.Plan
 import io.fitplatform.domain.PlanSummary
 import io.fitplatform.domain.PlanWeek
@@ -161,6 +157,8 @@ import io.fitplatform.shared.resources.zone_4
 import io.fitplatform.shared.resources.zone_5
 import io.fitplatform.shared.ui.BackButton
 import io.fitplatform.shared.ui.PageTitle
+import io.fitplatform.shared.ui.SkyTitle
+import io.fitplatform.shared.ui.SkyTop
 import io.fitplatform.shared.ui.TestTags
 import io.fitplatform.shared.ui.loadingPart
 import io.fitplatform.shared.ui.messagePart
@@ -197,25 +195,17 @@ fun PlanScreen(id: String, onBack: () -> Unit, onOpenWorkout: (String) -> Unit) 
 
     val title = plan?.let { TrainingFormat.planTitle(it.summary.goal).resolve() } ?: stringResource(Res.string.plan_title)
     FitPage(
-        top = {
-            Box(
-                Modifier.align(Alignment.TopCenter).widthIn(max = 720.dp).fillMaxWidth()
-                    .padding(start = 18.dp, end = 18.dp, top = pageTopPadding() + 14.dp, bottom = PanelOverlap + 16.dp),
-            ) {
-                if (plan != null && !s.gone) PlanBars(plan, s.today) else Spacer(Modifier.height(20.dp))
-            }
-        },
+        sky = true,
+        top = { PlanTop(plan.takeIf { !s.gone }, title, s.today) },
         bar = {
             BackButton(onBack)
             if (plan != null && plan.summary.status != PlanStatus.ACTIVE) {
                 Spacer(Modifier.weight(1f))
-                TopPill(TrainingFormat.planStatus(plan.summary.status).resolve())
+                Text(TrainingFormat.planStatus(plan.summary.status).resolve(), Modifier.padding(end = 10.dp), style = MaterialTheme.typography.titleMedium, color = FitColors.OnSky)
             }
         },
         refreshing = s.loading && plan != null,
         onRefresh = vm::load,
-        scrolledTitle = title.takeIf { plan != null && plan.summary.status == PlanStatus.ACTIVE },
-        handle = true,
     ) {
         messagePart(s.message, s.messageIsError, vm::dismissMessage)
         when {
@@ -237,7 +227,7 @@ fun PlanScreen(id: String, onBack: () -> Unit, onOpenWorkout: (String) -> Unit) 
                 )
             }
             else -> {
-                part(key = "title") { PlanHead(plan, title, s.today, s.units) }
+                part(key = "title", top = 14.dp) { PlanNumbers(plan, s.today, s.units) }
                 part(key = "actions", top = 18.dp) { PlanDecision(plan.summary, s.busy, s.today, vm::approve, vm::resume) { stopping = true } }
                 if (plan.warnings.isNotEmpty()) {
                     part(key = "warnings", top = 4.dp) {
@@ -280,40 +270,51 @@ fun PlanScreen(id: String, onBack: () -> Unit, onOpenWorkout: (String) -> Unit) 
 internal fun phaseStarts(phases: List<TrainingPhase?>): List<Pair<Int, TrainingPhase>> =
     phases.mapIndexedNotNull { i, p -> if (p != null && (i == 0 || phases[i - 1] != p)) i to p else null }
 
-/** The plan's weeks by how much running each asks for: done ones white, this one orange as far as it has come. */
+/** The plan as the range ahead: as high each week as it asks for running, orange as far as it has come. */
 @Composable
-private fun PlanBars(plan: Plan, today: LocalDate) {
-    val weeks = plan.weeks
-    if (weeks.isEmpty()) {
-        Spacer(Modifier.height(20.dp))
+private fun PlanTop(plan: Plan?, title: String, today: LocalDate) {
+    if (plan == null || plan.weeks.size < 2) {
+        SkyTop { if (plan != null) SkyTitle(title, planLine(plan.summary, today)) }
         return
     }
-    val monday = TrainingFormat.monday(today)
-    val running = plan.summary.status != PlanStatus.DRAFT
-    val now = if (running) weeks.indexOfFirst { it.startsOn == monday } else -1
-    val most = weeks.maxOf { it.planned.seconds }.coerceAtLeast(1)
+    val weeks = plan.weeks
+    val now = if (plan.summary.status != PlanStatus.DRAFT) weeks.indexOfFirst { it.startsOn == TrainingFormat.monday(today) } else -1
     val count = pluralStringResource(Res.plurals.count_weeks, weeks.size, weeks.size)
     val description = if (now >= 0) stringResource(Res.string.plan_chart_now, count, now + 1) else stringResource(Res.string.plan_chart, count)
-    Column(Modifier.clearAndSetSemantics { contentDescription = description }) {
-        Row(Modifier.fillMaxWidth().height(126.dp), horizontalArrangement = Arrangement.spacedBy(5.dp), verticalAlignment = Alignment.Bottom) {
-            weeks.forEachIndexed { i, w ->
-                val shape = RoundedCornerShape(8.dp)
-                val past = running && w.startsOn < monday
-                Box(
-                    Modifier.weight(1f).fillMaxHeight((w.planned.seconds.toFloat() / most).coerceIn(0.08f, 1f)).background(if (past) FitColors.Done else FitColors.Bar, shape),
-                    contentAlignment = Alignment.BottomCenter,
-                ) {
-                    if (i == now) {
-                        val done = if (w.planned.seconds > 0) w.actual.seconds.toFloat() / w.planned.seconds else 0f
-                        Box(Modifier.fillMaxWidth().fillMaxHeight(done.coerceIn(0.08f, 1f)).background(FitColors.Accent, shape))
-                    }
-                }
-            }
-        }
-        val starts = phaseStarts(weeks.map { it.phase })
-        val current = starts.lastOrNull { it.first <= now }?.takeIf { now >= 0 }
-        PhaseNames(starts, weeks.size, starts.indexOf(current))
-    }
+    val hills = remember(plan) { planHills(weeks.map { it.planned.seconds }) }
+    val at = (now + 0.5f) / weeks.size
+    SkyTop(
+        hills = hills, room = 200.dp,
+        lines = remember(now, plan) { if (now >= 0) listOf(SkyLine(FitColors.Accent, to = at), SkyLine(TrailColor, from = at, dotted = true)) else listOf(SkyLine(TrailColor, dotted = true)) },
+        dots = remember(now, plan) { if (now >= 0) listOf(SkyDot(at, 8.dp, FitColors.Accent, pulse = true)) else emptyList() },
+        ground = {
+            val starts = phaseStarts(weeks.map { it.phase })
+            val current = starts.lastOrNull { it.first <= now }?.takeIf { now >= 0 }
+            Box(
+                Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(96.dp).padding(horizontal = 10.dp).padding(bottom = 4.dp)
+                    .clearAndSetSemantics { contentDescription = description },
+                contentAlignment = Alignment.BottomCenter,
+            ) { PhaseNames(starts, weeks.size, starts.indexOf(current)) }
+        },
+    ) { SkyTitle(title, planLine(plan.summary, today)) }
+}
+
+/** The weeks' running as hills, the biggest one the summit. */
+internal fun planHills(seconds: List<Int>): SkyHills {
+    val most = seconds.max().coerceAtLeast(1)
+    val heights = seconds.map { 42f + 86f * it / most }
+    val half = 0.5f / heights.size
+    return SkyHills.behind({ x, w -> smoothThrough(heights, (x / w - half) / (1 - 2 * half)) }, lift = 80f)
+}
+
+/** "Race on 18 April, 117 days to go". */
+@Composable
+private fun planLine(p: PlanSummary, today: LocalDate): String {
+    val race = p.raceDate
+    val toGo = race?.let { today.daysUntil(it) } ?: 0
+    val line = (if (race != null) uiText(Res.string.plan_race_on, Dates.dayMonthLong(race)) else Dates.longRange(p.startDate, p.endDate)).resolve()
+    val days = if (toGo > 0 && p.status != PlanStatus.ABANDONED) pluralStringResource(Res.plurals.days_to_go, toGo, toGo) else null
+    return listOfNotNull(line, days).joinToString(", ")
 }
 
 /** The phases' names, each where its first week is. One without room is left out, this week's and the last one first to stay. */
@@ -339,16 +340,8 @@ private fun PhaseNames(starts: List<Pair<Int, TrainingPhase>>, weeks: Int, curre
 }
 
 @Composable
-private fun PlanHead(plan: Plan, title: String, today: LocalDate, units: UnitSystem) {
+private fun PlanNumbers(plan: Plan, today: LocalDate, units: UnitSystem) {
     val p = plan.summary
-    Text(title, Modifier.testTag(TestTags.SCREEN_TITLE).semantics { heading() }, style = headlineFor(title))
-    val race = p.raceDate
-    val toGo = race?.let { today.daysUntil(it) } ?: 0
-    val line = listOfNotNull(
-        if (race != null) uiText(Res.string.plan_race_on, Dates.dayMonthLong(race)) else Dates.longRange(p.startDate, p.endDate),
-    ).joinedBy(", ").resolve()
-    val days = if (toGo > 0 && p.status != PlanStatus.ABANDONED) pluralStringResource(Res.plurals.days_to_go, toGo, toGo) else null
-    Text(listOfNotNull(line, days).joinToString(", "), style = MaterialTheme.typography.bodyLarge, color = FitColors.Muted)
     val (n, of) = planWeek(p, TrainingFormat.monday(today))
     val started = p.status != PlanStatus.DRAFT && n in 1..of
     StatGrid(
@@ -357,7 +350,6 @@ private fun PlanHead(plan: Plan, title: String, today: LocalDate, units: UnitSys
             p.goalPaceSecondsPerKm?.let { StatValue(WorkoutDrafts.paceText(it, units), stringResource(Res.string.plan_race_pace_small)) },
             StatValue(if (started) stringResource(Res.string.workout_steps_of, n, of) else "$of", stringResource(Res.string.plan_weeks_small)),
         ),
-        Modifier.padding(top = 16.dp),
     )
 }
 
@@ -592,7 +584,8 @@ fun PlansScreen(onBack: () -> Unit, onOpenPlan: (String) -> Unit, onNewPlan: () 
     }
     val today = remember { Clock.System.todayIn(TimeZone.currentSystemDefault()) }
     FitPage(
-        top = { Spacer(Modifier.height(pageTopPadding() + PanelOverlap)) },
+        sky = true,
+        top = { SkyTop(room = 72.dp) },
         bar = {
             BackButton(onBack)
             PageTitle(stringResource(Res.string.calendar_your_plans))

@@ -14,7 +14,7 @@
         android:layout_height="wrap_content"
         android:fontFamily="sans-serif"
         android:text="@string/widget_heading"
-        android:textColor="#9BA0A8"
+        android:textColor="#B0A9C2"
         android:textSize="13sp" />
 
     <TextView
@@ -25,7 +25,7 @@
         android:fontFamily="sans-serif-medium"
         android:maxLines="1"
         android:text="@string/widget_title"
-        android:textColor="#F5F6F7"
+        android:textColor="#FBF3EC"
         android:textSize="21sp" />
 
     <TextView
@@ -37,7 +37,7 @@
         android:fontFamily="sans-serif"
         android:maxLines="2"
         android:text="@string/widget_line"
-        android:textColor="#9BA0A8"
+        android:textColor="#B0A9C2"
         android:textSize="14sp" />
 
     <FrameLayout
@@ -58,7 +58,7 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:fontFamily="sans-serif-medium"
-            android:textColor="#F5F6F7"
+            android:textColor="#FBF3EC"
             android:textSize="21sp" />
 
         <TextView
@@ -68,7 +68,7 @@
             android:ellipsize="end"
             android:fontFamily="sans-serif"
             android:maxLines="1"
-            android:textColor="#9BA0A8"
+            android:textColor="#B0A9C2"
             android:textSize="13sp" />
     </LinearLayout>
 

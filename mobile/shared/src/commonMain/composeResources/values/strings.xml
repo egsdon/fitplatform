@@ -18,6 +18,13 @@
     <string name="home_no_plan_text">Make a plan, or add a single workout.</string>
     <string name="home_rest_day_title">Rest day</string>
     <string name="home_nothing_today_title">Nothing planned today</string>
+    <string name="home_morning">%1$s morning</string>
+    <string name="home_afternoon">%1$s afternoon</string>
+    <string name="home_evening">%1$s evening</string>
+    <string name="home_night">%1$s night</string>
+    <string name="home_outside">%1$s, %2$s°</string>
+    <string name="settings_sky">Living sky</string>
+    <string name="settings_sky_text">Weather by Open-Meteo.com</string>
     <string name="home_offline">Offline. Showing saved data.</string>
     <!-- Beats per minute, after a heart rate -->
     <string name="unit_bpm">bpm</string>
@@ -249,7 +256,6 @@
     <string name="vo2max_poor">Poor</string>
     <string name="vo2max_add_you">Set your birth date and sex in Profile to see your level.</string>
     <string name="progress_vo2max_week">%1$s, week of %2$s</string>
-    <string name="progress_map">Map of where you ran in these weeks</string>
 
     <!-- Sign-in and register -->
     <string name="auth_email">Email</string>
@@ -668,9 +674,7 @@
     <!-- Before the next workout's name. %1$s a day: "Tomorrow" -->
     <string name="home_tomorrow">%1$s:</string>
     <string name="home_save_for_watch">Save for watch</string>
-    <string name="home_workout">Workout</string>
     <string name="home_make_plan">Make a plan</string>
-    <string name="home_how_it_went">Details</string>
     <!-- %1$s a distance without its unit, or a time -->
     <string name="home_to_go">%1$s to go</string>
     <string name="home_planned_week">%1$s planned</string>
@@ -712,16 +716,14 @@
     <string name="calendar_add_single">Add a single workout</string>
     <string name="calendar_mark_not_run">Not a run</string>
     <string name="calendar_not_in_plan">not in the plan</string>
+    <string name="calendar_week_of">Week %1$d of %2$d</string>
     <string name="calendar_plan_week">%1$s, week %2$d of %3$d</string>
     <string name="plan_paused_since_short">Paused since %1$s</string>
     <string name="plan_race_on">Race on %1$s</string>
 
-    <!-- Workout page -->
-    <string name="workout_about">about</string>
     <string name="workout_chart">Each step's target, and what you ran</string>
     <string name="workout_distance_small">distance</string>
     <string name="workout_time_small">time</string>
-    <string name="workout_load_small">load</string>
     <string name="workout_steps_done_small">steps done</string>
     <string name="workout_on_target_name">on target, %1$s</string>
     <string name="workout_skip_it">Skip it</string>

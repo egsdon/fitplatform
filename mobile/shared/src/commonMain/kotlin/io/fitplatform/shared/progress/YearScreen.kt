@@ -37,7 +37,6 @@ import io.fitplatform.designsystem.RowsCard
 import io.fitplatform.designsystem.SectionTitle
 import io.fitplatform.designsystem.StatGrid
 import io.fitplatform.designsystem.StatValue
-import io.fitplatform.designsystem.Streets
 import io.fitplatform.designsystem.TopPill
 import io.fitplatform.designsystem.pageTopPadding
 import io.fitplatform.designsystem.part
@@ -75,6 +74,7 @@ import io.fitplatform.shared.resources.year_so_far
 import io.fitplatform.shared.resources.year_time
 import io.fitplatform.shared.resources.year_title
 import io.fitplatform.shared.ui.BackButton
+import io.fitplatform.shared.ui.SkyTop
 import io.fitplatform.shared.ui.TestTags
 import io.fitplatform.shared.ui.heroHeight
 import io.fitplatform.shared.ui.loadingPart
@@ -99,7 +99,8 @@ fun YearScreen(onBack: () -> Unit, onOpenActivity: (String) -> Unit) {
             BackButton(onBack)
             TopPill(stringResource(Res.string.year_title))
         },
-        handle = true,
+        handle = s.nearby.isNotEmpty(),
+        sky = s.nearby.isEmpty(),
         picture = s.nearby.isNotEmpty(),
     ) {
         when {
@@ -122,12 +123,12 @@ fun YearScreen(onBack: () -> Unit, onOpenActivity: (String) -> Unit) {
     }
 }
 
-/** The year's runs around where most of them start; plain streets while there is none. */
+/** The year's runs around where most of them start; the sky while there is none. */
 @Composable
 private fun YearMap(s: YearState, onOpen: () -> Unit) {
     val size = Modifier.fillMaxWidth().height(heroHeight(0.44f))
     if (s.nearby.isEmpty()) {
-        Streets(size)
+        SkyTop(room = 120.dp)
         return
     }
     val year = s.year

@@ -5,6 +5,7 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Spacer
@@ -72,11 +73,8 @@ import io.fitplatform.designsystem.FitPrimaryButton
 import io.fitplatform.designsystem.FitRow
 import io.fitplatform.designsystem.FitSecondaryButton
 import io.fitplatform.designsystem.MessageBanner
-import io.fitplatform.designsystem.PanelOverlap
 import io.fitplatform.designsystem.RowsCard
 import io.fitplatform.designsystem.SectionTitle
-import io.fitplatform.designsystem.Streets
-import io.fitplatform.designsystem.pageTopPadding
 import io.fitplatform.designsystem.part
 import io.fitplatform.shared.Dates
 import io.fitplatform.shared.calendar.TrainingFormat
@@ -109,6 +107,7 @@ import io.fitplatform.shared.resources.profile_weight
 import io.fitplatform.shared.resources.unit_cm
 import io.fitplatform.shared.resources.unit_kg
 import io.fitplatform.shared.ui.PageTitle
+import io.fitplatform.shared.ui.SkyTop
 import io.fitplatform.shared.ui.TestTags
 import io.fitplatform.shared.ui.loadingPart
 import kotlinx.coroutines.delay
@@ -145,12 +144,15 @@ fun ProfileScreen(onOpenSettings: () -> Unit) {
     val form = s.form
     Box(Modifier.fillMaxSize()) {
         FitPage(
-            top = { Streets(Modifier.fillMaxWidth().height(pageTopPadding() + 40.dp + PanelOverlap)) },
+            sky = true,
+            top = {
+                // The picture stands on the page's ground, half in the sky.
+                SkyTop(room = 178.dp, ground = { if (form != null) Picture(form.displayName, p, Modifier.align(Alignment.BottomCenter)) { changePhoto = true } })
+            },
             bar = {
                 PageTitle(stringResource(Res.string.tab_me))
                 RoundButton(FitIcons.Settings, stringResource(Res.string.settings_title), onOpenSettings, Modifier.testTag(TestTags.OPEN_SETTINGS))
             },
-            picture = true,
             refreshing = s.refreshing && form != null,
             onRefresh = {
                 vm.refresh()
@@ -173,7 +175,12 @@ fun ProfileScreen(onOpenSettings: () -> Unit) {
                 return@FitPage
             }
             val errors = s.fieldErrors
-            part(key = "who") { Head(form.displayName, p) { changePhoto = true } }
+            part(key = "who") {
+                Text(
+                    form.displayName, Modifier.fillMaxWidth().testTag(TestTags.SCREEN_TITLE).semantics { heading() },
+                    style = MaterialTheme.typography.headlineMedium, textAlign = TextAlign.Center,
+                )
+            }
             part(key = "message") {
                 (p.error ?: s.message?.takeIf { s.messageIsError && !s.dirty })?.let { MessageBanner(it.resolve(), Modifier.padding(top = 14.dp), isError = true, tag = TestTags.MESSAGE) }
             }
@@ -250,28 +257,22 @@ private fun SaveBar(s: ProfileUiState, saved: UiText?, vm: ProfileViewModel, mod
     }
 }
 
-/** Your picture with its camera button, then your name. */
+/** Your picture with its camera button. */
 @Composable
-private fun Head(name: String, p: PhotoState, onChange: () -> Unit) {
+private fun Picture(name: String, p: PhotoState, modifier: Modifier, onChange: () -> Unit) {
     val change = stringResource(Res.string.photo_change)
-    Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
-        Box(
-            Modifier.testTag(TestTags.CHANGE_PHOTO).clickable(remember { MutableInteractionSource() }, indication = null, enabled = !p.saving, role = Role.Button, onClick = onChange)
-                .semantics { contentDescription = change },
-        ) {
-            Avatar(name, p.photo, 128.dp)
-            Box(Modifier.align(Alignment.BottomEnd).size(40.dp).background(FitColors.White, CircleShape), contentAlignment = Alignment.Center) {
-                if (p.saving) {
-                    CircularProgressIndicator(Modifier.size(20.dp), color = FitColors.Ground, strokeWidth = 2.dp)
-                } else {
-                    Icon(FitIcons.Camera, null, Modifier.size(22.dp), tint = FitColors.Ground)
-                }
+    Box(
+        modifier.testTag(TestTags.CHANGE_PHOTO).clickable(remember { MutableInteractionSource() }, indication = null, enabled = !p.saving, role = Role.Button, onClick = onChange)
+            .semantics { contentDescription = change },
+    ) {
+        Avatar(name, p.photo, 128.dp, Modifier.border(5.dp, FitColors.Ground, CircleShape))
+        Box(Modifier.align(Alignment.BottomEnd).size(40.dp).background(FitColors.White, CircleShape), contentAlignment = Alignment.Center) {
+            if (p.saving) {
+                CircularProgressIndicator(Modifier.size(20.dp), color = FitColors.Ground, strokeWidth = 2.dp)
+            } else {
+                Icon(FitIcons.Camera, null, Modifier.size(22.dp), tint = FitColors.Ground)
             }
         }
-        Text(
-            name, Modifier.padding(top = 14.dp).testTag(TestTags.SCREEN_TITLE).semantics { heading() },
-            style = MaterialTheme.typography.headlineMedium, textAlign = TextAlign.Center,
-        )
     }
 }
 

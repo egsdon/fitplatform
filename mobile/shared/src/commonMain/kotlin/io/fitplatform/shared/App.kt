@@ -27,6 +27,8 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
@@ -36,7 +38,10 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.repeatOnLifecycle
 import androidx.navigation.NavBackStackEntry
 import androidx.navigation.NavDestination.Companion.hasRoute
 import androidx.navigation.NavGraph.Companion.findStartDestination
@@ -48,6 +53,7 @@ import androidx.navigation.toRoute
 import io.fitplatform.designsystem.FitColors
 import io.fitplatform.designsystem.FitIcons
 import io.fitplatform.designsystem.FitTheme
+import io.fitplatform.designsystem.LocalSky
 import io.fitplatform.domain.SessionState
 import io.fitplatform.shared.activities.ActivitiesPanes
 import io.fitplatform.shared.activities.ActivityDetailScreen
@@ -73,6 +79,7 @@ import io.fitplatform.shared.resources.tab_home
 import io.fitplatform.shared.resources.tab_plan
 import io.fitplatform.shared.resources.tab_progress
 import io.fitplatform.shared.resources.tab_me
+import io.fitplatform.shared.sky.SkyModel
 import io.fitplatform.shared.trophies.TrophiesScreen
 import io.fitplatform.shared.ui.TestTags
 import kotlin.reflect.KClass
@@ -80,6 +87,7 @@ import kotlinx.datetime.LocalDate
 import kotlinx.serialization.Serializable
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
+import org.koin.compose.koinInject
 import org.koin.compose.viewmodel.koinViewModel
 
 @Serializable data object LoginRoute
@@ -119,9 +127,11 @@ private enum class Tab(val route: Any, val routeClass: KClass<*>, val key: Strin
 fun App() {
     val vm = koinViewModel<AppViewModel>()
     val session by vm.session.collectAsStateWithLifecycle()
-    // Always dark, whatever the phone is set to: the map is, and everything is drawn around it.
+    val sky = koinInject<SkyModel>()
+    val now by sky.now.collectAsStateWithLifecycle()
+    // Always dark, whatever the phone is set to: the page is the ground under the sky of the hour.
     FitTheme {
-        Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
+        CompositionLocalProvider(LocalSky provides now) { Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
             when (session) {
                 SessionState.Loading -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                     CircularProgressIndicator()
@@ -129,7 +139,7 @@ fun App() {
                 SessionState.SignedOut -> AuthFlow()
                 is SessionState.SignedIn -> MainShell()
             }
-        }
+        } }
     }
 }
 
@@ -148,6 +158,10 @@ private val Exit = fadeOut(tween(160))
 
 @Composable
 private fun MainShell() {
+    val sky = koinInject<SkyModel>()
+    val owner = LocalLifecycleOwner.current
+    // Only while the app is in front: the hour, and the weather where the last run was.
+    LaunchedEffect(sky, owner) { owner.repeatOnLifecycle(Lifecycle.State.STARTED) { sky.follow() } }
     val nav = rememberNavController()
     val backStack by nav.currentBackStack.collectAsStateWithLifecycle()
     // The tab of the nearest tab screen in the back stack: a run opened from the plan keeps Plan selected.
@@ -174,7 +188,6 @@ private fun MainShellLayout(nav: NavHostController, current: Tab, onTab: Boolean
                     onOpenWorkout = { id -> nav.navigate(WorkoutRoute(id)) },
                     onOpenActivity = { id -> nav.navigate(ActivityDetailRoute(id)) },
                     onNewPlan = { nav.navigate(NewPlanRoute) },
-                    onNewWorkout = { date -> nav.navigate(NewWorkoutRoute(date.toString())) },
                     onOpenTrophies = { nav.navigate(TrophiesRoute) { launchSingleTop = true } },
                 )
             }
@@ -287,8 +300,8 @@ private fun MainShellLayout(nav: NavHostController, current: Tab, onTab: Boolean
                         icon = { Icon(tab.icon, contentDescription = null) },
                         label = { Text(stringResource(tab.title)) },
                         colors = NavigationRailItemDefaults.colors(
-                            selectedIconColor = FitColors.White,
-                            selectedTextColor = FitColors.White,
+                            selectedIconColor = FitColors.Accent,
+                            selectedTextColor = FitColors.Accent,
                             indicatorColor = Color.Transparent,
                             unselectedIconColor = FitColors.Muted,
                             unselectedTextColor = FitColors.Muted,
@@ -311,8 +324,8 @@ private fun MainShellLayout(nav: NavHostController, current: Tab, onTab: Boolean
                                 icon = { Icon(tab.icon, contentDescription = null) },
                                 label = { TabLabel(tab) },
                                 colors = NavigationBarItemDefaults.colors(
-                                    selectedIconColor = FitColors.White,
-                                    selectedTextColor = FitColors.White,
+                                    selectedIconColor = FitColors.Accent,
+                                    selectedTextColor = FitColors.Accent,
                                     indicatorColor = Color.Transparent,
                                     unselectedIconColor = FitColors.Muted,
                                     unselectedTextColor = FitColors.Muted,

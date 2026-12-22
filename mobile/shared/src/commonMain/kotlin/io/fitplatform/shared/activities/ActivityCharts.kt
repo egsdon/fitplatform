@@ -16,7 +16,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithCache
@@ -35,7 +34,6 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextMeasurer
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.drawText
-import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -44,7 +42,6 @@ import io.fitplatform.designsystem.FitColors
 import io.fitplatform.domain.ActivityDetail
 import io.fitplatform.domain.ActivitySummary
 import io.fitplatform.shared.UiText
-import io.fitplatform.shared.calendar.TrainingFormat
 import io.fitplatform.shared.resolve
 import io.fitplatform.shared.resources.Res
 import io.fitplatform.shared.resources.charts_description
@@ -57,7 +54,6 @@ import io.fitplatform.shared.resources.detail_lowest
 import io.fitplatform.shared.resources.detail_up
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
-import kotlin.math.roundToInt
 
 /**
  * One measurement through the activity: a line in its colour over a faint ground, gaps left as gaps. Sliding along it moves
@@ -153,58 +149,6 @@ private fun notes(series: ChartSeries, s: ActivitySummary, d: ActivityDetail?, u
         }
         ChartMetric.CADENCE -> say(Res.string.detail_average, format(d?.avgCadence)) to say(Res.string.detail_highest, format(d?.maxCadence ?: values.max()))
         ChartMetric.POWER -> say(Res.string.detail_average, format(d?.avgPower?.toDouble())) to say(Res.string.detail_highest, format(d?.maxPower?.toDouble() ?: values.max()))
-    }
-}
-
-/** The top of an activity without a map: its heart rate, with the highest, or the moment picked, marked. */
-@Composable
-internal fun HeartRateTop(
-    charts: ChartData,
-    series: ChartSeries,
-    units: UnitSystem,
-    cursor: () -> Int?,
-    onCursor: (Int) -> Unit,
-    top: Dp,
-    bottom: Dp,
-    modifier: Modifier = Modifier,
-) {
-    val ticks = listOf(0.25, 0.5, 0.75).associateWith { at ->
-        val x = charts.xs.first() + at * (charts.xs.last() - charts.xs.first())
-        (if (charts.xAxis == XAxis.TIME) TrainingFormat.hoursMinutes(x.roundToInt()) else Charts.formatAxis(charts.xAxis, x, units)).resolve()
-    }
-    val measurer = rememberTextMeasurer()
-    val tickStyle = MaterialTheme.typography.bodyMedium.copy(color = FitColors.Muted)
-    Box(modifier.fillMaxSize()) {
-        Spacer(
-            Modifier.fillMaxSize().drawWithCache {
-                val shape = SeriesShape(series, size.height, { charts.xOf(it, size) }, { series.yOf(it, (top + 34.dp).toPx(), size.height - (bottom + 46.dp).toPx()) })
-                onDrawBehind {
-                    draw(shape, series.metric.tone.line, 3.5.dp, FitColors.Raised)
-                    ticks.forEach { (at, text) -> middled(measurer, text, tickStyle, (at * size.width).toFloat(), size.height - (bottom + 28.dp).toPx()) }
-                }
-            },
-        )
-        HeartRateMark(charts, series, units, cursor, onCursor, top, bottom)
-    }
-}
-
-@Composable
-private fun HeartRateMark(charts: ChartData, series: ChartSeries, units: UnitSystem, cursor: () -> Int?, onCursor: (Int) -> Unit, top: Dp, bottom: Dp) {
-    fun format(v: Double?) = Charts.format(series.metric, v, units, null)
-    val highest = remember(series) { series.ys.indices.maxBy { series.ys[it] ?: Double.NEGATIVE_INFINITY } }
-    val marked = cursor()?.takeIf { series.ys[it] != null } ?: highest
-    val words = format(series.ys[marked])?.resolve().orEmpty()
-    val description = stringResource(
-        Res.string.charts_description, stringResource(series.metric.title),
-        format(series.yMin)?.resolve().orEmpty(), format(series.yMax)?.resolve().orEmpty(), words,
-    )
-    val measurer = rememberTextMeasurer()
-    val valueStyle = MaterialTheme.typography.titleMedium.copy(color = FitColors.White)
-    Canvas(Modifier.fillMaxSize().semantics { contentDescription = description }.slide(charts, onCursor).graphicsLayer { }) {
-        val at = Offset(charts.xOf(marked, size), series.yOf(series.ys[marked]!!, (top + 34.dp).toPx(), size.height - (bottom + 46.dp).toPx()))
-        drawCircle(FitColors.Top, 9.dp.toPx(), at)
-        drawCircle(FitColors.White, 6.dp.toPx(), at)
-        middled(measurer, words, valueStyle, at.x, at.y - 34.dp.toPx())
     }
 }
 

@@ -201,7 +201,7 @@
     <string name="share_as_picture">Picture</string>
     <string name="share_as_film">Video</string>
     <string name="film_replay">Replay this run</string>
-    <string name="film_play_again">The run as a video. Tap to play it again.</string>
+    <string name="film_play_again">Tap to play it again.</string>
     <string name="film_making">Making the video: %1$s</string>
     <string name="film_failed">The video couldn't be made. Try again.</string>
     <string name="share_failed">The picture couldn't be made. Try again.</string>
@@ -214,6 +214,9 @@
     <string name="year_by_year">Year by year</string>
     <string name="year_so_far">%1$s, so far: %2$s</string>
     <string name="year_longest">Longest run</string>
+    <string name="year_best_month">Best month</string>
+    <string name="year_trophies">Trophies</string>
+    <string name="year_watch">Watch your %1$s</string>
     <string name="year_map">Map of your runs in %1$s</string>
     <string name="year_map_all">Map of all your runs</string>
     <string name="year_none_title">No runs yet</string>
@@ -1100,6 +1103,20 @@
     <string name="trophy_runs_text">A hundred runs</string>
     <!-- A run among every run on the same route. -->
     <string name="route_title">Same route</string>
+    <string name="route_race">Race your old self</string>
+    <string name="route_race_against">Against which run?</string>
+    <string name="route_last_time">The time before</string>
+    <string name="duel_ahead">ahead</string>
+    <string name="duel_behind">behind</string>
+    <string name="duel_level">level</string>
+    <string name="duel_faster">faster</string>
+    <string name="duel_slower">slower</string>
+    <string name="duel_won">Won most</string>
+    <string name="duel_lost">Lost most</string>
+    <string name="duel_split_km">km %1$d, %2$s</string>
+    <string name="duel_split_mile">mile %1$d, %2$s</string>
+    <string name="duel_failed">That run couldn't be loaded. Try again.</string>
+    <string name="duel_impossible">One of these runs has no recorded distance.</string>
     <string name="route_best">Your best on this route</string>
     <string name="route_first">Your first time on this route</string>
     <string name="route_faster">%1$s faster than last time</string>

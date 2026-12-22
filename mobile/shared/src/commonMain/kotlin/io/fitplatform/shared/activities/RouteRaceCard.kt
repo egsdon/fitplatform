@@ -1,22 +1,32 @@
 package io.fitplatform.shared.activities
 
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
+import io.fitplatform.contracts.api.profile.UnitSystem
 import io.fitplatform.designsystem.FitColors
 import io.fitplatform.designsystem.FitRow
+import io.fitplatform.designsystem.FitSecondaryButton
+import io.fitplatform.designsystem.FitSheet
+import io.fitplatform.designsystem.RowLine
 import io.fitplatform.designsystem.RowsCard
 import io.fitplatform.designsystem.SectionTitle
 import io.fitplatform.domain.ActivitySummary
 import io.fitplatform.shared.Dates
 import io.fitplatform.shared.UiText
+import io.fitplatform.shared.film.FilmDialog
+import io.fitplatform.shared.film.rememberDuelScene
 import io.fitplatform.shared.resolve
 import io.fitplatform.shared.resources.Res
 import io.fitplatform.shared.resources.route_best
@@ -24,6 +34,9 @@ import io.fitplatform.shared.resources.route_faster
 import io.fitplatform.shared.resources.route_first
 import io.fitplatform.shared.resources.route_gap
 import io.fitplatform.shared.resources.route_last
+import io.fitplatform.shared.resources.route_last_time
+import io.fitplatform.shared.resources.route_race
+import io.fitplatform.shared.resources.route_race_against
 import io.fitplatform.shared.resources.route_same_time
 import io.fitplatform.shared.resources.route_seconds
 import io.fitplatform.shared.resources.route_slower
@@ -68,7 +81,7 @@ object RaceWords {
  * Another run opens on tap.
  */
 @Composable
-internal fun RouteRaceSection(r: RouteRace, zone: TimeZone, thisYear: Int, onOpen: (String) -> Unit) {
+internal fun RouteRaceSection(r: RouteRace, zone: TimeZone, thisYear: Int, onOpen: (String) -> Unit, onRace: (() -> Unit)?) {
     SectionTitle(stringResource(Res.string.route_title), remark = pluralStringResource(Res.plurals.runs_count, r.runs.size, r.runs.size))
     Text(RaceWords.headline(r).resolve(), Modifier.testTag(TestTags.ROUTE_HEADLINE), style = MaterialTheme.typography.titleMedium)
     r.last?.let { last ->
@@ -97,9 +110,45 @@ internal fun RouteRaceSection(r: RouteRace, zone: TimeZone, thisYear: Int, onOpe
         },
         Modifier.padding(top = 14.dp),
     )
+    if (onRace != null) FitSecondaryButton(stringResource(Res.string.route_race), onRace, Modifier.fillMaxWidth().padding(top = 12.dp).testTag(TestTags.ROUTE_RACE))
+}
+
+/** Which of the other runs on the route to race: the fastest first. */
+@Composable
+internal fun RaceAgainstSheet(r: RouteRace, zone: TimeZone, thisYear: Int, onPick: (ActivitySummary) -> Unit, onDismiss: () -> Unit) {
+    FitSheet(stringResource(Res.string.route_race_against), onDismiss) {
+        r.runs.filter { it.id != r.run.id }.take(MOST_RIVALS).forEachIndexed { i, a ->
+            if (i > 0) RowLine()
+            FitRow(
+                RaceWords.date(day(a, zone), thisYear).resolve(), Modifier.testTag(TestTags.raceAgainst(a.id)),
+                remark = when (a.id) {
+                    r.runs.first().id -> stringResource(Res.string.route_the_best)
+                    r.last?.id -> stringResource(Res.string.route_last_time)
+                    else -> null
+                },
+                value = ActivityFormat.duration(SameRoute.time(a)), onClick = { onPick(a) },
+            )
+        }
+    }
+}
+
+/** The race of this run against [state]'s, once it is loaded; before that, or when it can't be, a sheet says so. */
+@Composable
+internal fun DuelDialog(state: DuelState, run: ActivitySummary, units: UnitSystem, zone: TimeZone, thisYear: Int, onClose: () -> Unit) {
+    val duel = state.duel
+    val other = RaceWords.date(day(state.other, zone), thisYear).resolve()
+    if (duel != null) {
+        val mine = RaceWords.date(day(run, zone), thisYear).resolve()
+        FilmDialog(rememberDuelScene(duel, mine, other, units), "race-${day(run, zone)}", onClose)
+        return
+    }
+    FitSheet(stringResource(Res.string.route_race), onClose, subtitle = state.error?.resolve() ?: other) {
+        if (state.error == null) Box(Modifier.fillMaxWidth().padding(24.dp), contentAlignment = Alignment.Center) { CircularProgressIndicator(color = FitColors.White) }
+    }
 }
 
 private fun day(a: ActivitySummary, zone: TimeZone): LocalDate =
     ActivityFormat.localStart(a.startAt, a.utcOffsetS, zone).date
 
 private const val SHOWN = 5
+private const val MOST_RIVALS = 12

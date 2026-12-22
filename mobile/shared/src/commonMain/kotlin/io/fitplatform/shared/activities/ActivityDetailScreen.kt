@@ -178,6 +178,7 @@ fun ActivityDetailScreen(id: String, onBack: () -> Unit, onOpenActivity: (String
     // Its own climbs, once they are here; hills like any page's for a run indoors.
     val climbs = remember(charts) { charts?.series?.firstOrNull { it.metric == ChartMetric.ELEVATION }?.let { climbHills(it.ys) } }
 
+    var picking by rememberSaveable { mutableStateOf(false) }
     val film = remember(charts, summary?.distanceM, summary?.movingS) { if (charts != null && summary != null) Film.of(charts, summary) else null }
 
     val list = rememberLazyListState()
@@ -236,7 +237,7 @@ fun ActivityDetailScreen(id: String, onBack: () -> Unit, onOpenActivity: (String
                     if (detail != null && summary.sport == Sport.RUNNING && (s.shoes.isNotEmpty() || detail.shoe != null)) {
                         part(key = "shoe", top = 18.dp) { ActivityShoe(detail.shoe, s.shoes, vm::setShoe) }
                     }
-                    s.race?.let { race -> part(key = "route", top = 30.dp) { RouteRaceSection(race, zone, thisYear, onOpenActivity) } }
+                    s.race?.let { race -> part(key = "route", top = 30.dp) { RouteRaceSection(race, zone, thisYear, onOpenActivity, onRace = if (film == null) null else ({ picking = true })) } }
                     if (detail != null) splits(detail, s.units)
                     if (charts != null) through(charts, null, summary, detail, s.units, onMap = recorded != null && route != null, cursor, onCursor)
                     if (detail != null) {
@@ -267,6 +268,8 @@ fun ActivityDetailScreen(id: String, onBack: () -> Unit, onOpenActivity: (String
         }
     }
     if (editing && summary != null) EditRunSheet(summary, s.story, vm) { editing = false }
+    s.race?.takeIf { picking }?.let { race -> RaceAgainstSheet(race, zone, thisYear, onPick = { picking = false; vm.raceAgainst(it) }) { picking = false } }
+    s.duel?.let { duel -> if (summary != null) DuelDialog(duel, summary, s.units, zone, thisYear, vm::endRace) }
     if ((sharing || replaying) && summary != null) {
         ShareRunDialog(summary, route, s.units, zone, film, filmFirst = replaying) {
             sharing = false

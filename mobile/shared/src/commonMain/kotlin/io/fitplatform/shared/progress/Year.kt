@@ -84,12 +84,15 @@ internal object YearMath {
     /** The routes run outdoors in [year] (every year for null), newest first, at most [most]. */
     fun routes(runs: List<ActivitySummary>, year: Int?, zone: TimeZone, most: Int = MOST_ROUTES): List<RouteGeometry> =
         runs.asSequence()
-            .filter { it.sport == Sport.RUNNING && it.polyline != null && it.subSport !in INDOORS }
+            .filter { it.sport == Sport.RUNNING }
             .filter { year == null || dayOf(it, zone).year == year }
             .sortedByDescending { it.startAt }
+            .mapNotNull(::route)
             .take(most)
-            .mapNotNull { RouteGeometry.of(decodePolyline(it.polyline!!)) }
             .toList()
+
+    /** Where [run] went; null indoors or without a map. */
+    fun route(run: ActivitySummary): RouteGeometry? = run.polyline?.takeIf { run.subSport !in INDOORS }?.let { RouteGeometry.of(decodePolyline(it)) }
 
     private fun time(a: ActivitySummary): Double = a.movingS ?: a.elapsedS ?: 0.0
 

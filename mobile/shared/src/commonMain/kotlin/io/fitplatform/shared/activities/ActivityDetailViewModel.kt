@@ -17,12 +17,16 @@ import io.fitplatform.domain.Outcome
 import io.fitplatform.domain.ProfileRepository
 import io.fitplatform.domain.userMessage
 import io.fitplatform.shared.UiText
+import io.fitplatform.shared.film.Duel
+import io.fitplatform.shared.film.Film
 import io.fitplatform.shared.profile.PHOTO_UNREADABLE
 import io.fitplatform.shared.resources.Res
 import io.fitplatform.shared.resources.activity_deleted
 import io.fitplatform.shared.resources.activity_offline_nothing
 import io.fitplatform.shared.resources.activity_offline_saved
 import io.fitplatform.shared.resources.activity_offline_summary_only
+import io.fitplatform.shared.resources.duel_failed
+import io.fitplatform.shared.resources.duel_impossible
 import io.fitplatform.shared.uiText
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
@@ -56,8 +60,12 @@ data class ActivityDetailUiState(
     val deleted: Boolean = false,
     /** Every run on the same route, when there are others. */
     val race: RouteRace? = null,
+    val duel: DuelState? = null,
     val story: StoryState = StoryState(),
 )
+
+/** This run against [other], an earlier or later one on its route; [duel] once both recordings are here. */
+data class DuelState(val other: ActivitySummary, val duel: Duel? = null, val error: UiText? = null)
 
 /** Changing the name, note and photos. */
 data class StoryState(val busy: Boolean = false, val error: UiText? = null)
@@ -186,12 +194,30 @@ class ActivityDetailViewModel(
         }
     }
 
+    /** Races this run against [other]: the saved recording, or the server's. */
+    fun raceAgainst(other: ActivitySummary) {
+        _state.update { it.copy(duel = DuelState(other)) }
+        viewModelScope.launch {
+            val fetched = activities.cachedDetail(other.id)?.takeIf { it.streams != null }?.let { Outcome.Success(it) } ?: activities.refreshDetail(other.id)
+            val s = _state.value
+            val duel = (fetched as? Outcome.Success)?.value?.let { withContext(work) { Duel.of(film(s.charts, s.summary), film(charts(it), other)) } }
+            val error = if (duel != null) null else if (fetched is Outcome.Failure) DUEL_FAILED else DUEL_IMPOSSIBLE
+            _state.update { if (it.duel?.other?.id == other.id) it.copy(duel = DuelState(other, duel, error)) else it }
+        }
+    }
+
+    fun endRace() = _state.update { it.copy(duel = null) }
+
+    private fun film(charts: ChartData?, run: ActivitySummary?): Film? = if (charts == null || run == null) null else Film.of(charts, run)
+
+    private fun charts(bundle: ActivityDetailBundle): ChartData? = bundle.streams?.let { Charts.build(it, bundle.detail.summary.sport) }
+
     fun dismissMessage() = _state.update { it.copy(message = null) }
 
     private class WorkedOut(val detail: ActivityDetail, val charts: ChartData?, val route: RouteGeometry?)
 
     private suspend fun workedOut(bundle: ActivityDetailBundle) = withContext(work) {
-        val charts = bundle.streams?.let { Charts.build(it, bundle.detail.summary.sport) }
+        val charts = charts(bundle)
         val recorded = charts?.route?.takeIf { it.isNotEmpty() }
         WorkedOut(bundle.detail, charts, if (recorded != null) RouteGeometry.of(recorded) else routeOf(bundle.detail.summary.polyline))
     }
@@ -205,6 +231,8 @@ class ActivityDetailViewModel(
         val OFFLINE_SAVED: UiText = uiText(Res.string.activity_offline_saved)
         val OFFLINE_SUMMARY_ONLY: UiText = uiText(Res.string.activity_offline_summary_only)
         val OFFLINE_NOTHING: UiText = uiText(Res.string.activity_offline_nothing)
+        val DUEL_FAILED: UiText = uiText(Res.string.duel_failed)
+        val DUEL_IMPOSSIBLE: UiText = uiText(Res.string.duel_impossible)
         val DELETED: UiText = uiText(Res.string.activity_deleted)
     }
 }

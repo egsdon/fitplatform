@@ -57,14 +57,17 @@ data class ProgressState(
 )
 
 /** The routes that start within 8 km of the place most of them start at: one map can show those. */
-internal fun nearby(routes: List<RouteGeometry>): List<RouteGeometry> {
+internal fun nearby(routes: List<RouteGeometry>): List<RouteGeometry> = nearby(routes) { it }
+
+internal fun <T> nearby(all: List<T>, route: (T) -> RouteGeometry): List<T> {
     fun close(a: RouteGeometry, b: RouteGeometry): Boolean {
         val north = (a.start.first - b.start.first) * 111.2
         val east = (a.start.second - b.start.second) * 111.2 * cos(a.start.first * PI / 180)
         return north * north + east * east <= 64
     }
+    val routes = all.map(route)
     val home = routes.maxByOrNull { a -> routes.count { close(a, it) } } ?: return emptyList()
-    return routes.filter { close(home, it) }
+    return all.filter { close(home, route(it)) }
 }
 
 /** The Progress tab: your running over 12, 26 or 52 weeks. The saved copy shows at once, then the server's each time the tab opens. */

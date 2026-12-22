@@ -24,6 +24,27 @@ class Film private constructor(
 ) {
     val hasHeart: Boolean get() = heart != null
 
+    /** Time moving. */
+    val seconds: Double get() = movingS
+
+    /** How far it was, 0 to 1, after [seconds] of moving; null without distances. */
+    fun shareAt(seconds: Double): Double? = meters?.let { metersAt((seconds / movingS).coerceIn(0.0, 1.0) * moved.last()) / it.last() }
+
+    /** Seconds of moving until [share], 0 to 1, of the way; null without distances. */
+    fun secondsAt(share: Double): Double? {
+        val m = meters ?: return null
+        val to = m.last() * share.coerceIn(0.0, 1.0)
+        var lo = 0
+        var hi = m.lastIndex
+        while (lo < hi) {
+            val mid = (lo + hi) / 2
+            if (m[mid] < to) lo = mid + 1 else hi = mid
+        }
+        if (lo == 0) return 0.0
+        val part = (to - m[lo - 1]) / (m[lo] - m[lo - 1])
+        return (moved[lo - 1] + (moved[lo] - moved[lo - 1]) * part) / moved.last() * movingS
+    }
+
     /** [u] from the start, 0, to the finish, 1. */
     fun at(u: Float): FilmMoment {
         val now = moved.last() * u.coerceIn(0f, 1f)

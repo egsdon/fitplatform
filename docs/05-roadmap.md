@@ -502,6 +502,8 @@ Done: **Home, Settings, Profile and My account** (backend and app).
 - **Easy pace** (Progress): the pace of your easy runs month by month over a year, all at the heart rate that is your zone 2 now, so the months compare. A month with under 20 minutes of it has no point.
 - **Strength days:** none, one or two a week beside the runs, picked with a new plan or on the plan's page. `StrengthPlanner` keeps them off rest days, two days apart and, where it can, away from the day before a hard or long run; once a week from the peak on, none in the last week before the race. Two sessions in turn, with sets and repetitions but no weights. They don't count as running.
 - **Race week:** from seven days before, the race's page goes day by day: the run or rest, and one thing to see to. Home's race card says today's.
+- **Your year as a video** (Progress → Your year): 15 seconds, every run drawn on one map as its day comes, months growing below, then time, days, longest run, best month and trophies.
+- **Race your old self** (a run's page, under Same route): two recordings of one route start together, stops left out. The gap is the difference in time at the same place; below, where it was won and lost.
 - **Gone:** "If you raced today", and the device names and Garmin notes ([04-garmin-integration.md](04-garmin-integration.md) §4.7).
 
 Still to do:

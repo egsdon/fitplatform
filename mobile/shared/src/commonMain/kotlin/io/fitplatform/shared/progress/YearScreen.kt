@@ -28,6 +28,7 @@ import io.fitplatform.designsystem.FitBarChart
 import io.fitplatform.designsystem.FitColors
 import io.fitplatform.designsystem.FitIcons
 import io.fitplatform.designsystem.FitPage
+import io.fitplatform.designsystem.FitPrimaryButton
 import io.fitplatform.designsystem.FitRow
 import io.fitplatform.designsystem.FitSegments
 import io.fitplatform.designsystem.PanelOverlap
@@ -47,6 +48,8 @@ import io.fitplatform.shared.activities.FullScreenRouteMap
 import io.fitplatform.shared.activities.MapBounds
 import io.fitplatform.shared.activities.RoutePicture
 import io.fitplatform.shared.calendar.TrainingFormat
+import io.fitplatform.shared.film.FilmDialog
+import io.fitplatform.shared.film.rememberYearScene
 import io.fitplatform.shared.joinedBy
 import io.fitplatform.shared.resolve
 import io.fitplatform.shared.resources.Res
@@ -73,6 +76,7 @@ import io.fitplatform.shared.resources.year_runs_since
 import io.fitplatform.shared.resources.year_so_far
 import io.fitplatform.shared.resources.year_time
 import io.fitplatform.shared.resources.year_title
+import io.fitplatform.shared.resources.year_watch
 import io.fitplatform.shared.ui.BackButton
 import io.fitplatform.shared.ui.SkyTop
 import io.fitplatform.shared.ui.TestTags
@@ -91,6 +95,7 @@ fun YearScreen(onBack: () -> Unit, onOpenActivity: (String) -> Unit) {
     val vm = koinViewModel<YearViewModel>()
     val s by vm.state.collectAsStateWithLifecycle()
     var fullScreen by rememberSaveable { mutableStateOf(false) }
+    var watching by rememberSaveable { mutableStateOf(false) }
     val r = s.running
 
     FitPage(
@@ -104,13 +109,14 @@ fun YearScreen(onBack: () -> Unit, onOpenActivity: (String) -> Unit) {
         picture = s.nearby.isNotEmpty(),
     ) {
         when {
-            r != null -> yearParts(r, s, vm, onOpenActivity)
+            r != null -> yearParts(r, s, vm, onOpenActivity) { watching = true }
             s.loading -> loadingPart()
             else -> part(key = "none") {
                 EmptyState(icon = FitIcons.Progress, title = stringResource(Res.string.year_none_title), message = stringResource(Res.string.year_none_text))
             }
         }
     }
+    s.film?.takeIf { watching }?.let { film -> FilmDialog(rememberYearScene(film, s.units), "running-${film.year}") { watching = false } }
     if (fullScreen && r != null && s.routes.isNotEmpty()) {
         FullScreenRouteMap(
             route = null, marks = emptyList(), cursor = null,
@@ -150,7 +156,7 @@ private fun YearMap(s: YearState, onOpen: () -> Unit) {
     }
 }
 
-private fun LazyListScope.yearParts(r: YearRunning, s: YearState, vm: YearViewModel, onOpenActivity: (String) -> Unit) {
+private fun LazyListScope.yearParts(r: YearRunning, s: YearState, vm: YearViewModel, onOpenActivity: (String) -> Unit, onWatch: () -> Unit) {
     part(key = "total") {
         Total(r, s.units)
         if (s.years.size > 1) {
@@ -159,6 +165,11 @@ private fun LazyListScope.yearParts(r: YearRunning, s: YearState, vm: YearViewMo
                 s.year, vm::choose,
                 Modifier.padding(top = 16.dp), container = FitColors.Top, tag = { TestTags.yearChoice(it) },
             )
+        }
+    }
+    s.film?.let { film ->
+        part(key = "film", top = 18.dp) {
+            FitPrimaryButton(stringResource(Res.string.year_watch, film.year.toString()), onWatch, Modifier.fillMaxWidth().testTag(TestTags.YEAR_FILM))
         }
     }
     part(key = "numbers", top = 24.dp) {

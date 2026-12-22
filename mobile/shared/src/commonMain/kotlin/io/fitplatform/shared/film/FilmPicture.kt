@@ -67,41 +67,62 @@ import kotlinx.datetime.toLocalDateTime
 import org.jetbrains.compose.resources.stringResource
 
 /** The film is laid out on a sheet this large, whatever it is drawn on. */
-private const val WIDE = 360f
-private const val HIGH = 640f
+internal const val WIDE = 360f
+internal const val HIGH = 640f
 
 /** Seconds: the name and the place first, then the run, then its totals stay. */
 private const val RUN_FROM = 1.2f
 private const val RUN_TO = 12.2f
 
+/** A film that can be played and made into a video: any moment of it can be drawn, on any thread. */
+abstract class FilmBoard internal constructor(internal val mapFrame: MapFrame, private val measurer: TextMeasurer) {
+    /** Null until it has come from the network, or without a connection. */
+    var map: ImageBitmap? by mutableStateOf(null)
+        internal set
+
+    /** The picture at [seconds] into the film. */
+    abstract fun DrawScope.draw(seconds: Float)
+
+    /** The map, darker at the top and the foot where the words go. */
+    protected fun DrawScope.ground() {
+        drawRect(MapColors.Block, size = Size(WIDE, HIGH))
+        map?.let { drawImage(it, dstSize = IntSize(WIDE.toInt(), HIGH.toInt())) }
+    }
+
+    protected fun DrawScope.shade(clearUntil: Float = 372f) {
+        drawRect(Brush.verticalGradient(listOf(MapColors.Block, Color.Transparent), 0f, 110f), size = Size(WIDE, 110f))
+        drawRect(Brush.verticalGradient(0f to Color.Transparent, 0.32f to MapColors.Block, startY = clearUntil, endY = HIGH), Offset(0f, clearUntil), Size(WIDE, HIGH - clearUntil))
+    }
+
+    protected fun DrawScope.text(words: String, style: TextStyle, x: Float, y: Float, color: Color = FitColors.White, alpha: Float = 1f) {
+        // On the sheet one dp and one sp are both 1, whatever text size the phone is set to.
+        val laid = measurer.measure(words, style, overflow = TextOverflow.Ellipsis, softWrap = false, maxLines = 1, constraints = Constraints(maxWidth = (WIDE - x - 12f).toInt()), layoutDirection = LayoutDirection.Ltr, density = Density(1f))
+        drawText(laid, color, Offset(x, y), alpha)
+    }
+}
+
 /** All that is drawn in a film but the time: worked out once, then any moment of it can be drawn on any thread. */
 class FilmScene internal constructor(
     val film: Film,
-    internal val mapFrame: MapFrame,
-    private val measurer: TextMeasurer,
+    mapFrame: MapFrame,
+    measurer: TextMeasurer,
     private val run: ActivitySummary,
     private val units: UnitSystem,
     private val words: Words,
     private val styles: Styles,
-) {
+) : FilmBoard(mapFrame, measurer) {
     internal class Words(val name: String, val day: String, val distance: String, val time: String, val pace: String, val bpm: String, val from: String?)
     internal class Styles(val name: TextStyle, val small: TextStyle, val credit: TextStyle, val size: TextStyle, val number: TextStyle)
 
-    var map: ImageBitmap? by mutableStateOf(null)
-        internal set
-
     private val places = film.points.map { mapFrame.at(it, Density(1f)) }
 
-    /** The picture at [seconds] into the film. */
-    fun DrawScope.draw(seconds: Float) {
+    override fun DrawScope.draw(seconds: Float) {
         val u = ((seconds - RUN_FROM) / (RUN_TO - RUN_FROM)).coerceIn(0f, 1f)
         val now = film.at(u)
         scale(size.width / WIDE, size.height / HIGH, Offset.Zero) {
-            drawRect(MapColors.Block, size = Size(WIDE, HIGH))
-            map?.let { drawImage(it, dstSize = IntSize(WIDE.toInt(), HIGH.toInt())) }
+            ground()
             route(now, seconds)
-            drawRect(Brush.verticalGradient(listOf(MapColors.Block, Color.Transparent), 0f, 110f), size = Size(WIDE, 110f))
-            drawRect(Brush.verticalGradient(0f to Color.Transparent, 0.32f to MapColors.Block, startY = 372f, endY = HIGH), Offset(0f, 372f), Size(WIDE, HIGH - 372f))
+            shade()
             hills(u)
             text(words.name, styles.name, 22f, 26f)
             text(words.day, styles.small, 22f, 54f, FitColors.Muted)
@@ -159,12 +180,6 @@ class FilmScene internal constructor(
             text(label, styles.small, 22f + 112f * i, 527f, FitColors.Muted)
         }
     }
-
-    private fun DrawScope.text(words: String, style: TextStyle, x: Float, y: Float, color: Color = FitColors.White) {
-        // On the sheet one dp and one sp are both 1, whatever text size the phone is set to.
-        val laid = measurer.measure(words, style, overflow = TextOverflow.Ellipsis, softWrap = false, maxLines = 1, constraints = Constraints(maxWidth = (WIDE - x - 12f).toInt()), layoutDirection = LayoutDirection.Ltr, density = Density(1f))
-        drawText(laid, color, Offset(x, y))
-    }
 }
 
 /** The scene of [film], with its map once that is here. */
@@ -191,20 +206,24 @@ internal fun rememberFilmScene(film: Film, run: ActivitySummary, units: UnitSyst
             FilmScene.Styles(name = type.titleLarge, small = type.bodyMedium, credit = type.labelSmall.copy(fontSize = 9.sp, lineHeight = 11.sp), size = type.displayMedium, number = type.titleLarge),
         )
     }
-    LaunchedEffect(scene) {
-        var wait = 4L
-        while (scene != null && scene.map == null) {
-            scene.map = MapPictures.load(scene.mapFrame, Density(2f), rest = {})
-            if (scene.map == null) delay(wait * 1000)
-            wait = minOf(wait * 2, 60)
-        }
-    }
+    if (scene != null) LoadMap(scene)
     return scene
+}
+
+/** Fetches the film's map, again and again until it is here. */
+@Composable
+internal fun LoadMap(board: FilmBoard) = LaunchedEffect(board) {
+    var wait = 4L
+    while (board.map == null) {
+        board.map = MapPictures.load(board.mapFrame, Density(2f), rest = {})
+        if (board.map == null) delay(wait * 1000)
+        wait = minOf(wait * 2, 60)
+    }
 }
 
 /** Plays the film once and stays on its last picture; a tap plays it again. Not while [still]: the phone is busy then. */
 @Composable
-internal fun FilmPlayer(scene: FilmScene, still: Boolean, modifier: Modifier = Modifier) {
+internal fun FilmPlayer(scene: FilmBoard, still: Boolean, modifier: Modifier = Modifier) {
     var plays by remember { mutableIntStateOf(0) }
     var played by remember { mutableIntStateOf(0) }
     val clock = remember { Animatable(0f) }

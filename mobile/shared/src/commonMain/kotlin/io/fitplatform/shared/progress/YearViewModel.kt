@@ -8,13 +8,17 @@ import io.fitplatform.domain.ActivityRepository
 import io.fitplatform.domain.ProfileRepository
 import io.fitplatform.domain.ServerClock
 import io.fitplatform.shared.activities.RouteGeometry
+import io.fitplatform.shared.film.YearFilm
+import io.fitplatform.shared.trophies.TrophyMath
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.flowOn
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.datetime.TimeZone
@@ -36,6 +40,8 @@ data class YearState(
     /** The bar picked on the chart; until you pick, the one going on or the largest. */
     val selected: Int? = null,
     val units: UnitSystem = UnitSystem.METRIC,
+    /** [year] as a video; null for every year, or with too few runs for one. */
+    val film: YearFilm? = null,
 )
 
 /** Your year: the year's running added up, from the runs on the phone, so it is there offline too. */
@@ -52,23 +58,26 @@ class YearViewModel(
     private data class Choice(val year: Int?)
     private val choice = MutableStateFlow<Choice?>(null)
 
-    private class Shown(val years: List<Int>, val year: Int?, val running: YearRunning?, val routes: List<RouteGeometry>, val nearby: List<RouteGeometry>)
+    private class Shown(val years: List<Int>, val year: Int?, val running: YearRunning?, val routes: List<RouteGeometry>, val nearby: List<RouteGeometry>, val film: YearFilm?)
 
     init {
         viewModelScope.launch { profiles.observe().filterNotNull().collect { p -> _state.update { it.copy(units = p.unitSystem) } } }
         viewModelScope.launch {
-            combine(activities.observe(Sport.RUNNING), choice) { runs, c ->
+            val units = profiles.observe().map { it?.unitSystem ?: UnitSystem.METRIC }.distinctUntilChanged()
+            combine(activities.observe(Sport.RUNNING), choice, units) { runs, c, unit ->
                 val years = YearMath.years(runs, zone)
                 val year = if (c == null) years.firstOrNull() else c.year
                 val today = clock.now().toLocalDateTime(zone).date
                 val routes = YearMath.routes(runs, year, zone)
-                Shown(years, year, YearMath.running(runs, year, zone, today), routes, nearby(routes))
+                val running = YearMath.running(runs, year, zone, today)
+                val film = running?.let { YearFilm.of(runs, it, TrophyMath.all(runs, zone, unit).count { t -> t.on?.year == year }, zone, today) }
+                Shown(years, year, running, routes, nearby(routes), film)
             }.flowOn(Dispatchers.Default).collect { v ->
                 _state.update { s ->
                     val same = s.year == v.year && s.running?.periods?.size == v.running?.periods?.size
                     s.copy(
                         loading = false, years = v.years, year = v.year, running = v.running,
-                        routes = v.routes, nearby = v.nearby, selected = s.selected.takeIf { same },
+                        routes = v.routes, nearby = v.nearby, film = v.film, selected = s.selected.takeIf { same },
                     )
                 }
             }

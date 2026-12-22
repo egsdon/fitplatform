@@ -25,7 +25,6 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
-import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -36,17 +35,17 @@ import androidx.compose.ui.graphics.rememberGraphicsLayer
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
-import io.fitplatform.designsystem.FitBar
 import io.fitplatform.designsystem.FitSegments
 import io.fitplatform.designsystem.LocalAppearDelay
 import io.fitplatform.designsystem.LocalPageEntrance
 import io.fitplatform.domain.ServerClock
 import io.fitplatform.shared.film.Film
+import io.fitplatform.shared.film.FilmMaking
 import io.fitplatform.shared.film.FilmPlayer
 import io.fitplatform.shared.film.rememberFilmScene
 import io.fitplatform.shared.film.rememberFilmSharer
+import io.fitplatform.shared.film.share
 import io.fitplatform.shared.resources.film_failed
-import io.fitplatform.shared.resources.film_making
 import io.fitplatform.shared.resources.share_as_film
 import io.fitplatform.shared.resources.share_as_picture
 import io.fitplatform.shared.ui.fullScreenDialog
@@ -68,14 +67,10 @@ import io.fitplatform.shared.resources.share_failed
 import io.fitplatform.shared.resources.share_picture
 import io.fitplatform.shared.ui.TestTags
 import io.fitplatform.shared.uiText
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toLocalDateTime
 import org.jetbrains.compose.resources.stringResource
-
-private const val MAP_PATIENCE_MS = 15_000L
 
 /** Said when the picture couldn't be made or handed to the share sheet. */
 val PICTURE_NOT_SHARED: UiText = uiText(Res.string.share_failed)
@@ -133,9 +128,7 @@ fun ShareRunDialog(summary: ActivitySummary, route: RouteGeometry?, units: UnitS
                     )
                 }
                 if (shown != null && busy) {
-                    val percent = (made * 100).toInt()
-                    Text(stringResource(Res.string.film_making, "$percent%"), Modifier.padding(bottom = 10.dp), style = MaterialTheme.typography.bodyMedium, color = FitColors.Muted)
-                    FitBar(made, Modifier.padding(bottom = 16.dp), color = FitColors.Accent)
+                    FilmMaking(made)
                 }
                 error?.let { Text(it.resolve(), Modifier.padding(bottom = 12.dp), style = MaterialTheme.typography.bodyMedium, color = FitColors.Muted) }
                 FitPrimaryButton(
@@ -146,9 +139,7 @@ fun ShareRunDialog(summary: ActivitySummary, route: RouteGeometry?, units: UnitS
                         scope.launch {
                             if (shown != null) {
                                 made = 0f
-                                // Its map comes from the network: a little patience, then without.
-                                withTimeoutOrNull(MAP_PATIENCE_MS) { snapshotFlow { shown.map }.first { it != null } }
-                                if (!shareFilm.share(name, { made = it }) { at -> with(shown) { draw(at) } }) error = uiText(Res.string.film_failed)
+                                if (!shareFilm.share(shown, name) { made = it }) error = uiText(Res.string.film_failed)
                                 busy = false
                                 return@launch
                             }

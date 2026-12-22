@@ -145,6 +145,14 @@ object FitIcons {
         }
     }
 
+    val Trash: ImageVector by lazy {
+        line("Trash") {
+            moveTo(4.5f, 7f); horizontalLineTo(19.5f)
+            moveTo(9f, 7f); verticalLineTo(4f); horizontalLineTo(15f); verticalLineTo(7f)
+            moveTo(6.5f, 7f); lineTo(7.5f, 20f); horizontalLineTo(16.5f); lineTo(17.5f, 7f)
+        }
+    }
+
     val ChevronLeft: ImageVector by lazy {
         line("ChevronLeft") { moveTo(14.5f, 5.5f); lineTo(8f, 12f); lineTo(14.5f, 18.5f) }
     }

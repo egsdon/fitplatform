@@ -111,6 +111,20 @@ class PlanViewModel(
         }
     }
 
+    /** Deletes a plan that is over. */
+    fun delete() {
+        if (_state.value.busy) return
+        _state.update { it.copy(busy = true) }
+        viewModelScope.launch {
+            val result = training.deletePast(id)
+            _state.update { it.copy(busy = false) }
+            when (result) {
+                is Outcome.Success -> _state.update { it.copy(gone = true) }
+                is Outcome.Failure -> fail(result.error)
+            }
+        }
+    }
+
     fun dismissMessage() = _state.update { it.copy(message = null) }
 
     private fun change(done: UiText, call: suspend () -> Outcome<Plan>) {
@@ -139,9 +153,18 @@ data class PlansUiState(
     val plans: List<PlanSummary> = emptyList(),
     val loading: Boolean = true,
     val message: UiText? = null,
-)
+) {
+    /** The one under way and drafts. */
+    val open: List<PlanSummary> get() = plans.filterNot { it.status.over }
 
-/** Every plan, newest first: drafts not yet approved and plans that have ended. Needs a connection. */
+    /** Finished and stopped ones. */
+    val past: List<PlanSummary> get() = plans.filter { it.status.over }
+}
+
+/** Whether nothing more comes of it. */
+internal val PlanStatus.over: Boolean get() = this == PlanStatus.COMPLETED || this == PlanStatus.ABANDONED
+
+/** Every plan, newest first: the one under way, drafts, and the history. Needs a connection. */
 class PlansViewModel(private val training: TrainingRepository) : ViewModel() {
     private val _state = MutableStateFlow(PlansUiState())
     val state: StateFlow<PlansUiState> = _state.asStateFlow()
@@ -155,6 +178,18 @@ class PlansViewModel(private val training: TrainingRepository) : ViewModel() {
                     is Outcome.Success -> s.copy(plans = result.value, loading = false, message = null)
                     is Outcome.Failure -> s.copy(loading = false, message = UiText.Plain(result.error.userMessage()))
                 }
+            }
+        }
+    }
+
+    /** Deletes a plan that is over; it leaves the list at once, and comes back if it couldn't be. */
+    fun delete(id: String) {
+        val before = _state.value.plans
+        _state.update { s -> s.copy(plans = s.plans.filter { it.id != id }, message = null) }
+        viewModelScope.launch {
+            val result = training.deletePast(id)
+            if (result is Outcome.Failure && result.error != AppError.NotFound) {
+                _state.update { it.copy(plans = before, message = UiText.Plain(result.error.userMessage())) }
             }
         }
     }

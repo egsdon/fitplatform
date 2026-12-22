@@ -392,6 +392,11 @@ Done: **the iPhone app with a free Apple ID**, from a friend's Mac ([06-your-par
 - **Checked:** the workflow `iphone-free-apple-id.yml` runs the script on a Mac without an Android SDK or Java set up, then builds the app for a real iPhone, unsigned. It runs when something that build depends on changes.
 - **Not checked:** signing it with an Apple ID and installing it on an iPhone.
 
+Done: **the plan that adapts, plan history, and the best time to run**.
+- **Suggestions, never changes:** after a rough night an easier today, a missed session moved or let go, other paces after three sessions off the same way. "Take a break" for sick or away days.
+- **Plan history** (Settings, and "Your plans"): finished and stopped plans, each to look at or delete. The runs stay.
+- **Best time to run** (Home, and the morning reminder): the hours left today from Open-Meteo's forecast, daylight and the hour you usually run. Sliding across them shows the sky of that hour. The weights are the app's own.
+
 Done: **the "Dusk" look** (app). It took the place of the "Map" look below.
 - **The top of every page is the sky of right now:** sun, moon (its real phase), stars, clouds, rain and snow, over hills that are the page's own numbers. On a run they are its climbs, on a workout its steps, on Plan the week, on a plan its weeks, on Progress VO2max in Garmin's level colours. A run keeps the sky of the hour it was run.
 - **Sunrise, sunset and the moon** are worked out on the phone. **Rain, clouds and the temperature** come from Open-Meteo, which is told a rough place (a tenth of a degree) and nothing else. Without internet the sky still follows the hour.

@@ -1,6 +1,9 @@
 package io.fitplatform.data
 
+import com.russhwolf.settings.MapSettings
+import io.fitplatform.data.repository.SkySettingsImpl
 import io.fitplatform.data.repository.WeatherRepositoryImpl
+import io.fitplatform.domain.HourWeather
 import io.fitplatform.domain.Place
 import io.fitplatform.domain.WeatherKind
 import io.ktor.client.engine.mock.MockEngine
@@ -8,6 +11,7 @@ import io.ktor.client.engine.mock.respond
 import io.ktor.client.request.HttpRequestData
 import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpStatusCode
+import kotlin.time.Instant
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -33,6 +37,32 @@ class WeatherRepositoryTest {
         assertEquals("13.4", url.parameters["longitude"])
         assertEquals(setOf("latitude", "longitude", "current"), url.parameters.names())
         assertNull(asked.single().headers[HttpHeaders.Authorization])
+    }
+
+    @Test
+    fun theComingHoursAndWhatIsKeptOfThem() = runTest {
+        val asked = mutableListOf<HttpRequestData>()
+        val body = """{"hourly":{"time":[1797940800,1797944400,1797948000],"temperature_2m":[4.1,3.8,null],"apparent_temperature":[1.2,0.4,null],
+            "precipitation_probability":[10,null,0],"precipitation":[0.0,0.4,0.0],"weather_code":[3,95,0],"wind_speed_10m":[12.5,31.0,8.0]}}"""
+        val f = assertNotNull(WeatherRepositoryImpl(MockEngine { asked += it; respond(body) }).hours(place))
+        val url = asked.single().url
+        assertEquals(setOf("latitude", "longitude", "hourly", "timeformat", "forecast_days"), url.parameters.names())
+        assertEquals("52.5", url.parameters["latitude"])
+        assertEquals(
+            listOf(
+                HourWeather(Instant.fromEpochSeconds(1797940800), WeatherKind.CLOUDS, 4.1, 1.2, 10, 0.0, 12.5),
+                HourWeather(Instant.fromEpochSeconds(1797944400), WeatherKind.RAIN, 3.8, 0.4, 0, 0.4, 31.0, storm = true),
+            ),
+            f.hours,
+        )
+        val saved = SkySettingsImpl(MapSettings())
+        assertNull(saved.forecast)
+        saved.forecast = f
+        assertEquals(f.hours, saved.forecast?.hours)
+        assertEquals(place, saved.forecast?.place)
+        saved.forecast = null
+        assertNull(saved.forecast)
+        assertNull(WeatherRepositoryImpl(MockEngine { respond("""{"hourly":{"time":[],"temperature_2m":[],"weather_code":[]}}""") }).hours(place))
     }
 
     @Test

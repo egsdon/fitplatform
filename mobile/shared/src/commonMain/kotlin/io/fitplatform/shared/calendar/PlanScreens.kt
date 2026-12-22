@@ -54,6 +54,7 @@ import io.fitplatform.designsystem.FitPrimaryButton
 import io.fitplatform.designsystem.FitRow
 import io.fitplatform.designsystem.FitSecondaryButton
 import io.fitplatform.designsystem.MessageBanner
+import io.fitplatform.designsystem.RoundButton
 import io.fitplatform.designsystem.RowsCard
 import io.fitplatform.designsystem.SectionTitle
 import io.fitplatform.designsystem.SkyDot
@@ -89,6 +90,9 @@ import io.fitplatform.shared.resources.plan_calculated_from_result
 import io.fitplatform.shared.resources.plan_calculated_from_result_method
 import io.fitplatform.shared.resources.plan_chart
 import io.fitplatform.shared.resources.plan_chart_now
+import io.fitplatform.shared.resources.plan_delete
+import io.fitplatform.shared.resources.plan_delete_text
+import io.fitplatform.shared.resources.plan_delete_title
 import io.fitplatform.shared.resources.plan_discard
 import io.fitplatform.shared.resources.plan_discard_draft
 import io.fitplatform.shared.resources.plan_discard_text
@@ -97,6 +101,9 @@ import io.fitplatform.shared.resources.plan_draft_line
 import io.fitplatform.shared.resources.plan_draft_passed
 import io.fitplatform.shared.resources.plan_draft_text
 import io.fitplatform.shared.resources.plan_finished_on
+import io.fitplatform.shared.resources.plan_history
+import io.fitplatform.shared.resources.plan_history_empty
+import io.fitplatform.shared.resources.plan_history_empty_text
 import io.fitplatform.shared.resources.plan_pace_easy
 import io.fitplatform.shared.resources.plan_pace_intervals
 import io.fitplatform.shared.resources.plan_pace_tempo
@@ -186,6 +193,7 @@ fun PlanScreen(id: String, onBack: () -> Unit, onOpenWorkout: (String) -> Unit) 
     val s by vm.state.collectAsStateWithLifecycle()
     var stopping by remember { mutableStateOf(false) }
     var discarding by remember { mutableStateOf(false) }
+    var deleting by remember { mutableStateOf(false) }
     var all by rememberSaveable { mutableStateOf(false) }
     // The weeks opened to see their workouts, by their Monday.
     var opened by rememberSaveable { mutableStateOf(listOf<String>()) }
@@ -247,10 +255,18 @@ fun PlanScreen(id: String, onBack: () -> Unit, onOpenWorkout: (String) -> Unit) 
                         }
                     }
                 }
+                if (plan.summary.status.over) {
+                    part(key = "delete", top = 24.dp) {
+                        FitSecondaryButton(stringResource(Res.string.plan_delete), { deleting = true }, Modifier.fillMaxWidth(), icon = FitIcons.Trash, enabled = !s.busy)
+                    }
+                }
             }
         }
     }
 
+    if (deleting) {
+        DeletePlanDialog({ discarding = true; vm.delete() }) { deleting = false }
+    }
     if (stopping && plan != null) {
         val draft = plan.summary.status == PlanStatus.DRAFT
         ConfirmDialog(
@@ -573,9 +589,56 @@ private fun Paces(plan: Plan, units: UnitSystem) {
     SmallNote(i.paceMethod?.let { stringResource(Res.string.plan_calculated_from_result_method, it) } ?: stringResource(Res.string.plan_calculated_from_result), Modifier.padding(top = 12.dp))
 }
 
-/** Every plan, newest first: the one under way, drafts, and those that are over. */
 @Composable
-fun PlansScreen(onBack: () -> Unit, onOpenPlan: (String) -> Unit, onNewPlan: () -> Unit) {
+private fun DeletePlanDialog(onDelete: () -> Unit, onDismiss: () -> Unit) = ConfirmDialog(
+    title = stringResource(Res.string.plan_delete_title),
+    text = stringResource(Res.string.plan_delete_text),
+    confirm = stringResource(Res.string.plan_delete),
+    onConfirm = onDelete,
+    onDismiss = onDismiss,
+)
+
+/** Plans that are over, newest first, each to look back at or delete. */
+@Composable
+fun PlanHistoryScreen(onBack: () -> Unit, onOpenPlan: (String) -> Unit) {
+    val vm = koinViewModel<PlansViewModel>()
+    val s by vm.state.collectAsStateWithLifecycle()
+    var deleting by remember { mutableStateOf<String?>(null) }
+    LifecycleResumeEffect(Unit) {
+        vm.load()
+        onPauseOrDispose { }
+    }
+    val today = remember { Clock.System.todayIn(TimeZone.currentSystemDefault()) }
+    FitPage(
+        sky = true,
+        top = { SkyTop(room = 72.dp) },
+        bar = {
+            BackButton(onBack)
+            PageTitle(stringResource(Res.string.plan_history))
+        },
+        refreshing = s.loading && s.past.isNotEmpty(),
+        onRefresh = vm::load,
+    ) {
+        s.message?.let { part(key = "message") { MessageBanner(it.resolve(), Modifier.padding(bottom = 12.dp), isError = true) } }
+        when {
+            s.past.isEmpty() && s.loading -> loadingPart()
+            s.past.isEmpty() && s.message != null -> part(key = "again") {
+                FitSecondaryButton(stringResource(Res.string.action_try_again), vm::load, Modifier.fillMaxWidth())
+            }
+            s.past.isEmpty() -> part(key = "empty") {
+                EmptyState(FitIcons.Calendar, stringResource(Res.string.plan_history_empty), stringResource(Res.string.plan_history_empty_text))
+            }
+            else -> s.past.forEach { p ->
+                part(key = p.id) { PlanSummaryCard(p, today, onDelete = { deleting = p.id }) { onOpenPlan(p.id) } }
+            }
+        }
+    }
+    deleting?.let { id -> DeletePlanDialog({ vm.delete(id) }) { deleting = null } }
+}
+
+/** The plan under way and drafts; those that are over have a page of their own. */
+@Composable
+fun PlansScreen(onBack: () -> Unit, onOpenPlan: (String) -> Unit, onNewPlan: () -> Unit, onHistory: () -> Unit) {
     val vm = koinViewModel<PlansViewModel>()
     val s by vm.state.collectAsStateWithLifecycle()
     LifecycleResumeEffect(Unit) {
@@ -599,7 +662,7 @@ fun PlansScreen(onBack: () -> Unit, onOpenPlan: (String) -> Unit, onNewPlan: () 
             s.plans.isEmpty() && s.message != null -> part(key = "again") {
                 FitSecondaryButton(stringResource(Res.string.action_try_again), vm::load, Modifier.fillMaxWidth())
             }
-            s.plans.isEmpty() -> part(key = "empty") {
+            s.open.isEmpty() -> part(key = "empty") {
                 EmptyState(
                     icon = FitIcons.Calendar,
                     title = stringResource(Res.string.plan_no_plans),
@@ -608,16 +671,21 @@ fun PlansScreen(onBack: () -> Unit, onOpenPlan: (String) -> Unit, onNewPlan: () 
                 )
             }
             else -> {
-                s.plans.forEach { p -> part(key = p.id) { PlanSummaryCard(p, today) { onOpenPlan(p.id) } } }
+                s.open.forEach { p -> part(key = p.id) { PlanSummaryCard(p, today) { onOpenPlan(p.id) } } }
                 // A draft can be made while another plan runs; approving it asks to stop that one first.
                 part(key = "new", top = 8.dp) { FitSecondaryButton(stringResource(Res.string.plan_new), onNewPlan, Modifier.fillMaxWidth(), icon = FitIcons.Plus) }
+            }
+        }
+        if (s.past.isNotEmpty()) {
+            part(key = "history", top = 16.dp) {
+                RowsCard(listOf({ FitRow(stringResource(Res.string.plan_history), value = "${s.past.size}", onClick = onHistory) }))
             }
         }
     }
 }
 
 @Composable
-private fun PlanSummaryCard(p: PlanSummary, today: LocalDate, onClick: () -> Unit) {
+private fun PlanSummaryCard(p: PlanSummary, today: LocalDate, onDelete: (() -> Unit)? = null, onClick: () -> Unit) {
     val (n, of) = planWeek(p, TrainingFormat.monday(today))
     val weeks = pluralStringResource(Res.plurals.count_weeks, of, of)
     val line: UiText = when (p.status) {
@@ -638,7 +706,10 @@ private fun PlanSummaryCard(p: PlanSummary, today: LocalDate, onClick: () -> Uni
                 color = if (p.status == PlanStatus.ACTIVE) FitColors.Accent else FitColors.Muted,
             )
         }
-        Text(line.resolve(), style = MaterialTheme.typography.bodyMedium, color = FitColors.Muted)
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(line.resolve(), Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium, color = FitColors.Muted)
+            if (onDelete != null) RoundButton(FitIcons.Trash, stringResource(Res.string.plan_delete), onDelete, container = FitColors.Raised)
+        }
         val share = when (p.status) {
             PlanStatus.ACTIVE, PlanStatus.PAUSED -> ((n - 1).coerceAtLeast(0).toFloat() / of).coerceIn(0f, 1f)
             PlanStatus.COMPLETED -> 1f

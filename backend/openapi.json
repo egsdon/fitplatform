@@ -1967,6 +1967,45 @@
         }
       }
     },
+    "/api/v1/plan-history/{id}": {
+      "delete": {
+        "tags": [
+          "Plan"
+        ],
+        "summary": "Delete a plan that is over",
+        "description": "For good, with its workouts and breaks. The activities stay. `409 INVALID_STATE` while the plan is a draft, active or paused.",
+        "operationId": "planDeletePast",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "The plan's id.",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/IdempotencyKey"
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        }
+      }
+    },
     "/api/v1/plans": {
       "get": {
         "tags": [

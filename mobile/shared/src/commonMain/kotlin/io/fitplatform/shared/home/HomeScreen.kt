@@ -1,6 +1,7 @@
 package io.fitplatform.shared.home
 
-import io.fitplatform.designsystem.LocalSky
+import androidx.compose.runtime.produceState
+import io.fitplatform.contracts.api.activity.Sport
 import io.fitplatform.designsystem.RowsCard
 import io.fitplatform.designsystem.SkyHills
 import io.fitplatform.designsystem.SkyLine
@@ -54,6 +55,7 @@ import io.fitplatform.shared.resources.home_rest_day_title
 import io.fitplatform.shared.resources.profile_title
 import androidx.compose.ui.text.style.TextOverflow
 import io.fitplatform.shared.activities.ActivityTile
+import io.fitplatform.shared.sky.BestTime
 import io.fitplatform.shared.sky.SkyModel
 import io.fitplatform.shared.trophies.NewTrophyCard
 import io.fitplatform.designsystem.FitCard
@@ -104,8 +106,11 @@ import io.fitplatform.shared.ui.loadingPart
 import io.fitplatform.shared.ui.messagePart
 import io.fitplatform.shared.uiText
 import kotlin.math.roundToInt
+import kotlin.time.Clock
+import kotlinx.coroutines.delay
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
+import kotlinx.datetime.toLocalDateTime
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.koinInject
 import org.koin.compose.viewmodel.koinViewModel
@@ -143,9 +148,17 @@ fun HomeScreen(
     // An earlier day's run has a card of its own; today's is in the card about today.
     val lastRun = s.lastRun?.let { it to ActivityFormat.localStart(it.startAt, it.utcOffsetS, zone).date }?.takeIf { it.second != s.today }
     val cards = remember(s.progress, s.today, profile) { s.progress?.let { Insights.of(it, s.today, profile) }.orEmpty() }
-    val sky = LocalSky.current
-    val outside by koinInject<SkyModel>().temperature.collectAsStateWithLifecycle()
-    val now = dayPart(s.today, sky.time.hour.toInt(), outside, s.units).resolve()
+    val skyModel = koinInject<SkyModel>()
+    val outside by skyModel.temperature.collectAsStateWithLifecycle()
+    val forecast by skyModel.forecast.collectAsStateWithLifecycle()
+    val usualHour by skyModel.usualHour.collectAsStateWithLifecycle()
+    // Worked out again as the hours go by, not with every look at another hour's sky.
+    val halfHour = rememberHalfHour()
+    val running = s.toDo?.takeIf { it.definition.sport == Sport.RUNNING }
+    val runHours = remember(forecast, usualHour, s.today, halfHour, running?.id, running?.estimate) {
+        running?.let { BestTime.of(forecast, s.today, Clock.System.now(), TimeZone.currentSystemDefault(), it.estimate.durationSeconds, usualHour) }
+    }
+    val now = dayPart(s.today, halfHour / 2, outside, s.units).resolve()
     val today = if (s.loaded) todayOn(s, onOpenWorkout, onOpenActivity) else null
     FitPage(
         sky = true,
@@ -179,6 +192,9 @@ fun HomeScreen(
                 // The suggestion says it already, with something to do about it; and its button is the page's main one.
                 hint = s.recovery?.takeIf { advice == null }?.let { RecoveryFormat.hint(it, s.today) }, quiet = advice != null,
             )
+        }
+        if (runHours != null) {
+            part(key = "best-time", top = CARD_GAP) { BestTimeCard(runHours, s.units, skyModel::peek) }
         }
         val progress = s.progress
         if (progress != null && cards.isNotEmpty()) {
@@ -220,6 +236,19 @@ fun HomeScreen(
 }
 
 private fun zoneOf(p: Profile?) = p?.timezone?.let { runCatching { TimeZone.of(it) }.getOrNull() } ?: TimeZone.currentSystemDefault()
+
+/** The half hours of the phone's clock since midnight, kept up while the page shows. */
+@Composable
+private fun rememberHalfHour(): Int {
+    fun half() = Clock.System.now().toLocalDateTime(TimeZone.currentSystemDefault()).let { it.hour * 2 + it.minute / 30 }
+    val now by produceState(half()) {
+        while (true) {
+            delay(60_000L)
+            value = half()
+        }
+    }
+    return now
+}
 
 /** Between the page's cards. */
 private val CARD_GAP = 12.dp

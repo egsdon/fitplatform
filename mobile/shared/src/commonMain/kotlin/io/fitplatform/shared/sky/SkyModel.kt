@@ -6,6 +6,7 @@ import io.fitplatform.designsystem.SkyTime
 import io.fitplatform.designsystem.SkyWeather
 import io.fitplatform.domain.ActivityRepository
 import io.fitplatform.domain.ActivitySummary
+import io.fitplatform.domain.Forecast
 import io.fitplatform.domain.Place
 import io.fitplatform.domain.SkySettings
 import io.fitplatform.domain.Weather
@@ -36,6 +37,8 @@ class SkyModel(
     private val activities: ActivityRepository,
     private val clock: Clock = Clock.System,
     private val zone: () -> TimeZone = { TimeZone.currentSystemDefault() },
+    /** Called with each new forecast: the morning reminder tells the best time from it. */
+    private val onForecast: suspend () -> Unit = {},
 ) {
     private val _now = MutableStateFlow(look())
     val now: StateFlow<SkyNow> = _now.asStateFlow()
@@ -44,6 +47,19 @@ class SkyModel(
     /** Outside, in °C; null when it isn't known. */
     val temperature: StateFlow<Double?> = _temperature.asStateFlow()
     private var askedAt = clock.now() - 1.hours
+
+    private val _forecast = MutableStateFlow(settings.forecast?.takeIf { it.place == settings.place })
+
+    /** The coming hours where the reader runs; null while they aren't known. */
+    val forecast: StateFlow<Forecast?> = _forecast.asStateFlow()
+    private val _usualHour = MutableStateFlow<Int?>(null)
+
+    /** The hour of the day the reader usually runs at. */
+    val usualHour: StateFlow<Int?> = _usualHour.asStateFlow()
+    private var forecastAskedAt = clock.now() - 1.hours
+
+    /** Another hour's sky to look at instead of now's. */
+    private var peeked: RunHour? = null
 
     init {
         FitColors.show(_now.value.time)
@@ -56,14 +72,45 @@ class SkyModel(
                 if (it != settings.place) {
                     settings.place = it
                     askedAt = clock.now() - 1.hours
+                    forecastAskedAt = askedAt
                     update()
+                    updateForecast()
                 }
+            }
+        }
+        launch { activities.observe().collect { _usualHour.value = BestTime.usualHour(it, zone()) } }
+        launch {
+            while (true) {
+                updateForecast()
+                delay(ASK_AGAIN)
             }
         }
         while (true) {
             update()
             delay(1.minutes)
         }
+    }
+
+    /** Asks for the coming hours again when what is known is an hour old. Also from the check in the background. */
+    suspend fun updateForecast() {
+        val place = settings.place ?: return
+        val now = clock.now()
+        val last = settings.forecast
+        if (last?.place == place && now - last.at in Duration.ZERO..FORECAST_EVERY) return
+        if (now - forecastAskedAt < ASK_AGAIN) return
+        forecastAskedAt = now
+        val new = weather.hours(place) ?: return
+        if (settings.place != place) return
+        settings.forecast = new
+        _forecast.value = new
+        onForecast()
+    }
+
+    /** Shows the sky as it will be at [hour]; null for now again. */
+    fun peek(hour: RunHour?) {
+        if (hour == peeked) return
+        peeked = hour
+        show()
     }
 
     private suspend fun update() {
@@ -85,7 +132,7 @@ class SkyModel(
         FitColors.show(_now.value.time)
     }
 
-    private fun look() = SkyNow(SunTimes.sky(clock.now(), zone(), settings.place), fresh().sky(), settings.living)
+    private fun look(): SkyNow = peeked?.let { SkyNow(SunTimes.sky(it.at, zone(), settings.place), it.weather.kind.sky(), settings.living) } ?: SkyNow(SunTimes.sky(clock.now(), zone(), settings.place), fresh().sky(), settings.living)
 
     /** The last weather, while it still says something about now. */
     private fun fresh(): Weather? = settings.weather?.takeIf { it.place == settings.place && clock.now() - it.at in Duration.ZERO..WEATHER_LASTS }
@@ -103,17 +150,24 @@ class SkyModel(
     fun forget() {
         settings.place = null
         settings.weather = null
+        settings.forecast = null
+        _forecast.value = null
+        _usualHour.value = null
+        peeked = null
         show()
     }
 
     private companion object {
         val WEATHER_EVERY = 30.minutes
         val WEATHER_LASTS = 2.hours
+        val FORECAST_EVERY = 1.hours
         val ASK_AGAIN = 5.minutes
     }
 }
 
-private fun Weather?.sky() = when (this?.kind) {
+private fun Weather?.sky() = this?.kind.sky()
+
+private fun WeatherKind?.sky() = when (this) {
     WeatherKind.CLOUDS -> SkyWeather.CLOUDS
     WeatherKind.RAIN -> SkyWeather.RAIN
     WeatherKind.SNOW -> SkyWeather.SNOW

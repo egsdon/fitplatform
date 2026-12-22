@@ -26,6 +26,7 @@ class BackgroundCheck(
     private val reminders: MorningReminders,
     private val news: RunNews,
     private val widgets: HomeWidgets? = null,
+    private val forecast: suspend () -> Unit = {},
     private val clock: Clock = Clock.System,
     private val zone: () -> TimeZone = { TimeZone.currentSystemDefault() },
 ) {
@@ -37,6 +38,7 @@ class BackgroundCheck(
         val synced = quietly { activities.sync() }
         val monday = TrainingFormat.monday(clock.todayIn(zone()))
         quietly { training.refreshCalendar(monday, monday.plus(DatePeriod(days = 13))) }
+        quietly { forecast() }
         reminders.refreshQuietly()
         quietly { widgets?.update() }
         quietly { news.tell() }

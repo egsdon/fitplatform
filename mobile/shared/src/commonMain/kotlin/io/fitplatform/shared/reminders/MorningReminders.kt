@@ -1,11 +1,13 @@
 package io.fitplatform.shared.reminders
 
 import androidx.compose.runtime.Composable
+import io.fitplatform.contracts.api.activity.Sport
 import io.fitplatform.contracts.api.profile.UnitSystem
 import io.fitplatform.domain.ActivityRepository
 import io.fitplatform.domain.MorningReminder
 import io.fitplatform.domain.ProfileRepository
 import io.fitplatform.domain.ReminderSettings
+import io.fitplatform.domain.SkySettings
 import io.fitplatform.domain.TrainingRepository
 import io.fitplatform.shared.UiText
 import io.fitplatform.shared.calendar.TrainingFormat
@@ -13,7 +15,10 @@ import io.fitplatform.shared.calendar.WorkoutState
 import io.fitplatform.shared.calendar.WorkoutWords
 import io.fitplatform.shared.load
 import io.fitplatform.shared.resources.Res
+import io.fitplatform.shared.resources.reminder_best
 import io.fitplatform.shared.resources.reminder_title
+import io.fitplatform.shared.sky.BestTime
+import io.fitplatform.shared.sky.clock
 import io.fitplatform.shared.uiText
 import kotlin.time.Clock
 import kotlin.time.Instant
@@ -57,6 +62,8 @@ class MorningReminders(
     private val notifier: Notifier,
     private val profiles: ProfileRepository? = null,
     private val activities: ActivityRepository? = null,
+    /** Where the last forecast is kept, to say when it is best to go. */
+    private val sky: SkySettings? = null,
     private val clock: Clock = Clock.System,
     private val zone: () -> TimeZone = { TimeZone.currentSystemDefault() },
     private val words: suspend (UiText) -> String = { it.load() },
@@ -82,11 +89,16 @@ class MorningReminders(
         val last = today.plus(DatePeriod(days = DAYS - 1))
         val calendar = training.cachedCalendar(today, last) ?: return emptyList()
         val time = LocalTime(reminder.minuteOfDay / 60, reminder.minuteOfDay % 60)
+        val forecast = sky?.forecast?.takeIf { it.place == sky.place }
+        val usual = if (forecast != null) activities?.observe()?.first()?.let { BestTime.usualHour(it, tz) } else null
         return calendar.weeks.flatMap { it.days }.filter { it.date in today..last }.sortedBy { it.date }.mapNotNull { day ->
             val workout = day.workouts.firstOrNull { TrainingFormat.state(it, today) == WorkoutState.PLANNED } ?: return@mapNotNull null
             val at = LocalDateTime(day.date, time).toInstant(tz)
             if (at <= now) return@mapNotNull null
-            Nudge(day.date.toEpochDays().toInt(), at, words(uiText(Res.string.reminder_title, workout.definition.name)), words(WorkoutWords.line(workout, units)).replaceFirstChar { it.uppercase() })
+            val line = words(WorkoutWords.line(workout, units)).replaceFirstChar { it.uppercase() }
+            val best = if (workout.definition.sport == Sport.RUNNING) BestTime.of(forecast, day.date, at, tz, workout.estimate.durationSeconds, usual, asOf = now)?.bestHour else null
+            val text = if (best == null) line else "$line. ${words(uiText(Res.string.reminder_best, best.clock(), BestTime.words(best, units)))}"
+            Nudge(day.date.toEpochDays().toInt(), at, words(uiText(Res.string.reminder_title, workout.definition.name)), text)
         }
     }
 

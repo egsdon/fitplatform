@@ -225,6 +225,12 @@ val operationNotes: Map<String, OperationNotes> = mapOf(
             "removed, and the rest stays as history. `409 INVALID_STATE` for a plan that has ended.",
         params = mapOf("id" to ParamNote("The plan's id.")),
     ),
+    "planDeletePast" to OperationNotes(
+        summary = "Delete a plan that is over",
+        description = "For good, with its workouts and breaks. The activities stay. `409 INVALID_STATE` while the plan is " +
+            "a draft, active or paused.",
+        params = mapOf("id" to ParamNote("The plan's id.")),
+    ),
     "planAdviceGet" to OperationNotes(
         summary = "Read what the plan suggests changing",
         description = "At most one suggestion, from fixed rules and measured values: a hard day after a rough night, a missed " +

@@ -205,6 +205,9 @@ interface TrainingRepository {
     suspend fun pause(id: String): Outcome<Plan>
     suspend fun resume(id: String): Outcome<Plan>
 
+    /** Deletes a plan that is over, with its workouts; the runs stay. */
+    suspend fun deletePast(id: String): Outcome<Unit>
+
     /** What the plan suggests changing; not saved on the device, since it is about now. */
     suspend fun planNews(): Outcome<PlanNews>
 

@@ -50,6 +50,7 @@ kotlin {
         }
         getByName("androidHostTest").dependencies {
             implementation(libs.sqldelight.sqlite.driver)
+            implementation(libs.multiplatform.settings.test)
         }
     }
 }

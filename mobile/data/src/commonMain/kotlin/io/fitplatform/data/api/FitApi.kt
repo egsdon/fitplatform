@@ -427,6 +427,10 @@ class FitApi(engine: HttpClientEngine, config: ApiConfig, private val session: S
         client.delete(ApiPaths.planBreak(id)).ensureSuccess()
     }
 
+    suspend fun deletePastPlan(id: String) {
+        client.delete(ApiPaths.pastPlan(id)).ensureSuccess()
+    }
+
     suspend fun deletePlan(id: String) {
         client.delete(ApiPaths.plan(id)).ensureSuccess()
     }

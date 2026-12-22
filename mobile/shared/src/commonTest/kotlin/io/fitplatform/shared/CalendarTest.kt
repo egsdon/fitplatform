@@ -369,7 +369,8 @@ internal open class FakeTraining : TrainingRepository {
         calls += "comparison"
         return comparison
     }
-    override suspend fun plans(): Outcome<List<PlanSummary>> = Outcome.Success(listOf(planSummary))
+    var allPlans = listOf(planSummary)
+    override suspend fun plans(): Outcome<List<PlanSummary>> = Outcome.Success(allPlans)
     override suspend fun plan(id: String) = plan.also { calls += "plan" }
     override suspend fun createDraft(input: PlanDraftInput): Outcome<Plan> {
         drafts += input
@@ -392,6 +393,12 @@ internal open class FakeTraining : TrainingRepository {
     override suspend fun approve(id: String) = plan.also { calls += "approve" }
     override suspend fun pause(id: String) = plan.also { calls += "pause" }
     override suspend fun resume(id: String) = plan.also { calls += "resume" }
+    var deleting: Outcome<Unit> = Outcome.Success(Unit)
+    override suspend fun deletePast(id: String): Outcome<Unit> {
+        calls += "deletePast $id"
+        if (deleting is Outcome.Success) allPlans = allPlans.filter { it.id != id }
+        return deleting
+    }
     override suspend fun stop(id: String): Outcome<Unit> {
         calls += "stop"
         return Outcome.Success(Unit)

@@ -5,6 +5,8 @@ import io.fitplatform.domain.ActivityDetailBundle
 import io.fitplatform.domain.ActivityRepository
 import io.fitplatform.domain.ActivitySummary
 import io.fitplatform.contracts.api.activity.Sport
+import io.fitplatform.domain.Forecast
+import io.fitplatform.domain.HourWeather
 import io.fitplatform.domain.ImportSummary
 import io.fitplatform.domain.Outcome
 import io.fitplatform.domain.Place
@@ -12,6 +14,7 @@ import io.fitplatform.domain.SkySettings
 import io.fitplatform.domain.Weather
 import io.fitplatform.domain.WeatherKind
 import io.fitplatform.domain.WeatherRepository
+import io.fitplatform.shared.sky.RunHour
 import io.fitplatform.shared.sky.SkyModel
 import io.fitplatform.shared.sky.SunTimes
 import io.fitplatform.shared.sky.startPlace
@@ -69,10 +72,16 @@ class SkyTest {
         assertTrue(sky.sunrise < 9 && sky.sunset > 15, "$sky")
     }
 
-    private class Saved(override var living: Boolean = true, override var place: Place? = null, override var weather: Weather? = null) : SkySettings
+    private class Saved(override var living: Boolean = true, override var place: Place? = null, override var weather: Weather? = null, override var forecast: Forecast? = null) : SkySettings
 
     private class Service(var answer: ((Place) -> Weather?) = { null }) : WeatherRepository {
         val asked = mutableListOf<Place>()
+        val askedHours = mutableListOf<Place>()
+        var hours: ((Place) -> Forecast?) = { null }
+        override suspend fun hours(place: Place): Forecast? {
+            askedHours += place
+            return hours.invoke(place)
+        }
         override suspend fun now(place: Place): Weather? {
             asked += place
             return answer(place)
@@ -133,6 +142,39 @@ class SkyTest {
         model.forget()
         assertNull(saved.place)
         assertNull(saved.weather)
+    }
+
+    @Test
+    fun `the forecast is asked for every hour and another hour's sky is only looked at`() = runTest {
+        var time = Instant.parse("2026-12-22T20:00:00Z")
+        val clock = object : Clock { override fun now() = time }
+        val saved = Saved()
+        val service = Service()
+        val at = Instant.parse("2026-12-22T23:00:00Z")
+        val rain = HourWeather(at, WeatherKind.RAIN, 8.0, 7.0, 90, 1.0, 10.0)
+        service.hours = { Forecast(it, time, listOf(rain)) }
+        var heard = 0
+        val model = SkyModel(saved, service, Runs(MutableStateFlow(listOf(run(route)))), clock, { TimeZone.of("America/Los_Angeles") }) { heard++ }
+        val job = backgroundScope.launchFollow(model)
+        runCurrent()
+        assertEquals(1, service.askedHours.size)
+        assertEquals(listOf(rain), model.forecast.value?.hours)
+        assertEquals(1, heard)
+        repeat(12) { time += kotlin.time.Duration.parse("5m"); advanceTimeBy(300_000); runCurrent() }
+        assertEquals(1, service.askedHours.size)
+        time += kotlin.time.Duration.parse("5m"); advanceTimeBy(300_000); runCurrent()
+        assertEquals(2, service.askedHours.size)
+
+        val now = model.now.value
+        model.peek(RunHour(at, 15, rain, true, 1.0))
+        assertEquals(15f, model.now.value.time.hour)
+        assertEquals(SkyWeather.RAIN, model.now.value.weather)
+        model.peek(null)
+        assertEquals(now, model.now.value)
+        job.cancel()
+        model.forget()
+        assertNull(saved.forecast)
+        assertNull(model.forecast.value)
     }
 
     private fun kotlinx.coroutines.CoroutineScope.launchFollow(model: SkyModel) = launch { model.follow() }

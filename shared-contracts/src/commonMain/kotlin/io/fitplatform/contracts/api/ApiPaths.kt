@@ -43,6 +43,8 @@ object ApiPaths {
     const val PLANS = "$BASE/plans"
     const val PLAN_DRAFTS = "$PLANS/drafts"
     const val PLAN = "$PLANS/{id}"
+    /** A plan that is over. Apart from [PLAN], so that stopping a plan twice never deletes it. */
+    const val PAST_PLAN = "$BASE/plan-history/{id}"
     const val PLAN_APPROVE = "$PLANS/{id}/approve"
     const val PLAN_PAUSE = "$PLANS/{id}/pause"
     const val PLAN_RESUME = "$PLANS/{id}/resume"
@@ -94,6 +96,7 @@ object ApiPaths {
     fun activityShoe(id: String) = "$ACTIVITIES/$id/shoe"
     fun shoe(id: String) = "$ME_SHOES/$id"
     fun plan(id: String) = "$PLANS/$id"
+    fun pastPlan(id: String) = "$BASE/plan-history/$id"
     fun planApprove(id: String) = "$PLANS/$id/approve"
     fun planPause(id: String) = "$PLANS/$id/pause"
     fun planResume(id: String) = "$PLANS/$id/resume"

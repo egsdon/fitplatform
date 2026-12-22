@@ -81,6 +81,10 @@ private fun MacrobenchmarkScope.flingDown() {
 }
 
 private fun MacrobenchmarkScope.tab(name: String) {
-    check(device.wait(Until.hasObject(By.res("tab-$name")), TIMEOUT)) { "No $name tab" }
+    if (!device.wait(Until.hasObject(By.res("tab-$name")), TIMEOUT / 3)) {
+        // A Back too many leaves the app: in again.
+        startActivityAndWait()
+        check(device.wait(Until.hasObject(By.res("tab-$name")), TIMEOUT)) { "No $name tab" }
+    }
     device.findObject(By.res("tab-$name")).click()
 }

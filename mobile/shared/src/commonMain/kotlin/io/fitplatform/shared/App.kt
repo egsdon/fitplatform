@@ -62,6 +62,7 @@ import io.fitplatform.shared.auth.RegisterScreen
 import io.fitplatform.shared.calendar.CalendarScreen
 import io.fitplatform.shared.calendar.NewWorkoutScreen
 import io.fitplatform.shared.calendar.PlanDraftScreen
+import io.fitplatform.shared.calendar.PlanHistoryScreen
 import io.fitplatform.shared.calendar.PlanScreen
 import io.fitplatform.shared.calendar.PlansScreen
 import io.fitplatform.shared.calendar.WorkoutEditorScreen
@@ -105,6 +106,7 @@ import org.koin.compose.viewmodel.koinViewModel
 @Serializable data class NewWorkoutRoute(val date: String)
 @Serializable data class PlanRoute(val id: String)
 @Serializable data object PlansRoute
+@Serializable data object PlanHistoryRoute
 @Serializable data object NewPlanRoute
 @Serializable data object ProgressRoute
 @Serializable data object YearRoute
@@ -257,7 +259,11 @@ private fun MainShellLayout(nav: NavHostController, current: Tab, onTab: Boolean
                     onBack = { nav.popIfOn(PlansRoute::class) },
                     onOpenPlan = { id -> nav.navigate(PlanRoute(id)) },
                     onNewPlan = { nav.navigate(NewPlanRoute) },
+                    onHistory = { nav.navigate(PlanHistoryRoute) { launchSingleTop = true } },
                 )
+            }
+            composable<PlanHistoryRoute> {
+                PlanHistoryScreen(onBack = { nav.popIfOn(PlanHistoryRoute::class) }, onOpenPlan = { id -> nav.navigate(PlanRoute(id)) })
             }
             composable<NewPlanRoute> {
                 PlanDraftScreen(
@@ -279,6 +285,7 @@ private fun MainShellLayout(nav: NavHostController, current: Tab, onTab: Boolean
                 SettingsScreen(
                     onBack = { nav.popIfOn(SettingsRoute::class) },
                     onOpenAccount = { nav.navigate(AccountRoute) { launchSingleTop = true } },
+                    onOpenPlanHistory = { nav.navigate(PlanHistoryRoute) { launchSingleTop = true } },
                 )
             }
             composable<ProfileRoute> { ProfileScreen(onOpenSettings = { nav.navigate(SettingsRoute) { launchSingleTop = true } }) }

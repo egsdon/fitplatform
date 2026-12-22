@@ -215,6 +215,8 @@ class TrainingRepositoryImpl(
 
     override suspend fun endBreak(id: String): Outcome<Unit> = apiCall { api.endBreak(id) }
 
+    override suspend fun deletePast(id: String): Outcome<Unit> = apiCall { api.deletePastPlan(id) }
+
     override suspend fun stop(id: String): Outcome<Unit> = apiCall { api.deletePlan(id) }
 
     /** Runs a call that returns the workout, and keeps the saved calendar in step with the answer. */

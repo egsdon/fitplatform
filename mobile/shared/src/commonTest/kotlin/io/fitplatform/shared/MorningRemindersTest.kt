@@ -5,8 +5,14 @@ import io.fitplatform.contracts.workout.StepDuration
 import io.fitplatform.contracts.workout.StepIntent
 import io.fitplatform.contracts.workout.StepTarget
 import io.fitplatform.contracts.workout.WorkoutStep
+import io.fitplatform.domain.Forecast
+import io.fitplatform.domain.HourWeather
 import io.fitplatform.domain.MorningReminder
+import io.fitplatform.domain.Place
 import io.fitplatform.domain.ReminderSettings
+import io.fitplatform.domain.SkySettings
+import io.fitplatform.domain.Weather
+import io.fitplatform.domain.WeatherKind
 import io.fitplatform.shared.reminders.MorningReminders
 import io.fitplatform.shared.reminders.Notifier
 import io.fitplatform.shared.reminders.Nudge
@@ -14,6 +20,7 @@ import io.fitplatform.shared.reminders.clockText
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.time.Clock
+import kotlin.time.Duration.Companion.hours
 import kotlin.time.Instant
 import kotlinx.coroutines.test.runTest
 import kotlinx.datetime.LocalDate
@@ -64,6 +71,25 @@ class MorningRemindersTest {
                 "2026-12-17T06:00:00Z Today: Easy run / 5.4 km, about 30 min", "2026-12-21T06:00:00Z Today: Easy run / 5.4 km, about 30 min"),
             phone.scheduled!!.map { "${it.at} ${it.title} / ${it.text}" },
         )
+    }
+
+    @Test
+    fun theBestTimeIsToldWhileAForecastKnowsTheDay() = runTest {
+        val place = Place.around(44.8, 20.5)
+        // Rain in Belgrade all Wednesday but for the hour from 14:00, which is 13:00 UTC.
+        val from = Instant.parse("2026-12-16T00:00:00Z")
+        val hours = (0 until 24).map { HourWeather(from + it.hours, WeatherKind.RAIN, 8.0, 7.0, if (it == 13) 0 else 90, if (it == 13) 0.0 else 1.0, 10.0) }
+        val sky = object : SkySettings {
+            override var living = true
+            override var place: Place? = place
+            override var weather: Weather? = null
+            override var forecast: Forecast? = Forecast(place, Instant.parse("2026-12-15T07:00:00Z"), hours)
+        }
+        val phone = Phone()
+        val settings = Saved(MorningReminder(on = true, minuteOfDay = 7 * 60))
+        MorningReminders(training(), settings, phone, sky = sky, clock = at("2026-12-15T07:30:00Z"), zone = { zone }, words = { it.english() }).refresh()
+        assertEquals("Zone 2, about 30 min. Best at 14:00: Dry, 8°, daylight.", phone.scheduled!!.first().text)
+        assertEquals("5.4 km, about 30 min", phone.scheduled!![1].text, "no forecast that far")
     }
 
     @Test

@@ -1,6 +1,8 @@
 package io.fitplatform.data.repository
 
 import com.russhwolf.settings.Settings
+import io.fitplatform.domain.Forecast
+import io.fitplatform.domain.HourWeather
 import io.fitplatform.domain.Place
 import io.fitplatform.domain.SkySettings
 import io.fitplatform.domain.Weather
@@ -34,18 +36,36 @@ class WeatherRepositoryImpl(engine: HttpClientEngine, private val clock: Clock =
     }
     private val json = Json { ignoreUnknownKeys = true }
 
-    override suspend fun now(place: Place): Weather? = try {
+    override suspend fun now(place: Place): Weather? = ask(place, "current" to "temperature_2m,weather_code") { body ->
+        val now = json.decodeFromString<Answer>(body).current
+        Weather(place, kind(now.code), now.temperature, clock.now())
+    }
+
+    override suspend fun hours(place: Place): Forecast? = ask(
+        place,
+        "hourly" to "temperature_2m,apparent_temperature,precipitation_probability,precipitation,weather_code,wind_speed_10m",
+        // Hours as seconds since 1970, so they mean the same in every time zone. The days are UTC's: one more for the zones ahead or behind.
+        "timeformat" to "unixtime", "forecast_days" to "4",
+    ) { body ->
+        val h = json.decodeFromString<Hours>(body).hourly
+        val hours = h.time.indices.mapNotNull { i ->
+            val temperature = h.temperature.getOrNull(i) ?: return@mapNotNull null
+            val code = h.code.getOrNull(i) ?: return@mapNotNull null
+            HourWeather(
+                Instant.fromEpochSeconds(h.time[i]), kind(code), temperature, h.feels.getOrNull(i) ?: temperature,
+                h.chance.getOrNull(i) ?: 0, h.rain.getOrNull(i) ?: 0.0, h.wind.getOrNull(i) ?: 0.0, storm = code >= 95,
+            )
+        }
+        Forecast(place, clock.now(), hours).takeIf { hours.isNotEmpty() }
+    }
+
+    private suspend fun <T> ask(place: Place, vararg what: Pair<String, String>, read: (String) -> T?): T? = try {
         val response = client.get(URL) {
             parameter("latitude", place.latitude)
             parameter("longitude", place.longitude)
-            parameter("current", "temperature_2m,weather_code")
+            what.forEach { (name, value) -> parameter(name, value) }
         }
-        if (!response.status.isSuccess()) {
-            null
-        } else {
-            val now = json.decodeFromString<Answer>(response.bodyAsText()).current
-            Weather(place, kind(now.code), now.temperature, clock.now())
-        }
+        if (response.status.isSuccess()) read(response.bodyAsText()) else null
     } catch (e: CancellationException) {
         throw e
     } catch (_: Exception) {
@@ -54,6 +74,20 @@ class WeatherRepositoryImpl(engine: HttpClientEngine, private val clock: Clock =
 
     @Serializable
     private class Answer(val current: Current)
+
+    @Serializable
+    private class Hours(val hourly: Hourly)
+
+    @Serializable
+    private class Hourly(
+        val time: List<Long>,
+        @SerialName("temperature_2m") val temperature: List<Double?>,
+        @SerialName("apparent_temperature") val feels: List<Double?> = emptyList(),
+        @SerialName("precipitation_probability") val chance: List<Int?> = emptyList(),
+        @SerialName("precipitation") val rain: List<Double?> = emptyList(),
+        @SerialName("weather_code") val code: List<Int?>,
+        @SerialName("wind_speed_10m") val wind: List<Double?> = emptyList(),
+    )
 
     @Serializable
     private class Current(@SerialName("temperature_2m") val temperature: Double, @SerialName("weather_code") val code: Int)
@@ -98,6 +132,31 @@ class SkySettingsImpl(private val settings: Settings) : SkySettings {
             }
         }
 
+    override var forecast: Forecast?
+        get() {
+            val place = readPlace(FORECAST_PLACE) ?: return null
+            val hours = settings.getStringOrNull(FORECAST)?.split(';')?.mapNotNull(::hour)?.ifEmpty { null } ?: return null
+            return Forecast(place, Instant.fromEpochMilliseconds(settings.getLong(FORECAST_AT, 0)), hours)
+        }
+        set(value) {
+            writePlace(FORECAST_PLACE, value?.place)
+            if (value == null) {
+                listOf(FORECAST, FORECAST_AT).forEach(settings::remove)
+            } else {
+                settings.putString(FORECAST, value.hours.joinToString(";") { h -> listOf(h.at.epochSeconds, h.kind.name, h.temperatureC, h.feelsC, h.rainChance, h.rainMm, h.windKmh, h.storm).joinToString(",") })
+                settings.putLong(FORECAST_AT, value.at.toEpochMilliseconds())
+            }
+        }
+
+    private fun hour(text: String): HourWeather? {
+        val p = text.split(',').takeIf { it.size == 8 } ?: return null
+        return HourWeather(
+            Instant.fromEpochSeconds(p[0].toLongOrNull() ?: return null), WeatherKind.entries.firstOrNull { it.name == p[1] } ?: return null,
+            p[2].toDoubleOrNull() ?: return null, p[3].toDoubleOrNull() ?: return null, p[4].toIntOrNull() ?: return null,
+            p[5].toDoubleOrNull() ?: return null, p[6].toDoubleOrNull() ?: return null, p[7] == "true",
+        )
+    }
+
     private fun readPlace(key: String): Place? {
         val (lat, lon) = settings.getStringOrNull(key)?.split(',')?.mapNotNull { it.toIntOrNull() }?.takeIf { it.size == 2 } ?: return null
         return Place(lat, lon)
@@ -112,5 +171,8 @@ class SkySettingsImpl(private val settings: Settings) : SkySettings {
         const val WEATHER_PLACE = "sky_weather_place"
         const val TEMPERATURE = "sky_temperature"
         const val WEATHER_AT = "sky_weather_at"
+        const val FORECAST = "sky_forecast"
+        const val FORECAST_PLACE = "sky_forecast_place"
+        const val FORECAST_AT = "sky_forecast_at"
     }
 }

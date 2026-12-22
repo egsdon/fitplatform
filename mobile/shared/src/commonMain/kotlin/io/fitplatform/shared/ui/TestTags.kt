@@ -32,6 +32,7 @@ object TestTags {
     const val CONFIRM_DELETE = "delete-confirm"
     const val CALENDAR_WEEK = "calendar-week"
     const val HOME_TODAY = "home-today"
+    const val HOME_BEST_TIME = "home-best-time"
     const val HOME_WEEK = "home-week"
     const val HOME_LAST_RUN = "home-last-run"
     const val HOME_TROPHY = "home-trophy"
@@ -112,6 +113,7 @@ object TestTags {
     const val NEXT_WEEK = "next-week"
     const val NEW_PLAN = "new-plan"
     const val CREATE_DRAFT = "create-draft"
+    const val PLAN_HISTORY = "plan-history"
     const val PLAN_NEXT = "plan-next"
     const val PLAN_PACES_ON = "plan-paces-on"
 

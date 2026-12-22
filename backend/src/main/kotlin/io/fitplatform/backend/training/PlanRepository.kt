@@ -191,6 +191,13 @@ class PlanRepository(private val jdbc: JdbcClient) {
         }
     }
 
+    /** The plan's weeks, workouts and breaks go with it. */
+    fun deletePast(userId: UUID, id: UUID) {
+        jdbc.lockUserChanges(userId)
+        jdbc.sql("delete from training_plan where id = :id and user_id = :u and status in ('COMPLETED', 'ABANDONED')")
+            .param("id", id).param("u", userId).update()
+    }
+
     fun deleteDraft(userId: UUID, id: UUID) {
         jdbc.sql("delete from training_plan where id = :id and user_id = :u and status = 'DRAFT'").param("id", id).param("u", userId).update()
     }

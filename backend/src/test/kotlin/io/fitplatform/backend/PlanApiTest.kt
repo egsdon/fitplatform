@@ -339,6 +339,26 @@ class PlanApiTest : IntegrationTest() {
     }
 
     @Test
+    fun `a plan that is over can be deleted for good, and only then`() {
+        val token = register().accessToken
+        val plan = approve(token, draft(token, half).summary.id)
+        val id = plan.summary.id
+        // A workout of the past, which stopping keeps and deleting doesn't.
+        val done = plan.weeks.flatMap { it.workouts }.first().id
+        jdbc.sql("update scheduled_workout set scheduled_on = :d where id = :id")
+            .param("d", today.minus(1, DateTimeUnit.DAY).toJavaLocalDate()).param("id", UUID.fromString(done)).update()
+        assertEquals(ErrorCodes.INVALID_STATE, perform(delete(ApiPaths.pastPlan(id), token)).problem(409).code)
+        assertEquals(204, perform(delete(ApiPaths.plan(id), token)).response.status)
+        assertEquals(200, perform(get(ApiPaths.scheduledWorkout(done), token)).response.status)
+
+        assertEquals(404, perform(delete(ApiPaths.pastPlan(id), register().accessToken)).response.status, "someone else's")
+        assertEquals(204, perform(delete(ApiPaths.pastPlan(id), token)).response.status)
+        assertEquals(404, perform(get(ApiPaths.plan(id), token)).response.status)
+        assertEquals(404, perform(get(ApiPaths.scheduledWorkout(done), token)).response.status)
+        assertEquals(404, perform(delete(ApiPaths.pastPlan(id), token)).response.status)
+    }
+
+    @Test
     fun `inputs that do not work are explained field by field`() {
         val token = register().accessToken
         fun codes(req: CreatePlanDraftRequest) = perform(post(ApiPaths.PLAN_DRAFTS, req, token)).problem(400).fieldErrors.map { "${it.field}:${it.code}" }

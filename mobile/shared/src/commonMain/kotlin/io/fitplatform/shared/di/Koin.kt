@@ -68,7 +68,7 @@ val sharedModule = module {
     // The platform gives the Notifier (see initKoin's callers). Made at start, so signing out clears the reminders,
     // and the home screen widget stops showing that account's day. Widgets are Android's only, for now.
     single(createdAtStart = true) {
-        MorningReminders(get(), get(), get(), get(), activities = get()).also { r ->
+        MorningReminders(get(), get(), get(), get(), activities = get(), sky = get()).also { r ->
             val widgets = getOrNull<HomeWidgets>()
             get<SessionManager>().onSignOut { r.clear(); get<RunNews>().forget(); get<TrophyBook>().forget(); get<SkyModel>().forget(); widgets?.update() }
         }
@@ -78,9 +78,9 @@ val sharedModule = module {
     // Android's worker and iOS's background refresh run it, and a push where there is one.
     single {
         val session = get<SessionManager>()
-        BackgroundCheck({ session.state.value is SessionState.SignedIn }, get(), get(), get(), get(), widgets = getOrNull())
+        BackgroundCheck({ session.state.value is SessionState.SignedIn }, get(), get(), get(), get(), widgets = getOrNull(), forecast = { get<SkyModel>().updateForecast() })
     }
-    single { SkyModel(get(), get(), get()) }
+    single { SkyModel(get(), get(), get(), onForecast = { get<MorningReminders>().refreshQuietly() }) }
     single { TodayWidget(get(), get()) }
     viewModelOf(::ReminderViewModel)
     viewModel { (id: String) -> WorkoutViewModel(id, get(), get(), get()) }

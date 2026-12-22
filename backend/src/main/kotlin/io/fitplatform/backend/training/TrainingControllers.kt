@@ -60,6 +60,12 @@ class PlanController(private val plans: PlanService) {
         plans.delete(jwt.userId(), id)
         return ResponseEntity.noContent().build()
     }
+
+    @DeleteMapping(ApiPaths.PAST_PLAN)
+    fun deletePast(@AuthenticationPrincipal jwt: Jwt, @PathVariable id: UUID): ResponseEntity<Void> {
+        plans.deletePast(jwt.userId(), id)
+        return ResponseEntity.noContent().build()
+    }
 }
 
 @RestController

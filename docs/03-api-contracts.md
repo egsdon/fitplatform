@@ -155,6 +155,7 @@ Every metric carries its provenance, so the UI and the coach never present an es
 | POST | `/plans/{id}/approve` | Was `/plans/drafts/{id}/approve`. Deletes the other drafts. `409 PLAN_ALREADY_ACTIVE` while another plan is active or paused; `409 INVALID_STATE` for a plan that is not a draft, or a draft whose first day has passed. |
 | POST | `/plans/{id}/pause` · `/resume` | A race plan keeps its race day: the workouts while it was paused were missed. A general-fitness plan moves the weeks that had not started when it was paused to the first Monday from today; the weeks between have no phase. |
 | DELETE | `/plans/{id}` | Deletes a draft. Abandons an active or paused plan: its planned workouts from today on are removed. |
+| DELETE | `/plan-history/{id}` | Deletes a plan that is over, for good, with its workouts; the runs stay. `409 INVALID_STATE` before it has ended. |
 | GET | `/plan-advice` | What the active plan suggests changing now, from fixed rules (`PlanAdvisor`): an easier today after a rough night, a missed session moved or let go, new tempo and interval paces. Null when there is no reason; with it the current or coming break. Asking changes nothing. |
 | POST | `/plan-advice/accept` · `/decline` | Body: the suggestion's `id`. `409 INVALID_STATE` when it is no longer what is suggested. A declined one isn't asked again. |
 | POST | `/plan-breaks` | `SICK` or `AWAY`, up to 28 days, before the race: skips those days' workouts and eases the way back. One at a time. |

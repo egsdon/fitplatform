@@ -214,8 +214,11 @@ class OpenApiDocumentTest : IntegrationTest() {
         api.call("planAdviceEndBreak", 404, delete(ApiPaths.planBreak(pause.id), token))
         api.call("planPause", 200, postAction(ApiPaths.planPause(planId), token))
         api.call("planResume", 200, postAction(ApiPaths.planResume(planId), token))
+        api.call("planDeletePast", 409, delete(ApiPaths.pastPlan(planId), token))
         api.call("planDelete", 204, delete(ApiPaths.plan(planId), token))
         api.call("planApprove", 409, postAction(ApiPaths.planApprove(planId), token))
+        api.call("planDeletePast", 204, delete(ApiPaths.pastPlan(planId), token))
+        api.call("planDeletePast", 404, delete(ApiPaths.pastPlan(planId), token))
         api.call("calendarGet", 400, get(ApiPaths.CALENDAR, token))
 
         // Matching: two workouts of your own today, and the interval run done today. It is matched on import to the

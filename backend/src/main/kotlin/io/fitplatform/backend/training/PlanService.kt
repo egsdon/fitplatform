@@ -217,6 +217,17 @@ class PlanService(
         }
     }
 
+    /** Deletes a plan that is over, for good, with its workouts. The runs that were matched to them stay. */
+    @Transactional
+    fun deletePast(userId: UUID, id: UUID) {
+        val time = support.userTime(userId)
+        val plan = current(userId, id, time)
+        if (plan.status != PlanStatus.COMPLETED && plan.status != PlanStatus.ABANDONED) {
+            throw invalidState("Plan hasn't ended", "This plan is ${plan.status}; stop it first.")
+        }
+        plans.deletePast(userId, id)
+    }
+
     private fun current(userId: UUID, id: UUID, time: TrainingSupport.UserTime): PlanRow {
         plans.completeEnded(userId, time.today, time.now)
         return plans.findPlan(userId, id, forUpdate = true) ?: throw notFound("Plan")

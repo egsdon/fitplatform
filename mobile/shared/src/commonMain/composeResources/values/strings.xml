@@ -188,9 +188,15 @@
     <string name="progress_fitness_age">Fitness age</string>
     <string name="progress_your_age">You are %1$s</string>
     <string name="year_title">Your year</string>
-    <string name="share_run">Share this run as a picture</string>
+    <string name="share_run">Share this run</string>
     <string name="share_button">Share</string>
     <string name="share_picture">Picture of this run</string>
+    <string name="share_as_picture">Picture</string>
+    <string name="share_as_film">Video</string>
+    <string name="film_replay">Replay this run</string>
+    <string name="film_play_again">The run as a video. Tap to play it again.</string>
+    <string name="film_making">Making the video: %1$s</string>
+    <string name="film_failed">The video couldn't be made. Try again.</string>
     <string name="share_failed">The picture couldn't be made. Try again.</string>
     <string name="year_all">All</string>
     <string name="year_every">Every year</string>

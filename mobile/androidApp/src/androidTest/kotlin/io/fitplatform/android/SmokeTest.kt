@@ -74,6 +74,8 @@ class SmokeTest {
         compose.onNodeWithTag(TestTags.SHARE_RUN).performClick()
         await(hasTestTag(TestTags.SHARE_PICTURE), "the picture to share")
         compose.onNodeWithTag(TestTags.SHARE_PREVIEW).assertExists()
+        compose.onNodeWithTag(TestTags.SHARE_AS_FILM).performClick()
+        await(hasTestTag(TestTags.FILM), "the run as a video")
         Espresso.pressBack()
         awaitGone(hasTestTag(TestTags.SHARE_PICTURE), "the picture to close")
         scrollTo(TestTags.SPLITS)

@@ -12,6 +12,8 @@ import io.fitplatform.designsystem.SkyLine
 import io.fitplatform.designsystem.SkyNow
 import io.fitplatform.designsystem.StatCards
 import io.fitplatform.domain.ServerClock
+import io.fitplatform.shared.film.Film
+import io.fitplatform.shared.resources.film_replay
 import io.fitplatform.shared.resources.run_edit
 import io.fitplatform.shared.resources.share_run
 import io.fitplatform.shared.shoes.ActivityShoe
@@ -154,6 +156,7 @@ fun ActivityDetailScreen(id: String, onBack: () -> Unit, onOpenActivity: (String
     var fullScreen by rememberSaveable(id) { mutableStateOf(false) }
     var sharing by rememberSaveable(id) { mutableStateOf(false) }
     var editing by rememberSaveable(id) { mutableStateOf(false) }
+    var replaying by rememberSaveable(id) { mutableStateOf(false) }
     val charts = s.charts
     // One cursor for every chart and the map, so they all read the same moment. It is asked for only where it is
     // shown: sliding along a chart then moves the markers and their numbers, and leaves the rest of the page alone.
@@ -174,6 +177,8 @@ fun ActivityDetailScreen(id: String, onBack: () -> Unit, onOpenActivity: (String
     val time = remember(summary?.id, summary?.startAt) { summary?.let(model::timeOf) }
     // Its own climbs, once they are here; hills like any page's for a run indoors.
     val climbs = remember(charts) { charts?.series?.firstOrNull { it.metric == ChartMetric.ELEVATION }?.let { climbHills(it.ys) } }
+
+    val film = remember(charts, summary?.distanceM, summary?.movingS) { if (charts != null && summary != null) Film.of(charts, summary) else null }
 
     val list = rememberLazyListState()
     val apart by remember(list, onRoute) { derivedStateOf { list.layoutInfo.visibleItemsInfo.none { it.key == "map" } && list.firstVisibleItemIndex > 0 && onRoute() != null } }
@@ -227,7 +232,7 @@ fun ActivityDetailScreen(id: String, onBack: () -> Unit, onOpenActivity: (String
                     val detail = s.detail
                     part(key = "size") { MainCards(summary, s.units) }
                     if (summary.note != null || summary.photos.isNotEmpty()) part(key = "story", top = 12.dp) { Story(summary) }
-                    if (route != null) part(key = "map", top = 12.dp) { RunMap(route, marks, onRoute) { fullScreen = true } }
+                    if (route != null) part(key = "map", top = 12.dp) { RunMap(route, marks, onRoute, onReplay = if (film != null) ({ replaying = true }) else null) { fullScreen = true } }
                     if (detail != null && summary.sport == Sport.RUNNING && (s.shoes.isNotEmpty() || detail.shoe != null)) {
                         part(key = "shoe", top = 18.dp) { ActivityShoe(detail.shoe, s.shoes, vm::setShoe) }
                     }
@@ -262,7 +267,12 @@ fun ActivityDetailScreen(id: String, onBack: () -> Unit, onOpenActivity: (String
         }
     }
     if (editing && summary != null) EditRunSheet(summary, s.story, vm) { editing = false }
-    if (sharing && summary != null) ShareRunDialog(summary, route, s.units, zone) { sharing = false }
+    if ((sharing || replaying) && summary != null) {
+        ShareRunDialog(summary, route, s.units, zone, film, filmFirst = replaying) {
+            sharing = false
+            replaying = false
+        }
+    }
     if (fullScreen && route != null && summary != null) {
         val today = ServerClock.now().toLocalDateTime(zone).date
         val day = Dates.dayWords(ActivityFormat.localStart(summary.startAt, summary.utcOffsetS, zone).date, today)
@@ -303,7 +313,7 @@ private val ClimbLine = listOf(SkyLine(FitColors.Accent))
 
 /** The route on its streets, as a card; a tap opens it over the whole screen. */
 @Composable
-private fun RunMap(route: RouteGeometry, marks: List<RouteMark>, cursor: () -> Pair<Double, Double>?, onOpen: () -> Unit) {
+private fun RunMap(route: RouteGeometry, marks: List<RouteMark>, cursor: () -> Pair<Double, Double>?, onReplay: (() -> Unit)?, onOpen: () -> Unit) {
     Box(Modifier.clip(MaterialTheme.shapes.large)) {
         RoutePicture(
             route,
@@ -314,6 +324,12 @@ private fun RunMap(route: RouteGeometry, marks: List<RouteMark>, cursor: () -> P
             creditBottom = 8.dp,
             onTap = onOpen,
         )
+        if (onReplay != null) {
+            RoundButton(
+                FitIcons.Play, stringResource(Res.string.film_replay), onReplay,
+                Modifier.align(Alignment.TopEnd).padding(12.dp).testTag(TestTags.RUN_REPLAY),
+            )
+        }
         RoundButton(
             FitIcons.Expand, stringResource(Res.string.map_open_full_screen), onOpen,
             Modifier.align(Alignment.BottomEnd).padding(12.dp).testTag(TestTags.MAP_EXPAND),

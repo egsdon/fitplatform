@@ -130,6 +130,10 @@ object FitIcons {
     }
 
     /** A box with an arrow going up out of it: send this somewhere. */
+    val Play: ImageVector by lazy {
+        line("Play") { moveTo(8f, 5f); lineTo(19f, 12f); lineTo(8f, 19f); close() }
+    }
+
     val Share: ImageVector by lazy {
         line("Share") {
             moveTo(12f, 3.5f); verticalLineTo(14.5f)

@@ -29,38 +29,44 @@ actual fun rememberPictureSharer(onError: (UiText) -> Unit): (picture: ImageBitm
     return remember(context) {
         { picture, name ->
             scope.launch {
-                val uri = withContext(Dispatchers.IO) { runCatching { save(context, picture, name) }.getOrNull() }
-                if (uri == null) {
-                    error(PICTURE_NOT_SHARED)
-                    return@launch
-                }
-                val send = Intent(Intent.ACTION_SEND)
-                    .setType("image/png")
-                    .putExtra(Intent.EXTRA_STREAM, uri)
-                    .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-                // The app that gets it may only read it: the grant goes with the clip.
-                send.clipData = ClipData.newRawUri(name, uri)
-                val chooser = Intent.createChooser(send, null)
-                if (context.activity() == null) chooser.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-                runCatching { context.startActivity(chooser) }.onFailure { error(PICTURE_NOT_SHARED) }
+                val file = withContext(Dispatchers.IO) { runCatching { save(context, picture, name) }.getOrNull() }
+                if (file == null || !context.send(file, "image/png")) error(PICTURE_NOT_SHARED)
             }
         }
     }
 }
 
+/** Opens the system's chooser with [file], one of [sharedFile]'s. False when it can't be opened. */
+internal fun Context.send(file: File, type: String): Boolean = runCatching {
+    val uri = FileProvider.getUriForFile(this, "$packageName.pictures", file)
+    val send = Intent(Intent.ACTION_SEND)
+        .setType(type)
+        .putExtra(Intent.EXTRA_STREAM, uri)
+        .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+    // The app that gets it may only read it: the grant goes with the clip.
+    send.clipData = ClipData.newRawUri(file.name, uri)
+    val chooser = Intent.createChooser(send, null)
+    if (activity() == null) chooser.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+    startActivity(chooser)
+}.isSuccess
+
 /**
- * Writes the picture as a PNG in the app's cache, where the FileProvider declared in the app's manifest
+ * An empty place for a file to share in the app's cache, where the FileProvider declared in the app's manifest
  * (`<applicationId>.pictures`) lets the app it is sent to read it. Only the last one is kept.
  */
-private fun save(context: Context, picture: ImageBitmap, name: String): android.net.Uri {
+internal fun sharedFile(context: Context, name: String): File {
     val dir = File(context.cacheDir, "pictures").apply { mkdirs() }
     dir.listFiles()?.forEach { it.delete() }
-    val file = File(dir, "$name.png")
+    return File(dir, name)
+}
+
+private fun save(context: Context, picture: ImageBitmap, name: String): File {
+    val file = sharedFile(context, "$name.png")
     var bitmap = picture.asAndroidBitmap()
     // A picture drawn by the GPU can't be read back to compress; a copy in memory can.
     if (bitmap.config == Bitmap.Config.HARDWARE) bitmap = bitmap.copy(Bitmap.Config.ARGB_8888, false)
     file.outputStream().use { check(bitmap.compress(Bitmap.CompressFormat.PNG, 100, it)) }
-    return FileProvider.getUriForFile(context, context.packageName + ".pictures", file)
+    return file
 }
 
 private tailrec fun Context.activity(): Activity? = when (this) {

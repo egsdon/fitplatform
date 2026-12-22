@@ -498,6 +498,7 @@ Done: **Home, Settings, Profile and My account** (backend and app).
   - The road comes from [OSRM](https://project-osrm.org/) once per journey, asked only for the two towns' centres, never where you ran. `ROADS_BASE_URL` points to another OSRM server. Cities are GeoNames' list (CC BY 4.0), shipped with the server.
   - How far you are is worked out on the phone from your saved runs, so it works offline.
 - **A letter to race day:** written on the race's page, closed until that morning.
+- **A run as a video** (the play button on its map, or Share → Video): 15 seconds, the route drawn as fast as it was run with distance, time, pace and heart rate from the recording, ending on the totals. Made on the phone (MediaCodec, AVAssetWriter), 720 × 1280, no sound.
 - **Gone:** "If you raced today", and the device names and Garmin notes ([04-garmin-integration.md](04-garmin-integration.md) §4.7).
 
 Still to do:

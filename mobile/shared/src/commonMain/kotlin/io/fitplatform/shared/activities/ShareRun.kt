@@ -20,10 +20,12 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -34,9 +36,19 @@ import androidx.compose.ui.graphics.rememberGraphicsLayer
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
+import io.fitplatform.designsystem.FitBar
+import io.fitplatform.designsystem.FitSegments
 import io.fitplatform.designsystem.LocalAppearDelay
 import io.fitplatform.designsystem.LocalPageEntrance
 import io.fitplatform.domain.ServerClock
+import io.fitplatform.shared.film.Film
+import io.fitplatform.shared.film.FilmPlayer
+import io.fitplatform.shared.film.rememberFilmScene
+import io.fitplatform.shared.film.rememberFilmSharer
+import io.fitplatform.shared.resources.film_failed
+import io.fitplatform.shared.resources.film_making
+import io.fitplatform.shared.resources.share_as_film
+import io.fitplatform.shared.resources.share_as_picture
 import io.fitplatform.shared.ui.fullScreenDialog
 import io.fitplatform.contracts.api.activity.garminAttribution
 import io.fitplatform.contracts.api.profile.UnitSystem
@@ -56,10 +68,14 @@ import io.fitplatform.shared.resources.share_failed
 import io.fitplatform.shared.resources.share_picture
 import io.fitplatform.shared.ui.TestTags
 import io.fitplatform.shared.uiText
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toLocalDateTime
 import org.jetbrains.compose.resources.stringResource
+
+private const val MAP_PATIENCE_MS = 15_000L
 
 /** Said when the picture couldn't be made or handed to the share sheet. */
 val PICTURE_NOT_SHARED: UiText = uiText(Res.string.share_failed)
@@ -76,7 +92,12 @@ expect fun rememberPictureSharer(onError: (UiText) -> Unit): (picture: ImageBitm
  * one button that sends it. What is on the screen is what is sent: the picture is recorded as it is drawn.
  */
 @Composable
-fun ShareRunDialog(summary: ActivitySummary, route: RouteGeometry?, units: UnitSystem, zone: TimeZone, onClose: () -> Unit) {
+fun ShareRunDialog(summary: ActivitySummary, route: RouteGeometry?, units: UnitSystem, zone: TimeZone, film: Film? = null, filmFirst: Boolean = false, onClose: () -> Unit) {
+    var asFilm by remember { mutableStateOf(filmFirst) }
+    val scene = if (film != null) rememberFilmScene(film, summary, units, zone) else null
+    val shown = scene?.takeIf { asFilm }
+    var made by remember { mutableFloatStateOf(0f) }
+    val shareFilm = rememberFilmSharer()
     val layer = rememberGraphicsLayer()
     val scope = rememberCoroutineScope()
     var error by remember { mutableStateOf<UiText?>(null) }
@@ -92,9 +113,9 @@ fun ShareRunDialog(summary: ActivitySummary, route: RouteGeometry?, units: UnitS
             ) {
                 Row(Modifier.fillMaxWidth()) { RoundButton(FitIcons.Close, stringResource(Res.string.map_close), onClose) }
                 BoxWithConstraints(Modifier.weight(1f).fillMaxWidth().padding(vertical = 16.dp), contentAlignment = Alignment.Center) {
-                    val ratio = if (route != null) 4f / 5f else 1f
+                    val ratio = if (shown != null) 9f / 16f else if (route != null) 4f / 5f else 1f
                     val width = minOf(maxWidth, maxHeight * ratio, 440.dp)
-                    RunPicture(
+                    if (shown != null) FilmPlayer(shown, still = busy, Modifier.size(width, width / ratio).clip(MaterialTheme.shapes.large).testTag(TestTags.FILM)) else RunPicture(
                         summary, route, units, zone,
                         Modifier.size(width, width / ratio).clip(MaterialTheme.shapes.large)
                             // Recorded without the rounded corners the screen gives it: the picture sent is square-cornered.
@@ -105,6 +126,17 @@ fun ShareRunDialog(summary: ActivitySummary, route: RouteGeometry?, units: UnitS
                             .testTag(TestTags.SHARE_PREVIEW),
                     )
                 }
+                if (scene != null && !busy) {
+                    FitSegments(
+                        listOf(false to stringResource(Res.string.share_as_picture), true to stringResource(Res.string.share_as_film)), asFilm,
+                        { asFilm = it; error = null }, Modifier.padding(bottom = 12.dp), tag = { if (it) TestTags.SHARE_AS_FILM else TestTags.SHARE_AS_PICTURE },
+                    )
+                }
+                if (shown != null && busy) {
+                    val percent = (made * 100).toInt()
+                    Text(stringResource(Res.string.film_making, "$percent%"), Modifier.padding(bottom = 10.dp), style = MaterialTheme.typography.bodyMedium, color = FitColors.Muted)
+                    FitBar(made, Modifier.padding(bottom = 16.dp), color = FitColors.Accent)
+                }
                 error?.let { Text(it.resolve(), Modifier.padding(bottom = 12.dp), style = MaterialTheme.typography.bodyMedium, color = FitColors.Muted) }
                 FitPrimaryButton(
                     stringResource(Res.string.share_button),
@@ -112,6 +144,14 @@ fun ShareRunDialog(summary: ActivitySummary, route: RouteGeometry?, units: UnitS
                         error = null
                         busy = true
                         scope.launch {
+                            if (shown != null) {
+                                made = 0f
+                                // Its map comes from the network: a little patience, then without.
+                                withTimeoutOrNull(MAP_PATIENCE_MS) { snapshotFlow { shown.map }.first { it != null } }
+                                if (!shareFilm.share(name, { made = it }) { at -> with(shown) { draw(at) } }) error = uiText(Res.string.film_failed)
+                                busy = false
+                                return@launch
+                            }
                             val picture = runCatching { layer.toImageBitmap() }.getOrNull()
                             if (picture == null) error = PICTURE_NOT_SHARED else share(picture, name)
                             busy = false

@@ -1599,6 +1599,34 @@
         }
       }
     },
+    "/api/v1/me/running-zones": {
+      "get": {
+        "tags": [
+          "Plan"
+        ],
+        "summary": "Read your heart rate zones and paces",
+        "description": "The heart rate zones are Garmin's where it has sent them, otherwise shares of your max heart rate. The paces are calculated from the runs of the last six weeks: easy from what you ran in zone 2, tempo and intervals from your best effort; null when those runs don't show them.",
+        "operationId": "planRunningZones",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RunningZonesDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        }
+      }
+    },
     "/api/v1/me/shoes": {
       "get": {
         "tags": [
@@ -6430,6 +6458,30 @@
           },
           "paceSecondsPerKm": {
             "$ref": "#/components/schemas/SnapshotFact"
+          }
+        }
+      },
+      "RunningZonesDto": {
+        "type": "object",
+        "required": [
+          "heartRate"
+        ],
+        "properties": {
+          "heartRate": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/HeartRateZoneDto"
+            }
+          },
+          "paces": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PlanPacesDto"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         }
       },

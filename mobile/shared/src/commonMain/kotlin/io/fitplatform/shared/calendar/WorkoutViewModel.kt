@@ -2,6 +2,7 @@ package io.fitplatform.shared.calendar
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import io.fitplatform.contracts.api.coach.HeartRateZoneDto
 import io.fitplatform.contracts.api.plan.ScheduledWorkoutStatus
 import io.fitplatform.contracts.api.profile.UnitSystem
 import io.fitplatform.domain.ActivityRepository
@@ -57,6 +58,8 @@ data class WorkoutUiState(
     val timezone: String? = null,
     /** A downloaded workout file waiting for the user to pick where it goes. */
     val watchFile: LocalFile? = null,
+    /** Your heart rate zones, for the beats a step's zone stands for; empty when they aren't known. */
+    val zones: List<HeartRateZoneDto> = emptyList(),
     /** Deleted, here or on another device. */
     val gone: Boolean = false,
     val message: UiText? = null,
@@ -82,6 +85,7 @@ class WorkoutViewModel(
                 _state.update { it.copy(units = p.unitSystem, timezone = p.timezone, today = clock.todayIn(zone)) }
             }
         }
+        viewModelScope.launch { (training.runningZones() as? Outcome.Success)?.let { z -> _state.update { it.copy(zones = z.value.heartRate) } } }
         viewModelScope.launch {
             // The saved copy first, so the screen opens at once and offline; then the server's.
             val saved = training.cachedWorkout(id)

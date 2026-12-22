@@ -16,6 +16,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
 import io.fitplatform.contracts.api.activity.Sport
+import io.fitplatform.contracts.api.coach.HeartRateZoneDto
 import io.fitplatform.contracts.api.profile.UnitSystem
 import io.fitplatform.contracts.units.Units
 import io.fitplatform.contracts.workout.StepDuration
@@ -69,11 +70,6 @@ import io.fitplatform.shared.resources.wheel_minutes
 import io.fitplatform.shared.resources.wheel_reps
 import io.fitplatform.shared.resources.wheel_seconds
 import io.fitplatform.shared.resources.wheel_to
-import io.fitplatform.shared.resources.zone_1
-import io.fitplatform.shared.resources.zone_2
-import io.fitplatform.shared.resources.zone_3
-import io.fitplatform.shared.resources.zone_4
-import io.fitplatform.shared.resources.zone_5
 import io.fitplatform.shared.ui.TestTags
 import io.fitplatform.shared.uiText
 import org.jetbrains.compose.resources.stringResource
@@ -231,7 +227,7 @@ internal fun paceMeters(sport: Sport, units: UnitSystem): Double = when {
 
 /** What a step aims for: a pace, a heart-rate zone or range, or nothing. Hands back the change to make to the step. */
 @Composable
-internal fun TargetSheet(step: StepDraft, sport: Sport, units: UnitSystem, race: Map<Int, Int>, onUse: ((StepDraft) -> StepDraft) -> Unit, onDismiss: () -> Unit) {
+internal fun TargetSheet(step: StepDraft, sport: Sport, units: UnitSystem, race: Map<Int, Int>, zones: List<HeartRateZoneDto>, onUse: ((StepDraft) -> StepDraft) -> Unit, onDismiss: () -> Unit) {
     val kinds = listOf(TargetKind.PACE, TargetKind.HR_ZONE, TargetKind.HEART_RATE).filter { it in WorkoutDrafts.targetKinds(sport, step.targetKind) }
     // What an easy step starts from has to be easy too.
     val easy = step.intent == StepIntent.WARMUP || step.intent == StepIntent.RECOVERY || step.intent == StepIntent.COOLDOWN
@@ -279,7 +275,7 @@ internal fun TargetSheet(step: StepDraft, sport: Sport, units: UnitSystem, race:
         if (kinds.size > 1) FitSegments(kinds.map { it to stringResource(it.label) }, kind, { kind = it }, container = FitColors.Field)
         when (kind) {
             TargetKind.PACE -> PacePicker(pace, tolerance, sport, race.mapValues { shown(it.value) }, { pace = it }, { tolerance = it })
-            TargetKind.HR_ZONE -> ZonePicker(zone) { zone = it }
+            TargetKind.HR_ZONE -> ZonePicker(zone, zones) { zone = it }
             else -> {
                 val values = remember { wheelValues(60..220, 5, low, high) }
                 val bpm = stringResource(Res.string.unit_bpm)
@@ -340,14 +336,13 @@ private fun ColumnScope.PacePicker(pace: Int, tolerance: Int, sport: Sport, race
 }
 
 @Composable
-private fun ZonePicker(zone: Int, onZone: (Int) -> Unit) {
-    val words = listOf(Res.string.zone_1, Res.string.zone_2, Res.string.zone_3, Res.string.zone_4, Res.string.zone_5)
+private fun ZonePicker(zone: Int, zones: List<HeartRateZoneDto>, onZone: (Int) -> Unit) {
     Column(Modifier.padding(top = 14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         TileGrid(
-            words.mapIndexed { i, word ->
+            zoneNames.mapIndexed { i, word ->
                 { m: Modifier -> PickTile(stringResource(Res.string.editor_zone_n, i + 1), { onZone(i + 1) }, m, label = stringResource(word), selected = zone == i + 1) }
             },
         )
-        SmallNote(stringResource(Res.string.editor_zones_note))
+        SmallNote(WorkoutWords.beats(StepTarget.HeartRateZone(zone), zones)?.resolve() ?: stringResource(Res.string.editor_zones_note))
     }
 }

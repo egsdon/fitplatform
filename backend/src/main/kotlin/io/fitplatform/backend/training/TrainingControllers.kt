@@ -12,6 +12,7 @@ import io.fitplatform.contracts.api.plan.MatchActivityRequest
 import io.fitplatform.contracts.api.plan.PlanDto
 import io.fitplatform.contracts.api.plan.PlanLengthDto
 import io.fitplatform.contracts.api.plan.PlanListDto
+import io.fitplatform.contracts.api.plan.RunningZonesDto
 import io.fitplatform.contracts.api.plan.ScheduledWorkoutDto
 import io.fitplatform.contracts.api.plan.TrainingGoal
 import io.fitplatform.contracts.api.plan.UpdateScheduledWorkoutRequest
@@ -35,7 +36,7 @@ import org.springframework.web.bind.annotation.RestController
 import java.util.UUID
 
 @RestController
-class PlanController(private val plans: PlanService) {
+class PlanController(private val plans: PlanService, private val runningNow: RunningNow) {
 
     @PostMapping(ApiPaths.PLAN_DRAFTS)
     @ResponseStatus(HttpStatus.CREATED)
@@ -44,6 +45,9 @@ class PlanController(private val plans: PlanService) {
 
     @GetMapping(ApiPaths.PLANS)
     fun list(@AuthenticationPrincipal jwt: Jwt): PlanListDto = plans.list(jwt.userId())
+
+    @GetMapping(ApiPaths.RUNNING_ZONES)
+    fun runningZones(@AuthenticationPrincipal jwt: Jwt): RunningZonesDto = runningNow.zones(jwt.userId())
 
     @GetMapping(ApiPaths.PLAN_LENGTH)
     fun length(@AuthenticationPrincipal jwt: Jwt, @RequestParam goal: TrainingGoal, @RequestParam(required = false) targetTimeSeconds: Int?): PlanLengthDto =

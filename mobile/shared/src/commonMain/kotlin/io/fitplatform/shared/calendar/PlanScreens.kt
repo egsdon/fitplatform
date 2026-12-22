@@ -38,6 +38,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.fitplatform.contracts.api.plan.PlanStatus
+import io.fitplatform.contracts.api.plan.RunningZonesDto
 import io.fitplatform.contracts.api.plan.TrainingGoal
 import io.fitplatform.contracts.api.plan.TrainingPhase
 import io.fitplatform.contracts.api.plan.WorkoutRole
@@ -566,7 +567,7 @@ private fun BuiltFrom(plan: Plan, units: UnitSystem) {
 private fun Paces(plan: Plan, units: UnitSystem) {
     val i = plan.inputs
     val picked = i.paces
-    val has = picked != null || i.zonePacesSecondsPerKm.isNotEmpty()
+    val has = picked != null || (i.zonePacesSecondsPerKm.isNotEmpty() && i.paceMethod != RunningZonesDto.METHOD)
     SectionTitle(stringResource(Res.string.plan_your_paces), remark = if (has) WorkoutWords.paceUnit(Sport.RUNNING, units).resolve() else null)
     if (picked != null) {
         StatGrid(
@@ -579,7 +580,7 @@ private fun Paces(plan: Plan, units: UnitSystem) {
         SmallNote(stringResource(Res.string.plan_paces_you_picked), Modifier.padding(top = 12.dp))
         return
     }
-    // Older plans: paces worked out from a result.
+    // By heart rate; older plans have paces worked out from a result.
     if (!has) {
         SmallNote(stringResource(Res.string.plan_no_paces))
         return

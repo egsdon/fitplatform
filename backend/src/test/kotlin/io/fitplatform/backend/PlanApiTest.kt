@@ -1,6 +1,7 @@
 package io.fitplatform.backend
 
 import io.fitplatform.backend.activity.FitFixtures
+import io.fitplatform.backend.training.advice.PlanAdvisor
 import io.fitplatform.contracts.api.ApiPaths
 import io.fitplatform.contracts.api.activity.ActivityDetailDto
 import io.fitplatform.contracts.api.error.ErrorCodes
@@ -15,6 +16,7 @@ import io.fitplatform.contracts.api.plan.PlanListDto
 import io.fitplatform.contracts.api.plan.PlanPacesDto
 import io.fitplatform.contracts.api.plan.PlanStatus
 import io.fitplatform.contracts.api.plan.RecentResultDto
+import io.fitplatform.contracts.api.plan.RunningZonesDto
 import io.fitplatform.contracts.api.plan.ScheduledWorkoutDto
 import io.fitplatform.contracts.api.plan.ScheduledWorkoutKind
 import io.fitplatform.contracts.api.plan.ScheduledWorkoutStatus
@@ -361,6 +363,30 @@ class PlanApiTest : IntegrationTest() {
         assertEquals(404, perform(get(ApiPaths.plan(id), token)).response.status)
         assertEquals(404, perform(get(ApiPaths.scheduledWorkout(done), token)).response.status)
         assertEquals(404, perform(delete(ApiPaths.pastPlan(id), token)).response.status)
+    }
+
+    @Test
+    fun `zones and paces come from the watch and the last weeks' runs`() {
+        val token = register().accessToken
+        fun zones() = perform(get(ApiPaths.RUNNING_ZONES, token)).decode<RunningZonesDto>()
+        fun run(daysAgo: Int, spec: FitFixtures.Spec) = importFit(
+            token, FitFixtures.activity(spec.copy(start = today.minus(daysAgo, DateTimeUnit.DAY).toJavaLocalDate().atTime(6, 0).toInstant(ZoneOffset.UTC))),
+        )
+        assertEquals(RunningZonesDto(), zones(), "nothing known")
+        run(60, FitFixtures.Spec(speedMps = 4.5))
+        assertNull(zones().paces, "two months old")
+        run(3, FitFixtures.Spec())
+        val paces = assertNotNull(zones().paces)
+        assertTrue(paces.intervalSecondsPerKm < paces.tempoSecondsPerKm && paces.tempoSecondsPerKm < paces.easySecondsPerKm, "$paces")
+        assertEquals(listOf(0, 0, 0), listOf(paces.easySecondsPerKm % 5, paces.tempoSecondsPerKm % 5, paces.intervalSecondsPerKm % 5))
+        assertEquals(401, perform(get(ApiPaths.RUNNING_ZONES)).response.status)
+
+        // A plan by heart rate: its distances come from those paces, its workouts don't aim at them.
+        val byHeart = perform(post(ApiPaths.PLAN_DRAFTS, general, token)).decode<PlanDto>()
+        assertNull(byHeart.inputs.paces)
+        assertEquals(RunningZonesDto.METHOD, byHeart.inputs.paceMethod)
+        assertEquals(paces.easySecondsPerKm, byHeart.inputs.zonePacesSecondsPerKm[2])
+        assertNull(PlanAdvisor.pacesOf(byHeart.inputs), "nothing to suggest changing")
     }
 
     @Test

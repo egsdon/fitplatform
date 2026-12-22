@@ -1,9 +1,11 @@
 package io.fitplatform.shared
 
+import io.fitplatform.contracts.api.coach.HeartRateZoneDto
 import io.fitplatform.contracts.api.plan.BreakReason
 import io.fitplatform.contracts.api.plan.PlanBreakDto
 import io.fitplatform.contracts.api.plan.PlanLengthDto
 import io.fitplatform.contracts.api.plan.PlanLengthReason
+import io.fitplatform.contracts.api.plan.RunningZonesDto
 import io.fitplatform.contracts.api.progress.NightDto
 import io.fitplatform.contracts.api.progress.RecoveryDto
 import io.fitplatform.contracts.api.activity.Sport
@@ -71,6 +73,7 @@ import io.fitplatform.shared.calendar.TrainingFormat
 import io.fitplatform.shared.calendar.WorkoutEditorViewModel
 import io.fitplatform.shared.calendar.WorkoutState
 import io.fitplatform.shared.calendar.WorkoutViewModel
+import io.fitplatform.shared.calendar.WorkoutWords
 import io.fitplatform.shared.calendar.dayDescription
 import io.fitplatform.shared.calendar.errorsUnder
 import io.fitplatform.shared.calendar.monthState
@@ -381,6 +384,8 @@ internal open class FakeTraining : TrainingRepository {
     var news: Outcome<PlanNews> = Outcome.Success(PlanNews())
     var length: Outcome<PlanLengthDto> = Outcome.Failure(AppError.Network)
     val lengths = mutableListOf<Pair<TrainingGoal, Int?>>()
+    var zones: Outcome<RunningZonesDto> = Outcome.Failure(AppError.Network)
+    override suspend fun runningZones() = zones
     override suspend fun planLength(goal: TrainingGoal, targetTimeSeconds: Int?) = length.also { lengths += goal to targetTimeSeconds }
     override suspend fun planNews() = news.also { calls += "news" }
     override suspend fun answerAdvice(id: String, accept: Boolean): Outcome<PlanNews> {
@@ -710,6 +715,34 @@ class PlanViewModelsTest {
         warnings = emptyList(),
         weeks = emptyList(),
     )
+
+    @Test
+    fun aNewPlanStartsWithThePacesYourRunsShowUntilYouPickOthers() = runTest {
+        val training = FakeTraining()
+        val runs = PlanPacesDto(easySecondsPerKm = 365, tempoSecondsPerKm = 280, intervalSecondsPerKm = 260)
+        val zones = listOf(HeartRateZoneDto(2, 150, 165))
+        training.zones = Outcome.Success(RunningZonesDto(zones, runs))
+        val vm = PlanDraftViewModel(training, FakeProfiles())
+        assertEquals(runs, vm.state.value.paces)
+        assertTrue(vm.state.value.pacesOn && vm.state.value.pacesFromRuns)
+        assertEquals(zones, vm.state.value.zones)
+        vm.setPace(PaceKind.EASY, 350)
+        assertEquals(runs.copy(easySecondsPerKm = 350), vm.state.value.paces)
+        assertFalse(vm.state.value.pacesFromRuns, "yours now")
+
+        training.zones = Outcome.Success(RunningZonesDto(zones))
+        val unknown = PlanDraftViewModel(training, FakeProfiles()).state.value
+        assertFalse(unknown.pacesOn || unknown.pacesFromRuns, "no recent runs: heart rate, as before")
+        assertEquals(zones, unknown.zones)
+    }
+
+    @Test
+    fun aZonesBeatsAreSaidWhereTheyAreKnown() {
+        val zones = listOf(HeartRateZoneDto(2, 150, 165))
+        assertEquals("150 to 165 bpm", WorkoutWords.beats(StepTarget.HeartRateZone(2), zones)?.english())
+        assertNull(WorkoutWords.beats(StepTarget.HeartRateZone(3), zones))
+        assertNull(WorkoutWords.beats(StepTarget.Open, zones))
+    }
 
     @Test
     fun theRaceDayStartsAtWhatYourRunsSayTheTargetTakes() = runTest {

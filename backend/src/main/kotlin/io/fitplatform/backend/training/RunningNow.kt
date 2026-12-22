@@ -1,0 +1,65 @@
+package io.fitplatform.backend.training
+
+import io.fitplatform.backend.activity.ActivityRepository
+import io.fitplatform.backend.integration.garmin.GarminHealthRepository
+import io.fitplatform.backend.training.engine.EasyPace
+import io.fitplatform.backend.training.engine.PaceSamples
+import io.fitplatform.backend.training.engine.Paces
+import io.fitplatform.backend.training.engine.RunningFitness
+import io.fitplatform.contracts.api.activity.StreamMetric
+import io.fitplatform.contracts.api.plan.PlanPacesDto
+import io.fitplatform.contracts.api.plan.RunningZonesDto
+import java.util.UUID
+import kotlin.math.roundToInt
+import kotlinx.datetime.DateTimeUnit
+import kotlinx.datetime.atStartOfDayIn
+import kotlinx.datetime.minus
+import org.springframework.stereotype.Service
+import org.springframework.transaction.annotation.Transactional
+
+/** How someone runs now, by the last [DAYS] days. Older runs and records say how fast they were, not how fast they are. */
+@Service
+class RunningNow(
+    private val support: TrainingSupport,
+    private val activities: ActivityRepository,
+    private val garminHealth: GarminHealthRepository,
+) {
+    /** The fitness their best recent effort shows; null without one. */
+    fun best(userId: UUID, time: TrainingSupport.UserTime): RunningFitness? =
+        activities.bestEffortsBetween(userId, since(time), time.now)
+            .mapNotNull { RunningFitness.fromPerformance(it.type.distanceM, it.elapsedS) }.maxByOrNull { it.vo2max }
+
+    @Transactional(readOnly = true)
+    fun zones(userId: UUID): RunningZonesDto {
+        val time = support.userTime(userId)
+        val hr = garminHealth.hrZones(userId) ?: time.profile.maxHr?.let(HrZones::ofMax)
+        return RunningZonesDto(hr?.ranges().orEmpty(), paces(userId, time, hr))
+    }
+
+    /**
+     * Tempo and intervals from the best recent effort. Easy is what easy runs were run at, by heart rate; where those
+     * don't show it, or it isn't slower than tempo, it comes from the effort too. To five seconds: closer would only look exact.
+     */
+    private fun paces(userId: UUID, time: TrainingSupport.UserTime, hr: HrZones?): PlanPacesDto? {
+        val fromEffort = Paces.of(best(userId, time) ?: return null)
+        val easy = hr?.let { zones ->
+            EasyPace.of(activities.outdoorRunIds(userId, since(time), time.now).mapNotNull(::samples), zones.low(2), zones.low(3))
+        }?.takeIf { it >= fromEffort.tempo + EASY_SLOWER }
+        fun rounded(seconds: Double) = ((seconds / 5).roundToInt() * 5).coerceIn(Paces.RANGE)
+        return PlanPacesDto(rounded(easy ?: fromEffort.easy.toDouble()), rounded(fromEffort.tempo.toDouble()), rounded(fromEffort.interval.toDouble()))
+    }
+
+    private fun samples(run: UUID): PaceSamples? {
+        val s = activities.streams(run, setOf(StreamMetric.TIME_OFFSET, StreamMetric.HR, StreamMetric.SPEED)).associate { it.metric to it.values }
+        return PaceSamples(s[StreamMetric.TIME_OFFSET] ?: return null, s[StreamMetric.HR] ?: return null, s[StreamMetric.SPEED] ?: return null)
+    }
+
+    private fun since(time: TrainingSupport.UserTime) = time.today.minus(DAYS, DateTimeUnit.DAY).atStartOfDayIn(time.zone)
+
+    companion object {
+        const val DAYS = 42
+
+        /** Seconds per km that easy has to be slower than tempo to be believed. */
+        const val EASY_SLOWER = 20
+    }
+}

@@ -363,7 +363,7 @@ private fun ChoosingSheet(choosing: Choosing?, s: WorkoutEditorState, form: Work
             DurationSheet(step, form.sport, s.units, { kind, text -> vm.updateStep(step.key) { it.copy(durationKind = kind, duration = text) } }, close)
         }
         is Choosing.Target -> form.step(choosing.step)?.let { step ->
-            TargetSheet(step, form.sport, s.units, s.race, { change -> vm.updateStep(step.key, change) }, close)
+            TargetSheet(step, form.sport, s.units, s.race, s.zones, { change -> vm.updateStep(step.key, change) }, close)
         }
         is Choosing.Purpose -> form.step(choosing.step)?.let { step ->
             FitSheet(title = stringResource(Res.string.editor_what_for), onDismiss = close) { sheet ->

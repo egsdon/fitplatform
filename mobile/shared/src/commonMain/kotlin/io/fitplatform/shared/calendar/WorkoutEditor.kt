@@ -3,6 +3,7 @@ package io.fitplatform.shared.calendar
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import io.fitplatform.contracts.api.activity.Sport
+import io.fitplatform.contracts.api.coach.HeartRateZoneDto
 import io.fitplatform.contracts.api.plan.ScheduledWorkoutStatus
 import io.fitplatform.contracts.api.profile.UnitSystem
 import io.fitplatform.contracts.units.Units
@@ -339,6 +340,8 @@ data class WorkoutEditorState(
     val estimate: WorkoutEstimate? = null,
     /** The paces predicted for the athlete, by race distance in meters, in seconds per km. Empty while unknown. */
     val race: Map<Int, Int> = emptyMap(),
+    /** Your heart rate zones; empty when they aren't known. */
+    val zones: List<HeartRateZoneDto> = emptyList(),
     val message: UiText? = null,
     val messageIsError: Boolean = false,
     /** Why this workout can't be changed here, when it can't. */
@@ -398,6 +401,10 @@ class WorkoutEditorViewModel(
                 _state.update { it.copy(race = race) }
                 restart()
                 refreshPreview()
+            }
+            viewModelScope.launch {
+                val zones = paces.zones()
+                _state.update { it.copy(zones = zones) }
             }
             viewModelScope.launch {
                 context = paces.estimate(_state.value.today)

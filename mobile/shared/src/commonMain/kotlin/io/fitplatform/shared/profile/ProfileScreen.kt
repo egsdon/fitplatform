@@ -22,17 +22,33 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.text.style.TextAlign
+import io.fitplatform.contracts.api.activity.Sport
+import io.fitplatform.contracts.api.plan.PlanPacesDto
+import io.fitplatform.contracts.api.profile.UnitSystem
 import io.fitplatform.designsystem.FitSheet
 import io.fitplatform.designsystem.RoundButton
+import io.fitplatform.designsystem.SmallNote
+import io.fitplatform.designsystem.StatGrid
+import io.fitplatform.designsystem.StatValue
 import io.fitplatform.shared.UiText
+import io.fitplatform.shared.calendar.WorkoutDrafts
+import io.fitplatform.shared.calendar.WorkoutWords
+import io.fitplatform.shared.calendar.ZonesCard
+import io.fitplatform.shared.resources.paces_from_runs
 import io.fitplatform.shared.resources.photo_change
 import io.fitplatform.shared.resources.photo_gallery
 import io.fitplatform.shared.resources.photo_remove
 import io.fitplatform.shared.resources.photo_take
+import io.fitplatform.shared.resources.plan_pace_easy
+import io.fitplatform.shared.resources.plan_pace_intervals
+import io.fitplatform.shared.resources.plan_pace_tempo
+import io.fitplatform.shared.resources.plan_your_paces
 import io.fitplatform.shared.resources.profile_photo
 import io.fitplatform.shared.resources.profile_saved
+import io.fitplatform.shared.resources.profile_zones
 import io.fitplatform.shared.resources.settings_title
 import io.fitplatform.shared.resources.tab_me
+import io.fitplatform.shared.resources.unit_bpm
 import io.fitplatform.shared.shoes.ShoesPart
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -192,6 +208,13 @@ fun ProfileScreen(onOpenSettings: () -> Unit) {
                 }
                 listOf("maxHr", "restingHr").forEach { f -> errors[f]?.let { FieldError(it.resolve()) } }
             }
+            s.running?.heartRate?.takeIf { it.isNotEmpty() }?.let { zones ->
+                part(key = "zones", top = 28.dp) {
+                    SectionTitle(stringResource(Res.string.profile_zones), remark = stringResource(Res.string.unit_bpm))
+                    ZonesCard(zones)
+                }
+            }
+            s.running?.paces?.let { paces -> part(key = "paces", top = 28.dp) { Paces(paces, form.unitSystem) } }
             part(key = "about", top = 28.dp) {
                 SectionTitle(stringResource(Res.string.profile_about_you))
                 val none = stringResource(Res.string.profile_not_set)
@@ -309,6 +332,20 @@ private fun HeartRate(value: String, name: String, source: ValueSource?, modifie
         Text(name, style = MaterialTheme.typography.titleSmall)
         Text(sourceLabel(source), style = MaterialTheme.typography.bodySmall, color = FitColors.Muted)
     }
+}
+
+/** What easy, tempo and fast are for you now. */
+@Composable
+private fun Paces(paces: PlanPacesDto, units: UnitSystem) {
+    SectionTitle(stringResource(Res.string.plan_your_paces), remark = WorkoutWords.paceUnit(Sport.RUNNING, units).resolve())
+    StatGrid(
+        listOf(
+            StatValue(WorkoutDrafts.paceText(paces.easySecondsPerKm, units), stringResource(Res.string.plan_pace_easy)),
+            StatValue(WorkoutDrafts.paceText(paces.tempoSecondsPerKm, units), stringResource(Res.string.plan_pace_tempo)),
+            StatValue(WorkoutDrafts.paceText(paces.intervalSecondsPerKm, units), stringResource(Res.string.plan_pace_intervals)),
+        ),
+    )
+    SmallNote(stringResource(Res.string.paces_from_runs), Modifier.padding(top = 12.dp))
 }
 
 @Composable

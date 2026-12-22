@@ -14,6 +14,7 @@ import io.fitplatform.contracts.api.plan.PlanDto
 import io.fitplatform.contracts.api.plan.PlanLengthDto
 import io.fitplatform.contracts.api.plan.PlanSummaryDto
 import io.fitplatform.contracts.api.plan.PlanWeekDto
+import io.fitplatform.contracts.api.plan.RunningZonesDto
 import io.fitplatform.contracts.api.plan.ScheduledWorkoutDto
 import io.fitplatform.contracts.api.plan.TrainingGoal
 import io.fitplatform.contracts.api.plan.UpdateScheduledWorkoutRequest
@@ -207,6 +208,8 @@ class TrainingRepositoryImpl(
     override suspend fun pause(id: String): Outcome<Plan> = apiCall { api.pausePlan(id) }.map { it.toDomain() }
 
     override suspend fun resume(id: String): Outcome<Plan> = apiCall { api.resumePlan(id) }.map { it.toDomain() }
+
+    override suspend fun runningZones(): Outcome<RunningZonesDto> = apiCall { api.runningZones() }
 
     override suspend fun planLength(goal: TrainingGoal, targetTimeSeconds: Int?): Outcome<PlanLengthDto> = apiCall { api.planLength(goal, targetTimeSeconds) }
 

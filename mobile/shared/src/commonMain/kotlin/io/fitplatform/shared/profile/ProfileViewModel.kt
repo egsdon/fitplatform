@@ -2,6 +2,7 @@ package io.fitplatform.shared.profile
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import io.fitplatform.contracts.api.plan.RunningZonesDto
 import io.fitplatform.contracts.api.profile.Sex
 import io.fitplatform.contracts.api.profile.UnitSystem
 import io.fitplatform.domain.AppError
@@ -13,6 +14,7 @@ import io.fitplatform.domain.Profile
 import io.fitplatform.domain.ProfileDraft
 import io.fitplatform.domain.ProfileRepository
 import io.fitplatform.domain.SaveProfileUseCase
+import io.fitplatform.domain.TrainingRepository
 import io.fitplatform.domain.userMessage
 import io.fitplatform.shared.UiText
 import io.fitplatform.shared.resources.Res
@@ -117,6 +119,8 @@ data class ProfileUiState(
     val message: UiText? = null,
     val messageIsError: Boolean = false,
     val data: YourDataState = YourDataState(),
+    /** Heart rate zones, and the paces recent runs show; null until the server has said. */
+    val running: RunningZonesDto? = null,
 )
 
 /** Exporting your data and deleting the account. */
@@ -139,6 +143,7 @@ class ProfileViewModel(
     private val saveProfile: SaveProfileUseCase,
     private val auth: AuthRepository,
     private val account: AccountRepository,
+    private val training: TrainingRepository,
 ) : ViewModel() {
     private val _state = MutableStateFlow(ProfileUiState())
     val state: StateFlow<ProfileUiState> = _state.asStateFlow()
@@ -166,6 +171,7 @@ class ProfileViewModel(
     fun refresh() {
         if (_state.value.refreshing) return
         _state.update { it.copy(refreshing = true) }
+        viewModelScope.launch { (training.runningZones() as? Outcome.Success)?.let { r -> _state.update { it.copy(running = r.value) } } }
         viewModelScope.launch {
             val result = profiles.refresh()
             _state.update { s ->

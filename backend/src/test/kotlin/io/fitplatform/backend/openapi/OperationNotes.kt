@@ -195,6 +195,12 @@ val operationNotes: Map<String, OperationNotes> = mapOf(
         summary = "List your plans",
         description = "Newest first, drafts included; at most 100.",
     ),
+    "planRunningZones" to OperationNotes(
+        summary = "Read your heart rate zones and paces",
+        description = "The heart rate zones are Garmin's where it has sent them, otherwise shares of your max heart rate. " +
+            "The paces are calculated from the runs of the last six weeks: easy from what you ran in zone 2, tempo and " +
+            "intervals from your best effort; null when those runs don't show them.",
+    ),
     "planLength" to OperationNotes(
         summary = "Ask how long to train for a race",
         description = "An estimate from your weekly running, your longest run and, with a target time, your best " +

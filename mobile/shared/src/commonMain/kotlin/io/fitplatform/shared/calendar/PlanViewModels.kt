@@ -1,6 +1,8 @@
 package io.fitplatform.shared.calendar
 
+import io.fitplatform.contracts.api.coach.HeartRateZoneDto
 import io.fitplatform.contracts.api.plan.PlanLengthDto
+import io.fitplatform.contracts.api.plan.RunningZonesDto
 import io.fitplatform.contracts.api.progress.ProgressDto
 import io.fitplatform.domain.ProgressRepository
 import kotlin.math.roundToInt
@@ -238,8 +240,12 @@ data class PlanFormState(
     val longestMinutes: String = "",
     /** Whether sessions aim at [paces]; otherwise at heart-rate zones. */
     val pacesOn: Boolean = false,
-    /** The paces you picked, in seconds per km. */
+    /** The paces your recent runs show until you pick others, in seconds per km. */
     val paces: PlanPacesDto = DEFAULT_PACES,
+    /** Whether [paces] are still the ones from your runs. */
+    val pacesFromRuns: Boolean = false,
+    /** Your heart rate zones; empty when they aren't known. */
+    val zones: List<HeartRateZoneDto> = emptyList(),
     /** By the server's field names. */
     val errors: Map<String, UiText> = emptyMap(),
     val submitting: Boolean = false,
@@ -285,6 +291,10 @@ class PlanDraftViewModel(
     private val _state = MutableStateFlow(PlanFormState())
     val state: StateFlow<PlanFormState> = _state.asStateFlow()
 
+    /** Whether you picked a pace, and whether you chose between paces and heart rate. */
+    private var picked = false
+    private var chose = false
+
     init {
         viewModelScope.launch {
             profiles.observe().collect { p ->
@@ -299,6 +309,7 @@ class PlanDraftViewModel(
                 (training.planLength(goal, target) as? Outcome.Success)?.let { l -> _state.update { it.copy(length = l.value) } }
             }
         }
+        viewModelScope.launch { (training.runningZones() as? Outcome.Success)?.let { known(it.value) } }
         if (progress != null) {
             viewModelScope.launch { (progress.progress(12) as? Outcome.Success)?.let { known(it.value) } }
         }
@@ -307,6 +318,12 @@ class PlanDraftViewModel(
     /** Garmin's own race times, where you copied them: a target time starts there. This app predicts none. */
     private fun known(p: ProgressDto) = _state.update { s ->
         s.copy(garminTimes = p.timesNow.associate { it.distanceMeters.roundToInt() to it.seconds })
+    }
+
+    /** The paces your runs show are filled in, unless you were faster and picked some. */
+    private fun known(z: RunningZonesDto) = _state.update { s ->
+        val paces = z.paces?.takeIf { !picked }
+        s.copy(zones = z.heartRate, paces = paces ?: s.paces, pacesFromRuns = paces != null, pacesOn = if (paces != null && !chose) true else s.pacesOn)
     }
 
     fun update(change: (PlanFormState) -> PlanFormState) = _state.update { change(it).copy(message = null) }
@@ -329,18 +346,24 @@ class PlanDraftViewModel(
         s.copy(restDays = if (day in days) days - day else days + day)
     }
 
-    fun usePaces(on: Boolean) = update { it.copy(pacesOn = on, errors = it.errors - "paces") }
+    fun usePaces(on: Boolean) {
+        chose = true
+        update { it.copy(pacesOn = on, errors = it.errors - "paces") }
+    }
 
-    fun setPace(kind: PaceKind, secondsPerKm: Int) = update { s ->
-        val p = s.paces
-        s.copy(
-            paces = when (kind) {
-                PaceKind.EASY -> p.copy(easySecondsPerKm = secondsPerKm)
-                PaceKind.TEMPO -> p.copy(tempoSecondsPerKm = secondsPerKm)
-                PaceKind.INTERVALS -> p.copy(intervalSecondsPerKm = secondsPerKm)
-            },
-            errors = s.errors - "paces",
-        )
+    fun setPace(kind: PaceKind, secondsPerKm: Int) {
+        picked = true
+        update { s ->
+            val p = s.paces
+            s.copy(
+                paces = when (kind) {
+                    PaceKind.EASY -> p.copy(easySecondsPerKm = secondsPerKm)
+                    PaceKind.TEMPO -> p.copy(tempoSecondsPerKm = secondsPerKm)
+                    PaceKind.INTERVALS -> p.copy(intervalSecondsPerKm = secondsPerKm)
+                },
+                pacesFromRuns = false, errors = s.errors - "paces",
+            )
+        }
     }
 
     /** On to the next question once this one is answered; the last one makes the plan. */

@@ -114,7 +114,7 @@ class ViewModelTest {
     }
 
     private fun profileVm(repo: FakeProfiles, auth: FakeAuth = FakeAuth(), account: FakeAccount = FakeAccount()) =
-        ProfileViewModel(repo, SaveProfileUseCase(repo), auth, account)
+        ProfileViewModel(repo, SaveProfileUseCase(repo), auth, account, FakeTraining())
 
     @Test
     fun anExportIsHandedToTheSaverOnceAndSayWhereItWent() = runTest {

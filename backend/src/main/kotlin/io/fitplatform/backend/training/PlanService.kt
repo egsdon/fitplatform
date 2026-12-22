@@ -1,6 +1,5 @@
 package io.fitplatform.backend.training
 
-import io.fitplatform.backend.activity.ActivityRepository
 import io.fitplatform.backend.common.ApiException
 import io.fitplatform.backend.progress.GarminPredictionRepository
 import io.fitplatform.backend.training.engine.PlanLength
@@ -25,6 +24,7 @@ import io.fitplatform.contracts.api.plan.PlanListDto
 import io.fitplatform.contracts.api.plan.PlanStatus
 import io.fitplatform.contracts.api.plan.PlanWarningDto
 import io.fitplatform.contracts.api.plan.PlanWeekDto
+import io.fitplatform.contracts.api.plan.RunningZonesDto
 import io.fitplatform.contracts.api.plan.ScheduledWorkoutKind
 import io.fitplatform.contracts.api.plan.TrainingGoal
 import io.fitplatform.contracts.api.plan.TrainingPhase
@@ -32,8 +32,6 @@ import io.fitplatform.contracts.api.plan.WorkoutRole
 import kotlin.math.abs
 import kotlinx.datetime.DateTimeUnit
 import kotlinx.datetime.DayOfWeek
-import kotlinx.datetime.LocalDate
-import kotlinx.datetime.atStartOfDayIn
 import kotlinx.datetime.daysUntil
 import kotlinx.datetime.minus
 import kotlinx.datetime.plus
@@ -52,7 +50,7 @@ class PlanService(
     private val plans: PlanRepository,
     private val support: TrainingSupport,
     private val suggestions: MatchSuggestions,
-    private val activities: ActivityRepository,
+    private val runningNow: RunningNow,
     private val garminPredictions: GarminPredictionRepository,
 ) {
 
@@ -70,14 +68,13 @@ class PlanService(
 
     /**
      * How fast the runner is now: Garmin's own time for the race where it was set lately, otherwise the best effort of
-     * the last six weeks. Records from before that say how fast they were, not how fast they are.
+     * the last six weeks ([RunningNow]).
      */
     private fun levelNow(userId: UUID, meters: Int, time: TrainingSupport.UserTime): RunningFitness? {
-        val lately = time.today.minus(LEVEL_DAYS, DateTimeUnit.DAY)
+        val lately = time.today.minus(RunningNow.DAYS, DateTimeUnit.DAY)
         garminPredictions.all(userId).firstOrNull { abs(it.distanceMeters - meters) < 60 && it.on >= lately }
             ?.let { RunningFitness.fromPerformance(it.distanceMeters, it.seconds.toDouble()) }?.let { return it }
-        return activities.bestEffortsBetween(userId, lately.atStartOfDayIn(time.zone), time.now)
-            .mapNotNull { RunningFitness.fromPerformance(it.type.distanceM, it.elapsedS) }.maxByOrNull { it.vo2max }
+        return runningNow.best(userId, time)
     }
 
     /** Generates a plan and keeps it as a draft: nothing is on the calendar until it is approved. */
@@ -111,6 +108,8 @@ class PlanService(
         }
         val paces = chosen?.let { Paces(it.easySecondsPerKm, it.tempoSecondsPerKm, it.intervalSecondsPerKm) } ?: fitness?.let(Paces::of)
         if (errors.isNotEmpty()) throw ApiException.validation(errors)
+        // By heart rate: the paces of recent runs only turn time into distance.
+        val fromRuns = if (paces == null) runningNow.zones(userId).paces?.let { Paces(it.easySecondsPerKm, it.tempoSecondsPerKm, it.intervalSecondsPerKm) } else null
 
         val measured = if (req.currentWeeklySeconds == null || req.longestRecentRunSeconds == null) measure(userId, time) else null
         val inputs = PlanInputs(
@@ -125,7 +124,7 @@ class PlanService(
             longRunDay = DayOfWeek(req.longRunDay),
             targetTimeSeconds = req.targetTimeSeconds,
             paces = paces,
-            zonePaces = if (chosen != null) paces!!.zonePaces() else fitness?.zonePaces().orEmpty(),
+            zonePaces = if (chosen != null) paces!!.zonePaces() else (fitness?.zonePaces() ?: fromRuns?.zonePaces()).orEmpty(),
             maxHr = profile.maxHr,
         )
         PlanGenerator.validate(inputs).takeIf { it.isNotEmpty() }?.let { throw ApiException.validation(it) }
@@ -154,7 +153,7 @@ class PlanService(
                 paces = chosen,
                 vo2max = fitness?.let { (it.vo2max * 10).roundToInt() / 10.0 },
                 zonePacesSecondsPerKm = inputs.zonePaces,
-                paceMethod = fitness?.let { RunningFitness.METHOD },
+                paceMethod = if (fromRuns != null) RunningZonesDto.METHOD else fitness?.let { RunningFitness.METHOD },
                 maxHr = inputs.maxHr,
             ),
             warnings = generated.warnings.map { PlanWarningDto(it.code, it.message) },
@@ -320,9 +319,6 @@ class PlanService(
 
     companion object {
         const val MEASURE_DAYS = 28
-
-        /** How long a best effort says how fast someone is now. */
-        const val LEVEL_DAYS = 42
         const val MAX_START_AHEAD_DAYS = 365
     }
 }

@@ -214,6 +214,7 @@ class OpenApiDocumentTest : IntegrationTest() {
         api.call("planAdviceEndBreak", 404, delete(ApiPaths.planBreak(pause.id), token))
         api.call("planPause", 200, postAction(ApiPaths.planPause(planId), token))
         api.call("planResume", 200, postAction(ApiPaths.planResume(planId), token))
+        api.call("planRunningZones", 200, get(ApiPaths.RUNNING_ZONES, token))
         api.call("planLength", 200, get("${ApiPaths.PLAN_LENGTH}?goal=HALF_MARATHON&targetTimeSeconds=5400", token))
         api.call("planLength", 400, get("${ApiPaths.PLAN_LENGTH}?goal=GENERAL_FITNESS", token))
         api.call("planDeletePast", 409, delete(ApiPaths.pastPlan(planId), token))

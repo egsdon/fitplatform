@@ -6,6 +6,7 @@ import io.fitplatform.backend.training.engine.WorkoutLibrary
 import io.fitplatform.backend.training.monday
 import io.fitplatform.contracts.api.plan.AdviceKind
 import io.fitplatform.contracts.api.plan.PlanInputsDto
+import io.fitplatform.contracts.api.plan.RunningZonesDto
 import io.fitplatform.contracts.api.plan.ScheduledWorkoutDto
 import io.fitplatform.contracts.api.plan.ScheduledWorkoutKind
 import io.fitplatform.contracts.api.plan.ScheduledWorkoutStatus
@@ -201,7 +202,7 @@ object PlanAdvisor {
         WorkoutLibrary(pacesOf(inputs), null).easy((seconds / 300.0).roundToInt().times(300).coerceAtLeast(EASY_MIN_SECONDS))
 
     fun pacesOf(inputs: PlanInputsDto): Paces? = inputs.paces?.let { Paces(it.easySecondsPerKm, it.tempoSecondsPerKm, it.intervalSecondsPerKm) }
-        ?: inputs.zonePacesSecondsPerKm.let { z -> Paces(z[2] ?: return null, z[4] ?: return null, z[5] ?: return null) }
+        ?: inputs.zonePacesSecondsPerKm.takeIf { inputs.paceMethod != RunningZonesDto.METHOD }.orEmpty().let { z -> Paces(z[2] ?: return null, z[4] ?: return null, z[5] ?: return null) }
 
     /** [definition] with the [old] paces replaced by the [new] ones, and those in between with them; the goal's race pace stays. */
     fun repaced(definition: WorkoutDefinition, old: Paces, new: Paces): WorkoutDefinition {

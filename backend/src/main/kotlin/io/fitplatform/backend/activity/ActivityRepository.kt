@@ -406,6 +406,17 @@ class ActivityRepository(private val jdbc: JdbcClient) {
                 RecentEffort(EffortType.valueOf(rs.getString("effort_type")), rs.getDouble("elapsed_s"), rs.uuid("id").toString(), rs.instant("start_at"))
             }.list()
 
+    /** Runs measured outdoors ([measuredOutdoors]) that started in [[from], [to]). */
+    fun outdoorRunIds(userId: UUID, from: Instant, to: Instant): List<UUID> =
+        jdbc.sql(
+            """
+            select a.id from activity a where a.user_id = :u and a.deleted_at is null and a.sport = 'RUNNING'
+              and a.start_at >= :from and a.start_at < :to and ${measuredOutdoors("a")}
+            order by a.start_at
+            """,
+        ).param("u", userId).param("from", from.toOffsetDateTime()).param("to", to.toOffsetDateTime())
+            .query { rs, _ -> rs.uuid("id") }.list()
+
     /** The longest run measured outdoors ([measuredOutdoors]). */
     fun longestRun(userId: UUID): LongestActivityDto? =
         jdbc.sql(

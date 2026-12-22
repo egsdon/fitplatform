@@ -1,6 +1,7 @@
 package io.fitplatform.shared.calendar
 
 import io.fitplatform.contracts.api.activity.Sport
+import io.fitplatform.contracts.api.coach.HeartRateZoneDto
 import io.fitplatform.contracts.api.profile.UnitSystem
 import io.fitplatform.contracts.units.Units
 import io.fitplatform.contracts.workout.StepDuration
@@ -80,6 +81,16 @@ internal object WorkoutWords {
         is StepTarget.HeartRate -> uiText(Res.string.value_bpm, range(target.minBpm.toString(), target.maxBpm.toString()))
         else -> WorkoutText.target(target, sport, units)?.let { UiText.Plain(it) }
     }
+
+    /** "150 to 165". */
+    fun beatRange(zone: HeartRateZoneDto): UiText = range(zone.minBpm.toString(), zone.maxBpm.toString())
+
+    /** A zone's beats: "150 to 165 bpm". */
+    fun beats(zone: HeartRateZoneDto): UiText = uiText(Res.string.value_bpm, beatRange(zone))
+
+    /** The beats a target's zone stands for; null for any other target, or when the zones aren't known. */
+    fun beats(target: StepTarget, zones: List<HeartRateZoneDto>): UiText? =
+        (target as? StepTarget.HeartRateZone)?.let { t -> zones.firstOrNull { it.zone == t.zone } }?.let(::beats)
 
     /** The same, or what a step without one is: easy where it is for recovering, else free. */
     fun targetOrNone(step: WorkoutStep.Single, sport: Sport, units: UnitSystem): UiText = target(step.target, sport, units)

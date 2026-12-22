@@ -86,6 +86,7 @@ import io.fitplatform.shared.resources.count_weeks
 import io.fitplatform.shared.resources.date_today
 import io.fitplatform.shared.resources.editor_fewer
 import io.fitplatform.shared.resources.editor_more
+import io.fitplatform.shared.resources.paces_from_runs
 import io.fitplatform.shared.resources.pick_day
 import io.fitplatform.shared.resources.pick_day_use
 import io.fitplatform.shared.resources.pick_no_target
@@ -377,7 +378,7 @@ private fun WeekStep(s: PlanFormState, vm: PlanDraftViewModel, errors: Map<Strin
     errors["longRunDay"]?.let { FieldError(it) }
 }
 
-/** Heart rate, or the three paces you pick on wheels. Nothing is worked out for you. */
+/** Your heart rate zones, or three paces: the ones your recent runs show, to change on wheels. */
 @Composable
 private fun PacesStep(s: PlanFormState, vm: PlanDraftViewModel, errors: Map<String, String>, open: (PaceKind) -> Unit) {
     FitSegments(
@@ -400,7 +401,13 @@ private fun PacesStep(s: PlanFormState, vm: PlanDraftViewModel, errors: Map<Stri
     }
     errors["paces"]?.let { FieldError(it) }
     errors["recentResult"]?.let { FieldError(it) }
-    SmallNote(stringResource(if (s.pacesOn) Res.string.plan_paces_note else Res.string.plan_paces_hr_note), Modifier.padding(top = 12.dp))
+    if (!s.pacesOn && s.zones.isNotEmpty()) ZonesCard(s.zones, Modifier.padding(top = 14.dp))
+    val note = when {
+        !s.pacesOn -> Res.string.plan_paces_hr_note
+        s.pacesFromRuns -> Res.string.paces_from_runs
+        else -> Res.string.plan_paces_note
+    }
+    SmallNote(stringResource(note), Modifier.padding(top = 12.dp))
 }
 
 private fun paceName(kind: PaceKind) = when (kind) {

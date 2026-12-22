@@ -2,6 +2,7 @@ package io.fitplatform.contracts.api.plan
 
 import io.fitplatform.contracts.api.IsoInstantSerializer
 import io.fitplatform.contracts.api.activity.ActivitySummaryDto
+import io.fitplatform.contracts.api.coach.HeartRateZoneDto
 import io.fitplatform.contracts.workout.WorkoutDefinition
 import io.fitplatform.contracts.workout.WorkoutEstimate
 import kotlinx.datetime.LocalDate
@@ -101,7 +102,7 @@ data class PlanInputsDto(
     val paces: PlanPacesDto? = null,
     /** Older plans: estimated from [recentResult] (see [paceMethod]). */
     val vo2max: Double? = null,
-    /** Estimated pace in heart-rate zones 1 to 5, in seconds per km, from [paces] (or [recentResult]); for distance estimates. */
+    /** Estimated pace in heart-rate zones 1 to 5, in seconds per km, from [paces], [recentResult] or recent runs (see [paceMethod]); for distance estimates. */
     val zonePacesSecondsPerKm: Map<Int, Int> = emptyMap(),
     val paceMethod: String? = null,
     /** From your profile: places heart-rate targets in zones for the load estimate. */
@@ -111,6 +112,19 @@ data class PlanInputsDto(
 /** Something about the plan worth knowing, e.g. `LIGHT_PEAK` or `NO_PACES`. */
 @Serializable
 data class PlanWarningDto(val code: String, val message: String)
+
+/**
+ * What easy, tempo and fast mean for you now. [heartRate] is Garmin's own zones where it has sent them, otherwise shares
+ * of your max heart rate; empty without either. [paces] are CALCULATED from the runs of the last six weeks; null when
+ * those don't show them.
+ */
+@Serializable
+data class RunningZonesDto(val heartRate: List<HeartRateZoneDto> = emptyList(), val paces: PlanPacesDto? = null) {
+    companion object {
+        /** [PlanInputsDto.paceMethod] of a plan by heart rate, whose distances are estimated from [paces]: no workout aims at them. */
+        const val METHOD = "recent-runs"
+    }
+}
 
 /** What decides how long a [PlanLengthDto] is. */
 @Serializable

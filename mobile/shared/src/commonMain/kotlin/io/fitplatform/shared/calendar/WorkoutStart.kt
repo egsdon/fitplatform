@@ -17,6 +17,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.unit.dp
 import io.fitplatform.contracts.api.activity.Sport
+import io.fitplatform.contracts.api.coach.HeartRateZoneDto
 import io.fitplatform.contracts.api.profile.UnitSystem
 import io.fitplatform.contracts.workout.EstimateContext
 import io.fitplatform.contracts.workout.StepDuration
@@ -95,6 +96,8 @@ class KnownPaces(private val progress: ProgressRepository, private val training:
     suspend fun race(): Map<Int, Int> =
         (progress.progress(12) as? Outcome.Success)?.value?.timesNow.orEmpty()
             .associate { it.distanceMeters.roundToInt() to (it.seconds * 1000.0 / it.distanceMeters).roundToInt() }
+
+    suspend fun zones(): List<HeartRateZoneDto> = (training.runningZones() as? Outcome.Success)?.value?.heartRate.orEmpty()
 
     /** For a workout's time and distance: the current plan's zone paces. */
     suspend fun estimate(today: LocalDate): EstimateContext {

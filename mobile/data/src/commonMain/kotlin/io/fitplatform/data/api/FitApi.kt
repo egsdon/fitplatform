@@ -20,6 +20,7 @@ import io.fitplatform.contracts.api.plan.CreatePlanBreakRequest
 import io.fitplatform.contracts.api.plan.PlanAdviceDto
 import io.fitplatform.contracts.api.plan.PlanBreakDto
 import io.fitplatform.contracts.api.plan.PlanLengthDto
+import io.fitplatform.contracts.api.plan.RunningZonesDto
 import io.fitplatform.contracts.api.plan.TrainingGoal
 import io.fitplatform.contracts.api.progress.ProgressDto
 import io.fitplatform.contracts.api.ContractsJson
@@ -231,6 +232,8 @@ class FitApi(engine: HttpClientEngine, config: ApiConfig, private val session: S
                 ),
             )
         }.bodyOrThrow()
+
+    suspend fun runningZones(): RunningZonesDto = client.get(ApiPaths.RUNNING_ZONES).bodyOrThrow()
 
     suspend fun planLength(goal: TrainingGoal, targetTimeSeconds: Int?): PlanLengthDto =
         client.get(ApiPaths.PLAN_LENGTH) {

@@ -37,6 +37,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.fitplatform.contracts.api.activity.Sport
+import io.fitplatform.contracts.api.coach.HeartRateZoneDto
 import io.fitplatform.contracts.api.plan.MatchMethod
 import io.fitplatform.contracts.api.plan.ScheduledWorkoutKind
 import io.fitplatform.contracts.api.plan.ScheduledWorkoutStatus
@@ -349,7 +350,7 @@ private fun LazyListScope.plannedParts(
         }
     }
     part(key = "steps", top = 28.dp) {
-        StepsList(w.definition, s.units)
+        StepsList(w.definition, s.units, s.zones)
         SmallNote(stringResource(Res.string.workout_estimated_note), Modifier.padding(top = 12.dp))
         w.estimate.gaps.forEach { SmallNote(TrainingFormat.estimateGap(it).resolve(), Modifier.padding(top = 4.dp)) }
     }
@@ -405,7 +406,7 @@ private fun LazyListScope.doneParts(w: PlannedWorkout, s: WorkoutUiState, target
     }
     part(key = "comparison", top = 28.dp) {
         SectionTitle(stringResource(Res.string.workout_step_by_step), remark = if (s.comparison?.steps.orEmpty().any { it.target is StepTarget.Pace }) WorkoutWords.paceUnit(w.definition.sport, s.units).resolve() else null)
-        Comparison(w, s.comparison, s.comparisonLoading, s.units)
+        Comparison(w, s.comparison, s.comparisonLoading, s.units, s.zones)
     }
     part(key = "actions", top = 22.dp) {
         FitSecondaryButton(stringResource(Res.string.workout_wasnt_this_run), { open(WorkoutDialog.UNMATCH) }, Modifier.fillMaxWidth(), enabled = !s.busy)
@@ -434,20 +435,20 @@ private fun RunCard(a: ActivitySummary, title: UiText, line: UiText, color: andr
 
 /** The steps in order, a repeat's in a card of their own. */
 @Composable
-private fun StepsList(definition: WorkoutDefinition, units: UnitSystem) {
+private fun StepsList(definition: WorkoutDefinition, units: UnitSystem, zones: List<HeartRateZoneDto>) {
     val sport = definition.sport
     fun paced(steps: List<WorkoutStep>): Boolean = steps.any { if (it is WorkoutStep.Single) it.target is StepTarget.Pace else it is WorkoutStep.Repeat && paced(it.steps) }
     SectionTitle(stringResource(Res.string.workout_steps), remark = if (paced(definition.steps)) WorkoutWords.paceUnit(sport, units).resolve() else null)
     definition.description?.takeIf { it.isNotBlank() }?.let {
         Text(it, Modifier.padding(bottom = 8.dp), style = MaterialTheme.typography.bodyLarge, color = FitColors.Muted)
     }
-    definition.steps.forEach { StepOrRepeat(it, sport, units, depth = 0) }
+    definition.steps.forEach { StepOrRepeat(it, sport, units, zones, depth = 0) }
 }
 
 @Composable
-private fun StepOrRepeat(step: WorkoutStep, sport: Sport, units: UnitSystem, depth: Int) {
+private fun StepOrRepeat(step: WorkoutStep, sport: Sport, units: UnitSystem, zones: List<HeartRateZoneDto>, depth: Int) {
     when (step) {
-        is WorkoutStep.Single -> StepRow(step, sport, units, strong = depth > 0)
+        is WorkoutStep.Single -> StepRow(step, sport, units, zones, strong = depth > 0)
         is WorkoutStep.Repeat -> FitCard(
             Modifier.padding(vertical = 6.dp),
             padding = PaddingValues(horizontal = 18.dp, vertical = 12.dp),
@@ -456,14 +457,14 @@ private fun StepOrRepeat(step: WorkoutStep, sport: Sport, units: UnitSystem, dep
             Text(stringResource(Res.string.workout_times, step.count), style = MaterialTheme.typography.titleSmall, color = FitColors.Accent)
             step.steps.forEachIndexed { i, inner ->
                 if (i > 0) RowLine()
-                StepOrRepeat(inner, sport, units, depth + 1)
+                StepOrRepeat(inner, sport, units, zones, depth + 1)
             }
         }
     }
 }
 
 @Composable
-private fun StepRow(step: WorkoutStep.Single, sport: Sport, units: UnitSystem, strong: Boolean) {
+private fun StepRow(step: WorkoutStep.Single, sport: Sport, units: UnitSystem, zones: List<HeartRateZoneDto>, strong: Boolean) {
     val purpose = stringResource(WorkoutWords.purpose(step.intent, sport))
     val work = step.intent == io.fitplatform.contracts.workout.StepIntent.ACTIVE && step.target != StepTarget.Open
     Column(Modifier.fillMaxWidth().padding(vertical = 8.dp).semantics(mergeDescendants = true) { }) {
@@ -472,12 +473,15 @@ private fun StepRow(step: WorkoutStep.Single, sport: Sport, units: UnitSystem, s
                 Text(WorkoutWords.length(step.duration).resolve(), style = if (step.duration.isShort) MaterialTheme.typography.titleLarge else MaterialTheme.typography.titleMedium)
                 Text(purpose, style = MaterialTheme.typography.bodyMedium, color = FitColors.Muted)
             }
-            Text(
-                WorkoutWords.targetOrNone(step, sport, units).resolve().replaceFirstChar { it.uppercase() },
-                style = MaterialTheme.typography.titleMedium,
-                color = if (work && strong) FitColors.Accent else FitColors.White,
-                textAlign = TextAlign.End,
-            )
+            Column(horizontalAlignment = Alignment.End) {
+                Text(
+                    WorkoutWords.targetOrNone(step, sport, units).resolve().replaceFirstChar { it.uppercase() },
+                    style = MaterialTheme.typography.titleMedium,
+                    color = if (work && strong) FitColors.Accent else FitColors.White,
+                    textAlign = TextAlign.End,
+                )
+                WorkoutWords.beats(step.target, zones)?.let { Text(it.resolve(), style = MaterialTheme.typography.bodyMedium, color = FitColors.Muted) }
+            }
         }
         step.notes?.takeIf { it.isNotBlank() }?.let { SmallNote(it, Modifier.padding(top = 2.dp)) }
     }
@@ -487,19 +491,19 @@ private val io.fitplatform.contracts.workout.StepDuration.isShort: Boolean
     get() = this is io.fitplatform.contracts.workout.StepDuration.Time || this is io.fitplatform.contracts.workout.StepDuration.Distance || this is io.fitplatform.contracts.workout.StepDuration.Reps
 
 @Composable
-private fun Comparison(w: PlannedWorkout, comparison: WorkoutComparison?, loading: Boolean, units: UnitSystem) {
+private fun Comparison(w: PlannedWorkout, comparison: WorkoutComparison?, loading: Boolean, units: UnitSystem, zones: List<HeartRateZoneDto>) {
     if (comparison == null) {
         if (loading) {
             Box(Modifier.fillMaxWidth().padding(24.dp), contentAlignment = Alignment.Center) { CircularProgressIndicator(color = FitColors.White) }
         } else {
             SmallNote(stringResource(Res.string.workout_comparison_not_saved))
-            StepsList(w.definition, units)
+            StepsList(w.definition, units, zones)
         }
         return
     }
     comparison.steps.forEachIndexed { i, step ->
         if (i > 0) RowLine()
-        ComparedStep(step, w.definition.sport, units)
+        ComparedStep(step, w.definition.sport, units, zones)
     }
     comparison.repeats.forEach { r ->
         SmallNote(stringResource(Res.string.workout_repeat_rounds, r.completed, r.planned), Modifier.padding(top = 8.dp))
@@ -511,7 +515,7 @@ private fun Comparison(w: PlannedWorkout, comparison: WorkoutComparison?, loadin
 
 /** A step against what was done: its name and the pace run, the target and how much of it was on target. */
 @Composable
-private fun ComparedStep(step: StepComparisonDto, sport: Sport, units: UnitSystem) {
+private fun ComparedStep(step: StepComparisonDto, sport: Sport, units: UnitSystem, zones: List<HeartRateZoneDto>) {
     val purpose = stringResource(WorkoutWords.purpose(step.intent, sport))
     val name = listOfNotNull(
         step.iteration?.let { stringResource(Res.string.workout_round, it) },
@@ -531,7 +535,7 @@ private fun ComparedStep(step: StepComparisonDto, sport: Sport, units: UnitSyste
             Text(stringResource(Res.string.workout_not_reached), style = MaterialTheme.typography.bodyMedium, color = FitColors.Muted)
             return@Column
         }
-        val target = WorkoutWords.target(step.target, sport, units)
+        val target = WorkoutWords.beats(step.target, zones) ?: WorkoutWords.target(step.target, sport, units)
         val onTarget = step.inTargetPercent?.let { stringResource(Res.string.workout_step_on_target, it) }
             ?: step.inTargetGap?.let { stringResource(Res.string.workout_step_on_target_gap, TrainingFormat.targetGap(it).resolve()) }
         if (target != null || onTarget != null) {

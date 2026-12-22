@@ -13,6 +13,7 @@ import io.fitplatform.contracts.api.plan.PlanInputsDto
 import io.fitplatform.contracts.api.plan.PlanStatus
 import io.fitplatform.contracts.api.plan.PlanWarningDto
 import io.fitplatform.contracts.api.plan.RepeatResultDto
+import io.fitplatform.contracts.api.plan.RunningZonesDto
 import io.fitplatform.contracts.api.plan.ScheduledWorkoutKind
 import io.fitplatform.contracts.api.plan.ScheduledWorkoutStatus
 import io.fitplatform.contracts.api.plan.StepComparisonDto
@@ -200,6 +201,9 @@ interface TrainingRepository {
     suspend fun plans(): Outcome<List<PlanSummary>>
     suspend fun plan(id: String): Outcome<Plan>
     suspend fun createDraft(input: PlanDraftInput): Outcome<Plan>
+
+    /** Your heart rate zones, and the paces your recent runs show. */
+    suspend fun runningZones(): Outcome<RunningZonesDto>
 
     /** How long to train for a race, by your recent runs. */
     suspend fun planLength(goal: TrainingGoal, targetTimeSeconds: Int?): Outcome<PlanLengthDto>

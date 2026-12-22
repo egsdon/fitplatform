@@ -5,6 +5,7 @@ import io.fitplatform.data.repository.JourneyRepositoryImpl
 import io.fitplatform.data.repository.PhotoRepositoryImpl
 import io.fitplatform.data.repository.ShoeRepositoryImpl
 import io.fitplatform.data.repository.SkySettingsImpl
+import io.fitplatform.data.repository.StreetsRepositoryImpl
 import io.fitplatform.data.repository.WeatherRepositoryImpl
 import io.fitplatform.domain.ActivityStoryRepository
 import io.fitplatform.domain.GymRepository
@@ -43,6 +44,7 @@ import io.fitplatform.domain.ProfileRepository
 import io.fitplatform.domain.RegisterUseCase
 import io.fitplatform.domain.SaveProfileUseCase
 import io.fitplatform.domain.SkySettings
+import io.fitplatform.domain.StreetsRepository
 import io.fitplatform.domain.TrainingRepository
 import app.cash.sqldelight.db.SqlDriver
 import io.fitplatform.domain.WeatherRepository
@@ -83,6 +85,7 @@ fun dataModule(config: ApiConfig): Module = module {
     single<ReminderSettings> { ReminderSettingsImpl(get()) }
     single<SkySettings> { SkySettingsImpl(get()) }
     single<WeatherRepository> { WeatherRepositoryImpl(get()) }
+    single<StreetsRepository> { StreetsRepositoryImpl(get(), get(), get(), Dispatchers.IO) }
     single<GymRepository> { GymRepositoryImpl(get(), get(), get(), Dispatchers.IO) }
     single<ShoeRepository> { ShoeRepositoryImpl(get(), get(), get(), get(), Dispatchers.IO) }
     factory { RegisterUseCase(get()) }

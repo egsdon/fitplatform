@@ -47,6 +47,8 @@ Status: **proposal**, except §3.2 auth and profile (**implemented**, Phase 1), 
 | DELETE | `/activities/{id}` | Soft delete |
 | GET, POST | `/journeys` | Journeys to real cities, newest first. `POST {cityId}` looks up the road from the town of your last outdoor run and replaces one that hasn't arrived; `503 ROADS_UNAVAILABLE` when the road can't be looked up |
 | DELETE | `/journeys/{id}` | Gives it up |
+| GET | `/streets` | The streets of the town where most of your runs start, which of them you ran, and what each run added. `status` is `LOOKING` until the town's streets are here, `NO_RUNS` without a run outside |
+| GET | `/gym` | Every strength session with a log |
 | GET | `/cities?q=` | Cities whose name starts with `q`; without it, the nearest capitals |
 | GET, POST | `/plans/{id}/letter` | A letter to yourself on race day, written once. Its text is held back until that day |
 

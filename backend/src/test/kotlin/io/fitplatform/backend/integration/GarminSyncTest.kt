@@ -91,7 +91,11 @@ class GarminSyncTest : IntegrationTest() {
     private class TestClock(var at: Instant = Instant.now()) : Clock() {
         override fun instant(): Instant = at
         override fun getZone(): ZoneId = ZoneOffset.UTC
-        override fun withZone(zone: ZoneId?): Clock = this
+        override fun withZone(zone: ZoneId): Clock = object : Clock() {
+            override fun instant(): Instant = at
+            override fun getZone(): ZoneId = zone
+            override fun withZone(other: ZoneId): Clock = this@TestClock.withZone(other)
+        }
         fun forward(minutes: Long) { at = at.plusSeconds(minutes * 60) }
     }
 
@@ -530,11 +534,12 @@ class GarminSyncTest : IntegrationTest() {
 
     @Test
     fun `a 404 means no VO2max for those days`() {
+        val asked = LocalDate.ofInstant(clock.at, ZoneOffset.UTC) // the hour below may pass midnight
         garmin.vo2maxStatus = 404
         garmin.add(1, "2026-12-01")
         repeat(6) { clock.forward(10); sync.runDue() }
         assertNull(status().lastError)
-        assertEquals(LocalDate.ofInstant(clock.at, ZoneOffset.UTC).minusDays(460), repo.vo2maxFrom(user))
+        assertEquals(asked.minusDays(460), repo.vo2maxFrom(user))
     }
 
     @Test

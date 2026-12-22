@@ -89,10 +89,12 @@ fun RoutePicture(
     description: String? = null,
     /** For the small ones in a list, how large they are: finding out first would cost each more than drawing it. */
     size: DpSize? = null,
+    /** Whether [route] is a run, which starts somewhere; not for a set of streets. */
+    startDot: Boolean = true,
 ) {
     val shown = bounds ?: remember(route, others) { MapBounds.around(listOfNotNull(route) + others) } ?: return
     val picture: @Composable BoxScope.(DpSize) -> Unit = { of ->
-        Picture(of, shown, route, others, padding, lineWidth, marks, cursor, streets, creditBottom, onTap, description, small = size != null)
+        Picture(of, shown, route, others, padding, lineWidth, marks, cursor, streets, creditBottom, onTap, description, small = size != null, startDot = startDot)
     }
     val ground = modifier.clipToBounds().background(MapColors.Block)
     if (size != null) Box(ground.size(size)) { picture(size) } else BoxWithConstraints(ground) { picture(DpSize(maxWidth, maxHeight)) }
@@ -113,6 +115,7 @@ private fun BoxScope.Picture(
     onTap: (() -> Unit)?,
     description: String?,
     small: Boolean,
+    startDot: Boolean,
 ) {
     val ltr = LocalLayoutDirection.current
     val frame = remember(shown, size, padding, ltr) {
@@ -134,7 +137,7 @@ private fun BoxScope.Picture(
         Box(Modifier.fillMaxSize().keptAsPicture(unless = if (small) LocalPageMoving.current else Never)) {
             if (picture != null) MapPicture(picture)
             RouteLines(frame, route, others, lineWidth, drawn)
-            RouteMarks(frame, route, marks, lineWidth, Modifier.graphicsLayer { alpha = ((drawn() - 0.75f) / 0.25f).coerceIn(0f, 1f) })
+            if (startDot) RouteMarks(frame, route, marks, lineWidth, Modifier.graphicsLayer { alpha = ((drawn() - 0.75f) / 0.25f).coerceIn(0f, 1f) })
         }
         if (cursor != null) Canvas(Modifier.fillMaxSize().graphicsLayer { }) {
             val at = cursor()?.let { frame.at(it, this) } ?: return@Canvas

@@ -57,6 +57,7 @@ import io.fitplatform.contracts.api.plan.WorkoutComparisonDto
 import io.fitplatform.contracts.api.profile.ProfileDto
 import io.fitplatform.contracts.api.profile.UpdateProfileRequest
 import io.fitplatform.contracts.api.push.PushDeviceDto
+import io.fitplatform.contracts.api.streets.TownStreetsDto
 import io.fitplatform.contracts.api.sync.SyncChangesDto
 import io.fitplatform.data.auth.SessionManager
 import io.fitplatform.data.auth.StoredTokens
@@ -284,6 +285,8 @@ class FitApi(engine: HttpClientEngine, config: ApiConfig, private val session: S
         }.bodyOrThrow()
 
     suspend fun progress(weeks: Int): ProgressDto = client.get(ApiPaths.PROGRESS) { parameter("weeks", weeks) }.bodyOrThrow()
+
+    suspend fun streets(): TownStreetsDto = client.get(ApiPaths.STREETS).bodyOrThrow()
 
     suspend fun gym(): GymLogDto = client.get(ApiPaths.GYM).bodyOrThrow()
 

@@ -1,0 +1,49 @@
+package io.fitplatform.data.repository
+
+import com.russhwolf.settings.Settings
+import io.fitplatform.contracts.api.ContractsJson
+import io.fitplatform.contracts.api.streets.TownStreetsDto
+import io.fitplatform.data.api.FitApi
+import io.fitplatform.data.auth.SessionManager
+import io.fitplatform.domain.Outcome
+import io.fitplatform.domain.StreetsRepository
+import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.flowOn
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.withContext
+import kotlinx.serialization.SerializationException
+
+class StreetsRepositoryImpl(
+    private val api: FitApi,
+    private val settings: Settings,
+    private val session: SessionManager,
+    private val io: CoroutineDispatcher,
+) : StreetsRepository {
+    private val changes = MutableStateFlow(0)
+
+    override fun observe(): Flow<TownStreetsDto?> = changes.map { cached() }.flowOn(io)
+
+    override suspend fun refresh(): Outcome<TownStreetsDto> {
+        val user = session.currentUserId
+        val result = apiCall { api.streets() }
+        if (result is Outcome.Success && user != null) {
+            withContext(io) { settings.putString(key(user), ContractsJson.encodeToString(TownStreetsDto.serializer(), result.value)) }
+            changes.update { it + 1 }
+        }
+        return result
+    }
+
+    private fun cached(): TownStreetsDto? {
+        val json = settings.getStringOrNull(key(session.currentUserId ?: return null)) ?: return null
+        return try {
+            ContractsJson.decodeFromString(TownStreetsDto.serializer(), json)
+        } catch (_: SerializationException) {
+            null
+        }
+    }
+
+    private fun key(user: String) = "streets_$user"
+}

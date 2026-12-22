@@ -360,6 +360,7 @@ class OpenApiGenerator(
             "Journey" to "Running to a real city: the road there and the towns along it.",
             "PlanLetter" to "A letter to yourself, closed until race day.",
             "Gym" to "What you lifted in your strength activities, beside the sets your watch counted.",
+            "Streets" to "Your town, street by street: which of its streets you ran.",
             "Shoe" to "Running shoes: how far each has run, and the shoe each run was done in.",
             "Account" to "Your account: phone number, password, export everything stored about you, or delete it all.",
             "Photo" to "Your profile picture.",

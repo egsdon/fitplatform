@@ -136,6 +136,8 @@ fun FullScreenRouteMap(
     onClose: () -> Unit,
     others: List<RouteGeometry> = emptyList(),
     bounds: MapBounds? = null,
+    /** [others] at full strength: streets, not runs over each other. */
+    strong: Boolean = false,
 ) {
     val shown = bounds ?: route?.let { MapBounds(it.south, it.west, it.north, it.east) } ?: MapBounds.around(others) ?: return
     Dialog(onDismissRequest = onClose, properties = fullScreenDialog()) {
@@ -149,7 +151,7 @@ fun FullScreenRouteMap(
                     waitedLong = true
                 }
             }
-            val state = rememberRouteMapState(route, others, shown) { status = it }
+            val state = rememberRouteMapState(route, others, shown, strong) { status = it }
             if (status != MapStatus.READY) {
                 RoutePicture(
                     route, Modifier.fillMaxSize(), others = others, bounds = shown, padding = FullScreenEdges,
@@ -201,7 +203,7 @@ private fun ZoomButtons(state: MapState) {
 private fun List<RouteGeometry>.lines() = GeoJsonData.Features(MultiLineString(flatMap { r -> r.segments.map { seg -> seg.map { it.position() } } }))
 
 @Composable
-private fun rememberRouteMapState(route: RouteGeometry?, others: List<RouteGeometry>, shown: MapBounds, onStatus: (MapStatus) -> Unit): MapState {
+private fun rememberRouteMapState(route: RouteGeometry?, others: List<RouteGeometry>, shown: MapBounds, strong: Boolean, onStatus: (MapStatus) -> Unit): MapState {
     val lines = remember(route) { route?.let { listOf(it).lines() } }
     val faint = remember(others) { others.takeIf { it.isNotEmpty() }?.lines() }
     val state = rememberMapState(
@@ -214,7 +216,7 @@ private fun rememberRouteMapState(route: RouteGeometry?, others: List<RouteGeome
         if (faint != null) {
             // Where many runs went the same way, the lines add up to a stronger orange.
             LineLayer(
-                id = "others", source = rememberGeoJsonSource(faint), color = const(FitColors.Accent), opacity = const(0.38f),
+                id = "others", source = rememberGeoJsonSource(faint), color = const(FitColors.Accent), opacity = const(if (strong) 1f else 0.38f),
                 width = const(3.dp), cap = const(LineCap.Round), join = const(LineJoin.Round),
             )
         }

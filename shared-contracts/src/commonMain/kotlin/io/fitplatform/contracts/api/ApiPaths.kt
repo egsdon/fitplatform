@@ -45,6 +45,8 @@ object ApiPaths {
     const val ACTIVITY_GYM = "$ACTIVITIES/{id}/gym"
     /** `GET` the sets the watch counted. */
     const val ACTIVITY_WATCH_SETS = "$ACTIVITIES/{id}/watch-sets"
+    /** `GET` the streets of your town, and those you ran. */
+    const val STREETS = "$BASE/streets"
     /** `GET` every session with a log. */
     const val GYM = "$BASE/gym"
 

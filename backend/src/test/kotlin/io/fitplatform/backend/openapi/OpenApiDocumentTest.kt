@@ -319,6 +319,7 @@ class OpenApiDocumentTest : IntegrationTest() {
         api.call("gymSave", 400, put(ApiPaths.activityGym(gym), SaveGymSessionRequest(listOf(GymExerciseDto("Bench press", emptyList()))), token))
         api.call("gymSave", 404, put(ApiPaths.activityGym(id), lifted, token))
         api.call("gymAll", 200, get(ApiPaths.GYM, token))
+        api.call("streetsAll", 200, get(ApiPaths.STREETS, token))
         // Shoes: one added (the default), changed, put on the run and taken off, then deleted.
         val shoe = api.call("shoeAdd", 201, post(ApiPaths.ME_SHOES, NewShoeRequest("Pegasus 41", 120_000.0), token)).decode<ShoeDto>()
         api.call("shoeAdd", 400, post(ApiPaths.ME_SHOES, NewShoeRequest(" "), token))

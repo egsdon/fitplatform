@@ -123,6 +123,7 @@ import io.fitplatform.shared.resources.progress_vo2max_note
 import io.fitplatform.shared.resources.progress_vo2max_value
 import io.fitplatform.shared.resources.progress_your_longest
 import io.fitplatform.shared.resources.runs_count
+import io.fitplatform.shared.resources.streets_title
 import io.fitplatform.shared.resources.tab_progress
 import io.fitplatform.shared.resources.trophies_count
 import io.fitplatform.shared.resources.trophies_title
@@ -150,6 +151,7 @@ import org.koin.compose.viewmodel.koinViewModel
 @Composable
 fun ProgressScreen(
     onOpenActivity: (String) -> Unit, onOpenYear: () -> Unit = {}, onOpenJourney: () -> Unit = {}, onOpenTrophies: () -> Unit = {}, onOpenGym: () -> Unit = {},
+    onOpenStreets: () -> Unit = {},
 ) {
     val vm = koinViewModel<ProgressViewModel>()
     val s by vm.state.collectAsStateWithLifecycle()
@@ -174,7 +176,7 @@ fun ProgressScreen(
         if (s.offline) part(key = "offline") { SmallNote(stringResource(Res.string.progress_offline), Modifier.padding(bottom = 12.dp)) }
         s.error?.takeIf { p != null }?.let { part(key = "error") { MessageBanner(it, Modifier.padding(bottom = 12.dp), isError = true) } }
         when {
-            p != null -> progressParts(p, s, vm, onOpenActivity, onOpenYear, onOpenJourney, onOpenTrophies, onOpenGym)
+            p != null -> progressParts(p, s, vm, onOpenActivity, onOpenYear, onOpenJourney, onOpenTrophies, onOpenGym, onOpenStreets)
             s.loading -> loadingPart()
             else -> part(key = "failed") {
                 EmptyState(
@@ -287,6 +289,7 @@ private fun LazyListScope.progressParts(
     onOpenJourney: () -> Unit,
     onOpenTrophies: () -> Unit,
     onOpenGym: () -> Unit,
+    onOpenStreets: () -> Unit,
 ) {
     val none = p.weeks.none { it.runs > 0 }
     part(key = "total") {
@@ -322,6 +325,7 @@ private fun LazyListScope.progressParts(
                         }
                     },
                     { FitRow(stringResource(Res.string.journey_title), Modifier.testTag(TestTags.OPEN_JOURNEY), onClick = onOpenJourney) },
+                    { FitRow(stringResource(Res.string.streets_title), Modifier.testTag(TestTags.OPEN_STREETS), onClick = onOpenStreets) },
                     { FitRow(stringResource(Res.string.gym_title), Modifier.testTag(TestTags.OPEN_GYM), onClick = onOpenGym) },
                     trophies?.let { (earned, all) ->
                         {

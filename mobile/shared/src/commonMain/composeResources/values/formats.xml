@@ -241,6 +241,7 @@
     <!-- From a low value to a high one: "4:05 to 4:15" -->
     <string name="range_to">%1$s to %2$s</string>
     <string name="value_seconds">%1$d s</string>
+    <string name="value_percent">%1$s%</string>
     <!-- A weight and how often: "60 kg × 10" -->
     <string name="gym_set">%1$s × %2$s</string>
     <string name="value_reps">%1$d reps</string>

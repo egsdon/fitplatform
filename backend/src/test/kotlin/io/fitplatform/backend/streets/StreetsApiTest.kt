@@ -1,0 +1,65 @@
+package io.fitplatform.backend.streets
+
+import io.fitplatform.backend.IntegrationTest
+import io.fitplatform.backend.activity.FitFixtures
+import io.fitplatform.backend.decode
+import io.fitplatform.backend.delete
+import io.fitplatform.backend.get
+import io.fitplatform.contracts.api.ApiPaths
+import io.fitplatform.contracts.api.streets.StreetsStatus
+import io.fitplatform.contracts.api.streets.TownStreetsDto
+import java.time.Instant
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertTrue
+import kotlin.time.Clock
+import kotlin.time.Duration.Companion.hours
+import kotlin.time.Duration.Companion.minutes
+import org.springframework.beans.factory.annotation.Autowired
+import org.springframework.jdbc.core.simple.JdbcClient
+
+class StreetsApiTest : IntegrationTest() {
+    @Autowired private lateinit var service: StreetsService
+    @Autowired private lateinit var jdbc: JdbcClient
+
+    private fun streets(token: String) = perform(get(ApiPaths.STREETS, token)).decode<TownStreetsDto>()
+
+    @Test
+    fun `the town's streets are looked up once, and each run lights up those it was first to run`() {
+        jdbc.sql("delete from town_streets").update()
+        val token = register().accessToken
+        assertEquals(StreetsStatus.NO_RUNS, streets(token).status)
+        val first = importFit(token, FitFixtures.activity(FitFixtures.Spec(start = Instant.parse("2026-12-01T06:30:00Z"))))
+        val waiting = streets(token)
+        assertEquals(StreetsStatus.LOOKING to "Belgrade", waiting.status to waiting.town)
+
+        // Busy: asked again a minute later, not before.
+        val now = Clock.System.now() + 1.minutes
+        FakeStreets.asked.clear()
+        FakeStreets.busy = true
+        service.lookUp(now)
+        FakeStreets.busy = false
+        service.lookUp(now)
+        assertEquals(StreetsStatus.LOOKING, streets(token).status)
+        assertEquals(1, FakeStreets.asked.size)
+        service.lookUp(now + 1.minutes)
+        service.lookUp(now + 5.hours)
+        assertEquals(2, FakeStreets.asked.size, "once it is here, never again")
+        assertTrue("around:5000,44.8" in FakeStreets.asked.last(), FakeStreets.asked.last())
+
+        // 5.2 km straight north along one street, which is 6.7 km long.
+        val s = streets(token)
+        assertEquals(StreetsStatus.READY, s.status)
+        assertTrue(s.ranM in 5_100..5_300, "${s.ranM}")
+        assertTrue(s.totalM > 60_000 && s.ran.size == 1 && s.left.isNotEmpty())
+        assertEquals(22 to 1, s.streets to s.streetsRan)
+        assertEquals(1, s.runs.single().newStreets)
+        assertEquals(listOf(first to s.ranM), s.runs.map { it.activityId to it.newM })
+
+        // The same way again adds nothing; without the first, it was the first.
+        val again = importFit(token, FitFixtures.activity(FitFixtures.Spec(start = Instant.parse("2026-12-03T06:30:00Z"))))
+        assertEquals(s.runs, streets(token).runs)
+        perform(delete(ApiPaths.activity(first), token))
+        assertEquals(listOf(again), streets(token).runs.map { it.activityId })
+    }
+}

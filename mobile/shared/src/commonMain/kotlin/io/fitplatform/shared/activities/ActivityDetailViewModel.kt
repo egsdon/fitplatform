@@ -5,6 +5,7 @@ import io.fitplatform.contracts.api.activity.ActivityShoeDto
 import io.fitplatform.contracts.api.activity.ShoeDto
 import io.fitplatform.contracts.api.activity.Sport
 import io.fitplatform.contracts.api.gym.GymSessionDto
+import io.fitplatform.contracts.api.streets.StreetRunDto
 import io.fitplatform.domain.ActivityStoryRepository
 import io.fitplatform.domain.GymRepository
 import io.fitplatform.domain.ShoeRepository
@@ -18,6 +19,7 @@ import io.fitplatform.domain.ActivitySummary
 import io.fitplatform.domain.AppError
 import io.fitplatform.domain.Outcome
 import io.fitplatform.domain.ProfileRepository
+import io.fitplatform.domain.StreetsRepository
 import io.fitplatform.domain.userMessage
 import io.fitplatform.shared.UiText
 import io.fitplatform.shared.film.Duel
@@ -67,6 +69,8 @@ data class ActivityDetailUiState(
     val story: StoryState = StoryState(),
     /** What was lifted, once written down. */
     val gym: GymSessionDto? = null,
+    /** What it added to the streets run, if anything. */
+    val newStreets: StreetRunDto? = null,
 )
 
 /** This run against [other], an earlier or later one on its route; [duel] once both recordings are here. */
@@ -84,6 +88,7 @@ class ActivityDetailViewModel(
     private val shoeRepo: ShoeRepository? = null,
     private val story: ActivityStoryRepository? = null,
     gym: GymRepository? = null,
+    streets: StreetsRepository? = null,
 ) : ViewModel() {
     private val _state = MutableStateFlow(ActivityDetailUiState())
     val state: StateFlow<ActivityDetailUiState> = _state.asStateFlow()
@@ -112,6 +117,10 @@ class ActivityDetailViewModel(
             activities.observe().map { all -> all.firstOrNull { it.id == id } }.distinctUntilChanged().collect { now ->
                 if (now != null) _state.update { s -> if (s.loading) s else s.copy(summary = now, detail = s.detail?.copy(summary = now)) }
             }
+        }
+        if (streets != null) {
+            viewModelScope.launch { streets.observe().collect { t -> _state.update { it.copy(newStreets = t?.runs?.firstOrNull { r -> r.activityId == id }) } } }
+            viewModelScope.launch { if (activities.cachedSummary(id)?.let { it.sport == Sport.RUNNING && it.polyline != null } == true) streets.refresh() }
         }
         if (gym != null) {
             viewModelScope.launch { gym.observe().collect { all -> _state.update { it.copy(gym = all?.firstOrNull { g -> g.activityId == id }) } } }

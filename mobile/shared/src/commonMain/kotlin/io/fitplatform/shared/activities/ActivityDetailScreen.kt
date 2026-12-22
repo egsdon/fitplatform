@@ -131,6 +131,7 @@ import io.fitplatform.shared.resources.stat_from_watch
 import io.fitplatform.shared.resources.stat_training_load
 import io.fitplatform.shared.sky.SkyModel
 import io.fitplatform.shared.sky.climbHills
+import io.fitplatform.shared.streets.NewStreets
 import io.fitplatform.shared.ui.BackButton
 import io.fitplatform.shared.ui.SkyLineText
 import io.fitplatform.shared.ui.SkyTop
@@ -150,7 +151,7 @@ import org.koin.core.parameter.parametersOf
 import kotlin.math.roundToLong
 
 @Composable
-fun ActivityDetailScreen(id: String, onBack: () -> Unit, onOpenActivity: (String) -> Unit = {}, onWriteGym: () -> Unit = {}) {
+fun ActivityDetailScreen(id: String, onBack: () -> Unit, onOpenActivity: (String) -> Unit = {}, onWriteGym: () -> Unit = {}, onOpenStreets: () -> Unit = {}) {
     // Keyed by the activity: beside the list (ActivitiesPanes) one screen shows one activity after another.
     val vm = koinViewModel<ActivityDetailViewModel>(key = "activity-$id") { parametersOf(id) }
     val s by vm.state.collectAsStateWithLifecycle()
@@ -239,6 +240,7 @@ fun ActivityDetailScreen(id: String, onBack: () -> Unit, onOpenActivity: (String
                     if (detail != null && summary.sport == Sport.RUNNING && (s.shoes.isNotEmpty() || detail.shoe != null)) {
                         part(key = "shoe", top = 18.dp) { ActivityShoe(detail.shoe, s.shoes, vm::setShoe) }
                     }
+                    s.newStreets?.let { new -> part(key = "streets", top = 12.dp) { NewStreets(new, s.units, onOpenStreets) } }
                     s.race?.let { race -> part(key = "route", top = 30.dp) { RouteRaceSection(race, zone, thisYear, onOpenActivity, onRace = if (film == null) null else ({ picking = true })) } }
                     if (detail != null) splits(detail, s.units)
                     if (charts != null) through(charts, null, summary, detail, s.units, onMap = recorded != null && route != null, cursor, onCursor)

@@ -27,12 +27,12 @@ class RegistrationAllowlistTest : IntegrationTest() {
     }
 
     companion object {
-        private const val OWNER = "owner@example.com"
+        private const val OWNER = "listed@example.com"
 
         @JvmStatic
         @DynamicPropertySource
         fun allowlist(registry: DynamicPropertyRegistry) {
-            registry.add("fitplatform.security.allowed-emails") { " Owner@Example.com , second@example.com" }
+            registry.add("fitplatform.security.allowed-emails") { " Listed@Example.com , second@example.com" }
         }
     }
 }

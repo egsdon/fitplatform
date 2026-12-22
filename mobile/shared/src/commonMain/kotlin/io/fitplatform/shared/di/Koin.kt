@@ -12,6 +12,7 @@ import io.fitplatform.shared.journey.JourneyViewModel
 import io.fitplatform.shared.profile.MyAccountViewModel
 import io.fitplatform.shared.profile.PhotoViewModel
 import io.fitplatform.shared.sky.SkyModel
+import io.fitplatform.shared.streets.StreetsViewModel
 import io.fitplatform.shared.trophies.TrophiesViewModel
 import io.fitplatform.shared.trophies.TrophyBook
 import io.fitplatform.shared.widget.TodayWidget
@@ -70,8 +71,9 @@ val sharedModule = module {
     viewModel { JourneyViewModel(get(), get(), get()) }
     viewModel { ActivitiesViewModel(get(), get()) }
     viewModelOf(::ImportViewModel)
-    viewModel { (id: String) -> ActivityDetailViewModel(id, get(), get(), shoeRepo = get(), story = get(), gym = get()) }
+    viewModel { (id: String) -> ActivityDetailViewModel(id, get(), get(), shoeRepo = get(), story = get(), gym = get(), streets = get()) }
     viewModelOf(::ShoesViewModel)
+    viewModel { StreetsViewModel(get(), get()) }
     single { GymDrafts() }
     viewModel { GymViewModel(get(), get(), get()) }
     viewModel { (id: String) -> GymEditViewModel(id, get(), get(), get(), get()) }

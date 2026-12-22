@@ -1,6 +1,7 @@
 package io.fitplatform.backend
 
 import io.fitplatform.backend.journey.FakeRoads
+import io.fitplatform.backend.streets.FakeStreets
 import io.fitplatform.contracts.api.ApiPaths
 import io.fitplatform.contracts.api.ContractsJson
 import io.fitplatform.contracts.api.activity.ImportResultDto
@@ -97,6 +98,8 @@ abstract class IntegrationTest {
             registry.add("spring.datasource.password") { "postgres" }
             registry.add("fitplatform.security.jwt-secret") { jwtSecret }
             registry.add("fitplatform.roads.base-url") { FakeRoads.url }
+            registry.add("fitplatform.streets.base-url") { FakeStreets.url }
+            registry.add("fitplatform.streets.schedule") { "false" } // tests call it with the time they need
             registry.add("fitplatform.storage.local-dir") { storageDir.toString() }
         }
     }

@@ -301,6 +301,24 @@
     <string name="widget_not_saved_title">Not saved yet</string>
     <string name="widget_not_saved_text">Open FitPlatform once.</string>
     <string name="shoes_heading">Shoes</string>
+    <string name="streets_title">Your town</string>
+    <string name="streets_of_town">of its streets run</string>
+    <!-- "84 of 396 streets, 42 of 176 km" -->
+    <string name="streets_line">%1$d of %2$d streets, %3$s of %4$s</string>
+    <string name="streets_line_unnamed">%1$s of %2$s of streets</string>
+    <string name="streets_ran">You ran</string>
+    <string name="streets_left">Left to run</string>
+    <string name="streets_new">New streets</string>
+    <string name="streets_map_ran">Map of the streets you ran</string>
+    <string name="streets_map_left">Map of the streets left to run</string>
+    <string name="streets_none_title">No town yet</string>
+    <string name="streets_none_text">Run outside once to see its streets.</string>
+    <string name="streets_looking_title">Getting your streets</string>
+    <string name="streets_looking_text">This can take a few minutes.</string>
+    <plurals name="streets_finished">
+        <item quantity="one">%1$d street done</item>
+        <item quantity="other">%1$d streets done</item>
+    </plurals>
     <string name="gym_title">Gym</string>
     <string name="gym_this_year">times this year</string>
     <string name="gym_months">Times a month</string>

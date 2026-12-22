@@ -66,6 +66,9 @@ fitplatform:
   roads:
     # An OSRM server, for the road to a city someone runs to. It is asked with two cities' centres and nothing else.
     base-url: ${ROADS_BASE_URL:https://router.project-osrm.org}
+  streets:
+    # An Overpass server, for the streets of a town someone runs in. It is asked once a town, with the town's centre.
+    base-url: ${STREETS_BASE_URL:https://overpass-api.de}
   coach:
     # The weekly review. Its language model isn't set up yet: until an adapter and its key are configured, the review
     # answers 503 COACH_NOT_CONNECTED, and the snapshot is all there is.

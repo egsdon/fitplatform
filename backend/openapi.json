@@ -89,6 +89,10 @@
       "description": "Running shoes: how far each has run, and the shoe each run was done in."
     },
     {
+      "name": "Streets",
+      "description": "Your town, street by street: which of its streets you ran."
+    },
+    {
       "name": "Sync",
       "description": "Changes for the app's offline copy."
     }
@@ -3931,6 +3935,34 @@
           },
           "400": {
             "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        }
+      }
+    },
+    "/api/v1/streets": {
+      "get": {
+        "tags": [
+          "Streets"
+        ],
+        "summary": "The streets of your town, and those you ran",
+        "description": "The town is the one nearest to where most of your runs start. Its streets come from OpenStreetMap, looked up once with the town's centre; until they are here `status` is `LOOKING`. A street counts where a run went along it, not across it.",
+        "operationId": "streetsAll",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TownStreetsDto"
+                }
+              }
+            }
           },
           "401": {
             "$ref": "#/components/responses/Unauthenticated"
@@ -8579,6 +8611,40 @@
           "TEMPERATURE"
         ]
       },
+      "StreetRunDto": {
+        "type": "object",
+        "required": [
+          "activityId",
+          "startAt",
+          "newM",
+          "newStreets"
+        ],
+        "properties": {
+          "activityId": {
+            "type": "string"
+          },
+          "startAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "newM": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "newStreets": {
+            "type": "integer",
+            "format": "int32"
+          }
+        }
+      },
+      "StreetsStatus": {
+        "type": "string",
+        "enum": [
+          "NO_RUNS",
+          "LOOKING",
+          "READY"
+        ]
+      },
       "SyncChangeDto": {
         "type": "object",
         "required": [
@@ -8711,6 +8777,64 @@
           "refreshTokenExpiresInSeconds": {
             "type": "integer",
             "format": "int64"
+          }
+        }
+      },
+      "TownStreetsDto": {
+        "type": "object",
+        "required": [
+          "status",
+          "totalM",
+          "ranM",
+          "streets",
+          "streetsRan",
+          "ran",
+          "left",
+          "runs"
+        ],
+        "properties": {
+          "status": {
+            "$ref": "#/components/schemas/StreetsStatus"
+          },
+          "town": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "totalM": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "ranM": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "streets": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "streetsRan": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "ran": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "left": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "runs": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/StreetRunDto"
+            }
           }
         }
       },

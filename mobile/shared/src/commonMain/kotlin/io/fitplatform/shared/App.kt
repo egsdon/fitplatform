@@ -88,6 +88,7 @@ import io.fitplatform.shared.resources.tab_plan
 import io.fitplatform.shared.resources.tab_progress
 import io.fitplatform.shared.resources.tab_me
 import io.fitplatform.shared.sky.SkyModel
+import io.fitplatform.shared.streets.StreetsScreen
 import io.fitplatform.shared.trophies.TrophiesScreen
 import io.fitplatform.shared.ui.TestTags
 import kotlin.reflect.KClass
@@ -120,6 +121,7 @@ import org.koin.compose.viewmodel.koinViewModel
 @Serializable data object ProgressRoute
 @Serializable data object YearRoute
 @Serializable data object GymRoute
+@Serializable data object StreetsRoute
 @Serializable data class GymEditRoute(val id: String)
 @Serializable data object JourneyRoute
 @Serializable data object TrophiesRoute
@@ -212,12 +214,13 @@ private fun MainShellLayout(nav: NavHostController, current: Tab, onTab: Boolean
                     onSetUpWatch = setUpWatch,
                 )
             }
-            composable<ActivitiesRoute> { ActivitiesPanes(onOpen = { id -> nav.navigate(ActivityDetailRoute(id)) }, onWriteGym = { id -> nav.navigate(GymEditRoute(id)) { launchSingleTop = true } }) }
+            composable<ActivitiesRoute> { ActivitiesPanes(onOpenStreets = { nav.navigate(StreetsRoute) { launchSingleTop = true } }, onOpen = { id -> nav.navigate(ActivityDetailRoute(id)) }, onWriteGym = { id -> nav.navigate(GymEditRoute(id)) { launchSingleTop = true } }) }
             composable<ActivityDetailRoute> { entry ->
                 ActivityDetailScreen(
                     entry.toRoute<ActivityDetailRoute>().id,
                     onBack = { nav.popIfOn(ActivityDetailRoute::class) },
                     onOpenActivity = { other -> nav.navigate(ActivityDetailRoute(other)) },
+                    onOpenStreets = { nav.navigate(StreetsRoute) { launchSingleTop = true } },
                     onWriteGym = { nav.navigate(GymEditRoute(entry.toRoute<ActivityDetailRoute>().id)) { launchSingleTop = true } },
                 )
             }
@@ -312,9 +315,11 @@ private fun MainShellLayout(nav: NavHostController, current: Tab, onTab: Boolean
                     onOpenJourney = { nav.navigate(JourneyRoute) { launchSingleTop = true } },
                     onOpenYear = { nav.navigate(YearRoute) { launchSingleTop = true } },
                     onOpenTrophies = { nav.navigate(TrophiesRoute) { launchSingleTop = true } },
+                    onOpenStreets = { nav.navigate(StreetsRoute) { launchSingleTop = true } },
                     onOpenGym = { nav.navigate(GymRoute) { launchSingleTop = true } },
                 )
             }
+            composable<StreetsRoute> { StreetsScreen(onBack = { nav.popIfOn(StreetsRoute::class) }, onOpenActivity = { id -> nav.navigate(ActivityDetailRoute(id)) }) }
             composable<GymRoute> {
                 GymScreen(
                     onBack = { nav.popIfOn(GymRoute::class) }, onOpenActivity = { id -> nav.navigate(ActivityDetailRoute(id)) },

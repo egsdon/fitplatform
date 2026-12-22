@@ -1,6 +1,7 @@
 package io.fitplatform.backend.uitest
 
 import io.fitplatform.backend.coach.ScriptedCoachModel
+import io.fitplatform.backend.streets.FakeStreets
 import io.fitplatform.contracts.api.coach.CoachAnswer
 import io.fitplatform.backend.FitPlatformApplication
 import io.fitplatform.backend.activity.ActivityImportService
@@ -55,6 +56,7 @@ fun main() {
         // The smoke tests ask for a review on every run, and may run many times against one server.
         "fitplatform.coach.reviews-per-day" to "1000",
         "fitplatform.coach.weekly-review" to "false",
+        "fitplatform.streets.base-url" to FakeStreets.url,
     )
     val context = SpringApplicationBuilder(FitPlatformApplication::class.java)
         .run(*settings.map { (key, value) -> "--$key=$value" }.toTypedArray())

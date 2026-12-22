@@ -30,6 +30,7 @@ import io.fitplatform.designsystem.EmptyState
 import io.fitplatform.designsystem.FitColors
 import io.fitplatform.designsystem.FitIcons
 import io.fitplatform.designsystem.FitPage
+import io.fitplatform.designsystem.FitPrimaryButton
 import io.fitplatform.designsystem.FitRow
 import io.fitplatform.designsystem.FitSegments
 import io.fitplatform.designsystem.PanelOverlap
@@ -49,6 +50,7 @@ import io.fitplatform.shared.activities.RoutePicture
 import io.fitplatform.shared.resolve
 import io.fitplatform.shared.resources.Res
 import io.fitplatform.shared.resources.map_open_full_screen
+import io.fitplatform.shared.resources.street_route_find
 import io.fitplatform.shared.resources.streets_finished
 import io.fitplatform.shared.resources.streets_left
 import io.fitplatform.shared.resources.streets_line
@@ -77,7 +79,7 @@ import org.koin.compose.viewmodel.koinViewModel
 
 /** Your town: the streets you ran light up on its map, and what each run added. */
 @Composable
-fun StreetsScreen(onBack: () -> Unit, onOpenActivity: (String) -> Unit) {
+fun StreetsScreen(onBack: () -> Unit, onOpenActivity: (String) -> Unit, onFindRoute: () -> Unit = {}) {
     val vm = koinViewModel<StreetsViewModel>()
     val s by vm.state.collectAsStateWithLifecycle()
     var left by rememberSaveable { mutableStateOf(false) }
@@ -120,7 +122,7 @@ fun StreetsScreen(onBack: () -> Unit, onOpenActivity: (String) -> Unit) {
             town.status == StreetsStatus.LOOKING -> part(key = "looking") {
                 EmptyState(icon = FitIcons.Activity, title = stringResource(Res.string.streets_looking_title), message = stringResource(Res.string.streets_looking_text))
             }
-            else -> streetParts(town, s.units, left, { left = it }, onOpenActivity)
+            else -> streetParts(town, s.units, left, { left = it }, onOpenActivity, onFindRoute)
         }
     }
     val lines = shown
@@ -133,7 +135,7 @@ fun StreetsScreen(onBack: () -> Unit, onOpenActivity: (String) -> Unit) {
     }
 }
 
-private fun LazyListScope.streetParts(t: TownStreetsDto, units: UnitSystem, left: Boolean, onLeft: (Boolean) -> Unit, onOpenActivity: (String) -> Unit) {
+private fun LazyListScope.streetParts(t: TownStreetsDto, units: UnitSystem, left: Boolean, onLeft: (Boolean) -> Unit, onOpenActivity: (String) -> Unit, onFindRoute: () -> Unit) {
     part(key = "share") {
         Column(Modifier.testTag(TestTags.STREETS_SHARE).semantics(mergeDescendants = true) { heading() }) {
             RollingText(stringResource(Res.string.value_percent, StreetsMath.percent(t)), style = MaterialTheme.typography.displayLarge)
@@ -148,6 +150,7 @@ private fun LazyListScope.streetParts(t: TownStreetsDto, units: UnitSystem, left
             listOf(false to stringResource(Res.string.streets_ran), true to stringResource(Res.string.streets_left)), left, onLeft,
             Modifier.padding(top = 16.dp), container = FitColors.Top,
         )
+        if (t.ranM < t.totalM) FitPrimaryButton(stringResource(Res.string.street_route_find), onFindRoute, Modifier.fillMaxWidth().padding(top = 16.dp).testTag(TestTags.OPEN_STREET_ROUTE))
     }
     if (t.runs.isNotEmpty()) part(key = "runs", top = 30.dp) {
         SectionTitle(stringResource(Res.string.streets_new))

@@ -308,6 +308,19 @@
     <string name="streets_line_unnamed">%1$s of %2$s of streets</string>
     <string name="streets_ran">You ran</string>
     <string name="streets_left">Left to run</string>
+    <string name="street_route_find">Find a new route</string>
+    <string name="street_route_title">New route</string>
+    <string name="street_route_new">%1$s of it new</string>
+    <string name="street_route_all_new">All of it new</string>
+    <string name="street_route_long">long</string>
+    <string name="street_route_map">Map of the route</string>
+    <string name="street_route_send">Open in Garmin Connect</string>
+    <string name="street_route_another">Another route</string>
+    <string name="street_route_check">Look it over first: nobody checked the traffic.</string>
+    <string name="street_route_none">No loop that long here. Try a shorter one.</string>
+    <string name="street_route_failed">The route couldn't be shared.</string>
+    <!-- The route's name in Garmin Connect; a watch shows its first 15 letters. -->
+    <string name="street_route_file">%1$s new</string>
     <string name="streets_new">New streets</string>
     <string name="streets_map_ran">Map of the streets you ran</string>
     <string name="streets_map_left">Map of the streets left to run</string>
@@ -555,6 +568,19 @@
     <string name="calendar_rest_day">Rest day</string>
     <string name="calendar_nothing_planned">Nothing planned</string>
     <string name="calendar_plan_start">Plan start</string>
+    <string name="year_ready">Your %1$s is ready</string>
+    <string name="year_ready_line">%1$s, %2$s</string>
+    <string name="first_week">Your first week</string>
+    <string name="week_done_title">Week %1$d done</string>
+    <plurals name="week_done_runs">
+        <item quantity="one">%1$d of %2$d run</item>
+        <item quantity="other">%1$d of %2$d runs</item>
+    </plurals>
+    <string name="week_tip_long">Make room for the long run this week.</string>
+    <string name="week_tip_missed">Carry on with this week, and leave the missed runs.</string>
+    <string name="week_tip_too_much">You ran more than planned, so keep easy days short.</string>
+    <string name="week_tip_easy">Stay in the easy pace range on easy runs.</string>
+    <string name="week_tip_all">Every run done. Keep going.</string>
     <string name="calendar_plan_starts">Your plan starts on %1$s.</string>
     <string name="calendar_run_may_match">A run may match this workout. Tap to check.</string>
     <string name="calendar_mode_week">Week</string>

@@ -507,7 +507,10 @@ Done: **Home, Settings, Profile and My account** (backend and app).
 - **Gym log** (Progress → Gym, and on each strength session): what you lifted, on wheels. It starts from the sets and repetitions in the watch's file, with the exercise where the watch knew it; weights are yours to add, and the wheels start at the last time's. Each lift has a line of its best set per session. Saved per activity (`gym_session`), so it goes with it when that is deleted.
 - **Your town** (Progress → Your town, and on each run that went somewhere new): how much of your town's streets you ran, on its map, what is left, and the new streets of each run.
   - A street counts where a run went along it: within 18 m, in its direction, so crossing it doesn't count. One with a name is done at three quarters of its length. `CALCULATED`.
-  - The town is the one nearest to where most of your runs start; it reaches 1.5 to 5 km from its centre, by its size. Its streets come from [OpenStreetMap](https://www.openstreetmap.org/copyright) through an Overpass server, asked once a town and only with the town's centre, and again later when it is busy. `STREETS_BASE_URL` points to another one.
+  - The town is the one nearest to where most of your runs start; it reaches 1.5 to 5 km from its centre, by its size. Its streets come from [OpenStreetMap](https://www.openstreetmap.org/copyright) through an Overpass server, asked once a town, when you open the page, and only with the town's centre. `STREETS_BASE_URL` points to another one.
+  - **Find a new route** draws a loop of the length you pick through streets you haven't run, from where your runs usually start. It knows the map, not the traffic. The app hands it to Garmin Connect as a GPX file; from there it goes to the watch.
+- **Your year is ready:** a card on Home from 28 December to 10 January that plays the year's video, and goes once opened.
+- **Plan weeks on Home:** the days to go and the first week before a plan starts; from Monday to Wednesday the week before: what was planned, what you ran, and one thing for this week.
 - **Gone:** "If you raced today", and the device names and Garmin notes ([04-garmin-integration.md](04-garmin-integration.md) §4.7).
 
 Still to do:

@@ -3973,6 +3973,49 @@
         }
       }
     },
+    "/api/v1/streets/routes": {
+      "get": {
+        "tags": [
+          "Streets"
+        ],
+        "summary": "Loops through streets you haven't run",
+        "description": "Up to three loops of about `meters`, best first, from where your latest runs usually start, along the streets of your town. Worked out from the map alone: nobody checked the traffic. Empty until the town's streets are here.",
+        "operationId": "streetsRoutes",
+        "parameters": [
+          {
+            "name": "meters",
+            "in": "query",
+            "required": true,
+            "description": "How long, 2000 to 30000.",
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StreetRoutesDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        }
+      }
+    },
     "/api/v1/sync/changes": {
       "get": {
         "tags": [
@@ -8610,6 +8653,41 @@
           "POWER",
           "TEMPERATURE"
         ]
+      },
+      "StreetRouteDto": {
+        "type": "object",
+        "required": [
+          "meters",
+          "newM",
+          "line"
+        ],
+        "properties": {
+          "meters": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "newM": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "line": {
+            "type": "string"
+          }
+        }
+      },
+      "StreetRoutesDto": {
+        "type": "object",
+        "required": [
+          "routes"
+        ],
+        "properties": {
+          "routes": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/StreetRouteDto"
+            }
+          }
+        }
       },
       "StreetRunDto": {
         "type": "object",

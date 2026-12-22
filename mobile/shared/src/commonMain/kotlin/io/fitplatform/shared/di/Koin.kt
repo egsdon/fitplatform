@@ -8,10 +8,12 @@ import io.fitplatform.shared.calendar.RaceViewModel
 import io.fitplatform.shared.gym.GymDrafts
 import io.fitplatform.shared.gym.GymEditViewModel
 import io.fitplatform.shared.gym.GymViewModel
+import io.fitplatform.shared.home.YearSeen
 import io.fitplatform.shared.journey.JourneyViewModel
 import io.fitplatform.shared.profile.MyAccountViewModel
 import io.fitplatform.shared.profile.PhotoViewModel
 import io.fitplatform.shared.sky.SkyModel
+import io.fitplatform.shared.streets.StreetRouteViewModel
 import io.fitplatform.shared.streets.StreetsViewModel
 import io.fitplatform.shared.trophies.TrophiesViewModel
 import io.fitplatform.shared.trophies.TrophyBook
@@ -56,7 +58,8 @@ import org.koin.dsl.module
 
 val sharedModule = module {
     viewModelOf(::AppViewModel)
-    viewModel { HomeViewModel(get(), get(), get(), get(), offlineCopies = get(), progress = get(), reminders = get(), widgets = getOrNull(), news = get(), trophies = get()) }
+    viewModel { HomeViewModel(get(), get(), get(), get(), offlineCopies = get(), progress = get(), reminders = get(), widgets = getOrNull(), news = get(), trophies = get(), yearSeen = get()) }
+    single { YearSeen(get()) }
     viewModelOf(::LoginViewModel)
     viewModel { RegisterViewModel(get()) }
     viewModelOf(::ProfileViewModel)
@@ -73,6 +76,7 @@ val sharedModule = module {
     viewModelOf(::ImportViewModel)
     viewModel { (id: String) -> ActivityDetailViewModel(id, get(), get(), shoeRepo = get(), story = get(), gym = get(), streets = get()) }
     viewModelOf(::ShoesViewModel)
+    viewModel { StreetRouteViewModel(get(), get()) }
     viewModel { StreetsViewModel(get(), get()) }
     single { GymDrafts() }
     viewModel { GymViewModel(get(), get(), get()) }
@@ -84,7 +88,7 @@ val sharedModule = module {
     single(createdAtStart = true) {
         MorningReminders(get(), get(), get(), get(), activities = get(), sky = get()).also { r ->
             val widgets = getOrNull<HomeWidgets>()
-            get<SessionManager>().onSignOut { r.clear(); get<RunNews>().forget(); get<GymDrafts>().forget(); get<TrophyBook>().forget(); get<SkyModel>().forget(); get<RunPhotos>().forget(); widgets?.update() }
+            get<SessionManager>().onSignOut { r.clear(); get<RunNews>().forget(); get<GymDrafts>().forget(); get<TrophyBook>().forget(); get<YearSeen>().see(null); get<SkyModel>().forget(); get<RunPhotos>().forget(); widgets?.update() }
         }
     }
     single { RunNews(get(), get(), get(), training = get(), profiles = get(), journeys = get()) }

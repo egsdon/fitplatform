@@ -118,7 +118,7 @@ private fun LazyListScope.gymParts(
         )
     }
     part(key = "lifts", top = 30.dp) {
-        SectionTitle(stringResource(Res.string.gym_lifts))
+        SectionTitle(stringResource(Res.string.gym_lifts), Modifier.testTag(TestTags.GYM_LIFTS))
         if (s.lifts.isEmpty()) SmallNote(stringResource(Res.string.gym_lifts_none))
         else RowsCard(
             s.lifts.map { lift ->

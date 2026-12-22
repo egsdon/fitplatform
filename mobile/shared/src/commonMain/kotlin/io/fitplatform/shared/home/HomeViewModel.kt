@@ -1,5 +1,6 @@
 package io.fitplatform.shared.home
 
+import io.fitplatform.contracts.api.activity.Sport
 import io.fitplatform.contracts.api.progress.ProgressDto
 import io.fitplatform.domain.ServerClock
 import io.fitplatform.shared.trophies.Trophy
@@ -39,18 +40,21 @@ import io.fitplatform.domain.Profile
 import io.fitplatform.domain.ProfileRepository
 import io.fitplatform.domain.TrainingRepository
 import io.fitplatform.shared.calendar.TrainingFormat
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.datetime.DatePeriod
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
+import kotlinx.datetime.minus
 import kotlinx.datetime.plus
 import kotlinx.datetime.todayIn
 import kotlin.time.Clock
@@ -61,6 +65,10 @@ data class HomeState(
     val week: CalendarWeek? = null,
     /** The week after it, so that Sunday knows about Monday. */
     val nextWeek: CalendarWeek? = null,
+    /** The week before this one, while Home looks back on it. */
+    val lastWeek: CalendarWeek? = null,
+    /** The first week of a plan still to start. */
+    val firstWeek: CalendarWeek? = null,
     val currentPlan: PlanSummary? = null,
     /** Whether the calendar has been read at all, saved or fetched: until then, nothing is said about today. */
     val loaded: Boolean = false,
@@ -105,12 +113,20 @@ class HomeViewModel(
     private val widgets: HomeWidgets? = null,
     private val news: RunNews? = null,
     trophies: TrophyBook? = null,
+    private val yearSeen: YearSeen? = null,
 ) : ViewModel() {
     val profile: StateFlow<Profile?> = profiles.observe().stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
     /** Trophies earned and not seen on their page yet, newest first. */
     val newTrophies: StateFlow<List<Trophy>> = trophies?.let { book -> combine(book.observe(), book.seen) { all, seen -> TrophyMath.unseen(all, seen) } }
         ?.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList()) ?: MutableStateFlow(emptyList())
+
+    /** The year's video, ready to watch and not opened yet. */
+    val yearReady: StateFlow<YearReady?> = yearSeen?.let { seen ->
+        combine(activities.observe(Sport.RUNNING), seen.year) { runs, year -> YearReady.of(runs, zone, clock.todayIn(zone))?.takeIf { it.year != year } }.flowOn(Dispatchers.Default)
+    }?.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null) ?: MutableStateFlow(null)
+
+    fun openYear(year: Int) = yearSeen?.see(year)
 
     private var zone: TimeZone = TimeZone.currentSystemDefault()
     private val _state = MutableStateFlow(HomeState(today = clock.todayIn(zone)))
@@ -230,9 +246,15 @@ class HomeViewModel(
                         loaded = true,
                         offline = false,
                         week = r.value.weeks.firstOrNull { it.startsOn == TrainingFormat.monday(s.today) } ?: s.week,
+                        lastWeek = r.value.weeks.firstOrNull { it.startsOn < TrainingFormat.monday(s.today) },
+                        firstWeek = s.firstWeek.takeIf { r.value.currentPlan?.startDate.let { it != null && it > s.today } },
                         nextWeek = r.value.weeks.firstOrNull { it.startsOn > TrainingFormat.monday(s.today) },
                         currentPlan = r.value.currentPlan,
                     )
+                }
+                r.value.currentPlan?.startDate?.takeIf { it > _state.value.today }?.let { start ->
+                    val inside = weekOf(start, r.value.weeks)
+                    showFirstWeek(start, inside ?: (training.refreshCalendar(start, start) as? Outcome.Success)?.value?.weeks.let { weekOf(start, it) })
                 }
             }
             is Outcome.Failure -> _state.update { it.copy(loaded = true, offline = r.error == AppError.Network) }
@@ -247,15 +269,23 @@ class HomeViewModel(
             if (s.loaded && !s.offline) s else s.copy(
                 loaded = true,
                 week = saved.weeks.firstOrNull { it.startsOn == TrainingFormat.monday(s.today) },
+                lastWeek = saved.weeks.firstOrNull { it.startsOn < TrainingFormat.monday(s.today) },
                 nextWeek = saved.weeks.firstOrNull { it.startsOn > TrainingFormat.monday(s.today) },
                 currentPlan = saved.currentPlan,
             )
         }
+        saved.currentPlan?.startDate?.takeIf { it > _state.value.today }?.let { start -> showFirstWeek(start, weekOf(start, training.cachedCalendar(start, start)?.weeks)) }
     }
 
+    private fun weekOf(day: LocalDate, weeks: List<CalendarWeek>?): CalendarWeek? = weeks?.firstOrNull { it.startsOn == TrainingFormat.monday(day) }
+
+    private fun showFirstWeek(start: LocalDate, week: CalendarWeek?) = _state.update { s -> if (start > s.today && week != null) s.copy(firstWeek = week) else s }
+
+    /** This week and the next; and the one before, while it is looked back on. */
     private fun window(): Pair<LocalDate, LocalDate> {
-        val monday = TrainingFormat.monday(_state.value.today)
-        return monday to monday.plus(DatePeriod(days = 13))
+        val today = _state.value.today
+        val monday = TrainingFormat.monday(today)
+        return (if (WeekDone.looksBack(today)) monday.minus(DatePeriod(days = 7)) else monday) to monday.plus(DatePeriod(days = 13))
     }
 
     private companion object {

@@ -99,7 +99,7 @@ abstract class IntegrationTest {
             registry.add("fitplatform.security.jwt-secret") { jwtSecret }
             registry.add("fitplatform.roads.base-url") { FakeRoads.url }
             registry.add("fitplatform.streets.base-url") { FakeStreets.url }
-            registry.add("fitplatform.streets.schedule") { "false" } // tests call it with the time they need
+            registry.add("fitplatform.streets.when-opened") { "false" } // tests call it with the time they need
             registry.add("fitplatform.storage.local-dir") { storageDir.toString() }
         }
     }

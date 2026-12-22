@@ -2,6 +2,7 @@ package io.fitplatform.backend.streets
 
 import io.fitplatform.backend.activity.ActivityMetrics
 import io.fitplatform.backend.activity.ActivityRepository
+import io.fitplatform.backend.common.ApiException
 import io.fitplatform.backend.common.instant
 import io.fitplatform.backend.common.toOffsetDateTime
 import io.fitplatform.backend.common.userId
@@ -12,13 +13,16 @@ import io.fitplatform.backend.journey.decodePolyline
 import io.fitplatform.contracts.api.ApiPaths
 import io.fitplatform.contracts.api.ContractsJson
 import io.fitplatform.contracts.api.activity.StreamMetric
+import io.fitplatform.contracts.api.error.ErrorCodes
+import io.fitplatform.contracts.api.streets.StreetRouteDto
+import io.fitplatform.contracts.api.streets.StreetRoutesDto
 import io.fitplatform.contracts.api.streets.StreetRunDto
 import io.fitplatform.contracts.api.streets.StreetsStatus
 import io.fitplatform.contracts.api.streets.TownStreetsDto
 import java.time.Clock
 import java.util.UUID
 import java.util.concurrent.ConcurrentHashMap
-import java.util.concurrent.TimeUnit
+import java.util.concurrent.atomic.AtomicBoolean
 import kotlin.math.roundToInt
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Instant
@@ -26,15 +30,14 @@ import kotlin.time.toKotlinInstant
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.builtins.ListSerializer
 import org.slf4j.LoggerFactory
-import org.springframework.boot.autoconfigure.condition.ConditionalOnBooleanProperty
+import org.springframework.http.HttpStatus
 import org.springframework.jdbc.core.simple.JdbcClient
-import org.springframework.scheduling.annotation.Scheduled
 import org.springframework.security.core.annotation.AuthenticationPrincipal
 import org.springframework.security.oauth2.jwt.Jwt
-import org.springframework.stereotype.Component
 import org.springframework.stereotype.Repository
 import org.springframework.stereotype.Service
 import org.springframework.web.bind.annotation.GetMapping
+import org.springframework.web.bind.annotation.RequestParam
 import org.springframework.web.bind.annotation.RestController
 
 class StreetRun(val id: UUID, val startAt: Instant, val lat: Double, val lng: Double, val change: Long)
@@ -86,11 +89,14 @@ class StreetsService(
     private val activities: ActivityRepository,
     private val cities: Cities,
     private val source: StreetSource,
+    private val props: StreetsProperties,
     private val clock: Clock,
 ) {
     private val log = LoggerFactory.getLogger(javaClass)
 
-    private class Answer(val runs: List<Pair<UUID, Long>>, val dto: TownStreetsDto)
+    private class Answer(val runs: List<Pair<UUID, Long>>, val dto: TownStreetsDto, val finder: RouteFinder, val start: Pair<Double, Double>)
+
+    private val looking = AtomicBoolean()
 
     /** Worked out again only after a run came, changed or went. */
     private val answers = ConcurrentHashMap<UUID, Answer>()
@@ -104,18 +110,40 @@ class StreetsService(
         val streets = repo.streets(town.id)
         if (streets == null) {
             repo.want(town.id, now())
+            if (props.whenOpened && looking.compareAndSet(false, true)) {
+                Thread.ofVirtual().start { try { lookUp() } finally { looking.set(false) } }
+            }
             return TownStreetsDto(StreetsStatus.LOOKING, town.name)
         }
-        return work(town, streets, runs).also { answers[userId] = Answer(state, it) }
+        val (dto, ran, map) = work(town, streets, runs)
+        val finder = RouteFinder(streets) { street, meters -> map.pieceAt(street, meters)?.let { it !in ran } ?: false }
+        answers[userId] = Answer(state, dto, finder, usualStart(mostlyAt(runs)))
+        return dto
     }
+
+    /** Loops of about [meters] from where they usually start, along streets not run yet. */
+    fun routes(userId: UUID, meters: Int): StreetRoutesDto {
+        if (meters !in StreetRoutesDto.MIN_METERS..StreetRoutesDto.MAX_METERS) {
+            throw ApiException(HttpStatus.BAD_REQUEST, ErrorCodes.VALIDATION_FAILED, "A route is ${StreetRoutesDto.MIN_METERS} to ${StreetRoutesDto.MAX_METERS} metres long")
+        }
+        if (of(userId).status != StreetsStatus.READY) return StreetRoutesDto()
+        val a = answers[userId] ?: return StreetRoutesDto()
+        return StreetRoutesDto(a.finder.loops(a.start, meters.toDouble()).map { StreetRouteDto(it.meters.roundToInt(), it.newMeters.roundToInt(), ActivityMetrics.encodePolyline(it.points)) })
+    }
+
+    /** The middle of where the latest runs started. */
+    private fun usualStart(runs: List<StreetRun>): Pair<Double, Double> =
+        runs.takeLast(LATEST).let { r -> r.map { it.lat }.sorted()[r.size / 2] to r.map { it.lng }.sorted()[r.size / 2] }
+
+    private fun mostlyAt(runs: List<StreetRun>): List<StreetRun> = runs.groupBy { (it.lat * 10).roundToInt() to (it.lng * 10).roundToInt() }.values.maxBy { it.size }
 
     /** The town nearest to where most runs start. */
     private fun town(runs: List<StreetRun>): City {
-        val most = runs.groupBy { (it.lat * 10).roundToInt() to (it.lng * 10).roundToInt() }.values.maxBy { it.size }
+        val most = mostlyAt(runs)
         return cities.nearest(most.map { it.lat }.average(), most.map { it.lng }.average())
     }
 
-    private fun work(town: City, streets: List<Street>, runs: List<StreetRun>): TownStreetsDto {
+    private fun work(town: City, streets: List<Street>, runs: List<StreetRun>): Triple<TownStreetsDto, Set<Int>, StreetMap> {
         val map = StreetMap(streets.map { it.points })
         val whole = HashMap<String, Double>()
         map.metersByStreet().forEachIndexed { i, m -> streets[i].name?.let { whole.merge(it, m, Double::plus) } }
@@ -134,14 +162,16 @@ class StreetsService(
             val meters = map.meters { it in new }
             if (meters >= WORTH_SAYING_M) firsts += StreetRunDto(run.id.toString(), run.startAt, meters, finished() - before)
         }
-        return TownStreetsDto(
+        val dto = TownStreetsDto(
             StreetsStatus.READY, town.name, totalM = map.meters(), ranM = map.meters { it in ran }, streets = whole.size, streetsRan = finished(),
             ran = map.lines { it in ran }.map(ActivityMetrics::encodePolyline), left = map.lines { it !in ran }.map(ActivityMetrics::encodePolyline),
             runs = firsts.asReversed(),
         )
+        return Triple(dto, ran, map)
     }
 
-    /** Looks up the towns someone is waiting for; a busy service is asked again later and later, a day apart at most. */
+    /** Looks up the towns someone is waiting for; after a failure, opening the page asks again only once a
+     * while has passed: two minutes at first, then longer and longer. */
     fun lookUp(now: Instant = now()) {
         for ((id, attempts) in repo.due(now)) {
             val city = cities.find(id) ?: continue
@@ -150,7 +180,7 @@ class StreetsService(
                 repo.save(id, streets, now)
                 log.info("Streets of a town are here: {}", streets.size)
             } catch (e: StreetsUnavailable) {
-                repo.failed(id, now + (1 shl attempts.coerceAtMost(10)).minutes.coerceAtMost(MAX_WAIT))
+                repo.failed(id, now + (2 shl attempts.coerceAtMost(10)).minutes.coerceAtMost(MAX_WAIT))
                 log.warn("No streets could be looked up: {} ({})", e.message, generateSequence(e.cause) { it.cause }.lastOrNull()?.toString()?.take(200))
             }
         }
@@ -161,6 +191,7 @@ class StreetsService(
     private companion object {
         /** Less is a corner, not a new street. */
         const val WORTH_SAYING_M = 50
+        const val LATEST = 20
 
         /** How much of a street makes it run: its ends are often cut short. */
         const val MOST = 0.75
@@ -168,15 +199,11 @@ class StreetsService(
     }
 }
 
-@Component
-@ConditionalOnBooleanProperty(name = ["fitplatform.streets.schedule"], matchIfMissing = true)
-class StreetsSchedule(private val streets: StreetsService) {
-    @Scheduled(initialDelay = 20, fixedDelay = 30, timeUnit = TimeUnit.SECONDS)
-    fun run() = streets.lookUp()
-}
-
 @RestController
 class StreetsController(private val streets: StreetsService) {
     @GetMapping(ApiPaths.STREETS)
     fun all(@AuthenticationPrincipal jwt: Jwt): TownStreetsDto = streets.of(jwt.userId())
+
+    @GetMapping(ApiPaths.STREET_ROUTES)
+    fun routes(@AuthenticationPrincipal jwt: Jwt, @RequestParam meters: Int): StreetRoutesDto = streets.routes(jwt.userId(), meters)
 }

@@ -47,7 +47,8 @@ internal fun MacrobenchmarkScope.everyTab() {
     }
 }
 
-/** The pages behind the tabs with hills of their own: a workout, a new one, the settings, a journey, the trophies, a race. */
+/** The pages behind the tabs with hills of their own: a workout, a new one, the settings, a journey, the trophies, the town,
+ * the gym, the year and its film, a race. */
 internal fun MacrobenchmarkScope.pagesBehind() {
     tab("Plan")
     visit("workout-card", "edit-workout")
@@ -60,6 +61,20 @@ internal fun MacrobenchmarkScope.pagesBehind() {
     flingDown()
     visit("open-journey", "journey-top")
     visit("open-trophies", "trophies-count")
+    visit("open-streets", "streets-map")
+    visit("open-gym", "gym-lifts")
+    // The year, and its film: drawn a frame at a time, so its code should be ready.
+    if (device.wait(Until.hasObject(By.res("open-year")), TIMEOUT / 3)) {
+        device.findObject(By.res("open-year")).click()
+        if (device.wait(Until.hasObject(By.res("year-film")), TIMEOUT / 3)) {
+            device.findObject(By.res("year-film")).click()
+            device.wait(Until.hasObject(By.res("film")), TIMEOUT / 3)
+            Thread.sleep(3_000)
+            device.pressBack()
+        }
+        device.pressBack()
+        device.waitForIdle()
+    }
     tab("Home")
     flingDown()
     visit("home-race", "race-top")

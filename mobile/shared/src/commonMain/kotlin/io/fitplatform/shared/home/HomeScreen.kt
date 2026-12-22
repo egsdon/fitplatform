@@ -54,6 +54,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.fitplatform.designsystem.FitColors
 import io.fitplatform.contracts.api.profile.UnitSystem
 import io.fitplatform.shared.resources.calendar_plan_starts
+import io.fitplatform.shared.resources.days_to_go
 import io.fitplatform.shared.resources.garmin_send
 import io.fitplatform.shared.resources.garmin_sent
 import io.fitplatform.shared.resources.home_afternoon
@@ -121,7 +122,9 @@ import kotlin.math.roundToInt
 import kotlinx.coroutines.delay
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
+import kotlinx.datetime.daysUntil
 import kotlinx.datetime.toLocalDateTime
+import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.koinInject
 import org.koin.compose.viewmodel.koinViewModel
@@ -139,6 +142,7 @@ fun HomeScreen(
     onOpenRace: (String) -> Unit = {},
     onOpenJourney: () -> Unit = {},
     onSetUpWatch: () -> Unit = {},
+    onWatchYear: (Int) -> Unit = {},
 ) {
     val vm = koinViewModel<HomeViewModel>()
     val sending = koinViewModel<GarminSendingViewModel>()
@@ -146,6 +150,7 @@ fun HomeScreen(
     val profile by vm.profile.collectAsStateWithLifecycle()
     val s by vm.state.collectAsStateWithLifecycle()
     val newTrophies by vm.newTrophies.collectAsStateWithLifecycle()
+    val yearReady by vm.yearReady.collectAsStateWithLifecycle()
     val journeys = koinViewModel<JourneyViewModel>()
     val journey by journeys.state.collectAsStateWithLifecycle()
     val advisor = koinViewModel<AdviceViewModel>()
@@ -213,6 +218,15 @@ fun HomeScreen(
                 hint = s.recovery?.takeIf { advice == null }?.let { RecoveryFormat.hint(it, s.today) }, quiet = advice != null,
             )
         }
+        yearReady?.let { y ->
+            part(key = "year-ready", top = CARD_GAP) { YearReadyCard(y, s.units) { vm.openYear(y.year); onWatchYear(y.year) } }
+        }
+        WeekDone.of(s.lastWeek, s.currentPlan, s.today)?.let { w ->
+            // What to change is said by the suggestion, when there is one.
+            part(key = "week-done", top = CARD_GAP) { WeekDoneCard(w, s.today, s.units, withTip = advice == null, onOpenPlanTab) }
+        }
+        val first = s.firstWeek?.takeIf { it.startsOn != s.week?.startsOn }
+        if (first != null) part(key = "first-week", top = CARD_GAP) { FirstWeekCard(first, s.today, s.units, onOpenPlanTab) }
         if (runHours != null) {
             part(key = "best-time", top = CARD_GAP) { BestTimeCard(runHours, s.units, skyModel::peek) }
         }
@@ -325,11 +339,12 @@ private fun todayOn(s: HomeState, onOpenWorkout: (String) -> Unit, onOpenActivit
     val done = s.done
     val run = s.runs.firstOrNull()
     val next = s.next?.let { nextWords(it, s) }
-        ?: s.currentPlan?.startDate?.takeIf { it > s.today }?.let { stringResource(Res.string.calendar_plan_starts, Dates.dayMonthLong(it, s.today.year).resolve()) }
+    val start = s.currentPlan?.startDate?.takeIf { it > s.today }
     return when {
         toDo != null -> OnToday(toDo.definition.name, WorkoutWords.line(toDo, s.units).resolve().replaceFirstChar { it.uppercase() }) { onOpenWorkout(toDo.id) }
         done != null -> OnToday(done.definition.name, workoutLine(done, s.units).resolve()) { onOpenWorkout(done.id) }
         run != null -> OnToday(run.name, ActivityFormat.lineWithSize(run, s.units).resolve()) { onOpenActivity(run.id) }
+        start != null -> OnToday(pluralStringResource(Res.plurals.days_to_go, s.today.daysUntil(start), s.today.daysUntil(start)), stringResource(Res.string.calendar_plan_starts, Dates.dayMonthLong(start, s.today.year).resolve()))
         s.week == null -> OnToday(stringResource(Res.string.calendar_not_saved_title), stringResource(Res.string.calendar_not_saved_week))
         s.currentPlan == null && next == null -> OnToday(stringResource(Res.string.home_no_plan_title), stringResource(Res.string.home_no_plan_text))
         s.todayDay?.restDay == true -> OnToday(stringResource(Res.string.home_rest_day_title), next)

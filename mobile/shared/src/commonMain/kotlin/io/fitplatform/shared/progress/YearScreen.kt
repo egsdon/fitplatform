@@ -10,6 +10,7 @@ import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -91,11 +92,14 @@ import org.koin.compose.viewmodel.koinViewModel
 
 /** Your year: every run of it on one map, how far and how long it all was, and month by month. */
 @Composable
-fun YearScreen(onBack: () -> Unit, onOpenActivity: (String) -> Unit) {
+fun YearScreen(onBack: () -> Unit, onOpenActivity: (String) -> Unit, watch: Int? = null) {
     val vm = koinViewModel<YearViewModel>()
     val s by vm.state.collectAsStateWithLifecycle()
     var fullScreen by rememberSaveable { mutableStateOf(false) }
-    var watching by rememberSaveable { mutableStateOf(false) }
+    // From Home: that year, with its video playing.
+    var watching by rememberSaveable { mutableStateOf(watch != null) }
+    var opening by rememberSaveable { mutableStateOf(watch != null) }
+    LaunchedEffect(watch) { if (watching) vm.choose(watch) }
     val r = s.running
 
     FitPage(
@@ -116,7 +120,7 @@ fun YearScreen(onBack: () -> Unit, onOpenActivity: (String) -> Unit) {
             }
         }
     }
-    s.film?.takeIf { watching }?.let { film -> FilmDialog(rememberYearScene(film, s.units), "running-${film.year}") { watching = false } }
+    s.film?.takeIf { watching && (!opening || it.year == watch) }?.let { film -> FilmDialog(rememberYearScene(film, s.units), "running-${film.year}") { watching = false; opening = false } }
     if (fullScreen && r != null && s.routes.isNotEmpty()) {
         FullScreenRouteMap(
             route = null, marks = emptyList(), cursor = null,

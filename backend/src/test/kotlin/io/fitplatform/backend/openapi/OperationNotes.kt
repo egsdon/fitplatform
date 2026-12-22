@@ -457,6 +457,12 @@ val operationNotes: Map<String, OperationNotes> = mapOf(
         description = "The town is the one nearest to where most of your runs start. Its streets come from OpenStreetMap, looked up once with " +
             "the town's centre; until they are here `status` is `LOOKING`. A street counts where a run went along it, not across it.",
     ),
+    "streetsRoutes" to OperationNotes(
+        summary = "Loops through streets you haven't run",
+        description = "Up to three loops of about `meters`, best first, from where your latest runs usually start, along the streets of your town. " +
+            "Worked out from the map alone: nobody checked the traffic. Empty until the town's streets are here.",
+        params = mapOf("meters" to ParamNote("How long, 2000 to 30000.")),
+    ),
     "shoeAll" to OperationNotes(
         summary = "List your shoes",
         description = "In use first (the default first), then retired; each oldest first. `distanceM` is what the shoe " +

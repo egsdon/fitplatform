@@ -37,4 +37,8 @@ interface ReminderSettings {
     /** The trophies already seen on their page, by name; the others are new. */
     fun trophiesSeen(): Set<String> = emptySet()
     fun seeTrophies(names: Set<String>) {}
+
+    /** The year whose video was opened from Home. */
+    fun yearSeen(): Int? = null
+    fun seeYear(year: Int?) {}
 }

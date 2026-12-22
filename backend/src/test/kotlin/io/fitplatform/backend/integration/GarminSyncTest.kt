@@ -477,6 +477,7 @@ class GarminSyncTest : IntegrationTest() {
 
     @Test
     fun `Garmin's own VO2max comes along, a year and more of it, and shows in the progress`() {
+        atNoon()
         val today = LocalDate.ofInstant(clock.at, ZoneOffset.UTC)
         garmin.vo2max[today.minusDays(400)] = "\"vo2MaxPreciseValue\":47.12,\"vo2MaxValue\":47.0"
         garmin.vo2max[today.minusDays(20)] = "\"vo2MaxPreciseValue\":50.26,\"vo2MaxValue\":50.0"
@@ -534,7 +535,8 @@ class GarminSyncTest : IntegrationTest() {
 
     @Test
     fun `a 404 means no VO2max for those days`() {
-        val asked = LocalDate.ofInstant(clock.at, ZoneOffset.UTC) // the hour below may pass midnight
+        atNoon()
+        val asked = LocalDate.ofInstant(clock.at, ZoneOffset.UTC)
         garmin.vo2maxStatus = 404
         garmin.add(1, "2026-12-01")
         repeat(6) { clock.forward(10); sync.runDue() }
@@ -698,6 +700,9 @@ class GarminSyncTest : IntegrationTest() {
     }
 
     /** Today where the test user lives, as Garmin files days. */
+    /** For tests that let time pass: midnight stays far away, whenever they run. */
+    private fun atNoon() { clock.at = LocalDate.ofInstant(clock.at, ZoneOffset.UTC).atTime(12, 0).toInstant(ZoneOffset.UTC) }
+
     private fun today(): LocalDate = LocalDate.ofInstant(clock.at, java.time.ZoneId.of("Europe/Belgrade"))
 
     /** account.json of the export, without spaces and line ends. */

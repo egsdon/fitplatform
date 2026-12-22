@@ -9,15 +9,21 @@ import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 import org.springframework.boot.context.properties.ConfigurationProperties
 import org.springframework.http.HttpHeaders
+import org.springframework.http.MediaType
 import org.springframework.http.client.JdkClientHttpRequestFactory
 import org.springframework.stereotype.Component
 import org.springframework.util.LinkedMultiValueMap
 import org.springframework.web.client.RestClient
 import org.springframework.web.client.RestClientException
 
-/** An Overpass server, which answers questions about OpenStreetMap. The public one needs no key, and is often busy. */
+/** An Overpass server, which answers questions about OpenStreetMap. The public one needs no key, is often
+ * busy, and is there for people, not for programs: a town is asked for once, when someone opens its page, never on a schedule. */
 @ConfigurationProperties("fitplatform.streets")
-data class StreetsProperties(val baseUrl: String = "https://overpass-api.de")
+data class StreetsProperties(
+    val baseUrl: String = "https://overpass-api.de",
+    /** Look a town up when someone opens its page. Off in the tests, which do it themselves. */
+    val whenOpened: Boolean = true,
+)
 
 class StreetsUnavailable(message: String, cause: Throwable? = null) : RuntimeException(message, cause)
 
@@ -28,7 +34,7 @@ class Street(val name: String?, val points: List<Pair<Double, Double>>)
 @Component
 class StreetSource(private val props: StreetsProperties) {
     private val rest = RestClient.builder().requestFactory(
-        JdkClientHttpRequestFactory(HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(10)).build()).apply { setReadTimeout(Duration.ofSeconds(90)) },
+        JdkClientHttpRequestFactory(HttpClient.newBuilder().version(HttpClient.Version.HTTP_1_1).connectTimeout(Duration.ofSeconds(10)).build()).apply { setReadTimeout(Duration.ofSeconds(90)) },
     ).build()
     private val json = Json { ignoreUnknownKeys = true }
 
@@ -37,6 +43,7 @@ class StreetSource(private val props: StreetsProperties) {
             .format(Locale.ROOT, radius(city), city.lat, city.lng)
         val body = try {
             rest.post().uri("${props.baseUrl.trimEnd('/')}/api/interpreter").header(HttpHeaders.USER_AGENT, "fitness-app/1.0")
+                .contentType(MediaType.APPLICATION_FORM_URLENCODED)
                 .body(LinkedMultiValueMap(mapOf("data" to listOf(question)))).retrieve().body(String::class.java)
         } catch (e: RestClientException) {
             throw StreetsUnavailable("The street service couldn't answer", e)

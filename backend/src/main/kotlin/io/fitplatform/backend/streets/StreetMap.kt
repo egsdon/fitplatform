@@ -21,6 +21,7 @@ class StreetMap(streets: List<List<Pair<Double, Double>>>) {
     private fun y(p: Pair<Double, Double>) = (p.first - origin.first) * METERS_PER_DEGREE
 
     private val pieces: List<Piece> = streets.flatMapIndexed { i, line -> cut(i, line) }
+    private val firstPiece: Map<Int, Int> = HashMap<Int, Int>().also { m -> pieces.forEachIndexed { i, p -> m.putIfAbsent(p.street, i) } }
     private val cells = HashMap<Long, MutableList<Int>>().also { cells ->
         pieces.forEachIndexed { i, p ->
             for (cx in cell(minOf(p.ax, p.bx) - NEAR_M)..cell(maxOf(p.ax, p.bx) + NEAR_M)) {
@@ -31,6 +32,9 @@ class StreetMap(streets: List<List<Pair<Double, Double>>>) {
 
     /** The index of the street a piece belongs to. */
     fun street(piece: Int): Int = pieces[piece].street
+
+    /** The piece of [street] that is [meters] along it. */
+    fun pieceAt(street: Int, meters: Double): Int? = firstPiece[street]?.let { first -> (first + (meters / pieces[first].meters).toInt()).takeIf { it < pieces.size && pieces[it].street == street } ?: (first until pieces.size).takeWhile { pieces[it].street == street }.last() }
 
     fun metersByStreet(): DoubleArray = DoubleArray(pieces.lastOrNull()?.let { it.street + 1 } ?: 0).also { m -> pieces.forEach { m[it.street] += it.meters } }
 

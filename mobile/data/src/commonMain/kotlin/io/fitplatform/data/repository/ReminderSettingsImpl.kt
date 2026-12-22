@@ -44,6 +44,12 @@ class ReminderSettingsImpl(private val settings: Settings) : ReminderSettings {
         if (names.isEmpty()) settings.remove(TROPHIES) else settings.putString(TROPHIES, names.sorted().joinToString(","))
     }
 
+    override fun yearSeen(): Int? = settings.getIntOrNull(YEAR)
+
+    override fun seeYear(year: Int?) {
+        if (year == null) settings.remove(YEAR) else settings.putInt(YEAR, year)
+    }
+
     private companion object {
         const val ON = "morning_reminder_on"
         const val MINUTE = "morning_reminder_minute"
@@ -52,6 +58,7 @@ class ReminderSettingsImpl(private val settings: Settings) : ReminderSettings {
         const val SKIPPED = "notify_skipped"
         const val STYLE = "notify_style"
         const val SEEN = "notify_seen_up_to"
+        const val YEAR = "year_seen"
         const val TROPHIES = "trophies_seen"
     }
 }

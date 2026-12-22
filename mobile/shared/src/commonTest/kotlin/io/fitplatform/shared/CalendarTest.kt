@@ -283,7 +283,7 @@ private object FixedClock : Clock {
     override fun now() = Instant.parse("2026-12-09T10:00:00Z")
 }
 
-private class FakeProfiles(restDays: Set<Int> = emptySet(), units: UnitSystem = UnitSystem.METRIC) : ProfileRepository {
+internal class FakeProfiles(restDays: Set<Int> = emptySet(), units: UnitSystem = UnitSystem.METRIC) : ProfileRepository {
     val cache = MutableStateFlow<Profile?>(
         Profile(
             userId = "u1", email = "a@b.c", displayName = "Ada", timezone = "Europe/Belgrade", unitSystem = units,
@@ -297,7 +297,7 @@ private class FakeProfiles(restDays: Set<Int> = emptySet(), units: UnitSystem = 
     override suspend fun update(draft: ProfileDraft, expectedVersion: Long): Outcome<Profile> = error("unused")
 }
 
-private class FakeIntegrations : IntegrationRepository {
+internal class FakeIntegrations : IntegrationRepository {
     var result: Outcome<IntegrationDto> = Outcome.Success(
         IntegrationDto(
             IntegrationProvider.GARMIN, configured = true, status = IntegrationStatus.CONNECTED,
@@ -1181,7 +1181,7 @@ class HomeViewModelTest {
 
         // Offline: the saved copy stays, and says so.
         vm.refresh()
-        assertEquals(listOf(monday to LocalDate(2026, 12, 20)), training.fetches, "this week and the next, for what comes after Sunday")
+        assertEquals(listOf(LocalDate(2026, 11, 30) to LocalDate(2026, 12, 20)), training.fetches, "this week, the next for what comes after Sunday, and the last to look back on")
         assertTrue(vm.state.value.offline)
         assertEquals("friday", vm.state.value.next?.id)
 

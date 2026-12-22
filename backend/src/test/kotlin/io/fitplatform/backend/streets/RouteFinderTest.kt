@@ -1,0 +1,48 @@
+package io.fitplatform.backend.streets
+
+import kotlin.math.abs
+import kotlin.math.cos
+import kotlin.math.hypot
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertTrue
+
+class RouteFinderTest {
+    private val perLng = 111_320.0 * cos(Math.toRadians(44.8))
+    private fun at(x: Int, y: Int) = 44.8 + y * 100 / 111_320.0 to 20.45 + x * 100 / perLng
+
+    /** 3 by 3 km of streets every 200 m, with a corner every 100 m, and one street that touches none of them. */
+    private val streets = (0..30 step 2).flatMap { i -> listOf(Street("n$i", (0..30).map { at(i, it) }), Street("e$i", (0..30).map { at(it, i) })) } +
+        Street("far", listOf(at(60, 60), at(61, 60)))
+
+    private fun check(r: FoundRoute, meters: Double) {
+        assertTrue(abs(r.meters - meters) <= meters * 0.12, "${r.meters}")
+        assertEquals(r.points.first(), r.points.last(), "a loop")
+        val steps = r.points.zipWithNext { a, b -> hypot((a.first - b.first) * 111_320, (a.second - b.second) * perLng) }
+        assertTrue(steps.all { abs(it - 100) < 1 }, "along the streets only")
+        assertTrue(r.points.windowed(3).none { it[0] == it[2] }, "no turning on the spot")
+    }
+
+    @Test
+    fun `loops are as long as asked, start at home and differ from each other`() {
+        val loops = RouteFinder(streets) { _, _ -> true }.loops(at(14, 14), 6_000.0)
+        assertEquals(3, loops.size)
+        loops.forEach { check(it, 6_000.0); assertEquals(at(14, 14), it.points.first()); assertTrue(it.newMeters > it.meters * 0.7) }
+        assertTrue(loops[1].edges.count { it in loops[0].edges } < loops[1].edges.size * 0.6)
+    }
+
+    @Test
+    fun `new streets are preferred`() {
+        // Everything west of the start is run.
+        val loops = RouteFinder(streets) { i, m -> streets[i].let { s -> s.points[(m / 100).toInt().coerceAtMost(s.points.size - 1)].second >= at(14, 0).second } }.loops(at(14, 14), 5_000.0)
+        val best = loops.first()
+        check(best, 5_000.0)
+        assertTrue(best.newMeters > best.meters * 0.7, "${best.newMeters} of ${best.meters}")
+    }
+
+    @Test
+    fun `no town, or one too small, has no loop`() {
+        assertTrue(RouteFinder(emptyList()) { _, _ -> true }.loops(at(0, 0), 5_000.0).isEmpty())
+        assertTrue(RouteFinder(listOf(Street(null, listOf(at(0, 0), at(3, 0))))) { _, _ -> true }.loops(at(0, 0), 5_000.0).isEmpty())
+    }
+}

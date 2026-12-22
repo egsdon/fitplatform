@@ -16,13 +16,13 @@ Each item says why it's needed, how to get it, where it goes, and what's ready o
 
 - **Why:** activities from your watch come through it. Garmin made this tier for people building tools for their own data. It's free, self-serve, with no application. It covers activities (summaries and FIT files) and health data, but not the Training API (item 2). The server asks Garmin for new activities when you open the app, and every 10 minutes.
 - **How:** sign in at [connect.garmin.com](https://connect.garmin.com), then Settings → Personal API token (`connect.garmin.com/app/settings/personalApiToken`). Create the key, with the longest validity offered (365 days).
-- **Where it goes:** on your computer, in `.fitplatform\garmin.env` in your user folder, as `GARMIN_PERSONAL_API_KEY=<the key>`. Then one command puts it on the server without showing it ([infra/server/README.md](../infra/server/README.md), "The Garmin key").
+- **Where it goes:** in the app, under Me → Settings → Garmin Connect. The server checks it with Garmin and keeps it encrypted; it isn't saved on the phone. The server needs `TOKEN_ENCRYPTION_KEY` and exactly one email in `ALLOWED_EMAILS`. Or, without the app: on your computer, in `.fitplatform\garmin.env` in your user folder, as `GARMIN_PERSONAL_API_KEY=<the key>`. Then one command puts it on the server without showing it ([infra/server/README.md](../infra/server/README.md), "The Garmin key").
 - **Ready on our side:**
   - the sync: new activities, and your older ones a few at a time ([04-garmin-integration.md](04-garmin-integration.md) §4.2);
   - FIT parsing, which turns a file into an activity with its laps, splits and best efforts;
   - matching an activity to the planned workout;
   - Garmin attribution ([04-garmin-integration.md](04-garmin-integration.md) §4.7).
-- **When it ends:** the key expires after the time you chose, a year at most, and Garmin emails you a week before. Create a new one and run the same command again. Until then the app says the key no longer works.
+- **When it ends:** the key expires after the time you chose, a year at most, and Garmin emails you a week before. Create a new one and paste it in the same place. Until then the app says the key no longer works.
 
 ## 2. Workouts in the Garmin calendar: your choice
 

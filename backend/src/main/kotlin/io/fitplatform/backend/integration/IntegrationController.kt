@@ -5,6 +5,7 @@ import io.fitplatform.backend.integration.garmin.GarminConnectionService
 import io.fitplatform.backend.integration.garmin.GarminSyncService
 import io.fitplatform.contracts.api.ApiPaths
 import io.fitplatform.contracts.api.integration.ConnectIntegrationDto
+import io.fitplatform.contracts.api.integration.GarminKeyRequest
 import io.fitplatform.contracts.api.integration.GarminSyncDto
 import io.fitplatform.contracts.api.integration.IntegrationDto
 import org.springframework.http.HttpStatus
@@ -14,6 +15,7 @@ import org.springframework.security.oauth2.jwt.Jwt
 import org.springframework.web.bind.annotation.DeleteMapping
 import org.springframework.web.bind.annotation.GetMapping
 import org.springframework.web.bind.annotation.PostMapping
+import org.springframework.web.bind.annotation.RequestBody
 import org.springframework.web.bind.annotation.RequestParam
 import org.springframework.web.bind.annotation.ResponseStatus
 import org.springframework.web.bind.annotation.RestController
@@ -28,6 +30,11 @@ class IntegrationController(private val garmin: GarminConnectionService, private
     fun connectGarmin(@AuthenticationPrincipal jwt: Jwt): ConnectIntegrationDto = jwt.userId().let { user ->
         if (garmin.personalOwner() == user) sync.connect(user) else garmin.start(user)
     }
+
+    /** Keeps the owner's Personal API key, given in the app, once Garmin has accepted it. */
+    @PostMapping(ApiPaths.GARMIN_KEY)
+    fun setGarminKey(@AuthenticationPrincipal jwt: Jwt, @RequestBody req: GarminKeyRequest): IntegrationDto =
+        sync.connectWithKey(jwt.userId(), req.apiKey)
 
     /** Asks Garmin for new activities now, for an app that was just opened. Also happens by itself every 10 minutes. */
     @PostMapping(ApiPaths.GARMIN_SYNC)

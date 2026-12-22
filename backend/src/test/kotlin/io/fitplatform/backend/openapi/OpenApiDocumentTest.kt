@@ -3,6 +3,7 @@ package io.fitplatform.backend.openapi
 import io.fitplatform.backend.testJpeg
 import io.fitplatform.contracts.api.account.ChangePasswordRequest
 import io.fitplatform.contracts.api.account.UpdateAccountRequest
+import io.fitplatform.contracts.api.integration.GarminKeyRequest
 import java.util.UUID
 import io.fitplatform.contracts.api.activity.ActivityShoeDto
 import io.fitplatform.contracts.api.activity.ShoeChangeRequest
@@ -284,6 +285,7 @@ class OpenApiDocumentTest : IntegrationTest() {
         api.call("integrationList", 200, get(ApiPaths.INTEGRATIONS, token))
         api.call("integrationList", 401, get(ApiPaths.INTEGRATIONS))
         api.call("integrationConnectGarmin", 503, postAction(ApiPaths.GARMIN_CONNECT, token))
+        api.call("integrationSetGarminKey", 503, post(ApiPaths.GARMIN_KEY, GarminKeyRequest("test-garmin-key"), token))
         api.call("integrationSyncGarmin", 200, postAction(ApiPaths.GARMIN_SYNC, token))
         api.call("integrationGarminCallback", 302, get(ApiPaths.GARMIN_CALLBACK).param("state", "unknown").param("code", "x"))
         api.call("integrationDisconnectGarmin", 204, MockMvcRequestBuilders.delete(ApiPaths.INTEGRATION_GARMIN).header("Authorization", "Bearer $token"))

@@ -1,5 +1,11 @@
 package io.fitplatform.backend.integration
 
+import io.fitplatform.backend.config.SecurityProperties
+import io.fitplatform.backend.identity.UserRepository
+import io.fitplatform.backend.integration.garmin.GarminKeys
+import io.fitplatform.backend.post
+import io.fitplatform.contracts.api.error.ErrorCodes
+import io.fitplatform.contracts.api.integration.GarminKeyRequest
 import kotlinx.datetime.toKotlinLocalDate
 import io.fitplatform.contracts.api.profile.ValueSource
 import io.fitplatform.contracts.api.progress.NightDto
@@ -73,6 +79,9 @@ class GarminSyncTest : IntegrationTest() {
     @Autowired private lateinit var jdbc: JdbcClient
     @Autowired private lateinit var props: GarminProperties
     @Autowired private lateinit var connection: GarminConnectionService
+    @Autowired private lateinit var keys: GarminKeys
+    @Autowired private lateinit var security: SecurityProperties
+    @Autowired private lateinit var users: UserRepository
     @Autowired private lateinit var repo: GarminSyncRepository
     @Autowired private lateinit var integrations: IntegrationRepository
     @Autowired private lateinit var imports: ActivityImportService
@@ -91,8 +100,8 @@ class GarminSyncTest : IntegrationTest() {
     private val clock = TestClock()
 
     /** As after a server start: nothing in memory. */
-    private fun newSync() = GarminPersonalClient(props, clock).let { client ->
-        GarminSyncService(props, connection, client, repo, integrations, imports, GarminHealthSync(GarminHealthReader(client), healthRepo, profiles, clock), clock)
+    private fun newSync(props: GarminProperties = this.props, keys: GarminKeys = this.keys, connection: GarminConnectionService = this.connection) = GarminPersonalClient(props, keys, clock).let { client ->
+        GarminSyncService(props, connection, client, keys, repo, integrations, imports, GarminHealthSync(GarminHealthReader(client), healthRepo, profiles, clock), clock)
     }
     private lateinit var sync: GarminSyncService
 
@@ -343,6 +352,75 @@ class GarminSyncTest : IntegrationTest() {
         assertEquals(IntegrationStatus.CONNECTED, status().status)
         assertNull(status().lastError)
         assertEquals(1, sync.checkNow(user).imported)
+    }
+
+    @Test
+    fun `a new key given in the app takes over, and is kept encrypted`() {
+        garmin.add(1, "2026-12-01")
+        garmin.accepted = setOf("new-key")
+        assertFalse(sync.checkNow(user).checked)
+        assertEquals(IntegrationStatus.NEEDS_REAUTH, status().status)
+        assertTrue(status().takesKey)
+
+        val wrong = perform(post(ApiPaths.GARMIN_KEY, GarminKeyRequest("wrong-key"), me.accessToken))
+        assertEquals(ErrorCodes.GARMIN_KEY_REFUSED, wrong.problem(400).code)
+        assertEquals(ErrorCodes.VALIDATION_FAILED, perform(post(ApiPaths.GARMIN_KEY, GarminKeyRequest("two words"), me.accessToken)).problem(400).code)
+        assertEquals(IntegrationStatus.NEEDS_REAUTH, status().status, "a wrong key changes nothing")
+
+        val saved = perform(post(ApiPaths.GARMIN_KEY, GarminKeyRequest(" new-key\n"), me.accessToken))
+        assertEquals(200, saved.response.status)
+        assertFalse("new-key" in saved.response.contentAsString)
+        assertEquals(IntegrationStatus.CONNECTED, saved.decode<IntegrationDto>().status)
+        assertNull(status().lastError)
+        val stored = jdbc.sql("select api_key_enc from garmin_key where user_id = :u").param("u", user).query { rs, _ -> rs.getBytes(1) }.single()
+        assertFalse("new-key" in stored.decodeToString())
+
+        // Also after a restart, and before the server's own.
+        clock.forward(24 * 60)
+        garmin.tokenCalls.clear()
+        assertEquals(1, newSync().checkNow(user).imported)
+        assertEquals(listOf("ApiKey new-key"), garmin.tokenCalls.toList())
+
+        // When it ends, the server's own is tried too.
+        garmin.accepted = setOf(KEY)
+        assertTrue(newSync().checkNow(user).checked)
+
+        // Disconnecting forgets it.
+        assertEquals(204, perform(delete(ApiPaths.INTEGRATION_GARMIN, me.accessToken)).response.status)
+        assertEquals(listOf(KEY), keys.all())
+    }
+
+    @Test
+    fun `Garmin being down keeps the key that is there`() {
+        garmin.tokenStatus = 500
+        val res = perform(post(ApiPaths.GARMIN_KEY, GarminKeyRequest("new-key"), me.accessToken))
+        assertEquals(ErrorCodes.GARMIN_UNAVAILABLE, res.problem(502).code)
+        assertEquals(listOf(KEY), keys.all())
+        assertEquals(401, perform(post(ApiPaths.GARMIN_KEY, GarminKeyRequest("new-key"))).response.status)
+    }
+
+    @Test
+    fun `a server without a key of its own starts with the one from the app`() {
+        garmin.add(1, "2026-12-01")
+        val none = props.copy(personalApiKey = "")
+        val noKeys = GarminKeys(none, security, users, jdbc)
+        val conn = GarminConnectionService(none, security, integrations, noKeys, clock)
+        val own = newSync(none, noKeys, conn)
+        assertFalse(conn.status(user).configured)
+        assertTrue(conn.status(user).takesKey)
+        assertFalse(conn.status(UUID.randomUUID()).takesKey, "only the owner")
+        own.runDue()
+        assertEquals(0, garmin.tokenCalls.size)
+
+        val now = own.connectWithKey(user, "new-key")
+        assertTrue(now.configured && now.capabilities.activityImport)
+        assertEquals(IntegrationStatus.CONNECTED, now.status)
+        assertEquals(1, own.checkNow(user).imported)
+
+        conn.disconnect(user)
+        assertFalse(conn.status(user).configured)
+        assertEquals(IntegrationStatus.NOT_CONNECTED, conn.status(user).status)
+        assertFalse(own.checkNow(user).checked)
     }
 
     @Test
@@ -653,6 +731,9 @@ class GarminSyncTest : IntegrationTest() {
         @Volatile var token = "first"
         @Volatile var tokenAnswer = DEFAULT_ANSWER
         @Volatile var tokenStatus = 200
+
+        /** The keys it takes; null: any. */
+        @Volatile var accepted: Set<String>? = null
         @Volatile var listStatus = 200
         @Volatile var retryAfter: String? = null
         @Volatile var onDownload: (Long) -> Unit = {}
@@ -676,8 +757,9 @@ class GarminSyncTest : IntegrationTest() {
         val server: HttpServer = HttpServer.create(InetSocketAddress("127.0.0.1", 0), 0).apply {
             createContext("/personalapitoken-service/personal-api/personal-api-key/token") { x ->
                 tokenCalls += x.requestHeaders.getFirst("Authorization").orEmpty()
-                val ok = x.requestMethod == "POST" && tokenStatus == 200
-                x.answer(if (ok) 200 else tokenStatus, if (ok) tokenAnswer.replace("%s", token).encodeToByteArray() else ByteArray(0))
+                val known = accepted?.let { tokenCalls.last().removePrefix("ApiKey ") in it } ?: true
+                val ok = x.requestMethod == "POST" && tokenStatus == 200 && known
+                x.answer(if (ok) 200 else if (!known) 401 else tokenStatus, if (ok) tokenAnswer.replace("%s", token).encodeToByteArray() else ByteArray(0))
             }
             createContext("/activitylist-service/activities/search/activities") { x ->
                 if (!x.allowed()) return@createContext
@@ -782,7 +864,7 @@ class GarminSyncTest : IntegrationTest() {
 
         fun reset() {
             items.clear(); tokenCalls.clear(); lists.clear(); downloads.clear()
-            token = "first"; tokenAnswer = DEFAULT_ANSWER; tokenStatus = 200; listStatus = 200; retryAfter = null; onDownload = {}
+            accepted = null; token = "first"; tokenAnswer = DEFAULT_ANSWER; tokenStatus = 200; listStatus = 200; retryAfter = null; onDownload = {}
             vo2max.clear(); vo2maxCalls.clear(); vo2maxStatus = 200
             sleep.clear(); hrv.clear(); summaries.clear(); weights.clear(); zones = null; healthCalls.clear(); sleepStatus = 200
             fitnessAge = null; weekStartsOn = "monday"
@@ -811,6 +893,7 @@ class GarminSyncTest : IntegrationTest() {
             registry.add("fitplatform.garmin.download-pause") { "0ms" }
             registry.add("fitplatform.garmin.sync-schedule") { "false" } // tests call it with the time they need
             registry.add("fitplatform.security.allowed-emails") { OWNER }
+            registry.add("fitplatform.security.token-encryption-key") { java.util.Base64.getEncoder().encodeToString(ByteArray(32) { 7 }) }
         }
     }
 }

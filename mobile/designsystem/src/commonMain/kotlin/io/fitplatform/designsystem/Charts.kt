@@ -20,7 +20,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.AnimationVector1D
 import androidx.compose.animation.core.tween
@@ -47,7 +46,6 @@ import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.drawText
 import androidx.compose.ui.text.rememberTextMeasurer
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import kotlin.math.max
@@ -99,7 +97,7 @@ fun FitBarChart(
                     i == ongoing -> FitColors.Accent
                     i == selected -> FitColors.White
                     v <= 0 -> FitColors.Field
-                    else -> FitColors.Bar
+                    else -> FitColors.Ran
                 }
                 drawRoundRect(color, Offset(slot * i + gap / 2, bottom - h), Size(width, h), CornerRadius(minOf(7.dp.toPx(), width / 2, h / 2)))
                 if (i == selected && v > 0) {
@@ -188,7 +186,7 @@ fun LabeledBars(
 class LineSeries(val name: String, val values: List<Double?>, val color: Color)
 
 /**
- * Lines over a shared x (days or weeks), on one scale. Tap or drag to pick an x: an orange line and dots show it,
+ * Lines over a shared x (days or weeks), on one scale. Tap or drag to pick an x: a white line and dots show it,
  * and the screen says the values, or [selectedLabel] does, in a bubble at the top. A point with no neighbours is
  * drawn as a dot. For screen readers the chart is one element described by [description]; the screen gives the picked
  * values as text.
@@ -229,11 +227,11 @@ fun FitLineChart(
         fun y(v: Double) = bottom - (((v - lo) / (hi - lo)) * (bottom - edge)).toFloat()
         fun x(i: Int) = if (count == 1) (edge + right) / 2 else edge + (right - edge) * i / (count - 1)
 
-        selected?.let { drawLine(FitColors.Accent, Offset(x(it), 0f), Offset(x(it), bottom + edge), strokeWidth = 1.5.dp.toPx()) }
+        selected?.let { drawLine(FitColors.White, Offset(x(it), 0f), Offset(x(it), bottom + edge), strokeWidth = 1.5.dp.toPx()) }
         // Drawn from the left as the page comes up.
         val p = drawn()
         if (p < 1f) clipRect(right = edge + (right - edge) * p + edge) { lines(series, { x(it) }, { y(it) }) } else lines(series, { x(it) }, { y(it) })
-        selected?.let { i -> series.firstOrNull()?.values?.getOrNull(i)?.let { v -> dot(Offset(x(i), y(v)), FitColors.Accent) } }
+        selected?.let { i -> series.firstOrNull()?.values?.getOrNull(i)?.let { v -> dot(Offset(x(i), y(v)), FitColors.White) } }
         if (selected != null && selectedLabel != null) {
             val laid = measurer.measure(selectedLabel, bubbleStyle)
             val pad = Offset(10.dp.toPx(), 5.dp.toPx())

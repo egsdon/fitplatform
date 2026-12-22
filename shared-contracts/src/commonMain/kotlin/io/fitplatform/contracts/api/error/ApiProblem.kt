@@ -53,6 +53,12 @@ object ErrorCodes {
     /** This server doesn't have Garmin's keys yet, so connecting to Garmin isn't possible. */
     const val GARMIN_NOT_CONFIGURED = "GARMIN_NOT_CONFIGURED"
 
+    /** Garmin didn't accept the Personal API key. */
+    const val GARMIN_KEY_REFUSED = "GARMIN_KEY_REFUSED"
+
+    /** Garmin couldn't be reached, or asked to wait. */
+    const val GARMIN_UNAVAILABLE = "GARMIN_UNAVAILABLE"
+
     /** This server can't keep an intervals.icu key: its token encryption key isn't set. */
     const val INTERVALS_NOT_CONFIGURED = "INTERVALS_NOT_CONFIGURED"
 

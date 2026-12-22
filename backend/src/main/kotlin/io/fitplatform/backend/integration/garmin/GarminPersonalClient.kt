@@ -60,7 +60,7 @@ data class GarminVo2max(val day: LocalDate, val value: Int, val precise: Double?
  * no refresh tokens. Garmin doesn't publish its rate limits, only that an app must accept being told to slow down.
  */
 @Component
-class GarminPersonalClient(private val props: GarminProperties, private val clock: Clock) {
+class GarminPersonalClient(props: GarminProperties, private val keys: GarminKeys, private val clock: Clock) {
     private val log = LoggerFactory.getLogger(javaClass)
     private val base = props.personalBaseUrl.trimEnd('/')
     private val rest = RestClient.builder().requestFactory(
@@ -132,11 +132,32 @@ class GarminPersonalClient(private val props: GarminProperties, private val cloc
         return if (body.decodeToString().isBlank()) null else parse(body)
     }
 
-    /** Buys a new token with the key, which also checks that Garmin still accepts the key. */
+    /** Buys a new token with the key, which also checks that Garmin still accepts it. With two keys, the first one it takes. */
     @Synchronized
     fun renewToken(): String {
         token = null
-        val answer = send("$base/personalapitoken-service/personal-api/personal-api-key/token", post = true, "ApiKey ${props.personalApiKey}")
+        var refused: GarminApiException? = null
+        for (key in keys.all()) {
+            try {
+                return buy(key).also { token = it }.value
+            } catch (e: GarminApiException) {
+                if (e.reason != KEY_REFUSED) throw e
+                refused = e
+            }
+        }
+        throw refused ?: GarminApiException(KEY_REFUSED, "There is no Garmin key")
+    }
+
+    /** Checks a [key] with Garmin, keeps it with [save] once accepted, and uses it from then on. */
+    @Synchronized
+    fun switchTo(key: String, save: () -> Unit) {
+        val bought = buy(key)
+        save()
+        token = bought
+    }
+
+    private fun buy(key: String): Token {
+        val answer = send("$base/personalapitoken-service/personal-api/personal-api-key/token", post = true, "ApiKey $key")
         if (answer.status in listOf(400, 401, 403)) throw GarminApiException(KEY_REFUSED, "Garmin refused the key (${answer.status})")
         // Not "not found", which would say the activity being downloaded has no file.
         if (answer.status == 404) throw GarminApiException(UNAVAILABLE, "Garmin's token address answered 404")
@@ -153,9 +174,8 @@ class GarminPersonalClient(private val props: GarminProperties, private val cloc
         )
         val seconds = (json as? JsonObject)?.let { o -> LIFETIME_FIELDS.firstNotNullOfOrNull { (o[it] as? JsonPrimitive)?.longOrNull } }
         val lifetime = seconds?.let(Duration::ofSeconds)?.coerceAtMost(TOKEN_LIFETIME) ?: TOKEN_LIFETIME
-        token = Token(value, clock.instant() + lifetime - TOKEN_MARGIN)
         log.info("Got a Garmin access token, good for {} minutes", lifetime.toMinutes())
-        return value
+        return Token(value, clock.instant() + lifetime - TOKEN_MARGIN)
     }
 
     private fun get(path: String): ByteArray {

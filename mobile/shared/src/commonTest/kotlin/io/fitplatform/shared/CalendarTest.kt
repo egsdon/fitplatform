@@ -293,6 +293,7 @@ private class FakeIntegrations : IntegrationRepository {
     )
     override suspend fun garmin() = result
     override suspend fun startGarminConnect(): Outcome<String> = error("unused")
+    override suspend fun setGarminKey(apiKey: String): Outcome<IntegrationDto> = error("unused")
     override suspend fun disconnectGarmin(): Outcome<Unit> = error("unused")
 }
 

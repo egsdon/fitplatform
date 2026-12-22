@@ -55,6 +55,22 @@ object FitColors {
     /** Bars that aren't the one spoken of. */
     val Bar = Color(0xFF4A4E57)
     val BarLow = Color(0xFF3B3F47)
+
+    /** Running that is over, beside [Accent] for today and this week. */
+    val Ran = Color(0xFFA3532F)
+
+    /** Sleep and the heart. */
+    val Night = Color(0xFF7C6FF0)
+
+    /** Done, and the day's energy: battery, stress, steps. */
+    val Done = Color(0xFF22A88A)
+}
+
+/** What a number or graph is about, by colour: [line] for what is drawn, [text] for figures, lighter so they read well. */
+enum class FitTone(val line: Color, val text: Color) {
+    RUN(FitColors.Accent, FitColors.Accent),
+    NIGHT(FitColors.Night, Color(0xFFABA2FF)),
+    DAY(FitColors.Done, Color(0xFF55CDB0)),
 }
 
 private val Colors: ColorScheme = darkColorScheme(

@@ -50,11 +50,17 @@ data class IntegrationDto(
     val lastSuccessfulSyncAt: Instant? = null,
     val lastError: String? = null,
     val capabilities: IntegrationCapabilitiesDto,
+    /** Whether you can give your own Personal API key in the app, the first one or a new one. */
+    val takesKey: Boolean = false,
 )
 
 /** Where the app sends you to sign in at the provider: open it in the system browser. */
 @Serializable
 data class ConnectIntegrationDto(val authorizeUrl: String)
+
+/** The Personal API key from Garmin Connect. The server keeps it encrypted and never sends it back. */
+@Serializable
+data class GarminKeyRequest(val apiKey: String)
 
 /** What asking the provider for new activities came to. */
 @Serializable

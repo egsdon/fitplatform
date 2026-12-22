@@ -26,7 +26,7 @@ import kotlin.math.cos
 import kotlin.math.sin
 
 /**
- * A trophy's badge: orange once earned; grey before, with a white ring for how far along. Its mark is a few
+ * A trophy's badge: orange once earned; grey before, with an orange ring for how far along. Its mark is a few
  * characters ("21.1") or a small drawing (a sun for the early bird).
  */
 @Composable
@@ -43,7 +43,7 @@ internal fun TrophyBadge(t: Trophy, modifier: Modifier = Modifier, size: Dp = 72
                 val share = t.share * ring()
                 if (share > 0f) {
                     drawArc(
-                        FitColors.White, -90f, 360f * share, useCenter = false,
+                        FitColors.Accent, -90f, 360f * share, useCenter = false,
                         topLeft = Offset(width / 2, width / 2), size = Size(this.size.width - width, this.size.height - width),
                         style = Stroke(width, cap = StrokeCap.Round),
                     )

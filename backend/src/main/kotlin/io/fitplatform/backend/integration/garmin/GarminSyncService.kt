@@ -6,9 +6,12 @@ import io.fitplatform.backend.integration.IntegrationRepository
 import io.fitplatform.backend.integration.StoredStatus
 import io.fitplatform.contracts.api.activity.ActivitySource
 import io.fitplatform.contracts.api.activity.ImportStatus
+import io.fitplatform.contracts.api.error.ErrorCodes
+import io.fitplatform.contracts.api.error.FieldError
 import io.fitplatform.contracts.api.integration.AccessTier
 import io.fitplatform.contracts.api.integration.ConnectIntegrationDto
 import io.fitplatform.contracts.api.integration.GarminSyncDto
+import io.fitplatform.contracts.api.integration.IntegrationDto
 import java.time.Clock
 import java.time.LocalDate
 import java.time.ZoneOffset
@@ -26,6 +29,7 @@ import kotlin.time.toKotlinInstant
 import org.slf4j.LoggerFactory
 import org.springframework.boot.autoconfigure.condition.ConditionalOnBooleanProperty
 import org.springframework.context.annotation.Configuration
+import org.springframework.http.HttpStatus
 import org.springframework.scheduling.annotation.EnableScheduling
 import org.springframework.scheduling.annotation.Scheduled
 import org.springframework.stereotype.Service
@@ -42,6 +46,7 @@ class GarminSyncService(
     private val props: GarminProperties,
     private val connection: GarminConnectionService,
     private val client: GarminPersonalClient,
+    private val keys: GarminKeys,
     private val repo: GarminSyncRepository,
     private val integrations: IntegrationRepository,
     private val imports: ActivityImportService,
@@ -90,7 +95,7 @@ class GarminSyncService(
     }
 
     fun runDue() {
-        if (!props.personal) return
+        if (!keys.any) return
         val owner = connection.personalOwner() ?: return checkKeyOnce()
         if (!active(owner) || !lock.tryLock()) return
         try {
@@ -119,13 +124,7 @@ class GarminSyncService(
         val now = now()
         return try {
             client.renewToken()
-            integrations.connectWithoutTokens(userId, PROVIDER, AccessTier.PERSONAL, now)
-            // Through the history again: a disconnect can have cut a run short. What is here already is passed over.
-            repo.saveHistory(userId, GarminHistory(), now)
-            pausedUntil = null
-            lastCheck = null
-            vo2maxDue = null
-            health.reset()
+            startOver(userId, now)
             ConnectIntegrationDto(connection.appReturn("connected", null).toString())
         } catch (e: GarminApiException) {
             // Asked to connect, so a refused key shows as "connect again" even after a disconnect.
@@ -133,6 +132,37 @@ class GarminSyncService(
             onError(userId, e, now)
             ConnectIntegrationDto(connection.appReturn("error", "provider_error").toString())
         }
+    }
+
+    /** Checks a key given in the app with Garmin, keeps it encrypted, and turns the sync on. A refused one changes nothing. */
+    fun connectWithKey(userId: UUID, apiKey: String): IntegrationDto {
+        if (!keys.accepts(userId)) throw connection.notConfigured()
+        val key = apiKey.trim()
+        if (key.isEmpty() || key.length > MAX_KEY_LENGTH || key.any { it.code !in 33..126 }) {
+            throw ApiException.validation(listOf(FieldError("apiKey", "INVALID", "Paste the whole key from Garmin Connect")))
+        }
+        try {
+            client.switchTo(key) { keys.save(userId, key, clock.instant()) }
+        } catch (e: GarminApiException) {
+            log.warn("A Garmin key given in the app didn't work: {}", e.message)
+            throw if (e.reason == GarminApiException.Reason.KEY_REFUSED) {
+                ApiException(HttpStatus.BAD_REQUEST, ErrorCodes.GARMIN_KEY_REFUSED, "Garmin didn't accept the key", "Create a new key in Garmin Connect and copy all of it.")
+            } else {
+                ApiException(HttpStatus.BAD_GATEWAY, ErrorCodes.GARMIN_UNAVAILABLE, "Garmin couldn't be reached", "Try again in a few minutes.")
+            }
+        }
+        startOver(userId, now())
+        return connection.status(userId)
+    }
+
+    private fun startOver(userId: UUID, now: Instant) {
+        integrations.connectWithoutTokens(userId, PROVIDER, AccessTier.PERSONAL, now)
+        // Through the history again: a disconnect can have cut a run short. What is here already is passed over.
+        repo.saveHistory(userId, GarminHistory(), now)
+        pausedUntil = null
+        lastCheck = null
+        vo2maxDue = null
+        health.reset()
     }
 
     private fun active(userId: UUID) =
@@ -297,7 +327,7 @@ class GarminSyncService(
             GarminApiException.Reason.KEY_REFUSED -> {
                 pausedUntil = now + KEY_PAUSE
                 integrations.connectIfNew(userId, PROVIDER, AccessTier.PERSONAL, now)
-                integrations.markNeedsReauth(userId, PROVIDER, KEY_REFUSED_TEXT, now)
+                integrations.markNeedsReauth(userId, PROVIDER, KEY_REFUSED_TEXT + if (keys.accepts(userId)) "paste it in Settings." else "put it on the server.", now)
             }
             GarminApiException.Reason.RATE_LIMITED -> {
                 pausedUntil = now + (e.retryAfter?.toKotlinDuration() ?: LIMIT_PAUSE).coerceIn(1.minutes, 24.hours)
@@ -312,6 +342,7 @@ class GarminSyncService(
     private companion object {
         val PROVIDER = GarminConnectionService.PROVIDER
         const val PAGE = 50
+        const val MAX_KEY_LENGTH = 4000
         const val PAGES_PER_RUN = 5
         const val MAX_ATTEMPTS = 6
         val LOCK_WAIT = 10.seconds
@@ -328,7 +359,7 @@ class GarminSyncService(
         const val VO2MAX_CHUNK_DAYS = 28L
         const val VO2MAX_CHUNKS_PER_RUN = 4
         const val KEY_REFUSED_TEXT =
-            "Garmin no longer accepts this server's key: it expired or was deleted. Create a new one in Garmin Connect and put it on the server."
+            "Garmin no longer accepts your key: it expired or was deleted. Create a new one in Garmin Connect and "
     }
 }
 

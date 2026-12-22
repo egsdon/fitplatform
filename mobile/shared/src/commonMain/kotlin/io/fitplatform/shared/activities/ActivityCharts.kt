@@ -60,7 +60,7 @@ import org.jetbrains.compose.resources.stringResource
 import kotlin.math.roundToInt
 
 /**
- * One measurement through the activity: a white line over a faint ground, gaps left as gaps. Sliding along it moves
+ * One measurement through the activity: a line in its colour over a faint ground, gaps left as gaps. Sliding along it moves
  * one cursor through every chart and the map; its value there is at the end of the title, its extremes are below.
  */
 @Composable
@@ -85,7 +85,7 @@ internal fun MetricChart(
             Spacer(
                 Modifier.fillMaxSize().drawWithCache {
                     val shape = SeriesShape(series, size.height, { charts.xOf(it, size) }, { series.yOf(it, EDGE.toPx(), size.height - EDGE.toPx()) })
-                    onDrawBehind { draw(shape, FitColors.White, 2.dp, FitColors.Top) }
+                    onDrawBehind { draw(shape, series.metric.tone.line, 2.dp, FitColors.Top) }
                 },
             )
             CursorLine(charts, series, units, cursor, onCursor)
@@ -122,11 +122,11 @@ private fun CursorLine(charts: ChartData, series: ChartSeries, units: UnitSystem
     Canvas(Modifier.fillMaxSize().semantics { contentDescription = description }.slide(charts, onCursor).graphicsLayer { }) {
         if (at == null) return@Canvas
         val x = charts.xOf(at, size)
-        drawLine(FitColors.Accent, Offset(x, 0f), Offset(x, size.height), 2.dp.toPx())
+        drawLine(FitColors.White, Offset(x, 0f), Offset(x, size.height), 2.dp.toPx())
         series.ys[at]?.let { v ->
             val y = series.yOf(v, EDGE.toPx(), size.height - EDGE.toPx())
             drawCircle(FitColors.Ground, 8.dp.toPx(), Offset(x, y))
-            drawCircle(FitColors.Accent, 5.dp.toPx(), Offset(x, y))
+            drawCircle(FitColors.White, 5.dp.toPx(), Offset(x, y))
         }
     }
 }
@@ -156,7 +156,7 @@ private fun notes(series: ChartSeries, s: ActivitySummary, d: ActivityDetail?, u
     }
 }
 
-/** The top of an activity without a map: its heart rate in orange, with the highest, or the moment picked, marked. */
+/** The top of an activity without a map: its heart rate, with the highest, or the moment picked, marked. */
 @Composable
 internal fun HeartRateTop(
     charts: ChartData,
@@ -179,7 +179,7 @@ internal fun HeartRateTop(
             Modifier.fillMaxSize().drawWithCache {
                 val shape = SeriesShape(series, size.height, { charts.xOf(it, size) }, { series.yOf(it, (top + 34.dp).toPx(), size.height - (bottom + 46.dp).toPx()) })
                 onDrawBehind {
-                    draw(shape, FitColors.Accent, 3.5.dp, FitColors.Raised)
+                    draw(shape, series.metric.tone.line, 3.5.dp, FitColors.Raised)
                     ticks.forEach { (at, text) -> middled(measurer, text, tickStyle, (at * size.width).toFloat(), size.height - (bottom + 28.dp).toPx()) }
                 }
             },

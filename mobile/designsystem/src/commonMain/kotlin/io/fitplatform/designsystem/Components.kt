@@ -477,7 +477,7 @@ fun FitRow(
 
 /** A number and what it is. */
 @Immutable
-data class StatValue(val value: String, val label: String, val note: String? = null)
+data class StatValue(val value: String, val label: String, val note: String? = null, val color: Color = FitColors.White)
 
 /** Numbers side by side, [columns] to a row, each over what it is. */
 @Composable
@@ -487,7 +487,7 @@ fun StatGrid(stats: List<StatValue>, modifier: Modifier = Modifier, columns: Int
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 row.forEach { s ->
                     Column(Modifier.weight(1f).semantics(mergeDescendants = true) { }) {
-                        Text(s.value, style = style, maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis)
+                        Text(s.value, style = style, color = s.color, maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis)
                         Text(s.label, style = MaterialTheme.typography.bodySmall, color = FitColors.Muted)
                         if (s.note != null) Text(s.note, style = MaterialTheme.typography.labelSmall, color = FitColors.Muted)
                     }
@@ -498,9 +498,9 @@ fun StatGrid(stats: List<StatValue>, modifier: Modifier = Modifier, columns: Int
     }
 }
 
-/** How far along something is: white, or orange for what is going on now, over a grey track. */
+/** How far along something is: green, or orange for what is going on now, over a grey track. */
 @Composable
-fun FitBar(fraction: Float, modifier: Modifier = Modifier, color: Color = FitColors.White, height: Dp = 8.dp) {
+fun FitBar(fraction: Float, modifier: Modifier = Modifier, color: Color = FitColors.Done, height: Dp = 8.dp) {
     Box(modifier.fillMaxWidth().height(height).background(FitColors.Field, CircleShape)) {
         if (fraction > 0f) Box(Modifier.fillMaxWidth(fraction.coerceIn(0.02f, 1f)).height(height).background(color, CircleShape))
     }
@@ -514,7 +514,7 @@ fun DayStateMark(state: DayState, modifier: Modifier = Modifier, size: Dp = 30.d
     Box(
         modifier.size(size).then(
             when (state) {
-                DayState.DONE -> Modifier.background(FitColors.White, CircleShape)
+                DayState.DONE -> Modifier.background(FitColors.Done, CircleShape)
                 DayState.OTHER -> Modifier.background(FitColors.Bar, CircleShape)
                 DayState.TODAY -> Modifier.border(2.dp, FitColors.Accent, CircleShape)
                 DayState.PLANNED -> Modifier.border(2.dp, FitColors.Ring, CircleShape)
@@ -534,7 +534,7 @@ fun DayCircle(text: String, state: DayState?, modifier: Modifier = Modifier, siz
     Box(
         modifier.size(size).then(
             when (state) {
-                DayState.DONE -> Modifier.background(FitColors.White, CircleShape)
+                DayState.DONE -> Modifier.background(FitColors.Done, CircleShape)
                 DayState.OTHER -> Modifier.background(FitColors.Bar, CircleShape)
                 DayState.TODAY -> Modifier.border(2.dp, FitColors.Accent, CircleShape)
                 DayState.PLANNED -> Modifier.border(2.dp, FitColors.Field, CircleShape)

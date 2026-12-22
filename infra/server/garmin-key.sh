@@ -47,5 +47,5 @@ for _ in $(seq 1 60); do
   fi
   sleep 3
 done
-echo "The key is saved, but the server hasn't said yet whether Garmin accepts it. The app shows it under Profile." >&2
+echo "The key is saved, but the server hasn't said yet whether Garmin accepts it. The app shows it in Settings." >&2
 exit 1

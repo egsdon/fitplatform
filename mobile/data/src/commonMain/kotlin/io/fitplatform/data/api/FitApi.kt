@@ -11,6 +11,7 @@ import io.fitplatform.contracts.api.activity.ShoesDto
 import io.fitplatform.contracts.api.ApiPaths
 import io.fitplatform.contracts.api.integration.ConnectIntegrationDto
 import io.fitplatform.contracts.api.integration.ConnectIntervalsRequest
+import io.fitplatform.contracts.api.integration.GarminKeyRequest
 import io.fitplatform.contracts.api.integration.IntervalsDto
 import io.fitplatform.contracts.api.integration.GarminSyncDto
 import io.fitplatform.contracts.api.integration.IntegrationDto
@@ -333,6 +334,15 @@ class FitApi(engine: HttpClientEngine, config: ApiConfig, private val session: S
 
     /** The server asks Garmin and downloads new files before it answers, so allow more than for other requests. */
     suspend fun syncGarmin(): GarminSyncDto = client.post(ApiPaths.GARMIN_SYNC) {
+        timeout {
+            requestTimeoutMillis = GARMIN_TIMEOUT_MS
+            socketTimeoutMillis = GARMIN_TIMEOUT_MS
+        }
+    }.bodyOrThrow()
+
+    /** No `Idempotency-Key`: the server keeps no fingerprint of a request carrying a key. It asks Garmin before it answers. */
+    suspend fun setGarminKey(apiKey: String): IntegrationDto = client.post(ApiPaths.GARMIN_KEY) {
+        setBody(GarminKeyRequest(apiKey))
         timeout {
             requestTimeoutMillis = GARMIN_TIMEOUT_MS
             socketTimeoutMillis = GARMIN_TIMEOUT_MS

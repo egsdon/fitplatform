@@ -242,7 +242,7 @@ private fun WeekBars(week: CalendarWeek?, s: CalendarUiState) {
             color = when {
                 g == null || g.empty -> FitColors.BarLow
                 isToday -> FitColors.Accent
-                g.state == DayState.DONE -> FitColors.White
+                g.state == DayState.DONE -> FitColors.Done
                 undone -> FitColors.BarLow
                 else -> FitColors.Bar
             },
@@ -264,9 +264,10 @@ private fun LazyListScope.weekParts(
 ) {
     part(key = "volume") {
         val (done, remark) = weekWords(week, s.today, s.units)
-        Row(Modifier.fillMaxWidth().testTag(TestTags.CALENDAR_WEEK).semantics(mergeDescendants = true) { }, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            RollingText(done?.resolve() ?: "—", Modifier.alignByBaseline(), style = MaterialTheme.typography.displaySmall)
-            Text(remark.resolve(), Modifier.weight(1f).alignByBaseline(), style = MaterialTheme.typography.bodyLarge, color = FitColors.Muted, textAlign = TextAlign.End)
+        Row(Modifier.fillMaxWidth().testTag(TestTags.CALENDAR_WEEK).semantics(mergeDescendants = true) { }, horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.Bottom) {
+            RollingText(done?.resolve() ?: "—", style = MaterialTheme.typography.displaySmall)
+            // Rolling figures have no baseline to stand on, so the words are lifted to theirs.
+            Text(remark.resolve(), Modifier.weight(1f).padding(bottom = 5.dp), style = MaterialTheme.typography.bodyLarge, color = FitColors.Muted, textAlign = TextAlign.End)
         }
         if (leavesOut(week.planned) || leavesOut(week.actual)) SmallNote(stringResource(Res.string.calendar_totals_incomplete))
     }
@@ -578,7 +579,7 @@ private fun Legend(state: DayState, label: StringResource) {
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(7.dp)) {
         // A dot of the same kind, too small for the tick.
         if (state == DayState.DONE || state == DayState.OTHER) {
-            Box(Modifier.size(13.dp).background(if (state == DayState.DONE) FitColors.White else FitColors.Bar, CircleShape))
+            Box(Modifier.size(13.dp).background(if (state == DayState.DONE) FitColors.Done else FitColors.Bar, CircleShape))
         } else {
             DayStateMark(state, size = 13.dp)
         }
@@ -606,7 +607,7 @@ private fun MonthWeek(week: CalendarWeek?, monday: LocalDate, s: CalendarUiState
         val size = week?.let { maxOf(it.planned.seconds, it.actual.seconds) } ?: 0
         if (size > 0) {
             Box(Modifier.padding(top = 10.dp).fillMaxWidth((size.toFloat() / longest).coerceIn(0.05f, 1f)).height(8.dp)) {
-                FitBar(week!!.actual.seconds.toFloat() / size, color = if (thisWeek) FitColors.Accent else FitColors.White)
+                FitBar(week!!.actual.seconds.toFloat() / size, color = if (thisWeek) FitColors.Accent else FitColors.Done)
             }
         }
     }

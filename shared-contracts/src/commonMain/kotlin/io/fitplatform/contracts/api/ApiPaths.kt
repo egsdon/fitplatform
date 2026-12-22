@@ -72,6 +72,8 @@ object ApiPaths {
     const val INTEGRATIONS = "$BASE/integrations"
     const val INTEGRATION_GARMIN = "$INTEGRATIONS/garmin"
     const val GARMIN_CONNECT = "$INTEGRATION_GARMIN/connect"
+    /** The owner's Personal API key, given in the app (POST). */
+    const val GARMIN_KEY = "$INTEGRATION_GARMIN/key"
     const val GARMIN_SYNC = "$INTEGRATION_GARMIN/sync"
     /** Where Garmin sends the browser after sign-in; not called by the apps. Public: the state ties it to an account. */
     const val GARMIN_CALLBACK = "$INTEGRATION_GARMIN/callback"

@@ -98,6 +98,7 @@ Every metric carries its provenance, so the UI and the coach never present an es
 | DELETE | `/integrations/garmin` | Calls Garmin's deregistration, wipes tokens, keeps imported data unless `?purge=true` |
 | GET | `/integrations/garmin/history?cursor=` | `synchronization_history` entries |
 | POST | `/integrations/garmin/history/{id}/retry` | Re-enqueues a failed retryable job (idempotent) |
+| POST | `/integrations/garmin/key` | `{apiKey}` → `IntegrationDto`. The owner's Personal API key, given in the app: checked with Garmin, then kept encrypted (`V21`). `400 GARMIN_KEY_REFUSED`, `502 GARMIN_UNAVAILABLE` |
 | POST | `/integrations/garmin/sync` | Personal key only: checks Garmin for new activities now |
 
 **Garmin → us webhooks** (public, not under JWT auth): `POST /webhooks/garmin/{eventType}`, with `eventType` covering activities, activity details, activity files, user metrics, deregistrations and permission changes. The handler writes `inbound_event` (dedup key from the payload), returns 200 within milliseconds and processes asynchronously. Authenticity checks: unguessable path secret, a payload `userId` that must map to a connected integration, a consumer key match, and any signature or IP list Garmin documents.

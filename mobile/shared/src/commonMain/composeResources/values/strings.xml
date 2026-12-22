@@ -347,6 +347,12 @@
     <string name="garmin_title">Garmin Connect</string>
     <string name="garmin_checking">Checking…</string>
     <string name="garmin_not_configured">Not set up on this server yet. Meanwhile, import .FIT files in Settings.</string>
+    <string name="garmin_add_key">Not connected. Add your key.</string>
+    <string name="garmin_step_create">1. Open Garmin Connect and create a Personal API key.</string>
+    <string name="garmin_step_year">2. Pick one year, so it lasts the longest.</string>
+    <string name="garmin_step_paste">3. Copy the key and paste it here.</string>
+    <string name="garmin_open">Open Garmin Connect</string>
+    <string name="garmin_change_key">Use a new key</string>
     <string name="garmin_not_connected">Not connected</string>
     <string name="garmin_connected">Connected</string>
     <!-- %1$s: a date, such as Tue 15 Dec -->

@@ -17,5 +17,7 @@ class IntegrationRepositoryImpl(private val api: FitApi) : IntegrationRepository
 
     override suspend fun startGarminConnect(): Outcome<String> = apiCall { api.connectGarmin().authorizeUrl }
 
+    override suspend fun setGarminKey(apiKey: String): Outcome<IntegrationDto> = apiCall { api.setGarminKey(apiKey) }
+
     override suspend fun disconnectGarmin(): Outcome<Unit> = apiCall { api.disconnectGarmin() }
 }

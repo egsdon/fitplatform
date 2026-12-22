@@ -82,6 +82,15 @@ class IntegrationRepositoryTest {
     }
 
     @Test
+    fun aKeyIsSentOnceAndARefusalSaysSo() = runTest {
+        val h = Harness { problem(400, ErrorCodes.GARMIN_KEY_REFUSED) }
+        val error = assertIs<AppError.Server>((h.repo.setGarminKey("k") as Outcome.Failure).error)
+        assertEquals("Garmin didn't accept this key. Copy all of it and try again.", error.message)
+        assertEquals(ApiPaths.GARMIN_KEY, h.requests.single().url.encodedPath)
+        assertEquals(null, h.requests.single().headers["Idempotency-Key"])
+    }
+
+    @Test
     fun disconnectingDeletes() = runTest {
         val h = Harness { respond("", HttpStatusCode.NoContent) }
         assertIs<Outcome.Success<Unit>>(h.repo.disconnectGarmin())

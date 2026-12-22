@@ -58,10 +58,8 @@ import io.fitplatform.designsystem.FitPage
 import io.fitplatform.designsystem.FitPrimaryButton
 import io.fitplatform.designsystem.FitRow
 import io.fitplatform.designsystem.FitSecondaryButton
-import io.fitplatform.designsystem.FitTextButton
 import io.fitplatform.designsystem.MessageBanner
 import io.fitplatform.designsystem.PanelOverlap
-import io.fitplatform.designsystem.RowLine
 import io.fitplatform.designsystem.RowsCard
 import io.fitplatform.designsystem.SectionTitle
 import io.fitplatform.designsystem.SmallNote
@@ -302,7 +300,7 @@ private fun PlanBars(plan: Plan, today: LocalDate) {
                 val shape = RoundedCornerShape(8.dp)
                 val past = running && w.startsOn < monday
                 Box(
-                    Modifier.weight(1f).fillMaxHeight((w.planned.seconds.toFloat() / most).coerceIn(0.08f, 1f)).background(if (past) FitColors.White else FitColors.Bar, shape),
+                    Modifier.weight(1f).fillMaxHeight((w.planned.seconds.toFloat() / most).coerceIn(0.08f, 1f)).background(if (past) FitColors.Done else FitColors.Bar, shape),
                     contentAlignment = Alignment.BottomCenter,
                 ) {
                     if (i == now) {
@@ -653,6 +651,6 @@ private fun PlanSummaryCard(p: PlanSummary, today: LocalDate, onClick: () -> Uni
             PlanStatus.COMPLETED -> 1f
             PlanStatus.DRAFT, PlanStatus.ABANDONED -> null
         }
-        if (share != null) FitBar(share, Modifier.padding(top = 14.dp), color = if (p.status == PlanStatus.ACTIVE) FitColors.Accent else FitColors.White)
+        if (share != null) FitBar(share, Modifier.padding(top = 14.dp), color = if (p.status == PlanStatus.ACTIVE) FitColors.Accent else FitColors.Done)
     }
 }

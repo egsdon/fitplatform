@@ -4,6 +4,7 @@ import io.fitplatform.contracts.api.activity.CadenceUnit
 import io.fitplatform.contracts.api.activity.Sport
 import io.fitplatform.contracts.api.activity.StreamMetric
 import io.fitplatform.contracts.api.profile.UnitSystem
+import io.fitplatform.designsystem.FitTone
 import io.fitplatform.domain.ActivityStreams
 import io.fitplatform.shared.resources.Res
 import io.fitplatform.shared.resources.metric_cadence
@@ -22,13 +23,13 @@ import org.jetbrains.compose.resources.StringResource
 /** What the charts are drawn against. Distance when every sample has one, otherwise time. */
 enum class XAxis { DISTANCE, TIME }
 
-enum class ChartMetric(val title: StringResource) {
-    PACE(Res.string.metric_pace),
-    SPEED(Res.string.metric_speed),
-    HEART_RATE(Res.string.metric_heart_rate),
-    ELEVATION(Res.string.metric_elevation),
-    CADENCE(Res.string.metric_cadence),
-    POWER(Res.string.metric_power),
+enum class ChartMetric(val title: StringResource, val tone: FitTone) {
+    PACE(Res.string.metric_pace, FitTone.RUN),
+    SPEED(Res.string.metric_speed, FitTone.RUN),
+    HEART_RATE(Res.string.metric_heart_rate, FitTone.NIGHT),
+    ELEVATION(Res.string.metric_elevation, FitTone.DAY),
+    CADENCE(Res.string.metric_cadence, FitTone.RUN),
+    POWER(Res.string.metric_power, FitTone.RUN),
 }
 
 /**

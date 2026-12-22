@@ -40,7 +40,7 @@ At the end it prints the address the apps are built with.
   - The Garmin key has its own command, below.
   - Add the coach's key or the push keys there when you have them (names in [../.env.example](../.env.example)), then run `/opt/fitplatform/infra/server/deploy.sh` on the server.
   - Don't change `JWT_SECRET` (it signs everyone out) or `TOKEN_ENCRYPTION_KEY` (it loses the Garmin connection).
-- **The Garmin key:** save it on your computer in `.fitplatform\garmin.env`, in your user folder, as `GARMIN_PERSONAL_API_KEY=<the key>`. This command in PowerShell then puts it on the server, without showing it, and says whether Garmin accepts it. Run it again with a new key when the old one expires.
+- **The Garmin key:** easiest in the app (Me → Settings → Garmin Connect); a key given there is used before this one. Or save it on your computer in `.fitplatform\garmin.env`, in your user folder, as `GARMIN_PERSONAL_API_KEY=<the key>`. This command in PowerShell then puts it on the server, without showing it, and says whether Garmin accepts it. Run it again with a new key when the old one expires.
 
   ```powershell
   Get-Content "$HOME\.fitplatform\garmin.env" | ssh -i "$HOME\.ssh\fitplatform_server" root@<server IP> /opt/fitplatform/infra/server/garmin-key.sh

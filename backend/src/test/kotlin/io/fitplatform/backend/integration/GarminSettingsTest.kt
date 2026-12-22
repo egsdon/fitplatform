@@ -4,6 +4,7 @@ import io.fitplatform.backend.common.ApiException
 import io.fitplatform.backend.config.SecurityProperties
 import io.fitplatform.backend.identity.UserRepository
 import io.fitplatform.backend.integration.garmin.GarminConnectionService
+import io.fitplatform.backend.integration.garmin.GarminKeys
 import io.fitplatform.backend.integration.garmin.GarminProperties
 import io.fitplatform.contracts.api.error.ErrorCodes
 import org.junit.jupiter.api.Test
@@ -30,13 +31,10 @@ class GarminSettingsTest {
         redirectUri = "https://api.fitplatform.test/callback",
     )
 
-    private fun service(props: GarminProperties, tokenKey: String = key, allowed: List<String> = emptyList()) = GarminConnectionService(
-        props,
-        SecurityProperties(jwtSecret = "unused", tokenEncryptionKey = tokenKey, allowedEmails = allowed),
-        repo,
-        UserRepository(jdbc),
-        Clock.systemUTC(),
-    )
+    private fun service(props: GarminProperties, tokenKey: String = key, allowed: List<String> = emptyList()): GarminConnectionService {
+        val security = SecurityProperties(jwtSecret = "unused", tokenEncryptionKey = tokenKey, allowedEmails = allowed)
+        return GarminConnectionService(props, security, repo, GarminKeys(props, security, UserRepository(jdbc), jdbc), Clock.systemUTC())
+    }
 
     @Test
     fun `without a Garmin key the server starts, and connecting says Garmin isn't set up`() {

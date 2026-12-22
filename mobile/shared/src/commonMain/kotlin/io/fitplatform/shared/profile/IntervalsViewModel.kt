@@ -112,7 +112,7 @@ class IntervalsViewModel(private val intervals: IntervalsRepository) : ViewModel
     }
 
     fun dismissNote() = _state.update { it.copy(note = null) }
-
-    /** A key with spaces inside, or empty: the field's own message rather than "Validation failed". */
-    private fun AppError.keyMessage(): String = (this as? AppError.Validation)?.fieldErrors?.get("apiKey") ?: userMessage()
 }
+
+/** A key with spaces inside, or empty: the field's own message rather than "Validation failed". */
+internal fun AppError.keyMessage(): String = (this as? AppError.Validation)?.fieldErrors?.get("apiKey") ?: userMessage()

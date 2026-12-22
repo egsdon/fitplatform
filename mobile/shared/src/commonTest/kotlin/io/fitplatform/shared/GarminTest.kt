@@ -6,11 +6,13 @@ import io.fitplatform.contracts.api.integration.IntegrationCapabilitiesDto
 import io.fitplatform.contracts.api.integration.IntegrationDto
 import io.fitplatform.contracts.api.integration.IntegrationProvider
 import io.fitplatform.contracts.api.integration.IntegrationStatus
+import io.fitplatform.domain.AppError
 import io.fitplatform.domain.IntegrationRepository
 import io.fitplatform.domain.Outcome
 import io.fitplatform.shared.profile.GarminNote
 import io.fitplatform.shared.profile.GarminStatus
 import io.fitplatform.shared.profile.GarminViewModel
+import kotlin.test.assertTrue
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.cancel
@@ -69,6 +71,12 @@ class GarminTest {
     private class FakeIntegrations(var connection: IntegrationDto, val link: String) : IntegrationRepository {
         override suspend fun garmin() = Outcome.Success(connection)
         override suspend fun startGarminConnect() = Outcome.Success(link)
+        var keyAnswer: Outcome<IntegrationDto>? = null
+        val keys = mutableListOf<String>()
+        override suspend fun setGarminKey(apiKey: String): Outcome<IntegrationDto> {
+            keys += apiKey
+            return keyAnswer!!.also { if (it is Outcome.Success) connection = it.value }
+        }
         override suspend fun disconnectGarmin(): Outcome<Unit> = error("unused")
     }
 
@@ -81,6 +89,40 @@ class GarminTest {
         assertFalse(vm.state.value.busy)
         assertEquals(GarminNote.SignIn(GarminSignInResult.Connected), vm.state.value.note)
         assertEquals(IntegrationStatus.CONNECTED, vm.state.value.connection?.status)
+    }
+
+    @Test
+    fun yourOwnKeyIsAskedForWhenThereIsNoneOrItEnded() = runTest {
+        val none = own.copy(configured = false, status = IntegrationStatus.NOT_CONNECTED, takesKey = true)
+        assertEquals("Not connected. Connect it in Settings.", home(none))
+        val repo = FakeIntegrations(none, "unused")
+        val vm = viewModel(repo)
+        vm.refresh()
+        vm.openSheet()
+        assertTrue(vm.state.value.asksForKey)
+
+        // Refused: said under the field, and what was pasted stays to be looked at.
+        repo.keyAnswer = Outcome.Failure(AppError.Server(400, "Garmin didn't accept this key."))
+        vm.keyChanged(" abc ")
+        vm.saveKey()
+        assertEquals("Garmin didn't accept this key.", vm.state.value.keyError)
+        assertEquals(" abc ", vm.state.value.key)
+
+        repo.keyAnswer = Outcome.Success(own.copy(takesKey = true))
+        vm.saveKey()
+        assertEquals(listOf("abc", "abc"), repo.keys)
+        assertEquals("", vm.state.value.key, "not kept")
+        assertTrue(vm.state.value.keySaved)
+        assertFalse(vm.state.value.asksForKey)
+
+        // While it works, only when asked for; when it ended, right away.
+        vm.changeKey()
+        assertTrue(vm.state.value.asksForKey)
+        vm.sheetClosed()
+        assertFalse(vm.state.value.asksForKey)
+        repo.connection = own.copy(status = IntegrationStatus.NEEDS_REAUTH, takesKey = true)
+        vm.refresh()
+        assertTrue(vm.state.value.asksForKey)
     }
 
     @Test

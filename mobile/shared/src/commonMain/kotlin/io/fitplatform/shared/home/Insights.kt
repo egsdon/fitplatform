@@ -37,6 +37,7 @@ import io.fitplatform.designsystem.FitCard
 import io.fitplatform.designsystem.FitColors
 import io.fitplatform.designsystem.FitMotion
 import io.fitplatform.designsystem.FitSheet
+import io.fitplatform.designsystem.FitTone
 import io.fitplatform.designsystem.SmallNote
 import io.fitplatform.designsystem.StatGrid
 import io.fitplatform.designsystem.StatValue
@@ -99,6 +100,7 @@ internal sealed interface InsightMark {
 }
 
 internal data class InsightCard(val insight: Insight, val value: UiText, val note: UiText? = null, val mark: InsightMark? = null) {
+    val tone: FitTone get() = insight.measure?.tone ?: FitTone.RUN
     val title: UiText get() = insight.measure?.let(RecoveryFormat::label) ?: uiText(Res.string.progress_vo2max)
 }
 
@@ -181,15 +183,15 @@ internal fun InsightGrid(p: ProgressDto, cards: List<InsightCard>, modifier: Mod
 private fun OneCard(c: InsightCard, modifier: Modifier, onClick: () -> Unit) {
     FitCard(modifier, onClick = onClick, padding = PaddingValues(horizontal = 16.dp, vertical = 14.dp)) {
         Text(c.title.resolve(), style = MaterialTheme.typography.titleSmall, color = FitColors.Muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
-        Text(c.value.resolve(), Modifier.padding(top = 4.dp), style = MaterialTheme.typography.headlineMedium, maxLines = 1, softWrap = false)
+        Text(c.value.resolve(), Modifier.padding(top = 4.dp), style = MaterialTheme.typography.headlineMedium, color = c.tone.text, maxLines = 1, softWrap = false)
         // Kept when empty, so that the drawings of a row stand level.
         Text(c.note?.resolve().orEmpty(), style = MaterialTheme.typography.bodyMedium, color = FitColors.Muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
-        c.mark?.let { Mark(it) }
+        c.mark?.let { Mark(it, c.tone.line) }
     }
 }
 
 @Composable
-private fun Mark(mark: InsightMark) {
+private fun Mark(mark: InsightMark, tone: Color) {
     val drawn = rememberAppearing(easing = FitMotion.Ease)
     Canvas(Modifier.fillMaxWidth().padding(top = 12.dp).height(22.dp)) {
         when (mark) {
@@ -207,7 +209,7 @@ private fun Mark(mark: InsightMark) {
             }
             is InsightMark.Level -> {
                 pill(FitColors.Field, 0f, size.width)
-                if (mark.share > 0) pill(FitColors.White, 0f, (size.width * mark.share * drawn()).coerceAtLeast(BAR.toPx()))
+                if (mark.share > 0) pill(tone, 0f, (size.width * mark.share * drawn()).coerceAtLeast(BAR.toPx()))
             }
             is InsightMark.Between -> {
                 // As much room on either side as the range is wide, and more for a value further out.
@@ -216,24 +218,24 @@ private fun Mark(mark: InsightMark) {
                 val to = maxOf(mark.high + width, mark.value.toFloat())
                 fun x(v: Float) = (v - from) / (to - from) * size.width
                 pill(FitColors.Field, 0f, size.width)
-                pill(FitColors.Muted, x(mark.low.toFloat()), x(mark.high.toFloat()) - x(mark.low.toFloat()))
+                pill(tone, x(mark.low.toFloat()), x(mark.high.toFloat()) - x(mark.low.toFloat()))
                 val r = 7.dp.toPx()
                 val at = Offset(x(mark.value.toFloat()).coerceIn(r, size.width - r), size.height / 2)
                 drawCircle(FitColors.Top, r + 3.dp.toPx(), at, alpha = drawn())
-                drawCircle(FitColors.Accent, r, at, alpha = drawn())
+                drawCircle(FitColors.White, r, at, alpha = drawn())
             }
-            is InsightMark.Trend -> trend(mark.values, drawn())
+            is InsightMark.Trend -> trend(mark.values, drawn(), tone)
         }
     }
 }
 
 private val BAR = 8.dp
-private val STAGE_COLORS = listOf(FitColors.White, FitColors.Muted, Color(0xFF636872), FitColors.Field)
+private val STAGE_COLORS = listOf(Color(0xFF9C91FF), FitColors.Night, Color(0xFF5349A8), FitColors.Field)
 
 private fun DrawScope.pill(color: Color, x: Float, width: Float) =
     drawRoundRect(color, Offset(x, (size.height - BAR.toPx()) / 2), Size(width, BAR.toPx()), CornerRadius(BAR.toPx() / 2))
 
-private fun DrawScope.trend(values: List<Double?>, drawn: Float) {
+private fun DrawScope.trend(values: List<Double?>, drawn: Float, tone: Color) {
     val known = values.filterNotNull()
     val low = known.min()
     val span = (known.max() - low).takeIf { it > 0 }
@@ -244,7 +246,7 @@ private fun DrawScope.trend(values: List<Double?>, drawn: Float) {
     }
     val line = Path().apply { points.forEachIndexed { i, o -> if (i == 0) moveTo(o.x, o.y) else lineTo(o.x, o.y) } }
     clipRect(right = size.width * drawn) {
-        drawPath(line, FitColors.Muted, style = Stroke(2.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round))
+        drawPath(line, tone, style = Stroke(2.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round))
         drawCircle(FitColors.White, inset, points.last())
     }
 }
@@ -269,7 +271,7 @@ private fun InsightSheet(p: ProgressDto, c: InsightCard, onDismiss: () -> Unit) 
         if (measure != null && r != null) {
             RecoveryByWeek(p, r, measure, Modifier.padding(top = 26.dp))
         } else if (measure == null) {
-            WeekLine(p, c.title.resolve(), Insights.vo2maxByWeek(p), ProgressFormat::asSentText, Modifier.padding(top = 26.dp))
+            WeekLine(p, c.title.resolve(), Insights.vo2maxByWeek(p), ProgressFormat::asSentText, c.tone, Modifier.padding(top = 26.dp))
         }
     }
 }

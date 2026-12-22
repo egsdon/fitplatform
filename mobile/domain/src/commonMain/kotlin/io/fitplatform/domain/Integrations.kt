@@ -9,6 +9,9 @@ interface IntegrationRepository {
     /** The address of Garmin's sign-in page, to open in the browser. The browser comes back through an app link. */
     suspend fun startGarminConnect(): Outcome<String>
 
+    /** Gives the server your own Personal API key; it answers once Garmin has accepted it. Not kept on the phone. */
+    suspend fun setGarminKey(apiKey: String): Outcome<IntegrationDto>
+
     /** Forgets the connection on the server. Activities already imported stay. */
     suspend fun disconnectGarmin(): Outcome<Unit>
 }

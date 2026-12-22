@@ -252,7 +252,7 @@ fun ActivityDetailScreen(id: String, onBack: () -> Unit, onOpenActivity: (String
             title = (if (size == null) day else uiText(Res.string.day_with_time, day, size)).resolve(),
             stats = buildList {
                 addAll(mainStats(summary, s.units).take(2))
-                ActivityFormat.elevation(summary.totalAscentM, s.units)?.let { add(StatValue(it.resolve(), stringResource(Res.string.detail_climbed))) }
+                ActivityFormat.elevation(summary.totalAscentM, s.units)?.let { add(StatValue(it.resolve(), stringResource(Res.string.detail_climbed), color = ChartMetric.ELEVATION.tone.text)) }
             },
             onClose = { fullScreen = false },
         )
@@ -311,9 +311,9 @@ internal fun mainStats(a: ActivitySummary, units: UnitSystem): List<StatValue> =
     // A strength session's size is its time already.
     if ((a.distanceM ?: 0.0) > 0) {
         ActivityFormat.duration(a.movingS ?: a.elapsedS)?.let { add(StatValue(it, stringResource(Res.string.detail_time))) }
-        ActivityFormat.paceOrSpeedNumber(a.sport, a.avgSpeedMps, units)?.let { add(StatValue(it.resolve(), ActivityFormat.paceOrSpeedUnit(a.sport, units).resolve())) }
+        ActivityFormat.paceOrSpeedNumber(a.sport, a.avgSpeedMps, units)?.let { add(StatValue(it.resolve(), ActivityFormat.paceOrSpeedUnit(a.sport, units).resolve(), color = ChartMetric.PACE.tone.text)) }
     }
-    a.avgHr?.let { add(StatValue("$it", stringResource(Res.string.detail_average_bpm))) }
+    a.avgHr?.let { add(StatValue("$it", stringResource(Res.string.detail_average_bpm), color = ChartMetric.HEART_RATE.tone.text)) }
 }
 
 /** One bar per kilometre or mile: taller is faster, the fastest in orange. */
@@ -343,7 +343,7 @@ private fun LazyListScope.splits(detail: ActivityDetail, units: UnitSystem) {
                         stringResource(if (imperial) Res.string.detail_split_mile else Res.string.detail_split_km, name),
                         splitWords(split, sport, units).resolve(),
                     ),
-                    color = if (best) FitColors.Accent else FitColors.Bar,
+                    color = if (best) FitColors.Accent else FitColors.Ran,
                     overColor = if (best) FitColors.Accent else FitColors.White,
                 )
             },
@@ -405,12 +405,12 @@ private fun LazyListScope.numbers(a: ActivitySummary, d: ActivityDetail, units: 
         ActivityFormat.distance(a.distanceM, units)?.let { add(StatValue(it.resolve(), stringResource(Res.string.detail_distance))) }
         ActivityFormat.duration(a.elapsedS)?.let { add(StatValue(it, stringResource(Res.string.detail_with_stops))) }
         ActivityFormat.paceOrSpeedNumber(a.sport, d.maxSpeedMps, units)?.let {
-            add(StatValue(it.resolve(), stringResource(if (pace) Res.string.detail_fastest_pace else Res.string.detail_top_speed)))
+            add(StatValue(it.resolve(), stringResource(if (pace) Res.string.detail_fastest_pace else Res.string.detail_top_speed), color = ChartMetric.PACE.tone.text))
         }
-        d.maxHr?.let { add(StatValue("$it", stringResource(Res.string.detail_highest_bpm))) }
-        ActivityFormat.elevation(a.totalAscentM, units)?.let { add(StatValue(it.resolve(), stringResource(Res.string.detail_climbed))) }
-        ActivityFormat.elevation(d.totalDescentM, units)?.let { add(StatValue(it.resolve(), stringResource(Res.string.detail_went_down))) }
-        Charts.format(ChartMetric.CADENCE, d.avgCadence, units, rpm)?.let { add(StatValue(it.resolve(), stringResource(Res.string.detail_cadence))) }
+        d.maxHr?.let { add(StatValue("$it", stringResource(Res.string.detail_highest_bpm), color = ChartMetric.HEART_RATE.tone.text)) }
+        ActivityFormat.elevation(a.totalAscentM, units)?.let { add(StatValue(it.resolve(), stringResource(Res.string.detail_climbed), color = ChartMetric.ELEVATION.tone.text)) }
+        ActivityFormat.elevation(d.totalDescentM, units)?.let { add(StatValue(it.resolve(), stringResource(Res.string.detail_went_down), color = ChartMetric.ELEVATION.tone.text)) }
+        Charts.format(ChartMetric.CADENCE, d.avgCadence, units, rpm)?.let { add(StatValue(it.resolve(), stringResource(Res.string.detail_cadence), color = ChartMetric.CADENCE.tone.text)) }
         d.avgPower?.let { add(StatValue(ActivityFormat.watts(it).resolve(), stringResource(Res.string.detail_average_power))) }
         d.maxPower?.let { add(StatValue(ActivityFormat.watts(it).resolve(), stringResource(Res.string.detail_highest_power))) }
         d.calories?.let { add(StatValue("$it", stringResource(Res.string.detail_calories))) }

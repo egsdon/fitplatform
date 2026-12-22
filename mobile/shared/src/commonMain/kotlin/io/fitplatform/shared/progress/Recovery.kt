@@ -1,5 +1,6 @@
 package io.fitplatform.shared.progress
 
+import io.fitplatform.designsystem.FitTone
 import io.fitplatform.shared.resources.progress_recovery_note_highest
 import kotlinx.datetime.LocalDate
 import io.fitplatform.shared.resources.progress_today
@@ -64,15 +65,15 @@ import kotlin.math.roundToInt
 import org.jetbrains.compose.resources.stringResource
 
 /** What Garmin measured for each week, as the chart can show it. */
-enum class RecoveryMeasure(val value: (RecoveryWeekDto) -> Double?) {
-    SLEEP({ w -> w.sleepSeconds?.let { it / 3600.0 } }),
-    HRV({ it.hrv?.toDouble() }),
-    BATTERY({ it.bodyBatteryHigh?.toDouble() }),
-    STRESS({ it.stress?.toDouble() }),
-    STEPS({ it.steps?.toDouble() }),
-    INTENSITY({ it.intensityMinutes?.toDouble() }),
-    RESTING({ it.restingHr?.toDouble() }),
-    WEIGHT({ it.weightKg }),
+enum class RecoveryMeasure(val tone: FitTone, val value: (RecoveryWeekDto) -> Double?) {
+    SLEEP(FitTone.NIGHT, { w -> w.sleepSeconds?.let { it / 3600.0 } }),
+    HRV(FitTone.NIGHT, { it.hrv?.toDouble() }),
+    BATTERY(FitTone.DAY, { it.bodyBatteryHigh?.toDouble() }),
+    STRESS(FitTone.DAY, { it.stress?.toDouble() }),
+    STEPS(FitTone.DAY, { it.steps?.toDouble() }),
+    INTENSITY(FitTone.RUN, { it.intensityMinutes?.toDouble() }),
+    RESTING(FitTone.NIGHT, { it.restingHr?.toDouble() }),
+    WEIGHT(FitTone.DAY, { it.weightKg }),
     ;
 
     companion object {
@@ -82,23 +83,26 @@ enum class RecoveryMeasure(val value: (RecoveryWeekDto) -> Double?) {
     }
 }
 
+/** A number of last night or today: its words, and a remark under it. */
+data class Figure(val value: UiText, val label: UiText, val note: UiText?, val measure: RecoveryMeasure)
+
 object RecoveryFormat {
     /** Last night's sleep, HRV and today's Body Battery, the ones Garmin sent. */
-    fun night(r: RecoveryDto): List<Triple<UiText, UiText, UiText?>> = buildList {
+    fun night(r: RecoveryDto): List<Figure> = buildList {
         val n = r.lastNight
-        n?.sleepSeconds?.let { add(Triple(TrainingFormat.hoursMinutesShort(it), uiText(Res.string.recovery_sleep), n.sleepScore?.let { s -> uiText(Res.string.recovery_sleep_score, s) })) }
-        n?.hrv?.let { add(Triple(UiText.Number("$it"), uiText(Res.string.recovery_hrv), hrvStatus(n.hrvStatus))) }
-        r.bodyBattery?.let { add(Triple(UiText.Number("$it"), uiText(Res.string.recovery_body_battery), null)) }
+        n?.sleepSeconds?.let { add(Figure(TrainingFormat.hoursMinutesShort(it), uiText(Res.string.recovery_sleep), n.sleepScore?.let { s -> uiText(Res.string.recovery_sleep_score, s) }, RecoveryMeasure.SLEEP)) }
+        n?.hrv?.let { add(Figure(UiText.Number("$it"), uiText(Res.string.recovery_hrv), hrvStatus(n.hrvStatus), RecoveryMeasure.HRV)) }
+        r.bodyBattery?.let { add(Figure(UiText.Number("$it"), uiText(Res.string.recovery_body_battery), null, RecoveryMeasure.BATTERY)) }
     }
 
     /** Today's steps, this week's intensity minutes, resting heart rate and newest weight, the ones Garmin sent. */
-    fun body(r: RecoveryDto): List<Triple<UiText, UiText, UiText?>> = buildList {
-        r.steps?.let { add(Triple(UiText.Plain(grouped(it)), uiText(Res.string.recovery_steps), r.stepGoal?.let { g -> uiText(Res.string.recovery_step_goal, grouped(g)) })) }
+    fun body(r: RecoveryDto): List<Figure> = buildList {
+        r.steps?.let { add(Figure(UiText.Plain(grouped(it)), uiText(Res.string.recovery_steps), r.stepGoal?.let { g -> uiText(Res.string.recovery_step_goal, grouped(g)) }, RecoveryMeasure.STEPS)) }
         r.intensityMinutes?.let {
-            add(Triple(UiText.Number("$it"), uiText(Res.string.recovery_intensity_minutes), r.intensityGoal?.let { g -> uiText(Res.string.recovery_intensity_goal, "$g") } ?: uiText(Res.string.recovery_intensity_week)))
+            add(Figure(UiText.Number("$it"), uiText(Res.string.recovery_intensity_minutes), r.intensityGoal?.let { g -> uiText(Res.string.recovery_intensity_goal, "$g") } ?: uiText(Res.string.recovery_intensity_week), RecoveryMeasure.INTENSITY))
         }
-        r.restingHr?.let { add(Triple(UiText.Number("$it"), uiText(Res.string.recovery_resting), null)) }
-        r.weightKg?.let { add(Triple(value(RecoveryMeasure.WEIGHT, it), uiText(Res.string.recovery_weight), null)) }
+        r.restingHr?.let { add(Figure(UiText.Number("$it"), uiText(Res.string.recovery_resting), null, RecoveryMeasure.RESTING)) }
+        r.weightKg?.let { add(Figure(value(RecoveryMeasure.WEIGHT, it), uiText(Res.string.recovery_weight), null, RecoveryMeasure.WEIGHT)) }
     }
 
     /**
@@ -163,7 +167,7 @@ fun NightStats(r: RecoveryDto, modifier: Modifier = Modifier) {
     val stats = RecoveryFormat.night(r)
     if (stats.isEmpty()) return
     StatGrid(
-        stats.map { (value, label, note) -> StatValue(value.resolve(), label.resolve(), note?.resolve()) },
+        stats.map { it.stat() },
         modifier,
         style = MaterialTheme.typography.titleLarge,
     )
@@ -183,10 +187,13 @@ internal fun Body(p: ProgressDto, r: RecoveryDto) {
     val today = RecoveryFormat.body(r)
     SectionTitle(stringResource(Res.string.progress_body), remark = if (r.steps != null) stringResource(Res.string.progress_today) else null)
     if (today.isNotEmpty()) {
-        StatGrid(today.map { (value, label, note) -> StatValue(value.resolve(), label.resolve(), note?.resolve()) }, style = MaterialTheme.typography.titleLarge)
+        StatGrid(today.map { it.stat() }, style = MaterialTheme.typography.titleLarge)
     }
     ByWeek(p, r, RecoveryMeasure.BODY, Modifier.padding(top = if (today.isEmpty()) 0.dp else 20.dp))
 }
+
+@Composable
+private fun Figure.stat() = StatValue(value.resolve(), label.resolve(), note?.resolve(), measure.tone.text)
 
 /** Whether [Body] has anything to show. */
 internal fun hasBody(r: RecoveryDto) = RecoveryFormat.body(r).isNotEmpty() || RecoveryMeasure.BODY.any { m -> r.weeks.count { m.value(it) != null } > 1 }
@@ -207,7 +214,7 @@ private fun ByWeek(p: ProgressDto, r: RecoveryDto, options: List<RecoveryMeasure
 internal fun RecoveryByWeek(p: ProgressDto, r: RecoveryDto, measure: RecoveryMeasure, modifier: Modifier = Modifier) {
     val byWeek = remember(p, r, measure) { p.weeks.map { w -> r.weeks.firstOrNull { it.startsOn == w.startsOn }?.let(measure.value) } }
     if (byWeek.count { it != null } < 2) return
-    WeekLine(p, RecoveryFormat.label(measure).resolve(), byWeek, { RecoveryFormat.value(measure, it) }, modifier)
+    WeekLine(p, RecoveryFormat.label(measure).resolve(), byWeek, { RecoveryFormat.value(measure, it) }, measure.tone, modifier)
     val note = when (measure) {
         RecoveryMeasure.INTENSITY -> Res.string.progress_recovery_note_total
         RecoveryMeasure.BATTERY -> Res.string.progress_recovery_note_highest
@@ -218,11 +225,11 @@ internal fun RecoveryByWeek(p: ProgressDto, r: RecoveryDto, measure: RecoveryMea
 
 /** A value for each of the weeks of [p] as a line; a tap says one of them. Nothing with fewer than two to draw a line through. */
 @Composable
-internal fun WeekLine(p: ProgressDto, name: String, byWeek: List<Double?>, words: (Double) -> UiText, modifier: Modifier = Modifier) {
+internal fun WeekLine(p: ProgressDto, name: String, byWeek: List<Double?>, words: (Double) -> UiText, tone: FitTone, modifier: Modifier = Modifier) {
     if (byWeek.count { it != null } < 2) return
     var picked by remember(name, byWeek) { mutableStateOf<Int?>(null) }
     FitLineChart(
-        series = listOf(LineSeries(name, byWeek, FitColors.White)),
+        series = listOf(LineSeries(name, byWeek, tone.line)),
         selected = picked,
         onSelect = { i -> picked = i.takeIf { byWeek[it] != null } },
         xLabels = weekLabels(p),

@@ -22,7 +22,7 @@ object GarminStatus {
     /** Home's line; null is a status that isn't known, as when offline. */
     fun home(garmin: IntegrationDto?, zone: TimeZone, today: LocalDate): UiText = when {
         garmin == null -> uiText(Res.string.home_garmin_unknown)
-        !garmin.configured -> uiText(Res.string.garmin_not_configured)
+        !garmin.configured -> uiText(if (garmin.takesKey) Res.string.home_garmin_not_connected else Res.string.garmin_not_configured)
         else -> when (garmin.status) {
             IntegrationStatus.NOT_CONNECTED -> uiText(Res.string.home_garmin_not_connected)
             IntegrationStatus.NEEDS_REAUTH, IntegrationStatus.REVOKED_BY_USER -> uiText(Res.string.home_garmin_reconnect)
@@ -40,7 +40,7 @@ object GarminStatus {
 
     /** Whether Today should speak of it: it is set up, and not simply working. */
     fun needsAttention(garmin: IntegrationDto?): Boolean =
-        garmin != null && garmin.configured && (garmin.status != IntegrationStatus.CONNECTED || garmin.lastError != null)
+        garmin != null && (garmin.configured || garmin.takesKey) && (garmin.status != IntegrationStatus.CONNECTED || garmin.lastError != null)
 
     /** While connected: what arrives, when Garmin last answered, and what is wrong if anything is. */
     fun syncing(garmin: IntegrationDto, zone: TimeZone, today: LocalDate): UiText {

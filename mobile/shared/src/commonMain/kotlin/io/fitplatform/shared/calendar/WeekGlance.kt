@@ -4,8 +4,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -18,6 +16,7 @@ import io.fitplatform.contracts.units.Units
 import io.fitplatform.designsystem.DayCircle
 import io.fitplatform.designsystem.DayState
 import io.fitplatform.designsystem.FitColors
+import io.fitplatform.designsystem.FitTone
 import io.fitplatform.designsystem.TightText
 import io.fitplatform.designsystem.poppingIn
 import io.fitplatform.domain.CalendarDay
@@ -136,7 +135,7 @@ internal fun weekWords(week: CalendarWeek, today: LocalDate, units: UnitSystem):
 internal fun CalendarWeek?.matchedActivities(): Set<String> =
     this?.days.orEmpty().flatMap { d -> d.workouts.mapNotNull { it.completedActivityId } }.toSet()
 
-/** The seven days as circles: done in white, today in orange, how far under each. */
+/** The seven days as circles: done in green, today in orange, how far under each. */
 @Composable
 internal fun WeekCircles(week: CalendarWeek, today: LocalDate, units: UnitSystem, modifier: Modifier = Modifier) {
     val matched = week.matchedActivities()
@@ -153,7 +152,7 @@ internal fun WeekCircles(week: CalendarWeek, today: LocalDate, units: UnitSystem
                     g.value?.resolve().orEmpty(),
                     Modifier.padding(top = 5.dp),
                     color = when (g.state) {
-                        DayState.DONE -> FitColors.White
+                        DayState.DONE -> FitTone.DAY.text
                         DayState.TODAY -> if (g.empty) FitColors.Muted else FitColors.Accent
                         else -> FitColors.Muted
                     },

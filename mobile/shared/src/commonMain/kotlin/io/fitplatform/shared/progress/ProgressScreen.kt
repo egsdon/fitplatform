@@ -42,6 +42,7 @@ import io.fitplatform.designsystem.FitPage
 import io.fitplatform.designsystem.FitPrimaryButton
 import io.fitplatform.designsystem.FitRow
 import io.fitplatform.designsystem.FitSegments
+import io.fitplatform.designsystem.FitTone
 import io.fitplatform.designsystem.HoldForMore
 import io.fitplatform.designsystem.LineSeries
 import io.fitplatform.designsystem.MessageBanner
@@ -304,7 +305,7 @@ internal fun weekLabels(p: ProgressDto): Map<Int, String> =
     listOf(0, p.weeks.lastIndex / 2).distinct().associateWith { ProgressFormat.shortDate(p.weeks[it].startsOn).resolve() } +
         (p.weeks.lastIndex to stringResource(Res.string.progress_this_week))
 
-/** A square for each week, white where you ran. */
+/** A square for each week, green where you ran. */
 @Composable
 private fun Consistency(p: ProgressDto) {
     val c = p.consistency
@@ -317,7 +318,7 @@ private fun Consistency(p: ProgressDto) {
                     val color = when {
                         w.runs == 0 -> FitColors.Field
                         i == p.weeks.lastIndex -> FitColors.Accent
-                        else -> FitColors.White
+                        else -> FitColors.Done
                     }
                     Spacer(Modifier.weight(1f).height(if (columns > 12) 18.dp else 22.dp).background(color, RoundedCornerShape(7.dp)))
                 }
@@ -348,19 +349,19 @@ private fun Load(p: ProgressDto, s: ProgressState, vm: ProgressViewModel) {
     SectionTitle(stringResource(Res.string.progress_load), remark = if (selected == p.load.lastIndex) today else ProgressFormat.shortDate(point.date).resolve())
     StatGrid(
         listOf(
-            StatValue(ProgressFormat.decimalText(point.fitness).resolve(), stringResource(Res.string.progress_fitness_small)),
-            StatValue(ProgressFormat.decimalText(point.fatigue).resolve(), stringResource(Res.string.progress_fatigue_small)),
+            StatValue(ProgressFormat.decimalText(point.fitness).resolve(), stringResource(Res.string.progress_fitness_small), color = FitTone.RUN.text),
+            StatValue(ProgressFormat.decimalText(point.fatigue).resolve(), stringResource(Res.string.progress_fatigue_small), color = FitTone.NIGHT.text),
             StatValue(ProgressFormat.signedText(point.form).resolve(), stringResource(Res.string.progress_form_small)),
         ),
     )
     Row(Modifier.padding(top = 14.dp, bottom = 6.dp).clearAndSetSemantics { }, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-        Legend(stringResource(Res.string.progress_fitness_legend), FitColors.White)
-        Legend(stringResource(Res.string.progress_fatigue_legend), FATIGUE)
+        Legend(stringResource(Res.string.progress_fitness_legend), FitTone.RUN.line)
+        Legend(stringResource(Res.string.progress_fatigue_legend), FitTone.NIGHT.line)
     }
     FitLineChart(
         series = listOf(
-            LineSeries(stringResource(Res.string.progress_fatigue), p.load.map { it.fatigue }, FATIGUE),
-            LineSeries(stringResource(Res.string.progress_fitness), p.load.map { it.fitness }, FitColors.White),
+            LineSeries(stringResource(Res.string.progress_fatigue), p.load.map { it.fatigue }, FitTone.NIGHT.line),
+            LineSeries(stringResource(Res.string.progress_fitness), p.load.map { it.fitness }, FitTone.RUN.line),
         ),
         selected = selected,
         onSelect = vm::selectDay,
@@ -370,8 +371,6 @@ private fun Load(p: ProgressDto, s: ProgressState, vm: ProgressViewModel) {
     SmallNote(stringResource(Res.string.progress_load_note), Modifier.padding(top = 10.dp))
     p.notes["load"]?.let { SmallNote(it, Modifier.padding(top = 6.dp)) }
 }
-
-private val FATIGUE = Color(0xFF7B808A)
 
 @Composable
 private fun Legend(name: String, color: Color) {
@@ -418,13 +417,13 @@ private fun Fitness(p: ProgressDto) {
         more = more ?: stringResource(Res.string.progress_vo2max_no_decimals),
         description = stringResource(Res.string.progress_vo2max_value, more ?: "$whole"),
         modifier = Modifier.testTag(TestTags.PROGRESS_VO2MAX),
-    ) { RollingText("$whole", style = MaterialTheme.typography.displaySmall) }
+    ) { RollingText("$whole", style = MaterialTheme.typography.displaySmall, color = FitTone.RUN.text) }
     FitnessAge(p)
     if (points.size > 1) {
         var picked by remember(points) { mutableStateOf<Int?>(null) }
         val byWeek = p.weeks.map { w -> points.firstOrNull { it.weekOf == w.startsOn } }
         FitLineChart(
-            series = listOf(LineSeries(stringResource(Res.string.progress_vo2max), byWeek.map { it?.vo2max }, FitColors.White)),
+            series = listOf(LineSeries(stringResource(Res.string.progress_vo2max), byWeek.map { it?.vo2max }, FitTone.RUN.line)),
             selected = picked,
             onSelect = { i -> picked = i.takeIf { byWeek[it] != null } },
             xLabels = weekLabels(p),

@@ -3,6 +3,8 @@
 // Android 13+ (no root needed), with the UI test server running on this computer:
 //   ./gradlew :backend:uiTestServer        (in one terminal)
 //   ./gradlew :mobile:androidApp:generateBaselineProfile
+// Check the result's size before committing: with no device it can use (Android 12 or older), the task still succeeds
+// and leaves the files deleted. On an emulator, -gpu host: its software graphics crash in the middle of a long run.
 // The result is committed under mobile/androidApp/src/release/generated/baselineProfiles/. StartupBenchmark measures
 // cold starts with and without it (see that file; on an emulator the difference is within noise).
 plugins {

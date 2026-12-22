@@ -23,12 +23,15 @@ internal fun MacrobenchmarkScope.signInIfNeeded() {
     check(device.wait(Until.hasObject(By.res("tab-Home")), TIMEOUT)) { "Not signed in: is the UI test server running?" }
 }
 
-/** The activity list, a run's page with its charts and map, then every other tab. */
-internal fun MacrobenchmarkScope.everyScreen() {
+/** The activity list, a run's page with its map and charts, and every other tab. */
+internal fun MacrobenchmarkScope.everyTab() {
     tab("Activities")
     if (device.wait(Until.hasObject(By.res("activity-card")), TIMEOUT)) {
         device.findObject(By.res("activity-card")).click()
-        device.wait(Until.hasObject(By.res("detail-splits")), TIMEOUT)
+        device.wait(Until.gone(By.res("activity-card")), TIMEOUT)
+        // The splits and the charts are below the map.
+        flingDown()
+        device.wait(Until.hasObject(By.res("detail-splits")), TIMEOUT / 3)
         // Along a chart, as far as one shows: its marker and the map's follow the finger.
         device.findObject(By.descContains(" chart, from"))?.swipe(Direction.RIGHT, 0.6f)
         flingDown()
@@ -42,6 +45,27 @@ internal fun MacrobenchmarkScope.everyScreen() {
         device.waitForIdle()
         flingDown()
     }
+}
+
+/** The pages behind the tabs with hills of their own: a workout, a new one, the settings. */
+internal fun MacrobenchmarkScope.pagesBehind() {
+    tab("Plan")
+    visit("workout-card", "edit-workout")
+    device.findObject(By.res("add-workout"))?.click()
+    if (visit("start-intervals", "save-workout")) device.pressBack()
+    tab("Me")
+    visit("open-settings", "living-sky")
+}
+
+/** Opens the page behind [button], waits for [shows] on it, goes down it and comes back. False when there is no such button. */
+private fun MacrobenchmarkScope.visit(button: String, shows: String): Boolean {
+    if (!device.wait(Until.hasObject(By.res(button)), TIMEOUT / 3)) return false
+    device.findObject(By.res(button)).click()
+    device.wait(Until.hasObject(By.res(shows)), TIMEOUT / 3)
+    flingDown()
+    device.pressBack()
+    device.waitForIdle()
+    return true
 }
 
 /** Down the page. A list that redraws itself as its data arrives is another one by the time it is flung: found again. */

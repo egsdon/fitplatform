@@ -52,7 +52,8 @@ class SmokeTest {
     fun signInOpenTheRunAndItsMapSaveTheProfileSignOutAndDeleteAnAccount() {
         signIn()
 
-        // Home: the seeded run was two days ago, so it is the last run.
+        // Home: the seeded run was two days ago, so it is the last run, below however many cards the day has.
+        waitFor("Home to hold the last run", TIMEOUT_MS) { runCatching { scrollTo(TestTags.HOME_LAST_RUN) }.isSuccess }
         await(hasTestTag(TestTags.HOME_LAST_RUN), "the last run on Home")
 
         // Activities: the seeded run and its detail screen.

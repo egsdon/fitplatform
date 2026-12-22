@@ -23,12 +23,20 @@ class BaselineProfileGenerator {
         signInIfNeeded()
     }
 
-    /** The screens a new user opens first. */
+    /** The screens a new user opens first. A round takes about a minute, and later rounds only add stragglers: six at most. */
     @Test
-    fun everyScreen() = rule.collect(packageName = PACKAGE) {
+    fun everyTab() = rule.collect(packageName = PACKAGE, maxIterations = 6) {
         pressHome()
         startActivityAndWait()
         signInIfNeeded()
-        everyScreen()
+        everyTab()
+    }
+
+    @Test
+    fun pagesBehind() = rule.collect(packageName = PACKAGE, maxIterations = 6) {
+        pressHome()
+        startActivityAndWait()
+        signInIfNeeded()
+        pagesBehind()
     }
 }

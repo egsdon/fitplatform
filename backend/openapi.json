@@ -3067,6 +3067,62 @@
         }
       }
     },
+    "/api/v1/plans/{id}/strength": {
+      "put": {
+        "tags": [
+          "Plan"
+        ],
+        "summary": "Set strength days",
+        "description": "Plans strength anew from today on, around the runs as they are: up to `perWeek` a week, once late in the plan and none in the last week before the race. What was done or skipped stays. `409 INVALID_STATE` unless a draft or active.",
+        "operationId": "planSetStrength",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "The plan's id.",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/IdempotencyKey"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SetPlanStrengthRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlanDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        }
+      }
+    },
     "/api/v1/progress": {
       "get": {
         "tags": [
@@ -5117,6 +5173,10 @@
                 "type": "null"
               }
             ]
+          },
+          "strengthPerWeek": {
+            "type": "integer",
+            "format": "int32"
           }
         }
       },
@@ -5167,6 +5227,52 @@
               "string",
               "null"
             ]
+          }
+        }
+      },
+      "EasyPaceDto": {
+        "type": "object",
+        "required": [
+          "fromBpm",
+          "untilBpm",
+          "months"
+        ],
+        "properties": {
+          "fromBpm": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "untilBpm": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "months": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/EasyPaceMonthDto"
+            }
+          }
+        }
+      },
+      "EasyPaceMonthDto": {
+        "type": "object",
+        "required": [
+          "month",
+          "secondsPerKm",
+          "runs"
+        ],
+        "properties": {
+          "month": {
+            "type": "string",
+            "format": "date"
+          },
+          "secondsPerKm": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "runs": {
+            "type": "integer",
+            "format": "int32"
           }
         }
       },
@@ -6236,7 +6342,8 @@
           "currentWeeklySource",
           "longestRecentRunSeconds",
           "longestRecentRunSource",
-          "zonePacesSecondsPerKm"
+          "zonePacesSecondsPerKm",
+          "strengthPerWeek"
         ],
         "properties": {
           "runDaysPerWeek": {
@@ -6316,6 +6423,10 @@
               "integer",
               "null"
             ],
+            "format": "int32"
+          },
+          "strengthPerWeek": {
+            "type": "integer",
             "format": "int32"
           }
         }
@@ -6758,6 +6869,16 @@
             "anyOf": [
               {
                 "$ref": "#/components/schemas/RecoveryDto"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "easyPace": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/EasyPaceDto"
               },
               {
                 "type": "null"
@@ -7531,6 +7652,18 @@
               "integer",
               "null"
             ],
+            "format": "int32"
+          }
+        }
+      },
+      "SetPlanStrengthRequest": {
+        "type": "object",
+        "required": [
+          "perWeek"
+        ],
+        "properties": {
+          "perWeek": {
+            "type": "integer",
             "format": "int32"
           }
         }

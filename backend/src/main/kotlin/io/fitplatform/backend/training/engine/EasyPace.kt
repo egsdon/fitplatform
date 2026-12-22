@@ -1,5 +1,8 @@
 package io.fitplatform.backend.training.engine
 
+/** A run's middle pace in zone 2, in seconds per km, and how many seconds it was there. */
+data class EasyRun(val secondsPerKm: Double, val seconds: Double)
+
 /** A run's samples, one entry each: seconds from the start, beats per minute and meters per second (NaN where missing). */
 class PaceSamples(val time: DoubleArray, val hr: DoubleArray, val speed: DoubleArray)
 
@@ -20,15 +23,17 @@ object EasyPace {
     private const val MAX_GAP = 10
 
     /** Seconds per km, or null when there is too little easy running. [from] and [until]: zone 2 in beats per minute. */
-    fun of(runs: List<PaceSamples>, from: Int, until: Int): Double? {
-        val easy = runs.mapNotNull { zone2(it, from, until) }
-        if (easy.sumOf { it.second } < MIN_TOTAL_SECONDS) return null
-        val paces = easy.map { 1000 / it.first }.sorted()
+    fun of(runs: List<PaceSamples>, from: Int, until: Int): Double? = middle(runs.mapNotNull { run(it, from, until) })
+
+    /** The middle pace of [easy] runs; null when they are too short together. */
+    fun middle(easy: List<EasyRun>): Double? {
+        if (easy.sumOf { it.seconds } < MIN_TOTAL_SECONDS) return null
+        val paces = easy.map { it.secondsPerKm }.sorted()
         return (paces[(paces.size - 1) / 2] + paces[paces.size / 2]) / 2
     }
 
-    /** The run's middle speed in zone 2 and how long it was there; null for one that wasn't mostly easy. */
-    private fun zone2(run: PaceSamples, from: Int, until: Int): Pair<Double, Double>? {
+    /** How the run went in zone 2; null for one that wasn't mostly easy. */
+    fun run(run: PaceSamples, from: Int, until: Int): EasyRun? {
         val inZone = mutableListOf<Pair<Double, Double>>()
         var easy = 0.0
         var all = 0.0
@@ -45,6 +50,6 @@ object EasyPace {
         if (total < MIN_RUN_SECONDS || easy < all / 2) return null
         inZone.sortBy { it.first }
         var passed = 0.0
-        return inZone.first { passed += it.second; passed >= total / 2 }.first to total
+        return EasyRun(1000 / inZone.first { passed += it.second; passed >= total / 2 }.first, total)
     }
 }

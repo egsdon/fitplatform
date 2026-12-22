@@ -132,15 +132,20 @@ internal object WorkoutWords {
             ?.let { uiText(Res.string.repeat_of, step.count, length(it.duration)) } ?: UiText.Plain("${step.count} ×")
     }
 
+    /** "Squats, Calf raises, Plank": what a strength session is made of. */
+    private fun exercises(d: WorkoutDefinition): UiText? = d.blocks().flatten().filter { it.intent == StepIntent.ACTIVE }.mapNotNull { it.notes?.substringBefore(',') }.distinct()
+        .takeIf { it.isNotEmpty() }?.let { all -> UiText.Plain(all.joinToString(", ")) }
+
     /** "Long run, 14 km"; a name alone when its size isn't known. */
     fun nameAndSize(w: PlannedWorkout, units: UnitSystem): UiText {
-        val size = w.estimate.distanceMeters?.let { ActivityFormat.distanceRound(it.toDouble(), units) } ?: w.estimate.durationSeconds?.let { TrainingFormat.hoursMinutes(it) }
+        val size = w.estimate.distanceMeters?.takeIf { it > 0 }?.let { ActivityFormat.distanceRound(it.toDouble(), units) } ?: w.estimate.durationSeconds?.let { TrainingFormat.hoursMinutes(it) }
         return listOfNotNull(UiText.Plain(w.definition.name), size).joinedBy(", ")
     }
 
     /** "4:05 to 4:15 per km, about 41 min": what to do, and how long it takes. */
     fun line(w: PlannedWorkout, units: UnitSystem): UiText {
         val sport = w.definition.sport
+        if (sport == Sport.STRENGTH) exercises(w.definition)?.let { return it }
         val main = main(w.definition.steps)
         val target = main?.let { target(it.target, sport, units) }?.let { if (main.target is StepTarget.Pace) listOf(it, paceUnit(sport, units)).joinedBy(" ") else it }
         val e = w.estimate
@@ -151,6 +156,9 @@ internal object WorkoutWords {
         ).joinedBy(", ")
     }
 }
+
+/** Beside the running: it has no distance and doesn't count as a run. */
+internal val PlannedWorkout.isStrength: Boolean get() = definition.sport == Sport.STRENGTH
 
 /** The definition's steps as they are done, with their place in the workout's top level. */
 internal fun WorkoutDefinition.blocks(): List<List<WorkoutStep.Single>> {

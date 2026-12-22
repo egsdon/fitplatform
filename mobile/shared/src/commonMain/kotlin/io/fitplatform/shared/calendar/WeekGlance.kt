@@ -68,7 +68,7 @@ internal fun dayGlance(day: CalendarDay, today: LocalDate, units: UnitSystem): D
         else -> DayState.PLANNED
     }
     val (meters, seconds) = when {
-        toDo.isNotEmpty() -> planned(toDo)
+        toDo.any { !it.isStrength } -> planned(toDo)
         activities.isNotEmpty() -> activities.sumOf { it.distanceM ?: 0.0 } to activities.sumOf { it.movingS ?: it.elapsedS ?: 0.0 }.roundToInt()
         // Done by a run of the day before or after.
         done.isNotEmpty() -> done.sumOf { it.compliance?.distanceMeters ?: 0.0 } to done.sumOf { it.compliance?.durationSeconds ?: 0.0 }.roundToInt()
@@ -85,8 +85,9 @@ internal fun dayGlance(day: CalendarDay, today: LocalDate, units: UnitSystem): D
 
 /** The workouts' estimated meters (0 unless known for all of them) and seconds. */
 private fun planned(workouts: List<PlannedWorkout>): Pair<Double, Int> {
-    val meters = workouts.map { it.estimate.distanceMeters?.toDouble() }
-    return (if (meters.any { it == null }) 0.0 else meters.sumOf { it ?: 0.0 }) to workouts.sumOf { it.estimate.durationSeconds ?: 0 }
+    val counted = workouts.filterNot { it.isStrength }
+    val meters = counted.map { it.estimate.distanceMeters?.toDouble() }
+    return (if (meters.any { it == null }) 0.0 else meters.sumOf { it ?: 0.0 }) to counted.sumOf { it.estimate.durationSeconds ?: 0 }
 }
 
 /** "23", "8.4": a week's distance without its unit, whole from ten on. */

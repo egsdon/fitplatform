@@ -55,6 +55,8 @@ data class PlanUiState(
     val busy: Boolean = false,
     /** A draft being added to the calendar, and then the look at what it became, until the user goes on. */
     val building: Boolean = false,
+    /** Strength days a week just picked, until the plan has them. */
+    val strengthAsked: Int? = null,
     val units: UnitSystem = UnitSystem.METRIC,
     /** A discarded draft, or deleted elsewhere: nothing left to show. */
     val gone: Boolean = false,
@@ -114,6 +116,21 @@ class PlanViewModel(
 
     /** The user has seen it built. */
     fun built() = _state.update { it.copy(building = false) }
+
+    /** Strength this often from today on. */
+    fun setStrength(perWeek: Int) {
+        val s = _state.value
+        if (s.busy || s.plan?.inputs?.strengthPerWeek == perWeek) return
+        _state.update { it.copy(busy = true, strengthAsked = perWeek, message = null) }
+        viewModelScope.launch {
+            val result = training.setStrength(id, perWeek)
+            _state.update { it.copy(busy = false, strengthAsked = null) }
+            when (result) {
+                is Outcome.Success -> _state.update { it.copy(plan = result.value) }
+                is Outcome.Failure -> fail(result.error)
+            }
+        }
+    }
 
     fun pause() = change(uiText(Res.string.plan_paused)) { training.pause(id) }
 
@@ -232,7 +249,7 @@ enum class PlanStep {
         get() = when (this) {
             GOAL -> setOf("goal")
             WHEN -> setOf("raceDate", "targetTimeSeconds", "weeks", "startDate")
-            WEEK -> setOf("runDaysPerWeek", "restDays", "longRunDay")
+            WEEK -> setOf("runDaysPerWeek", "restDays", "longRunDay", "strengthPerWeek")
             PACES -> setOf("paces", "recentResult")
             NOW -> setOf("currentWeeklySeconds", "longestRecentRunSeconds")
         }
@@ -252,6 +269,7 @@ data class PlanFormState(
     val startDate: LocalDate? = null,
     val runDaysPerWeek: Int = 4,
     val longRunDay: Int = 7,
+    val strengthPerWeek: Int = 2,
     /** Null: the profile's rest days. */
     val restDays: Set<Int>? = null,
     val profileRestDays: Set<Int> = emptySet(),
@@ -447,6 +465,7 @@ class PlanDraftViewModel(
                     runDaysPerWeek = s.runDaysPerWeek,
                     restDays = s.restDays,
                     longRunDay = s.longRunDay,
+                    strengthPerWeek = s.strengthPerWeek,
                     currentWeeklySeconds = s.weeklyMinutes.trim().toIntOrNull()?.times(60),
                     longestRecentRunSeconds = s.longestMinutes.trim().toIntOrNull()?.times(60),
                     paces = s.paces.takeIf { s.pacesOn },

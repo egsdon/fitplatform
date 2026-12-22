@@ -25,7 +25,7 @@ enum class PlanStatus { DRAFT, ACTIVE, PAUSED, COMPLETED, ABANDONED }
 @Serializable
 enum class TrainingPhase { BASE, BUILD, PEAK, TAPER, RECOVERY, RACE }
 
-/** What a workout is for in its plan. Workouts added by hand have none. */
+/** What a run is for in its plan. Workouts added by hand and a plan's strength sessions have none. */
 @Serializable
 enum class WorkoutRole { EASY, LONG, THRESHOLD, INTERVALS, RACE }
 
@@ -84,7 +84,13 @@ data class CreatePlanDraftRequest(
     val paces: PlanPacesDto? = null,
     /** Older apps: paces worked out from a recent result. [paces] wins when both are sent. */
     val recentResult: RecentResultDto? = null,
+    /** Strength sessions a week beside the runs, 0 to 2. */
+    val strengthPerWeek: Int = 0,
 )
+
+/** `PUT /plans/{id}/strength`: how often from today on, 0 to 2 a week. Strength still to do is planned anew. */
+@Serializable
+data class SetPlanStrengthRequest(val perWeek: Int)
 
 /** The inputs a plan was generated from, with where each came from. Kept with the plan. */
 @Serializable
@@ -107,6 +113,8 @@ data class PlanInputsDto(
     val paceMethod: String? = null,
     /** From your profile: places heart-rate targets in zones for the load estimate. */
     val maxHr: Int? = null,
+    /** Strength sessions a week you chose, 0 to 2. Fewer late in the plan, none in the last week before the race. */
+    val strengthPerWeek: Int = 0,
 )
 
 /** Something about the plan worth knowing, e.g. `LIGHT_PEAK` or `NO_PACES`. */
@@ -170,7 +178,7 @@ data class PlanSummaryDto(
 )
 
 /**
- * Time and distance in a week. Planned values are estimates; actual values are measured, from running activities.
+ * Time and distance in a week. Planned values are estimates, without strength; actual values are measured, from running activities.
  * [complete] is false when some workout or activity has no value for one of them (it then counts as 0).
  */
 @Serializable

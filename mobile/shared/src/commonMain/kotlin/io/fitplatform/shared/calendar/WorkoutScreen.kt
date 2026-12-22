@@ -43,6 +43,7 @@ import io.fitplatform.contracts.api.plan.ScheduledWorkoutKind
 import io.fitplatform.contracts.api.plan.ScheduledWorkoutStatus
 import io.fitplatform.contracts.api.plan.StepComparisonDto
 import io.fitplatform.contracts.api.profile.UnitSystem
+import io.fitplatform.contracts.workout.StepIntent
 import io.fitplatform.contracts.workout.StepTarget
 import io.fitplatform.contracts.workout.WorkoutDefinition
 import io.fitplatform.contracts.workout.WorkoutStep
@@ -99,6 +100,7 @@ import io.fitplatform.shared.resources.workout_estimated_note
 import io.fitplatform.shared.resources.workout_is_this_the_run
 import io.fitplatform.shared.resources.workout_its_this_run
 import io.fitplatform.shared.resources.workout_match_a_run
+import io.fitplatform.shared.resources.workout_match_an_activity
 import io.fitplatform.shared.resources.workout_matched_automatically
 import io.fitplatform.shared.resources.workout_matched_by_you
 import io.fitplatform.shared.resources.workout_measured_note
@@ -364,14 +366,16 @@ private fun LazyListScope.plannedParts(
     }
     part(key = "steps", top = 28.dp) {
         StepsList(w.definition, s.units, s.zones)
-        SmallNote(stringResource(Res.string.workout_estimated_note), Modifier.padding(top = 12.dp))
-        w.estimate.gaps.forEach { SmallNote(TrainingFormat.estimateGap(it).resolve(), Modifier.padding(top = 4.dp)) }
+        if (!w.isStrength) {
+            SmallNote(stringResource(Res.string.workout_estimated_note), Modifier.padding(top = 12.dp))
+            w.estimate.gaps.forEach { SmallNote(TrainingFormat.estimateGap(it).resolve(), Modifier.padding(top = 4.dp)) }
+        }
     }
     part(key = "actions", top = 22.dp) {
         val buttons = buildList<@Composable (Modifier) -> Unit> {
             if (!skipped) {
                 add { m -> FitSecondaryButton(stringResource(Res.string.workout_edit), onEdit, m.testTag(TestTags.EDIT_WORKOUT), enabled = !s.busy) }
-                add { m -> FitSecondaryButton(stringResource(Res.string.workout_match_a_run), { open(WorkoutDialog.PICK_RUN) }, m, enabled = !s.busy) }
+                add { m -> FitSecondaryButton(stringResource(if (w.isStrength) Res.string.workout_match_an_activity else Res.string.workout_match_a_run), { open(WorkoutDialog.PICK_RUN) }, m, enabled = !s.busy) }
                 add { m -> FitSecondaryButton(stringResource(Res.string.workout_skip_it), vm::skip, m, enabled = !s.busy) }
             }
             if (w.canDelete) add { m -> FitSecondaryButton(stringResource(Res.string.action_delete), { open(WorkoutDialog.DELETE) }, m, enabled = !s.busy) }
@@ -479,6 +483,18 @@ private fun StepOrRepeat(step: WorkoutStep, sport: Sport, units: UnitSystem, zon
 @Composable
 private fun StepRow(step: WorkoutStep.Single, sport: Sport, units: UnitSystem, zones: List<HeartRateZoneDto>, strong: Boolean) {
     val purpose = stringResource(WorkoutWords.purpose(step.intent, sport))
+    val exercise = step.notes?.takeIf { it.isNotBlank() }
+    if (sport == Sport.STRENGTH && (exercise != null || step.intent == StepIntent.REST)) {
+        Row(
+            Modifier.fillMaxWidth().padding(vertical = 10.dp).semantics(mergeDescendants = true) { },
+            horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically,
+        ) {
+            val rest = step.intent == StepIntent.REST
+            Text(if (rest) purpose else exercise ?: purpose, Modifier.weight(1f), style = if (rest) MaterialTheme.typography.bodyMedium else MaterialTheme.typography.titleMedium, color = if (rest) FitColors.Muted else FitColors.White)
+            Text(WorkoutWords.length(step.duration).resolve(), style = if (rest) MaterialTheme.typography.bodyMedium else MaterialTheme.typography.titleLarge, color = if (rest) FitColors.Muted else FitColors.White)
+        }
+        return
+    }
     val work = step.intent == io.fitplatform.contracts.workout.StepIntent.ACTIVE && step.target != StepTarget.Open
     Column(Modifier.fillMaxWidth().padding(vertical = 8.dp).semantics(mergeDescendants = true) { }) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {

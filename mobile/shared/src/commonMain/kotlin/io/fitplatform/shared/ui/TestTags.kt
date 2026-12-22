@@ -54,6 +54,7 @@ object TestTags {
     const val HOME_RACE = "home-race"
     const val OPEN_RACE = "open-race"
     const val RACE_TOP = "race-top"
+    const val RACE_WEEK = "race-week"
     const val RACE_WEATHER = "race-weather"
     const val RACE_PACING = "race-pacing"
     const val RACE_COURSE = "race-course"
@@ -122,6 +123,7 @@ object TestTags {
     fun yearChoice(year: Int?) = "year-${year ?: "all"}"
     const val PROGRESS_RUNNING = "progress-running"
     const val PROGRESS_LOAD = "progress-load"
+    const val PROGRESS_EASY_PACE = "progress-easy-pace"
     const val PROGRESS_FITNESS = "progress-fitness"
     const val PROGRESS_VO2MAX = "progress-vo2max"
     const val PROGRESS_RECOVERY = "progress-recovery"
@@ -156,6 +158,7 @@ object TestTags {
 
     fun planPace(kind: String) = "plan-pace-${kind.lowercase()}"
     const val APPROVE_PLAN = "approve-plan"
+    fun planStrength(perWeek: Int) = "plan-strength-$perWeek"
     const val PLAN_BUILT = "plan-built"
     const val WATCH_SET_UP = "watch-set-up"
     const val GARMIN_SEND = "garmin-send"

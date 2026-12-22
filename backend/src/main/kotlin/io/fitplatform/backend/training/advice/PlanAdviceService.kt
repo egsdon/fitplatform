@@ -154,7 +154,7 @@ class PlanAdviceService(
         val from = today.minus(LOOK_BACK_DAYS, DateTimeUnit.DAY)
         val to = today.plus(LOOK_AHEAD_DAYS, DateTimeUnit.DAY)
         val activities = support.activitiesByDay(plan.userId, time.zone, from.minus(1, DateTimeUnit.DAY), today)
-        val workouts = suggestions.apply(plan.userId, today, plans.workoutsBetween(plan.userId, from, to), activities)
+        val workouts = suggestions.apply(plan.userId, today, plans.workoutsBetween(plan.userId, from, to), activities).filter { it.definition.sport != Sport.STRENGTH }
         val night = health.days(plan.userId, today.toJavaLocalDate(), today.toJavaLocalDate()).firstOrNull()
             ?.let { Night(it.sleepSeconds, it.sleepScore, it.hrvNight, it.hrvBalancedLow) }
         val sessions = workouts.filter {

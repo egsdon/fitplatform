@@ -54,6 +54,7 @@ import io.fitplatform.designsystem.FitPage
 import io.fitplatform.designsystem.FitPrimaryButton
 import io.fitplatform.designsystem.FitRow
 import io.fitplatform.designsystem.FitSecondaryButton
+import io.fitplatform.designsystem.FitSegments
 import io.fitplatform.designsystem.MessageBanner
 import io.fitplatform.designsystem.RoundButton
 import io.fitplatform.designsystem.RowsCard
@@ -149,6 +150,8 @@ import io.fitplatform.shared.resources.plan_show_week
 import io.fitplatform.shared.resources.plan_stop
 import io.fitplatform.shared.resources.plan_stop_text
 import io.fitplatform.shared.resources.plan_stop_title
+import io.fitplatform.shared.resources.plan_strength_a_week
+import io.fitplatform.shared.resources.plan_strength_note
 import io.fitplatform.shared.resources.plan_target_small
 import io.fitplatform.shared.resources.plan_title
 import io.fitplatform.shared.resources.plan_week_fewer_runs
@@ -274,6 +277,9 @@ fun PlanScreen(id: String, onBack: () -> Unit, onOpenWorkout: (String) -> Unit, 
                         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) { plan.warnings.forEach { MessageBanner(it.message) } }
                     }
                 }
+                if (plan.summary.status == PlanStatus.ACTIVE || plan.summary.status == PlanStatus.DRAFT) {
+                    part(key = "strength", top = 24.dp) { StrengthDays(s.strengthAsked ?: plan.inputs.strengthPerWeek, vm::setStrength) }
+                }
                 weeksParts(plan, s, all, { all = !all }, opened, { key -> opened = if (key in opened) opened - key else opened + key }, onOpenWorkout)
                 part(key = "inputs", top = 28.dp) { BuiltFrom(plan, s.units) }
                 part(key = "paces", top = 28.dp) { Paces(plan, s.units) }
@@ -313,6 +319,19 @@ fun PlanScreen(id: String, onBack: () -> Unit, onOpenWorkout: (String) -> Unit, 
         )
     }
 }
+
+/** How often a week strength goes beside the runs; picking another number plans it anew from today. */
+@Composable
+private fun StrengthDays(perWeek: Int, onPick: (Int) -> Unit) {
+    SectionTitle(stringResource(Res.string.plan_strength_a_week))
+    StrengthPicker(perWeek, onPick)
+    if (perWeek > 0) SmallNote(stringResource(Res.string.plan_strength_note), Modifier.padding(top = 10.dp))
+}
+
+@Composable
+internal fun StrengthPicker(perWeek: Int, onPick: (Int) -> Unit) = FitSegments(
+    listOf(0 to stringResource(Res.string.plan_none), 1 to "1", 2 to "2"), perWeek, onPick, container = FitColors.Top, tag = { TestTags.planStrength(it) },
+)
 
 /** Where a plan's phases begin: index of the first week to the phase. A recovery week is part of the phase it is in. */
 internal fun phaseStarts(phases: List<TrainingPhase?>): List<Pair<Int, TrainingPhase>> {
@@ -507,7 +526,7 @@ private fun WeekRow(
             Icon(if (open) FitIcons.ChevronUp else FitIcons.ChevronDown, null, Modifier.size(20.dp), tint = FitColors.Muted)
         }
         if (open) {
-            val runs = week.workouts.size
+            val runs = week.workouts.count { !it.isStrength }
             if (runsAsked != null && runs < runsAsked && week.workouts.none { it.role == WorkoutRole.RACE }) {
                 SmallNote(stringResource(Res.string.plan_week_fewer_runs, runs, runsAsked), Modifier.padding(bottom = 6.dp))
             }

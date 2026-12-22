@@ -20,6 +20,7 @@ import io.fitplatform.contracts.api.plan.RunningZonesDto
 import io.fitplatform.contracts.api.plan.ScheduledWorkoutDto
 import io.fitplatform.contracts.api.plan.ScheduledWorkoutKind
 import io.fitplatform.contracts.api.plan.ScheduledWorkoutStatus
+import io.fitplatform.contracts.api.plan.SetPlanStrengthRequest
 import io.fitplatform.contracts.api.plan.TrainingGoal
 import io.fitplatform.contracts.api.plan.UpdateScheduledWorkoutRequest
 import io.fitplatform.contracts.api.plan.WorkoutRole
@@ -363,6 +364,33 @@ class PlanApiTest : IntegrationTest() {
         assertEquals(404, perform(get(ApiPaths.plan(id), token)).response.status)
         assertEquals(404, perform(get(ApiPaths.scheduledWorkout(done), token)).response.status)
         assertEquals(404, perform(delete(ApiPaths.pastPlan(id), token)).response.status)
+    }
+
+    @Test
+    fun `strength goes beside the runs, and can change later`() {
+        val token = register().accessToken
+        fun PlanDto.strength() = weeks.flatMap { it.workouts }.filter { it.definition.sport == Sport.STRENGTH }
+        fun PlanDto.runs() = weeks.flatMap { it.workouts }.filter { it.definition.sport == Sport.RUNNING }
+        fun set(id: String, perWeek: Int) = perform(put(ApiPaths.planStrength(id), SetPlanStrengthRequest(perWeek), token))
+        assertTrue(perform(post(ApiPaths.PLAN_DRAFTS, half.copy(strengthPerWeek = 3), token)).response.status in 400..499)
+
+        val without = draft(token, half)
+        assertEquals(emptyList(), without.strength())
+        val draft = draft(token, half.copy(strengthPerWeek = 2))
+        assertEquals(2, draft.inputs.strengthPerWeek)
+        assertTrue(draft.strength().isNotEmpty() && draft.strength().all { it.role == null && it.scheduledOn.dayOfWeek.isoDayNumber !in listOf(1, 5) })
+        assertEquals(without.weeks.map { it.planned }, draft.weeks.map { it.planned }, "not running")
+
+        val plan = approve(token, draft.summary.id)
+        val id = plan.summary.id
+        val fewer = set(id, 1).decode<PlanDto>()
+        assertTrue(fewer.strength().size in 1..<plan.strength().size)
+        assertEquals(plan.runs().map { it.id to it.version }, fewer.runs().map { it.id to it.version })
+        assertEquals(emptyList(), set(id, 0).decode<PlanDto>().strength())
+        assertTrue(set(id, 3).response.status in 400..499)
+        assertEquals(404, perform(put(ApiPaths.planStrength(id), SetPlanStrengthRequest(1), register().accessToken)).response.status)
+        perform(postAction(ApiPaths.planPause(id), token))
+        assertEquals(ErrorCodes.INVALID_STATE, set(id, 1).problem(409).code)
     }
 
     @Test

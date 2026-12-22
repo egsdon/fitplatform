@@ -2,6 +2,7 @@ package io.fitplatform.shared.home
 
 import androidx.compose.runtime.produceState
 import io.fitplatform.contracts.api.activity.Sport
+import io.fitplatform.contracts.api.plan.ScheduledWorkoutStatus
 import io.fitplatform.designsystem.RowsCard
 import io.fitplatform.designsystem.SkyHills
 import io.fitplatform.designsystem.SkyLine
@@ -89,6 +90,7 @@ import io.fitplatform.shared.calendar.WorkoutState
 import io.fitplatform.shared.calendar.WorkoutWords
 import io.fitplatform.shared.calendar.matchedActivities
 import io.fitplatform.shared.calendar.thisWeekWords
+import io.fitplatform.shared.calendar.isStrength
 import io.fitplatform.shared.calendar.workoutLine
 import io.fitplatform.shared.joinedBy
 import io.fitplatform.shared.profile.GarminStatus
@@ -382,7 +384,7 @@ private fun TodayActions(
                 {
                     FitRow(
                         w.definition.name,
-                        remark = listOf(TrainingFormat.stateLabel(TrainingFormat.state(w, s.today)), workoutLine(w, s.units)).joinedBy(", ").resolve(),
+                        remark = listOfNotNull(TrainingFormat.stateLabel(TrainingFormat.state(w, s.today)).takeUnless { w.isStrength && w.status == ScheduledWorkoutStatus.PLANNED }, workoutLine(w, s.units)).joinedBy(", ").resolve(),
                         onClick = { onOpenWorkout(w.id) },
                     )
                 }

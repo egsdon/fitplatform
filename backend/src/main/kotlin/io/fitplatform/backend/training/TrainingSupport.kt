@@ -66,9 +66,9 @@ class TrainingSupport(
 
 fun monday(date: LocalDate): LocalDate = date.minus(date.dayOfWeek.isoDayNumber - 1, DateTimeUnit.DAY)
 
-/** What is planned in these workouts now: skipped ones do not count. Values are estimates. */
+/** The running and other endurance planned in these workouts now: strength and skipped ones do not count. Values are estimates. */
 fun plannedVolume(workouts: List<ScheduledWorkoutDto>): VolumeDto {
-    val counted = workouts.filter { it.status != ScheduledWorkoutStatus.SKIPPED }
+    val counted = workouts.filter { it.status != ScheduledWorkoutStatus.SKIPPED && it.definition.sport != Sport.STRENGTH }
     return VolumeDto(
         seconds = counted.sumOf { it.estimate.durationSeconds ?: 0 },
         meters = counted.sumOf { it.estimate.distanceMeters ?: 0 },

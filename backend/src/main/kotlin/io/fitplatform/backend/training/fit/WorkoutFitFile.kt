@@ -1,5 +1,6 @@
 package io.fitplatform.backend.training.fit
 
+import com.garmin.fit.ExerciseCategory
 import io.fitplatform.backend.training.HrZones
 import com.garmin.fit.BufferEncoder
 import com.garmin.fit.DateTime
@@ -125,9 +126,24 @@ object WorkoutFitFile {
         }
     }
 
+    /** Garmin's kind of exercise for the ones a plan's strength sessions use, so the watch can name and count it. */
+    private fun exercise(notes: String): Int? = when (notes.substringBefore(',')) {
+        "Squats" -> ExerciseCategory.SQUAT
+        "Romanian deadlifts" -> ExerciseCategory.DEADLIFT
+        "Calf raises" -> ExerciseCategory.CALF_RAISE
+        "Plank", "Side plank" -> ExerciseCategory.PLANK
+        "Split squats" -> ExerciseCategory.LUNGE
+        "Hip thrusts" -> ExerciseCategory.HIP_RAISE
+        "Pogo jumps" -> ExerciseCategory.PLYO
+        else -> null
+    }
+
     private fun single(step: WorkoutStep.Single, index: Int, maxHr: Int?, zones: HrZones?) = WorkoutStepMesg().apply {
         messageIndex = index
-        step.notes?.takeIf { it.isNotBlank() }?.let { notes = text(it) }
+        step.notes?.takeIf { it.isNotBlank() }?.let {
+            notes = text(it)
+            if (step.intent == StepIntent.ACTIVE) exercise(it)?.let { category -> exerciseCategory = category }
+        }
         intensity = when (step.intent) {
             StepIntent.WARMUP -> Intensity.WARMUP
             StepIntent.ACTIVE -> Intensity.ACTIVE

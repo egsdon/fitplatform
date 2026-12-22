@@ -14,6 +14,7 @@ import io.fitplatform.contracts.api.plan.PlanLengthDto
 import io.fitplatform.contracts.api.plan.PlanListDto
 import io.fitplatform.contracts.api.plan.RunningZonesDto
 import io.fitplatform.contracts.api.plan.ScheduledWorkoutDto
+import io.fitplatform.contracts.api.plan.SetPlanStrengthRequest
 import io.fitplatform.contracts.api.plan.TrainingGoal
 import io.fitplatform.contracts.api.plan.UpdateScheduledWorkoutRequest
 import io.fitplatform.contracts.api.plan.WorkoutComparisonDto
@@ -28,6 +29,7 @@ import org.springframework.web.bind.annotation.GetMapping
 import org.springframework.web.bind.annotation.PatchMapping
 import org.springframework.web.bind.annotation.PathVariable
 import org.springframework.web.bind.annotation.PostMapping
+import org.springframework.web.bind.annotation.PutMapping
 import org.springframework.web.bind.annotation.RequestBody
 import org.springframework.web.bind.annotation.RequestHeader
 import org.springframework.web.bind.annotation.RequestParam
@@ -61,6 +63,10 @@ class PlanController(private val plans: PlanService, private val runningNow: Run
 
     @PostMapping(ApiPaths.PLAN_PAUSE)
     fun pause(@AuthenticationPrincipal jwt: Jwt, @PathVariable id: UUID): PlanDto = plans.pause(jwt.userId(), id)
+
+    @PutMapping(ApiPaths.PLAN_STRENGTH)
+    fun setStrength(@AuthenticationPrincipal jwt: Jwt, @PathVariable id: UUID, @RequestBody req: SetPlanStrengthRequest): PlanDto =
+        plans.setStrength(jwt.userId(), id, req.perWeek)
 
     @PostMapping(ApiPaths.PLAN_RESUME)
     fun resume(@AuthenticationPrincipal jwt: Jwt, @PathVariable id: UUID): PlanDto = plans.resume(jwt.userId(), id)

@@ -190,6 +190,7 @@ class TrainingRepositoryImpl(
         api.createPlanDraft(
             CreatePlanDraftRequest(
                 goal = input.goal,
+                strengthPerWeek = input.strengthPerWeek,
                 raceDate = input.raceDate,
                 weeks = input.weeks,
                 targetTimeSeconds = input.targetTimeSeconds,
@@ -209,6 +210,8 @@ class TrainingRepositoryImpl(
     override suspend fun pause(id: String): Outcome<Plan> = apiCall { api.pausePlan(id) }.map { it.toDomain() }
 
     override suspend fun resume(id: String): Outcome<Plan> = apiCall { api.resumePlan(id) }.map { it.toDomain() }
+
+    override suspend fun setStrength(id: String, perWeek: Int): Outcome<Plan> = apiCall { api.setPlanStrength(id, perWeek) }.map { it.toDomain() }
 
     override suspend fun runningZones(): Outcome<RunningZonesDto> = apiCall { api.runningZones() }
 

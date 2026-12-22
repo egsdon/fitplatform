@@ -2,6 +2,7 @@ package io.fitplatform.shared.calendar
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import io.fitplatform.contracts.api.plan.TrainingGoal
 import io.fitplatform.contracts.api.profile.UnitSystem
 import io.fitplatform.contracts.api.plan.WorkoutRole
 import io.fitplatform.contracts.units.Units
@@ -20,6 +21,16 @@ import io.fitplatform.domain.TrainingRepository
 import io.fitplatform.domain.WeatherRepository
 import io.fitplatform.domain.userMessage
 import io.fitplatform.shared.UiText
+import io.fitplatform.shared.resources.Res
+import io.fitplatform.shared.resources.race_tip_carbs
+import io.fitplatform.shared.resources.race_tip_drink
+import io.fitplatform.shared.resources.race_tip_eat
+import io.fitplatform.shared.resources.race_tip_kit
+import io.fitplatform.shared.resources.race_tip_legs
+import io.fitplatform.shared.resources.race_tip_morning
+import io.fitplatform.shared.resources.race_tip_nothing_new
+import io.fitplatform.shared.resources.race_tip_sleep
+import io.fitplatform.shared.resources.race_tip_way
 import io.fitplatform.shared.sky.SunTimes
 import io.fitplatform.shared.sky.sky
 import kotlin.math.roundToInt
@@ -29,12 +40,15 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.datetime.DatePeriod
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.atTime
 import kotlinx.datetime.daysUntil
+import kotlinx.datetime.minus
 import kotlinx.datetime.toInstant
 import kotlinx.datetime.todayIn
+import org.jetbrains.compose.resources.StringResource
 
 /** How the target time is spread over the race. */
 enum class Pacing { EVEN, FASTER_FINISH }
@@ -83,14 +97,35 @@ object Race {
     fun toDo(plan: Plan, today: LocalDate): List<PlannedWorkout> {
         val race = plan.summary.raceDate ?: return emptyList()
         return plan.weeks.flatMap { it.workouts }
-            .filter { it.scheduledOn < race && it.role != WorkoutRole.RACE && TrainingFormat.state(it, today) == WorkoutState.PLANNED }.sortedBy { it.scheduledOn }
+            .filter { it.scheduledOn < race && !it.isStrength && it.role != WorkoutRole.RACE && TrainingFormat.state(it, today) == WorkoutState.PLANNED }.sortedBy { it.scheduledOn }
     }
 
     /** How far ahead a day's weather is forecast. */
     const val FORECAST_DAYS = 15
 
-    /** From here on the runs left are few enough to name. */
+    /** From here on the page goes day by day. */
     const val LAST_DAYS = 7
+
+    /** The last week, the race its last day, each with the plan's workouts. */
+    fun week(plan: Plan, race: LocalDate): List<Pair<LocalDate, List<PlannedWorkout>>> {
+        val byDay = plan.weeks.flatMap { it.workouts }.groupBy { it.scheduledOn }
+        return (LAST_DAYS - 1 downTo 0).map { ago -> race.minus(DatePeriod(days = ago)).let { it to byDay[it].orEmpty() } }
+    }
+
+    /** The one thing to see to [toGo] days before the race. A long race, over an hour and a half, needs its stores filled. */
+    fun tip(toGo: Int, goal: TrainingGoal): StringResource? {
+        val long = goal == TrainingGoal.HALF_MARATHON || goal == TrainingGoal.MARATHON
+        return when (toGo) {
+            6 -> Res.string.race_tip_sleep
+            5 -> Res.string.race_tip_nothing_new
+            4 -> Res.string.race_tip_way
+            3 -> if (long) Res.string.race_tip_drink else Res.string.race_tip_legs
+            2 -> if (long) Res.string.race_tip_carbs else Res.string.race_tip_eat
+            1 -> Res.string.race_tip_kit
+            0 -> Res.string.race_tip_morning
+            else -> null
+        }
+    }
 
     /** Hours from sunrise. */
     private const val BEFORE = -1.25f

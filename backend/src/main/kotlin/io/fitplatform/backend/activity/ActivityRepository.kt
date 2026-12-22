@@ -434,15 +434,18 @@ class ActivityRepository(private val jdbc: JdbcClient) {
             }.list()
 
     /** Runs measured outdoors ([measuredOutdoors]) that started in [[from], [to]). */
-    fun outdoorRunIds(userId: UUID, from: Instant, to: Instant): List<UUID> =
+    fun outdoorRunIds(userId: UUID, from: Instant, to: Instant): List<UUID> = outdoorRuns(userId, from, to).map { it.first }
+
+    /** As [outdoorRunIds], each with when it started; oldest first. */
+    fun outdoorRuns(userId: UUID, from: Instant, to: Instant): List<Pair<UUID, Instant>> =
         jdbc.sql(
             """
-            select a.id from activity a where a.user_id = :u and a.deleted_at is null and a.sport = 'RUNNING'
+            select a.id, a.start_at from activity a where a.user_id = :u and a.deleted_at is null and a.sport = 'RUNNING'
               and a.start_at >= :from and a.start_at < :to and ${measuredOutdoors("a")}
             order by a.start_at
             """,
         ).param("u", userId).param("from", from.toOffsetDateTime()).param("to", to.toOffsetDateTime())
-            .query { rs, _ -> rs.uuid("id") }.list()
+            .query { rs, _ -> rs.uuid("id") to rs.instant("start_at") }.list()
 
     /** The longest run measured outdoors ([measuredOutdoors]). */
     fun longestRun(userId: UUID): LongestActivityDto? =

@@ -61,6 +61,7 @@ object ApiPaths {
     const val CITIES = "$BASE/cities"
     const val PLAN_APPROVE = "$PLANS/{id}/approve"
     const val PLAN_PAUSE = "$PLANS/{id}/pause"
+    const val PLAN_STRENGTH = "$PLANS/{id}/strength"
     const val PLAN_RESUME = "$PLANS/{id}/resume"
 
     /** What the plan suggests changing, if anything: `GET` a `PlanAdviceDto`; the answers are `POST`s of an `AdviceAnswerRequest`. */
@@ -125,6 +126,7 @@ object ApiPaths {
     fun journey(id: String) = "$JOURNEYS/$id"
     fun planApprove(id: String) = "$PLANS/$id/approve"
     fun planPause(id: String) = "$PLANS/$id/pause"
+    fun planStrength(id: String) = "$PLANS/$id/strength"
     fun planResume(id: String) = "$PLANS/$id/resume"
     fun planBreak(id: String) = "$PLAN_BREAKS/$id"
     fun coachProposalApply(id: String) = "$COACH_PROPOSALS/$id/apply"

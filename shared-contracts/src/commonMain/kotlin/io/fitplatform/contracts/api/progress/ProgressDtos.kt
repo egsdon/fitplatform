@@ -38,6 +38,8 @@ data class ProgressDto(
     val garminSourced: Boolean = false,
     /** Garmin's sleep, HRV, resting heart rate, Body Battery and weight; null when Garmin has sent none of them. */
     val recovery: RecoveryDto? = null,
+    /** How fast your easy runs were, month by month; null until two months can be compared. */
+    val easyPace: EasyPaceDto? = null,
 ) {
     companion object {
         const val LOAD_METHOD = "exponential-average-42d-7d"
@@ -195,3 +197,14 @@ data class RecoveryWeekDto(
     /** The week's intensity minutes, Monday to Sunday, a vigorous minute counted twice. */
     val intensityMinutes: Int? = null,
 )
+
+/**
+ * The pace you ran at one easy heart rate, [fromBpm] to [untilBpm] (your zone 2 now, for every month), over the last 12
+ * months. CALCULATED from measured heart rate and speed. A month with too little easy running has no point.
+ */
+@Serializable
+data class EasyPaceDto(val fromBpm: Int, val untilBpm: Int, val months: List<EasyPaceMonthDto>)
+
+/** [month] is its first day, [secondsPerKm] the middle pace of its easy [runs]. Oldest first in [EasyPaceDto.months]. */
+@Serializable
+data class EasyPaceMonthDto(val month: LocalDate, val secondsPerKm: Int, val runs: Int)

@@ -121,6 +121,8 @@ data class PlanDraftInput(
     val longestRecentRunSeconds: Int? = null,
     /** The paces sessions aim at, as picked; null for heart-rate zones. */
     val paces: PlanPacesDto? = null,
+    /** Strength sessions a week beside the runs, 0 to 2. */
+    val strengthPerWeek: Int = 0,
 )
 
 /** A completed workout compared step by step with the run matched to it. */
@@ -212,6 +214,9 @@ interface TrainingRepository {
     suspend fun approve(id: String): Outcome<Plan>
     suspend fun pause(id: String): Outcome<Plan>
     suspend fun resume(id: String): Outcome<Plan>
+
+    /** Strength [perWeek] times a week from today on, 0 to 2, in place of what was still to do. */
+    suspend fun setStrength(id: String, perWeek: Int): Outcome<Plan>
 
     /** Deletes a plan that is over, with its workouts; the runs stay. */
     suspend fun deletePast(id: String): Outcome<Unit>

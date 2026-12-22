@@ -1,5 +1,8 @@
 package io.fitplatform.shared
 
+import io.fitplatform.contracts.api.progress.EasyPaceDto
+import io.fitplatform.contracts.api.progress.EasyPaceMonthDto
+import io.fitplatform.shared.progress.EasyPaceMonths
 import io.fitplatform.shared.progress.RecoveryMeasure
 import io.fitplatform.shared.progress.RecoveryFormat
 import io.fitplatform.contracts.api.progress.NightDto
@@ -220,5 +223,24 @@ class ProgressViewModelTest {
         vm.refresh()
         assertFalse(vm.state.value.offline, "only a missing connection is offline")
         assertEquals(AppError.NotFound.userMessage(), vm.state.value.error)
+    }
+}
+
+class EasyPaceMonthsTest {
+    private val march = EasyPaceMonthDto(LocalDate(2026, 3, 1), 380, 6)
+    private val may = EasyPaceMonthDto(LocalDate(2026, 5, 1), 365, 4)
+
+    @Test
+    fun everyMonthHasItsPlaceAlsoTheOnesWithoutAPace() {
+        val months = EasyPaceMonths.of(EasyPaceDto(150, 165, listOf(march, may)), LocalDate(2026, 6, 20))
+        assertEquals(listOf(march, null, may, null), months.map { it.second })
+        assertEquals(LocalDate(2026, 6, 1), months.last().first)
+    }
+
+    @Test
+    fun fasterIsTheDifferenceOfThePacesShown() {
+        assertEquals(15, EasyPaceMonths.faster(380, 365, UnitSystem.METRIC))
+        assertEquals(-15, EasyPaceMonths.faster(365, 380, UnitSystem.METRIC))
+        assertEquals(25, EasyPaceMonths.faster(380, 365, UnitSystem.IMPERIAL)) // 10:12 to 9:47 a mile
     }
 }

@@ -201,6 +201,8 @@ fun FitLineChart(
     modifier: Modifier = Modifier,
     height: Dp = 150.dp,
     selectedLabel: String? = null,
+    /** What the height stands for at least: smaller changes stay small. */
+    minSpan: Double = 1.0,
 ) {
     val bubbleStyle = MaterialTheme.typography.titleSmall.copy(color = FitColors.OnAccent)
     val textStyle = MaterialTheme.typography.labelSmall.copy(color = FitColors.Muted)
@@ -222,8 +224,9 @@ fun FitLineChart(
         val edge = 7.dp.toPx()
         val right = size.width - edge
         val bottom = size.height - labelsHeight.toPx() - edge
-        val lo = all.min()
-        val hi = all.max().let { if (it > lo) it else lo + 1 }
+        val spare = ((minSpan - (all.max() - all.min())) / 2).coerceAtLeast(0.0)
+        val lo = all.min() - spare
+        val hi = all.max() + spare
         fun y(v: Double) = bottom - (((v - lo) / (hi - lo)) * (bottom - edge)).toFloat()
         fun x(i: Int) = if (count == 1) (edge + right) / 2 else edge + (right - edge) * i / (count - 1)
 

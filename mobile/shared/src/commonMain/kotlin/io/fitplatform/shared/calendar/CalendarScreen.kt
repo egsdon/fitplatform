@@ -489,6 +489,7 @@ internal fun workoutLine(w: PlannedWorkout, units: UnitSystem): UiText {
     if (c != null) {
         return ActivityFormat.inTime(c.distanceMeters?.let { ActivityFormat.distanceRound(it, units) }, c.durationSeconds)
     }
+    if (w.isStrength) return WorkoutWords.line(w, units)
     return listOfNotNull(
         TrainingFormat.roleUnlessNamed(w),
         w.estimate.distanceMeters?.let { ActivityFormat.distanceRound(it.toDouble(), units) },

@@ -350,6 +350,17 @@ class PlanRepository(private val jdbc: JdbcClient) {
         ).param("p", plan.id).param("from", fromDate.toJavaLocalDate()).param("now", now.toOffsetDateTime()).update()
     }
 
+    /** Removes the plan's strength still to do from [fromDate] on. */
+    fun deleteStrengthFrom(plan: PlanRow, fromDate: LocalDate, now: Instant) {
+        jdbc.lockUserChanges(plan.userId)
+        jdbc.sql(
+            """
+            update scheduled_workout set deleted_at = :now, updated_at = :now, version = version + 1, change_seq = nextval('sync_seq')
+            where plan_id = :p and deleted_at is null and status = 'PLANNED' and sport = 'STRENGTH' and scheduled_on >= :from
+            """,
+        ).param("p", plan.id).param("from", fromDate.toJavaLocalDate()).param("now", now.toOffsetDateTime()).update()
+    }
+
     // ── Matching ──────────────────────────────────────────────────
 
     /** Links the workout to the activity that completed it, with the comparison, or (activity null) unlinks it. */

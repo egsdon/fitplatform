@@ -1,14 +1,17 @@
 package io.fitplatform.shared.calendar
 
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -20,11 +23,13 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.ProgressBarRangeInfo
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.progressBarRangeInfo
 import androidx.compose.ui.semantics.semantics
@@ -57,6 +62,7 @@ import io.fitplatform.designsystem.StatValue
 import io.fitplatform.designsystem.TrailColor
 import io.fitplatform.designsystem.part
 import io.fitplatform.domain.DayWeather
+import io.fitplatform.domain.Plan
 import io.fitplatform.domain.PlanSummary
 import io.fitplatform.domain.PlannedWorkout
 import io.fitplatform.domain.WeatherKind
@@ -69,6 +75,7 @@ import io.fitplatform.shared.resources.Res
 import io.fitplatform.shared.resources.action_try_again
 import io.fitplatform.shared.resources.best_degrees
 import io.fitplatform.shared.resources.days_to_go
+import io.fitplatform.shared.resources.home_rest_day_title
 import io.fitplatform.shared.resources.plan_not_loaded
 import io.fitplatform.shared.resources.plan_race_day
 import io.fitplatform.shared.resources.plan_race_pace_small
@@ -82,7 +89,6 @@ import io.fitplatform.shared.resources.race_course
 import io.fitplatform.shared.resources.race_even
 import io.fitplatform.shared.resources.race_faster_finish
 import io.fitplatform.shared.resources.race_finish
-import io.fitplatform.shared.resources.race_last_runs
 import io.fitplatform.shared.resources.race_over
 import io.fitplatform.shared.resources.race_pace
 import io.fitplatform.shared.resources.race_pacing
@@ -96,6 +102,7 @@ import io.fitplatform.shared.resources.race_tomorrow
 import io.fitplatform.shared.resources.race_until_then
 import io.fitplatform.shared.resources.race_weather
 import io.fitplatform.shared.resources.race_weather_place
+import io.fitplatform.shared.resources.race_week
 import io.fitplatform.shared.resources.race_wind
 import io.fitplatform.shared.resources.race_wind_kmh
 import io.fitplatform.shared.resources.race_wind_mph
@@ -145,6 +152,7 @@ fun RaceScreen(planId: String, onBack: () -> Unit, onOpenWorkout: (String) -> Un
         val p = plan.summary
         val toGo = s.today.daysUntil(race)
         part(key = "numbers", top = 14.dp) { RaceNumbers(p, s) }
+        if (toGo in 0..Race.LAST_DAYS) part(key = "week", top = 28.dp) { RaceWeek(plan, race, s.today, s.units, onOpenWorkout) }
         val canWrite = s.letter.known && toGo > 0
         if (s.letter.letter != null || canWrite) part(key = "letter", top = if (s.letter.letter?.text != null) 28.dp else 16.dp) { RaceLetter(s, canWrite, vm::writeLetter) }
         s.weather?.takeIf { toGo >= 0 }?.let { w -> part(key = "weather", top = 28.dp) { RaceWeather(w, s.units) } }
@@ -152,18 +160,7 @@ fun RaceScreen(planId: String, onBack: () -> Unit, onOpenWorkout: (String) -> Un
         val target = p.targetTimeSeconds
         if (meters != null && target != null) part(key = "course", top = 28.dp) { Course(meters, target, s.units) }
         val toDo = Race.toDo(plan, s.today)
-        if (toDo.isNotEmpty()) {
-            part(key = "until", top = 28.dp) { UntilThen(toDo, s.units) }
-            if (toGo <= Race.LAST_DAYS) {
-                part(key = "last-runs", top = 20.dp) {
-                    SectionTitle(stringResource(Res.string.race_last_runs))
-                    toDo.forEachIndexed { i, w ->
-                        if (i > 0) RowLine()
-                        PlanWorkoutRow(w, s.today, s.units) { onOpenWorkout(w.id) }
-                    }
-                }
-            }
-        }
+        if (toDo.isNotEmpty() && toGo > Race.LAST_DAYS) part(key = "until", top = 28.dp) { UntilThen(toDo, s.units) }
         part(key = "plan", top = 28.dp) { RowsCard(listOf({ FitRow(stringResource(Res.string.race_see_plan), icon = FitIcons.Calendar, onClick = onOpenPlan) })) }
     }
 }
@@ -300,6 +297,36 @@ internal fun nearest(splits: List<Split>, share: Float): Int {
     return splits.indices.minBy { kotlin.math.abs(splits[it].meters / all - share) }
 }
 
+/** The last week, day by day: the run or rest, and the one thing to see to. */
+@Composable
+private fun RaceWeek(plan: Plan, race: LocalDate, today: LocalDate, units: UnitSystem, onOpenWorkout: (String) -> Unit) {
+    SectionTitle(stringResource(Res.string.race_week))
+    Column(Modifier.testTag(TestTags.RACE_WEEK)) {
+        Race.week(plan, race).forEachIndexed { i, (day, workouts) ->
+            if (i > 0) RowLine()
+            val open = workouts.firstOrNull()?.let { w -> Modifier.clickable(role = Role.Button) { onOpenWorkout(w.id) } } ?: Modifier.semantics(mergeDescendants = true) { }
+            Row(
+                Modifier.fillMaxWidth().then(open).alpha(if (day < today) 0.45f else 1f).heightIn(min = 64.dp).padding(vertical = 10.dp),
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
+                Text(
+                    TrainingFormat.shortDayName(day.dayOfWeek).resolve(), Modifier.width(44.dp).alignByBaseline(),
+                    style = MaterialTheme.typography.titleSmall, color = if (day == today) FitColors.Accent else FitColors.Muted,
+                )
+                Column(Modifier.weight(1f).alignByBaseline()) {
+                    val what = when {
+                        day == race -> stringResource(Res.string.plan_race_day)
+                        workouts.isEmpty() -> stringResource(Res.string.home_rest_day_title)
+                        else -> workouts.map { WorkoutWords.nameAndSize(it, units).resolve() }.joinToString(", ")
+                    }
+                    Text(what, style = MaterialTheme.typography.titleMedium)
+                    Race.tip(day.daysUntil(race), plan.summary.goal)?.let { Text(stringResource(it), style = MaterialTheme.typography.bodyMedium, color = FitColors.Muted) }
+                }
+            }
+        }
+    }
+}
+
 /** What is still to run before the race. */
 @Composable
 private fun UntilThen(toDo: List<PlannedWorkout>, units: UnitSystem) {
@@ -323,5 +350,6 @@ internal fun RaceCard(p: PlanSummary, today: LocalDate, onClick: () -> Unit) {
             Text(daysToGo(today.daysUntil(race)), Modifier.alignByBaseline(), style = MaterialTheme.typography.bodyMedium, color = FitColors.Muted)
         }
         FitBar(Race.progress(p, today), Modifier.padding(top = 14.dp), color = FitColors.Accent)
+        Race.tip(today.daysUntil(race), p.goal)?.let { Text(stringResource(it), Modifier.padding(top = 12.dp), style = MaterialTheme.typography.bodyLarge) }
     }
 }

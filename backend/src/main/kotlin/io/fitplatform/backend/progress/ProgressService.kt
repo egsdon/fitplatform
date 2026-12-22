@@ -11,6 +11,7 @@ import io.fitplatform.backend.common.userId
 import io.fitplatform.backend.integration.garmin.GarminHealthRepository
 import io.fitplatform.backend.integration.garmin.GarminSyncRepository
 import io.fitplatform.backend.training.PlanRepository
+import io.fitplatform.backend.training.RunningNow
 import io.fitplatform.backend.training.TrainingSupport
 import io.fitplatform.backend.training.monday
 import io.fitplatform.contracts.api.ApiPaths
@@ -48,8 +49,9 @@ class ProgressService(
     private val garminSync: GarminSyncRepository,
     private val garminPredictions: GarminPredictionRepository,
     private val garminHealth: GarminHealthRepository,
+    private val runningNow: RunningNow,
 ) {
-    @Transactional(readOnly = true)
+    @Transactional
     fun progress(userId: UUID, weeks: Int): ProgressDto {
         if (weeks !in ProgressDto.RANGES) {
             throw ApiException(HttpStatus.BAD_REQUEST, ErrorCodes.VALIDATION_FAILED, "Unsupported range", "weeks must be one of ${ProgressDto.RANGES.joinToString()}.")
@@ -87,7 +89,7 @@ class ProgressService(
         )
         val garmin = recovery != null || fitnessAge != null || vo2max.isNotEmpty() || predicted.isNotEmpty() || dated.any { it.activity.summary.garminSourced } || races.any { it.activity.summary.garminSourced } ||
             activities.anyGarminSourced(userId, efforts.map { it.activityId } + records.map { it.activityId })
-        return ProgressBuilder.build(ProgressInput(today, weeks, dated, efforts, races, entered, records, vo2max, predicted)).copy(garminSourced = garmin, recovery = recovery, garminFitnessAge = fitnessAge)
+        return ProgressBuilder.build(ProgressInput(today, weeks, dated, efforts, races, entered, records, vo2max, predicted)).copy(garminSourced = garmin, recovery = recovery, garminFitnessAge = fitnessAge, easyPace = runningNow.easyPace(userId, time))
     }
 
     /** Keeps Garmin's predicted time for one distance, as the user copied it from the watch, or takes it away. */

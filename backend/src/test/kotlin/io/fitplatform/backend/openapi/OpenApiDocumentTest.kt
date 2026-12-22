@@ -15,6 +15,7 @@ import io.fitplatform.contracts.api.plan.AdviceAnswerRequest
 import io.fitplatform.contracts.api.plan.BreakReason
 import io.fitplatform.contracts.api.plan.CreatePlanBreakRequest
 import io.fitplatform.contracts.api.plan.PlanBreakDto
+import io.fitplatform.contracts.api.plan.SetPlanStrengthRequest
 import java.util.UUID
 import io.fitplatform.contracts.api.activity.ActivityShoeDto
 import io.fitplatform.contracts.api.activity.ShoeChangeRequest
@@ -231,6 +232,7 @@ class OpenApiDocumentTest : IntegrationTest() {
         api.call("planAdviceStartBreak", 400, post(ApiPaths.PLAN_BREAKS, away.copy(to = today.plus(90, DateTimeUnit.DAY)), token))
         api.call("planAdviceEndBreak", 204, delete(ApiPaths.planBreak(pause.id), token))
         api.call("planAdviceEndBreak", 404, delete(ApiPaths.planBreak(pause.id), token))
+        api.call("planSetStrength", 200, put(ApiPaths.planStrength(planId), SetPlanStrengthRequest(1), token))
         api.call("planPause", 200, postAction(ApiPaths.planPause(planId), token))
         api.call("planResume", 200, postAction(ApiPaths.planResume(planId), token))
         api.call("planRunningZones", 200, get(ApiPaths.RUNNING_ZONES, token))

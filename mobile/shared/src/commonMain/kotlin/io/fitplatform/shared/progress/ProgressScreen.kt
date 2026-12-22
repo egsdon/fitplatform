@@ -35,8 +35,10 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import io.fitplatform.contracts.api.activity.Sport
 import io.fitplatform.contracts.api.profile.Sex
 import io.fitplatform.contracts.api.profile.UnitSystem
+import io.fitplatform.contracts.api.progress.EasyPaceDto
 import io.fitplatform.contracts.api.progress.ProgressDto
 import io.fitplatform.designsystem.EmptyState
 import io.fitplatform.designsystem.FitBarChart
@@ -67,16 +69,23 @@ import io.fitplatform.domain.Profile
 import io.fitplatform.shared.Dates
 import io.fitplatform.shared.activities.ActivityFormat
 import io.fitplatform.shared.calendar.TrainingFormat
+import io.fitplatform.shared.calendar.WorkoutDrafts
+import io.fitplatform.shared.calendar.WorkoutWords
 import io.fitplatform.shared.resolve
 import io.fitplatform.shared.resources.Res
 import io.fitplatform.shared.resources.action_try_again
 import io.fitplatform.shared.resources.count_weeks
 import io.fitplatform.shared.resources.journey_title
 import io.fitplatform.shared.resources.progress_consistency
+import io.fitplatform.shared.resources.progress_easy_pace
+import io.fitplatform.shared.resources.progress_easy_pace_description
+import io.fitplatform.shared.resources.progress_easy_pace_none
+import io.fitplatform.shared.resources.progress_easy_pace_note
 import io.fitplatform.shared.resources.progress_empty_text
 import io.fitplatform.shared.resources.progress_empty_title
 import io.fitplatform.shared.resources.progress_error_text
 import io.fitplatform.shared.resources.progress_error_title
+import io.fitplatform.shared.resources.progress_faster_than
 import io.fitplatform.shared.resources.progress_fatigue
 import io.fitplatform.shared.resources.progress_fatigue_legend
 import io.fitplatform.shared.resources.progress_fatigue_small
@@ -99,6 +108,8 @@ import io.fitplatform.shared.resources.progress_records
 import io.fitplatform.shared.resources.progress_records_note
 import io.fitplatform.shared.resources.progress_running
 import io.fitplatform.shared.resources.progress_runs_in
+import io.fitplatform.shared.resources.progress_seconds
+import io.fitplatform.shared.resources.progress_slower_than
 import io.fitplatform.shared.resources.progress_this_week
 import io.fitplatform.shared.resources.progress_today
 import io.fitplatform.shared.resources.progress_vo2max
@@ -123,9 +134,11 @@ import io.fitplatform.shared.ui.SkyTop
 import io.fitplatform.shared.ui.TestTags
 import io.fitplatform.shared.ui.heroHeight
 import io.fitplatform.shared.ui.loadingPart
+import kotlin.math.abs
 import kotlin.math.roundToInt
 import kotlin.math.sin
 import kotlinx.coroutines.delay
+import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toLocalDateTime
 import org.jetbrains.compose.resources.pluralStringResource
@@ -330,6 +343,7 @@ private fun LazyListScope.progressParts(
     }
     part(key = "weeks", top = 12.dp) { FitCard(Modifier.testTag(TestTags.PROGRESS_RUNNING)) { Weeks(p, s, vm) } }
     part(key = "consistency", top = 30.dp) { Consistency(p) }
+    p.easyPace?.let { e -> part(key = "easy-pace", top = 30.dp) { Column(Modifier.testTag(TestTags.PROGRESS_EASY_PACE)) { EasyPace(e, p.asOf, s.units) } } }
     part(key = "load", top = 30.dp) { Column(Modifier.testTag(TestTags.PROGRESS_LOAD)) { Load(p, s, vm) } }
     p.recovery?.let { r ->
         if (RecoveryFormat.night(r).isNotEmpty() || RecoveryMeasure.RECOVERY.any { m -> r.weeks.count { m.value(it) != null } > 1 }) {
@@ -423,6 +437,40 @@ private fun Consistency(p: ProgressDto) {
         Modifier.padding(top = 16.dp),
         style = MaterialTheme.typography.titleLarge,
     )
+}
+
+/** The pace of easy running month by month, at one heart rate: faster is higher. A finger along it shows a month. */
+@Composable
+private fun EasyPace(e: EasyPaceDto, today: LocalDate, units: UnitSystem) {
+    val months = remember(e, today) { EasyPaceMonths.of(e, today) }
+    var picked by rememberSaveable(e.months.size) { mutableStateOf<Int?>(null) }
+    val at = (picked ?: months.indexOfLast { it.second != null }).coerceIn(months.indices)
+    val (month, point) = months[at]
+    val first = e.months.first()
+    SectionTitle(stringResource(Res.string.progress_easy_pace), remark = Dates.month(month.month).resolve())
+    StatGrid(
+        listOfNotNull(
+            StatValue(point?.let { WorkoutDrafts.paceText(it.secondsPerKm, units) } ?: "–", WorkoutWords.paceUnit(Sport.RUNNING, units).resolve()),
+            point?.takeIf { it != first }?.let {
+                val by = EasyPaceMonths.faster(first.secondsPerKm, it.secondsPerKm, units)
+                val since = Dates.month(first.month.month).resolve()
+                StatValue(stringResource(Res.string.progress_seconds, abs(by)), stringResource(if (by >= 0) Res.string.progress_faster_than else Res.string.progress_slower_than, since))
+            },
+        ),
+    )
+    FitLineChart(
+        series = listOf(LineSeries(stringResource(Res.string.progress_easy_pace), months.map { (_, m) -> m?.let { -it.secondsPerKm.toDouble() } }, FitColors.Accent)),
+        selected = at,
+        onSelect = { picked = it },
+        xLabels = listOf(0, months.lastIndex).associateWith { Dates.shortMonth(months[it].first.month).resolve() },
+        description = stringResource(
+            Res.string.progress_easy_pace_description, WorkoutDrafts.paceText(first.secondsPerKm, units), Dates.month(first.month.month).resolve(),
+            WorkoutDrafts.paceText(e.months.last().secondsPerKm, units), Dates.month(e.months.last().month.month).resolve(),
+        ),
+        modifier = Modifier.padding(top = 14.dp),
+        minSpan = EasyPaceMonths.MIN_SPAN,
+    )
+    SmallNote(if (point == null) stringResource(Res.string.progress_easy_pace_none) else stringResource(Res.string.progress_easy_pace_note, e.fromBpm, e.untilBpm), Modifier.padding(top = 10.dp))
 }
 
 @Composable

@@ -135,6 +135,7 @@ import io.fitplatform.shared.resources.plan_running_a_week
 import io.fitplatform.shared.resources.plan_runs_a_week
 import io.fitplatform.shared.resources.plan_see_first
 import io.fitplatform.shared.resources.plan_step_of
+import io.fitplatform.shared.resources.plan_strength_a_week
 import io.fitplatform.shared.resources.plan_summary
 import io.fitplatform.shared.resources.plan_summary_aiming
 import io.fitplatform.shared.resources.plan_summary_long_run
@@ -376,6 +377,8 @@ private fun WeekStep(s: PlanFormState, vm: PlanDraftViewModel, errors: Map<Strin
     Label(stringResource(Res.string.plan_long_run_day), Modifier.padding(top = 18.dp))
     DayPicker(initials, names, setOf(s.longRunDay), { d -> vm.update { it.copy(longRunDay = d) } }, single = true)
     errors["longRunDay"]?.let { FieldError(it) }
+    Label(stringResource(Res.string.plan_strength_a_week), Modifier.padding(top = 18.dp))
+    StrengthPicker(s.strengthPerWeek) { n -> vm.update { it.copy(strengthPerWeek = n) } }
 }
 
 /** Your heart rate zones, or three paces: the ones your recent runs show, to change on wheels. */

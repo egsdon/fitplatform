@@ -275,6 +275,12 @@ val operationNotes: Map<String, OperationNotes> = mapOf(
             "day has passed.",
         params = mapOf("id" to ParamNote("The draft's id.")),
     ),
+    "planSetStrength" to OperationNotes(
+        summary = "Set strength days",
+        description = "Plans strength anew from today on, around the runs as they are: up to `perWeek` a week, once late in the plan and none in " +
+            "the last week before the race. What was done or skipped stays. `409 INVALID_STATE` unless a draft or active.",
+        params = mapOf("id" to ParamNote("The plan's id.")),
+    ),
     "planPause" to OperationNotes(
         summary = "Pause a plan",
         description = "`409 INVALID_STATE` unless the plan is active.",

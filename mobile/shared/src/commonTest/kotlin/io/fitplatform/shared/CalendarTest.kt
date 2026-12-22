@@ -52,6 +52,7 @@ import io.fitplatform.domain.Plan
 import io.fitplatform.domain.PlanDraftInput
 import io.fitplatform.domain.PlanNews
 import io.fitplatform.domain.PlanSummary
+import io.fitplatform.domain.PlanWeek
 import io.fitplatform.domain.PlannedWorkout
 import io.fitplatform.domain.Profile
 import io.fitplatform.domain.ProfileDraft
@@ -68,6 +69,7 @@ import io.fitplatform.shared.calendar.PaceKind
 import io.fitplatform.shared.calendar.PlanDraftViewModel
 import io.fitplatform.shared.calendar.PlanStep
 import io.fitplatform.shared.calendar.PlanViewModel
+import io.fitplatform.shared.calendar.Race
 import io.fitplatform.shared.calendar.TargetKind
 import io.fitplatform.shared.calendar.TrainingFormat
 import io.fitplatform.shared.calendar.WorkoutEditorViewModel
@@ -76,6 +78,7 @@ import io.fitplatform.shared.calendar.WorkoutViewModel
 import io.fitplatform.shared.calendar.WorkoutWords
 import io.fitplatform.shared.calendar.beforeStart
 import io.fitplatform.shared.calendar.dayDescription
+import io.fitplatform.shared.calendar.dayGlance
 import io.fitplatform.shared.calendar.errorsUnder
 import io.fitplatform.shared.calendar.monthState
 import io.fitplatform.shared.calendar.weekLine
@@ -106,6 +109,7 @@ import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 import kotlinx.datetime.DatePeriod
 import kotlinx.datetime.LocalDate
+import kotlinx.datetime.minus
 import kotlinx.datetime.plus
 
 class TrainingFormatTest {
@@ -404,6 +408,7 @@ internal open class FakeTraining : TrainingRepository {
     override suspend fun approve(id: String) = plan.also { calls += "approve" }
     override suspend fun pause(id: String) = plan.also { calls += "pause" }
     override suspend fun resume(id: String) = plan.also { calls += "resume" }
+    override suspend fun setStrength(id: String, perWeek: Int) = plan.also { calls += "strength $perWeek" }
     var deleting: Outcome<Unit> = Outcome.Success(Unit)
     override suspend fun deletePast(id: String): Outcome<Unit> {
         calls += "deletePast $id"
@@ -746,6 +751,45 @@ class PlanViewModelsTest {
         warnings = emptyList(),
         weeks = emptyList(),
     )
+
+    @Test
+    fun strengthIsAskedForAndShownAtOnce() = runTest {
+        val training = FakeTraining()
+        training.plan = Outcome.Success(plan(PlanStatus.ACTIVE))
+        val vm = PlanViewModel("plan", training, FakeProfiles(), FixedClock)
+        vm.setStrength(0)
+        assertEquals(listOf("plan"), training.calls, "as it is already")
+        vm.setStrength(2)
+        assertEquals("strength 2", training.calls.last())
+        training.plan = Outcome.Failure(AppError.Network)
+        vm.setStrength(1)
+        assertTrue(vm.state.value.messageIsError && vm.state.value.strengthAsked == null && !vm.state.value.busy)
+    }
+
+    @Test
+    fun strengthIsNoRunAndNamesItsExercises() {
+        val wed = LocalDate(2026, 12, 9)
+        val steps = listOf("Squats", "Split squats, each leg", "Squats").map { WorkoutStep.Single(StepIntent.ACTIVE, StepDuration.Reps(6), notes = it) }
+        val strength = workout("s", wed).copy(
+            role = null, estimate = WorkoutEstimate(null, 0, null, emptySet()),
+            definition = WorkoutDefinition(sport = Sport.STRENGTH, name = "Strength: squats", steps = steps),
+        )
+        assertEquals("Squats, Split squats", workoutLine(strength, UnitSystem.METRIC).english())
+        assertEquals("Strength: squats", WorkoutWords.nameAndSize(strength, UnitSystem.METRIC).english())
+        val run = workout("r", wed)
+        val both = dayGlance(CalendarDay(wed, listOf(run, strength), emptyList(), false), wed, UnitSystem.METRIC)
+        assertEquals(dayGlance(CalendarDay(wed, listOf(run), emptyList(), false), wed, UnitSystem.METRIC), both, "only the run counts")
+
+        val race = wed.plus(DatePeriod(days = 1))
+        val plan = plan(PlanStatus.ACTIVE).copy(
+            summary = planSummary.copy(raceDate = race),
+            weeks = listOf(PlanWeek(0, TrainingFormat.monday(wed), null, Volume(0, 0, true), Volume(0, 0, true), listOf(run, strength))),
+        )
+        assertEquals(listOf(run), Race.toDo(plan, wed))
+        val week = Race.week(plan, race)
+        assertEquals(race.minus(DatePeriod(days = 6)) to race, week.first().first to week.last().first)
+        assertEquals(listOf(run, strength), week[5].second)
+    }
 
     @Test
     fun aNewPlanStartsWithThePacesYourRunsShowUntilYouPickOthers() = runTest {

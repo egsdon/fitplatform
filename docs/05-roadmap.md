@@ -499,6 +499,9 @@ Done: **Home, Settings, Profile and My account** (backend and app).
   - How far you are is worked out on the phone from your saved runs, so it works offline.
 - **A letter to race day:** written on the race's page, closed until that morning.
 - **A run as a video** (the play button on its map, or Share → Video): 15 seconds, the route drawn as fast as it was run with distance, time, pace and heart rate from the recording, ending on the totals. Made on the phone (MediaCodec, AVAssetWriter), 720 × 1280, no sound.
+- **Easy pace** (Progress): the pace of your easy runs month by month over a year, all at the heart rate that is your zone 2 now, so the months compare. A month with under 20 minutes of it has no point.
+- **Strength days:** none, one or two a week beside the runs, picked with a new plan or on the plan's page. `StrengthPlanner` keeps them off rest days, two days apart and, where it can, away from the day before a hard or long run; once a week from the peak on, none in the last week before the race. Two sessions in turn, with sets and repetitions but no weights. They don't count as running.
+- **Race week:** from seven days before, the race's page goes day by day: the run or rest, and one thing to see to. Home's race card says today's.
 - **Gone:** "If you raced today", and the device names and Garmin notes ([04-garmin-integration.md](04-garmin-integration.md) §4.7).
 
 Still to do:

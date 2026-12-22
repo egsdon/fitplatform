@@ -136,6 +136,13 @@
     <string name="progress_measure_distance">Distance</string>
     <string name="progress_consistency">Keeping it up</string>
     <string name="progress_load">Fitness and fatigue</string>
+    <string name="progress_easy_pace">Easy pace</string>
+    <string name="progress_seconds">%1$d s</string>
+    <string name="progress_faster_than">faster than in %1$s</string>
+    <string name="progress_slower_than">slower than in %1$s</string>
+    <string name="progress_easy_pace_none">Too little easy running that month.</string>
+    <string name="progress_easy_pace_note">Your pace at %1$d to %2$d bpm.</string>
+    <string name="progress_easy_pace_description">From %1$s in %2$s to %3$s in %4$s</string>
     <string name="progress_not_known">Not known</string>
     <string name="progress_fitness">Fitness</string>
     <string name="progress_fatigue">Fatigue</string>
@@ -263,8 +270,17 @@
     <string name="race_course">Along the race</string>
     <string name="race_finish">Finish</string>
     <string name="race_until_then">Until then</string>
+    <string name="race_week">Race week</string>
+    <string name="race_tip_sleep">Go to bed early this week.</string>
+    <string name="race_tip_nothing_new">Nothing new now: shoes, food or training.</string>
+    <string name="race_tip_way">Check the start time and how you get there.</string>
+    <string name="race_tip_drink">Decide what you eat and drink during the race.</string>
+    <string name="race_tip_legs">Keep your legs fresh.</string>
+    <string name="race_tip_carbs">Eat more rice, pasta and bread, tomorrow too.</string>
+    <string name="race_tip_eat">Eat as you always do.</string>
+    <string name="race_tip_kit">Lay out shoes, clothes and your number.</string>
+    <string name="race_tip_morning">Eat three hours before, and start calmly.</string>
     <string name="race_runs_left">runs left</string>
-    <string name="race_last_runs">Last runs</string>
     <string name="race_see_plan">See the plan</string>
     <string name="best_time">Best time to run</string>
     <string name="best_time_other">At %1$s</string>
@@ -555,6 +571,7 @@
     <string name="workout_step_short">Short</string>
     <string name="workout_edit">Edit</string>
     <string name="workout_match_a_run">Match a run</string>
+    <string name="workout_match_an_activity">Match an activity</string>
     <string name="workout_move">Move</string>
     <string name="workout_plan_again">Plan it again</string>
     <string name="workout_which_run">Which run was it?</string>
@@ -651,6 +668,8 @@
     <string name="plan_no_plans_text">Create a plan for a race or for general fitness.</string>
     <string name="plan_new">New plan</string>
     <string name="plan_long_run_day">Long run</string>
+    <string name="plan_strength_a_week">Strength a week</string>
+    <string name="plan_strength_note">Once a week near the race, none in the last week.</string>
     <string name="plan_running_a_week">Running a week</string>
     <string name="plan_create_draft">Make the plan</string>
     <!-- Calendar: messages after an action, and checks of what was typed -->

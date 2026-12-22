@@ -157,7 +157,7 @@ class ActivitiesViewModelTest {
     fun showsCachedActivitiesWithFiltersAndTheProfileUnits() = runTest {
         val repo = FakeActivities()
         repo.cache.value = listOf(activity("run", Sport.RUNNING), activity("ride", Sport.CYCLING))
-        val vm = ActivitiesViewModel(repo, FakeProfiles(UnitSystem.IMPERIAL))
+        val vm = ActivitiesViewModel(repo, FakeProfiles(UnitSystem.IMPERIAL), work = Dispatchers.Main)
         val s = vm.state.value
         assertTrue(s.loaded)
         assertEquals(listOf("run", "ride"), s.activities.map { it.id })
@@ -178,7 +178,7 @@ class ActivitiesViewModelTest {
     fun olderActivitiesComeAsTheListIsScrolled() = runTest {
         val repo = FakeActivities()
         repo.cache.value = List(70) { activity("run-$it", if (it % 2 == 0) Sport.RUNNING else Sport.CYCLING) }
-        val vm = ActivitiesViewModel(repo, FakeProfiles(UnitSystem.METRIC))
+        val vm = ActivitiesViewModel(repo, FakeProfiles(UnitSystem.METRIC), work = Dispatchers.Main)
         assertEquals(30, vm.state.value.activities.size)
         assertTrue(vm.state.value.more)
         vm.more()
@@ -198,7 +198,7 @@ class ActivitiesViewModelTest {
     fun offlineSyncKeepsTheListAndSaysSo() = runTest {
         val repo = FakeActivities()
         repo.cache.value = listOf(activity("run", Sport.RUNNING))
-        val vm = ActivitiesViewModel(repo, FakeProfiles(UnitSystem.METRIC))
+        val vm = ActivitiesViewModel(repo, FakeProfiles(UnitSystem.METRIC), work = Dispatchers.Main)
         repo.syncResult = Outcome.Failure(AppError.Network)
         vm.sync()
         assertEquals(ActivitiesViewModel.OFFLINE, vm.state.value.message)

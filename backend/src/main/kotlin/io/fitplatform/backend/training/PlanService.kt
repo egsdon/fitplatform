@@ -3,6 +3,9 @@ package io.fitplatform.backend.training
 import io.fitplatform.backend.common.ApiException
 import io.fitplatform.backend.progress.GarminPredictionRepository
 import io.fitplatform.backend.training.engine.PlanLength
+import io.fitplatform.backend.training.engine.RunLoad
+import io.fitplatform.backend.training.engine.StrengthPlanner
+import io.fitplatform.backend.training.engine.WeekPhase
 import io.fitplatform.backend.training.matching.MatchSuggestions
 import io.fitplatform.backend.common.Uuid7
 import io.fitplatform.backend.training.engine.DayKind
@@ -26,12 +29,15 @@ import io.fitplatform.contracts.api.plan.PlanWarningDto
 import io.fitplatform.contracts.api.plan.PlanWeekDto
 import io.fitplatform.contracts.api.plan.RunningZonesDto
 import io.fitplatform.contracts.api.plan.ScheduledWorkoutKind
+import io.fitplatform.contracts.api.plan.ScheduledWorkoutStatus
 import io.fitplatform.contracts.api.plan.TrainingGoal
 import io.fitplatform.contracts.api.plan.TrainingPhase
 import io.fitplatform.contracts.api.plan.WorkoutRole
+import io.fitplatform.contracts.workout.WorkoutEstimator
 import kotlin.math.abs
 import kotlinx.datetime.DateTimeUnit
 import kotlinx.datetime.DayOfWeek
+import kotlinx.datetime.LocalDate
 import kotlinx.datetime.daysUntil
 import kotlinx.datetime.minus
 import kotlinx.datetime.plus
@@ -107,6 +113,7 @@ class PlanService(
             errors += FieldError("recentResult", "OUT_OF_RANGE", "Use a result from 1.5 km to a marathon, run in 3.5 minutes to 5 hours")
         }
         val paces = chosen?.let { Paces(it.easySecondsPerKm, it.tempoSecondsPerKm, it.intervalSecondsPerKm) } ?: fitness?.let(Paces::of)
+        if (req.strengthPerWeek !in StrengthPlanner.PER_WEEK) errors += strengthError("strengthPerWeek")
         if (errors.isNotEmpty()) throw ApiException.validation(errors)
         // By heart rate: the paces of recent runs only turn time into distance.
         val fromRuns = if (paces == null) runningNow.zones(userId).paces?.let { Paces(it.easySecondsPerKm, it.tempoSecondsPerKm, it.intervalSecondsPerKm) } else null
@@ -155,6 +162,7 @@ class PlanService(
                 zonePacesSecondsPerKm = inputs.zonePaces,
                 paceMethod = if (fromRuns != null) RunningZonesDto.METHOD else fitness?.let { RunningFitness.METHOD },
                 maxHr = inputs.maxHr,
+                strengthPerWeek = req.strengthPerWeek,
             ),
             warnings = generated.warnings.map { PlanWarningDto(it.code, it.message) },
             generator = GeneratedPlan.GENERATOR,
@@ -164,7 +172,11 @@ class PlanService(
             createdAt = time.now,
             version = 0,
         )
-        plans.insertPlan(plan, weeksOf(generated), workoutsOf(generated), time.now)
+        val runs = workoutsOf(generated)
+        val strength = strengthOf(
+            plan, generated.weeks.map { it.startsOn to it.phase }, runs.associate { it.scheduledOn to loadOf(it.kind, it.role) }, req.strengthPerWeek, startDate,
+        )
+        plans.insertPlan(plan, weeksOf(generated), runs + strength, time.now)
         return assemble(plan, time)
     }
 
@@ -202,6 +214,40 @@ class PlanService(
         plans.deleteDrafts(userId)
         return get(userId, id)
     }
+
+    /** Plans strength anew from today on, around the runs as they are now. What was done or skipped stays. */
+    @Transactional
+    fun setStrength(userId: UUID, id: UUID, perWeek: Int): PlanDto {
+        if (perWeek !in StrengthPlanner.PER_WEEK) throw ApiException.validation(listOf(strengthError("perWeek")))
+        val time = support.userTime(userId)
+        val plan = current(userId, id, time)
+        if (plan.status != PlanStatus.DRAFT && plan.status != PlanStatus.ACTIVE) {
+            throw invalidState("Not active", "Only a draft or an active plan can change; this plan is ${plan.status}.")
+        }
+        val from = maxOf(time.today, plan.startDate)
+        plans.deleteStrengthFrom(plan, from, time.now)
+        val (strength, others) = plans.workoutsOfPlan(plan.id).partition { it.definition.sport == Sport.STRENGTH }
+        val runs = others.filter { it.status != ScheduledWorkoutStatus.SKIPPED }.groupBy { it.scheduledOn }.mapValues { (_, day) -> day.maxOf { loadOf(it.kind, it.role) } }
+        val weeks = plans.weeksOf(plan.id).map { it.startsOn to WeekPhase.valueOf(it.phase.name) }
+        strengthOf(plan, weeks, runs, perWeek, from, strength.map { it.scheduledOn }).forEach { plans.insertWorkout(Uuid7.next(), userId, plan.id, it, time.now) }
+        plans.updateInputs(plan, plan.inputs.copy(strengthPerWeek = perWeek), time.now)
+        return get(userId, id)
+    }
+
+    private fun strengthError(field: String) = FieldError(field, "OUT_OF_RANGE", "Choose 0, 1 or 2 times a week")
+
+    private fun loadOf(kind: ScheduledWorkoutKind, role: WorkoutRole?): RunLoad = when {
+        kind == ScheduledWorkoutKind.RACE || role == WorkoutRole.RACE -> RunLoad.RACE
+        role == WorkoutRole.LONG -> RunLoad.LONG
+        role == WorkoutRole.THRESHOLD || role == WorkoutRole.INTERVALS -> RunLoad.HARD
+        else -> RunLoad.EASY
+    }
+
+    private fun strengthOf(
+        plan: PlanRow, weeks: List<Pair<LocalDate, WeekPhase>>, runs: Map<LocalDate, RunLoad>, perWeek: Int, from: LocalDate, kept: List<LocalDate> = emptyList(),
+    ): List<NewWorkout> =
+        StrengthPlanner.plan(weeks, runs, plan.inputs.restDays.toSet(), perWeek, from, plan.endDate, plan.raceDate, kept)
+            .map { NewWorkout(it.date, ScheduledWorkoutKind.WORKOUT, null, it.workout, WorkoutEstimator.estimate(it.workout)) }
 
     @Transactional
     fun pause(userId: UUID, id: UUID): PlanDto {

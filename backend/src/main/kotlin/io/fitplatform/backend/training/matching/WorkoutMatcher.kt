@@ -1,5 +1,6 @@
 package io.fitplatform.backend.training.matching
 
+import io.fitplatform.contracts.api.activity.Sport
 import io.fitplatform.contracts.api.plan.ScheduledWorkoutDto
 import io.fitplatform.contracts.workout.StepIntent
 import io.fitplatform.contracts.workout.WorkoutDefinition
@@ -58,7 +59,9 @@ object WorkoutMatcher {
             val s = c.similarity
             val bySize = s != null && s >= AUTO_MIN_SIMILARITY && !structured(c.workout.definition)
             val byLaps = c.stepsInLaps && (s == null || s >= LAPS_MIN_SIMILARITY)
-            val fits = bySize || byLaps
+            // Sets and repetitions have no size: strength on the day it was planned was that session.
+            val byDay = c.workout.definition.sport == Sport.STRENGTH && s == null
+            val fits = bySize || byLaps || byDay
             val laps = if (c.stepsInLaps) LAPS_BONUS else 0.0
             if (fits) c to (s ?: AUTO_MIN_SIMILARITY) + laps else null
         }.sortedByDescending { it.second }

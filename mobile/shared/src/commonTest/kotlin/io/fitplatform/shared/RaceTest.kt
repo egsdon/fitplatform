@@ -1,5 +1,6 @@
 package io.fitplatform.shared
 
+import io.fitplatform.contracts.api.plan.TrainingGoal
 import io.fitplatform.contracts.api.profile.UnitSystem
 import io.fitplatform.domain.Place
 import io.fitplatform.shared.calendar.Pacing
@@ -39,6 +40,13 @@ class RaceTest {
         assertEquals(14, miles.size)
         assertEquals(3, Race.shown(miles).size)
         assertEquals(5, Race.splits(5_000, 1500, Pacing.EVEN, UnitSystem.METRIC).size)
+    }
+
+    @Test
+    fun eachDayOfRaceWeekHasATip() {
+        TrainingGoal.entries.forEach { goal -> assertTrue((0..6).all { Race.tip(it, goal) != null }) }
+        assertEquals(null, Race.tip(7, TrainingGoal.MARATHON))
+        assertTrue(Race.tip(2, TrainingGoal.FIVE_K) != Race.tip(2, TrainingGoal.HALF_MARATHON), "only a long race needs more on the plate")
     }
 
     @Test

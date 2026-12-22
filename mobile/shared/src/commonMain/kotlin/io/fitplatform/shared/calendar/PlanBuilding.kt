@@ -135,7 +135,7 @@ private fun WeekPassing(plan: Plan, along: () -> Float) {
 /** "37 weeks, 148 runs", and the first of them. */
 @Composable
 private fun Built(plan: Plan, today: LocalDate, units: UnitSystem) {
-    val workouts = plan.weeks.flatMap { it.workouts }
+    val workouts = plan.weeks.flatMap { it.workouts }.filterNot { it.isStrength }
     val size = listOf(
         pluralStringResource(Res.plurals.count_weeks, plan.weeks.size, plan.weeks.size),
         pluralStringResource(Res.plurals.runs_count, workouts.size, workouts.size),

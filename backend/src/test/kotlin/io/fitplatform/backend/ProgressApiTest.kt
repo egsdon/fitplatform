@@ -3,6 +3,8 @@ package io.fitplatform.backend
 import com.garmin.fit.SubSport
 import io.fitplatform.backend.activity.FitFixtures
 import io.fitplatform.contracts.api.ApiPaths
+import io.fitplatform.contracts.api.profile.ProfileDto
+import io.fitplatform.contracts.api.profile.UpdateProfileRequest
 import io.fitplatform.contracts.api.progress.GarminPredictionDto
 import io.fitplatform.contracts.api.progress.GarminPredictionsDto
 import io.fitplatform.contracts.api.progress.ProgressDto
@@ -10,9 +12,13 @@ import io.fitplatform.contracts.api.progress.SetGarminPredictionRequest
 import java.time.ZoneOffset
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertNotNull
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlin.time.Clock
+import kotlinx.datetime.DateTimeUnit
 import kotlinx.datetime.TimeZone
+import kotlinx.datetime.minus
 import kotlinx.datetime.todayIn
 import org.junit.jupiter.api.Test
 
@@ -45,6 +51,33 @@ class ProgressApiTest : IntegrationTest() {
 
         assertEquals(400, perform(get("${ApiPaths.PROGRESS}?weeks=7", token)).response.status)
         assertEquals(401, perform(get(ApiPaths.PROGRESS)).response.status)
+    }
+
+    @Test
+    fun `easy pace is compared month by month, at one heart rate`() {
+        val token = register().accessToken
+        fun run(monthsAgo: Int, speed: Double) {
+            val day = today.minus(monthsAgo, DateTimeUnit.MONTH)
+            val start = java.time.LocalDate.parse(day.toString()).atTime(0, 5).toInstant(ZoneOffset.ofHours(1))
+            importFit(token, FitFixtures.activity(FitFixtures.Spec(start = start, speedMps = speed, distanceM = 6000.0, pauseAtM = null, hrBefore = 125)))
+        }
+        fun maxHr(bpm: Int) {
+            val p = perform(get(ApiPaths.ME_PROFILE, token)).decode<ProfileDto>()
+            val update = UpdateProfileRequest(p.displayName, p.timezone, p.unitSystem, p.birthDate, p.sex, p.heightCm, p.weightKg, bpm, p.restingHr, p.preferredRestDays)
+            assertEquals(200, perform(put(ApiPaths.ME_PROFILE, update, token).header("If-Match", "\"${p.version}\"")).response.status)
+        }
+        fun easy() = perform(get(ApiPaths.PROGRESS, token)).decode<ProgressDto>().easyPace
+        run(3, 2.5)
+        assertNull(easy(), "no heart rate zones")
+        maxHr(200)
+        assertNull(easy(), "one month is no comparison")
+        run(1, 1000.0 / 360)
+        val e = assertNotNull(easy())
+        assertEquals(120 to 139, e.fromBpm to e.untilBpm)
+        assertEquals(listOf(400, 360), e.months.map { it.secondsPerKm })
+        assertEquals(e, easy(), "kept the first time")
+        maxHr(170)
+        assertNull(easy(), "that heart rate is above easy with a lower maximum")
     }
 
     @Test

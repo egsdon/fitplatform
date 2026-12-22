@@ -4,6 +4,7 @@ import io.fitplatform.backend.coach.proposal.WorkoutIntensity
 import io.fitplatform.backend.training.engine.Paces
 import io.fitplatform.backend.training.engine.WorkoutLibrary
 import io.fitplatform.backend.training.monday
+import io.fitplatform.contracts.api.activity.Sport
 import io.fitplatform.contracts.api.plan.AdviceKind
 import io.fitplatform.contracts.api.plan.PlanInputsDto
 import io.fitplatform.contracts.api.plan.RunningZonesDto
@@ -291,6 +292,7 @@ object BreakPlanner {
         if (back == 0 || to >= planEnd) return Result(skipped, null)
         val until = to.plus(back, DateTimeUnit.DAY)
         val eased = open.filter { it.planId == planId && it.scheduledOn > to && it.scheduledOn <= until && it.role != WorkoutRole.RACE }.map { w ->
+            if (w.definition.sport == Sport.STRENGTH) return@map PlanChange.Skip(w)
             // Half as long at first after a longer break, then three quarters.
             val share = if (back > 2 && w.scheduledOn <= to.plus(back / 2, DateTimeUnit.DAY)) 0.5 else 0.75
             PlanChange.Ease(w, PlanAdvisor.easyRun(inputs, ((w.estimate.durationSeconds ?: PlanAdvisor.EASY_MAX_SECONDS) * share).roundToInt()))

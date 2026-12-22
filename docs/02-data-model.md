@@ -179,6 +179,7 @@ change_log (seq bigserial pk, user_id, entity_type, entity_id, op, changed_at)
 
 The activity tables follow the sketch above, with these changes:
 
+- `run_easy_pace` (`V27`): each run's pace at an easy heart rate, worked out from its samples once and again only when the zone changes; a null pace is a run that wasn't easy.
 - `personal_record` became `activity_best_effort`: each run keeps its fastest stretch per standard distance, and records are a query over those. Importing old activities after new ones, or deleting one, keeps records right without "superseded" bookkeeping.
 - `start_tz` became `utc_offset_s`. A FIT file records the local time offset, not a zone name like Europe/Belgrade.
 - `connected_device` is deferred: the recording device's manufacturer, product and firmware are columns on `activity` until Garmin sync (Phase 3) needs a device list.

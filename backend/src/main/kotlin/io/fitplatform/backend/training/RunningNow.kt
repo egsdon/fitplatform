@@ -9,11 +9,15 @@ import io.fitplatform.backend.training.engine.RunningFitness
 import io.fitplatform.contracts.api.activity.StreamMetric
 import io.fitplatform.contracts.api.plan.PlanPacesDto
 import io.fitplatform.contracts.api.plan.RunningZonesDto
+import io.fitplatform.contracts.api.progress.EasyPaceDto
+import io.fitplatform.contracts.api.progress.EasyPaceMonthDto
 import java.util.UUID
 import kotlin.math.roundToInt
 import kotlinx.datetime.DateTimeUnit
+import kotlinx.datetime.LocalDate
 import kotlinx.datetime.atStartOfDayIn
 import kotlinx.datetime.minus
+import kotlinx.datetime.toLocalDateTime
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
 
@@ -23,6 +27,7 @@ class RunningNow(
     private val support: TrainingSupport,
     private val activities: ActivityRepository,
     private val garminHealth: GarminHealthRepository,
+    private val easyPaces: EasyPaceRepository,
 ) {
     /** The fitness their best recent effort shows; null without one. */
     fun best(userId: UUID, time: TrainingSupport.UserTime): RunningFitness? =
@@ -49,6 +54,28 @@ class RunningNow(
         return PlanPacesDto(rounded(easy ?: fromEffort.easy.toDouble()), rounded(fromEffort.tempo.toDouble()), rounded(fromEffort.interval.toDouble()))
     }
 
+    /**
+     * The pace of easy running in each of the last [MONTHS] months, all at the heart rate that is zone 2 now, so that
+     * they compare. A month with too little easy running is left out; null without two months to compare. Each run is
+     * read once and its pace kept.
+     */
+    @Transactional
+    fun easyPace(userId: UUID, time: TrainingSupport.UserTime): EasyPaceDto? {
+        val zones = garminHealth.hrZones(userId) ?: time.profile.maxHr?.let(HrZones::ofMax) ?: return null
+        val (from, until) = zones.low(2) to zones.low(3)
+        val thisMonth = LocalDate(time.today.year, time.today.month, 1)
+        val runs = activities.outdoorRuns(userId, thisMonth.minus(MONTHS - 1, DateTimeUnit.MONTH).atStartOfDayIn(time.zone), time.now)
+        val kept = easyPaces.kept(userId, from, until)
+        val easy = runs.mapNotNull { (id, startAt) ->
+            val run = if (id in kept) kept[id] else samples(id)?.let { EasyPace.run(it, from, until) }.also { easyPaces.keep(id, from, until, it) }
+            run?.let { startAt.toLocalDateTime(time.zone).date to it }
+        }
+        val months = easy.groupBy({ (day, _) -> LocalDate(day.year, day.month, 1) }, { it.second }).toSortedMap().mapNotNull { (month, all) ->
+            EasyPace.middle(all)?.let { EasyPaceMonthDto(month, it.roundToInt(), all.size) }
+        }
+        return if (months.size < 2) null else EasyPaceDto(from, until - 1, months)
+    }
+
     private fun samples(run: UUID): PaceSamples? {
         val s = activities.streams(run, setOf(StreamMetric.TIME_OFFSET, StreamMetric.HR, StreamMetric.SPEED)).associate { it.metric to it.values }
         return PaceSamples(s[StreamMetric.TIME_OFFSET] ?: return null, s[StreamMetric.HR] ?: return null, s[StreamMetric.SPEED] ?: return null)
@@ -58,6 +85,9 @@ class RunningNow(
 
     companion object {
         const val DAYS = 42
+
+        /** How far back easy running is compared, this month included. */
+        const val MONTHS = 12
 
         /** Seconds per km that easy has to be slower than tempo to be believed. */
         const val EASY_SLOWER = 20

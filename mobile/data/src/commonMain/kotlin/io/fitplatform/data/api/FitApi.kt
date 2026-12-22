@@ -28,6 +28,7 @@ import io.fitplatform.contracts.api.plan.PlanAdviceDto
 import io.fitplatform.contracts.api.plan.PlanBreakDto
 import io.fitplatform.contracts.api.plan.PlanLengthDto
 import io.fitplatform.contracts.api.plan.RunningZonesDto
+import io.fitplatform.contracts.api.plan.SetPlanStrengthRequest
 import io.fitplatform.contracts.api.plan.TrainingGoal
 import io.fitplatform.contracts.api.progress.ProgressDto
 import io.fitplatform.contracts.api.ContractsJson
@@ -470,6 +471,9 @@ class FitApi(engine: HttpClientEngine, config: ApiConfig, private val session: S
     suspend fun approvePlan(id: String): PlanDto = client.post(ApiPaths.planApprove(id)).bodyOrThrow()
 
     suspend fun pausePlan(id: String): PlanDto = client.post(ApiPaths.planPause(id)).bodyOrThrow()
+
+    suspend fun setPlanStrength(id: String, perWeek: Int): PlanDto =
+        client.put(ApiPaths.planStrength(id)) { setBody(SetPlanStrengthRequest(perWeek)) }.bodyOrThrow()
 
     suspend fun resumePlan(id: String): PlanDto = client.post(ApiPaths.planResume(id)).bodyOrThrow()
 

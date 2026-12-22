@@ -448,6 +448,8 @@ class CalendarViewModelTest {
         assertFalse(s.refreshing)
         assertEquals(LocalDate(2026, 12, 9), s.today)
         assertNull(s.currentPlan, "the server says there is no plan any more")
+        assertTrue(s.withoutPlan)
+        assertEquals(listOf("2026-12-09", "2026-12-16", "2026-12-23"), s.coming.map { it.date.toString() })
         assertEquals(listOf("w-2026-12-07"), s.week?.days?.flatMap { d -> d.workouts.map { it.id } })
         assertTrue(s.isThisWeek)
 
@@ -460,7 +462,7 @@ class CalendarViewModelTest {
         // Past the fetched weeks: fetched around the new one, which also covers the week after.
         repeat(2) { vm.nextWeek() }
         assertEquals(LocalDate(2026, 12, 28), vm.state.value.weekStart)
-        assertEquals(LocalDate(2026, 12, 14) to LocalDate(2027, 1, 17), training.fetches.last())
+        assertEquals(LocalDate(2026, 12, 14) to LocalDate(2027, 2, 28), training.fetches.last(), "without a plan, your own workouts further ahead")
         vm.nextWeek()
         assertEquals(2, training.fetches.size)
 
@@ -516,6 +518,22 @@ class CalendarViewModelTest {
         vm.setMode(CalendarMode.MONTH)
         vm.current()
         assertEquals(LocalDate(2026, 12, 1), vm.state.value.month)
+    }
+
+    @Test
+    fun aStoppedPlanTakesItsWeekWithIt() = runTest {
+        val training = FakeTraining()
+        training.server = { from, to -> snapshot(from, to) }
+        val vm = CalendarViewModel(training, FakeProfiles(), FixedClock)
+        vm.refresh()
+        assertFalse(vm.state.value.withoutPlan)
+        vm.nextWeek()
+        vm.setMode(CalendarMode.MONTH)
+        training.server = { from, to -> snapshot(from, to, plan = null) }
+        vm.refresh()
+        assertTrue(vm.state.value.withoutPlan)
+        assertEquals(CalendarMode.WEEK, vm.state.value.mode)
+        assertTrue(vm.state.value.isThisWeek)
     }
 
     @Test
@@ -687,6 +705,17 @@ class PlanViewModelsTest {
         warnings = emptyList(),
         weeks = emptyList(),
     )
+
+    @Test
+    fun aGoalPickedOnPlanIsAnsweredOnce() = runTest {
+        val vm = PlanDraftViewModel(FakeTraining(), FakeProfiles())
+        vm.startWith(TrainingGoal.MARATHON)
+        assertEquals(PlanStep.WHEN to TrainingGoal.MARATHON, vm.state.value.step to vm.state.value.goal)
+        assertTrue(vm.back(), "the goal can still be changed")
+        vm.pickGoal(TrainingGoal.FIVE_K)
+        vm.startWith(TrainingGoal.MARATHON)
+        assertEquals(PlanStep.GOAL to TrainingGoal.FIVE_K, vm.state.value.step to vm.state.value.goal, "coming back to the page changes nothing")
+    }
 
     @Test
     fun theBuilderAsksOneQuestionAtATimeAndChecksEachBeforeMovingOn() = runTest {

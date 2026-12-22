@@ -53,7 +53,7 @@ class WorkoutMatchingService(
         if (plans.workoutMatchedTo(userId, activityId) != null) return null
         val day = support.localDate(activity, time.zone)
         val laps = activities.laps(activityId)
-        val candidates = plans.workoutsBetween(userId, day, day)
+        val candidates = plans.workoutsBetween(userId, day, day, stopped = false)
             .filter { it.status == ScheduledWorkoutStatus.PLANNED && it.definition.sport == activity.summary.sport }
             .map { WorkoutMatcher.Candidate(it, similarity(it, activity), WorkoutComparator.stepsInLaps(it.definition, laps)) }
         val workout = WorkoutMatcher.pick(candidates) ?: return null

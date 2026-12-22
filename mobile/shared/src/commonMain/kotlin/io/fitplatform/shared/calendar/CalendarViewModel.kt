@@ -1,5 +1,6 @@
 package io.fitplatform.shared.calendar
 
+import io.fitplatform.domain.CalendarDay
 import io.fitplatform.shared.widget.HomeWidgets
 import io.fitplatform.shared.reminders.MorningReminders
 import androidx.lifecycle.ViewModel
@@ -42,6 +43,8 @@ data class CalendarUiState(
     val month: LocalDate = TrainingFormat.firstOfMonth(today),
     val weeks: Map<LocalDate, CalendarWeek> = emptyMap(),
     val currentPlan: PlanSummary? = null,
+    /** Whether anything has said yet if there is a plan: the saved copy or the server. */
+    val planKnown: Boolean = false,
     /** False until the saved copy has been read once. */
     val loaded: Boolean = false,
     val refreshing: Boolean = false,
@@ -49,6 +52,12 @@ data class CalendarUiState(
     val message: UiText? = null,
     val messageIsError: Boolean = false,
 ) {
+    /** No plan runs: the page is for starting one. */
+    val withoutPlan: Boolean get() = planKnown && currentPlan == null
+
+    /** The days from today on with a workout of your own. */
+    val coming: List<CalendarDay> get() = weeks.values.flatMap { it.days }.filter { it.date >= today && it.workouts.isNotEmpty() }.sortedBy { it.date }
+
     val week: CalendarWeek? get() = weeks[weekStart]
     val isThisWeek: Boolean get() = weekStart == TrainingFormat.monday(today)
     val isThisMonth: Boolean get() = month == TrainingFormat.firstOfMonth(today)
@@ -147,6 +156,7 @@ class CalendarViewModel(
             } else {
                 s.copy(
                     loaded = true,
+                    planKnown = true,
                     // Weeks fetched in the meantime are newer than the saved copy.
                     weeks = saved.weeks.associateBy { it.startsOn } + s.weeks,
                     currentPlan = if (planFetched) s.currentPlan else saved.currentPlan,
@@ -169,8 +179,9 @@ class CalendarViewModel(
             }
             _state.update { s ->
                 when (result) {
-                    is Outcome.Success -> s.copy(
+                    is Outcome.Success -> s.withoutOldWeek(result.value.currentPlan).copy(
                         loaded = true,
+                        planKnown = true,
                         refreshing = false,
                         today = result.value.today ?: s.today,
                         weeks = s.weeks + result.value.weeks.associateBy { it.startsOn },
@@ -187,16 +198,21 @@ class CalendarViewModel(
         }
     }
 
+    /** A plan that is gone takes the week or month it was looked at with it: the next one starts on this week. */
+    private fun CalendarUiState.withoutOldWeek(now: PlanSummary?) =
+        if (currentPlan != null && now == null) copy(mode = CalendarMode.WEEK, weekStart = TrainingFormat.monday(today)) else this
+
     private fun mondaysOnScreen(s: CalendarUiState) = if (s.mode == CalendarMode.WEEK) listOf(s.weekStart) else s.monthMondays
 
     /**
      * What to fetch for what is on screen: a week with two weeks either side, or a month's weeks with one either
-     * side (at most 8 weeks, within the server's 100 days).
+     * side (at most 8 weeks, within the server's 100 days). Without a plan, the eight weeks ahead: your own workouts.
      */
     private fun window(s: CalendarUiState): Pair<LocalDate, LocalDate> {
         val mondays = mondaysOnScreen(s)
         val around = if (s.mode == CalendarMode.WEEK) 14 else 7
-        return mondays.first().minus(DatePeriod(days = around)) to mondays.last().plus(DatePeriod(days = 6 + around))
+        val ahead = if (s.withoutPlan && s.mode == CalendarMode.WEEK) 56 else around
+        return mondays.first().minus(DatePeriod(days = around)) to mondays.last().plus(DatePeriod(days = 6 + ahead))
     }
 
     companion object {

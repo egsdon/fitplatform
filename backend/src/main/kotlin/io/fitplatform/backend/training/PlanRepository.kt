@@ -263,13 +263,17 @@ class PlanRepository(private val jdbc: JdbcClient) {
             .param("p", planId)
             .query { rs, _ -> rs.toWorkout() }.list()
 
-    /** The user's workouts on [[from], [to]] that are on the calendar (not deleted, not of a draft), by date. */
-    fun workoutsBetween(userId: UUID, from: LocalDate, to: LocalDate): List<ScheduledWorkoutDto> =
+    /**
+     * The user's workouts on [[from], [to]] (not deleted, not of a draft), by date. Those of plans that were stopped
+     * are history: [stopped] false leaves them out, as the calendar does.
+     */
+    fun workoutsBetween(userId: UUID, from: LocalDate, to: LocalDate, stopped: Boolean = true): List<ScheduledWorkoutDto> =
         jdbc.sql(
             """
             select w.*, $SUMMARY from scheduled_workout w left join training_plan p on p.id = w.plan_id
             where w.user_id = :u and w.deleted_at is null and (p.id is null or p.status <> 'DRAFT')
               and w.scheduled_on between :from and :to
+              ${if (stopped) "" else "and (p.id is null or p.status <> 'ABANDONED')"}
             order by w.scheduled_on, w.created_at, w.id
             """,
         ).param("u", userId).param("from", from.toJavaLocalDate()).param("to", to.toJavaLocalDate())

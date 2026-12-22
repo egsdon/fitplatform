@@ -71,7 +71,9 @@ class BestTimeTest {
     fun `the words`() {
         val h = assertNotNull(best(winter, day(winter) { wet.copy(windKmh = 35.0) }, usual = 12)).bestHour
         assertEquals("Rain, 8°, windy, daylight", BestTime.words(h, UnitSystem.METRIC).english())
-        assertEquals("Dry, 46°, dark", BestTime.words(h.copy(weather = fine(8.0), light = false), UnitSystem.IMPERIAL).english())
-        assertEquals("Snow, -2°, dark", BestTime.words(h.copy(weather = fine(-2.0).copy(kind = WeatherKind.SNOW), light = false), UnitSystem.METRIC).english())
+        assertEquals("Dry, 46°, dark", BestTime.words(h.copy(weather = fine(8.0), light = false, lightAtFirst = false), UnitSystem.IMPERIAL).english())
+        val four = best(winter, day(winter) { fine(8.0) }, from = 16)!!.hours.first()
+        assertEquals("16 Dry, 8°, getting dark", "${four.hour} ${BestTime.words(four, UnitSystem.METRIC).english()}")
+        assertEquals("Snow, -2°, dark", BestTime.words(h.copy(weather = fine(-2.0).copy(kind = WeatherKind.SNOW), light = false, lightAtFirst = false), UnitSystem.METRIC).english())
     }
 }

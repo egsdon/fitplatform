@@ -395,6 +395,7 @@ Done: **the iPhone app with a free Apple ID**, from a friend's Mac ([06-your-par
 Done: **the plan that adapts, plan history, and the best time to run**.
 - **Suggestions, never changes:** after a rough night an easier today, a missed session moved or let go, other paces after three sessions off the same way. "Take a break" for sick or away days.
 - **Plan history** (Settings, and "Your plans"): finished and stopped plans, each to look at or delete. The runs stay.
+- **Plan without a plan** is a page for starting one: pick the race and the hill grows with it. A stopped plan's workouts leave the calendar and are no longer matched to runs; its history keeps them.
 - **Best time to run** (Home, and the morning reminder): the hours left today from Open-Meteo's forecast, daylight and the hour you usually run. Sliding across them shows the sky of that hour. The weights are the app's own.
 
 Done: **the "Dusk" look** (app). It took the place of the "Map" look below.

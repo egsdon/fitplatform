@@ -63,9 +63,9 @@ final class SmokeUITests: XCTestCase {
         reveal(labelContaining("Every kilometre"), "the splits further down")
         tap(tagged("back"))
 
-        // Plan: this week, fetched from the server.
+        // Plan: no plan yet, so the page for starting one.
         openTab("tab-Plan")
-        waitFor(tagged("calendar-week"), "this week on Plan", audit: true)
+        waitFor(tagged("plan-goal-FIVE_K"), "the start of a plan on Plan", audit: true)
 
         // A workout of your own: started from a kind, named, then shown on its own page.
         tap(tagged("add-workout"))
@@ -89,6 +89,31 @@ final class SmokeUITests: XCTestCase {
         reveal(tagged("edit-workout"), "the Edit button")
         tap(tagged("back"))
         awaitGone(tagged("edit-workout"), "the workout's page to close")
+
+        // A plan to get fitter: its goal is picked on Plan, the other answers are filled in already.
+        let fitter = tagged("plan-goal-GENERAL_FITNESS")
+        reveal(fitter, "the goal without a race", direction: .down)
+        fitter.tap()
+        let makePlan = tagged("new-plan")
+        reveal(makePlan, "the Make a plan button")
+        makePlan.tap()
+        for step in 2...4 {
+            waitFor(labelContaining("Step \(step) of 5"), "question \(step) of a new plan", audit: true)
+            let next = tagged("plan-next")
+            reveal(next, "the Next button")
+            next.tap()
+        }
+        waitFor(labelContaining("Step 5 of 5"), "the last question of a new plan", audit: true)
+        let create = tagged("create-draft")
+        reveal(create, "the button that makes the plan")
+        create.tap()
+        awaitGone(create, "the draft")
+        let approve = tagged("approve-plan")
+        reveal(approve, "the button that approves the plan")
+        approve.tap()
+        awaitGone(approve, "the plan to be approved")
+        tap(tagged("back"))
+        waitFor(tagged("calendar-week"), "this week on Plan", audit: true)
 
         // The month: each day says what it is, today included.
         let monthMode = tagged("calendar-mode-month")

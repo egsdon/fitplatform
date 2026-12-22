@@ -350,6 +350,9 @@ class PlanApiTest : IntegrationTest() {
         assertEquals(ErrorCodes.INVALID_STATE, perform(delete(ApiPaths.pastPlan(id), token)).problem(409).code)
         assertEquals(204, perform(delete(ApiPaths.plan(id), token)).response.status)
         assertEquals(200, perform(get(ApiPaths.scheduledWorkout(done), token)).response.status)
+        val yesterday = today.minus(1, DateTimeUnit.DAY)
+        assertEquals(emptyList(), calendar(token, yesterday, today).weeks.flatMap { it.days }.flatMap { it.workouts }, "a stopped plan is off the calendar")
+        assertTrue(perform(get(ApiPaths.plan(id), token)).decode<PlanDto>().weeks.flatMap { it.workouts }.any { it.id == done }, "and still in its history")
 
         assertEquals(404, perform(delete(ApiPaths.pastPlan(id), register().accessToken)).response.status, "someone else's")
         assertEquals(204, perform(delete(ApiPaths.pastPlan(id), token)).response.status)

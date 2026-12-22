@@ -40,7 +40,7 @@ class CalendarService(
         val last = monday(to!!).plus(6, DateTimeUnit.DAY)
         // A day either side, for suggestions.
         val activities = support.activitiesByDay(userId, time.zone, first.minus(1, DateTimeUnit.DAY), last.plus(1, DateTimeUnit.DAY))
-        val workouts = suggestions.apply(userId, time.today, plans.workoutsBetween(userId, first, last), activities).groupBy { it.scheduledOn }
+        val workouts = suggestions.apply(userId, time.today, plans.workoutsBetween(userId, first, last, stopped = false), activities).groupBy { it.scheduledOn }
         val planWeeks = plans.weeksBetween(userId, first, last).groupBy { it.startsOn }
         val current = plans.currentPlan(userId)
             ?.takeIf { effectiveStatus(it, time.today) == PlanStatus.ACTIVE || effectiveStatus(it, time.today) == PlanStatus.PAUSED }

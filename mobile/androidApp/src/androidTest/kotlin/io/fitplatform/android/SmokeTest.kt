@@ -79,9 +79,9 @@ class SmokeTest {
         scrollTo(TestTags.SPLITS)
         compose.onNodeWithTag(TestTags.BACK).performClick()
 
-        // Plan: this week, fetched from the server.
+        // Plan: no plan yet, so the page for starting one.
         compose.onNodeWithTag(TestTags.tab("Plan")).performClick()
-        await(hasTestTag(TestTags.CALENDAR_WEEK), "this week on Plan")
+        await(hasTestTag(TestTags.planGoal("FIVE_K")), "the start of a plan on Plan")
 
         // A workout of your own: started from a kind, named, then shown on its own page.
         compose.onNodeWithTag(TestTags.ADD_WORKOUT).performClick()
@@ -101,6 +101,26 @@ class SmokeTest {
         scrollTo(TestTags.EDIT_WORKOUT)
         compose.onNodeWithTag(TestTags.BACK).performClick()
         awaitGone(hasTestTag(TestTags.EDIT_WORKOUT), "the workout's page to close")
+
+        // A plan to get fitter: its goal is picked on Plan, the other answers are filled in already.
+        scrollTo(TestTags.planGoal("GENERAL_FITNESS"))
+        compose.onNodeWithTag(TestTags.planGoal("GENERAL_FITNESS")).performClick()
+        scrollTo(TestTags.NEW_PLAN)
+        compose.onNodeWithTag(TestTags.NEW_PLAN).performClick()
+        repeat(3) { i ->
+            await(hasContentDescription("Step ${i + 2} of 5"), "question ${i + 2} of a new plan")
+            scrollTo(TestTags.PLAN_NEXT)
+            compose.onNodeWithTag(TestTags.PLAN_NEXT).performClick()
+        }
+        await(hasContentDescription("Step 5 of 5"), "the last question of a new plan")
+        scrollTo(TestTags.CREATE_DRAFT)
+        compose.onNodeWithTag(TestTags.CREATE_DRAFT).performClick()
+        awaitGone(hasTestTag(TestTags.CREATE_DRAFT), "the draft")
+        waitFor("the button that approves the plan", TIMEOUT_MS) { runCatching { scrollTo(TestTags.APPROVE_PLAN) }.isSuccess }
+        compose.onNodeWithTag(TestTags.APPROVE_PLAN).performClick()
+        awaitGone(hasTestTag(TestTags.APPROVE_PLAN), "the plan to be approved")
+        compose.onNodeWithTag(TestTags.BACK).performClick()
+        await(hasTestTag(TestTags.CALENDAR_WEEK), "this week on Plan")
         scrollTo(TestTags.MODE_MONTH)
         compose.onNodeWithTag(TestTags.MODE_MONTH).performClick()
         await(hasTestTag(TestTags.CALENDAR_MONTH), "this month on Plan")

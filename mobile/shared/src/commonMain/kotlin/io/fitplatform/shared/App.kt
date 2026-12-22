@@ -50,6 +50,7 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.toRoute
+import io.fitplatform.contracts.api.plan.TrainingGoal
 import io.fitplatform.designsystem.FitColors
 import io.fitplatform.designsystem.FitIcons
 import io.fitplatform.designsystem.FitTheme
@@ -107,7 +108,8 @@ import org.koin.compose.viewmodel.koinViewModel
 @Serializable data class PlanRoute(val id: String)
 @Serializable data object PlansRoute
 @Serializable data object PlanHistoryRoute
-@Serializable data object NewPlanRoute
+/** [goal]: a TrainingGoal picked already. */
+@Serializable data class NewPlanRoute(val goal: String? = null)
 @Serializable data object ProgressRoute
 @Serializable data object YearRoute
 @Serializable data object TrophiesRoute
@@ -189,7 +191,7 @@ private fun MainShellLayout(nav: NavHostController, current: Tab, onTab: Boolean
                     onOpenPlanTab = { nav.selectTab(Tab.PLAN, current = Tab.HOME) },
                     onOpenWorkout = { id -> nav.navigate(WorkoutRoute(id)) },
                     onOpenActivity = { id -> nav.navigate(ActivityDetailRoute(id)) },
-                    onNewPlan = { nav.navigate(NewPlanRoute) },
+                    onNewPlan = { nav.navigate(NewPlanRoute()) },
                     onOpenTrophies = { nav.navigate(TrophiesRoute) { launchSingleTop = true } },
                 )
             }
@@ -206,7 +208,7 @@ private fun MainShellLayout(nav: NavHostController, current: Tab, onTab: Boolean
                     onOpenWorkout = { id -> nav.navigate(WorkoutRoute(id)) },
                     onOpenActivity = { id -> nav.navigate(ActivityDetailRoute(id)) },
                     onOpenPlan = { id -> nav.navigate(PlanRoute(id)) },
-                    onNewPlan = { nav.navigate(NewPlanRoute) },
+                    onNewPlan = { goal -> nav.navigate(NewPlanRoute(goal.name)) },
                     onAllPlans = { nav.navigate(PlansRoute) },
                     onNewWorkout = { date -> nav.navigate(NewWorkoutRoute(date.toString())) },
                 )
@@ -258,15 +260,16 @@ private fun MainShellLayout(nav: NavHostController, current: Tab, onTab: Boolean
                 PlansScreen(
                     onBack = { nav.popIfOn(PlansRoute::class) },
                     onOpenPlan = { id -> nav.navigate(PlanRoute(id)) },
-                    onNewPlan = { nav.navigate(NewPlanRoute) },
+                    onNewPlan = { nav.navigate(NewPlanRoute()) },
                     onHistory = { nav.navigate(PlanHistoryRoute) { launchSingleTop = true } },
                 )
             }
             composable<PlanHistoryRoute> {
                 PlanHistoryScreen(onBack = { nav.popIfOn(PlanHistoryRoute::class) }, onOpenPlan = { id -> nav.navigate(PlanRoute(id)) })
             }
-            composable<NewPlanRoute> {
+            composable<NewPlanRoute> { entry ->
                 PlanDraftScreen(
+                    goal = entry.toRoute<NewPlanRoute>().goal?.let { name -> TrainingGoal.entries.firstOrNull { it.name == name } },
                     onBack = { nav.popIfOn(NewPlanRoute::class) },
                     // The form gives way to the draft: Back from the draft returns to where the form was opened.
                     onCreated = { id -> nav.navigate(PlanRoute(id)) { popUpTo<NewPlanRoute> { inclusive = true } } },

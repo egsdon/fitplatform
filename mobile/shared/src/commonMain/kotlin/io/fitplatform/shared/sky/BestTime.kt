@@ -13,6 +13,7 @@ import io.fitplatform.shared.resources.Res
 import io.fitplatform.shared.resources.best_dark
 import io.fitplatform.shared.resources.best_degrees
 import io.fitplatform.shared.resources.best_dry
+import io.fitplatform.shared.resources.best_getting_dark
 import io.fitplatform.shared.resources.best_light
 import io.fitplatform.shared.resources.best_rain
 import io.fitplatform.shared.resources.best_snow
@@ -27,8 +28,8 @@ import kotlin.time.Duration.Companion.hours
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Instant
 
-/** An hour a run could start at. [cost] is how much speaks against it: 0 is perfect. */
-data class RunHour(val at: Instant, val hour: Int, val weather: HourWeather, val light: Boolean, val cost: Double) {
+/** An hour a run could start at: [light] all the way, or only as it starts ([lightAtFirst]). [cost] is how much speaks against it: 0 is perfect. */
+data class RunHour(val at: Instant, val hour: Int, val weather: HourWeather, val light: Boolean, val cost: Double, val lightAtFirst: Boolean = light) {
     val dry: Boolean get() = weather.dry
 }
 
@@ -66,9 +67,10 @@ object BestTime {
             if (local.date != day || local.hour !in STARTS || h.at + 30.minutes < now) return@mapNotNull null
             val during = (0 until spans).map { byHour[h.at + it.hours] ?: return@mapNotNull null }
             val sky = SunTimes.sky(h.at, zone, forecast.place)
-            val light = sky.hour >= sky.sunrise - TWILIGHT && sky.hour + length / 3600f <= sky.sunset + TWILIGHT
+            val starts = sky.hour in sky.sunrise - TWILIGHT..sky.sunset + TWILIGHT
+            val light = starts && sky.hour + length / 3600f <= sky.sunset + TWILIGHT
             val away = usual?.let { minOf(abs(local.hour - it), 5).toDouble() } ?: 0.0
-            RunHour(h.at, local.hour, h, light, during.maxOf(::against) + (if (light) 0.0 else 6.0) + away)
+            RunHour(h.at, local.hour, h, light, during.maxOf(::against) + (if (light) 0.0 else 6.0) + away, starts)
         }
         // Never into a storm.
         val open = hours.indices.filter { i -> (0 until spans).none { byHour[hours[i].at + it.hours]?.storm == true } }
@@ -96,7 +98,7 @@ object BestTime {
             uiText(if (h.weather.kind == WeatherKind.SNOW) Res.string.best_snow else if (h.dry) Res.string.best_dry else Res.string.best_rain),
             uiText(Res.string.best_degrees, (if (units == UnitSystem.IMPERIAL) c * 9 / 5 + 32 else c).roundToInt().toString()),
             uiText(Res.string.best_windy).takeIf { h.weather.windKmh >= 30 },
-            uiText(if (h.light) Res.string.best_light else Res.string.best_dark),
+            uiText(if (h.light) Res.string.best_light else if (h.lightAtFirst) Res.string.best_getting_dark else Res.string.best_dark),
         ).joinedBy(", ")
     }
 

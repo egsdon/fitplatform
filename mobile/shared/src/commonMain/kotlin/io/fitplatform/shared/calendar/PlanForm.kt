@@ -4,6 +4,7 @@ import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.SizeTransform
 import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
@@ -47,6 +48,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.fitplatform.contracts.api.activity.Sport
 import io.fitplatform.contracts.api.plan.TrainingGoal
+import io.fitplatform.contracts.api.profile.UnitSystem
 import io.fitplatform.designsystem.DayPicker
 import io.fitplatform.designsystem.FieldError
 import io.fitplatform.designsystem.FitColors
@@ -64,6 +66,7 @@ import io.fitplatform.designsystem.PickField
 import io.fitplatform.designsystem.RoundButton
 import io.fitplatform.designsystem.RowsCard
 import io.fitplatform.designsystem.SectionTitle
+import io.fitplatform.designsystem.SkyDot
 import io.fitplatform.designsystem.SmallNote
 import io.fitplatform.designsystem.TileGrid
 import io.fitplatform.designsystem.WheelColumn
@@ -154,11 +157,12 @@ private enum class PlanChoice { RACE_DAY, START_DAY, TARGET, WEEKLY, LONGEST }
 
 /**
  * A new plan, one question at a time: what for, when, your week, your paces and how much you run now. Every answer
- * is picked, most of them already filled in. The server builds it as a draft, which you see before anything is added.
+ * is picked, most of them already filled in. A [goal] picked on Plan is answered already. The server builds it as a draft, which you see before anything is added.
  */
 @Composable
-fun PlanDraftScreen(onBack: () -> Unit, onCreated: (String) -> Unit) {
+fun PlanDraftScreen(goal: TrainingGoal?, onBack: () -> Unit, onCreated: (String) -> Unit) {
     val vm = koinViewModel<PlanDraftViewModel>()
+    LaunchedEffect(Unit) { goal?.let(vm::startWith) }
     val s by vm.state.collectAsStateWithLifecycle()
     var choice by remember { mutableStateOf<PlanChoice?>(null) }
     var pace by remember { mutableStateOf<PaceKind?>(null) }
@@ -176,7 +180,8 @@ fun PlanDraftScreen(onBack: () -> Unit, onCreated: (String) -> Unit) {
     FitPage(
         sky = true,
         top = {
-            SkyTop(room = 88.dp) {
+            val along by animateFloatAsState((s.step.ordinal + 1f) / (PlanStep.entries.size + 1), tween(700), label = "along")
+            SkyTop(hills = goalHills(s.goal), room = 150.dp, lines = GoalLine, dots = listOf(SkyDot(along, 8.dp, FitColors.Accent), GoalFlag)) {
                 StepBar(s.step)
                 AnimatedContent(s.step, transitionSpec = { fadeIn(tween(240)) togetherWith fadeOut(tween(120)) }, label = "question") { step ->
                     Text(stringResource(question(step, race)), Modifier.padding(top = 18.dp).semantics { heading() }, style = MaterialTheme.typography.headlineMedium)
@@ -281,19 +286,26 @@ private fun StepBar(step: PlanStep) {
 
 @Composable
 private fun GoalStep(s: PlanFormState, vm: PlanDraftViewModel, errors: Map<String, String>) {
+    GoalTiles(s.goal, s.units, vm::pickGoal)
+    errors["goal"]?.let { FieldError(it) }
+}
+
+/** What a plan can be for: a race, or just to get fitter. */
+@Composable
+internal fun GoalTiles(picked: TrainingGoal, units: UnitSystem, onPick: (TrainingGoal) -> Unit) {
     TileGrid(
         TrainingGoal.entries.filter { it != TrainingGoal.GENERAL_FITNESS }.map { goal ->
             { m: Modifier ->
                 val meters = TrainingFormat.raceMeters(goal) ?: 0
-                val note = if (meters > 10_000) ActivityFormat.distanceRound(meters.toDouble(), s.units)?.resolve().orEmpty() else stringResource(Res.string.plan_a_race)
-                GoalTile(TrainingFormat.goal(goal).resolve(), note, s.goal == goal, m) { vm.update { it.copy(goal = goal, targetTime = if (goal == it.goal) it.targetTime else "") } }
+                val note = if (meters > 10_000) ActivityFormat.distanceRound(meters.toDouble(), units)?.resolve().orEmpty() else stringResource(Res.string.plan_a_race)
+                GoalTile(TrainingFormat.goal(goal).resolve(), note, picked == goal, m.testTag(TestTags.planGoal(goal.name))) { onPick(goal) }
             }
         },
     )
-    GoalTile(stringResource(Res.string.plan_goal_fitter), stringResource(Res.string.plan_goal_fitter_text), s.goal == TrainingGoal.GENERAL_FITNESS, Modifier.fillMaxWidth().padding(top = 8.dp)) {
-        vm.update { it.copy(goal = TrainingGoal.GENERAL_FITNESS) }
-    }
-    errors["goal"]?.let { FieldError(it) }
+    GoalTile(
+        stringResource(Res.string.plan_goal_fitter), stringResource(Res.string.plan_goal_fitter_text), picked == TrainingGoal.GENERAL_FITNESS,
+        Modifier.fillMaxWidth().padding(top = 8.dp).testTag(TestTags.planGoal(TrainingGoal.GENERAL_FITNESS.name)),
+    ) { onPick(TrainingGoal.GENERAL_FITNESS) }
 }
 
 @Composable

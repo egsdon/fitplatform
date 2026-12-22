@@ -288,6 +288,19 @@ class PlanDraftViewModel(
 
     fun update(change: (PlanFormState) -> PlanFormState) = _state.update { change(it).copy(message = null) }
 
+    /** Another race has another time to aim for. */
+    fun pickGoal(goal: TrainingGoal) = update { it.copy(goal = goal, targetTime = if (goal == it.goal) it.targetTime else "") }
+
+    private var started = false
+
+    /** The goal was picked before the builder opened: on with the next question. Only once, however often the page comes back. */
+    fun startWith(goal: TrainingGoal) {
+        if (started) return
+        started = true
+        pickGoal(goal)
+        update { it.copy(step = PlanStep.WHEN) }
+    }
+
     fun toggleRestDay(day: Int) = update { s ->
         val days = s.shownRestDays
         s.copy(restDays = if (day in days) days - day else days + day)

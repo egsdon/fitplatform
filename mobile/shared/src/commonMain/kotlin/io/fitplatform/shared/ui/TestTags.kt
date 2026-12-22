@@ -115,6 +115,7 @@ object TestTags {
     const val CREATE_DRAFT = "create-draft"
     const val PLAN_HISTORY = "plan-history"
     const val PLAN_NEXT = "plan-next"
+    fun planGoal(goal: String) = "plan-goal-$goal"
     const val PLAN_PACES_ON = "plan-paces-on"
 
     fun planPace(kind: String) = "plan-pace-${kind.lowercase()}"

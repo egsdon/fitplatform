@@ -4,7 +4,9 @@ import androidx.compose.runtime.Composable
 import io.fitplatform.contracts.api.activity.Sport
 import io.fitplatform.contracts.api.profile.UnitSystem
 import io.fitplatform.domain.ActivityRepository
+import io.fitplatform.domain.ActivitySummary
 import io.fitplatform.domain.MorningReminder
+import io.fitplatform.domain.NoteStyle
 import io.fitplatform.domain.ProfileRepository
 import io.fitplatform.domain.ReminderSettings
 import io.fitplatform.domain.ServerClock
@@ -16,6 +18,8 @@ import io.fitplatform.shared.calendar.WorkoutState
 import io.fitplatform.shared.calendar.WorkoutWords
 import io.fitplatform.shared.load
 import io.fitplatform.shared.resources.Res
+import io.fitplatform.shared.resources.notify_evening
+import io.fitplatform.shared.resources.notify_quiet
 import io.fitplatform.shared.resources.reminder_best
 import io.fitplatform.shared.resources.reminder_title
 import io.fitplatform.shared.sky.BestTime
@@ -28,11 +32,13 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.datetime.DatePeriod
+import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalDateTime
 import kotlinx.datetime.LocalTime
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.plus
 import kotlinx.datetime.toInstant
+import kotlinx.datetime.toLocalDateTime
 import kotlinx.datetime.todayIn
 
 /** A notification at [at], with its words. A run day's [id] is the day's, so a day has one at most. */
@@ -73,19 +79,46 @@ class MorningReminders(
 
     suspend fun refresh() = one.withLock {
         val reminder = settings.read()
-        val weekly = settings.readNews().weekly && activities != null
-        if (!reminder.on && !weekly) return@withLock notifier.replace(emptyList())
+        val news = settings.readNews()
+        val weekly = news.weekly && activities != null
+        val skipped = news.skipped && activities != null
+        if (!reminder.on && !weekly && !skipped) return@withLock notifier.replace(emptyList())
         val tz = zone()
         val now = clock.now()
         val units = profiles?.observe()?.first()?.unitSystem ?: UnitSystem.METRIC
-        val runDays = if (reminder.on) runDays(reminder, tz, now, units) else emptyList()
+        val runDays = if (reminder.on) runDays(reminder, news.style, tz, now, units) else emptyList()
         val recap = if (weekly) NewsWords.recap(activities.observe().first(), now, tz, units)?.let {
-            Nudge(RECAP_ID + it.monday.toEpochDays().toInt(), it.at, words(it.title), words(it.text))
+            Nudge(RECAP_ID + it.monday.toEpochDays().toInt(), it.at, words(it.title), told(it.text, Jokes.week(news.style, it.monday.toEpochDays().toInt())))
         } else null
-        notifier.replace((runDays + listOfNotNull(recap)).sortedBy { it.at })
+        val nudges = if (skipped) skipped(activities.observe().first(), news.style, tz, now) else emptyList()
+        notifier.replace((runDays + nudges + listOfNotNull(recap)).sortedBy { it.at })
     }
 
-    private suspend fun runDays(reminder: MorningReminder, tz: TimeZone, now: Instant, units: UnitSystem): List<Nudge> {
+    /** "10 km. Snack unlocked." */
+    private suspend fun told(facts: UiText, joke: UiText?): String = listOfNotNull(words(facts), joke?.let { words(it) }).joinToString(". ")
+
+    /**
+     * The evening of a run day, today's and tomorrow's, unless it is done by then: only what was read since knows. And
+     * after some days without a run.
+     */
+    private suspend fun skipped(all: List<ActivitySummary>, style: NoteStyle, tz: TimeZone, now: Instant): List<Nudge> {
+        val today = clock.todayIn(tz)
+        val tomorrow = today.plus(DatePeriod(days = 1))
+        fun evening(day: LocalDate) = LocalDateTime(day, LocalTime(EVENING_HOUR, 0)).toInstant(tz)
+        val runs = all.filter { it.sport == Sport.RUNNING }.map { it.startAt.toLocalDateTime(tz).date }
+        val evenings = training.cachedCalendar(today, tomorrow)?.weeks.orEmpty().flatMap { it.days }.filter { it.date in today..tomorrow && it.date !in runs }.mapNotNull { day ->
+            val workout = day.workouts.firstOrNull { it.definition.sport == Sport.RUNNING && TrainingFormat.state(it, today) == WorkoutState.PLANNED } ?: return@mapNotNull null
+            val seed = day.date.toEpochDays().toInt()
+            Nudge(EVENING_ID + seed, evening(day.date), words(uiText(Res.string.notify_evening, workout.definition.name)), words(Jokes.evening(style, seed)))
+        }
+        val last = runs.maxOrNull()
+        val quiet = last?.let { QUIET_DAYS.map { n -> n to it.plus(DatePeriod(days = n)) } }.orEmpty().filter { (_, day) -> evenings.none { it.at == evening(day) } }.map { (n, day) ->
+            Nudge(QUIET_ID + day.toEpochDays().toInt(), evening(day), words(uiText(Res.string.notify_quiet, n)), words(Jokes.quiet(style, day.toEpochDays().toInt())))
+        }
+        return (evenings + quiet).filter { it.at > now }
+    }
+
+    private suspend fun runDays(reminder: MorningReminder, style: NoteStyle, tz: TimeZone, now: Instant, units: UnitSystem): List<Nudge> {
         val today = clock.todayIn(tz)
         val last = today.plus(DatePeriod(days = DAYS - 1))
         val calendar = training.cachedCalendar(today, last) ?: return emptyList()
@@ -99,7 +132,10 @@ class MorningReminders(
             val line = words(WorkoutWords.line(workout, units)).replaceFirstChar { it.uppercase() }
             val best = if (workout.definition.sport == Sport.RUNNING) BestTime.of(forecast, day.date, at, tz, workout.estimate.durationSeconds, usual, asOf = now)?.bestHour else null
             val text = if (best == null) line else "$line. ${words(uiText(Res.string.reminder_best, best.clock(), BestTime.words(best, units)))}"
-            Nudge(day.date.toEpochDays().toInt(), at, words(uiText(Res.string.reminder_title, workout.definition.name)), text)
+            val seed = day.date.toEpochDays().toInt()
+            val joke = Jokes.morning(style, seed)?.let { words(it) }
+            val full = if (joke == null) text else "${text.removeSuffix(".")}. $joke"
+            Nudge(seed, at, words(uiText(Res.string.reminder_title, workout.definition.name)), full)
         }
     }
 
@@ -122,6 +158,12 @@ class MorningReminders(
 
         /** Apart from the run days' ids, which are days since 1970. */
         const val RECAP_ID = 1_000_000
+        const val EVENING_ID = 2_000_000
+        const val QUIET_ID = 3_000_000
+        const val EVENING_HOUR = 19
+
+        /** Days since the last run. Fewer each time: someone who stopped on purpose is left in peace. */
+        val QUIET_DAYS = listOf(4, 8, 15)
     }
 }
 

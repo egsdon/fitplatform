@@ -2,12 +2,16 @@ package io.fitplatform.backend.activity
 
 import io.fitplatform.backend.common.userId
 import io.fitplatform.contracts.api.ApiPaths
+import io.fitplatform.contracts.api.activity.ActivityChangeRequest
 import io.fitplatform.contracts.api.activity.ActivityDetailDto
 import io.fitplatform.contracts.api.activity.ActivityPageDto
 import io.fitplatform.contracts.api.activity.ActivityStreamsDto
+import io.fitplatform.contracts.api.activity.ActivitySummaryDto
 import io.fitplatform.contracts.api.activity.ImportResultDto
 import io.fitplatform.contracts.api.activity.RecordsDto
 import io.fitplatform.contracts.api.activity.Sport
+import jakarta.servlet.http.HttpServletResponse
+import org.springframework.http.HttpHeaders
 import org.springframework.http.MediaType
 import org.springframework.http.ResponseEntity
 import org.springframework.security.core.annotation.AuthenticationPrincipal
@@ -16,6 +20,8 @@ import org.springframework.web.bind.annotation.DeleteMapping
 import org.springframework.web.bind.annotation.GetMapping
 import org.springframework.web.bind.annotation.PathVariable
 import org.springframework.web.bind.annotation.PostMapping
+import org.springframework.web.bind.annotation.PutMapping
+import org.springframework.web.bind.annotation.RequestBody
 import org.springframework.web.bind.annotation.RequestParam
 import org.springframework.web.bind.annotation.RequestPart
 import org.springframework.web.bind.annotation.RestController
@@ -26,6 +32,7 @@ import java.util.UUID
 class ActivityController(
     private val imports: ActivityImportService,
     private val activities: ActivityService,
+    private val story: ActivityStory,
 ) {
 
     /** A `.fit` file or a `.zip` of them. Processed before responding; re-uploading the same file is harmless. */
@@ -62,6 +69,29 @@ class ActivityController(
         activities.delete(jwt.userId(), id)
         return ResponseEntity.noContent().build()
     }
+
+    /** Its name and your note. */
+    @PutMapping(ApiPaths.ACTIVITY)
+    fun change(@AuthenticationPrincipal jwt: Jwt, @PathVariable id: UUID, @RequestBody req: ActivityChangeRequest): ActivitySummaryDto =
+        story.change(jwt.userId(), id, req)
+
+    @PostMapping(ApiPaths.ACTIVITY_PHOTOS, consumes = [MediaType.MULTIPART_FORM_DATA_VALUE])
+    fun addPhoto(@AuthenticationPrincipal jwt: Jwt, @PathVariable id: UUID, @RequestPart(ApiPaths.IMPORT_FILE_PART) file: MultipartFile): ActivitySummaryDto =
+        story.addPhoto(jwt.userId(), id, file.bytes)
+
+    /** A photo never changes under its id, so the app keeps it. */
+    @GetMapping(ApiPaths.ACTIVITY_PHOTO)
+    fun photo(@AuthenticationPrincipal jwt: Jwt, @PathVariable id: UUID, @PathVariable photo: UUID, response: HttpServletResponse) {
+        val bytes = story.photo(jwt.userId(), id, photo)
+        response.contentType = MediaType.IMAGE_JPEG_VALUE
+        response.setHeader(HttpHeaders.CACHE_CONTROL, "private, max-age=31536000, immutable")
+        response.setHeader("X-Content-Type-Options", "nosniff")
+        response.outputStream.write(bytes)
+    }
+
+    @DeleteMapping(ApiPaths.ACTIVITY_PHOTO)
+    fun removePhoto(@AuthenticationPrincipal jwt: Jwt, @PathVariable id: UUID, @PathVariable photo: UUID): ActivitySummaryDto =
+        story.removePhoto(jwt.userId(), id, photo)
 
     @GetMapping(ApiPaths.ME_RECORDS)
     fun records(@AuthenticationPrincipal jwt: Jwt): RecordsDto = activities.records(jwt.userId())

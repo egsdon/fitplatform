@@ -4,9 +4,11 @@ import com.garmin.fit.Sport as FitSport
 import com.garmin.fit.SubSport
 import io.fitplatform.backend.activity.FitFixtures
 import io.fitplatform.contracts.api.ApiPaths
+import io.fitplatform.contracts.api.activity.ActivityChangeRequest
 import io.fitplatform.contracts.api.activity.ActivityDetailDto
 import io.fitplatform.contracts.api.activity.ActivityPageDto
 import io.fitplatform.contracts.api.activity.ActivityStreamsDto
+import io.fitplatform.contracts.api.activity.ActivitySummaryDto
 import io.fitplatform.contracts.api.activity.CadenceUnit
 import io.fitplatform.contracts.api.activity.EffortType
 import io.fitplatform.contracts.api.activity.ImportResultDto
@@ -116,6 +118,48 @@ class ActivityApiTest : IntegrationTest() {
         val key = jdbc.sql("select fit_file_key from activity where id = :id").param("id", UUID.fromString(id))
             .query(String::class.java).single()
         assertTrue(Files.readAllBytes(storageDir.resolve(key)).contentEquals(run))
+    }
+
+    @Test
+    fun `a name, a note and photos are kept, reach other phones, and go with the activity`() {
+        val tokens = register()
+        val token = tokens.accessToken
+        val id = importOk(token, "run.fit", run).items.single().activityId!!
+        val since = perform(get(ApiPaths.SYNC_CHANGES, token)).decode<SyncChangesDto>().nextSince
+        fun add(jpeg: ByteArray, to: String = id, by: String = token) = perform(
+            MockMvcRequestBuilders.multipart(ApiPaths.activityPhotos(to))
+                .file(MockMultipartFile(ApiPaths.IMPORT_FILE_PART, "p.jpg", "image/jpeg", jpeg)).header("Authorization", "Bearer $by"),
+        )
+        fun file(photo: String) = storageDir.resolve("activity-photo/${tokens.userId}/$photo.jpg")
+
+        val changed = perform(put(ApiPaths.activity(id), ActivityChangeRequest(" Snow run ", " Cold hands. "), token)).decode<ActivitySummaryDto>()
+        assertEquals("Snow run" to "Cold hands.", changed.name to changed.note)
+        assertEquals("note", perform(put(ApiPaths.activity(id), ActivityChangeRequest("x", "n".repeat(1001)), token)).problem(400).fieldErrors.single().field)
+
+        val first = testJpeg(40)
+        val one = add(first).decode<ActivitySummaryDto>().photos.single()
+        val both = add(testJpeg(50)).decode<ActivitySummaryDto>().photos
+        assertEquals(one, both.first())
+        assertTrue(perform(get(ApiPaths.activityPhoto(id, one), token)).response.contentAsByteArray.contentEquals(first))
+        val synced = perform(get(ApiPaths.SYNC_CHANGES, token).param("since", "$since")).decode<SyncChangesDto>().changes.single().activity!!
+        assertEquals("Cold hands." to both, synced.note to synced.photos)
+
+        // Nobody else's to see, add to or change.
+        val other = register().accessToken
+        perform(get(ApiPaths.activityPhoto(id, one), other)).problem(404)
+        add(first, by = other).problem(404)
+        perform(put(ApiPaths.activity(id), ActivityChangeRequest("Mine"), other)).problem(404)
+
+        val left = perform(MockMvcRequestBuilders.delete(ApiPaths.activityPhoto(id, one)).header("Authorization", "Bearer $token")).decode<ActivitySummaryDto>()
+        assertEquals(both.drop(1), left.photos)
+        assertFalse(Files.exists(file(one)))
+        repeat(5) { add(first).decode<ActivitySummaryDto>() }
+        add(first).problem(409)
+        assertNull(perform(put(ApiPaths.activity(id), ActivityChangeRequest("Run", " "), token)).decode<ActivitySummaryDto>().note)
+
+        assertTrue(Files.exists(file(both.last())))
+        perform(MockMvcRequestBuilders.delete(ApiPaths.activity(id)).header("Authorization", "Bearer $token"))
+        assertFalse(Files.exists(file(both.last())))
     }
 
     @Test

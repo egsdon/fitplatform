@@ -1,13 +1,12 @@
 package io.fitplatform.shared.activities
 
-import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyRow
@@ -21,9 +20,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
@@ -33,15 +30,15 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.fitplatform.contracts.api.activity.Sport
 import io.fitplatform.contracts.api.profile.UnitSystem
 import io.fitplatform.designsystem.EmptyState
+import io.fitplatform.designsystem.FitCard
 import io.fitplatform.designsystem.FitChip
 import io.fitplatform.designsystem.FitColors
 import io.fitplatform.designsystem.FitIcons
 import io.fitplatform.designsystem.FitPage
 import io.fitplatform.designsystem.PagePart
 import io.fitplatform.designsystem.SectionTitle
-import io.fitplatform.designsystem.SkyHills
-import io.fitplatform.designsystem.SkyScene
-import io.fitplatform.designsystem.SkyWeather
+import io.fitplatform.designsystem.StatGrid
+import io.fitplatform.designsystem.StatValue
 import io.fitplatform.designsystem.part
 import io.fitplatform.domain.ActivitySummary
 import io.fitplatform.domain.ServerClock
@@ -56,15 +53,17 @@ import io.fitplatform.shared.resources.activities_filter_all
 import io.fitplatform.shared.resources.activities_last_week
 import io.fitplatform.shared.resources.activities_this_week
 import io.fitplatform.shared.resources.activities_week_ran
+import io.fitplatform.shared.resources.detail_distance
+import io.fitplatform.shared.resources.detail_time
 import io.fitplatform.shared.resources.tab_activities
-import io.fitplatform.shared.sky.SkyModel
+import io.fitplatform.shared.trophies.Trophy
+import io.fitplatform.shared.trophies.TrophyBadge
 import io.fitplatform.shared.ui.PageTitle
 import io.fitplatform.shared.ui.SkyTop
 import io.fitplatform.shared.ui.TestTags
 import io.fitplatform.shared.ui.loadingPart
 import io.fitplatform.shared.ui.messagePart
 import io.fitplatform.shared.uiText
-import kotlin.math.sin
 import kotlinx.datetime.DatePeriod
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
@@ -72,7 +71,6 @@ import kotlinx.datetime.minus
 import kotlinx.datetime.plus
 import kotlinx.datetime.toLocalDateTime
 import org.jetbrains.compose.resources.stringResource
-import org.koin.compose.koinInject
 import org.koin.compose.viewmodel.koinViewModel
 
 /**
@@ -132,8 +130,8 @@ fun ActivitiesScreen(onOpen: (String) -> Unit, modifier: Modifier = Modifier, ch
                     if (s.more && i >= weeks.size - 3) LaunchedEffect(s.activities.size) { vm.more() }
                     WeekTitle(monday, today, list, s.units)
                 }
-                items(list, key = { it.id }, contentType = { "row" }) { a ->
-                    PagePart { ActivityRow(a, s.units, ActivityFormat.startWords(a.startAt, a.utcOffsetS, zone, today), chosen) { onOpen(a.id) } }
+                items(list, key = { it.id }, contentType = { "card" }) { a ->
+                    PagePart(Modifier.padding(bottom = 14.dp)) { ActivityCard(a, s.units, ActivityFormat.startWords(a.startAt, a.utcOffsetS, zone, today), s.trophies[a.id], chosen) { onOpen(a.id) } }
                 }
             }
         }
@@ -167,46 +165,28 @@ private fun WeekTitle(monday: LocalDate, today: LocalDate, list: List<ActivitySu
     SectionTitle(title.resolve(), remark = run?.let { stringResource(Res.string.activities_week_ran, it.resolve()) })
 }
 
-/** One activity in a list: the sky it was done under, what it was and when, how far and how fast. */
+/** One activity in the feed: what it looked like, its name and when, your note, and its numbers. */
 @Composable
-internal fun ActivityRow(a: ActivitySummary, units: UnitSystem, over: UiText, chosen: Chosen? = null, onClick: () -> Unit) {
+internal fun ActivityCard(a: ActivitySummary, units: UnitSystem, over: UiText, trophy: Trophy? = null, chosen: Chosen? = null, onClick: () -> Unit) {
     val marked = chosen?.let { it.id == a.id }
-    Row(
-        Modifier.fillMaxWidth().testTag(TestTags.ACTIVITY_CARD).marked(marked)
-            .clip(MaterialTheme.shapes.medium)
-            .then(if (marked == true) Modifier.background(FitColors.Raised) else Modifier)
-            .clickable(role = Role.Button, onClick = onClick)
-            .padding(vertical = 8.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(14.dp),
-    ) {
-        ActivityTile(a)
-        Column(Modifier.weight(1f)) {
-            Text(a.name.ifBlank { ActivityFormat.sportLabel(a.sport).resolve() }, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            Text(over.resolve(), style = MaterialTheme.typography.bodyMedium, color = FitColors.Muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
-        }
-        Column(horizontalAlignment = Alignment.End) {
-            ActivityFormat.size(a, units)?.let { Text(it.resolve(), style = MaterialTheme.typography.titleLarge, maxLines = 1) }
-            ActivityFormat.paceOrSpeedWords(a.sport, a.avgSpeedMps, units)?.takeIf { (a.distanceM ?: 0.0) > 0 }?.let {
-                Text(it.resolve(), style = MaterialTheme.typography.bodyMedium, color = FitColors.Muted, maxLines = 1)
+    FitCard(Modifier.fillMaxWidth().testTag(TestTags.ACTIVITY_CARD).marked(marked), onClick = onClick, padding = PaddingValues(0.dp), color = if (marked == true) FitColors.Raised else FitColors.Top) {
+        RunMedia(a, Modifier.fillMaxWidth().height(if (a.photos.isNotEmpty()) 240.dp else if (a.polyline != null) 180.dp else 110.dp))
+        Column(Modifier.padding(horizontal = 18.dp, vertical = 14.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                Column(Modifier.weight(1f)) {
+                    Text(a.name.ifBlank { ActivityFormat.sportLabel(a.sport).resolve() }, style = MaterialTheme.typography.titleLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Text(over.resolve(), style = MaterialTheme.typography.bodyMedium, color = FitColors.Muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                }
+                if (trophy != null) TrophyBadge(trophy, size = 44.dp)
             }
+            a.note?.let { Text(it, Modifier.padding(top = 8.dp), style = MaterialTheme.typography.bodyLarge, maxLines = 3, overflow = TextOverflow.Ellipsis) }
+            val size = ActivityFormat.size(a, units)?.let { StatValue(it.resolve(), stringResource(if ((a.distanceM ?: 0.0) > 0) Res.string.detail_distance else Res.string.detail_time)) }
+            StatGrid((listOfNotNull(size) + mainStats(a, units)).take(3), Modifier.padding(top = 12.dp), style = MaterialTheme.typography.titleLarge)
         }
     }
 }
 
 private fun Modifier.marked(chosen: Boolean?) = if (chosen == null) this else semantics { selected = chosen }
-
-private val TileHills = SkyHills.plain(0.36f).copy(
-    near = { x, _ -> 7 + 3 * sin(x / 20) }, pines = false, horizon = 26.dp, sunHeight = 28.dp, sunRadius = 8.dp, margin = 18.dp,
-)
-
-/** The sky an activity started under, at its own hour and over where it was; still, however many are in a list. */
-@Composable
-internal fun ActivityTile(a: ActivitySummary, modifier: Modifier = Modifier) {
-    val sky = koinInject<SkyModel>()
-    val time = remember(a.id, a.startAt) { sky.timeOf(a) }
-    SkyScene(TileHills, modifier.size(70.dp).clip(MaterialTheme.shapes.medium), time, SkyWeather.CLEAR, living = false)
-}
 
 @Composable
 internal fun rememberRoute(polyline: String?): RouteGeometry? = remember(polyline) { polyline?.let { RouteGeometry.of(decodePolyline(it)) } }

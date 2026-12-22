@@ -1,0 +1,7 @@
+-- Version 6 -> 7: photos of activities. Fresh installs get the same table from CachedActivityPhoto.sq.
+CREATE TABLE cached_activity_photo (
+    id TEXT NOT NULL PRIMARY KEY,
+    activity_id TEXT NOT NULL,
+    user_id TEXT NOT NULL,
+    jpeg BLOB NOT NULL
+);

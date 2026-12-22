@@ -32,7 +32,7 @@ Status: **proposal**, except §3.2 auth and profile (**implemented**, Phase 1), 
 
 ## 3.3 Activities
 
-**Implemented (Phase 2, backend):** import, list, detail, streams, delete and `GET /me/records`, as described in "As built" below the table. `/sync/changes` is built too (see §3.4). `PATCH` is not built yet.
+**Implemented (Phase 2, backend):** import, list, detail, streams, delete and `GET /me/records`, as described in "As built" below the table. `/sync/changes` is built too (see §3.4).
 
 | Method | Path | Notes |
 |---|---|---|
@@ -41,7 +41,9 @@ Status: **proposal**, except §3.2 auth and profile (**implemented**, Phase 1), 
 | GET | `/activities/{id}/streams?metrics=HR,SPEED,ALTITUDE,LAT,LNG&maxPoints=1000` | Downsampled (largest-triangle) series for charts and maps |
 | POST | `/activities/import` | `multipart/form-data` FIT file → 202 `{importId}`. Deduplicated by hash and fuzzy match. |
 | GET | `/activities/imports/{importId}` | Processing status |
-| PATCH | `/activities/{id}` | Name, sport correction, link/unlink to a scheduled workout |
+| PUT | `/activities/{id}` | `{name, note?}`: your title (up to 100 characters) and note (up to 1000). A sync never overwrites them |
+| POST | `/activities/{id}/photos` | A JPEG as multipart `file`, at most 1 MB and 2048 pixels a side; up to six a run |
+| GET, DELETE | `/activities/{id}/photos/{photo}` | One photo |
 | DELETE | `/activities/{id}` | Soft delete |
 
 Every metric carries its provenance, so the UI and the coach never present an estimate as a measurement:

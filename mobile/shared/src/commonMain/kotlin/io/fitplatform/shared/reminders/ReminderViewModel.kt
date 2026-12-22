@@ -3,6 +3,7 @@ package io.fitplatform.shared.reminders
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import io.fitplatform.domain.MorningReminder
+import io.fitplatform.domain.NoteStyle
 import io.fitplatform.domain.ReminderSettings
 import io.fitplatform.domain.RunNewsSettings
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -23,6 +24,10 @@ class ReminderViewModel(private val settings: ReminderSettings, private val remi
     fun setTime(minuteOfDay: Int) = save { copy(minuteOfDay = minuteOfDay.coerceIn(0, 24 * 60 - 1)) }
 
     fun setAfterRun(on: Boolean) = saveNews { copy(afterRun = on) }
+
+    fun setSkipped(on: Boolean) = saveNews { copy(skipped = on) }
+
+    fun setStyle(style: NoteStyle) = saveNews { copy(style = style) }
 
     fun setWeekly(on: Boolean) = saveNews { copy(weekly = on) }
 

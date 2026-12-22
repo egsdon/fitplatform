@@ -107,6 +107,7 @@ private fun post(context: Context, channel: String, channelName: String, id: Int
         .setColor(ORANGE)
         .setContentTitle(title)
         .setContentText(text)
+        .setStyle(android.app.Notification.BigTextStyle().bigText(text))
         .setContentIntent(open)
         .setAutoCancel(true)
         .build()

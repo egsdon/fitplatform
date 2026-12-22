@@ -1,6 +1,7 @@
 package io.fitplatform.shared.di
 
 import io.fitplatform.shared.activities.ImportViewModel
+import io.fitplatform.shared.activities.RunPhotos
 import io.fitplatform.shared.calendar.AdviceViewModel
 import io.fitplatform.shared.calendar.GarminSendingViewModel
 import io.fitplatform.shared.calendar.RaceViewModel
@@ -62,9 +63,9 @@ val sharedModule = module {
     viewModel { ProgressViewModel(get(), get(), get(), trophies = get()) }
     viewModel { TrophiesViewModel(get(), get()) }
     viewModel { YearViewModel(get(), get()) }
-    viewModelOf(::ActivitiesViewModel)
+    viewModel { ActivitiesViewModel(get(), get()) }
     viewModelOf(::ImportViewModel)
-    viewModel { (id: String) -> ActivityDetailViewModel(id, get(), get(), shoeRepo = get()) }
+    viewModel { (id: String) -> ActivityDetailViewModel(id, get(), get(), shoeRepo = get(), story = get()) }
     viewModelOf(::ShoesViewModel)
     viewModelOf(::AdviceViewModel)
     viewModel { CalendarViewModel(get(), get(), reminders = get(), widgets = getOrNull()) }
@@ -73,7 +74,7 @@ val sharedModule = module {
     single(createdAtStart = true) {
         MorningReminders(get(), get(), get(), get(), activities = get(), sky = get()).also { r ->
             val widgets = getOrNull<HomeWidgets>()
-            get<SessionManager>().onSignOut { r.clear(); get<RunNews>().forget(); get<TrophyBook>().forget(); get<SkyModel>().forget(); widgets?.update() }
+            get<SessionManager>().onSignOut { r.clear(); get<RunNews>().forget(); get<TrophyBook>().forget(); get<SkyModel>().forget(); get<RunPhotos>().forget(); widgets?.update() }
         }
     }
     single { RunNews(get(), get(), get(), training = get(), profiles = get()) }
@@ -84,6 +85,7 @@ val sharedModule = module {
         BackgroundCheck({ session.state.value is SessionState.SignedIn }, get(), get(), get(), get(), widgets = getOrNull(), forecast = { get<SkyModel>().updateForecast() })
     }
     single { SkyModel(get(), get(), get(), onForecast = { get<MorningReminders>().refreshQuietly() }) }
+    single { RunPhotos(get()) }
     single { TodayWidget(get(), get()) }
     viewModelOf(::ReminderViewModel)
     viewModel { (id: String) -> WorkoutViewModel(id, get(), get(), get()) }

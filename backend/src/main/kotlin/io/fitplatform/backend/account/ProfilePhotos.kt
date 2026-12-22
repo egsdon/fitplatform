@@ -1,16 +1,14 @@
 package io.fitplatform.backend.account
 
 import io.fitplatform.backend.common.ApiException
+import io.fitplatform.backend.common.Jpeg
 import io.fitplatform.backend.common.Uuid7
 import io.fitplatform.backend.common.userId
 import io.fitplatform.backend.storage.BlobStore
 import io.fitplatform.contracts.api.ApiPaths
 import io.fitplatform.contracts.api.error.ErrorCodes
-import io.fitplatform.contracts.api.error.FieldError
 import jakarta.servlet.http.HttpServletResponse
-import java.io.ByteArrayInputStream
 import java.util.UUID
-import javax.imageio.ImageIO
 import org.slf4j.LoggerFactory
 import org.springframework.http.HttpHeaders
 import org.springframework.http.HttpStatus
@@ -38,9 +36,7 @@ class ProfilePhotos(private val accounts: AccountRepository, private val blobs: 
     fun read(key: String): ByteArray? = blobs.get(key)
 
     fun set(userId: UUID, jpeg: ByteArray) {
-        if (!isPhoto(jpeg)) {
-            throw ApiException.validation(listOf(FieldError(ApiPaths.IMPORT_FILE_PART, "INVALID_PHOTO", "Use a JPEG of at most ${ApiPaths.PHOTO_MAX_SIDE} pixels a side and 1 MB")))
-        }
+        Jpeg.require(jpeg)
         val before = key(userId)
         val key = "photo/$userId/${Uuid7.next()}.jpg"
         blobs.put(key, jpeg)
@@ -60,26 +56,6 @@ class ProfilePhotos(private val accounts: AccountRepository, private val blobs: 
     private fun drop(key: String) = runCatching { blobs.delete(key) }.onFailure { log.warn("Could not delete an old profile picture", it) }
 
     private fun missing(title: String) = ApiException(HttpStatus.NOT_FOUND, ErrorCodes.NOT_FOUND, title)
-
-    private fun isPhoto(bytes: ByteArray): Boolean {
-        if (bytes.size !in 4..MAX_BYTES || bytes[0] != 0xFF.toByte() || bytes[1] != 0xD8.toByte()) return false
-        // Only its size is read, so a picture made to unpack into gigabytes does nothing here.
-        return runCatching {
-            ImageIO.createImageInputStream(ByteArrayInputStream(bytes)).use { input ->
-                val reader = ImageIO.getImageReadersByFormatName("jpeg").next()
-                try {
-                    reader.input = input
-                    reader.getWidth(0) in 1..ApiPaths.PHOTO_MAX_SIDE && reader.getHeight(0) in 1..ApiPaths.PHOTO_MAX_SIDE
-                } finally {
-                    reader.dispose()
-                }
-            }
-        }.getOrDefault(false)
-    }
-
-    private companion object {
-        const val MAX_BYTES = 1024 * 1024
-    }
 }
 
 @RestController

@@ -36,7 +36,24 @@ data class ActivitySummary(
     val source: ActivitySource = ActivitySource.FIT_UPLOAD,
     /** The device that recorded it, when the file or Garmin names one: screens show it with the activity. */
     val device: DeviceDto? = null,
+    /** Your own words about it. */
+    val note: String? = null,
+    /** Your photos of it, by id: [ActivityStoryRepository.photo]. */
+    val photos: List<String> = emptyList(),
 )
+
+/** What you add to an activity yourself. Each change shows in [ActivityRepository]'s lists at once. */
+interface ActivityStoryRepository {
+    /** A null or blank [note] takes it away. */
+    suspend fun change(id: String, name: String, note: String?): Outcome<ActivitySummary>
+
+    suspend fun addPhoto(id: String, jpeg: ByteArray): Outcome<ActivitySummary>
+
+    suspend fun removePhoto(id: String, photo: String): Outcome<ActivitySummary>
+
+    /** Saved on this phone once it was shown; null when it can't be had now. */
+    suspend fun photo(id: String, photo: String): ByteArray?
+}
 
 /** Recorded on a Garmin device or sent by Garmin: what shows it names the device, and what is derived from it says so. */
 val ActivitySummary.garminSourced: Boolean get() = io.fitplatform.contracts.api.activity.garminSourced(source, device)

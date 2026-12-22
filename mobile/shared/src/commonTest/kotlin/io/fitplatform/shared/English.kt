@@ -14,6 +14,7 @@ fun UiText.english(): String = when (this) {
     }
     is UiText.Joined -> parts.map { it.english() }.filter { it.isNotEmpty() }.joinToString(separator)
     is UiText.Number -> text.replace(".", english("decimal_point"))
+    is UiText.OneOf -> EnglishStrings.arrays.getValue(res.key).let { it[seed.mod(it.size)] }
     is UiText.NoBreak -> text.english().replace(' ', '\u00A0')
 }
 

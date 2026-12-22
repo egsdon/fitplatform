@@ -1,0 +1,128 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  What the notifications add when their style is Funny or Roast. About running, shoes and couches; never about a body,
+  an injury or anything the app doesn't know. Each stands alone after a sentence of facts.
+-->
+<resources>
+    <!-- The morning of a run day -->
+    <string-array name="joke_morning_funny">
+        <item>Your shoes are already excited.</item>
+        <item>The couch will still be there after.</item>
+        <item>Future you says thanks.</item>
+        <item>Legs, meet road. Road, meet legs.</item>
+        <item>Breakfast tastes better after.</item>
+        <item>Somewhere a dog is waiting to be greeted.</item>
+        <item>You only have to start. Then you're stuck with it.</item>
+    </string-array>
+    <string-array name="joke_morning_roast">
+        <item>Snoozing doesn't count as intervals.</item>
+        <item>The plan believes in you. One of us has to.</item>
+        <item>Your watch cost too much to only tell the time.</item>
+        <item>Nobody ever set a record from bed.</item>
+        <item>You picked this plan. Own it.</item>
+        <item>The road called. It thinks you're avoiding it.</item>
+        <item>Tying your shoes is the hard part. Allegedly.</item>
+    </string-array>
+    <!-- The evening, still not done as far as the phone knows -->
+    <string-array name="joke_evening_plain">
+        <item>There's still time.</item>
+    </string-array>
+    <string-array name="joke_evening_funny">
+        <item>The couch is winning. There's still time.</item>
+        <item>Your shoes are staring at the door.</item>
+        <item>Moonlight counts as running weather.</item>
+        <item>Already ran? Then ignore me and feel superior.</item>
+        <item>Dinner can wait. Dinner is patient.</item>
+    </string-array>
+    <string-array name="joke_evening_roast">
+        <item>"I'll go later." It's later.</item>
+        <item>Couch 1, you 0. Rematch?</item>
+        <item>Your plan just sighed. I heard it.</item>
+        <item>If excuses were kilometres, you'd be done.</item>
+        <item>Already ran? Prove it. Sync the watch.</item>
+    </string-array>
+    <!-- Days without a run -->
+    <string-array name="joke_quiet_plain">
+        <item>A short one is enough to get going again.</item>
+    </string-array>
+    <string-array name="joke_quiet_funny">
+        <item>Your shoes filed a missing person report.</item>
+        <item>The neighbourhood dogs are asking about you.</item>
+        <item>Your watch thinks you've become a statue.</item>
+        <item>The road misses you. It told me.</item>
+    </string-array>
+    <string-array name="joke_quiet_roast">
+        <item>Is this a rest day or a career change?</item>
+        <item>Your shoes are growing cobwebs.</item>
+        <item>Your last run is now ancient history.</item>
+        <item>Even your shadow has given up waiting.</item>
+    </string-array>
+    <!-- After a run -->
+    <string-array name="joke_after_funny">
+        <item>You may now be smug all day.</item>
+        <item>The couch has been informed.</item>
+        <item>Snack unlocked.</item>
+        <item>Shoes: tired. You: legend.</item>
+        <item>That was you. On purpose. Wow.</item>
+        <item>The stairs may complain tomorrow.</item>
+    </string-array>
+    <string-array name="joke_after_roast">
+        <item>Fine. I take back what I said this morning.</item>
+        <item>Look who left the house.</item>
+        <item>Not bad. A snail somewhere is impressed.</item>
+        <item>You may stop telling people about it by Thursday.</item>
+        <item>All that way, just to come back home.</item>
+        <item>Good. Now do it again.</item>
+    </string-array>
+    <string-array name="joke_short_funny">
+        <item>Short and sweet, like an espresso.</item>
+        <item>Small run, big smile.</item>
+    </string-array>
+    <string-array name="joke_short_roast">
+        <item>Was that the warm-up?</item>
+        <item>Your shoes barely noticed.</item>
+    </string-array>
+    <string-array name="joke_long_funny">
+        <item>Some people drive that far. Complaining.</item>
+        <item>Lunch is now a legal requirement.</item>
+    </string-array>
+    <string-array name="joke_long_roast">
+        <item>You know there are buses, right?</item>
+        <item>See you on the stairs tomorrow.</item>
+    </string-array>
+    <string-array name="joke_early_funny">
+        <item>Even the birds were still in bed.</item>
+        <item>You ran before the coffee was awake.</item>
+    </string-array>
+    <string-array name="joke_early_roast">
+        <item>Up this early, on purpose? Get help.</item>
+        <item>The sun says you're making it look lazy.</item>
+    </string-array>
+    <string-array name="joke_late_funny">
+        <item>The owls gave you a nod.</item>
+        <item>The moon kept your pace.</item>
+    </string-array>
+    <string-array name="joke_late_roast">
+        <item>Left it a bit late, didn't you?</item>
+        <item>Running from the day's decisions?</item>
+    </string-array>
+    <string-array name="joke_treadmill_funny">
+        <item>All that running and you're still in the same room.</item>
+        <item>Scenery: wall. Effort: real.</item>
+    </string-array>
+    <string-array name="joke_treadmill_roast">
+        <item>You paid to go nowhere. Respect.</item>
+        <item>A hamster just called you a colleague.</item>
+    </string-array>
+    <!-- Monday's look back -->
+    <string-array name="joke_week_funny">
+        <item>Your shoes want a raise.</item>
+        <item>The couch barely saw you.</item>
+        <item>New week, same fast legs.</item>
+    </string-array>
+    <string-array name="joke_week_roast">
+        <item>Now do it again, but with less drama.</item>
+        <item>The bar is set. It isn't very high.</item>
+        <item>Impressive. Don't let it go to your head.</item>
+    </string-array>
+</resources>

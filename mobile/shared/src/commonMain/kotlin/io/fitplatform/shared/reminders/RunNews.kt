@@ -93,7 +93,7 @@ class RunNews(
         val race = SameRoute.race(run, runs.filter { it.startAt <= run.startAt })
         val routeBest = race != null && race.place == 0 && race.runs.size >= NewsWords.ENOUGH_ON_ROUTE
         val title = NewsWords.title(run, runs.filter { it.id != run.id }, done, tz, units, trophy, routeBest)
-        notifier.show(Nudge(run.id.hashCode(), clock.now(), words(title), words(NewsWords.line(run, units))))
+        notifier.show(Nudge(run.id.hashCode(), clock.now(), words(title), listOfNotNull(NewsWords.line(run, units), Jokes.after(settings.readNews().style, run, tz)).map { words(it) }.joinToString(". ")))
     }
 
     private companion object {

@@ -13,16 +13,23 @@ import io.fitplatform.domain.userMessage
 import io.fitplatform.shared.UiText
 import io.fitplatform.shared.resources.Res
 import io.fitplatform.shared.resources.activities_offline
+import io.fitplatform.shared.trophies.Trophy
+import io.fitplatform.shared.trophies.TrophyMath
 import io.fitplatform.shared.uiText
+import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.datetime.TimeZone
 
 data class ActivitiesUiState(
     val activities: List<ActivitySummary> = emptyList(),
@@ -30,6 +37,8 @@ data class ActivitiesUiState(
     val loaded: Boolean = false,
     /** Older ones are saved too; [ActivitiesViewModel.more] brings the next of them. */
     val more: Boolean = false,
+    /** The trophy each run earned, the largest when more. */
+    val trophies: Map<String, Trophy> = emptyMap(),
     val sports: List<Sport> = emptyList(),
     val filter: Sport? = null,
     val units: UnitSystem = UnitSystem.METRIC,
@@ -43,6 +52,7 @@ data class ActivitiesUiState(
 class ActivitiesViewModel(
     private val activities: ActivityRepository,
     profiles: ProfileRepository,
+    private val work: CoroutineDispatcher = Dispatchers.Default,
 ) : ViewModel() {
     private val _state = MutableStateFlow(ActivitiesUiState())
     val state: StateFlow<ActivitiesUiState> = _state.asStateFlow()
@@ -73,6 +83,16 @@ class ActivitiesViewModel(
             profiles.observe().collect { p ->
                 if (p != null) _state.update { it.copy(units = p.unitSystem, timezone = p.timezone) }
             }
+        }
+    }
+
+    init {
+        viewModelScope.launch {
+            combine(activities.observe(), profiles.observe()) { all, p ->
+                val zone = p?.timezone?.let { runCatching { TimeZone.of(it) }.getOrNull() } ?: TimeZone.currentSystemDefault()
+                val earned = TrophyMath.all(all, zone, p?.unitSystem ?: UnitSystem.METRIC)
+                earned.mapNotNull { it.runId }.toSet().associateWith { TrophyMath.earnedBy(earned, it).first() }
+            }.flowOn(work).distinctUntilChanged().collect { t -> _state.update { it.copy(trophies = t) } }
         }
     }
 

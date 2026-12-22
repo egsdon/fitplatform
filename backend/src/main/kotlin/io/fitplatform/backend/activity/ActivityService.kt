@@ -100,9 +100,9 @@ class ActivityService(
     }
 
     fun delete(userId: UUID, id: UUID) {
-        val key = activities.softDelete(userId, id, clock.instant().toKotlinInstant()) ?: throw notFound()
+        val keys = activities.softDelete(userId, id, clock.instant().toKotlinInstant()) ?: throw notFound()
         events.publishEvent(ActivityDeleted(userId, id))
-        if (key.isNotEmpty()) {
+        for (key in keys) {
             try {
                 blobs.delete(key)
             } catch (e: Exception) {

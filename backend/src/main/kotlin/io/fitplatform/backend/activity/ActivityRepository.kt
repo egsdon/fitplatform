@@ -5,6 +5,7 @@ import io.fitplatform.backend.common.instant
 import io.fitplatform.backend.common.toOffsetDateTime
 import io.fitplatform.backend.common.uuid
 import io.fitplatform.backend.sync.lockUserChanges
+import io.fitplatform.contracts.api.ApiPaths
 import io.fitplatform.contracts.api.ContractsJson
 import io.fitplatform.contracts.api.activity.ActivitySource
 import io.fitplatform.contracts.api.activity.ActivitySummaryDto
@@ -332,11 +333,11 @@ class ActivityRepository(private val jdbc: JdbcClient) {
      * sync, keeping only its id, sport and start time: route, place, name, file and measurements are cleared. Returns the original file's storage key, "" when it has none, or null if not found.
      */
     @Transactional
-    fun softDelete(userId: UUID, id: UUID, now: Instant): String? {
+    fun softDelete(userId: UUID, id: UUID, now: Instant): List<String>? {
         jdbc.lockUserChanges(userId)
         // The row stays only so other devices learn of the deletion (sync sends its id): everything personal goes.
         // The old file key is read in the same statement, before it is cleared, so the caller can delete the file.
-        val key = jdbc.sql(
+        val keys = jdbc.sql(
             """
             update activity a set deleted_at = :now, updated_at = :now, version = a.version + 1, change_seq = nextval('sync_seq'),
                 name = '', fit_file_key = null, fit_sha256 = null, original_file_name = null, sub_sport = null, fit_sport = null,
@@ -346,17 +347,43 @@ class ActivityRepository(private val jdbc: JdbcClient) {
                 training_load = null, training_load_method = null, training_load_max_hr = null, device_training_load = null,
                 start_lat = null, start_lng = null, polyline = null, splits_km = null, splits_mile = null,
                 device_manufacturer = null, device_product = null, device_software = null,
-                garmin_aerobic_te = null, garmin_anaerobic_te = null, garmin_te_label = null
-            from (select id, fit_file_key from activity where id = :id for update) old
+                garmin_aerobic_te = null, garmin_anaerobic_te = null, garmin_te_label = null,
+                note = null, photos = '{}'
+            from (select id, fit_file_key, photos from activity where id = :id for update) old
             where a.id = old.id and a.user_id = :u and a.deleted_at is null
-            returning coalesce(old.fit_file_key, '') as key
+            returning old.fit_file_key as key, old.photos as photos
             """,
         ).param("now", now.toOffsetDateTime()).param("id", id).param("u", userId)
-            .query { rs, _ -> rs.getString("key") }.optional().orElse(null) ?: return null
+            .query { rs, _ -> listOfNotNull(rs.getString("key")) + rs.photos().map { photoKey(userId, it) } }.optional().orElse(null) ?: return null
         for (table in listOf("activity_lap", "activity_stream", "activity_best_effort")) {
             jdbc.sql("delete from $table where activity_id = :id").param("id", id).update()
         }
-        return key
+        return keys
+    }
+
+    /** Null when there is no such activity. */
+    @Transactional
+    fun saveStory(userId: UUID, id: UUID, name: String, note: String?, now: Instant): ActivitySummaryDto? =
+        changed(userId, id, now, "name = :name, note = cast(:note as text)", mapOf("name" to name, "note" to note))
+
+    /** Null when there is no such activity, or it has as many as fit. */
+    @Transactional
+    fun addPhoto(userId: UUID, id: UUID, photo: UUID, now: Instant): ActivitySummaryDto? =
+        changed(userId, id, now, "photos = photos || :photo", mapOf("photo" to photo), "cardinality(photos) < ${ApiPaths.ACTIVITY_MAX_PHOTOS}")
+
+    @Transactional
+    fun removePhoto(userId: UUID, id: UUID, photo: UUID, now: Instant): ActivitySummaryDto? =
+        changed(userId, id, now, "photos = array_remove(photos, :photo)", mapOf("photo" to photo), ":photo = any(photos)")
+
+    private fun changed(userId: UUID, id: UUID, now: Instant, set: String, params: Map<String, Any?>, where: String = "true"): ActivitySummaryDto? {
+        jdbc.lockUserChanges(userId)
+        return jdbc.sql(
+            """
+            update activity set $set, updated_at = :now, version = version + 1, change_seq = nextval('sync_seq')
+            where id = :id and user_id = :u and deleted_at is null and $where returning *
+            """,
+        ).params(params).param("now", now.toOffsetDateTime()).param("id", id).param("u", userId)
+            .query { rs, _ -> rs.toSummary() }.optional().orElse(null)
     }
 
     /** Whether any of these activities was recorded on a Garmin device or sent by Garmin. */
@@ -468,8 +495,12 @@ class ActivityRepository(private val jdbc: JdbcClient) {
             polyline = getString("polyline"),
             version = getLong("version"),
             device = getString("device_manufacturer")?.let { DeviceDto(it, getString("device_product"), getString("device_software")) },
+            note = getString("note"),
+            photos = photos().map { it.toString() },
         )
     }
+
+    private fun ResultSet.photos(): List<UUID> = (getArray("photos").array as Array<*>).map { it as UUID }
 
     private fun ResultSet.splits(column: String): List<SplitDto> =
         getString(column)?.let { ContractsJson.decodeFromString(splitsSerializer, it) } ?: emptyList()
@@ -483,6 +514,8 @@ class ActivityRepository(private val jdbc: JdbcClient) {
          */
         private fun measuredOutdoors(alias: String) =
             "($alias.polyline is not null and coalesce($alias.sub_sport, '') not in ('TREADMILL', 'INDOOR_RUNNING', 'VIRTUAL_ACTIVITY'))"
+
+        fun photoKey(userId: UUID, photo: UUID) = "activity-photo/$userId/$photo.jpg"
 
         fun cadenceUnitFor(sport: Sport): CadenceUnit? = when (sport) {
             Sport.RUNNING, Sport.WALKING, Sport.HIKING -> CadenceUnit.STEPS_PER_MIN

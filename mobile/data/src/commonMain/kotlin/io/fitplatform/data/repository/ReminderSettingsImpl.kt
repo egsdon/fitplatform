@@ -2,6 +2,7 @@ package io.fitplatform.data.repository
 
 import com.russhwolf.settings.Settings
 import io.fitplatform.domain.MorningReminder
+import io.fitplatform.domain.NoteStyle
 import io.fitplatform.domain.ReminderSettings
 import io.fitplatform.domain.RunNewsSettings
 import kotlin.time.Instant
@@ -17,11 +18,18 @@ class ReminderSettingsImpl(private val settings: Settings) : ReminderSettings {
         settings.putInt(MINUTE, reminder.minuteOfDay)
     }
 
-    override fun readNews() = RunNewsSettings(afterRun = settings.getBoolean(AFTER_RUN, false), weekly = settings.getBoolean(WEEKLY, false))
+    override fun readNews() = RunNewsSettings(
+        afterRun = settings.getBoolean(AFTER_RUN, false),
+        weekly = settings.getBoolean(WEEKLY, false),
+        skipped = settings.getBoolean(SKIPPED, false),
+        style = settings.getStringOrNull(STYLE)?.let { saved -> NoteStyle.entries.firstOrNull { it.name == saved } } ?: NoteStyle.FUNNY,
+    )
 
     override fun saveNews(news: RunNewsSettings) {
         settings.putBoolean(AFTER_RUN, news.afterRun)
         settings.putBoolean(WEEKLY, news.weekly)
+        settings.putBoolean(SKIPPED, news.skipped)
+        settings.putString(STYLE, news.style.name)
     }
 
     override fun seenUpTo(): Instant? = settings.getLongOrNull(SEEN)?.let(Instant::fromEpochMilliseconds)
@@ -41,6 +49,8 @@ class ReminderSettingsImpl(private val settings: Settings) : ReminderSettings {
         const val MINUTE = "morning_reminder_minute"
         const val AFTER_RUN = "notify_after_run"
         const val WEEKLY = "notify_weekly"
+        const val SKIPPED = "notify_skipped"
+        const val STYLE = "notify_style"
         const val SEEN = "notify_seen_up_to"
         const val TROPHIES = "trophies_seen"
     }

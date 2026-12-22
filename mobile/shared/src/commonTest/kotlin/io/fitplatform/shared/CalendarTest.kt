@@ -306,7 +306,7 @@ private class FakeIntegrations : IntegrationRepository {
     override suspend fun disconnectGarmin(): Outcome<Unit> = error("unused")
 }
 
-private class FakeActivities(vararg runs: ActivitySummary) : ActivityRepository {
+internal class FakeActivities(vararg runs: ActivitySummary) : ActivityRepository {
     val cache = MutableStateFlow(runs.toList())
     var syncs = 0
     var garminChecks = 0

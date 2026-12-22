@@ -3,7 +3,9 @@ package io.fitplatform.data.api
 import io.fitplatform.contracts.api.account.AccountDto
 import io.fitplatform.contracts.api.account.ChangePasswordRequest
 import io.fitplatform.contracts.api.account.UpdateAccountRequest
+import io.fitplatform.contracts.api.activity.ActivityChangeRequest
 import io.fitplatform.contracts.api.activity.ActivityShoeDto
+import io.fitplatform.contracts.api.activity.ActivitySummaryDto
 import io.fitplatform.contracts.api.activity.ShoeChangeRequest
 import io.fitplatform.contracts.api.activity.NewShoeRequest
 import io.fitplatform.contracts.api.activity.ShoeDto
@@ -328,23 +330,31 @@ class FitApi(engine: HttpClientEngine, config: ApiConfig, private val session: S
     }
 
     suspend fun setPhoto(jpeg: ByteArray) {
-        client.post(ApiPaths.ME_PHOTO) {
-            setBody(
-                MultiPartFormDataContent(
-                    formData {
-                        append(
-                            ApiPaths.IMPORT_FILE_PART,
-                            jpeg,
-                            Headers.build {
-                                append(HttpHeaders.ContentType, ContentType.Image.JPEG.toString())
-                                append(HttpHeaders.ContentDisposition, "filename=\"photo.jpg\"")
-                            },
-                        )
-                    },
-                ),
-            )
-        }.ensureSuccess()
+        client.post(ApiPaths.ME_PHOTO) { setBody(photoForm(jpeg)) }.ensureSuccess()
     }
+
+    private fun photoForm(jpeg: ByteArray) = MultiPartFormDataContent(
+        formData {
+            append(
+                ApiPaths.IMPORT_FILE_PART,
+                jpeg,
+                Headers.build {
+                    append(HttpHeaders.ContentType, ContentType.Image.JPEG.toString())
+                    append(HttpHeaders.ContentDisposition, "filename=\"photo.jpg\"")
+                },
+            )
+        },
+    )
+
+    suspend fun changeActivity(id: String, req: ActivityChangeRequest): ActivitySummaryDto = client.put(ApiPaths.activity(id)) { setBody(req) }.bodyOrThrow()
+
+    suspend fun addActivityPhoto(id: String, jpeg: ByteArray): ActivitySummaryDto =
+        client.post(ApiPaths.activityPhotos(id)) { setBody(photoForm(jpeg)) }.bodyOrThrow()
+
+    suspend fun activityPhoto(id: String, photo: String): ByteArray =
+        client.get(ApiPaths.activityPhoto(id, photo)).also { it.ensureSuccess() }.bodyAsBytes()
+
+    suspend fun removeActivityPhoto(id: String, photo: String): ActivitySummaryDto = client.delete(ApiPaths.activityPhoto(id, photo)).bodyOrThrow()
 
     suspend fun removePhoto() = client.delete(ApiPaths.ME_PHOTO).ensureSuccess()
 

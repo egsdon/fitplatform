@@ -36,6 +36,10 @@ object ApiPaths {
     const val ACTIVITY = "$ACTIVITIES/{id}"
     const val ACTIVITY_STREAMS = "$ACTIVITIES/{id}/streams"
     /** `PUT` an `ActivityShoeDto`: the shoe the run was done in, or none. */
+    /** `POST` a JPEG as [IMPORT_FILE_PART]; at most [ACTIVITY_MAX_PHOTOS]. */
+    const val ACTIVITY_PHOTOS = "$ACTIVITIES/{id}/photos"
+    const val ACTIVITY_PHOTO = "$ACTIVITIES/{id}/photos/{photo}"
+    const val ACTIVITY_MAX_PHOTOS = 6
     const val ACTIVITY_SHOE = "$ACTIVITIES/{id}/shoe"
 
     const val SYNC_CHANGES = "$BASE/sync/changes"
@@ -105,6 +109,8 @@ object ApiPaths {
 
     fun activity(id: String) = "$ACTIVITIES/$id"
     fun activityStreams(id: String) = "$ACTIVITIES/$id/streams"
+    fun activityPhotos(id: String) = "$ACTIVITIES/$id/photos"
+    fun activityPhoto(id: String, photo: String) = "$ACTIVITIES/$id/photos/$photo"
     fun activityShoe(id: String) = "$ACTIVITIES/$id/shoe"
     fun shoe(id: String) = "$ME_SHOES/$id"
     fun plan(id: String) = "$PLANS/$id"

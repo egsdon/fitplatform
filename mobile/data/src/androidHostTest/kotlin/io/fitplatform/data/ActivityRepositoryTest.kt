@@ -119,6 +119,37 @@ class ActivityRepositoryTest {
     }
 
     @Test
+    fun yourWordsAndPhotosShowAtOnceAndPhotosStayOnThePhone() = runTest {
+        val photo = byteArrayOf(1, 2, 3)
+        val h = Harness { req ->
+            when {
+                req.url.encodedPath == ApiPaths.activityPhoto("a", "p") && req.method == HttpMethod.Get -> respond(photo)
+                req.url.encodedPath == ApiPaths.activityPhoto("a", "p") -> json(ActivitySummaryDto.serializer(), activity("a", 1))
+                req.url.encodedPath == ApiPaths.activityPhotos("a") -> json(ActivitySummaryDto.serializer(), activity("a", 1).copy(photos = listOf("p")))
+                req.url.encodedPath == ApiPaths.activity("a") -> json(ActivitySummaryDto.serializer(), activity("a", 1).copy(name = "Snow", note = "Cold"))
+                else -> error("unexpected ${req.url}")
+            }
+        }
+        h.repo.change("a", "Snow", "Cold")
+        assertEquals("Snow" to "Cold", h.repo.observe().first().single().let { it.name to it.note })
+        h.repo.addPhoto("a", photo)
+        assertEquals(listOf("p"), h.repo.observe().first().single().photos)
+
+        assertTrue(photo.contentEquals(h.repo.photo("a", "p")))
+        val asked = h.requests.size
+        assertTrue(photo.contentEquals(h.repo.photo("a", "p")))
+        assertEquals(asked, h.requests.size, "kept on the phone")
+
+        h.repo.removePhoto("a", "p")
+        assertEquals(emptyList(), h.repo.observe().first().single().photos)
+        assertNull(h.db.cachedActivityPhotoQueries.selectById("p", userId).executeAsOneOrNull())
+        h.repo.addPhoto("a", photo)
+        h.repo.photo("a", "p")
+        h.session.signedOut()
+        assertNull(h.db.cachedActivityPhotoQueries.selectById("p", userId).executeAsOneOrNull())
+    }
+
+    @Test
     fun newActivitiesAtGarminAreFetchedThenSynced() = runTest {
         var check = GarminSyncDto(checked = true, imported = 1)
         val h = Harness { req ->

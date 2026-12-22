@@ -4,6 +4,8 @@ import io.fitplatform.backend.putAction
 import io.fitplatform.backend.testJpeg
 import io.fitplatform.contracts.api.account.ChangePasswordRequest
 import io.fitplatform.contracts.api.account.UpdateAccountRequest
+import io.fitplatform.contracts.api.activity.ActivityChangeRequest
+import io.fitplatform.contracts.api.activity.ActivitySummaryDto
 import io.fitplatform.contracts.api.integration.GarminKeyRequest
 import io.fitplatform.contracts.api.plan.AdviceAnswerRequest
 import io.fitplatform.contracts.api.plan.BreakReason
@@ -300,6 +302,15 @@ class OpenApiDocumentTest : IntegrationTest() {
         api.call("shoeSetOnActivity", 404, put(ApiPaths.activityShoe(UUID.randomUUID().toString()), ActivityShoeDto(shoe.id), token))
         api.call("shoeDelete", 204, MockMvcRequestBuilders.delete(ApiPaths.shoe(shoe.id)).header("Authorization", "Bearer $token"))
         api.call("shoeDelete", 404, MockMvcRequestBuilders.delete(ApiPaths.shoe(shoe.id)).header("Authorization", "Bearer $token"))
+        api.call("activityChange", 200, put(ApiPaths.activity(id), ActivityChangeRequest("Around the lake", "Windy"), token))
+        api.call("activityChange", 400, put(ApiPaths.activity(id), ActivityChangeRequest(" "), token))
+        fun runPhoto(bytes: ByteArray) = MockMvcRequestBuilders.multipart(ApiPaths.activityPhotos(id))
+            .file(MockMultipartFile(ApiPaths.IMPORT_FILE_PART, "photo.jpg", "image/jpeg", bytes)).header("Authorization", "Bearer $token")
+        api.call("activityAddPhoto", 400, runPhoto("not a picture".toByteArray()))
+        val picture = api.call("activityAddPhoto", 200, runPhoto(testJpeg())).decode<ActivitySummaryDto>().photos.single()
+        api.call("activityPhoto", 200, get(ApiPaths.activityPhoto(id, picture), token))
+        api.call("activityRemovePhoto", 200, MockMvcRequestBuilders.delete(ApiPaths.activityPhoto(id, picture)).header("Authorization", "Bearer $token"))
+        api.call("activityPhoto", 404, get(ApiPaths.activityPhoto(id, picture), token))
         api.call("activityDelete", 204, MockMvcRequestBuilders.delete(ApiPaths.activity(id)).header("Authorization", "Bearer $token"))
 
         // Garmin, on a server without its key: GarminConnectionTest covers a configured one.

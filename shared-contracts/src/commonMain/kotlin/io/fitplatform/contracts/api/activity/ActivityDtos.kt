@@ -55,7 +55,20 @@ data class ActivitySummaryDto(
     val version: Long,
     /** The device that recorded it, when the file or Garmin names one. Shown with the activity (see [garminSourced]). */
     val device: DeviceDto? = null,
+    /** Your own words about it. */
+    val note: String? = null,
+    /** Your photos of it, oldest first: ids to ask `/activities/{id}/photos/{photo}` for. */
+    val photos: List<String> = emptyList(),
 )
+
+/** An activity's name and note as they should be; a null or blank note takes it away. */
+@Serializable
+data class ActivityChangeRequest(val name: String, val note: String? = null) {
+    companion object {
+        const val MAX_NAME = 100
+        const val MAX_NOTE = 1000
+    }
+}
 
 /**
  * Recorded on a Garmin device, or sent by Garmin. Garmin's API brand guidelines ask that a screen showing such data

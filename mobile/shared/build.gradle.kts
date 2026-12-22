@@ -22,11 +22,13 @@ val englishTextForTests by tasks.registering {
     doLast {
         val strings = sortedMapOf<String, String>()
         val plurals = sortedMapOf<String, Map<String, String>>()
+        val arrays = sortedMapOf<String, List<String>>()
         values.asFile.listFiles { f -> f.extension == "xml" }.orEmpty().sortedBy { it.name }.forEach { file ->
             val doc = javax.xml.parsers.DocumentBuilderFactory.newInstance().newDocumentBuilder().parse(file)
             fun elements(tag: String, parent: org.w3c.dom.Element = doc.documentElement) =
                 parent.getElementsByTagName(tag).let { nodes -> (0 until nodes.length).map { nodes.item(it) as org.w3c.dom.Element } }
             elements("string").forEach { strings[it.getAttribute("name")] = it.textContent }
+            elements("string-array").forEach { a -> arrays[a.getAttribute("name")] = elements("item", a).map { it.textContent } }
             elements("plurals").forEach { p ->
                 plurals[p.getAttribute("name")] = elements("item", p).associate { it.getAttribute("quantity") to it.textContent }
             }
@@ -47,6 +49,9 @@ val englishTextForTests by tasks.registering {
                 plurals.forEach { (name, forms) ->
                     appendLine("        ${lit(name)} to mapOf(${forms.entries.joinToString { (q, t) -> "${lit(q)} to ${lit(t)}" }}),")
                 }
+                appendLine("    )")
+                appendLine("    val arrays: Map<String, List<String>> = mapOf(")
+                arrays.forEach { (name, items) -> appendLine("        ${lit(name)} to listOf(${items.joinToString { lit(it) }}),") }
                 appendLine("    )")
                 appendLine("}")
             },

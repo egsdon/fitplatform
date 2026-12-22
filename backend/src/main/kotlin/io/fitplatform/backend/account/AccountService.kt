@@ -133,10 +133,12 @@ class AccountRepository(private val jdbc: JdbcClient) {
         if (found.isEmpty) return null
         val keys = jdbc.sql("select fit_file_key from activity where user_id = :u and fit_file_key is not null")
             .param("u", userId).query(String::class.java).list().filterNotNull()
+        val photos = jdbc.sql("select unnest(photos) from activity where user_id = :u").param("u", userId).query(UUID::class.java).list()
+            .filterNotNull().map { ActivityRepository.photoKey(userId, it) }
         val photo = jdbc.sql("select photo_key from user_account where id = :u and photo_key is not null")
             .param("u", userId).query(String::class.java).list().filterNotNull()
         jdbc.sql("delete from user_account where id = :u").param("u", userId).update()
-        return keys + photo
+        return keys + photos + photo
     }
 }
 
@@ -229,6 +231,9 @@ class AccountService(
                         "$base.$extension".also { put(it, bytes) }
                     }
                 }
+                detail.summary.photos.forEachIndexed { i, photo ->
+                    blobs.get(ActivityRepository.photoKey(userId, UUID.fromString(photo)))?.let { put("${base}_photo${i + 1}.jpg", it) }
+                }
                 ExportedActivityFilesDto(a.id.toString(), a.startAt, a.name, "$base.json", original, a.originalFileName)
             }
 
@@ -280,8 +285,8 @@ class AccountService(
                            Battery, weight and heart rate zones.
             photo.jpg      Your profile picture, if you have one.
             activities/    For each activity: <date>_<id>.json, the activity as its page shows it (summary,
-                           laps, splits, best efforts) and every recorded sample; and, if you imported a file,
-                           that file exactly as you uploaded it.
+                           laps, splits, best efforts, your note) and every recorded sample; your photos of it;
+                           and, if you imported a file, that file exactly as you uploaded it.
 
             Values are as stored. Where the app says whether a value was measured by your device, calculated
             by the app, or entered by you, the files say so too ("source"). Nothing is filled in.

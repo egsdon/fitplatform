@@ -3,6 +3,7 @@ package io.fitplatform.data.repository
 import app.cash.sqldelight.coroutines.asFlow
 import app.cash.sqldelight.coroutines.mapToList
 import io.fitplatform.contracts.api.ContractsJson
+import io.fitplatform.contracts.api.activity.ActivityChangeRequest
 import io.fitplatform.contracts.api.activity.ActivityDetailDto
 import io.fitplatform.contracts.api.activity.ActivityStreamsDto
 import io.fitplatform.contracts.api.activity.ActivitySummaryDto
@@ -17,6 +18,7 @@ import io.fitplatform.data.db.FitDatabase
 import io.fitplatform.domain.ActivityDetail
 import io.fitplatform.domain.ActivityDetailBundle
 import io.fitplatform.domain.ActivityRepository
+import io.fitplatform.domain.ActivityStoryRepository
 import io.fitplatform.domain.ActivityStreams
 import io.fitplatform.domain.ActivitySummary
 import io.fitplatform.domain.AppError
@@ -44,7 +46,7 @@ class ActivityRepositoryImpl(
     private val db: FitDatabase,
     private val session: SessionManager,
     private val io: CoroutineDispatcher,
-) : ActivityRepository {
+) : ActivityRepository, ActivityStoryRepository {
 
     private val syncMutex = Mutex()
 
@@ -178,10 +180,38 @@ class ActivityRepositoryImpl(
         return Outcome.Success(ActivityDetailBundle(detail.value.toDomain(), samples?.toDomain()))
     }
 
+    override suspend fun change(id: String, name: String, note: String?) = changed { api.changeActivity(id, ActivityChangeRequest(name, note)) }
+
+    override suspend fun addPhoto(id: String, jpeg: ByteArray) = changed { api.addActivityPhoto(id, jpeg) }
+
+    override suspend fun removePhoto(id: String, photo: String): Outcome<ActivitySummary> {
+        val userId = session.currentUserId
+        val result = changed { api.removeActivityPhoto(id, photo) }
+        if (result is Outcome.Success && userId != null) withContext(io) { db.cachedActivityPhotoQueries.deleteById(photo, userId) }
+        return result
+    }
+
+    override suspend fun photo(id: String, photo: String): ByteArray? {
+        val userId = session.currentUserId ?: return null
+        withContext(io) { db.cachedActivityPhotoQueries.selectById(photo, userId).executeAsOneOrNull() }?.let { return it }
+        val jpeg = (apiCall { api.activityPhoto(id, photo) } as? Outcome.Success)?.value ?: return null
+        withContext(io) { db.transaction { if (session.currentUserId == userId) db.cachedActivityPhotoQueries.upsert(photo, id, userId, jpeg) } }
+        return jpeg
+    }
+
+    /** The server's answer goes into the list at once, without waiting for the next sync. */
+    private suspend fun changed(call: suspend () -> ActivitySummaryDto): Outcome<ActivitySummary> {
+        val userId = session.currentUserId ?: return Outcome.Failure(AppError.SessionExpired)
+        val result = apiCall { call() }
+        if (result is Outcome.Success) withContext(io) { db.transaction { if (session.currentUserId == userId) store(userId, result.value) } }
+        return result.map { it.toDomain() }
+    }
+
     /** Removes an activity and its saved detail. Call inside a transaction. */
     private fun forget(userId: String, id: String) {
         db.cachedActivityQueries.deleteById(id, userId)
         db.cachedActivityDetailQueries.deleteById(id, userId)
+        db.cachedActivityPhotoQueries.deleteByActivity(id, userId)
     }
 
     /** Follows the session: [block] for the signed-in user, [signedOut] otherwise. */
@@ -252,6 +282,8 @@ internal fun ActivitySummaryDto.toDomain() = ActivitySummary(
     polyline = polyline,
     source = source,
     device = device,
+    note = note,
+    photos = photos,
 )
 
 internal fun ImportResultDto.toDomain() = ImportSummary(

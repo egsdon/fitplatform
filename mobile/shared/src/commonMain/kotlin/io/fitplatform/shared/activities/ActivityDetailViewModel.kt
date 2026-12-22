@@ -1,7 +1,9 @@
 package io.fitplatform.shared.activities
 
+import androidx.compose.ui.graphics.ImageBitmap
 import io.fitplatform.contracts.api.activity.ActivityShoeDto
 import io.fitplatform.contracts.api.activity.ShoeDto
+import io.fitplatform.domain.ActivityStoryRepository
 import io.fitplatform.domain.ShoeRepository
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -15,6 +17,7 @@ import io.fitplatform.domain.Outcome
 import io.fitplatform.domain.ProfileRepository
 import io.fitplatform.domain.userMessage
 import io.fitplatform.shared.UiText
+import io.fitplatform.shared.profile.PHOTO_UNREADABLE
 import io.fitplatform.shared.resources.Res
 import io.fitplatform.shared.resources.activity_deleted
 import io.fitplatform.shared.resources.activity_offline_nothing
@@ -53,7 +56,11 @@ data class ActivityDetailUiState(
     val deleted: Boolean = false,
     /** Every run on the same route, when there are others. */
     val race: RouteRace? = null,
+    val story: StoryState = StoryState(),
 )
+
+/** Changing the name, note and photos. */
+data class StoryState(val busy: Boolean = false, val error: UiText? = null)
 
 class ActivityDetailViewModel(
     private val id: String,
@@ -62,6 +69,7 @@ class ActivityDetailViewModel(
     /** Where charts and routes are worked out: thousands of samples, so never on the thread that draws. */
     private val work: CoroutineDispatcher = Dispatchers.Default,
     private val shoeRepo: ShoeRepository? = null,
+    private val story: ActivityStoryRepository? = null,
 ) : ViewModel() {
     private val _state = MutableStateFlow(ActivityDetailUiState())
     val state: StateFlow<ActivityDetailUiState> = _state.asStateFlow()
@@ -85,11 +93,47 @@ class ActivityDetailViewModel(
             activities.observe().map { all -> all.firstOrNull { it.id == id }?.let { SameRoute.race(it, all) } }
                 .flowOn(work).distinctUntilChanged().collect { r -> _state.update { it.copy(race = r) } }
         }
+        // A new name, note or photo, from here or another phone.
+        viewModelScope.launch {
+            activities.observe().map { all -> all.firstOrNull { it.id == id } }.distinctUntilChanged().collect { now ->
+                if (now != null) _state.update { s -> if (s.loading) s else s.copy(summary = now, detail = s.detail?.copy(summary = now)) }
+            }
+        }
         shoeRepo?.let { repo ->
             viewModelScope.launch {
                 repo.cached()?.let { saved -> _state.update { it.copy(shoes = saved) } }
                 (repo.refresh() as? Outcome.Success)?.let { r -> _state.update { it.copy(shoes = r.value) } }
             }
+        }
+    }
+
+    /** [done] once the server has them. */
+    fun saveStory(name: String, note: String, done: () -> Unit) = change(done) { change(id, name.trim(), note.trim().ifEmpty { null }) }
+
+    fun addPhoto(picture: ImageBitmap) = change {
+        val jpeg = withContext(work) { runCatching { picture.toSend() }.getOrNull() }
+        if (jpeg == null) null else addPhoto(id, jpeg)
+    }
+
+    fun removePhoto(photo: String) = change { removePhoto(id, photo) }
+
+    fun photoFailed(error: UiText) = _state.update { it.copy(story = StoryState(error = error)) }
+
+    fun editing() = _state.update { it.copy(story = it.story.copy(error = null)) }
+
+    /** One at a time; [block] gives null for a picture that can't be read. */
+    private fun change(done: () -> Unit = {}, block: suspend ActivityStoryRepository.() -> Outcome<ActivitySummary>?) {
+        val repo = story ?: return
+        if (_state.value.story.busy) return
+        _state.update { it.copy(story = StoryState(busy = true)) }
+        viewModelScope.launch {
+            val result = repo.block()
+            val error = if (result == null) PHOTO_UNREADABLE else (result as? Outcome.Failure)?.let { UiText.Plain(it.error.userMessage()) }
+            _state.update { s ->
+                val now = (result as? Outcome.Success)?.value ?: s.summary
+                s.copy(story = StoryState(error = error), summary = now, detail = if (now == null) s.detail else s.detail?.copy(summary = now))
+            }
+            if (error == null) done()
         }
     }
 

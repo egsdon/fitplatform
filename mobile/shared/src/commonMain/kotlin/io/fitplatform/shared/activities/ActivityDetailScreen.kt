@@ -1,5 +1,9 @@
 package io.fitplatform.shared.activities
 
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.ui.text.style.TextOverflow
 import io.fitplatform.designsystem.LocalSky
 import io.fitplatform.designsystem.RollingText
@@ -8,6 +12,7 @@ import io.fitplatform.designsystem.SkyLine
 import io.fitplatform.designsystem.SkyNow
 import io.fitplatform.designsystem.StatCards
 import io.fitplatform.domain.ServerClock
+import io.fitplatform.shared.resources.run_edit
 import io.fitplatform.shared.resources.share_run
 import io.fitplatform.shared.shoes.ActivityShoe
 import io.fitplatform.contracts.units.Units
@@ -148,6 +153,7 @@ fun ActivityDetailScreen(id: String, onBack: () -> Unit, onOpenActivity: (String
     val s by vm.state.collectAsStateWithLifecycle()
     var fullScreen by rememberSaveable(id) { mutableStateOf(false) }
     var sharing by rememberSaveable(id) { mutableStateOf(false) }
+    var editing by rememberSaveable(id) { mutableStateOf(false) }
     val charts = s.charts
     // One cursor for every chart and the map, so they all read the same moment. It is asked for only where it is
     // shown: sliding along a chart then moves the markers and their numbers, and leaves the rest of the page alone.
@@ -182,6 +188,10 @@ fun ActivityDetailScreen(id: String, onBack: () -> Unit, onOpenActivity: (String
                 if (summary != null) {
                     // The date gives way to the share button: on a narrow phone it ends in "…".
                     Text(started(summary, zone).resolve(), Modifier.weight(1f), style = MaterialTheme.typography.titleMedium, color = FitColors.OnSky, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    RoundButton(FitIcons.Edit, stringResource(Res.string.run_edit), {
+                        vm.editing()
+                        editing = true
+                    }, Modifier.testTag(TestTags.RUN_EDIT))
                     RoundButton(FitIcons.Share, stringResource(Res.string.share_run), { sharing = true }, Modifier.testTag(TestTags.SHARE_RUN))
                 }
             },
@@ -216,6 +226,7 @@ fun ActivityDetailScreen(id: String, onBack: () -> Unit, onOpenActivity: (String
                 else -> {
                     val detail = s.detail
                     part(key = "size") { MainCards(summary, s.units) }
+                    if (summary.note != null || summary.photos.isNotEmpty()) part(key = "story", top = 12.dp) { Story(summary) }
                     if (route != null) part(key = "map", top = 12.dp) { RunMap(route, marks, onRoute) { fullScreen = true } }
                     if (detail != null && summary.sport == Sport.RUNNING && (s.shoes.isNotEmpty() || detail.shoe != null)) {
                         part(key = "shoe", top = 18.dp) { ActivityShoe(detail.shoe, s.shoes, vm::setShoe) }
@@ -250,6 +261,7 @@ fun ActivityDetailScreen(id: String, onBack: () -> Unit, onOpenActivity: (String
             }
         }
     }
+    if (editing && summary != null) EditRunSheet(summary, s.story, vm) { editing = false }
     if (sharing && summary != null) ShareRunDialog(summary, route, s.units, zone) { sharing = false }
     if (fullScreen && route != null && summary != null) {
         val today = ServerClock.now().toLocalDateTime(zone).date
@@ -267,10 +279,23 @@ fun ActivityDetailScreen(id: String, onBack: () -> Unit, onOpenActivity: (String
     }
 }
 
-/** "Friday 18 December, 20:51". */
+/** "Fri 18 Dec, 20:51". */
 private fun started(a: ActivitySummary, zone: TimeZone): UiText {
     val at = ActivityFormat.localStart(a.startAt, a.utcOffsetS, zone)
-    return uiText(Res.string.day_with_time, Dates.fullDate(at.date, ServerClock.now().toLocalDateTime(zone).year), ActivityFormat.clockTime(at))
+    return uiText(Res.string.day_with_time, Dates.date(at.date, ServerClock.now().toLocalDateTime(zone).year), ActivityFormat.clockTime(at))
+}
+
+/** Your photos, to swipe through, over your note. */
+@Composable
+private fun Story(a: ActivitySummary) {
+    FitCard(Modifier.testTag(TestTags.RUN_STORY), padding = PaddingValues(0.dp)) {
+        if (a.photos.isNotEmpty()) Box(Modifier.fillMaxWidth().aspectRatio(4f / 3f)) {
+            val pager = rememberPagerState { a.photos.size }
+            HorizontalPager(pager, Modifier.fillMaxSize(), key = { a.photos.getOrElse(it) { "" } }) { page -> a.photos.getOrNull(page)?.let { RunPhoto(a.id, it, Modifier.fillMaxSize()) } }
+            if (a.photos.size > 1) Dots(pager, a.photos.size)
+        }
+        a.note?.let { Text(it, Modifier.padding(horizontal = 18.dp, vertical = 16.dp), style = MaterialTheme.typography.bodyLarge) }
+    }
 }
 
 private val PlainHills = SkyHills.plain()

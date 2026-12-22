@@ -78,6 +78,7 @@ import androidx.compose.ui.semantics.text
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -327,6 +328,8 @@ fun FitTextField(
     enabled: Boolean = true,
     next: Boolean = false,
     container: Color = FitColors.Raised,
+    /** More than one: a longer text, whose Enter key starts a new line. */
+    maxLines: Int = 1,
 ) {
     // The keyboard's action key: with [next], on to the field below (a form filled in one go); otherwise "Done", which
     // closes the keyboard and drops focus, so the keyboard does not reappear when the app resumes.
@@ -339,9 +342,10 @@ fun FitTextField(
         suffix = suffix?.let { { Text(it) } },
         isError = error != null,
         supportingText = error?.let { { Text(it) } },
-        singleLine = true,
+        singleLine = maxLines == 1,
+        maxLines = maxLines,
         enabled = enabled,
-        keyboardOptions = KeyboardOptions(keyboardType = keyboardType, imeAction = if (next) ImeAction.Next else ImeAction.Done),
+        keyboardOptions = if (maxLines > 1) KeyboardOptions(capitalization = KeyboardCapitalization.Sentences) else KeyboardOptions(keyboardType = keyboardType, imeAction = if (next) ImeAction.Next else ImeAction.Done),
         keyboardActions = KeyboardActions(
             onDone = { focusManager.clearFocus() },
             onNext = { focusManager.moveFocus(FocusDirection.Down) },

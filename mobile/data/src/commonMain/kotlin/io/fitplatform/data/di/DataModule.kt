@@ -4,6 +4,7 @@ import io.fitplatform.data.repository.PhotoRepositoryImpl
 import io.fitplatform.data.repository.ShoeRepositoryImpl
 import io.fitplatform.data.repository.SkySettingsImpl
 import io.fitplatform.data.repository.WeatherRepositoryImpl
+import io.fitplatform.domain.ActivityStoryRepository
 import io.fitplatform.domain.PhotoRepository
 import io.fitplatform.domain.ShoeRepository
 import io.fitplatform.data.repository.ReminderSettingsImpl
@@ -47,6 +48,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.IO
 import org.koin.core.module.Module
+import org.koin.dsl.binds
 import org.koin.dsl.module
 
 /** Provided per platform: secure token store, SQLite driver, plain settings, HTTP engine. */
@@ -65,7 +67,7 @@ fun dataModule(config: ApiConfig): Module = module {
     // Created at start: registers this phone's push address whenever someone is signed in.
     single(createdAtStart = true) { PushRegistrar(get(), get(), get()).also { it.start(CoroutineScope(SupervisorJob() + Dispatchers.Default)) } }
     single<ProfileRepository> { ProfileRepositoryImpl(get(), get(), get(), Dispatchers.IO) }
-    single<ActivityRepository> { ActivityRepositoryImpl(get(), get(), get(), Dispatchers.IO) }
+    single { ActivityRepositoryImpl(get(), get(), get(), Dispatchers.IO) } binds arrayOf(ActivityRepository::class, ActivityStoryRepository::class)
     single<TrainingRepository> { TrainingRepositoryImpl(get(), get(), get(), Dispatchers.IO) }
     single<ProgressRepository> { ProgressRepositoryImpl(get(), get(), get(), Dispatchers.IO) }
     single<OfflineCopies> { OfflineCopiesImpl(get(), get(), get(), get(), Dispatchers.IO) }

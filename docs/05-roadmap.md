@@ -491,6 +491,9 @@ Done: **Home, Settings, Profile and My account** (backend and app).
 - **Your Garmin key in the app:** Settings → Garmin Connect takes a new key when the old one ends. The server tries it before the one in its own settings.
 - **My account:** email, phone number (optional, only shown back to you) and changing the password, which signs the other devices out.
 - **A workout with one step** shows a running track with its target instead of one solid block.
+- **Feed** (the tab that was Activities): a card for each run with its photos, its map and where it was, your words, the numbers and any trophy it earned.
+  - The pencil on a run's page changes its title, adds a note and up to six photos, from the gallery or camera. A photo is sent as a JPEG of at most 1280 px without its place or date, kept on your own server and on the phone for offline, and is in the export.
+- **Notifications with humour:** Plain, Funny or Roast, picked under Notifications. The lines are written in [jokes.xml](../mobile/shared/src/commonMain/composeResources/values/jokes.xml) and fit what is true: a short run, a long one, early, late, a treadmill. "If you skip" nudges in the evening when the day's workout isn't done, and after 4, 8 and 15 days without a run.
 - **Gone:** "If you raced today", and the device names and Garmin notes ([04-garmin-integration.md](04-garmin-integration.md) §4.7).
 
 Still to do:

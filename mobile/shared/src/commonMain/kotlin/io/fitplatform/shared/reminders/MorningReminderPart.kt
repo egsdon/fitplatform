@@ -1,8 +1,11 @@
 package io.fitplatform.shared.reminders
 
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -13,6 +16,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import io.fitplatform.designsystem.FitCard
 import io.fitplatform.designsystem.FitColors
 import io.fitplatform.designsystem.FitPrimaryButton
 import io.fitplatform.designsystem.FitRow
@@ -23,7 +27,15 @@ import io.fitplatform.designsystem.RowsCard
 import io.fitplatform.designsystem.SectionTitle
 import io.fitplatform.designsystem.SmallNote
 import io.fitplatform.designsystem.WheelColumn
+import io.fitplatform.domain.NoteStyle
+import io.fitplatform.shared.resolve
 import io.fitplatform.shared.resources.Res
+import io.fitplatform.shared.resources.notify_skipped
+import io.fitplatform.shared.resources.notify_skipped_text
+import io.fitplatform.shared.resources.notify_style_funny
+import io.fitplatform.shared.resources.notify_style_plain
+import io.fitplatform.shared.resources.notify_style_plain_text
+import io.fitplatform.shared.resources.notify_style_roast
 import io.fitplatform.shared.resources.pick_use
 import io.fitplatform.shared.resources.reminder_denied
 import io.fitplatform.shared.resources.reminder_heading
@@ -78,6 +90,18 @@ internal fun MorningReminderPart(vm: ReminderViewModel = koinViewModel()) {
                 if (r.on) ({ FitRow(stringResource(Res.string.reminder_time), value = clockText(r.minuteOfDay), onClick = { picking = true }) }) else null,
                 {
                     FitRow(
+                        stringResource(Res.string.notify_skipped),
+                        remark = stringResource(Res.string.notify_skipped_text),
+                        trailing = {
+                            FitSegments(
+                                onOff, news.skipped, { on -> toggle(on, { vm.setSkipped(true) }, { vm.setSkipped(false) }) },
+                                Modifier.width(SWITCH_WIDTH).testTag(TestTags.NOTIFY_SKIPPED), container = FitColors.Raised,
+                            )
+                        },
+                    )
+                },
+                {
+                    FitRow(
                         stringResource(Res.string.notify_after_run),
                         remark = stringResource(Res.string.notify_after_run_text),
                         trailing = {
@@ -102,12 +126,23 @@ internal fun MorningReminderPart(vm: ReminderViewModel = koinViewModel()) {
                 },
             ),
         )
+        val styles = listOf(
+            NoteStyle.PLAIN to stringResource(Res.string.notify_style_plain),
+            NoteStyle.FUNNY to stringResource(Res.string.notify_style_funny),
+            NoteStyle.ROAST to stringResource(Res.string.notify_style_roast),
+        )
+        if (r.on || news.afterRun || news.weekly || news.skipped) FitCard(Modifier.padding(top = 10.dp)) {
+            FitSegments(styles, news.style, vm::setStyle, Modifier.fillMaxWidth().testTag(TestTags.NOTIFY_STYLE), container = FitColors.Raised)
+            // How that sounds.
+            Text(Jokes.morning(news.style, SAMPLE)?.resolve() ?: stringResource(Res.string.notify_style_plain_text), Modifier.padding(top = 10.dp), style = MaterialTheme.typography.bodyMedium, color = FitColors.Muted)
+        }
         SmallNote(stringResource(if (denied) Res.string.reminder_denied else Res.string.reminder_note), Modifier.padding(top = 10.dp))
     }
     if (picking) TimeOfDaySheet(r.minuteOfDay, vm::setTime) { picking = false }
 }
 
 private val SWITCH_WIDTH = 132.dp
+private const val SAMPLE = 2
 
 /** Hours and minutes on wheels, minutes in fives unless the time set is between them. */
 @Composable

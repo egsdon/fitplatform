@@ -1,0 +1,23 @@
+-- Photos of the user's activities that were shown once, so they are there at once and offline. A photo never changes
+-- under its id. Removed with the photo, the activity, and on sign-out.
+CREATE TABLE cached_activity_photo (
+    id TEXT NOT NULL PRIMARY KEY,
+    activity_id TEXT NOT NULL,
+    user_id TEXT NOT NULL,
+    jpeg BLOB NOT NULL
+);
+
+selectById:
+SELECT jpeg FROM cached_activity_photo WHERE id = ? AND user_id = ?;
+
+upsert:
+INSERT OR REPLACE INTO cached_activity_photo (id, activity_id, user_id, jpeg) VALUES (?, ?, ?, ?);
+
+deleteById:
+DELETE FROM cached_activity_photo WHERE id = ? AND user_id = ?;
+
+deleteByActivity:
+DELETE FROM cached_activity_photo WHERE activity_id = ? AND user_id = ?;
+
+deleteAll:
+DELETE FROM cached_activity_photo;

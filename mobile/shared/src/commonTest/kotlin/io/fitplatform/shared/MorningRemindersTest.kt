@@ -8,8 +8,10 @@ import io.fitplatform.contracts.workout.WorkoutStep
 import io.fitplatform.domain.Forecast
 import io.fitplatform.domain.HourWeather
 import io.fitplatform.domain.MorningReminder
+import io.fitplatform.domain.NoteStyle
 import io.fitplatform.domain.Place
 import io.fitplatform.domain.ReminderSettings
+import io.fitplatform.domain.RunNewsSettings
 import io.fitplatform.domain.SkySettings
 import io.fitplatform.domain.Weather
 import io.fitplatform.domain.WeatherKind
@@ -19,6 +21,7 @@ import io.fitplatform.shared.reminders.Nudge
 import io.fitplatform.shared.reminders.clockText
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertNotEquals
 import kotlin.time.Clock
 import kotlin.time.Duration.Companion.hours
 import kotlin.time.Instant
@@ -30,6 +33,8 @@ class MorningRemindersTest {
     private class Saved(var r: MorningReminder) : ReminderSettings {
         override fun read() = r
         override fun save(reminder: MorningReminder) { r = reminder }
+        var news = RunNewsSettings()
+        override fun readNews() = news
     }
 
     private class Phone : Notifier {
@@ -90,6 +95,28 @@ class MorningRemindersTest {
         MorningReminders(training(), settings, phone, sky = sky, clock = at("2026-12-15T07:30:00Z"), zone = { zone }, words = { it.english() }).refresh()
         assertEquals("Zone 2, about 30 min. Best at 14:00: Dry, 8°, daylight.", phone.scheduled!!.first().text)
         assertEquals("5.4 km, about 30 min", phone.scheduled!![1].text, "no forecast that far")
+    }
+
+    @Test
+    fun aSkippedRunIsNudgedInTheEveningAndAfterQuietDays() = runTest {
+        val settings = Saved(MorningReminder(on = false)).apply { news = RunNewsSettings(skipped = true) }
+        suspend fun nudges(run: String, style: NoteStyle = NoteStyle.PLAIN): List<String> {
+            val phone = Phone()
+            settings.news = settings.news.copy(style = style)
+            MorningReminders(training(), settings, phone, activities = FakeActivities(aRun("r", run)), clock = at("2026-12-15T07:30:00Z"), zone = { zone }, words = { it.english() }).refresh()
+            return phone.scheduled!!.map { "${it.at} ${it.title} / ${it.text}" }
+        }
+        val still = "There's still time."
+        val going = "A short one is enough to get going again."
+        assertEquals(
+            listOf(
+                "2026-12-15T18:00:00Z Still on today: Easy run / $still", "2026-12-16T18:00:00Z Still on today: Easy / $still",
+                "2026-12-17T18:00:00Z 4 days without a run / $going", "2026-12-21T18:00:00Z 8 days without a run / $going", "2026-12-28T18:00:00Z 15 days without a run / $going",
+            ),
+            nudges("2026-12-13T08:00:00Z"),
+        )
+        assertEquals("2026-12-16T18:00:00Z Still on today: Easy / $still", nudges("2026-12-15T06:00:00Z").first(), "today's is run")
+        assertNotEquals(nudges("2026-12-13T08:00:00Z", NoteStyle.FUNNY), nudges("2026-12-13T08:00:00Z", NoteStyle.ROAST))
     }
 
     @Test

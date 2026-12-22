@@ -9,8 +9,18 @@ data class MorningReminder(val on: Boolean = false, val minuteOfDay: Int = DEFAU
     }
 }
 
-/** The other notifications: a note when a new run comes in, and Monday's look back at last week. */
-data class RunNewsSettings(val afterRun: Boolean = false, val weekly: Boolean = false)
+/** How the notifications talk. */
+enum class NoteStyle { PLAIN, FUNNY, ROAST }
+
+/** The other notifications: a note when a new run comes in, Monday's look back at last week, and a nudge after a skipped run. */
+data class RunNewsSettings(
+    val afterRun: Boolean = false,
+    val weekly: Boolean = false,
+    /** The evening of a run day not run yet, and after some days without a run. */
+    val skipped: Boolean = false,
+    /** Of all of them, the morning's too. */
+    val style: NoteStyle = NoteStyle.PLAIN,
+)
 
 /** Kept on this phone only: each phone reminds on its own. */
 interface ReminderSettings {

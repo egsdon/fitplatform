@@ -165,6 +165,25 @@ val operationNotes: Map<String, OperationNotes> = mapOf(
             ),
         ),
     ),
+    "activityChange" to OperationNotes(
+        summary = "Name an activity and add a note",
+        description = "Both as they should be from now on: a null or blank note takes it away. `400 VALIDATION_FAILED` for a blank name, " +
+            "or one over 100 characters, or a note over 1000.",
+    ),
+    "activityAddPhoto" to OperationNotes(
+        summary = "Add a photo to an activity",
+        description = "`400 VALIDATION_FAILED` on `file` unless it is a JPEG of at most 1 MB and 2048 pixels a side. `409` once it has 6.",
+        params = mapOf("file" to ParamNote("The JPEG, already scaled.")),
+    ),
+    "activityPhoto" to OperationNotes(
+        summary = "Read a photo of an activity",
+        description = "A JPEG. It never changes under its id.",
+        fileResponse = "image/jpeg",
+    ),
+    "activityRemovePhoto" to OperationNotes(
+        summary = "Remove a photo from an activity",
+        description = "Its file is deleted too.",
+    ),
     "activityDelete" to OperationNotes(
         summary = "Delete an activity",
         description = "It disappears from lists, and other devices learn about it from `/sync/changes`. " +

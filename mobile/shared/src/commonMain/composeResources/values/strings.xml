@@ -7,7 +7,7 @@
 -->
 <resources>
     <!-- Tab bar and rail -->
-    <string name="tab_activities">Activities</string>
+    <string name="tab_activities">Feed</string>
     <string name="tab_progress">Progress</string>
     <string name="tab_home">Home</string>
     <string name="tab_me">Me</string>
@@ -90,7 +90,11 @@
     <!-- Activities: one activity -->
     <string name="activity_deleted_title">Activity deleted</string>
     <string name="activity_deleted">This activity was deleted, possibly on another device.</string>
-    <string name="activity_back_to_list">Back to activities</string>
+    <string name="activity_back_to_list">Back to the feed</string>
+    <string name="run_edit">Edit</string>
+    <string name="run_name">Title</string>
+    <string name="run_note">How was it?</string>
+    <string name="run_photo">Photo</string>
     <string name="activity_unavailable_title">Not available offline</string>
     <string name="activity_not_loaded">This activity couldn't be loaded.</string>
     <string name="activity_offline_saved">Offline. Showing saved data.</string>
@@ -206,6 +210,14 @@
     <string name="notify_run_days_text">On days with a workout</string>
     <string name="notify_after_run">After a run</string>
     <string name="notify_after_run_text">When a new run comes in</string>
+    <string name="notify_skipped">If you skip</string>
+    <string name="notify_skipped_text">Evenings and quiet days</string>
+    <string name="notify_evening">Still on today: %1$s</string>
+    <string name="notify_quiet">%1$d days without a run</string>
+    <string name="notify_style_plain">Plain</string>
+    <string name="notify_style_funny">Funny</string>
+    <string name="notify_style_roast">Roast</string>
+    <string name="notify_style_plain_text">Just the facts.</string>
     <string name="notify_weekly">Monday recap</string>
     <string name="notify_weekly_text">Last week in one line</string>
     <string name="notify_this_year">%1$s this year</string>

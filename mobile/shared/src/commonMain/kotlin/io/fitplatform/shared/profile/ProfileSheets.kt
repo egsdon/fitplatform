@@ -19,6 +19,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
 import io.fitplatform.contracts.api.profile.Sex
+import io.fitplatform.contracts.api.profile.UnitSystem
 import io.fitplatform.designsystem.FitChip
 import io.fitplatform.designsystem.FitColors
 import io.fitplatform.designsystem.FitPrimaryButton
@@ -39,11 +40,20 @@ import io.fitplatform.shared.resources.editor_use_name
 import io.fitplatform.shared.resources.pick_use
 import io.fitplatform.shared.resources.profile_birth_date
 import io.fitplatform.shared.resources.profile_clear
+import io.fitplatform.shared.resources.profile_height
 import io.fitplatform.shared.resources.profile_name
 import io.fitplatform.shared.resources.profile_sex
 import io.fitplatform.shared.resources.profile_this_phone
 import io.fitplatform.shared.resources.profile_time_zone
+import io.fitplatform.shared.resources.profile_weight
+import io.fitplatform.shared.resources.unit_cm
+import io.fitplatform.shared.resources.unit_foot
+import io.fitplatform.shared.resources.unit_inch
+import io.fitplatform.shared.resources.unit_kg
+import io.fitplatform.shared.resources.unit_lb
 import io.fitplatform.shared.resources.wheel_day
+import io.fitplatform.shared.resources.wheel_feet
+import io.fitplatform.shared.resources.wheel_inches
 import io.fitplatform.shared.resources.wheel_month
 import io.fitplatform.shared.resources.wheel_tenths
 import io.fitplatform.shared.resources.wheel_year
@@ -108,6 +118,47 @@ internal fun NumberSheet(title: String, value: String, range: IntRange, usual: I
     }
 }
 
+/** Your weight, in whole pounds when that is what you read; the form keeps kilograms. */
+@Composable
+internal fun WeightSheet(kg: String, units: UnitSystem, onUse: (String) -> Unit, onDismiss: () -> Unit) {
+    val title = stringResource(Res.string.profile_weight)
+    if (units == UnitSystem.METRIC) {
+        NumberSheet(title, kg, 30..200, 70, stringResource(Res.string.unit_kg), tenths = true, onUse, onDismiss)
+    } else {
+        val pounds = BodyUnits.number(kg)?.let { "${BodyUnits.pounds(it)}" }.orEmpty()
+        NumberSheet(title, pounds, 67..440, 155, stringResource(Res.string.unit_lb), tenths = false, { v -> onUse(v.toIntOrNull()?.let(BodyUnits::kgText).orEmpty()) }, onDismiss)
+    }
+}
+
+/** Your height, on a wheel of feet and one of inches when that is what you read; the form keeps centimetres. */
+@Composable
+internal fun HeightSheet(cm: String, units: UnitSystem, onUse: (String) -> Unit, onDismiss: () -> Unit) {
+    val title = stringResource(Res.string.profile_height)
+    if (units == UnitSystem.METRIC) return NumberSheet(title, cm, 120..220, 175, stringResource(Res.string.unit_cm), tenths = false, onUse, onDismiss)
+    val set = BodyUnits.number(cm)
+    var inches by remember { mutableIntStateOf((set?.let(BodyUnits::inches) ?: 69).coerceIn(FEET.first * 12, FEET.last * 12 + 11)) }
+    val shown = BodyUnits.feetInches(inches).resolve()
+    FitSheet(
+        title = title,
+        subtitle = shown,
+        onDismiss = onDismiss,
+        draggable = false,
+        buttons = { sheet ->
+            FitPrimaryButton(stringResource(Res.string.pick_use, shown), { sheet.close { onUse(BodyUnits.cmText(inches)) } }, Modifier.weight(1f).testTag(TestTags.PICK_USE))
+            if (set != null) FitSecondaryButton(stringResource(Res.string.profile_clear), { sheet.close { onUse("") } }, container = FitColors.Field)
+        },
+    ) {
+        FitWheels(
+            listOf(
+                WheelColumn(stringResource(Res.string.wheel_feet), FEET.map { "$it" }, inches / 12 - FEET.first, stringResource(Res.string.unit_foot), 56.dp) { inches = (FEET.first + it) * 12 + inches % 12 },
+                WheelColumn(stringResource(Res.string.wheel_inches), INCHES, inches % 12, stringResource(Res.string.unit_inch), 56.dp) { inches = inches / 12 * 12 + it },
+            ),
+        )
+    }
+}
+
+private val FEET = 3..7
+private val INCHES = (0..11).map { "$it" }
 private val TENTHS = (0..9).map { "$it" }
 
 /** [value] in tenths, or [usual] while there is none. */

@@ -66,11 +66,13 @@ import io.fitplatform.shared.calendar.PlanDraftScreen
 import io.fitplatform.shared.calendar.PlanHistoryScreen
 import io.fitplatform.shared.calendar.PlanScreen
 import io.fitplatform.shared.calendar.PlansScreen
+import io.fitplatform.shared.calendar.RaceScreen
 import io.fitplatform.shared.calendar.WorkoutEditorScreen
 import io.fitplatform.shared.calendar.WorkoutScreen
 import io.fitplatform.shared.calendar.WorkoutStart
 import io.fitplatform.shared.home.HomeScreen
 import io.fitplatform.shared.profile.AccountScreen
+import io.fitplatform.shared.profile.LicencesScreen
 import io.fitplatform.shared.profile.ProfileScreen
 import io.fitplatform.shared.profile.SettingsScreen
 import io.fitplatform.shared.progress.ProgressScreen
@@ -106,6 +108,7 @@ import org.koin.compose.viewmodel.koinViewModel
 /** What kind of workout to make for [date] (ISO). */
 @Serializable data class NewWorkoutRoute(val date: String)
 @Serializable data class PlanRoute(val id: String)
+@Serializable data class RaceRoute(val planId: String)
 @Serializable data object PlansRoute
 @Serializable data object PlanHistoryRoute
 /** [goal]: a TrainingGoal picked already. */
@@ -114,6 +117,7 @@ import org.koin.compose.viewmodel.koinViewModel
 @Serializable data object YearRoute
 @Serializable data object TrophiesRoute
 @Serializable data object SettingsRoute
+@Serializable data object LicencesRoute
 @Serializable data object ProfileRoute
 @Serializable data object AccountRoute
 
@@ -193,6 +197,7 @@ private fun MainShellLayout(nav: NavHostController, current: Tab, onTab: Boolean
                     onOpenActivity = { id -> nav.navigate(ActivityDetailRoute(id)) },
                     onNewPlan = { nav.navigate(NewPlanRoute()) },
                     onOpenTrophies = { nav.navigate(TrophiesRoute) { launchSingleTop = true } },
+                    onOpenRace = { id -> nav.navigate(RaceRoute(id)) { launchSingleTop = true } },
                 )
             }
             composable<ActivitiesRoute> { ActivitiesPanes(onOpen = { id -> nav.navigate(ActivityDetailRoute(id)) }) }
@@ -250,10 +255,21 @@ private fun MainShellLayout(nav: NavHostController, current: Tab, onTab: Boolean
                 )
             }
             composable<PlanRoute> { entry ->
+                val id = entry.toRoute<PlanRoute>().id
                 PlanScreen(
-                    entry.toRoute<PlanRoute>().id,
+                    id,
                     onBack = { nav.popIfOn(PlanRoute::class) },
-                    onOpenWorkout = { id -> nav.navigate(WorkoutRoute(id)) },
+                    onOpenWorkout = { w -> nav.navigate(WorkoutRoute(w)) },
+                    onOpenRace = { nav.navigate(RaceRoute(id)) { launchSingleTop = true } },
+                )
+            }
+            composable<RaceRoute> { entry ->
+                val id = entry.toRoute<RaceRoute>().planId
+                RaceScreen(
+                    id,
+                    onBack = { nav.popIfOn(RaceRoute::class) },
+                    onOpenWorkout = { w -> nav.navigate(WorkoutRoute(w)) },
+                    onOpenPlan = { nav.navigate(PlanRoute(id)) { popUpTo<RaceRoute> { inclusive = true } } },
                 )
             }
             composable<PlansRoute> {
@@ -289,9 +305,11 @@ private fun MainShellLayout(nav: NavHostController, current: Tab, onTab: Boolean
                     onBack = { nav.popIfOn(SettingsRoute::class) },
                     onOpenAccount = { nav.navigate(AccountRoute) { launchSingleTop = true } },
                     onOpenPlanHistory = { nav.navigate(PlanHistoryRoute) { launchSingleTop = true } },
+                    onOpenLicences = { nav.navigate(LicencesRoute) { launchSingleTop = true } },
                 )
             }
             composable<ProfileRoute> { ProfileScreen(onOpenSettings = { nav.navigate(SettingsRoute) { launchSingleTop = true } }) }
+            composable<LicencesRoute> { LicencesScreen(onBack = { nav.popIfOn(LicencesRoute::class) }) }
             composable<AccountRoute> { AccountScreen(onBack = { nav.popIfOn(AccountRoute::class) }) }
         }
     }

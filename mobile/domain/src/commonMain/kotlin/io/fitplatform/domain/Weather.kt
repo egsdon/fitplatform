@@ -2,6 +2,7 @@ package io.fitplatform.domain
 
 import kotlin.math.roundToInt
 import kotlin.time.Instant
+import kotlinx.datetime.LocalDate
 
 /** Roughly where someone runs, in tenths of a degree: about the size of a town. Nothing finer is kept or sent. */
 data class Place(val latTenths: Int, val lonTenths: Int) {
@@ -34,12 +35,25 @@ data class HourWeather(
 /** The coming [hours] at a [place], as they were forecast [at] that moment. */
 data class Forecast(val place: Place, val at: Instant, val hours: List<HourWeather>)
 
+/** What is forecast for one whole day. */
+data class DayWeather(
+    val kind: WeatherKind,
+    val lowC: Double,
+    val highC: Double,
+    /** Percent; null when it isn't forecast that far ahead. */
+    val rainChance: Int?,
+    val windKmh: Double,
+)
+
 interface WeatherRepository {
     /** The weather at [place] now; null when it can't be asked for, such as without internet. */
     suspend fun now(place: Place): Weather?
 
     /** Today and the two days after it, hour by hour; null when it can't be asked for. */
     suspend fun hours(place: Place): Forecast?
+
+    /** The day [date] at [place], at most 15 days ahead; null when it can't be asked for. */
+    suspend fun day(place: Place, date: LocalDate): DayWeather?
 }
 
 /** What this phone remembers about the sky over the pages. */

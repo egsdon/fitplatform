@@ -5,6 +5,7 @@ import io.fitplatform.domain.ActivityDetailBundle
 import io.fitplatform.domain.ActivityRepository
 import io.fitplatform.domain.ActivitySummary
 import io.fitplatform.contracts.api.activity.Sport
+import io.fitplatform.domain.DayWeather
 import io.fitplatform.domain.Forecast
 import io.fitplatform.domain.HourWeather
 import io.fitplatform.domain.ImportSummary
@@ -26,6 +27,7 @@ import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
+import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalDateTime
 import kotlinx.datetime.TimeZone
 import kotlin.math.abs
@@ -82,6 +84,7 @@ class SkyTest {
             askedHours += place
             return hours.invoke(place)
         }
+        override suspend fun day(place: Place, date: LocalDate): DayWeather? = null
         override suspend fun now(place: Place): Weather? {
             asked += place
             return answer(place)

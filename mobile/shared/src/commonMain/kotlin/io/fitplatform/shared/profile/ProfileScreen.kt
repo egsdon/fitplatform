@@ -120,8 +120,6 @@ import io.fitplatform.shared.resources.profile_source_estimated
 import io.fitplatform.shared.resources.profile_source_measured
 import io.fitplatform.shared.resources.profile_source_not_set
 import io.fitplatform.shared.resources.profile_weight
-import io.fitplatform.shared.resources.unit_cm
-import io.fitplatform.shared.resources.unit_kg
 import io.fitplatform.shared.ui.PageTitle
 import io.fitplatform.shared.ui.SkyTop
 import io.fitplatform.shared.ui.TestTags
@@ -218,8 +216,6 @@ fun ProfileScreen(onOpenSettings: () -> Unit) {
             part(key = "about", top = 28.dp) {
                 SectionTitle(stringResource(Res.string.profile_about_you))
                 val none = stringResource(Res.string.profile_not_set)
-                val cm = stringResource(Res.string.unit_cm)
-                val kg = stringResource(Res.string.unit_kg)
                 RowsCard(
                     listOf(
                         { FitRow(stringResource(Res.string.profile_name), value = form.displayName, onClick = { choice = ProfileChoice.NAME }) },
@@ -228,8 +224,8 @@ fun ProfileScreen(onOpenSettings: () -> Unit) {
                             val born = runCatching { LocalDate.parse(form.birthDate) }.getOrNull()
                             FitRow(stringResource(Res.string.profile_birth_date), value = born?.let { Dates.dayMonthYear(it).resolve() } ?: none, onClick = { choice = ProfileChoice.BIRTH_DATE })
                         },
-                        { FitRow(stringResource(Res.string.profile_height), value = form.heightCm.ifBlank { null }?.let { "$it $cm" } ?: none, onClick = { choice = ProfileChoice.HEIGHT }) },
-                        { FitRow(stringResource(Res.string.profile_weight), Modifier.testTag(TestTags.WEIGHT), value = form.weightKg.ifBlank { null }?.let { "$it $kg" } ?: none, onClick = { choice = ProfileChoice.WEIGHT }) },
+                        { FitRow(stringResource(Res.string.profile_height), value = BodyUnits.heightOf(form.heightCm, form.unitSystem)?.resolve() ?: none, onClick = { choice = ProfileChoice.HEIGHT }) },
+                        { FitRow(stringResource(Res.string.profile_weight), Modifier.testTag(TestTags.WEIGHT), value = BodyUnits.weightOf(form.weightKg, form.unitSystem)?.resolve() ?: none, onClick = { choice = ProfileChoice.WEIGHT }) },
                     ),
                 )
                 listOf("displayName", "birthDate", "heightCm", "weightKg").forEach { f -> errors[f]?.let { FieldError(it.resolve()) } }
@@ -375,12 +371,8 @@ private fun ProfileSheets(choice: ProfileChoice?, form: ProfileForm, vm: Profile
         ProfileChoice.NAME -> NameSheet(form.displayName, { v -> vm.edit { copy(displayName = v) } }, onDismiss)
         ProfileChoice.SEX -> SexSheet(form.sex, { v -> vm.edit { copy(sex = v) } }, onDismiss)
         ProfileChoice.BIRTH_DATE -> BirthDateSheet(runCatching { LocalDate.parse(form.birthDate) }.getOrNull(), { v -> vm.edit { copy(birthDate = v?.toString().orEmpty()) } }, onDismiss)
-        ProfileChoice.HEIGHT -> NumberSheet(
-            stringResource(Res.string.profile_height), form.heightCm, 120..220, 175, stringResource(Res.string.unit_cm), tenths = false, { v -> vm.edit { copy(heightCm = v) } }, onDismiss,
-        )
-        ProfileChoice.WEIGHT -> NumberSheet(
-            stringResource(Res.string.profile_weight), form.weightKg, 30..200, 70, stringResource(Res.string.unit_kg), tenths = true, { v -> vm.edit { copy(weightKg = v) } }, onDismiss,
-        )
+        ProfileChoice.HEIGHT -> HeightSheet(form.heightCm, form.unitSystem, { v -> vm.edit { copy(heightCm = v) } }, onDismiss)
+        ProfileChoice.WEIGHT -> WeightSheet(form.weightKg, form.unitSystem, { v -> vm.edit { copy(weightKg = v) } }, onDismiss)
         ProfileChoice.MAX_HR -> NumberSheet(
             stringResource(Res.string.profile_max_hr), form.maxHr, 100..230, 190, null, tenths = false, { v -> vm.edit { copy(maxHr = v) } }, onDismiss,
         )

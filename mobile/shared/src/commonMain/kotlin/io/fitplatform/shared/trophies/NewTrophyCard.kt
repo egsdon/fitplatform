@@ -47,4 +47,4 @@ internal fun NewTrophyCard(trophies: List<Trophy>, units: UnitSystem, onClick: (
     }
 }
 
-private val BADGE = 56.dp
+private val BADGE = 64.dp

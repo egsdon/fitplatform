@@ -3,20 +3,31 @@ package io.fitplatform.shared.trophies
 import io.fitplatform.contracts.api.activity.Sport
 import io.fitplatform.domain.ActivitySummary
 import io.fitplatform.contracts.api.profile.UnitSystem
+import io.fitplatform.domain.Place
 import io.fitplatform.shared.activities.ActivityFormat
 import io.fitplatform.shared.calendar.TrainingFormat
+import io.fitplatform.shared.sky.startPlace
+import kotlin.math.PI
+import kotlin.math.abs
+import kotlin.math.cos
+import kotlin.math.hypot
 import kotlinx.datetime.DatePeriod
+import kotlinx.datetime.DayOfWeek
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalDateTime
 import kotlinx.datetime.TimeZone
+import kotlinx.datetime.daysUntil
 import kotlinx.datetime.number
 import kotlinx.datetime.plus
 
 /** What can be earned, from runs alone. The order is the order on the page among those not earned yet. */
 enum class TrophyKind {
-    TEN_K, HALF, MARATHON, TWO_HOURS, CLIMB,
-    EARLY_BIRD, NIGHT_OWL, CHRISTMAS, NEW_YEAR,
-    DAYS_7, WEEKS_12, MONTH_100, YEAR_1000, RUNS_100,
+    FIVE_K, TEN_K, HALF, THIRTY_K, MARATHON, TWO_HOURS, CLIMB, EVEREST,
+    EARLY_BIRD, LUNCH, NIGHT_OWL,
+    NEW_YEAR, VALENTINE, LONGEST_DAY, HALLOWEEN, CHRISTMAS, FRIDAY_13,
+    WEEKEND, DOUBLE, DAYS_7, WEEKS_12, WEEKS_52, MONTHS_12,
+    RUNS_10, RUNS_100, RUNS_500, MONTH_100, MONTH_200, YEAR_1000, TOTAL_5000,
+    COMEBACK, PLACES_5,
 }
 
 /**
@@ -41,29 +52,51 @@ object TrophyMath {
             .map { Run(it, ActivityFormat.localStart(it.startAt, it.utcOffsetS, zone)) }
         val unit = if (units == UnitSystem.IMPERIAL) METERS_PER_MILE else 1000.0
         return listOf(
+            atLeast(TrophyKind.FIVE_K, sorted, 5_000.0) { it.distanceM },
             atLeast(TrophyKind.TEN_K, sorted, 10_000.0) { it.distanceM },
             atLeast(TrophyKind.HALF, sorted, HALF_M) { it.distanceM },
+            atLeast(TrophyKind.THIRTY_K, sorted, 30_000.0) { it.distanceM },
             atLeast(TrophyKind.MARATHON, sorted, MARATHON_M) { it.distanceM },
             atLeast(TrophyKind.TWO_HOURS, sorted, 2 * 3600.0, slack = 1.0) { it.movingS ?: it.elapsedS },
             atLeast(TrophyKind.CLIMB, sorted, 500.0, slack = 1.0) { it.totalAscentM },
+            total(TrophyKind.EVEREST, sorted, EVEREST_M) { it.totalAscentM },
             first(TrophyKind.EARLY_BIRD, sorted) { it.hour in 3..5 },
             first(TrophyKind.NIGHT_OWL, sorted) { it.hour >= 21 || it.hour < 3 },
-            first(TrophyKind.CHRISTMAS, sorted) { it.month.number == 12 && it.day == 25 },
+            first(TrophyKind.LUNCH, sorted) { it.hour in 12..13 },
             first(TrophyKind.NEW_YEAR, sorted) { it.month.number == 1 && it.day == 1 },
+            first(TrophyKind.VALENTINE, sorted) { it.month.number == 2 && it.day == 14 },
+            first(TrophyKind.LONGEST_DAY, sorted) { it.month.number == 6 && it.day == 21 },
+            first(TrophyKind.HALLOWEEN, sorted) { it.month.number == 10 && it.day == 31 },
+            first(TrophyKind.CHRISTMAS, sorted) { it.month.number == 12 && it.day == 25 },
+            first(TrophyKind.FRIDAY_13, sorted) { it.day == 13 && it.dayOfWeek == DayOfWeek.FRIDAY },
+            // The Saturday before a Sunday's run had one too.
+            after(TrophyKind.WEEKEND, sorted) { last, now -> now.dayOfWeek == DayOfWeek.SUNDAY && last.daysUntil(now) == 1 },
+            after(TrophyKind.DOUBLE, sorted, sameDay = true) { last, now -> last == now },
+            after(TrophyKind.COMEBACK, sorted) { last, now -> last.daysUntil(now) >= BREAK_DAYS },
             inARow(TrophyKind.DAYS_7, sorted, 7, DatePeriod(days = 1)) { it },
             inARow(TrophyKind.WEEKS_12, sorted, 12, DatePeriod(days = 7)) { TrainingFormat.monday(it) },
+            inARow(TrophyKind.WEEKS_52, sorted, 52, DatePeriod(days = 7)) { TrainingFormat.monday(it) },
+            everyMonth(sorted),
+            within(TrophyKind.MONTH_200, sorted, 200 * unit) { it.year * 100 + it.month.number },
             within(TrophyKind.MONTH_100, sorted, 100 * unit) { it.year * 100 + it.month.number },
             within(TrophyKind.YEAR_1000, sorted, 1000 * unit) { it.year },
-            count(sorted, 100),
-        )
+            total(TrophyKind.TOTAL_5000, sorted, 5000 * unit) { it.distanceM },
+            total(TrophyKind.RUNS_10, sorted, 10.0) { 1.0 },
+            total(TrophyKind.RUNS_100, sorted, 100.0) { 1.0 },
+            total(TrophyKind.RUNS_500, sorted, 500.0) { 1.0 },
+            places(sorted),
+        ).sortedBy { it.kind }
     }
 
     /** Earned ones not seen on the trophies page yet, newest first. */
     fun unseen(trophies: List<Trophy>, seen: Set<String>): List<Trophy> =
         trophies.filter { it.earned && it.kind.name !in seen }.sortedByDescending { it.on }
 
-    /** The trophies [run] earned: those first earned by it. */
-    fun earnedBy(trophies: List<Trophy>, runId: String): List<Trophy> = trophies.filter { it.runId == runId }
+    /** The trophies a run earned: those first earned by it, its longest distance before all else. */
+    fun earnedBy(trophies: List<Trophy>, runId: String): List<Trophy> =
+        trophies.filter { it.runId == runId }.sortedBy { if (it.kind in DISTANCES) -DISTANCES.indexOf(it.kind) else 1 }
+
+    private val DISTANCES = listOf(TrophyKind.FIVE_K, TrophyKind.TEN_K, TrophyKind.HALF, TrophyKind.THIRTY_K, TrophyKind.MARATHON)
 
     private class Run(val summary: ActivitySummary, val local: LocalDateTime)
 
@@ -105,10 +138,57 @@ object TrophyMath {
         return Trophy(kind, best = totals.values.maxOrNull() ?: 0.0, goal = goal)
     }
 
-    private fun count(runs: List<Run>, goal: Int): Trophy {
-        val made = runs.getOrNull(goal - 1) ?: return Trophy(TrophyKind.RUNS_100, best = runs.size.toDouble(), goal = goal.toDouble())
-        return Trophy(TrophyKind.RUNS_100, made.local.date, made.summary.id)
+    /** [goal] of something over all runs together. */
+    private fun total(kind: TrophyKind, runs: List<Run>, goal: Double, value: (ActivitySummary) -> Double?): Trophy {
+        var sum = 0.0
+        for (run in runs) {
+            sum += value(run.summary) ?: 0.0
+            if (sum >= goal) return Trophy(kind, run.local.date, run.summary.id)
+        }
+        return Trophy(kind, best = sum, goal = goal)
     }
+
+    /** The first run whose day, after the day of the run before it, passes [test]; two runs on one day count as one unless [sameDay]. */
+    private fun after(kind: TrophyKind, runs: List<Run>, sameDay: Boolean = false, test: (LocalDate, LocalDate) -> Boolean): Trophy {
+        val days = if (sameDay) runs else runs.distinctBy { it.local.date }
+        val made = days.zipWithNext().firstOrNull { (last, now) -> test(last.local.date, now.local.date) }?.second ?: return Trophy(kind)
+        return Trophy(kind, made.local.date, made.summary.id)
+    }
+
+    /** A run in each month of one year. */
+    private fun everyMonth(runs: List<Run>): Trophy {
+        val months = mutableMapOf<Int, MutableSet<Int>>()
+        for (run in runs) {
+            val year = months.getOrPut(run.local.year) { mutableSetOf() }
+            year += run.local.month.number
+            if (year.size == 12) return Trophy(TrophyKind.MONTHS_12, run.local.date, run.summary.id)
+        }
+        return Trophy(TrophyKind.MONTHS_12, best = (months.values.maxOfOrNull { it.size } ?: 0).toDouble(), goal = 12.0)
+    }
+
+    /** Runs that started in five places, each [APART_KM] or more from the others: other towns, not other streets. */
+    private fun places(runs: List<Run>): Trophy {
+        val seen = mutableListOf<Place>()
+        for (run in runs) {
+            val place = run.summary.startPlace() ?: continue
+            if (seen.any { it.kmTo(place) < APART_KM }) continue
+            seen += place
+            if (seen.size == PLACES) return Trophy(TrophyKind.PLACES_5, run.local.date, run.summary.id)
+        }
+        return Trophy(TrophyKind.PLACES_5, best = seen.size.toDouble(), goal = PLACES.toDouble())
+    }
+
+    /** Near enough for towns: a degree is 111 km, and less from east to west away from the equator. */
+    private fun Place.kmTo(other: Place): Double {
+        val east = (abs(longitude - other.longitude).let { minOf(it, 360 - it) }) * cos((latitude + other.latitude) / 2 * PI / 180)
+        return 111.2 * hypot(latitude - other.latitude, east)
+    }
+
+    /** As high as Mount Everest, in metres. */
+    const val EVEREST_M = 8_849.0
+    const val PLACES = 5
+    const val APART_KM = 25.0
+    private const val BREAK_DAYS = 30
 
     const val HALF_M = 21_097.5
     const val MARATHON_M = 42_195.0

@@ -1,6 +1,7 @@
 package io.fitplatform.data.repository
 
 import com.russhwolf.settings.Settings
+import io.fitplatform.domain.DayWeather
 import io.fitplatform.domain.Forecast
 import io.fitplatform.domain.HourWeather
 import io.fitplatform.domain.Place
@@ -16,6 +17,7 @@ import io.ktor.client.request.parameter
 import io.ktor.client.statement.bodyAsText
 import io.ktor.http.isSuccess
 import kotlinx.coroutines.CancellationException
+import kotlinx.datetime.LocalDate
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
@@ -59,6 +61,18 @@ class WeatherRepositoryImpl(engine: HttpClientEngine, private val clock: Clock =
         Forecast(place, clock.now(), hours).takeIf { hours.isNotEmpty() }
     }
 
+    override suspend fun day(place: Place, date: LocalDate): DayWeather? = ask(
+        place,
+        "daily" to "weather_code,temperature_2m_min,temperature_2m_max,precipitation_probability_max,wind_speed_10m_max",
+        "timezone" to "auto", "start_date" to "$date", "end_date" to "$date",
+    ) { body ->
+        val d = json.decodeFromString<Days>(body).daily
+        DayWeather(
+            kind(d.code.firstOrNull() ?: return@ask null), d.low.firstOrNull() ?: return@ask null, d.high.firstOrNull() ?: return@ask null,
+            d.chance.firstOrNull(), d.wind.firstOrNull() ?: 0.0,
+        )
+    }
+
     private suspend fun <T> ask(place: Place, vararg what: Pair<String, String>, read: (String) -> T?): T? = try {
         val response = client.get(URL) {
             parameter("latitude", place.latitude)
@@ -87,6 +101,18 @@ class WeatherRepositoryImpl(engine: HttpClientEngine, private val clock: Clock =
         @SerialName("precipitation") val rain: List<Double?> = emptyList(),
         @SerialName("weather_code") val code: List<Int?>,
         @SerialName("wind_speed_10m") val wind: List<Double?> = emptyList(),
+    )
+
+    @Serializable
+    private class Days(val daily: Daily)
+
+    @Serializable
+    private class Daily(
+        @SerialName("weather_code") val code: List<Int?>,
+        @SerialName("temperature_2m_min") val low: List<Double?>,
+        @SerialName("temperature_2m_max") val high: List<Double?>,
+        @SerialName("precipitation_probability_max") val chance: List<Int?> = emptyList(),
+        @SerialName("wind_speed_10m_max") val wind: List<Double?> = emptyList(),
     )
 
     @Serializable

@@ -3,6 +3,7 @@ package io.fitplatform.data
 import com.russhwolf.settings.MapSettings
 import io.fitplatform.data.repository.SkySettingsImpl
 import io.fitplatform.data.repository.WeatherRepositoryImpl
+import io.fitplatform.domain.DayWeather
 import io.fitplatform.domain.HourWeather
 import io.fitplatform.domain.Place
 import io.fitplatform.domain.WeatherKind
@@ -17,6 +18,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
+import kotlinx.datetime.LocalDate
 
 class WeatherRepositoryTest {
     private val place = Place.around(52.5163, 13.3777)
@@ -63,6 +65,19 @@ class WeatherRepositoryTest {
         saved.forecast = null
         assertNull(saved.forecast)
         assertNull(WeatherRepositoryImpl(MockEngine { respond("""{"hourly":{"time":[],"temperature_2m":[],"weather_code":[]}}""") }).hours(place))
+    }
+
+    @Test
+    fun theWeatherOfOneDay() = runTest {
+        val asked = mutableListOf<HttpRequestData>()
+        val body = """{"daily":{"time":["2027-01-03"],"weather_code":[61],"temperature_2m_min":[2.1],"temperature_2m_max":[8.6],"precipitation_probability_max":[null],"wind_speed_10m_max":[14.2]}}"""
+        val day = WeatherRepositoryImpl(MockEngine { asked += it; respond(body) }).day(place, LocalDate(2027, 1, 3))
+        assertEquals(DayWeather(WeatherKind.RAIN, 2.1, 8.6, null, 14.2), day)
+        val url = asked.single().url
+        assertEquals(setOf("latitude", "longitude", "daily", "timezone", "start_date", "end_date"), url.parameters.names())
+        assertEquals("2027-01-03", url.parameters["start_date"])
+        assertEquals("52.5", url.parameters["latitude"])
+        assertNull(WeatherRepositoryImpl(MockEngine { respond("""{"daily":{"weather_code":[null],"temperature_2m_min":[null],"temperature_2m_max":[null]}}""") }).day(place, LocalDate(2027, 1, 3)))
     }
 
     @Test

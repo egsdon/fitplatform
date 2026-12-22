@@ -1,18 +1,17 @@
 package io.fitplatform.shared.profile
 
-import androidx.compose.ui.platform.LocalUriHandler
 import io.fitplatform.designsystem.LocalSky
 import io.fitplatform.shared.activities.ImportViewModel
 import io.fitplatform.shared.activities.rememberFilePicker
 import io.fitplatform.shared.resources.action_dismiss
 import io.fitplatform.shared.resources.import_text
 import io.fitplatform.shared.resources.import_title
+import io.fitplatform.shared.resources.licences_title
 import io.fitplatform.shared.resources.plan_history
+import io.fitplatform.shared.resources.profile_units
 import io.fitplatform.shared.resources.reminder_off
 import io.fitplatform.shared.resources.reminder_on
 import io.fitplatform.shared.resources.settings_sky
-import io.fitplatform.shared.resources.settings_sky_licence
-import io.fitplatform.shared.resources.settings_sky_text
 import io.fitplatform.shared.resources.settings_title
 import io.fitplatform.shared.reminders.MorningReminderPart
 import androidx.compose.foundation.layout.Arrangement
@@ -50,14 +49,13 @@ import io.fitplatform.shared.resources.account_row_text
 import io.fitplatform.shared.resources.account_title
 import io.fitplatform.shared.resources.action_try_again
 import io.fitplatform.shared.resources.profile_discard
-import io.fitplatform.shared.resources.profile_distance
-import io.fitplatform.shared.resources.profile_kilometres
-import io.fitplatform.shared.resources.profile_miles
 import io.fitplatform.shared.resources.profile_not_loaded
 import io.fitplatform.shared.resources.profile_save_changes
 import io.fitplatform.shared.resources.profile_sign_out
 import io.fitplatform.shared.resources.profile_time_zone
 import io.fitplatform.shared.resources.profile_units_and_time
+import io.fitplatform.shared.resources.units_imperial
+import io.fitplatform.shared.resources.units_metric
 import io.fitplatform.shared.sky.SkyModel
 import io.fitplatform.shared.ui.BackButton
 import io.fitplatform.shared.ui.SkyTitle
@@ -70,7 +68,7 @@ import org.koin.compose.viewmodel.koinViewModel
 
 /** Settings, opened from Me: your account, what the app is connected to, and how it behaves for you. What is picked is saved right away. */
 @Composable
-fun SettingsScreen(onBack: () -> Unit, onOpenAccount: () -> Unit, onOpenPlanHistory: () -> Unit) {
+fun SettingsScreen(onBack: () -> Unit, onOpenAccount: () -> Unit, onOpenPlanHistory: () -> Unit, onOpenLicences: () -> Unit) {
     val vm = koinViewModel<ProfileViewModel>()
     val garmin = koinViewModel<GarminViewModel>()
     val intervals = koinViewModel<IntervalsViewModel>()
@@ -178,14 +176,6 @@ fun SettingsScreen(onBack: () -> Unit, onOpenAccount: () -> Unit, onOpenPlanHist
                             },
                         )
                     },
-                    // The credit its licence asks for, with the link.
-                    {
-                        val uriHandler = LocalUriHandler.current
-                        FitRow(
-                            stringResource(Res.string.settings_sky_text), remark = stringResource(Res.string.settings_sky_licence),
-                            onClick = { runCatching { uriHandler.openUri("https://open-meteo.com/en/licence") } },
-                        )
-                    },
                 ),
             )
         }
@@ -195,11 +185,11 @@ fun SettingsScreen(onBack: () -> Unit, onOpenAccount: () -> Unit, onOpenPlanHist
                 listOf(
                     {
                         FitRow(
-                            stringResource(Res.string.profile_distance),
+                            stringResource(Res.string.profile_units),
                             trailing = {
                                 FitSegments(
-                                    listOf(UnitSystem.METRIC to stringResource(Res.string.profile_kilometres), UnitSystem.IMPERIAL to stringResource(Res.string.profile_miles)),
-                                    form.unitSystem, { u -> vm.pick { copy(unitSystem = u) } }, Modifier.width(176.dp), container = FitColors.Raised,
+                                    listOf(UnitSystem.METRIC to stringResource(Res.string.units_metric), UnitSystem.IMPERIAL to stringResource(Res.string.units_imperial)),
+                                    form.unitSystem, { u -> vm.pick { copy(unitSystem = u) } }, Modifier.width(196.dp).testTag(TestTags.UNITS), container = FitColors.Raised,
                                 )
                             },
                         )
@@ -208,6 +198,9 @@ fun SettingsScreen(onBack: () -> Unit, onOpenAccount: () -> Unit, onOpenPlanHist
                 ),
             )
             errors["timezone"]?.let { FieldError(it.resolve()) }
+        }
+        part(key = "licences", top = 28.dp) {
+            RowsCard(listOf({ FitRow(stringResource(Res.string.licences_title), Modifier.testTag(TestTags.LICENCES), onClick = onOpenLicences) }))
         }
     }
 

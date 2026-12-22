@@ -167,7 +167,7 @@ class SkyModel(
 
 private fun Weather?.sky() = this?.kind.sky()
 
-private fun WeatherKind?.sky() = when (this) {
+internal fun WeatherKind?.sky() = when (this) {
     WeatherKind.CLOUDS -> SkyWeather.CLOUDS
     WeatherKind.RAIN -> SkyWeather.RAIN
     WeatherKind.SNOW -> SkyWeather.SNOW

@@ -2,6 +2,7 @@ package io.fitplatform.shared.di
 
 import io.fitplatform.shared.activities.ImportViewModel
 import io.fitplatform.shared.calendar.AdviceViewModel
+import io.fitplatform.shared.calendar.RaceViewModel
 import io.fitplatform.shared.profile.MyAccountViewModel
 import io.fitplatform.shared.profile.PhotoViewModel
 import io.fitplatform.shared.sky.SkyModel
@@ -93,6 +94,7 @@ val sharedModule = module {
         )
     }
     viewModel { (id: String) -> PlanViewModel(id, get(), get()) }
+    viewModel { (id: String) -> RaceViewModel(id, get(), get(), get(), get()) }
     viewModelOf(::PlansViewModel)
     viewModel { PlanDraftViewModel(get(), get(), get()) }
 }

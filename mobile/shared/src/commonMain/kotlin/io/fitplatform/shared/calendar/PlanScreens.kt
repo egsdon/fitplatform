@@ -127,6 +127,7 @@ import io.fitplatform.shared.resources.plan_not_set
 import io.fitplatform.shared.resources.plan_pause
 import io.fitplatform.shared.resources.plan_paused_recently
 import io.fitplatform.shared.resources.plan_paused_since
+import io.fitplatform.shared.resources.plan_race_day
 import io.fitplatform.shared.resources.plan_race_on
 import io.fitplatform.shared.resources.plan_race_pace_small
 import io.fitplatform.shared.resources.plan_recent_result
@@ -189,7 +190,7 @@ private const val WEEKS_SHOWN = 4
 
 /** One plan: its weeks as bars, what is asked of each, and what it was built from. A draft is approved or discarded here. */
 @Composable
-fun PlanScreen(id: String, onBack: () -> Unit, onOpenWorkout: (String) -> Unit) {
+fun PlanScreen(id: String, onBack: () -> Unit, onOpenWorkout: (String) -> Unit, onOpenRace: () -> Unit = {}) {
     val vm = koinViewModel<PlanViewModel> { parametersOf(id) }
     val s by vm.state.collectAsStateWithLifecycle()
     var stopping by remember { mutableStateOf(false) }
@@ -237,6 +238,11 @@ fun PlanScreen(id: String, onBack: () -> Unit, onOpenWorkout: (String) -> Unit) 
             }
             else -> {
                 part(key = "title", top = 14.dp) { PlanNumbers(plan, s.today, s.units) }
+                if (plan.summary.raceAhead(s.today)) {
+                    part(key = "race", top = 18.dp) {
+                        RowsCard(listOf({ FitRow(stringResource(Res.string.plan_race_day), Modifier.testTag(TestTags.OPEN_RACE), onClick = onOpenRace, icon = FitIcons.Mountain) }))
+                    }
+                }
                 part(key = "actions", top = 18.dp) { PlanDecision(plan.summary, s.busy, s.today, vm::approve, vm::resume) { stopping = true } }
                 if (plan.warnings.isNotEmpty()) {
                     part(key = "warnings", top = 4.dp) {
@@ -485,7 +491,7 @@ private fun WeekRow(
 }
 
 @Composable
-private fun PlanWorkoutRow(w: PlannedWorkout, today: LocalDate, units: UnitSystem, onClick: (() -> Unit)?) {
+internal fun PlanWorkoutRow(w: PlannedWorkout, today: LocalDate, units: UnitSystem, onClick: (() -> Unit)?) {
     val state = TrainingFormat.state(w, today)
     val label = TrainingFormat.stateLabel(state).resolve()
     Row(

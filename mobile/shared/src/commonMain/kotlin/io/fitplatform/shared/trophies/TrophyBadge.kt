@@ -1,23 +1,24 @@
 package io.fitplatform.shared.trophies
 
-import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.size
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import io.fitplatform.designsystem.FitColors
 import io.fitplatform.designsystem.FitMotion
 import io.fitplatform.designsystem.rememberAppearing
@@ -26,45 +27,35 @@ import kotlin.math.cos
 import kotlin.math.sin
 
 /**
- * A trophy's badge: orange once earned; grey before, with an orange ring for how far along. Its mark is a few
- * characters ("21.1") or a small drawing (a sun for the early bird).
+ * A trophy's badge: a small coloured picture once earned; the same in grey before, with an orange edge for how far along.
+ * Its shapes are made once for a size; only the edge is drawn again, as it comes in.
  */
 @Composable
-internal fun TrophyBadge(t: Trophy, modifier: Modifier = Modifier, size: Dp = 72.dp) {
+internal fun TrophyBadge(t: Trophy, modifier: Modifier = Modifier, size: Dp = 84.dp) {
     val ring = rememberAppearing(easing = FitMotion.Ease)
+    val art = TrophyArt.of(t.kind)
     Box(modifier.size(size), contentAlignment = Alignment.Center) {
-        Canvas(Modifier.size(size)) {
-            if (t.earned) {
-                drawCircle(FitColors.Accent)
-            } else {
-                val width = 3.dp.toPx()
-                drawCircle(FitColors.Top)
-                drawCircle(FitColors.Field, radius = this.size.minDimension / 2 - width / 2, style = Stroke(width))
-                val share = t.share * ring()
-                if (share > 0f) {
-                    drawArc(
-                        FitColors.Accent, -90f, 360f * share, useCenter = false,
-                        topLeft = Offset(width / 2, width / 2), size = Size(this.size.width - width, this.size.height - width),
-                        style = Stroke(width, cap = StrokeCap.Round),
-                    )
+        Spacer(
+            Modifier.size(size).drawWithCache {
+                val middle = Offset(this.size.width / 2, this.size.height / 2)
+                val r = this.size.minDimension / 2
+                val outline = badgeOutline(art.shape, middle, r)
+                val inside = badgeOutline(art.shape, middle, r * 0.92f)
+                val edge = 3.dp.toPx()
+                onDrawBehind {
+                    badge(art, t.earned, outline, inside)
+                    val share = if (t.earned) 0f else t.share * ring()
+                    if (share > 0f) drawPath(badgeOutline(art.shape, middle, r - edge / 2, share), FitColors.Accent, style = Stroke(edge, cap = StrokeCap.Round, join = StrokeJoin.Round))
                 }
-            }
-        }
-        val color = if (t.earned) FitColors.OnAccent else FitColors.Muted
-        val mark = TrophyWords.mark(t.kind)
-        if (mark != null) {
-            val factor = when (mark.length) {
-                in 0..2 -> 0.36f
-                3 -> 0.3f
-                4 -> 0.25f
-                else -> 0.21f
-            }
+            },
+        )
+        art.mark?.let { m ->
+            // Sized by the badge, not by the reader's text size: it is part of the picture, and its name stands under it.
+            val fontSize = with(LocalDensity.current) { (size * (m.size / 100f)).toSp() }
             Text(
-                mark, color = color, maxLines = 1, softWrap = false,
-                style = MaterialTheme.typography.titleLarge.copy(fontSize = (size.value * factor).sp, lineHeight = (size.value * factor * 1.1f).sp, fontWeight = FontWeight.Bold),
+                m.text, Modifier.offset(y = size * ((m.y - 50f) / 100f)), color = if (t.earned) m.color else unearned(m.color), maxLines = 1, softWrap = false,
+                style = MaterialTheme.typography.titleLarge.copy(fontSize = fontSize, lineHeight = fontSize, fontWeight = FontWeight.Bold),
             )
-        } else {
-            Icon(TrophyWords.icon(t.kind), null, Modifier.size(size * 0.42f), tint = color)
         }
     }
 }

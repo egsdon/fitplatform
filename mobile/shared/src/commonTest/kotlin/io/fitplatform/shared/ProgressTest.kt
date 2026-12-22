@@ -70,7 +70,7 @@ class ProgressFormatTest {
         assertEquals(listOf("950", "8\u202F412", "12\u202F000"), listOf(950, 8412, 12_000).map(RecoveryFormat::grouped))
         assertEquals(
             listOf("8\u202F412 / Steps / Goal 10\u202F000", "48 / Resting HR / ", "72.4 kg / Weight / "),
-            RecoveryFormat.body(RecoveryDto(steps = 8412, stepGoal = 10_000, restingHr = 48, weightKg = 72.4)).map { (v, l, n) -> "${v.english()} / ${l.english()} / ${n?.english().orEmpty()}" },
+            RecoveryFormat.body(RecoveryDto(steps = 8412, stepGoal = 10_000, restingHr = 48, weightKg = 72.4), UnitSystem.METRIC).map { (v, l, n) -> "${v.english()} / ${l.english()} / ${n?.english().orEmpty()}" },
         )
         assertEquals("31", RecoveryFormat.value(RecoveryMeasure.STRESS, 30.6).english())
     }
@@ -79,11 +79,11 @@ class ProgressFormatTest {
     fun intensityMinutesAreThisWeeksAgainstGarminsGoal() {
         assertEquals(
             listOf("8 412 / Steps / ", "95 / Intensity minutes / Of 150 this week"),
-            RecoveryFormat.body(RecoveryDto(steps = 8412, intensityMinutes = 95, intensityGoal = 150)).map { (v, l, n) -> "${v.english()} / ${l.english()} / ${n?.english().orEmpty()}" },
+            RecoveryFormat.body(RecoveryDto(steps = 8412, intensityMinutes = 95, intensityGoal = 150), UnitSystem.METRIC).map { (v, l, n) -> "${v.english()} / ${l.english()} / ${n?.english().orEmpty()}" },
         )
         assertEquals(
             listOf("0 / Intensity minutes / This week"),
-            RecoveryFormat.body(RecoveryDto(intensityMinutes = 0)).map { (v, l, n) -> "${v.english()} / ${l.english()} / ${n?.english().orEmpty()}" },
+            RecoveryFormat.body(RecoveryDto(intensityMinutes = 0), UnitSystem.METRIC).map { (v, l, n) -> "${v.english()} / ${l.english()} / ${n?.english().orEmpty()}" },
             "none yet is 0 when Garmin said so",
         )
         assertEquals("140 min", RecoveryFormat.value(RecoveryMeasure.INTENSITY, 140.0).english())
@@ -103,6 +103,7 @@ class ProgressFormatTest {
         assertEquals("52 ms", RecoveryFormat.value(RecoveryMeasure.HRV, 52.4).english())
         assertEquals("48 bpm", RecoveryFormat.value(RecoveryMeasure.RESTING, 48.0).english())
         assertEquals("72.4 kg", RecoveryFormat.value(RecoveryMeasure.WEIGHT, 72.4).english())
+        assertEquals("159.6 lb", RecoveryFormat.value(RecoveryMeasure.WEIGHT, 72.4, UnitSystem.IMPERIAL).english())
     }
 
     @Test

@@ -12,9 +12,12 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -53,7 +56,7 @@ import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
 import kotlin.time.Clock
 
-/** Every trophy: those earned, newest first, then those still to get, nearest first. An earned one opens its run. */
+/** Every trophy: those earned, newest first, then those still to get, nearest first. Each opens a sheet about it. */
 @Composable
 fun TrophiesScreen(onBack: () -> Unit, onOpenActivity: (String) -> Unit) {
     val vm = koinViewModel<TrophiesViewModel>()
@@ -62,6 +65,8 @@ fun TrophiesScreen(onBack: () -> Unit, onOpenActivity: (String) -> Unit) {
     val earnedTitle = stringResource(Res.string.trophies_earned)
     val toGetTitle = stringResource(Res.string.trophies_to_get)
     val thisYear = remember { Clock.System.now().toLocalDateTime(TimeZone.currentSystemDefault()).year }
+
+    var open by remember { mutableStateOf<Trophy?>(null) }
 
     FitPage(
         sky = true,
@@ -83,12 +88,13 @@ fun TrophiesScreen(onBack: () -> Unit, onOpenActivity: (String) -> Unit) {
         }
         val earned = all.filter { it.earned }.sortedByDescending { it.on }
         val toGet = all.filter { !it.earned }.sortedByDescending { it.share }
-        grid("earned", earnedTitle, earned, s, thisYear, onOpenActivity)
-        grid("to-get", toGetTitle, toGet, s, thisYear, onOpenActivity)
+        grid("earned", earnedTitle, earned, s, thisYear) { open = it }
+        grid("to-get", toGetTitle, toGet, s, thisYear) { open = it }
     }
+    open?.let { TrophySheet(it, s.units, onOpenActivity) { open = null } }
 }
 
-private fun LazyListScope.grid(key: String, title: String, trophies: List<Trophy>, s: TrophiesState, thisYear: Int, onOpen: (String) -> Unit) {
+private fun LazyListScope.grid(key: String, title: String, trophies: List<Trophy>, s: TrophiesState, thisYear: Int, onOpen: (Trophy) -> Unit) {
     if (trophies.isEmpty()) return
     part(key = "$key-title", top = 28.dp) { SectionTitle(title) }
     trophies.chunked(COLUMNS).forEachIndexed { row, three ->
@@ -102,19 +108,18 @@ private fun LazyListScope.grid(key: String, title: String, trophies: List<Trophy
 }
 
 @Composable
-private fun Cell(t: Trophy, units: UnitSystem, thisYear: Int, fresh: Boolean, order: Int, modifier: Modifier, onOpen: (String) -> Unit) {
+private fun Cell(t: Trophy, units: UnitSystem, thisYear: Int, fresh: Boolean, order: Int, modifier: Modifier, onOpen: (Trophy) -> Unit) {
     val name = TrophyWords.title(t.kind, units).resolve()
     val under = TrophyWords.under(t, units, thisYear).resolve()
     val description = stringResource(Res.string.trophy_with, name, under)
-    val open = t.runId?.takeIf { t.earned }
     Column(
         modifier
-            .then(if (open != null) Modifier.clickable(role = Role.Button) { onOpen(open) } else Modifier)
+            .clip(MaterialTheme.shapes.medium).clickable(role = Role.Button) { onOpen(t) }
             .clearAndSetSemantics {
                 contentDescription = description
-                if (open != null) role = Role.Button
+                role = Role.Button
             }
-            .testTag(TestTags.trophy(t.kind.name)),
+            .testTag(TestTags.trophy(t.kind.name)).padding(vertical = 4.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         TrophyBadge(t, Modifier.poppingIn(order))

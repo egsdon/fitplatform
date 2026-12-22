@@ -279,7 +279,7 @@ private fun InsightSheet(p: ProgressDto, c: InsightCard, onDismiss: () -> Unit) 
         c.level?.let { LevelBar(it) }
         val measure = c.insight.measure
         if (measure != null && r != null) {
-            RecoveryByWeek(p, r, measure, Modifier.padding(top = 26.dp))
+            RecoveryByWeek(p, r, measure, modifier = Modifier.padding(top = 26.dp))
         } else if (measure == null) {
             WeekLine(p, c.title.resolve(), Insights.vo2maxByWeek(p), ProgressFormat::asSentText, c.line, Modifier.padding(top = 26.dp))
         }

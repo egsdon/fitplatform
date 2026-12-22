@@ -9,7 +9,9 @@ import io.fitplatform.designsystem.SkyRunner
 import io.fitplatform.designsystem.TrailColor
 import io.fitplatform.shared.UiText
 import io.fitplatform.shared.calendar.AdviceViewModel
+import io.fitplatform.shared.calendar.RaceCard
 import io.fitplatform.shared.calendar.adviceParts
+import io.fitplatform.shared.calendar.raceAhead
 import io.fitplatform.shared.profile.AvatarButton
 import io.fitplatform.shared.progress.RecoveryFormat
 import androidx.compose.foundation.clickable
@@ -125,6 +127,7 @@ fun HomeScreen(
     onOpenActivity: (String) -> Unit,
     onNewPlan: () -> Unit,
     onOpenTrophies: () -> Unit = {},
+    onOpenRace: (String) -> Unit = {},
 ) {
     val vm = koinViewModel<HomeViewModel>()
     val profile by vm.profile.collectAsStateWithLifecycle()
@@ -205,6 +208,9 @@ fun HomeScreen(
         }
         lastRun?.let { (run, day) ->
             part(key = "last-run", top = CARD_GAP) { LastRunCard(run, day, s.today, s.units) { onOpenActivity(run.id) } }
+        }
+        s.currentPlan?.takeIf { it.raceAhead(s.today) }?.let { p ->
+            part(key = "race", top = CARD_GAP) { RaceCard(p, s.today) { onOpenRace(p.id) } }
         }
         if (week != null) {
             part(key = "week", top = CARD_GAP) {

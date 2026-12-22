@@ -1,5 +1,8 @@
 package io.fitplatform.backend.openapi
 
+import io.fitplatform.backend.testJpeg
+import io.fitplatform.contracts.api.account.ChangePasswordRequest
+import io.fitplatform.contracts.api.account.UpdateAccountRequest
 import java.util.UUID
 import io.fitplatform.contracts.api.activity.ActivityShoeDto
 import io.fitplatform.contracts.api.activity.ShoeChangeRequest
@@ -295,6 +298,20 @@ class OpenApiDocumentTest : IntegrationTest() {
         api.call("pushDeviceRegister", 204, put(ApiPaths.ME_PUSH_DEVICES, PushDeviceDto(PushPlatform.ANDROID, "fcm:APA91bH-0123456789abcdef"), token))
         api.call("pushDeviceRegister", 400, put(ApiPaths.ME_PUSH_DEVICES, PushDeviceDto(PushPlatform.IOS, "not hex"), token))
         api.call("pushDeviceRegister", 401, put(ApiPaths.ME_PUSH_DEVICES, PushDeviceDto(PushPlatform.IOS, "a1".repeat(32))))
+
+        fun photo(bytes: ByteArray) = MockMvcRequestBuilders.multipart(ApiPaths.ME_PHOTO)
+            .file(MockMultipartFile(ApiPaths.IMPORT_FILE_PART, "photo.jpg", "image/jpeg", bytes)).header("Authorization", "Bearer $token")
+        api.call("photoGet", 404, get(ApiPaths.ME_PHOTO, token))
+        api.call("photoSet", 400, photo("not a picture".toByteArray()))
+        api.call("photoSet", 204, photo(testJpeg()))
+        api.call("photoGet", 200, get(ApiPaths.ME_PHOTO, token))
+        api.call("photoRemove", 204, MockMvcRequestBuilders.delete(ApiPaths.ME_PHOTO).header("Authorization", "Bearer $token"))
+        api.call("accountUpdate", 200, put(ApiPaths.ME_ACCOUNT, UpdateAccountRequest("+383 44 123 456"), token))
+        api.call("accountUpdate", 400, put(ApiPaths.ME_ACCOUNT, UpdateAccountRequest("none"), token))
+        api.call("accountGet", 200, get(ApiPaths.ME_ACCOUNT, token))
+        api.call("accountGet", 401, get(ApiPaths.ME_ACCOUNT))
+        api.call("accountChangePassword", 403, post(ApiPaths.ME_PASSWORD, ChangePasswordRequest("not-the-password", password), token))
+        api.call("accountChangePassword", 204, post(ApiPaths.ME_PASSWORD, ChangePasswordRequest(password, password, tokens.refreshToken), token))
 
         // Errors have the documented shape too.
         api.call("activityList", 401, get(ApiPaths.ACTIVITIES))

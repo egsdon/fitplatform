@@ -1,13 +1,10 @@
 package io.fitplatform.shared.home
 
 import io.fitplatform.shared.UiText
-import io.fitplatform.shared.resources.progress_recovery
-import io.fitplatform.shared.resources.home_last_night
+import io.fitplatform.shared.profile.AvatarButton
 import io.fitplatform.shared.progress.RecoveryFormat
-import io.fitplatform.shared.progress.NightStats
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -41,7 +38,8 @@ import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.fitplatform.designsystem.FitColors
 import io.fitplatform.contracts.api.profile.UnitSystem
-import io.fitplatform.shared.resources.tab_today
+import io.fitplatform.shared.resources.profile_title
+import io.fitplatform.shared.resources.tab_home
 import androidx.compose.ui.text.style.TextOverflow
 import io.fitplatform.shared.activities.ActivityTile
 import io.fitplatform.shared.trophies.NewTrophyCard
@@ -52,7 +50,6 @@ import io.fitplatform.designsystem.FitPage
 import io.fitplatform.designsystem.FitPrimaryButton
 import io.fitplatform.designsystem.FitRow
 import io.fitplatform.designsystem.FitSecondaryButton
-import io.fitplatform.designsystem.InitialsButton
 import io.fitplatform.designsystem.PanelOverlap
 import io.fitplatform.designsystem.RowLine
 import io.fitplatform.designsystem.SmallNote
@@ -93,19 +90,13 @@ import io.fitplatform.shared.resources.home_make_plan
 import io.fitplatform.shared.resources.home_next_run
 import io.fitplatform.shared.resources.home_no_plan_text
 import io.fitplatform.shared.resources.home_no_plan_title
-import io.fitplatform.shared.resources.home_nothing_today_title
 import io.fitplatform.shared.resources.home_offline
-import io.fitplatform.shared.resources.home_profile
-import io.fitplatform.shared.resources.home_profile_of
-import io.fitplatform.shared.resources.home_rest_day_title
 import io.fitplatform.shared.resources.home_save_for_watch
-import io.fitplatform.shared.resources.home_see_week
 import io.fitplatform.shared.resources.home_tomorrow
 import io.fitplatform.shared.resources.home_workout
 import io.fitplatform.shared.resources.move_dots
 import io.fitplatform.shared.resources.move_title
 import io.fitplatform.shared.resources.workout_move
-import io.fitplatform.shared.ui.GarminWatches
 import io.fitplatform.shared.ui.TestTags
 import io.fitplatform.shared.ui.loadingPart
 import io.fitplatform.shared.ui.messagePart
@@ -118,9 +109,10 @@ import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
 import kotlin.time.Clock
 
-/** Today: where the last run was, what is on today, and how the week stands. */
+/** Home: today's workout or run if there is one, how your body is doing, the last run, and how the week stands. */
 @Composable
 fun HomeScreen(
+    onOpenSettings: () -> Unit,
     onOpenProfile: () -> Unit,
     onOpenPlanTab: () -> Unit,
     onOpenWorkout: (String) -> Unit,
@@ -145,17 +137,12 @@ fun HomeScreen(
 
     // An earlier day's run has a card of its own; today's is in the card about today.
     val lastRun = s.lastRun?.let { it to ActivityFormat.localStart(it.startAt, it.utcOffsetS, zone).date }?.takeIf { it.second != s.today }
+    val cards = remember(s.progress, s.today) { s.progress?.let { Insights.of(it, s.today) }.orEmpty() }
     FitPage(
         top = { Streets(Modifier.fillMaxWidth().height(pageTopPadding() + 40.dp + PanelOverlap)) },
         bar = {
-            PageTitle(stringResource(Res.string.tab_today))
-            val name = profile?.displayName?.trim().orEmpty()
-            InitialsButton(
-                initials(name),
-                if (name.isEmpty()) stringResource(Res.string.home_profile) else stringResource(Res.string.home_profile_of, name.substringBefore(' ')),
-                onOpenProfile,
-                Modifier.testTag(TestTags.OPEN_PROFILE),
-            )
+            PageTitle(stringResource(Res.string.tab_home))
+            profile?.let { AvatarButton(it.displayName, stringResource(Res.string.profile_title), onOpenProfile, Modifier.testTag(TestTags.HOME_PROFILE)) }
         },
         picture = true,
     ) {
@@ -164,50 +151,50 @@ fun HomeScreen(
             loadingPart()
             return@FitPage
         }
-        part(key = "today") {
-            FitCard(Modifier.testTag(TestTags.HOME_TODAY), padding = PaddingValues(horizontal = 18.dp, vertical = 18.dp)) {
-                Today(
-                    s,
-                    evening = remember(s) { Clock.System.now().toLocalDateTime(zone).hour >= 17 },
-                    onOpenPlanTab, onOpenWorkout, onOpenActivity, onNewPlan,
-                    onNewWorkout = { onNewWorkout(s.today) },
-                    onSave = vm::saveForWatch,
-                    onMove = { moving = it },
-                    onRetry = vm::refresh,
-                    hint = s.recovery?.let { RecoveryFormat.hint(it, s.today) },
-                )
-            }
-        }
-        if (newTrophies.isNotEmpty()) {
-            part(key = "trophy", top = CARD_GAP) { NewTrophyCard(newTrophies, s.units, onOpenTrophies) }
-        }
-        lastRun?.let { (run, day) ->
-            part(key = "last-run", top = CARD_GAP) { LastRunCard(run, day, s.today, s.units) { onOpenActivity(run.id) } }
-        }
-        s.recovery?.takeIf { RecoveryFormat.night(it).isNotEmpty() }?.let { r ->
-            part(key = "night", top = CARD_GAP) {
-                FitCard(Modifier.testTag(TestTags.HOME_NIGHT)) {
-                    CardTitle(stringResource(if (r.lastNight != null) Res.string.home_last_night else Res.string.progress_recovery))
-                    NightStats(r)
+        val week = s.week?.takeIf { w -> s.currentPlan != null || s.next != null || w.days.any { it.workouts.isNotEmpty() || it.activities.isNotEmpty() } }
+        // A day without a workout or a run has no card, unless there is nothing else to show either.
+        val onToday = s.todayDay?.let { it.workouts.isNotEmpty() || it.activities.isNotEmpty() } == true
+        val today = onToday || (cards.isEmpty() && week == null && lastRun == null)
+        if (today) {
+            part(key = "today") {
+                FitCard(Modifier.testTag(TestTags.HOME_TODAY), padding = PaddingValues(horizontal = 18.dp, vertical = 18.dp)) {
+                    Today(
+                        s,
+                        evening = remember(s) { Clock.System.now().toLocalDateTime(zone).hour >= 17 },
+                        onOpenWorkout, onOpenActivity, onNewPlan,
+                        onNewWorkout = { onNewWorkout(s.today) },
+                        onSave = vm::saveForWatch,
+                        onMove = { moving = it },
+                        onRetry = vm::refresh,
+                        hint = s.recovery?.let { RecoveryFormat.hint(it, s.today) },
+                    )
                 }
             }
         }
-        val week = s.week
-        if (week != null && (s.currentPlan != null || week.days.any { it.workouts.isNotEmpty() || it.activities.isNotEmpty() })) {
-            part(key = "week", top = CARD_GAP) {
+        val progress = s.progress
+        if (progress != null && cards.isNotEmpty()) {
+            part(key = "insights", top = if (today) CARD_GAP else 0.dp) { InsightGrid(progress, cards) }
+        }
+        val first = !today && cards.isEmpty()
+        if (newTrophies.isNotEmpty()) {
+            part(key = "trophy", top = if (first) 0.dp else CARD_GAP) { NewTrophyCard(newTrophies, s.units, onOpenTrophies) }
+        }
+        lastRun?.let { (run, day) ->
+            part(key = "last-run", top = if (first && newTrophies.isEmpty()) 0.dp else CARD_GAP) { LastRunCard(run, day, s.today, s.units) { onOpenActivity(run.id) } }
+        }
+        if (week != null) {
+            part(key = "week", top = if (first && newTrophies.isEmpty() && lastRun == null) 0.dp else CARD_GAP) {
                 val (done, remark) = thisWeekWords(week, s.today, s.units)
                 val next = s.next
-                FitCard(Modifier.testTag(TestTags.HOME_WEEK)) {
-                    Row(Modifier.fillMaxWidth().semantics(mergeDescendants = true) { }, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                        Text(stringResource(Res.string.calendar_this_week), Modifier.weight(1f).alignByBaseline().semantics { heading() }, style = MaterialTheme.typography.titleLarge, maxLines = 1)
+                FitCard(Modifier.testTag(TestTags.HOME_WEEK), onClick = onOpenPlanTab) {
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                        Text(stringResource(Res.string.calendar_this_week), Modifier.weight(1f).alignByBaseline(), style = MaterialTheme.typography.titleLarge, maxLines = 1)
                         if (done != null) Text(done.resolve(), Modifier.alignByBaseline(), style = MaterialTheme.typography.titleLarge, maxLines = 1)
                         if (remark != null) Text(remark.resolve(), Modifier.alignByBaseline(), style = MaterialTheme.typography.bodyMedium, color = FitColors.Muted, maxLines = 1)
                     }
-                    GarminWatches(week.days.flatMap { it.activities })
                     Spacer(Modifier.height(14.dp))
                     WeekCircles(week, s.today, s.units)
-                    // A rest day has already said what comes next.
-                    if (next != null && s.todayDay?.workouts?.isNotEmpty() == true) {
+                    if (next != null) {
                         RowLine(Modifier.padding(top = 14.dp))
                         NextRow(next, s) { onOpenWorkout(next.id) }
                     }
@@ -217,7 +204,7 @@ fun HomeScreen(
         part(key = "notes", top = CARD_GAP) {
             val garmin = s.garmin
             if (GarminStatus.needsAttention(garmin)) {
-                FitRow("Garmin", remark = GarminStatus.home(garmin, zone, s.today).resolve(), icon = FitIcons.Watch, onClick = onOpenProfile)
+                FitRow("Garmin", remark = GarminStatus.home(garmin, zone, s.today).resolve(), icon = FitIcons.Watch, onClick = onOpenSettings)
             }
             if (s.offline) SmallNote(stringResource(Res.string.home_offline))
         }
@@ -239,20 +226,10 @@ fun HomeScreen(
     }
 }
 
-/** "Edon Idrizi" is "EI". */
-internal fun initials(name: String): String {
-    val words = name.split(' ').filter { it.isNotBlank() }
-    return listOfNotNull(words.firstOrNull(), words.drop(1).lastOrNull()).joinToString("") { it.take(1).uppercase() }
-}
-
 private fun zoneOf(p: Profile?) = p?.timezone?.let { runCatching { TimeZone.of(it) }.getOrNull() } ?: TimeZone.currentSystemDefault()
 
 /** Between the page's cards. */
 private val CARD_GAP = 12.dp
-
-@Composable
-private fun CardTitle(text: String) =
-    Text(text, Modifier.padding(bottom = 12.dp).semantics { heading() }, style = MaterialTheme.typography.titleLarge, maxLines = 1)
 
 /** The last run, small: its route on a tile, its name, and how far and fast. "Last run: Saturday". */
 @Composable
@@ -275,7 +252,6 @@ private fun LastRunCard(run: ActivitySummary, day: LocalDate, today: LocalDate, 
 private fun Today(
     s: HomeState,
     evening: Boolean,
-    onOpenPlanTab: () -> Unit,
     onOpenWorkout: (String) -> Unit,
     onOpenActivity: (String) -> Unit,
     onNewPlan: () -> Unit,
@@ -323,19 +299,11 @@ private fun Today(
             Headline(stringResource(Res.string.calendar_not_saved_title), null, stringResource(Res.string.calendar_not_saved_week))
             Buttons { FitSecondaryButton(stringResource(Res.string.action_try_again), onRetry, Modifier.weight(1f)) }
         }
-        s.currentPlan == null -> {
+        else -> {
             Headline(stringResource(Res.string.home_no_plan_title), null, s.next?.let { nextWords(it, s) } ?: stringResource(Res.string.home_no_plan_text))
             Buttons {
                 FitPrimaryButton(stringResource(Res.string.home_make_plan), onNewPlan, Modifier.weight(1f))
                 FitSecondaryButton(stringResource(Res.string.home_workout), onNewWorkout, icon = FitIcons.Plus)
-            }
-        }
-        else -> {
-            val title = if (day?.restDay == true) Res.string.home_rest_day_title else Res.string.home_nothing_today_title
-            Headline(stringResource(title), today, s.next?.let { nextWords(it, s) })
-            Buttons {
-                FitSecondaryButton(stringResource(Res.string.home_see_week), onOpenPlanTab, Modifier.weight(1f))
-                FitSecondaryButton(stringResource(Res.string.home_workout), onNewWorkout, Modifier.weight(1f), icon = FitIcons.Plus)
             }
         }
     }

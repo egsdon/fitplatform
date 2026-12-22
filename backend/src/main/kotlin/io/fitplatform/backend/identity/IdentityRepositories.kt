@@ -29,6 +29,17 @@ class UserRepository(private val jdbc: JdbcClient) {
             .query { rs, _ -> UserRow(rs.uuid("id"), rs.getString("email"), rs.getString("password_hash"), rs.getString("status")) }
             .optional().orElse(null)
 
+    fun findById(id: UUID): UserRow? =
+        jdbc.sql("select id, email, password_hash, status from user_account where id = :id")
+            .param("id", id)
+            .query { rs, _ -> UserRow(rs.uuid("id"), rs.getString("email"), rs.getString("password_hash"), rs.getString("status")) }
+            .optional().orElse(null)
+
+    fun savePassword(id: UUID, passwordHash: String, now: Instant) {
+        jdbc.sql("update user_account set password_hash = :hash, updated_at = :now where id = :id")
+            .param("hash", passwordHash).param("now", now.toOffsetDateTime()).param("id", id).update()
+    }
+
     fun existsByEmail(email: String): Boolean =
         jdbc.sql("select exists(select 1 from user_account where email = :email)")
             .param("email", email).query(Boolean::class.java).single()
@@ -72,6 +83,11 @@ class RefreshTokenRepository(private val jdbc: JdbcClient) {
     fun revoke(id: UUID, now: Instant): Boolean =
         jdbc.sql("update refresh_token set revoked_at = :now where id = :id and revoked_at is null")
             .param("id", id).param("now", now.toOffsetDateTime()).update() == 1
+
+    /** Revokes every token of [userId] but those of [keepFamily]; all of them when that is null. */
+    fun revokeOthers(userId: UUID, keepFamily: UUID?, now: Instant): Int =
+        jdbc.sql("update refresh_token set revoked_at = :now where user_id = :u and revoked_at is null and family_id is distinct from cast(:keep as uuid)")
+            .param("u", userId).param("keep", keepFamily?.toString()).param("now", now.toOffsetDateTime()).update()
 
     fun revokeFamily(familyId: UUID, now: Instant): Int =
         jdbc.sql("update refresh_token set revoked_at = :now where family_id = :family and revoked_at is null")

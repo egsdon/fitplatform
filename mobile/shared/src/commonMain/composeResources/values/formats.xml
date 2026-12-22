@@ -189,7 +189,7 @@
     <!-- Why a workout's estimate is incomplete. -->
     <string name="estimate_gap_open_ended">A step ends on the lap button, a heart rate or a rep count, so its length is unknown.</string>
     <string name="estimate_gap_no_zone_paces">Turning heart-rate zones into paces needs a recent race result.</string>
-    <string name="estimate_gap_no_max_hr">Placing a heart-rate range in a zone needs your max heart rate (Profile).</string>
+    <string name="estimate_gap_no_max_hr">Placing a heart-rate range in a zone needs your max heart rate (Settings).</string>
     <string name="estimate_gap_unknown_intensity">A work step has no pace or heart-rate target, so its effort is unknown.</string>
 
     <!-- How a done workout was compared with its plan, step by step. -->

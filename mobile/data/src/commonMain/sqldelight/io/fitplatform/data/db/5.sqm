@@ -1,0 +1,6 @@
+-- Version 5 -> 6: the profile picture. Fresh installs get the same table from CachedPhoto.sq.
+CREATE TABLE cached_photo (
+    user_id TEXT NOT NULL PRIMARY KEY,
+    tag TEXT NOT NULL,
+    jpeg BLOB NOT NULL
+);

@@ -2,6 +2,7 @@ package io.fitplatform.data
 
 import io.fitplatform.contracts.api.ApiPaths
 import io.fitplatform.contracts.api.ContractsJson
+import io.fitplatform.contracts.api.account.ChangePasswordRequest
 import io.fitplatform.contracts.api.error.ApiProblem
 import io.fitplatform.contracts.api.error.ErrorCodes
 import io.fitplatform.data.api.ApiConfig
@@ -20,6 +21,7 @@ import io.ktor.client.request.HttpRequestData
 import io.ktor.client.request.HttpResponseData
 import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpStatusCode
+import io.ktor.http.content.TextContent
 import io.ktor.http.headersOf
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.test.runTest
@@ -87,6 +89,20 @@ class AccountRepositoryTest {
         assertEquals(Outcome.Success(Unit), h.repo.delete("right"))
         assertEquals(SessionState.SignedOut, h.session.state.value)
         assertNull(h.store.tokens)
+    }
+
+    @Test
+    fun changingThePasswordNamesThisSignInSoItStays() = runTest {
+        var status = 403
+        val h = Harness { if (status == 204) respond("", HttpStatusCode.NoContent) else problem(status, ErrorCodes.INVALID_CREDENTIALS) }
+        assertEquals(Outcome.Failure(AppError.InvalidCredentials("That password isn't right")), h.repo.changePassword("wrong", "new password"))
+
+        status = 204
+        assertEquals(Outcome.Success(Unit), h.repo.changePassword("old password", "new password"))
+        val sent = ContractsJson.decodeFromString(ChangePasswordRequest.serializer(), (h.requests.last().body as TextContent).text)
+        assertEquals(ChangePasswordRequest("old password", "new password", "refresh"), sent)
+        assertNull(h.requests.last().headers[ApiPaths.HEADER_IDEMPOTENCY_KEY], "no fingerprint of a password request")
+        assertIs<SessionState.SignedIn>(h.session.state.value)
     }
 
     @Test

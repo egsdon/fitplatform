@@ -52,11 +52,8 @@ class SmokeTest {
     fun signInOpenTheRunAndItsMapSaveTheProfileSignOutAndDeleteAnAccount() {
         signIn()
 
-        // Today knows who signed in once the profile has loaded: their initials lead to it.
-        await(profileOf("Robin"), "the profile button on Today")
-        // Today's plan, from the calendar: the test account has none and its run was two days ago, so nothing; or, when
-        // this test ran before against the same server, the workout it added below.
-        await(hasText("No plan yet") or hasText(WORKOUT, substring = true), "today's plan on Today")
+        // Home: the seeded run was two days ago, so it is the last run.
+        await(hasTestTag(TestTags.HOME_LAST_RUN), "the last run on Home")
 
         // Activities: the seeded run and its detail screen.
         compose.onNodeWithTag(TestTags.tab("Activities")).performClick()
@@ -106,17 +103,8 @@ class SmokeTest {
 
         // Progress: weekly running from the server, this week picked to begin with.
         compose.onNodeWithTag(TestTags.tab("Progress")).performClick()
-        await(hasTestTag(TestTags.OPEN_PROFILE), "Progress")
         scrollTo(TestTags.PROGRESS_RUNNING)
         await(hasContentDescription("This week, so far", substring = true), "this week on the running chart")
-
-        // A race time Garmin predicts, copied from the watch: picked on the wheels, then on its row.
-        scrollTo(TestTags.PROGRESS_PREDICTIONS)
-        compose.onNodeWithTag(TestTags.prediction(5_000.0)).performScrollTo().performClick()
-        await(hasTestTag(TestTags.PICK_USE), "the sheet with the predicted time")
-        val time = picked()
-        compose.onNodeWithTag(TestTags.PICK_USE).performClick()
-        await(hasTestTag(TestTags.prediction(5_000.0)) and hasText(time), "the predicted time on its row")
 
         // Profile: another weight, picked on its wheel and saved at once.
         openProfile()
@@ -135,7 +123,7 @@ class SmokeTest {
         // Sign out, sign back in: the weight is still there.
         signOut()
         signIn()
-        await(profileOf("Robin"), "Today after signing in again")
+        await(hasTestTag(TestTags.tab("Settings")), "Home after signing in again")
         openProfile()
         scrollTo(TestTags.WEIGHT)
         await(hasTestTag(TestTags.WEIGHT) and hasText(weight, substring = true), "the saved weight after signing in again")
@@ -151,7 +139,7 @@ class SmokeTest {
         compose.onNodeWithTag(TestTags.REGISTER_PASSWORD).performTextInput(PASSWORD)
         Espresso.closeSoftKeyboard()
         compose.onNodeWithTag(TestTags.CREATE_ACCOUNT).performScrollTo().performClick()
-        await(profileOf("Deletable"), "Today for the new account")
+        await(hasTestTag(TestTags.tab("Settings")), "Home for the new account")
         openProfile()
         openAccount()
         // Export asks first: a stray tap starts nothing.
@@ -173,23 +161,25 @@ class SmokeTest {
         await(hasTestTag(TestTags.MESSAGE) and hasText("Invalid email or password"), "the sign-in error")
     }
 
-    /** The round button with someone's initials, on Today and Progress; a screen reader hears whose profile it is. */
-    private fun profileOf(name: String) = hasTestTag(TestTags.OPEN_PROFILE) and hasContentDescription(name, substring = true)
-
     /** What the button of a sheet with wheels would use. */
     private fun picked() = compose.onNodeWithTag(TestTags.PICK_USE).fetchSemanticsNode().config[SemanticsProperties.Text].first().text.removePrefix("Use ")
 
     private val weightWheel = hasContentDescription("Weight") and SemanticsMatcher.keyIsDefined(SemanticsActions.SetProgress)
 
     private fun openProfile() {
+        compose.onNodeWithTag(TestTags.tab("Settings")).performClick()
+        await(hasTestTag(TestTags.OPEN_ACCOUNT), "the settings")
+        audit.check("the settings")
         compose.onNodeWithTag(TestTags.OPEN_PROFILE).performClick()
         // The page is a list: its parts are there once it has the profile and is scrolled to them.
         waitUntilListHolds(TestTags.WEIGHT, "the profile")
         audit.check("the profile")
     }
 
-    /** From the profile: exporting, signing out and deleting are on the Account page. */
+    /** From the profile, back to the settings: exporting, signing out and deleting are on the account page. */
     private fun openAccount() {
+        compose.onNodeWithTag(TestTags.BACK).performClick()
+        await(hasTestTag(TestTags.OPEN_ACCOUNT), "the settings again")
         scrollTo(TestTags.OPEN_ACCOUNT)
         compose.onNodeWithTag(TestTags.OPEN_ACCOUNT).performClick()
         await(hasTestTag(TestTags.SIGN_OUT), "the account page")

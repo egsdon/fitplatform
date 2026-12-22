@@ -1,15 +1,12 @@
 package io.fitplatform.data.repository
 
 import io.fitplatform.contracts.api.ContractsJson
-import io.fitplatform.contracts.api.progress.GarminPredictionDto
 import io.fitplatform.contracts.api.progress.ProgressDto
-import io.fitplatform.contracts.api.progress.SetGarminPredictionRequest
 import io.fitplatform.data.api.FitApi
 import io.fitplatform.data.auth.SessionManager
 import io.fitplatform.data.db.FitDatabase
 import io.fitplatform.domain.Outcome
 import io.fitplatform.domain.ProgressRepository
-import io.fitplatform.domain.map
 import kotlin.time.Clock
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.withContext
@@ -30,16 +27,6 @@ class ProgressRepositoryImpl(
         val userId = session.currentUserId
         val result = apiCall { api.progress(weeks) }
         if (result is Outcome.Success && userId != null) withContext(io) { save(userId, mapOf(weeks to result.value)) }
-        return result
-    }
-
-    override suspend fun setGarminPrediction(distanceMeters: Double, seconds: Int?): Outcome<List<GarminPredictionDto>> {
-        val userId = session.currentUserId
-        val result = apiCall { api.setGarminPrediction(SetGarminPredictionRequest(distanceMeters, seconds)) }.map { it.times }
-        if (result is Outcome.Success && userId != null) withContext(io) {
-            // Every saved range shows them.
-            save(userId, ProgressDto.RANGES.mapNotNull { w -> read(userId, w)?.let { w to it.copy(garminPredictions = result.value) } }.toMap())
-        }
         return result
     }
 

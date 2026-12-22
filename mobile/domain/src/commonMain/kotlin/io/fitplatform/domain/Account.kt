@@ -1,9 +1,23 @@
 package io.fitplatform.domain
 
+import kotlin.time.Instant
+import kotlinx.coroutines.flow.Flow
+
+/** Who is signed in. */
+data class Account(val email: String, val phone: String?, val createdAt: Instant)
+
 /** A file on this device, ready to be saved or shared. */
 class LocalFile(val path: String, val name: String, val mimeType: String)
 
 interface AccountRepository {
+    suspend fun get(): Outcome<Account>
+
+    /** Null takes the number away. */
+    suspend fun setPhone(phone: String?): Outcome<Account>
+
+    /** Signs the other devices out; this one stays signed in. [AppError.InvalidCredentials] if [current] isn't right. */
+    suspend fun changePassword(current: String, new: String): Outcome<Unit>
+
     /** Downloads the export ZIP (everything stored about you) to a temporary file on this device. */
     suspend fun export(): Outcome<LocalFile>
 
@@ -12,4 +26,17 @@ interface AccountRepository {
      * [AppError.InvalidCredentials] if [password] isn't right; nothing is deleted then.
      */
     suspend fun delete(password: String): Outcome<Unit>
+}
+
+/** Your profile picture, kept on this phone so it is there at once and offline. */
+interface PhotoRepository {
+    /** The JPEG, or null without one. */
+    fun observe(): Flow<ByteArray?>
+
+    /** Fetches it if it was changed on another device. */
+    suspend fun refresh(): Outcome<Unit>
+
+    suspend fun set(jpeg: ByteArray): Outcome<Unit>
+
+    suspend fun remove(): Outcome<Unit>
 }

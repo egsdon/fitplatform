@@ -3,15 +3,12 @@ package io.fitplatform.shared.activities
 import io.fitplatform.designsystem.RollingText
 import io.fitplatform.shared.resources.share_run
 import io.fitplatform.shared.shoes.ActivityShoe
-import io.fitplatform.contracts.api.activity.displayName
 import io.fitplatform.contracts.units.Units
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.border
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -36,7 +33,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
@@ -119,9 +115,6 @@ import io.fitplatform.shared.resources.detail_went_down
 import io.fitplatform.shared.resources.detail_with_stops
 import io.fitplatform.shared.resources.map_open_full_screen
 import io.fitplatform.shared.resources.sources_calculated
-import io.fitplatform.shared.resources.sources_device
-import io.fitplatform.shared.resources.sources_software
-import io.fitplatform.shared.resources.sources_watch
 import io.fitplatform.shared.resources.stat_from_watch
 import io.fitplatform.shared.resources.stat_training_load
 import io.fitplatform.shared.ui.BackButton
@@ -229,7 +222,7 @@ fun ActivityDetailScreen(id: String, onBack: () -> Unit, onOpenActivity: (String
                         bestParts(detail.bestEfforts)
                         if (detail.laps.size > 1) part(key = "laps", top = 12.dp) { Laps(detail.laps, summary.sport, s.units) }
                     }
-                    part(key = "sources", top = 18.dp) { SourcesNote(detail, summary) }
+                    if ((summary.distanceM ?: 0.0) > 0) part(key = "sources", top = 18.dp) { SmallNote(stringResource(Res.string.sources_calculated)) }
                 }
             }
         }
@@ -304,12 +297,8 @@ private fun sizeStyle(size: String) = when {
 private fun Size(a: ActivitySummary, units: UnitSystem) {
     val size = ActivityFormat.size(a, units)?.resolve() ?: ActivityFormat.sportLabel(a.sport).resolve()
     RollingText(size, Modifier.semantics { heading() }.testTag(TestTags.SCREEN_TITLE), style = sizeStyle(size))
-    // With the device's name: Garmin asks that its data name its device.
     Text(
-        listOfNotNull(
-            a.name.ifBlank { null } ?: ActivityFormat.sportLabel(a.sport).resolve(),
-            a.device?.displayName(),
-        ).joinToString(", "),
+        a.name.ifBlank { null } ?: ActivityFormat.sportLabel(a.sport).resolve(),
         Modifier.padding(bottom = 18.dp),
         style = MaterialTheme.typography.bodyMedium,
         color = FitColors.Muted,
@@ -509,17 +498,4 @@ private fun Laps(laps: List<LapDto>, sport: Sport, units: UnitSystem) {
             }
         }
     }
-}
-
-/** Says where the numbers come from, so what is calculated is never mistaken for a measurement. */
-@Composable
-private fun SourcesNote(detail: ActivityDetail?, summary: ActivitySummary) {
-    val device = detail?.device ?: summary.device
-    SmallNote(
-        listOfNotNull(
-            device?.let { stringResource(Res.string.sources_device, ActivityFormat.deviceName(it.manufacturer, it.product)) } ?: stringResource(Res.string.sources_watch),
-            if ((summary.distanceM ?: 0.0) > 0) stringResource(Res.string.sources_calculated) else null,
-            device?.softwareVersion?.let { stringResource(Res.string.sources_software, it) },
-        ).joinToString(" "),
-    )
 }

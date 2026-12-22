@@ -20,10 +20,10 @@ internal fun MacrobenchmarkScope.signInIfNeeded() {
     device.findObject(By.res("auth-email")).text = EMAIL
     device.findObject(By.res("auth-password")).text = PASSWORD
     device.findObject(By.res("auth-sign-in")).click()
-    check(device.wait(Until.hasObject(By.res("tab-Today")), TIMEOUT)) { "Not signed in: is the UI test server running?" }
+    check(device.wait(Until.hasObject(By.res("tab-Home")), TIMEOUT)) { "Not signed in: is the UI test server running?" }
 }
 
-/** The activity list, a run's page with its charts and map, then every other tab and the profile. */
+/** The activity list, a run's page with its charts and map, then every other tab. */
 internal fun MacrobenchmarkScope.everyScreen() {
     tab("Activities")
     if (device.wait(Until.hasObject(By.res("activity-card")), TIMEOUT)) {
@@ -37,15 +37,11 @@ internal fun MacrobenchmarkScope.everyScreen() {
     }
     flingDown()
 
-    for (name in listOf("Plan", "Progress", "Today")) {
+    for (name in listOf("Plan", "Progress", "Settings", "Home")) {
         tab(name)
         device.waitForIdle()
         flingDown()
     }
-    device.findObject(By.res("open-profile"))?.click()
-    device.waitForIdle()
-    flingDown()
-    device.pressBack()
 }
 
 /** Down the page. A list that redraws itself as its data arrives is another one by the time it is flung: found again. */

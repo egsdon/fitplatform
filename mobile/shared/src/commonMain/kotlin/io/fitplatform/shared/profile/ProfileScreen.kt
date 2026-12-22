@@ -1,9 +1,21 @@
 package io.fitplatform.shared.profile
 
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.Icon
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.text.style.TextAlign
+import io.fitplatform.designsystem.FitSheet
+import io.fitplatform.shared.resources.photo_change
+import io.fitplatform.shared.resources.photo_gallery
+import io.fitplatform.shared.resources.photo_remove
+import io.fitplatform.shared.resources.photo_take
+import io.fitplatform.shared.resources.profile_photo
+import io.fitplatform.shared.resources.profile_title
 import io.fitplatform.shared.shoes.ShoesPart
-import io.fitplatform.shared.reminders.MorningReminderPart
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -13,8 +25,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.wrapContentSize
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -26,16 +36,12 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.semantics.LiveRegionMode
-import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.heading
-import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.fitplatform.contracts.api.profile.Sex
-import io.fitplatform.contracts.api.profile.UnitSystem
 import io.fitplatform.contracts.api.profile.ValueSource
 import io.fitplatform.designsystem.DayPicker
 import io.fitplatform.designsystem.EmptyState
@@ -47,34 +53,26 @@ import io.fitplatform.designsystem.FitPage
 import io.fitplatform.designsystem.FitPrimaryButton
 import io.fitplatform.designsystem.FitRow
 import io.fitplatform.designsystem.FitSecondaryButton
-import io.fitplatform.designsystem.FitSegments
 import io.fitplatform.designsystem.MessageBanner
 import io.fitplatform.designsystem.PanelOverlap
 import io.fitplatform.designsystem.RowsCard
 import io.fitplatform.designsystem.SectionTitle
 import io.fitplatform.designsystem.Streets
-import io.fitplatform.designsystem.headlineFor
 import io.fitplatform.designsystem.pageTopPadding
 import io.fitplatform.designsystem.part
 import io.fitplatform.shared.Dates
 import io.fitplatform.shared.calendar.TrainingFormat
-import io.fitplatform.shared.home.initials
 import io.fitplatform.shared.resolve
 import io.fitplatform.shared.resources.Res
-import io.fitplatform.shared.resources.account_row_text
-import io.fitplatform.shared.resources.account_title
 import io.fitplatform.shared.resources.action_try_again
 import io.fitplatform.shared.resources.profile_about_you
 import io.fitplatform.shared.resources.profile_birth_date
 import io.fitplatform.shared.resources.profile_discard
-import io.fitplatform.shared.resources.profile_distance
 import io.fitplatform.shared.resources.profile_heart_rate
 import io.fitplatform.shared.resources.profile_height
 import io.fitplatform.shared.resources.profile_hr_highest
 import io.fitplatform.shared.resources.profile_hr_resting
-import io.fitplatform.shared.resources.profile_kilometres
 import io.fitplatform.shared.resources.profile_max_hr
-import io.fitplatform.shared.resources.profile_miles
 import io.fitplatform.shared.resources.profile_name
 import io.fitplatform.shared.resources.profile_not_loaded
 import io.fitplatform.shared.resources.profile_not_set
@@ -86,13 +84,10 @@ import io.fitplatform.shared.resources.profile_sex
 import io.fitplatform.shared.resources.profile_sex_female
 import io.fitplatform.shared.resources.profile_sex_male
 import io.fitplatform.shared.resources.profile_sex_other
-import io.fitplatform.shared.resources.profile_sign_out
 import io.fitplatform.shared.resources.profile_source_entered
 import io.fitplatform.shared.resources.profile_source_estimated
 import io.fitplatform.shared.resources.profile_source_measured
 import io.fitplatform.shared.resources.profile_source_not_set
-import io.fitplatform.shared.resources.profile_time_zone
-import io.fitplatform.shared.resources.profile_units_and_time
 import io.fitplatform.shared.resources.profile_weight
 import io.fitplatform.shared.resources.unit_cm
 import io.fitplatform.shared.resources.unit_kg
@@ -103,38 +98,35 @@ import kotlinx.datetime.LocalDate
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
 
-private enum class ProfileChoice { NAME, SEX, BIRTH_DATE, HEIGHT, WEIGHT, MAX_HR, RESTING_HR, TIME_ZONE }
+private enum class ProfileChoice { NAME, SEX, BIRTH_DATE, HEIGHT, WEIGHT, MAX_HR, RESTING_HR }
 
-/** You, and how the app behaves for you. What is picked is saved right away. */
+/** You: your picture, your name, your body, the days you rest and the shoes you run in. What is picked is saved right away. */
 @Composable
-fun ProfileScreen(onBack: () -> Unit, onOpenAccount: () -> Unit) {
+fun ProfileScreen(onBack: () -> Unit) {
     val vm = koinViewModel<ProfileViewModel>()
-    val garmin = koinViewModel<GarminViewModel>()
-    val intervals = koinViewModel<IntervalsViewModel>()
+    val photos = koinViewModel<PhotoViewModel>()
     val s by vm.state.collectAsStateWithLifecycle()
+    val p by photos.state.collectAsStateWithLifecycle()
     var choice by remember { mutableStateOf<ProfileChoice?>(null) }
-
-    // Re-fetch whenever the screen comes back to the foreground, so edits made on
-    // another device show up without restarting the app.
+    var changePhoto by remember { mutableStateOf(false) }
+    val picker = rememberPhotoPicker(onPicked = photos::picked, onError = photos::failed)
     LifecycleResumeEffect(Unit) {
         vm.refresh()
-        garmin.refresh()
-        intervals.refresh()
+        photos.refresh()
         onPauseOrDispose { }
     }
 
     val form = s.form
     FitPage(
-        top = { Streets(Modifier.fillMaxWidth().height(pageTopPadding() + 96.dp + PanelOverlap)) },
+        top = { Streets(Modifier.fillMaxWidth().height(pageTopPadding() + 40.dp + PanelOverlap)) },
         bar = { BackButton(onBack) },
+        scrolledTitle = form?.displayName ?: stringResource(Res.string.profile_title),
+        picture = true,
         refreshing = s.refreshing && form != null,
         onRefresh = {
             vm.refresh()
-            garmin.refresh()
-            intervals.refresh()
+            photos.refresh()
         },
-        scrolledTitle = form?.displayName?.trim(),
-        picture = true,
     ) {
         if (form == null) {
             if (s.loading || s.refreshing) {
@@ -148,15 +140,13 @@ fun ProfileScreen(onBack: () -> Unit, onOpenAccount: () -> Unit) {
                         action = { FitPrimaryButton(stringResource(Res.string.action_try_again), vm::refresh) },
                     )
                 }
-                // Reachable even when nothing loads: signing in again is one way out of that.
-                part(key = "sign-out") { SignOut(vm) }
             }
             return@FitPage
         }
         val errors = s.fieldErrors
-        part(key = "who") { Who(form.displayName, s) }
+        part(key = "who") { Head(form.displayName, s, p) { changePhoto = true } }
         part(key = "message") {
-            s.message?.takeIf { s.messageIsError }?.let { MessageBanner(it.resolve(), Modifier.padding(top = 14.dp), isError = true, tag = TestTags.MESSAGE) }
+            (p.error ?: s.message)?.takeIf { p.error != null || s.messageIsError }?.let { MessageBanner(it.resolve(), Modifier.padding(top = 14.dp), isError = true, tag = TestTags.MESSAGE) }
             if (s.dirty && !s.saving) {
                 Row(Modifier.padding(top = 10.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     FitPrimaryButton(stringResource(Res.string.profile_save_changes), vm::save, Modifier.weight(1f).testTag(TestTags.SAVE_PROFILE))
@@ -164,8 +154,6 @@ fun ProfileScreen(onBack: () -> Unit, onOpenAccount: () -> Unit) {
                 }
             }
         }
-        part(key = "garmin", top = 18.dp) { GarminCard(garmin) }
-        part(key = "intervals", top = 10.dp) { IntervalsCard(intervals) }
         part(key = "heart", top = 28.dp) {
             SectionTitle(stringResource(Res.string.profile_heart_rate))
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -200,70 +188,63 @@ fun ProfileScreen(onBack: () -> Unit, onOpenAccount: () -> Unit) {
             errors["preferredRestDays"]?.let { FieldError(it.resolve()) }
         }
         part(key = "shoes", top = 28.dp) { ShoesPart(form.unitSystem) }
-        part(key = "reminder", top = 28.dp) { MorningReminderPart() }
-        part(key = "units", top = 28.dp) {
-            SectionTitle(stringResource(Res.string.profile_units_and_time))
-            RowsCard(
-                listOf(
-                    {
-                        FitRow(
-                            stringResource(Res.string.profile_distance),
-                            trailing = {
-                                FitSegments(
-                                    listOf(UnitSystem.METRIC to stringResource(Res.string.profile_kilometres), UnitSystem.IMPERIAL to stringResource(Res.string.profile_miles)),
-                                    form.unitSystem, { u -> vm.pick { copy(unitSystem = u) } }, Modifier.width(176.dp), container = FitColors.Raised,
-                                )
-                            },
-                        )
-                    },
-                    { FitRow(stringResource(Res.string.profile_time_zone), value = zoneCity(form.timezone), onClick = { choice = ProfileChoice.TIME_ZONE }) },
-                ),
-            )
-            errors["timezone"]?.let { FieldError(it.resolve()) }
-        }
-        // Exporting, signing out and deleting the account are on a page of their own.
-        part(key = "account", top = 28.dp) {
-            RowsCard(
-                listOf(
-                    {
-                        FitRow(
-                            stringResource(Res.string.account_title), Modifier.testTag(TestTags.OPEN_ACCOUNT),
-                            remark = stringResource(Res.string.account_row_text), onClick = onOpenAccount, icon = FitIcons.Profile,
-                        )
-                    },
-                ),
-            )
-        }
     }
 
     if (form != null) ProfileSheets(choice, form, vm) { choice = null }
+    if (changePhoto) PhotoSheet(picker, p.photo != null, photos::remove) { changePhoto = false }
+    p.cropping?.let { picture -> PhotoCropDialog(picture, onUse = { crop -> photos.use { cropped(picture, crop) } }, onCancel = photos::cancelCrop) }
+}
+
+/** Your picture with its camera button, then your name. */
+@Composable
+private fun Head(name: String, s: ProfileUiState, p: PhotoState, onChange: () -> Unit) {
+    val done = s.message?.takeIf { !s.messageIsError }
+    val change = stringResource(Res.string.photo_change)
+    Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
+        Box(
+            Modifier.testTag(TestTags.CHANGE_PHOTO).clickable(remember { MutableInteractionSource() }, indication = null, enabled = !p.saving, role = Role.Button, onClick = onChange)
+                .semantics { contentDescription = change },
+        ) {
+            Avatar(name, p.photo, 128.dp)
+            Box(Modifier.align(Alignment.BottomEnd).size(40.dp).background(FitColors.White, CircleShape), contentAlignment = Alignment.Center) {
+                if (p.saving) {
+                    CircularProgressIndicator(Modifier.size(20.dp), color = FitColors.Ground, strokeWidth = 2.dp)
+                } else {
+                    Icon(FitIcons.Camera, null, Modifier.size(22.dp), tint = FitColors.Ground)
+                }
+            }
+        }
+        Text(
+            name, Modifier.padding(top = 14.dp).testTag(TestTags.SCREEN_TITLE).semantics { heading() },
+            style = MaterialTheme.typography.headlineMedium, textAlign = TextAlign.Center,
+        )
+        SaveLine(if (s.saving) stringResource(Res.string.profile_saving) else done?.resolve() ?: s.profile?.email.orEmpty(), done != null, s.saving)
+    }
 }
 
 @Composable
-private fun SignOut(vm: ProfileViewModel) =
-    FitSecondaryButton(stringResource(Res.string.profile_sign_out), vm::signOut, Modifier.fillMaxWidth().testTag(TestTags.SIGN_OUT), icon = FitIcons.SignOut)
+private fun PhotoSheet(picker: PhotoPicker, had: Boolean, onRemove: () -> Unit, onDismiss: () -> Unit) {
+    FitSheet(title = stringResource(Res.string.profile_photo), onDismiss = onDismiss) { sheet ->
+        RowsCard(
+            listOfNotNull(
+                picker.fromCamera?.let { open ->
+                    @Composable { FitRow(stringResource(Res.string.photo_take), icon = FitIcons.Camera, onClick = { sheet.close(open) }) }
+                },
+                @Composable { FitRow(stringResource(Res.string.photo_gallery), icon = FitIcons.Picture, onClick = { sheet.close(picker.fromGallery) }) },
+                if (had) {
+                    @Composable { FitRow(stringResource(Res.string.photo_remove), icon = FitIcons.Close, onClick = { sheet.close(onRemove) }) }
+                } else {
+                    null
+                },
+            ),
+        )
+    }
+}
 
-/** Your initials over the panel's edge, your name, and under it your address or how saving went. */
-@Composable
-private fun Who(name: String, s: ProfileUiState) {
-    Box(Modifier.height(6.dp).clearAndSetSemantics { }) {
-        Box(
-            Modifier.wrapContentSize(Alignment.BottomStart, unbounded = true).size(88.dp).background(FitColors.Accent, CircleShape).border(5.dp, FitColors.Ground, CircleShape),
-            contentAlignment = Alignment.Center,
-        ) { Text(initials(name), style = MaterialTheme.typography.headlineMedium, color = FitColors.OnAccent) }
-    }
-    Text(name, Modifier.padding(top = 14.dp).testTag(TestTags.SCREEN_TITLE).semantics { heading() }, style = headlineFor(name))
-    val done = s.message?.takeIf { !s.messageIsError }
-    val line = when {
-        s.saving -> stringResource(Res.string.profile_saving)
-        done != null -> done.resolve()
-        else -> s.profile?.email.orEmpty()
-    }
-    Text(
-        line,
-        (if (done != null) Modifier.testTag(TestTags.MESSAGE) else Modifier).semantics { if (s.saving || done != null) liveRegion = LiveRegionMode.Polite },
-        style = MaterialTheme.typography.bodyLarge, color = FitColors.Muted,
-    )
+/** "Edon Idrizi" is "EI". */
+internal fun initials(name: String): String {
+    val words = name.split(' ').filter { it.isNotBlank() }
+    return listOfNotNull(words.firstOrNull(), words.drop(1).lastOrNull()).joinToString("") { it.take(1).uppercase() }
 }
 
 @Composable
@@ -284,9 +265,6 @@ internal fun sexName(sex: Sex): String = stringResource(
         Sex.UNSPECIFIED -> Res.string.profile_not_set
     },
 )
-
-/** "Europe/Belgrade" is "Belgrade", "America/Argentina/Buenos_Aires" "Buenos Aires". */
-internal fun zoneCity(id: String): String = id.substringAfterLast('/').replace('_', ' ')
 
 @Composable
 private fun sourceLabel(source: ValueSource?) = stringResource(
@@ -317,6 +295,5 @@ private fun ProfileSheets(choice: ProfileChoice?, form: ProfileForm, vm: Profile
         ProfileChoice.RESTING_HR -> NumberSheet(
             stringResource(Res.string.profile_resting_hr), form.restingHr, 25..120, 60, null, tenths = false, { v -> vm.pick { copy(restingHr = v) } }, onDismiss,
         )
-        ProfileChoice.TIME_ZONE -> TimeZoneSheet(form.timezone, { v -> vm.pick { copy(timezone = v) } }, onDismiss)
     }
 }

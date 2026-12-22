@@ -1,5 +1,8 @@
 package io.fitplatform.data.api
 
+import io.fitplatform.contracts.api.account.AccountDto
+import io.fitplatform.contracts.api.account.ChangePasswordRequest
+import io.fitplatform.contracts.api.account.UpdateAccountRequest
 import io.fitplatform.contracts.api.activity.ActivityShoeDto
 import io.fitplatform.contracts.api.activity.ShoeChangeRequest
 import io.fitplatform.contracts.api.activity.NewShoeRequest
@@ -11,9 +14,7 @@ import io.fitplatform.contracts.api.integration.ConnectIntervalsRequest
 import io.fitplatform.contracts.api.integration.IntervalsDto
 import io.fitplatform.contracts.api.integration.GarminSyncDto
 import io.fitplatform.contracts.api.integration.IntegrationDto
-import io.fitplatform.contracts.api.progress.GarminPredictionsDto
 import io.fitplatform.contracts.api.progress.ProgressDto
-import io.fitplatform.contracts.api.progress.SetGarminPredictionRequest
 import io.fitplatform.contracts.api.ContractsJson
 import io.fitplatform.contracts.api.activity.ActivityDetailDto
 import io.fitplatform.contracts.api.activity.ActivityStreamsDto
@@ -45,6 +46,7 @@ import io.ktor.client.call.body
 import io.ktor.client.engine.HttpClientEngine
 import io.ktor.client.plugins.HttpTimeout
 import io.ktor.client.request.prepareGet
+import io.ktor.client.statement.bodyAsBytes
 import io.ktor.client.statement.bodyAsChannel
 import io.ktor.utils.io.readAvailable
 import kotlinx.io.buffered
@@ -86,6 +88,12 @@ import kotlinx.datetime.LocalDate
 /** A non-2xx response, with the server's problem details when it sent them. */
 class ApiCallException(val status: Int, val problem: ApiProblem?) :
     RuntimeException("HTTP $status ${problem?.code ?: ""} ${problem?.detail ?: problem?.title ?: ""}")
+
+sealed interface PhotoAnswer {
+    data object Same : PhotoAnswer
+    data object None : PhotoAnswer
+    class New(val tag: String, val jpeg: ByteArray) : PhotoAnswer
+}
 
 data class ApiConfig(val baseUrl: String, val logging: Boolean = false)
 
@@ -234,9 +242,6 @@ class FitApi(engine: HttpClientEngine, config: ApiConfig, private val session: S
 
     suspend fun progress(weeks: Int): ProgressDto = client.get(ApiPaths.PROGRESS) { parameter("weeks", weeks) }.bodyOrThrow()
 
-    suspend fun setGarminPrediction(req: SetGarminPredictionRequest): GarminPredictionsDto =
-        client.put(ApiPaths.PROGRESS_GARMIN_PREDICTIONS) { setBody(req) }.bodyOrThrow()
-
     suspend fun shoes(): ShoesDto = client.get(ApiPaths.ME_SHOES).bodyOrThrow()
 
     suspend fun addShoe(req: NewShoeRequest): ShoeDto = client.post(ApiPaths.ME_SHOES) { setBody(req) }.bodyOrThrow()
@@ -272,6 +277,49 @@ class FitApi(engine: HttpClientEngine, config: ApiConfig, private val session: S
                 }
             }
         }
+    }
+
+    suspend fun account(): AccountDto = client.get(ApiPaths.ME_ACCOUNT).bodyOrThrow()
+
+    suspend fun updateAccount(req: UpdateAccountRequest): AccountDto = client.put(ApiPaths.ME_ACCOUNT) { setBody(req) }.bodyOrThrow()
+
+    /** Your profile picture, unless it is still the one with [tag]. */
+    suspend fun photo(tag: String?): PhotoAnswer {
+        val response = client.get(ApiPaths.ME_PHOTO) { tag?.let { header(HttpHeaders.IfNoneMatch, it) } }
+        return when (response.status) {
+            HttpStatusCode.NotModified -> PhotoAnswer.Same
+            HttpStatusCode.NotFound -> PhotoAnswer.None
+            else -> {
+                response.ensureSuccess()
+                PhotoAnswer.New(response.headers[HttpHeaders.ETag].orEmpty(), response.bodyAsBytes())
+            }
+        }
+    }
+
+    suspend fun setPhoto(jpeg: ByteArray) {
+        client.post(ApiPaths.ME_PHOTO) {
+            setBody(
+                MultiPartFormDataContent(
+                    formData {
+                        append(
+                            ApiPaths.IMPORT_FILE_PART,
+                            jpeg,
+                            Headers.build {
+                                append(HttpHeaders.ContentType, ContentType.Image.JPEG.toString())
+                                append(HttpHeaders.ContentDisposition, "filename=\"photo.jpg\"")
+                            },
+                        )
+                    },
+                ),
+            )
+        }.ensureSuccess()
+    }
+
+    suspend fun removePhoto() = client.delete(ApiPaths.ME_PHOTO).ensureSuccess()
+
+    /** No `Idempotency-Key`, as for [deleteAccount]. */
+    suspend fun changePassword(req: ChangePasswordRequest) {
+        client.post(ApiPaths.ME_PASSWORD) { setBody(req) }.ensureSuccess()
     }
 
     /** No `Idempotency-Key`: the server keeps no fingerprint of a request carrying a password. */

@@ -10,14 +10,8 @@ import io.fitplatform.contracts.api.activity.ActivityStreamsDto
 import io.fitplatform.contracts.api.activity.ActivitySummaryDto
 import io.fitplatform.contracts.api.activity.Sport
 import io.fitplatform.contracts.api.progress.ConsistencyDto
-import io.fitplatform.contracts.api.progress.GarminPredictionDto
-import io.fitplatform.contracts.api.progress.GarminPredictionsDto
 import io.fitplatform.contracts.api.progress.ProgressDto
 import io.fitplatform.contracts.api.progress.ProgressWeekDto
-import io.fitplatform.contracts.api.sync.SyncChangeDto
-import io.fitplatform.contracts.api.sync.SyncChangesDto
-import io.fitplatform.contracts.api.sync.SyncEntityType
-import io.fitplatform.contracts.api.sync.SyncOp
 import io.fitplatform.data.api.ApiConfig
 import io.fitplatform.data.api.FitApi
 import io.fitplatform.data.auth.SessionManager
@@ -73,7 +67,6 @@ class OfflineTest {
             asked += path.removePrefix(ApiPaths.BASE) + (weeks?.let { "?$it" } ?: "")
             when {
                 path == ApiPaths.PROGRESS -> json(ProgressDto.serializer(), progress(weeks!!.toInt()))
-                path == ApiPaths.PROGRESS_GARMIN_PREDICTIONS -> json(GarminPredictionsDto.serializer(), GarminPredictionsDto(listOf(five)))
                 broken != null && broken!! in path -> respond("", HttpStatusCode.InternalServerError)
                 path.endsWith("/streams") -> json(ActivityStreamsDto.serializer(), ActivityStreamsDto(path.split('/').let { it[it.lastIndex - 1] }, 0, null, emptyMap()))
                 else -> json(ActivityDetailDto.serializer(), ActivityDetailDto(activity(path.substringAfterLast("run").toInt())))
@@ -92,7 +85,6 @@ class OfflineTest {
         SignOutCleanup(session, db)
     }
 
-    private val five = GarminPredictionDto(5_000.0, 1_272, LocalDate(2026, 12, 20))
 
     private fun progress(weeks: Int) = ProgressDto(
         asOf = LocalDate(2026, 12, 20), weeks = List(weeks) { ProgressWeekDto(LocalDate(2026, 12, 14), 1, 1.0, 1.0) },
@@ -124,11 +116,6 @@ class OfflineTest {
         assertEquals(progress(12), progress.cached(12))
         assertNull(progress.cached(26))
         assertEquals(52, progress.cached(52)?.weeks?.size)
-
-        connected = true
-        assertEquals(listOf(five), (progress.setGarminPrediction(5_000.0, 1_272) as Outcome.Success).value)
-        assertEquals(listOf(five), progress.cached(12)?.garminPredictions)
-        assertEquals(listOf(five), progress.cached(52)?.garminPredictions, "in every saved range")
 
         session.signedOut()
         assertEquals(0, count("cached_progress"))
@@ -189,9 +176,11 @@ class OfflineTest {
         val driver = JdbcSqliteDriver(JdbcSqliteDriver.IN_MEMORY)
         FitDatabase.Schema.create(driver)
         driver.execute(null, "DROP TABLE cached_progress", 0)
+        driver.execute(null, "DROP TABLE cached_photo", 0)
         FitDatabase.Schema.migrate(driver, 4, FitDatabase.Schema.version)
         val rows = driver.executeQuery(null, "SELECT count(*) FROM cached_progress", { c -> c.next(); QueryResult.Value(c.getLong(0)) }, 0).value
         assertEquals(0L, rows)
-        assertEquals(5L, FitDatabase.Schema.version)
+        assertEquals(6L, FitDatabase.Schema.version)
+        assertNull(FitDatabase(driver).cachedPhotoQueries.selectByUser(userId).executeAsOneOrNull())
     }
 }

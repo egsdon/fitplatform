@@ -53,6 +53,36 @@ val operationNotes: Map<String, OperationNotes> = mapOf(
         description = "Revokes this device's refresh token. Other devices stay signed in. With `pushToken`, this " +
             "phone also stops getting pushes, if the address is this account's.",
     ),
+    "accountGet" to OperationNotes(
+        summary = "Read your account",
+        description = "The email you sign in with, your phone number if you gave one, and since when.",
+    ),
+    "accountUpdate" to OperationNotes(
+        summary = "Change your phone number",
+        description = "Kept as typed and only shown back to you; null or blank takes it away. `400 VALIDATION_FAILED` on `phone` if it can't be one.",
+    ),
+    "accountChangePassword" to OperationNotes(
+        summary = "Change your password",
+        description = "Asks for the current one: `403 INVALID_CREDENTIALS` if it isn't right. The other devices are " +
+            "signed out; the one whose `refreshToken` is sent stays signed in. Not idempotent by `Idempotency-Key`, " +
+            "so no fingerprint of a request with a password is stored.",
+    ),
+    "photoGet" to OperationNotes(
+        summary = "Read your profile picture",
+        description = "A JPEG. `404` without one; `304` when it is still the one in `If-None-Match`.",
+        params = mapOf("If-None-Match" to ParamNote("The `ETag` of the picture you have.")),
+        responseHeaders = mapOf("ETag" to "Changes with every new picture."),
+        fileResponse = "image/jpeg",
+    ),
+    "photoSet" to OperationNotes(
+        summary = "Set your profile picture",
+        description = "Replaces the one before. `400 VALIDATION_FAILED` on `file` unless it is a JPEG of at most 1 MB and 2048 pixels a side.",
+        params = mapOf("file" to ParamNote("The JPEG, already cropped.")),
+    ),
+    "photoRemove" to OperationNotes(
+        summary = "Remove your profile picture",
+        description = "Also fine without one.",
+    ),
     "accountExport" to OperationNotes(
         summary = "Export your data",
         description = "A ZIP of everything stored about you: `account.json` (account, profile, records, " +

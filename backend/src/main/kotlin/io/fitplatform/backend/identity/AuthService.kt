@@ -6,6 +6,7 @@ import io.fitplatform.backend.common.sha256
 import io.fitplatform.backend.config.SecurityProperties
 import io.fitplatform.backend.profile.ProfileRepository
 import io.fitplatform.backend.push.PushDeviceRepository
+import io.fitplatform.contracts.api.account.ChangePasswordRequest
 import io.fitplatform.contracts.api.auth.LoginRequest
 import io.fitplatform.contracts.api.auth.RegisterRequest
 import io.fitplatform.contracts.api.auth.TokenResponse
@@ -105,6 +106,23 @@ class AuthService(
         val row = refreshTokens.findByHash(hash(refreshToken)) ?: return
         refreshTokens.revokeFamily(row.familyId, now())
         if (pushToken != null) pushDevices.remove(row.userId, pushToken)
+    }
+
+    /** Every sign-in ends with the old password, but the one [ChangePasswordRequest.refreshToken] belongs to. */
+    @Transactional
+    fun changePassword(userId: UUID, req: ChangePasswordRequest) {
+        val user = users.findById(userId) ?: throw ApiException(HttpStatus.NOT_FOUND, ErrorCodes.NOT_FOUND, "Account not found")
+        // 403, not 401: the session is fine, and a 401 would make the app refresh its tokens for nothing.
+        if (!passwordEncoder.matches(req.currentPassword, user.passwordHash)) {
+            throw ApiException(HttpStatus.FORBIDDEN, ErrorCodes.INVALID_CREDENTIALS, "That password isn't right")
+        }
+        val errors = Validation.newPassword(req.newPassword, "newPassword")
+        if (errors.isNotEmpty()) throw ApiException.validation(errors)
+        val now = now()
+        users.savePassword(userId, passwordEncoder.encode(req.newPassword)!!, now)
+        val here = req.refreshToken?.let { refreshTokens.findByHash(hash(it)) }?.takeIf { it.userId == userId }?.familyId
+        val ended = refreshTokens.revokeOthers(userId, here, now)
+        log.info("Password changed for user {}; {} other sign-ins ended", userId, ended)
     }
 
     private fun issueTokens(userId: UUID, familyId: UUID, now: Instant): TokenResponse {

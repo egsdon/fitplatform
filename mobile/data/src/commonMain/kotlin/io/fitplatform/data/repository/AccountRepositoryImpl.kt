@@ -1,8 +1,12 @@
 package io.fitplatform.data.repository
 
+import io.fitplatform.contracts.api.account.AccountDto
 import io.fitplatform.contracts.api.account.AccountExportDto
+import io.fitplatform.contracts.api.account.ChangePasswordRequest
+import io.fitplatform.contracts.api.account.UpdateAccountRequest
 import io.fitplatform.data.api.FitApi
 import io.fitplatform.data.auth.SessionManager
+import io.fitplatform.domain.Account
 import io.fitplatform.domain.AccountRepository
 import io.fitplatform.domain.AppError
 import io.fitplatform.domain.LocalFile
@@ -24,6 +28,15 @@ class AccountRepositoryImpl(
     private val folder: Path = SystemTemporaryDirectory,
     private val clock: Clock = Clock.System,
 ) : AccountRepository {
+    override suspend fun get(): Outcome<Account> = apiCall { api.account() }.map { it.toDomain() }
+
+    override suspend fun setPhone(phone: String?): Outcome<Account> = apiCall { api.updateAccount(UpdateAccountRequest(phone)) }.map { it.toDomain() }
+
+    override suspend fun changePassword(current: String, new: String): Outcome<Unit> =
+        apiCall { api.changePassword(ChangePasswordRequest(current, new, session.tokens()?.refreshToken)) }
+
+    private fun AccountDto.toDomain() = Account(email, phone, createdAt)
+
     override suspend fun export(): Outcome<LocalFile> = withContext(io) {
         val name = "fitplatform-export-${clock.todayIn(TimeZone.currentSystemDefault())}.zip"
         val path = Path(folder, name)

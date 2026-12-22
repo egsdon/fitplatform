@@ -19,8 +19,11 @@ object Validation {
     const val PASSWORD_MAX = 128
     const val DISPLAY_NAME_MAX = 60
     const val EMAIL_MAX = 254
+    const val PHONE_MAX = 32
 
     private val emailRegex = Regex("^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$")
+
+    private val phoneRegex = Regex("^\\+?[0-9 ().-]+$")
 
     fun normalizeEmail(email: String): String = email.trim().lowercase()
 
@@ -42,6 +45,14 @@ object Validation {
         password.isBlank() ->
             listOf(FieldError(field, "BLANK", "Password cannot be only spaces"))
         else -> emptyList()
+    }
+
+    /** A number as people write it: digits, with an optional + first and spaces, dots, dashes and brackets among them. Blank is none. */
+    fun phone(phone: String, field: String = "phone"): List<FieldError> {
+        val p = phone.trim()
+        val digits = p.count { it in '0'..'9' }
+        val ok = p.isEmpty() || (p.length <= PHONE_MAX && digits in 6..15 && phoneRegex.matches(p))
+        return if (ok) emptyList() else listOf(FieldError(field, "INVALID_PHONE", "Enter a valid phone number"))
     }
 
     fun displayName(name: String, field: String = "displayName"): List<FieldError> {

@@ -1,7 +1,6 @@
 package io.fitplatform.shared.activities
 
 import androidx.compose.foundation.interaction.MutableInteractionSource
-import io.fitplatform.contracts.api.activity.displayName
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -16,7 +15,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -44,10 +42,8 @@ import io.fitplatform.designsystem.FitChip
 import io.fitplatform.designsystem.FitColors
 import io.fitplatform.designsystem.FitIcons
 import io.fitplatform.designsystem.FitPage
-import io.fitplatform.designsystem.FitPrimaryButton
 import io.fitplatform.designsystem.PanelOverlap
 import io.fitplatform.designsystem.PagePart
-import io.fitplatform.designsystem.RoundButton
 import io.fitplatform.designsystem.SectionTitle
 import io.fitplatform.designsystem.SmallNote
 import io.fitplatform.designsystem.pageTopPadding
@@ -62,8 +58,6 @@ import io.fitplatform.shared.resources.Res
 import io.fitplatform.shared.resources.activities_empty_text
 import io.fitplatform.shared.resources.activities_empty_title
 import io.fitplatform.shared.resources.activities_filter_all
-import io.fitplatform.shared.resources.activities_import_file
-import io.fitplatform.shared.resources.activities_import_icon
 import io.fitplatform.shared.resources.activities_last_week
 import io.fitplatform.shared.resources.activities_this_week
 import io.fitplatform.shared.resources.activities_week_ran
@@ -91,7 +85,6 @@ import kotlin.time.Clock
 fun ActivitiesScreen(onOpen: (String) -> Unit, modifier: Modifier = Modifier, chosen: Chosen? = null) {
     val vm = koinViewModel<ActivitiesViewModel>()
     val s by vm.state.collectAsStateWithLifecycle()
-    val pickFile = rememberFilePicker(onPicked = vm::import, onError = vm::showError)
 
     // Pull new activities whenever the tab comes back to the foreground.
     LifecycleResumeEffect(Unit) {
@@ -115,11 +108,6 @@ fun ActivitiesScreen(onOpen: (String) -> Unit, modifier: Modifier = Modifier, ch
         onRefresh = vm::sync,
         bar = {
             PageTitle(stringResource(Res.string.tab_activities))
-            if (s.importing) {
-                CircularProgressIndicator(Modifier.padding(12.dp).size(24.dp), color = FitColors.White, strokeWidth = 2.dp)
-            } else {
-                RoundButton(FitIcons.Upload, stringResource(Res.string.activities_import_icon), pickFile)
-            }
         },
         top = {
             Column(Modifier.fillMaxWidth().padding(top = pageTopPadding(), bottom = PanelOverlap + if (s.sports.size > 1) 18.dp else 4.dp)) {
@@ -135,7 +123,6 @@ fun ActivitiesScreen(onOpen: (String) -> Unit, modifier: Modifier = Modifier, ch
                     icon = FitIcons.Activity,
                     title = stringResource(Res.string.activities_empty_title),
                     message = stringResource(Res.string.activities_empty_text),
-                    action = { FitPrimaryButton(stringResource(Res.string.activities_import_file), pickFile, loading = s.importing) },
                 )
             }
             else -> weeks.forEachIndexed { i, (monday, list) ->
@@ -165,7 +152,7 @@ private fun Filters(sports: List<Sport>, filter: Sport?, onFilter: (Sport?) -> U
     }
 }
 
-/** The week, what was run in it, and the watch its activities are from: Garmin asks that its data name its device. */
+/** The week, and what was run in it. */
 @Composable
 private fun WeekTitle(monday: LocalDate, today: LocalDate, list: List<ActivitySummary>, units: UnitSystem) {
     val thisMonday = TrainingFormat.monday(today)
@@ -176,8 +163,6 @@ private fun WeekTitle(monday: LocalDate, today: LocalDate, list: List<ActivitySu
     }
     val run = ActivityFormat.distanceRound(list.filter { it.sport == Sport.RUNNING }.sumOf { it.distanceM ?: 0.0 }, units)
     SectionTitle(title.resolve(), remark = run?.let { stringResource(Res.string.activities_week_ran, it.resolve()) })
-    val devices = list.mapNotNull { it.device?.displayName() }.distinct()
-    if (devices.isNotEmpty()) SmallNote(devices.joinToString(), Modifier.padding(bottom = 10.dp))
 }
 
 /** The latest activity, with the map of where it was. */

@@ -20,7 +20,7 @@ The short version:
 ## 1. What we collect
 
 **Your account**
-- Your email address, a display name and your time zone.
+- Your email address, a display name and your time zone, and if you add them a phone number and a profile picture.
 - Your password, stored only as a one-way hash (Argon2): we can't read it.
 - Sign-in sessions, stored only as hashes.
 

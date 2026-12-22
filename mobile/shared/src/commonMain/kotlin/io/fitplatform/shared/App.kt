@@ -64,13 +64,15 @@ import io.fitplatform.shared.calendar.WorkoutStart
 import io.fitplatform.shared.home.HomeScreen
 import io.fitplatform.shared.profile.AccountScreen
 import io.fitplatform.shared.profile.ProfileScreen
+import io.fitplatform.shared.profile.SettingsScreen
 import io.fitplatform.shared.progress.ProgressScreen
 import io.fitplatform.shared.progress.YearScreen
 import io.fitplatform.shared.resources.Res
 import io.fitplatform.shared.resources.tab_activities
+import io.fitplatform.shared.resources.tab_home
 import io.fitplatform.shared.resources.tab_plan
 import io.fitplatform.shared.resources.tab_progress
-import io.fitplatform.shared.resources.tab_today
+import io.fitplatform.shared.resources.tab_settings
 import io.fitplatform.shared.trophies.TrophiesScreen
 import io.fitplatform.shared.ui.TestTags
 import kotlin.reflect.KClass
@@ -99,15 +101,17 @@ import org.koin.compose.viewmodel.koinViewModel
 @Serializable data object ProgressRoute
 @Serializable data object YearRoute
 @Serializable data object TrophiesRoute
+@Serializable data object SettingsRoute
 @Serializable data object ProfileRoute
 @Serializable data object AccountRoute
 
 /** A tab: [title] is what it says, in the reader's language; [key] names it for the UI tests, in any language. */
 private enum class Tab(val route: Any, val routeClass: KClass<*>, val key: String, val title: StringResource, val icon: ImageVector) {
-    TODAY(HomeRoute, HomeRoute::class, "Today", Res.string.tab_today, FitIcons.Home),
+    HOME(HomeRoute, HomeRoute::class, "Home", Res.string.tab_home, FitIcons.Home),
     ACTIVITIES(ActivitiesRoute, ActivitiesRoute::class, "Activities", Res.string.tab_activities, FitIcons.Activity),
     PLAN(CalendarRoute, CalendarRoute::class, "Plan", Res.string.tab_plan, FitIcons.Calendar),
     PROGRESS(ProgressRoute, ProgressRoute::class, "Progress", Res.string.tab_progress, FitIcons.Progress),
+    SETTINGS(SettingsRoute, SettingsRoute::class, "Settings", Res.string.tab_settings, FitIcons.Settings),
 }
 
 /** Root composable shared by Android and iOS. */
@@ -147,7 +151,7 @@ private fun MainShell() {
     val nav = rememberNavController()
     val backStack by nav.currentBackStack.collectAsStateWithLifecycle()
     // The tab of the nearest tab screen in the back stack: a run opened from the plan keeps Plan selected.
-    val current = backStack.lastOrNull { it.tab() != null }?.tab() ?: Tab.TODAY
+    val current = backStack.lastOrNull { it.tab() != null }?.tab() ?: Tab.HOME
     // A page opened from a tab has the whole screen, with its own way back.
     val onTab = backStack.lastOrNull()?.let { it.tab() != null } ?: true
 
@@ -164,8 +168,9 @@ private fun MainShellLayout(nav: NavHostController, current: Tab, onTab: Boolean
         NavHost(nav, startDestination = HomeRoute, modifier = modifier, enterTransition = { Enter }, exitTransition = { Exit }) {
             composable<HomeRoute> {
                 HomeScreen(
+                    onOpenSettings = { nav.selectTab(Tab.SETTINGS, current = Tab.HOME) },
                     onOpenProfile = { nav.navigate(ProfileRoute) { launchSingleTop = true } },
-                    onOpenPlanTab = { nav.selectTab(Tab.PLAN, current = Tab.TODAY) },
+                    onOpenPlanTab = { nav.selectTab(Tab.PLAN, current = Tab.HOME) },
                     onOpenWorkout = { id -> nav.navigate(WorkoutRoute(id)) },
                     onOpenActivity = { id -> nav.navigate(ActivityDetailRoute(id)) },
                     onNewPlan = { nav.navigate(NewPlanRoute) },
@@ -251,14 +256,19 @@ private fun MainShellLayout(nav: NavHostController, current: Tab, onTab: Boolean
             composable<ProgressRoute> {
                 ProgressScreen(
                     onOpenActivity = { id -> nav.navigate(ActivityDetailRoute(id)) },
-                    onOpenProfile = { nav.navigate(ProfileRoute) },
                     onOpenYear = { nav.navigate(YearRoute) { launchSingleTop = true } },
                     onOpenTrophies = { nav.navigate(TrophiesRoute) { launchSingleTop = true } },
                 )
             }
             composable<TrophiesRoute> { TrophiesScreen(onBack = { nav.popIfOn(TrophiesRoute::class) }, onOpenActivity = { id -> nav.navigate(ActivityDetailRoute(id)) }) }
             composable<YearRoute> { YearScreen(onBack = { nav.popIfOn(YearRoute::class) }, onOpenActivity = { id -> nav.navigate(ActivityDetailRoute(id)) }) }
-            composable<ProfileRoute> { ProfileScreen(onBack = { nav.popIfOn(ProfileRoute::class) }, onOpenAccount = { nav.navigate(AccountRoute) { launchSingleTop = true } }) }
+            composable<SettingsRoute> {
+                SettingsScreen(
+                    onOpenProfile = { nav.navigate(ProfileRoute) { launchSingleTop = true } },
+                    onOpenAccount = { nav.navigate(AccountRoute) { launchSingleTop = true } },
+                )
+            }
+            composable<ProfileRoute> { ProfileScreen(onBack = { nav.popIfOn(ProfileRoute::class) }) }
             composable<AccountRoute> { AccountScreen(onBack = { nav.popIfOn(AccountRoute::class) }) }
         }
     }

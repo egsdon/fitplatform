@@ -9,7 +9,8 @@
     <!-- Tab bar and rail -->
     <string name="tab_activities">Activities</string>
     <string name="tab_progress">Progress</string>
-    <string name="tab_today">Today</string>
+    <string name="tab_home">Home</string>
+    <string name="tab_settings">Settings</string>
     <string name="tab_plan">Plan</string>
 
     <!-- Home -->
@@ -25,7 +26,7 @@
     <string name="unit_minutes_short">min</string>
     <!-- When the connection's status can't be read, as when offline. -->
     <string name="home_garmin_unknown">Activities from your watch</string>
-    <string name="home_garmin_not_connected">Not connected. Connect it in Profile.</string>
+    <string name="home_garmin_not_connected">Not connected. Connect it in Settings.</string>
     <string name="home_garmin_reconnect">Garmin needs connecting again.</string>
 
     <!-- Used on several screens -->
@@ -39,11 +40,11 @@
     <!-- Activities: the list -->
     <!-- Beside the list on a tablet, before an activity is chosen -->
     <string name="activities_choose_one">Choose an activity to see it here.</string>
-    <string name="activities_import_icon">Import FIT or ZIP file</string>
     <string name="activities_filter_all">All</string>
     <string name="activities_empty_title">No activities yet</string>
-    <string name="activities_empty_text">With Garmin connected, your watch's activities appear here. You can also import a FIT or ZIP file.</string>
-    <string name="activities_import_file">Import file</string>
+    <string name="activities_empty_text">Connect your watch in Settings, or import a file there.</string>
+    <string name="import_title">Import activities</string>
+    <string name="import_text">A FIT or ZIP file</string>
     <string name="activities_offline">Offline. Showing saved data.</string>
     <!-- %1$s: the file name -->
     <string name="activities_importing">Importing %1$s…</string>
@@ -78,18 +79,13 @@
     <string name="activity_offline_summary_only">Offline. Open this activity once with a connection to keep its charts.</string>
     <string name="activity_offline_nothing">You're offline, and this activity isn't saved on this phone yet.</string>
     <string name="stat_training_load">Training load</string>
-    <string name="stat_from_watch">From your watch</string>
+    <string name="stat_from_watch">Watch</string>
     <string name="map_open_full_screen">Open the map full screen</string>
     <string name="map_shape_only">No map right now, route shape only</string>
     <string name="map_of_route">Map of the route</string>
     <string name="map_close">Close map</string>
     <string name="route_shape">Route shape</string>
-    <!-- %1$s: the device, such as Forerunner 965 -->
-    <string name="sources_device">Recorded by your %1$s.</string>
-    <string name="sources_watch">Recorded by your watch.</string>
-    <string name="sources_calculated">The pace of each part, the best parts and the time without stops are calculated from it.</string>
-    <!-- %1$s: a software version, such as 21.19 -->
-    <string name="sources_software">Watch software %1$s.</string>
+    <string name="sources_calculated">The pace of each part, the best parts and the time without stops are calculated.</string>
 
     <!-- Activities: charts -->
     <string name="charts_no_data">No data here</string>
@@ -126,15 +122,6 @@
     <!-- For screen readers. %1$s, %2$s: the first and latest values -->
     <string name="progress_vo2max_description">VO₂max by week, from %1$s to %2$s.</string>
     <string name="progress_vo2max_note">This app's estimate, from your best result in 12 weeks. Hold the number for its decimals.</string>
-    <string name="progress_predictions">If you raced today</string>
-    <string name="progress_predictions_none">Garmin's times for you. Copy them from your watch: tap a distance.</string>
-    <string name="progress_predictions_note">Garmin's times, copied from your watch. Tap one to change it.</string>
-    <!-- In place of a time nobody has set yet -->
-    <string name="progress_prediction_set">Set</string>
-    <!-- Under a race distance. %1$s: the pace, "4:14 /km"; %2$s: the day it was set, "20 Dec" -->
-    <string name="progress_prediction_on">%1$s · set %2$s</string>
-    <string name="progress_prediction_where">On your watch: performance glance, START, then DOWN.</string>
-    <string name="progress_prediction_clear">Clear</string>
     <string name="progress_records">Records</string>
     <string name="progress_recovery">Recovery</string>
     <string name="progress_recovery_description">%1$s by week.</string>
@@ -142,7 +129,20 @@
     <string name="progress_recovery_note_total">Weekly totals.</string>
     <string name="progress_week_value">%1$s, week of %2$s</string>
     <string name="home_last_night">Last night</string>
+    <string name="progress_recovery_note_highest">Weekly averages of each day's highest.</string>
     <string name="recovery_sleep">Sleep</string>
+    <string name="sleep_deep">Deep</string>
+    <string name="sleep_light">Light</string>
+    <string name="sleep_rem">REM</string>
+    <string name="sleep_awake">Awake</string>
+    <!-- Home's cards. %1$d: today's highest Body Battery -->
+    <string name="insight_battery_high">Highest %1$d</string>
+    <!-- %1$d, %2$d: milliseconds -->
+    <string name="insight_hrv_range">Normal for you: %1$d to %2$d ms</string>
+    <string name="insight_stress_rest">Rest</string>
+    <string name="insight_stress_low">Low</string>
+    <string name="insight_stress_medium">Medium</string>
+    <string name="insight_stress_high">High</string>
     <string name="recovery_sleep_score">Score %1$d</string>
     <string name="recovery_hrv">HRV</string>
     <string name="recovery_hrv_balanced">Balanced</string>
@@ -238,7 +238,7 @@
     <!-- %1$s: the day Garmin last changed it -->
     <string name="progress_vo2max_garmin_note">Last changed %1$s. Hold the number for its decimals.</string>
     <!-- In the bubble over the number, when Garmin sent only the whole one -->
-    <string name="progress_vo2max_no_decimals">Garmin sent no decimals</string>
+    <string name="progress_vo2max_no_decimals">No decimals for this one</string>
     <!-- For screen readers. %1$s: the number, with its decimals -->
     <string name="progress_vo2max_value">VO₂max %1$s</string>
     <!-- In the bubble over the chart. %1$s: the number; %2$s: the week's Monday -->
@@ -297,9 +297,34 @@
     <string name="profile_enter_whole_number">Enter a whole number</string>
     <string name="profile_birth_date_format">Use the format YYYY-MM-DD</string>
     <string name="profile_your_data">Your data</string>
-    <string name="account_title">Account</string>
-    <string name="account_row_text">Export, sign out, delete</string>
-    <string name="account_signed_in_as">Signed in as %1$s</string>
+    <string name="profile_title">Profile</string>
+    <string name="profile_photo">Your picture</string>
+    <string name="photo_change">Change picture</string>
+    <string name="photo_take">Take a photo</string>
+    <string name="photo_gallery">Choose from gallery</string>
+    <string name="photo_remove">Remove picture</string>
+    <string name="photo_crop_title">Place your picture</string>
+    <string name="photo_crop_hint">Drag to move, pinch to zoom</string>
+    <string name="photo_use">Use picture</string>
+    <string name="photo_unreadable">That picture couldn\'t be opened. Try another one.</string>
+    <string name="photo_no_camera">The camera couldn\'t be opened.</string>
+    <string name="account_title">My account</string>
+    <string name="account_row_text">Email, phone number, password</string>
+    <string name="account_since">Since %1$s</string>
+    <string name="account_email">Email</string>
+    <string name="account_phone">Phone number</string>
+    <string name="account_phone_add">Add</string>
+    <string name="account_phone_remove">Remove</string>
+    <string name="account_save">Save</string>
+    <string name="account_saving">Saving…</string>
+    <string name="account_password">Password</string>
+    <string name="account_password_change">Change</string>
+    <string name="account_password_title">Change password</string>
+    <string name="account_password_text">Your other devices are signed out.</string>
+    <string name="account_password_current">Current password</string>
+    <string name="account_password_new">New password</string>
+    <string name="account_password_changed">Password changed</string>
+    <string name="account_password_same">Pick one that is different from your current one.</string>
     <string name="account_export_ask_title">Export everything?</string>
     <string name="account_export_ask_text">A ZIP with your profile, your plans and all your activities. It can take a minute, then you pick where it goes.</string>
     <string name="account_export_start">Export</string>
@@ -320,7 +345,7 @@
     <!-- Profile: the Garmin card -->
     <string name="garmin_title">Garmin Connect</string>
     <string name="garmin_checking">Checking…</string>
-    <string name="garmin_not_configured">Not set up on this server yet. Meanwhile, import .FIT files from Activities.</string>
+    <string name="garmin_not_configured">Not set up on this server yet. Meanwhile, import .FIT files in Settings.</string>
     <string name="garmin_not_connected">Not connected</string>
     <string name="garmin_connected">Connected</string>
     <!-- %1$s: a date, such as Tue 15 Dec -->
@@ -341,8 +366,6 @@
     <string name="garmin_result_connected">Garmin connected.</string>
     <string name="garmin_result_denied">You didn't allow access at Garmin, so nothing changed.</string>
     <string name="garmin_result_expired">That sign-in took too long or was already used. Connect again.</string>
-    <!-- On Progress, when some of its numbers come from Garmin devices: Garmin asks for the credit (docs/04, 4.7). -->
-    <string name="garmin_derived">With data from Garmin devices.</string>
     <string name="garmin_result_failed">Connecting to Garmin didn't work.</string>
 
     <!-- Coach: what the coach knows, and its weekly review -->
@@ -437,7 +460,7 @@
     <string name="workout_move">Move</string>
     <string name="workout_plan_again">Plan it again</string>
     <string name="workout_which_run">Which run was it?</string>
-    <string name="workout_no_candidates">No runs of this sport within a week of the planned day. Import the run in Activities first.</string>
+    <string name="workout_no_candidates">No runs of this sport within a week of the planned day. Import the run in Settings first.</string>
     <!-- The workout editor -->
     <string name="editor_new_workout">New workout</string>
     <string name="editor_edit_workout">Edit workout</string>
@@ -521,7 +544,7 @@
     <string name="plan_paces_you_picked">You picked these.</string>
     <string name="plan_not_set">Not set</string>
     <string name="plan_from_your_profile">From your profile</string>
-    <string name="plan_set_max_hr">Set it in Profile for heart-rate targets</string>
+    <string name="plan_set_max_hr">Set it in Settings for heart-rate targets</string>
     <!-- %1$d: the week's number in the plan -->
     <string name="plan_week_n">Week %1$d</string>
     <!-- A plan's week with fewer runs than asked for: %1$d the runs in it, %2$d the runs asked for. -->
@@ -557,15 +580,9 @@
     <string name="plan_paused">Paused. Resume it when you're ready.</string>
     <string name="plan_resumed">Resumed.</string>
     <string name="plan_stopped">Plan stopped. Its workouts from today on are off your calendar.</string>
-    <!-- Race distances for a recent result -->
-    <string name="plan_result_5k">5K</string>
-    <string name="plan_result_10k">10K</string>
-    <string name="plan_result_half_marathon">Half marathon</string>
-    <string name="plan_result_marathon">Marathon</string>
     <string name="plan_choose_race_date">Choose the race date</string>
     <string name="plan_enter_weeks">Enter a number of weeks</string>
     <string name="plan_enter_target_time">Use h:mm:ss, for example 1:45:00</string>
-    <string name="plan_enter_result_time">Enter your time, for example 24:30</string>
     <string name="plan_check_fields">Check the highlighted fields.</string>
     <string name="plan_enter_minutes">Enter whole minutes</string>
 
@@ -631,10 +648,6 @@
     <!-- %1$d: the lap's number -->
     <string name="detail_lap">Lap %1$d</string>
 
-    <!-- Today -->
-    <!-- The round button with your initials, for a screen reader. %1$s: your first name -->
-    <string name="home_profile_of">%1$s's profile</string>
-    <string name="home_profile">Your profile</string>
     <!-- Over the map, leading to that run. %1$s a day: "Friday" -->
     <string name="home_last_run">Last run: %1$s</string>
     <!-- %1$s a day, %2$s the workout -->
@@ -642,7 +655,6 @@
     <!-- Before the next workout's name. %1$s a day: "Tomorrow" -->
     <string name="home_tomorrow">%1$s:</string>
     <string name="home_save_for_watch">Save for watch</string>
-    <string name="home_see_week">See the week</string>
     <string name="home_workout">Workout</string>
     <string name="home_make_plan">Make a plan</string>
     <string name="home_how_it_went">Details</string>
@@ -815,24 +827,12 @@
     <string name="plan_summary_weeks">%1$d weeks</string>
     <string name="plan_summary_runs">%1$d runs a week</string>
     <string name="plan_summary_long_run">Long run on %1$s</string>
-    <string name="plan_your_records">your records</string>
-    <string name="plan_another_time">Another time</string>
-    <string name="plan_another_time_text">Pick a distance and a time</string>
-    <string name="plan_no_result">No time</string>
-    <string name="plan_no_result_text">Workouts then go by heart rate</string>
-    <string name="plan_how_much_now">How much you run now</string>
     <string name="plan_measured_from_runs">Measured from your last 4 weeks</string>
     <string name="plan_a_week">%1$s a week</string>
     <string name="plan_longest_is">Longest run: %1$s</string>
-    <string name="plan_starts_today">Starts today</string>
-    <string name="plan_starts_on">Starts %1$s</string>
     <string name="plan_measure_it">Measure it</string>
     <string name="plan_see_first">You see it first. Nothing is added until you approve it.</string>
     <string name="plan_pace_for">%1$s %2$s for a %3$s</string>
-    <string name="plan_idea_now">Your level now</string>
-    <string name="plan_idea_bit">A bit faster</string>
-    <string name="plan_idea_faster">Faster</string>
-    <string name="plan_idea_big">Big goal</string>
 
     <plurals name="days_to_go">
         <item quantity="one">%1$d day to go</item>

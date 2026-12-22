@@ -48,6 +48,18 @@ object FitIcons {
         }
     }
 
+    /** Two sliders. */
+    val Settings: ImageVector by lazy {
+        line("Settings") {
+            moveTo(3.5f, 8f); horizontalLineTo(12.4f)
+            moveTo(17.6f, 8f); horizontalLineTo(20.5f)
+            circle(15f, 8f, 2.6f)
+            moveTo(3.5f, 16f); horizontalLineTo(6.4f)
+            moveTo(11.6f, 16f); horizontalLineTo(20.5f)
+            circle(9f, 16f, 2.6f)
+        }
+    }
+
     val Profile: ImageVector by lazy {
         line("Profile") {
             moveTo(8f, 8f)
@@ -56,6 +68,23 @@ object FitIcons {
             moveTo(4f, 20.5f)
             curveTo(4f, 16.5f, 7.5f, 14.5f, 12f, 14.5f)
             curveTo(16.5f, 14.5f, 20f, 16.5f, 20f, 20.5f)
+        }
+    }
+
+    val Camera: ImageVector by lazy {
+        line("Camera") {
+            moveTo(3.5f, 7.5f); horizontalLineTo(7.5f); lineTo(9f, 5f); horizontalLineTo(15f); lineTo(16.5f, 7.5f); horizontalLineTo(20.5f)
+            verticalLineTo(19f); horizontalLineTo(3.5f); close()
+            circle(12f, 13f, 3.4f)
+        }
+    }
+
+    /** Hills in a frame. */
+    val Picture: ImageVector by lazy {
+        line("Picture") {
+            moveTo(3.5f, 5f); horizontalLineTo(20.5f); verticalLineTo(19f); horizontalLineTo(3.5f); close()
+            moveTo(3.5f, 16f); lineTo(9f, 11f); lineTo(13f, 14.8f); lineTo(16f, 12.4f); lineTo(20.5f, 16f)
+            circle(15.6f, 8.8f, 1.2f)
         }
     }
 

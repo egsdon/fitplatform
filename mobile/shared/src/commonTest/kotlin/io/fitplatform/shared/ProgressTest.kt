@@ -8,7 +8,6 @@ import io.fitplatform.contracts.api.activity.EffortType
 import io.fitplatform.contracts.api.activity.PersonalRecordDto
 import io.fitplatform.contracts.api.profile.UnitSystem
 import io.fitplatform.contracts.api.progress.ConsistencyDto
-import io.fitplatform.contracts.api.progress.GarminPredictionDto
 import io.fitplatform.contracts.api.progress.LoadPointDto
 import io.fitplatform.contracts.api.progress.ProgressDto
 import io.fitplatform.contracts.api.progress.ProgressWeekDto
@@ -158,9 +157,7 @@ class ProgressViewModelTest {
         val asked = mutableListOf<Int>()
         val saved = mutableMapOf<Int, ProgressDto>()
         var result: (Int) -> Outcome<ProgressDto> = { Outcome.Success(aProgress(it)) }
-        var setting: Outcome<List<GarminPredictionDto>> = Outcome.Success(emptyList())
         override suspend fun cached(weeks: Int) = saved[weeks]
-        override suspend fun setGarminPrediction(distanceMeters: Double, seconds: Int?) = setting
         override suspend fun progress(weeks: Int): Outcome<ProgressDto> {
             asked += weeks
             return result(weeks)
@@ -215,20 +212,5 @@ class ProgressViewModelTest {
         vm.refresh()
         assertFalse(vm.state.value.offline, "only a missing connection is offline")
         assertEquals(AppError.NotFound.userMessage(), vm.state.value.error)
-    }
-
-    @Test
-    fun aTimeGarminPredictsShowsOnceItIsSet() = runTest {
-        val repo = FakeProgress()
-        val vm = ProgressViewModel(repo, NoProfiles())
-        val five = GarminPredictionDto(5_000.0, 1_272, LocalDate(2026, 12, 20))
-        repo.setting = Outcome.Success(listOf(five))
-        vm.setGarminPrediction(5_000.0, 1_272)
-        assertEquals(listOf(five), vm.state.value.progress?.garminPredictions)
-
-        repo.setting = Outcome.Failure(AppError.Network)
-        vm.setGarminPrediction(5_000.0, null)
-        assertEquals(listOf(five), vm.state.value.progress?.garminPredictions, "nothing changed")
-        assertEquals(AppError.Network.userMessage(), vm.state.value.error)
     }
 }

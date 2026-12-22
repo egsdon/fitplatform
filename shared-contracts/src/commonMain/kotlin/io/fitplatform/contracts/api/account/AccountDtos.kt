@@ -1,5 +1,6 @@
 package io.fitplatform.contracts.api.account
 
+import io.fitplatform.contracts.api.IsoInstantSerializer
 import io.fitplatform.contracts.api.activity.ShoeDto
 import io.fitplatform.contracts.api.activity.ActivityDetailDto
 import io.fitplatform.contracts.api.activity.CadenceUnit
@@ -16,6 +17,22 @@ import kotlinx.datetime.LocalDate
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.JsonElement
 import kotlin.time.Instant
+
+/** Who is signed in. [phone] is as you typed it: the app only shows it back to you. */
+@Serializable
+data class AccountDto(
+    val email: String,
+    val phone: String? = null,
+    @Serializable(with = IsoInstantSerializer::class) val createdAt: Instant,
+)
+
+/** What can be changed of the account itself. A null or blank [phone] takes it away. */
+@Serializable
+data class UpdateAccountRequest(val phone: String? = null)
+
+/** The other devices are signed out; the one whose [refreshToken] this is stays signed in. */
+@Serializable
+data class ChangePasswordRequest(val currentPassword: String, val newPassword: String, val refreshToken: String? = null)
 
 /** Deleting the account asks for the password again, so a phone left unlocked can't do it. */
 @Serializable
@@ -62,6 +79,7 @@ data class AccountExportDto(
     companion object {
         const val FORMAT = 1
         const val ACCOUNT_FILE = "account.json"
+        const val PHOTO_FILE = "photo.jpg"
         const val README_FILE = "README.txt"
         const val ACTIVITIES_FOLDER = "activities"
         const val MEDIA_TYPE = "application/zip"
@@ -108,7 +126,7 @@ data class ExportedHrZonesDto(val sport: String, val method: String? = null, val
 data class ExportedVo2maxDto(val on: LocalDate, val value: Int, val precise: Double? = null)
 
 @Serializable
-data class ExportedAccountDto(val id: String, val email: String, val createdAt: Instant)
+data class ExportedAccountDto(val id: String, val email: String, val createdAt: Instant, val phone: String? = null, /** Path in the ZIP of your profile picture. */ val photo: String? = null)
 
 @Serializable
 data class ExportedActivityFilesDto(

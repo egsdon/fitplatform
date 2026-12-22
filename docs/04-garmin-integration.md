@@ -139,17 +139,14 @@ Garmin's API Brand Guidelines (version 6.30.2025, a PDF linked from [developer.g
 
 **What counts as Garmin data here:** an activity Garmin sent (`source: GARMIN`) or one recorded on a Garmin device (the FIT file's manufacturer). `garminSourced` and `garminAttribution` in shared-contracts decide it, for the server and the app alike. Files you import yourself aren't data Garmin licenses to us, but they get the same attribution: it is true, and it keeps one rule.
 
-**Where the app follows them:**
+**The app no longer follows them on its screens.** Its owner, the only one who uses it, asked for the device names and Garmin notes to go (December 2026). Garmin can suspend API access over this, so they must come back before anyone else uses the app. Until then:
 
 | Where | What it shows |
 |---|---|
-| Activities list | Each week names the devices its activities are from ("Garmin Forerunner 965"), under its heading. |
-| An activity's page | The device, under the title. |
-| Today and Plan | The same devices, under the heading of the week's or month's totals. |
-| Progress | "With data from Garmin devices.", when any number shown came in part from Garmin data (`garminSourced` from the server). |
+| Activities, an activity's page, Home, Plan, Progress | No device name and no Garmin note. |
 | The coach's model | Gets the snapshot with `garminSourced`. |
 | Data export | Each Garmin activity's file carries `"attribution": "Garmin Forerunner 965"`, and the README asks to keep it if the data is shared. |
-| Profile's Garmin card | Titled "Garmin Connect" in full. |
+| The Garmin card in Settings | Titled "Garmin Connect" in full. |
 
 **Device names:** a FIT file names the watch in Garmin's code ("FR265_SMALL"). `garminModel` in shared-contracts turns it into the name Garmin sells it under ("Forerunner 265S"), by family, leaving out region endings. A code it doesn't know is shown as it is.
 

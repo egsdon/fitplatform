@@ -18,7 +18,7 @@
   "tags": [
     {
       "name": "Account",
-      "description": "Your account: export everything stored about you, or delete it all."
+      "description": "Your account: phone number, password, export everything stored about you, or delete it all."
     },
     {
       "name": "Activity",
@@ -43,6 +43,10 @@
     {
       "name": "Intervals",
       "description": "intervals.icu, the free way to put planned workouts on a Garmin watch without a cable."
+    },
+    {
+      "name": "Photo",
+      "description": "Your profile picture."
     },
     {
       "name": "Plan",
@@ -1085,6 +1089,78 @@
         }
       }
     },
+    "/api/v1/me/account": {
+      "get": {
+        "tags": [
+          "Account"
+        ],
+        "summary": "Read your account",
+        "description": "The email you sign in with, your phone number if you gave one, and since when.",
+        "operationId": "accountGet",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AccountDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "Account"
+        ],
+        "summary": "Change your phone number",
+        "description": "Kept as typed and only shown back to you; null or blank takes it away. `400 VALIDATION_FAILED` on `phone` if it can't be one.",
+        "operationId": "accountUpdate",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/IdempotencyKey"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateAccountRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AccountDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        }
+      }
+    },
     "/api/v1/me/delete": {
       "post": {
         "tags": [
@@ -1146,6 +1222,160 @@
                 }
               }
             }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        }
+      }
+    },
+    "/api/v1/me/password": {
+      "post": {
+        "tags": [
+          "Account"
+        ],
+        "summary": "Change your password",
+        "description": "Asks for the current one: `403 INVALID_CREDENTIALS` if it isn't right. The other devices are signed out; the one whose `refreshToken` is sent stays signed in. Not idempotent by `Idempotency-Key`, so no fingerprint of a request with a password is stored.",
+        "operationId": "accountChangePassword",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ChangePasswordRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        }
+      }
+    },
+    "/api/v1/me/photo": {
+      "get": {
+        "tags": [
+          "Photo"
+        ],
+        "summary": "Read your profile picture",
+        "description": "A JPEG. `404` without one; `304` when it is still the one in `If-None-Match`.",
+        "operationId": "photoGet",
+        "parameters": [
+          {
+            "name": "If-None-Match",
+            "in": "header",
+            "required": false,
+            "description": "The `ETag` of the picture you have.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "headers": {
+              "ETag": {
+                "description": "Changes with every new picture.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "image/jpeg": {
+                "schema": {
+                  "type": "string",
+                  "contentMediaType": "image/jpeg"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Photo"
+        ],
+        "summary": "Set your profile picture",
+        "description": "Replaces the one before. `400 VALIDATION_FAILED` on `file` unless it is a JPEG of at most 1 MB and 2048 pixels a side.",
+        "operationId": "photoSet",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "file"
+                ],
+                "properties": {
+                  "file": {
+                    "type": "string",
+                    "contentMediaType": "application/octet-stream",
+                    "description": "The JPEG, already cropped."
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "Photo"
+        ],
+        "summary": "Remove your profile picture",
+        "description": "Also fine without one.",
+        "operationId": "photoRemove",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/IdempotencyKey"
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
           },
           "401": {
             "$ref": "#/components/responses/Unauthenticated"
@@ -2530,6 +2760,28 @@
           "ENTERPRISE"
         ]
       },
+      "AccountDto": {
+        "type": "object",
+        "required": [
+          "email",
+          "createdAt"
+        ],
+        "properties": {
+          "email": {
+            "type": "string"
+          },
+          "phone": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
       "ActivityDetailDto": {
         "type": "object",
         "required": [
@@ -3187,6 +3439,27 @@
             "items": {
               "$ref": "#/components/schemas/CalendarDayDto"
             }
+          }
+        }
+      },
+      "ChangePasswordRequest": {
+        "type": "object",
+        "required": [
+          "currentPassword",
+          "newPassword"
+        ],
+        "properties": {
+          "currentPassword": {
+            "type": "string"
+          },
+          "newPassword": {
+            "type": "string"
+          },
+          "refreshToken": {
+            "type": [
+              "string",
+              "null"
+            ]
           }
         }
       },
@@ -6530,6 +6803,17 @@
           "METRIC",
           "IMPERIAL"
         ]
+      },
+      "UpdateAccountRequest": {
+        "type": "object",
+        "properties": {
+          "phone": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
       },
       "UpdateProfileRequest": {
         "type": "object",

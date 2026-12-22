@@ -1,6 +1,8 @@
 package io.fitplatform.data.di
 
+import io.fitplatform.data.repository.PhotoRepositoryImpl
 import io.fitplatform.data.repository.ShoeRepositoryImpl
+import io.fitplatform.domain.PhotoRepository
 import io.fitplatform.domain.ShoeRepository
 import io.fitplatform.data.repository.ReminderSettingsImpl
 import io.fitplatform.domain.ReminderSettings
@@ -64,6 +66,7 @@ fun dataModule(config: ApiConfig): Module = module {
     single<ProgressRepository> { ProgressRepositoryImpl(get(), get(), get(), Dispatchers.IO) }
     single<OfflineCopies> { OfflineCopiesImpl(get(), get(), get(), get(), Dispatchers.IO) }
     single<AccountRepository> { AccountRepositoryImpl(get(), get(), Dispatchers.IO) }
+    single<PhotoRepository> { PhotoRepositoryImpl(get(), get(), get(), Dispatchers.IO) }
     single<IntegrationRepository> { IntegrationRepositoryImpl(get()) }
     single<IntervalsRepository> { IntervalsRepositoryImpl(get()) }
     single<ReminderSettings> { ReminderSettingsImpl(get()) }

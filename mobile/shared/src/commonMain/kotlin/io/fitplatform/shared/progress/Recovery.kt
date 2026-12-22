@@ -1,5 +1,6 @@
 package io.fitplatform.shared.progress
 
+import io.fitplatform.shared.resources.progress_recovery_note_highest
 import kotlinx.datetime.LocalDate
 import io.fitplatform.shared.resources.progress_today
 import io.fitplatform.shared.resources.progress_body
@@ -66,6 +67,7 @@ import org.jetbrains.compose.resources.stringResource
 enum class RecoveryMeasure(val value: (RecoveryWeekDto) -> Double?) {
     SLEEP({ w -> w.sleepSeconds?.let { it / 3600.0 } }),
     HRV({ it.hrv?.toDouble() }),
+    BATTERY({ it.bodyBatteryHigh?.toDouble() }),
     STRESS({ it.stress?.toDouble() }),
     STEPS({ it.steps?.toDouble() }),
     INTENSITY({ it.intensityMinutes?.toDouble() }),
@@ -134,6 +136,7 @@ object RecoveryFormat {
         when (m) {
             RecoveryMeasure.SLEEP -> Res.string.recovery_sleep
             RecoveryMeasure.HRV -> Res.string.recovery_hrv
+            RecoveryMeasure.BATTERY -> Res.string.recovery_body_battery
             RecoveryMeasure.STRESS -> Res.string.recovery_stress
             RecoveryMeasure.STEPS -> Res.string.recovery_steps
             RecoveryMeasure.INTENSITY -> Res.string.recovery_intensity
@@ -145,7 +148,7 @@ object RecoveryFormat {
     /** A week's value as said: "7 h 12", "52 ms", "31", "8 412", "48 bpm", "72.4 kg". */
     fun value(m: RecoveryMeasure, v: Double): UiText = when (m) {
         RecoveryMeasure.SLEEP -> TrainingFormat.hoursMinutesShort((v * 3600).roundToInt())
-        RecoveryMeasure.STRESS -> UiText.Number("${v.roundToInt()}")
+        RecoveryMeasure.BATTERY, RecoveryMeasure.STRESS -> UiText.Number("${v.roundToInt()}")
         RecoveryMeasure.STEPS -> UiText.Plain(grouped(v.roundToInt()))
         RecoveryMeasure.INTENSITY -> UiText.Joined(listOf(UiText.Number("${v.roundToInt()}"), uiText(Res.string.unit_minutes_short)))
         RecoveryMeasure.HRV -> UiText.Joined(listOf(UiText.Number("${v.roundToInt()}"), uiText(Res.string.unit_ms)))
@@ -195,10 +198,29 @@ private fun ByWeek(p: ProgressDto, r: RecoveryDto, options: List<RecoveryMeasure
     if (measures.isEmpty()) return
     var chosen by rememberSaveable(options) { mutableStateOf(measures.first()) }
     val measure = chosen.takeIf { it in measures } ?: measures.first()
-    val byWeek = p.weeks.map { w -> r.weeks.firstOrNull { it.startsOn == w.startsOn }?.let(measure.value) }
-    var picked by remember(measure, r) { mutableStateOf<Int?>(null) }
-    val name = RecoveryFormat.label(measure).resolve()
     FitSegments(measures.map { it to RecoveryFormat.label(it).resolve() }, measure, { chosen = it }, modifier, container = FitColors.Top)
+    RecoveryByWeek(p, r, measure, Modifier.padding(top = 26.dp))
+}
+
+/** One measure week by week, and whether a week is its average or its total. */
+@Composable
+internal fun RecoveryByWeek(p: ProgressDto, r: RecoveryDto, measure: RecoveryMeasure, modifier: Modifier = Modifier) {
+    val byWeek = remember(p, r, measure) { p.weeks.map { w -> r.weeks.firstOrNull { it.startsOn == w.startsOn }?.let(measure.value) } }
+    if (byWeek.count { it != null } < 2) return
+    WeekLine(p, RecoveryFormat.label(measure).resolve(), byWeek, { RecoveryFormat.value(measure, it) }, modifier)
+    val note = when (measure) {
+        RecoveryMeasure.INTENSITY -> Res.string.progress_recovery_note_total
+        RecoveryMeasure.BATTERY -> Res.string.progress_recovery_note_highest
+        else -> Res.string.progress_recovery_note
+    }
+    SmallNote(stringResource(note), Modifier.padding(top = 10.dp))
+}
+
+/** A value for each of the weeks of [p] as a line; a tap says one of them. Nothing with fewer than two to draw a line through. */
+@Composable
+internal fun WeekLine(p: ProgressDto, name: String, byWeek: List<Double?>, words: (Double) -> UiText, modifier: Modifier = Modifier) {
+    if (byWeek.count { it != null } < 2) return
+    var picked by remember(name, byWeek) { mutableStateOf<Int?>(null) }
     FitLineChart(
         series = listOf(LineSeries(name, byWeek, FitColors.White)),
         selected = picked,
@@ -206,10 +228,9 @@ private fun ByWeek(p: ProgressDto, r: RecoveryDto, options: List<RecoveryMeasure
         xLabels = weekLabels(p),
         description = stringResource(Res.string.progress_recovery_description, name),
         height = 110.dp,
-        modifier = Modifier.padding(top = 26.dp),
+        modifier = modifier,
         selectedLabel = picked?.let { i ->
-            byWeek[i]?.let { stringResource(Res.string.progress_week_value, RecoveryFormat.value(measure, it).resolve(), ProgressFormat.shortDate(p.weeks[i].startsOn).resolve()) }
+            byWeek[i]?.let { stringResource(Res.string.progress_week_value, words(it).resolve(), ProgressFormat.shortDate(p.weeks[i].startsOn).resolve()) }
         },
     )
-    SmallNote(stringResource(if (measure == RecoveryMeasure.INTENSITY) Res.string.progress_recovery_note_total else Res.string.progress_recovery_note), Modifier.padding(top = 10.dp))
 }

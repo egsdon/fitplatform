@@ -15,6 +15,7 @@ import io.fitplatform.domain.ProfileDraft
 import io.fitplatform.domain.ProfileRepository
 import io.fitplatform.shared.activities.ActivitiesViewModel
 import io.fitplatform.shared.activities.ActivityFormat
+import io.fitplatform.shared.activities.ImportViewModel
 import io.fitplatform.shared.activities.PickedFile
 import io.fitplatform.shared.activities.decodePolyline
 import io.fitplatform.shared.resources.Res
@@ -193,7 +194,7 @@ class ActivitiesViewModelTest {
     @Test
     fun importReportsWhatHappenedToEachFile() = runTest {
         val repo = FakeActivities()
-        val vm = ActivitiesViewModel(repo, FakeProfiles(UnitSystem.METRIC))
+        val vm = ImportViewModel(repo)
         repo.importResult = Outcome.Success(ImportSummary(2, 1, 0, 3, emptyList()))
         vm.import(PickedFile("export.zip", byteArrayOf(1)))
         assertEquals(listOf("export.zip"), repo.imported)
@@ -221,12 +222,12 @@ class ActivitiesViewModelTest {
                     UiText.Plain("course.fit: This FIT file is not an activity."),
                 ),
             ) to true,
-            ActivitiesViewModel.importMessage(failed),
+            ImportViewModel.importMessage(failed),
         )
         assertEquals(
             UiText.Joined(listOf(UiText.Counted(Res.plurals.import_duplicates, 1))) to false,
-            ActivitiesViewModel.importMessage(ImportSummary(0, 1, 0, 0, emptyList())),
+            ImportViewModel.importMessage(ImportSummary(0, 1, 0, 0, emptyList())),
         )
-        assertEquals(uiText(Res.string.import_nothing) to false, ActivitiesViewModel.importMessage(ImportSummary(0, 0, 0, 0, emptyList())))
+        assertEquals(uiText(Res.string.import_nothing) to false, ImportViewModel.importMessage(ImportSummary(0, 0, 0, 0, emptyList())))
     }
 }

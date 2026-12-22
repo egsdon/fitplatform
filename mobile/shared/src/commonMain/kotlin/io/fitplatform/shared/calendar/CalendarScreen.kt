@@ -48,7 +48,6 @@ import io.fitplatform.designsystem.FitColors
 import io.fitplatform.designsystem.FitIcons
 import io.fitplatform.designsystem.FitPage
 import io.fitplatform.designsystem.FitPrimaryButton
-import io.fitplatform.designsystem.FitRow
 import io.fitplatform.designsystem.FitSecondaryButton
 import io.fitplatform.designsystem.FitSegments
 import io.fitplatform.designsystem.FitTextButton
@@ -120,7 +119,6 @@ import io.fitplatform.shared.resources.plan_race_on
 import io.fitplatform.shared.resources.tab_plan
 import io.fitplatform.shared.resources.week_row_of
 import io.fitplatform.shared.resources.week_row_planned
-import io.fitplatform.shared.ui.GarminWatches
 import io.fitplatform.shared.ui.PageTitle
 import io.fitplatform.shared.ui.TestTags
 import io.fitplatform.shared.ui.loadingPart
@@ -271,7 +269,6 @@ private fun LazyListScope.weekParts(
             Text(remark.resolve(), Modifier.weight(1f).alignByBaseline(), style = MaterialTheme.typography.bodyLarge, color = FitColors.Muted, textAlign = TextAlign.End)
         }
         if (leavesOut(week.planned) || leavesOut(week.actual)) SmallNote(stringResource(Res.string.calendar_totals_incomplete))
-        GarminWatches(week.days.flatMap { it.activities })
     }
     part(key = "plan", top = 14.dp) { PlanCard(s.currentPlan, week, s.today, onOpenPlan, onNewPlan) }
     // A run matched to a workout shows on the workout, not again on its own.
@@ -566,7 +563,6 @@ private fun LazyListScope.monthParts(s: CalendarUiState, onOpenWeek: (LocalDate)
     }
     part(key = "weeks-title", top = 22.dp) {
         SectionTitle(stringResource(Res.string.calendar_weeks))
-        GarminWatches(s.monthMondays.flatMap { m -> s.weeks[m]?.days.orEmpty().flatMap { it.activities } })
     }
     val longest = s.monthMondays.maxOf { m -> s.weeks[m]?.let { maxOf(it.planned.seconds, it.actual.seconds) } ?: 0 }.coerceAtLeast(1)
     s.monthMondays.forEachIndexed { i, monday ->

@@ -53,8 +53,8 @@ class GarminTest {
     @Test
     fun homeSaysWhatGarminDoes() {
         assertEquals("Activities from your watch", home(null))
-        assertEquals("Not set up on this server yet. Meanwhile, import .FIT files from Activities.", home(own.copy(configured = false, status = IntegrationStatus.NOT_CONNECTED)))
-        assertEquals("Not connected. Connect it in Profile.", home(own.copy(status = IntegrationStatus.NOT_CONNECTED)))
+        assertEquals("Not set up on this server yet. Meanwhile, import .FIT files in Settings.", home(own.copy(configured = false, status = IntegrationStatus.NOT_CONNECTED)))
+        assertEquals("Not connected. Connect it in Settings.", home(own.copy(status = IntegrationStatus.NOT_CONNECTED)))
         assertEquals("Garmin needs connecting again.", home(own.copy(status = IntegrationStatus.NEEDS_REAUTH)))
         assertEquals("New activities from your watch arrive by themselves.", home(own))
         val checked = own.copy(lastSuccessfulSyncAt = Instant.parse("2026-12-20T13:05:00Z"))

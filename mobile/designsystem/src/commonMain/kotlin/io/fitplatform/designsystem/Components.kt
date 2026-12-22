@@ -161,19 +161,6 @@ fun RoundButton(
     }
 }
 
-/** A round button with the initials of whose app it is. */
-@Composable
-fun InitialsButton(initials: String, contentDescription: String, onClick: () -> Unit, modifier: Modifier = Modifier) {
-    Surface(
-        onClick, modifier.size(48.dp).semantics { this.contentDescription = contentDescription },
-        shape = CircleShape, color = FitColors.Lifted, contentColor = FitColors.White,
-    ) {
-        Box(Modifier.clearAndSetSemantics {}, contentAlignment = Alignment.Center) {
-            Text(initials, style = MaterialTheme.typography.titleSmall)
-        }
-    }
-}
-
 /** A pill on a map or chart that says what is shown, leading to it when [onClick] is given. */
 @Composable
 fun TopPill(text: String, modifier: Modifier = Modifier, onClick: (() -> Unit)? = null) {

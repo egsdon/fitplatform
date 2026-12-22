@@ -89,7 +89,6 @@ import io.fitplatform.shared.resources.date_tomorrow
 import io.fitplatform.shared.resources.home_save_for_watch
 import io.fitplatform.shared.resources.move_dots
 import io.fitplatform.shared.resources.move_title
-import io.fitplatform.shared.resources.step_until_lap
 import io.fitplatform.shared.resources.value_spm
 import io.fitplatform.shared.resources.workout_about
 import io.fitplatform.shared.resources.workout_back_to_calendar
@@ -194,7 +193,7 @@ fun WorkoutScreen(id: String, onBack: () -> Unit, onOpenActivity: (String) -> Un
                 when {
                     w == null || s.gone -> Spacer(Modifier.height(40.dp))
                     targets != null -> TargetBars(targets, stringResource(Res.string.workout_chart))
-                    else -> WorkoutBars(w.definition, s.units, height = 140.dp, labels = true)
+                    else -> WorkoutPicture(w.definition, s.units, height = 140.dp, labels = true)
                 }
             }
         },

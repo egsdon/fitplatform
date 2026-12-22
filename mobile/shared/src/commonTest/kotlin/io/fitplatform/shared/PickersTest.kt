@@ -33,7 +33,7 @@ import io.fitplatform.shared.calendar.TrainingFormat
 import io.fitplatform.shared.calendar.startPace
 import io.fitplatform.shared.calendar.weekWords
 import io.fitplatform.shared.calendar.wheelValues
-import io.fitplatform.shared.home.initials
+import io.fitplatform.shared.profile.initials
 import io.fitplatform.shared.profile.dayOf
 import io.fitplatform.shared.profile.tenthsOf
 import io.fitplatform.shared.profile.zoneCity

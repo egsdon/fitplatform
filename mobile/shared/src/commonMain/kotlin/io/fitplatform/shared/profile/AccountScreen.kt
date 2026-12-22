@@ -17,27 +17,45 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import io.fitplatform.contracts.validation.Validation
 import io.fitplatform.designsystem.FitColors
 import io.fitplatform.designsystem.FitIcons
 import io.fitplatform.designsystem.FitPage
 import io.fitplatform.designsystem.FitPasswordField
+import io.fitplatform.designsystem.FitPrimaryButton
 import io.fitplatform.designsystem.FitRow
 import io.fitplatform.designsystem.FitSecondaryButton
+import io.fitplatform.designsystem.FitSheet
+import io.fitplatform.designsystem.FitTextField
 import io.fitplatform.designsystem.PanelOverlap
 import io.fitplatform.designsystem.RowsCard
 import io.fitplatform.designsystem.SectionTitle
 import io.fitplatform.designsystem.Streets
 import io.fitplatform.designsystem.pageTopPadding
 import io.fitplatform.designsystem.part
+import io.fitplatform.shared.Dates
 import io.fitplatform.shared.resolve
 import io.fitplatform.shared.resources.Res
+import io.fitplatform.shared.resources.account_email
 import io.fitplatform.shared.resources.account_export_ask_text
 import io.fitplatform.shared.resources.account_export_ask_title
 import io.fitplatform.shared.resources.account_export_start
-import io.fitplatform.shared.resources.account_signed_in_as
+import io.fitplatform.shared.resources.account_password
+import io.fitplatform.shared.resources.account_password_change
+import io.fitplatform.shared.resources.account_password_current
+import io.fitplatform.shared.resources.account_password_new
+import io.fitplatform.shared.resources.account_password_text
+import io.fitplatform.shared.resources.account_password_title
+import io.fitplatform.shared.resources.account_phone
+import io.fitplatform.shared.resources.account_phone_add
+import io.fitplatform.shared.resources.account_phone_remove
+import io.fitplatform.shared.resources.account_save
+import io.fitplatform.shared.resources.account_saving
+import io.fitplatform.shared.resources.account_since
 import io.fitplatform.shared.resources.account_title
 import io.fitplatform.shared.resources.action_cancel
 import io.fitplatform.shared.resources.auth_hide
@@ -53,21 +71,27 @@ import io.fitplatform.shared.resources.profile_preparing
 import io.fitplatform.shared.resources.profile_sign_out
 import io.fitplatform.shared.resources.profile_your_data
 import io.fitplatform.shared.resources.profile_your_password
+import io.fitplatform.shared.resources.register_password_hint
 import io.fitplatform.shared.ui.BackButton
 import io.fitplatform.shared.ui.TestTags
+import kotlinx.datetime.TimeZone
+import kotlinx.datetime.toLocalDateTime
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
 
 /**
- * Your account, apart from your profile: who is signed in, exporting everything, signing out and deleting the
- * account. Exporting asks first, and deleting needs the password, so neither starts from a stray tap.
+ * Your account, apart from your profile: email, phone number, password, exporting everything, signing out and
+ * deleting the account. Exporting asks first, and deleting needs the password, so neither starts from a stray tap.
  */
 @Composable
 fun AccountScreen(onBack: () -> Unit) {
     val vm = koinViewModel<ProfileViewModel>()
     val s by vm.state.collectAsStateWithLifecycle()
+    val mine = koinViewModel<MyAccountViewModel>()
+    val m by mine.state.collectAsStateWithLifecycle()
     LifecycleResumeEffect(Unit) {
         vm.refresh()
+        mine.refresh()
         onPauseOrDispose { }
     }
     val save = rememberFileSaver(onDone = vm::exportHandled)
@@ -80,12 +104,34 @@ fun AccountScreen(onBack: () -> Unit) {
         top = { Streets(Modifier.fillMaxWidth().height(pageTopPadding() + 40.dp + PanelOverlap)) },
         bar = { BackButton(onBack) },
         scrolledTitle = title,
+        picture = true,
     ) {
         part(key = "who") {
             Text(title, Modifier.testTag(TestTags.SCREEN_TITLE).semantics { heading() }, style = MaterialTheme.typography.headlineLarge)
-            s.profile?.email?.let {
-                Text(stringResource(Res.string.account_signed_in_as, it), Modifier.padding(top = 4.dp), style = MaterialTheme.typography.bodyLarge, color = FitColors.Muted)
+            m.account?.let {
+                val since = Dates.monthYear(it.createdAt.toLocalDateTime(TimeZone.currentSystemDefault()).date).resolve()
+                Text(stringResource(Res.string.account_since, since), Modifier.padding(top = 4.dp), style = MaterialTheme.typography.bodyLarge, color = FitColors.Muted)
             }
+        }
+        part(key = "details", top = 24.dp) {
+            RowsCard(
+                listOf(
+                    { FitRow(stringResource(Res.string.account_email), Modifier.testTag(TestTags.ACCOUNT_EMAIL), remark = m.account?.email ?: s.profile?.email) },
+                    {
+                        FitRow(
+                            stringResource(Res.string.account_phone), Modifier.testTag(TestTags.ACCOUNT_PHONE),
+                            remark = m.account?.phone ?: m.problem?.resolve(), onClick = mine::openPhone, enabled = m.account != null,
+                            value = if (m.account != null && m.account?.phone == null) stringResource(Res.string.account_phone_add) else null,
+                        )
+                    },
+                    {
+                        FitRow(
+                            stringResource(Res.string.account_password), Modifier.testTag(TestTags.CHANGE_PASSWORD),
+                            remark = m.message?.resolve() ?: "••••••••", onClick = mine::openPassword, value = stringResource(Res.string.account_password_change),
+                        )
+                    },
+                ),
+            )
         }
         part(key = "data", top = 28.dp) {
             SectionTitle(stringResource(Res.string.profile_your_data))
@@ -119,8 +165,62 @@ fun AccountScreen(onBack: () -> Unit) {
         }
     }
 
+    m.phone?.let { PhoneSheet(it, had = m.account?.phone != null, mine) }
+    m.password?.let { ChangePassword(it, mine) }
     if (d.exportAsked) ExportAsk(vm)
     if (d.deleteOpen) DeleteAccount(d, vm)
+}
+
+@Composable
+private fun PhoneSheet(form: PhoneForm, had: Boolean, vm: MyAccountViewModel) {
+    FitSheet(
+        title = stringResource(Res.string.account_phone),
+        onDismiss = vm::closePhone,
+        buttons = {
+            FitPrimaryButton(
+                stringResource(if (form.saving) Res.string.account_saving else Res.string.account_save), { vm.savePhone() },
+                Modifier.weight(1f).testTag(TestTags.PICK_USE), enabled = !form.saving && form.typed.isNotBlank(),
+            )
+            if (had) FitSecondaryButton(stringResource(Res.string.account_phone_remove), { vm.savePhone("") }, enabled = !form.saving, container = FitColors.Field)
+        },
+    ) {
+        FitTextField(
+            form.typed, vm::onPhone, stringResource(Res.string.account_phone), Modifier.testTag(TestTags.PHONE_FIELD),
+            error = form.error?.resolve(), keyboardType = KeyboardType.Phone, enabled = !form.saving,
+        )
+    }
+}
+
+@Composable
+private fun ChangePassword(form: PasswordForm, vm: MyAccountViewModel) {
+    val showHide = stringResource(Res.string.auth_show) to stringResource(Res.string.auth_hide)
+    AlertDialog(
+        onDismissRequest = vm::closePassword,
+        containerColor = FitColors.Raised,
+        title = { Text(stringResource(Res.string.account_password_title)) },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                Text(stringResource(Res.string.account_password_text))
+                FitPasswordField(
+                    form.current, vm::onCurrentPassword, stringResource(Res.string.account_password_current),
+                    Modifier.testTag(TestTags.CURRENT_PASSWORD), error = form.currentError?.resolve(), container = FitColors.Field, showHide = showHide,
+                )
+                FitPasswordField(
+                    form.new, vm::onNewPassword, stringResource(Res.string.account_password_new),
+                    Modifier.testTag(TestTags.NEW_PASSWORD), error = form.newError?.resolve(), container = FitColors.Field, showHide = showHide,
+                    placeholder = stringResource(Res.string.register_password_hint, Validation.PASSWORD_MIN), onGo = vm::changePassword,
+                )
+            }
+        },
+        confirmButton = {
+            TextButton(vm::changePassword, Modifier.heightIn(min = 48.dp).testTag(TestTags.CONFIRM_PASSWORD), enabled = !form.saving) {
+                Text(stringResource(if (form.saving) Res.string.account_saving else Res.string.account_password_change), color = FitColors.Accent)
+            }
+        },
+        dismissButton = {
+            TextButton(vm::closePassword, Modifier.heightIn(min = 48.dp), enabled = !form.saving) { Text(stringResource(Res.string.action_cancel), color = FitColors.White) }
+        },
+    )
 }
 
 @Composable

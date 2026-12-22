@@ -1,5 +1,6 @@
 package io.fitplatform.shared.home
 
+import io.fitplatform.contracts.api.progress.ProgressDto
 import io.fitplatform.shared.trophies.Trophy
 import io.fitplatform.shared.trophies.TrophyBook
 import io.fitplatform.shared.trophies.TrophyMath
@@ -75,9 +76,10 @@ data class HomeState(
     val watchFile: LocalFile? = null,
     val message: UiText? = null,
     val messageIsError: Boolean = false,
-    /** Garmin's last night and today, as last fetched or saved; null without any. */
-    val recovery: RecoveryDto? = null,
+    /** Sleep, HRV and the like, with their weeks, as last fetched or saved; null until then. */
+    val progress: ProgressDto? = null,
 ) {
+    val recovery: RecoveryDto? get() = progress?.recovery
     val todayDay: CalendarDay? get() = week?.days?.firstOrNull { it.date == today }
 
     /** The next planned workout after today, this week or next. */
@@ -127,7 +129,7 @@ class HomeViewModel(
             }
         }
         viewModelScope.launch { readSaved() }
-        viewModelScope.launch { progress?.cached(RECOVERY_WEEKS)?.let { p -> _state.update { s -> if (s.recovery == null) s.copy(recovery = p.recovery) else s } } }
+        viewModelScope.launch { progress?.cached(RECOVERY_WEEKS)?.let { p -> _state.update { s -> if (s.progress == null) s.copy(progress = p) else s } } }
         viewModelScope.launch {
             activities.observe().collect { list -> _state.update { s -> s.copy(lastRun = list.firstOrNull { it.polyline != null }) } }
         }
@@ -206,7 +208,7 @@ class HomeViewModel(
         if (recoveryAt?.let { now - it < RECOVERY_EVERY } == true) return
         val r = repo.progress(RECOVERY_WEEKS) as? Outcome.Success ?: return
         recoveryAt = now
-        _state.update { it.copy(recovery = r.value.recovery) }
+        _state.update { it.copy(progress = r.value) }
     }
 
     private var recoveryAt: Instant? = null

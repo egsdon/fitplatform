@@ -69,6 +69,7 @@ fun TrophiesScreen(onBack: () -> Unit, onOpenActivity: (String) -> Unit) {
         top = { Streets(Modifier.fillMaxWidth().height(pageTopPadding() + 40.dp + PanelOverlap)) },
         bar = { BackButton(onBack) },
         scrolledTitle = title,
+        picture = true,
     ) {
         val all = s.trophies
         if (all == null) {

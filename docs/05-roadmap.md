@@ -458,6 +458,14 @@ Done: **sleep, HRV, Body Battery, weight and heart rate zones from Garmin** (bac
   - The same way means much the same recorded distance (within 4%) and routes that stay close from start to finish, in the same direction. Worked out on the phone from each run's simplified line; runs without GPS never match.
   - Times are the recorded ones the app shows, never adjusted. The note after a run says "Your best on this route" once three or more runs went that way.
 
+Done: **Home, Settings, Profile and My account** (backend and app).
+- **Home** (was Today): today's workout or run on top, only when there is one, then a card each for sleep, HRV, Body Battery, resting heart rate, stress, steps, intensity minutes and VO2max; a tap shows its weeks. Garmin's Personal API has no training readiness or training status, so neither is shown.
+- **Settings** is a tab: your profile, your account, Garmin, intervals.icu, importing files (moved from Activities), notifications and units.
+- **Profile:** your picture from the gallery or camera, placed in its circle by dragging and pinching. The app crops it and sends a 640 px JPEG without the photo's place or date; it is kept on the phone for offline. Body, heart rate, rest days and shoes are here too.
+- **My account:** email, phone number (optional, only shown back to you) and changing the password, which signs the other devices out.
+- **A workout with one step** shows a running track with its target instead of one solid block.
+- **Gone:** "If you raced today", and the device names and Garmin notes ([04-garmin-integration.md](04-garmin-integration.md) §4.7).
+
 Still to do:
 - Performance: measure the baseline profile on a real Android phone.
 - Accessibility: a pass by hand with TalkBack and VoiceOver.

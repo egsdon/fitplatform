@@ -1,5 +1,8 @@
 package io.fitplatform.shared.di
 
+import io.fitplatform.shared.activities.ImportViewModel
+import io.fitplatform.shared.profile.MyAccountViewModel
+import io.fitplatform.shared.profile.PhotoViewModel
 import io.fitplatform.shared.trophies.TrophiesViewModel
 import io.fitplatform.shared.trophies.TrophyBook
 import io.fitplatform.shared.widget.TodayWidget
@@ -47,12 +50,15 @@ val sharedModule = module {
     viewModelOf(::LoginViewModel)
     viewModel { RegisterViewModel(get()) }
     viewModelOf(::ProfileViewModel)
+    viewModelOf(::MyAccountViewModel)
+    viewModel { PhotoViewModel(get()) }
     viewModelOf(::GarminViewModel)
     viewModelOf(::IntervalsViewModel)
     viewModel { ProgressViewModel(get(), get(), get(), trophies = get()) }
     viewModel { TrophiesViewModel(get(), get()) }
     viewModel { YearViewModel(get(), get()) }
     viewModelOf(::ActivitiesViewModel)
+    viewModelOf(::ImportViewModel)
     viewModel { (id: String) -> ActivityDetailViewModel(id, get(), get(), shoeRepo = get()) }
     viewModelOf(::ShoesViewModel)
     viewModel { CalendarViewModel(get(), get(), reminders = get(), widgets = getOrNull()) }

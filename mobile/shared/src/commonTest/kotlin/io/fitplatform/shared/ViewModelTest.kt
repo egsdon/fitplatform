@@ -3,6 +3,7 @@ package io.fitplatform.shared
 import io.fitplatform.contracts.api.profile.Sex
 import io.fitplatform.contracts.api.profile.UnitSystem
 import io.fitplatform.contracts.api.profile.ValueSource
+import io.fitplatform.domain.Account
 import io.fitplatform.domain.AccountRepository
 import io.fitplatform.domain.AppError
 import io.fitplatform.domain.LocalFile
@@ -15,8 +16,11 @@ import io.fitplatform.domain.ProfileRepository
 import io.fitplatform.domain.SaveProfileUseCase
 import io.fitplatform.domain.SessionState
 import io.fitplatform.shared.auth.LoginViewModel
+import io.fitplatform.shared.profile.MyAccountViewModel
 import io.fitplatform.shared.profile.ProfileViewModel
 import io.fitplatform.shared.resources.Res
+import io.fitplatform.shared.resources.account_password_changed
+import io.fitplatform.shared.resources.account_password_same
 import io.fitplatform.shared.resources.profile_enter_password
 import io.fitplatform.shared.resources.profile_export_saved
 import io.fitplatform.shared.resources.profile_saved
@@ -93,6 +97,15 @@ class ViewModelTest {
         var exportResult: Outcome<LocalFile> = Outcome.Success(LocalFile("/tmp/export.zip", "fitplatform-export-2026-12-15.zip", "application/zip"))
         var deleteResult: Outcome<Unit> = Outcome.Success(Unit)
         val deletedWith = mutableListOf<String>()
+        var account = Account("ada@example.com", null, Instant.parse("2026-12-12T10:00:00Z"))
+        var passwordResult: Outcome<Unit> = Outcome.Success(Unit)
+        val passwords = mutableListOf<Pair<String, String>>()
+        override suspend fun get() = Outcome.Success(account)
+        override suspend fun setPhone(phone: String?) = Outcome.Success(account.copy(phone = phone).also { account = it })
+        override suspend fun changePassword(current: String, new: String): Outcome<Unit> {
+            passwords += current to new
+            return passwordResult
+        }
         override suspend fun export() = exportResult
         override suspend fun delete(password: String): Outcome<Unit> {
             deletedWith += password
@@ -140,6 +153,50 @@ class ViewModelTest {
         vm.deleteAccount()
         assertEquals(listOf("wrong", "right"), account.deletedWith)
         assertFalse(vm.state.value.data.deleteOpen, "the session ends; the app goes back to sign-in")
+    }
+
+    @Test
+    fun aPhoneNumberIsCheckedSavedAndTakenAway() = runTest {
+        val vm = MyAccountViewModel(FakeAccount())
+        vm.refresh()
+        vm.openPhone()
+        vm.onPhone("call me")
+        vm.savePhone()
+        assertEquals(UiText.Plain("Enter a valid phone number"), vm.state.value.phone?.error)
+        vm.onPhone(" +383 44 123 456 ")
+        vm.savePhone()
+        assertNull(vm.state.value.phone)
+        assertEquals("+383 44 123 456", vm.state.value.account?.phone)
+        vm.openPhone()
+        vm.savePhone("")
+        assertNull(vm.state.value.account?.phone)
+    }
+
+    @Test
+    fun changingThePasswordChecksBothBeforeSendingAndKeepsTheDialogOnAWrongOne() = runTest {
+        val account = FakeAccount()
+        val vm = MyAccountViewModel(account)
+        vm.openPassword()
+        vm.onNewPassword("short")
+        vm.changePassword()
+        assertEquals(uiText(Res.string.profile_enter_password), vm.state.value.password?.currentError)
+        assertEquals(UiText.Plain("Use at least 8 characters"), vm.state.value.password?.newError)
+        vm.onCurrentPassword("old password")
+        vm.onNewPassword("old password")
+        vm.changePassword()
+        assertEquals(uiText(Res.string.account_password_same), vm.state.value.password?.newError)
+        assertTrue(account.passwords.isEmpty())
+
+        account.passwordResult = Outcome.Failure(AppError.InvalidCredentials("That password isn't right"))
+        vm.onNewPassword("new password")
+        vm.changePassword()
+        assertEquals(UiText.Plain("That password isn't right"), vm.state.value.password?.currentError)
+        assertFalse("new password" in vm.state.value.toString(), "passwords are never printed")
+
+        account.passwordResult = Outcome.Success(Unit)
+        vm.changePassword()
+        assertNull(vm.state.value.password)
+        assertEquals(uiText(Res.string.account_password_changed), vm.state.value.message)
     }
 
     @Test

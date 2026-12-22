@@ -2,7 +2,6 @@ package io.fitplatform.shared
 
 import io.fitplatform.contracts.api.progress.NightDto
 import io.fitplatform.contracts.api.progress.RecoveryDto
-import io.fitplatform.contracts.api.activity.DeviceDto
 import io.fitplatform.contracts.api.activity.Sport
 import io.fitplatform.contracts.api.integration.IntegrationCapabilitiesDto
 import io.fitplatform.contracts.api.integration.IntegrationDto
@@ -54,7 +53,6 @@ import io.fitplatform.domain.ProgressRepository
 import io.fitplatform.domain.TrainingRepository
 import io.fitplatform.domain.Volume
 import io.fitplatform.domain.WorkoutComparison
-import io.fitplatform.domain.garminSourced
 import io.fitplatform.shared.calendar.BlockDraft
 import io.fitplatform.shared.calendar.CalendarMode
 import io.fitplatform.shared.calendar.CalendarViewModel
@@ -78,7 +76,6 @@ import io.fitplatform.shared.resources.Res
 import io.fitplatform.shared.resources.editor_conflict
 import io.fitplatform.shared.resources.editor_not_editable_done
 import io.fitplatform.shared.resources.plan_paused
-import io.fitplatform.shared.ui.garminWatches
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
@@ -100,20 +97,9 @@ import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 import kotlinx.datetime.DatePeriod
 import kotlinx.datetime.LocalDate
-import kotlinx.datetime.TimeZone
 import kotlinx.datetime.plus
 
 class TrainingFormatTest {
-
-    @Test
-    fun aRunRecordedOnAGarminSaysSo() {
-        val garmin = aRun("g", "2026-12-09T06:00:00Z").copy(device = DeviceDto("GARMIN", "FR965"))
-        assertTrue(garmin.garminSourced, "Garmin's guidelines: what is derived from it says so")
-        assertFalse(aRun("w", "2026-12-09T06:00:00Z").copy(device = DeviceDto("WAHOO_FITNESS", "ELEMNT")).garminSourced)
-        assertFalse(aRun("n", "2026-12-09T06:00:00Z").garminSourced)
-        val week = listOf(garmin, garmin, aRun("n", "2026-12-09T06:00:00Z"), garmin.copy(device = DeviceDto("GARMIN", "EPIX_GEN2")))
-        assertEquals(listOf("Garmin Forerunner 965", "Garmin epix (Gen 2)"), garminWatches(week), "each watch once; other makers' aren't Garmin's")
-    }
 
     @Test
     fun typedTimes() {
@@ -759,7 +745,6 @@ class PlanViewModelsTest {
     fun onlyGarminsOwnTimesAreKnownNothingIsPredicted() = runTest {
         val progress = object : ProgressRepository {
             override suspend fun cached(weeks: Int) = error("unused")
-            override suspend fun setGarminPrediction(distanceMeters: Double, seconds: Int?) = error("unused")
             override suspend fun progress(weeks: Int): Outcome<ProgressDto> = Outcome.Success(
                 ProgressDto(
                     asOf = LocalDate(2026, 12, 9), weeks = emptyList(), consistency = ConsistencyDto(0, 0, 0, 0), load = emptyList(), vo2max = emptyList(),
@@ -1082,7 +1067,6 @@ class HomeViewModelTest {
         val asked = mutableListOf<Int>()
         val progress = object : ProgressRepository {
             override suspend fun cached(weeks: Int) = progressOf(night.copy(bodyBattery = 40))
-            override suspend fun setGarminPrediction(distanceMeters: Double, seconds: Int?) = error("unused")
             override suspend fun progress(weeks: Int): Outcome<ProgressDto> {
                 asked += weeks
                 return Outcome.Success(progressOf(night))

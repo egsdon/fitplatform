@@ -7,19 +7,12 @@ import io.fitplatform.contracts.api.profile.UnitSystem
 import io.fitplatform.domain.ActivityRepository
 import io.fitplatform.domain.ActivitySummary
 import io.fitplatform.domain.AppError
-import io.fitplatform.domain.ImportSummary
 import io.fitplatform.domain.Outcome
 import io.fitplatform.domain.ProfileRepository
 import io.fitplatform.domain.userMessage
 import io.fitplatform.shared.UiText
 import io.fitplatform.shared.resources.Res
-import io.fitplatform.shared.resources.activities_importing
 import io.fitplatform.shared.resources.activities_offline
-import io.fitplatform.shared.resources.import_duplicates
-import io.fitplatform.shared.resources.import_failed
-import io.fitplatform.shared.resources.import_imported
-import io.fitplatform.shared.resources.import_nothing
-import io.fitplatform.shared.resources.import_skipped
 import io.fitplatform.shared.uiText
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -39,7 +32,6 @@ data class ActivitiesUiState(
     /** The profile's IANA zone, for activities whose file had no local time. */
     val timezone: String? = null,
     val syncing: Boolean = false,
-    val importing: Boolean = false,
     val message: UiText? = null,
     val messageIsError: Boolean = false,
 )
@@ -101,46 +93,9 @@ class ActivitiesViewModel(
         }
     }
 
-    fun import(file: PickedFile) {
-        if (_state.value.importing) return
-        _state.update { it.copy(importing = true, message = uiText(Res.string.activities_importing, file.name), messageIsError = false) }
-        viewModelScope.launch {
-            val result = activities.import(file.name, file.bytes)
-            _state.update { s ->
-                when (result) {
-                    is Outcome.Success -> {
-                        val (text, isError) = importMessage(result.value)
-                        s.copy(importing = false, message = text, messageIsError = isError)
-                    }
-                    is Outcome.Failure -> s.copy(importing = false, message = UiText.Plain(result.error.userMessage()), messageIsError = true)
-                }
-            }
-        }
-    }
-
-    fun showError(message: UiText) = _state.update { it.copy(message = message, messageIsError = true) }
-
     fun dismissMessage() = _state.update { it.copy(message = null) }
 
     companion object {
         val OFFLINE: UiText = uiText(Res.string.activities_offline)
-
-        /**
-         * What happened to each file, in one or two sentences; an error only if nothing new came in. The first file
-         * that failed is named, with the server's reason (in English).
-         */
-        fun importMessage(s: ImportSummary): Pair<UiText, Boolean> {
-            val parts = buildList {
-                if (s.imported > 0) add(UiText.Counted(Res.plurals.import_imported, s.imported))
-                if (s.duplicates > 0) add(UiText.Counted(Res.plurals.import_duplicates, s.duplicates))
-                if (s.failed > 0) {
-                    add(UiText.Counted(Res.plurals.import_failed, s.failed))
-                    s.problems.firstOrNull()?.let { add(UiText.Plain("${it.fileName}: ${it.message}")) }
-                }
-                if (s.skipped > 0) add(UiText.Counted(Res.plurals.import_skipped, s.skipped))
-            }
-            val text = if (parts.isEmpty()) uiText(Res.string.import_nothing) else UiText.Joined(parts)
-            return text to (s.imported == 0 && s.failed > 0)
-        }
     }
 }

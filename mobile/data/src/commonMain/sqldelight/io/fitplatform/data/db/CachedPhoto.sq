@@ -1,0 +1,22 @@
+-- The signed-in user's profile picture, kept so it is there at once and offline. The tag is the server's, to ask
+-- whether there is a newer one.
+CREATE TABLE cached_photo (
+    user_id TEXT NOT NULL PRIMARY KEY,
+    tag TEXT NOT NULL,
+    jpeg BLOB NOT NULL
+);
+
+selectByUser:
+SELECT jpeg FROM cached_photo WHERE user_id = ?;
+
+tagByUser:
+SELECT tag FROM cached_photo WHERE user_id = ?;
+
+upsert:
+INSERT OR REPLACE INTO cached_photo (user_id, tag, jpeg) VALUES (?, ?, ?);
+
+deleteByUser:
+DELETE FROM cached_photo WHERE user_id = ?;
+
+deleteAll:
+DELETE FROM cached_photo;

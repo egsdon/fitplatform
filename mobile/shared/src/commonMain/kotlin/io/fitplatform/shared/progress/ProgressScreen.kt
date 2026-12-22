@@ -18,7 +18,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -28,7 +27,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.clearAndSetSemantics
-import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.LifecycleResumeEffect
@@ -43,11 +41,8 @@ import io.fitplatform.designsystem.FitLineChart
 import io.fitplatform.designsystem.FitPage
 import io.fitplatform.designsystem.FitPrimaryButton
 import io.fitplatform.designsystem.FitRow
-import io.fitplatform.designsystem.FitSecondaryButton
 import io.fitplatform.designsystem.FitSegments
-import io.fitplatform.designsystem.FitSheet
 import io.fitplatform.designsystem.HoldForMore
-import io.fitplatform.designsystem.InitialsButton
 import io.fitplatform.designsystem.LineSeries
 import io.fitplatform.designsystem.MessageBanner
 import io.fitplatform.designsystem.PanelOverlap
@@ -64,17 +59,11 @@ import io.fitplatform.shared.Dates
 import io.fitplatform.shared.activities.ActivityFormat
 import io.fitplatform.shared.activities.RouteGeometry
 import io.fitplatform.shared.activities.RoutePicture
-import io.fitplatform.shared.calendar.TimeWheels
 import io.fitplatform.shared.calendar.TrainingFormat
-import io.fitplatform.shared.home.initials
 import io.fitplatform.shared.resolve
 import io.fitplatform.shared.resources.Res
-import io.fitplatform.shared.resources.action_cancel
 import io.fitplatform.shared.resources.action_try_again
 import io.fitplatform.shared.resources.count_weeks
-import io.fitplatform.shared.resources.home_profile
-import io.fitplatform.shared.resources.home_profile_of
-import io.fitplatform.shared.resources.pick_use
 import io.fitplatform.shared.resources.progress_calculated
 import io.fitplatform.shared.resources.progress_consistency
 import io.fitplatform.shared.resources.progress_empty_text
@@ -100,13 +89,6 @@ import io.fitplatform.shared.resources.progress_measure_time
 import io.fitplatform.shared.resources.progress_not_known
 import io.fitplatform.shared.resources.progress_of
 import io.fitplatform.shared.resources.progress_offline
-import io.fitplatform.shared.resources.progress_prediction_clear
-import io.fitplatform.shared.resources.progress_prediction_on
-import io.fitplatform.shared.resources.progress_prediction_set
-import io.fitplatform.shared.resources.progress_prediction_where
-import io.fitplatform.shared.resources.progress_predictions
-import io.fitplatform.shared.resources.progress_predictions_none
-import io.fitplatform.shared.resources.progress_predictions_note
 import io.fitplatform.shared.resources.progress_records
 import io.fitplatform.shared.resources.progress_records_note
 import io.fitplatform.shared.resources.progress_running
@@ -130,7 +112,6 @@ import io.fitplatform.shared.resources.trophies_title
 import io.fitplatform.shared.resources.year_title
 import io.fitplatform.shared.resources.unit_kilometers_short
 import io.fitplatform.shared.resources.unit_miles_short
-import io.fitplatform.shared.ui.GarminDerivedNote
 import io.fitplatform.shared.ui.PageTitle
 import io.fitplatform.shared.ui.TestTags
 import io.fitplatform.shared.ui.heroHeight
@@ -144,7 +125,7 @@ import org.koin.compose.viewmodel.koinViewModel
 
 /** The Progress tab: where you ran, how much each week, and what it did to your fitness. */
 @Composable
-fun ProgressScreen(onOpenActivity: (String) -> Unit, onOpenProfile: () -> Unit, onOpenYear: () -> Unit = {}, onOpenTrophies: () -> Unit = {}) {
+fun ProgressScreen(onOpenActivity: (String) -> Unit, onOpenYear: () -> Unit = {}, onOpenTrophies: () -> Unit = {}) {
     val vm = koinViewModel<ProgressViewModel>()
     val s by vm.state.collectAsStateWithLifecycle()
 
@@ -159,12 +140,6 @@ fun ProgressScreen(onOpenActivity: (String) -> Unit, onOpenProfile: () -> Unit, 
         top = { WhereYouRan(s.routes) },
         bar = {
             PageTitle(stringResource(Res.string.tab_progress))
-            InitialsButton(
-                initials(s.name),
-                if (s.name.isEmpty()) stringResource(Res.string.home_profile) else stringResource(Res.string.home_profile_of, s.name.substringBefore(' ')),
-                onOpenProfile,
-                Modifier.testTag(TestTags.OPEN_PROFILE),
-            )
         },
         refreshing = s.loading && s.progress != null,
         onRefresh = vm::refresh,
@@ -272,9 +247,7 @@ private fun LazyListScope.progressParts(
         }
         if (hasBody(r)) part(key = "body", top = 30.dp) { Column(Modifier.testTag(TestTags.PROGRESS_BODY)) { Body(p, r) } }
     }
-    part(key = "predictions", top = 30.dp) { Column(Modifier.testTag(TestTags.PROGRESS_PREDICTIONS)) { Predictions(p, s.units, vm::setGarminPrediction) } }
     if (p.records.isNotEmpty()) part(key = "records", top = 30.dp) { Column(Modifier.testTag(TestTags.PROGRESS_RECORDS)) { Records(p, onOpenActivity) } }
-    if (p.garminSourced) part(key = "garmin", top = 16.dp) { GarminDerivedNote() }
 }
 
 @Composable
@@ -471,63 +444,6 @@ private fun Fitness(p: ProgressDto) {
         else stringResource(Res.string.progress_vo2max_note),
         Modifier.padding(top = 10.dp),
     )
-}
-
-/**
- * The race times Garmin predicts. Only the watch and Garmin's own app know them, so they are set here by hand. The app's
- * own estimate is not shown in their place: after a 5 km in 22:05 it says 22:05, which predicts nothing.
- */
-@Composable
-private fun Predictions(p: ProgressDto, units: UnitSystem, onSet: (Double, Int?) -> Unit) {
-    var choosing by remember { mutableStateOf<Double?>(null) }
-    SectionTitle(stringResource(Res.string.progress_predictions))
-    RowsCard(
-        ProgressDto.PREDICTED.map { meters ->
-            {
-                val time = p.garminPredictions.firstOrNull { it.distanceMeters == meters }
-                FitRow(
-                    ProgressFormat.raceName(meters, units).resolve(),
-                    Modifier.testTag(TestTags.prediction(meters)),
-                    remark = time?.let { t ->
-                        stringResource(Res.string.progress_prediction_on, ActivityFormat.pace(meters / t.seconds, units)?.resolve().orEmpty(), ProgressFormat.shortDate(t.on).resolve())
-                    },
-                    value = time?.let { TrainingFormat.clock(it.seconds) } ?: stringResource(Res.string.progress_prediction_set),
-                    onClick = { choosing = meters },
-                )
-            }
-        },
-    )
-    SmallNote(
-        stringResource(if (p.garminPredictions.isEmpty()) Res.string.progress_predictions_none else Res.string.progress_predictions_note),
-        Modifier.padding(top = 10.dp),
-    )
-    choosing?.let { meters ->
-        // The wheels begin near your level; whole minutes, so it doesn't look like a time from Garmin.
-        val near = p.predictions.firstOrNull { it.distanceMeters == meters }?.seconds ?: (meters * 0.36).roundToInt()
-        PredictionSheet(meters, p.garminPredictions.firstOrNull { it.distanceMeters == meters }?.seconds, near / 60 * 60, units, { onSet(meters, it) }, { choosing = null })
-    }
-}
-
-/** One of Garmin's times on the wheels, to the second, as the watch shows it. */
-@Composable
-private fun PredictionSheet(meters: Double, current: Int?, start: Int, units: UnitSystem, onUse: (Int?) -> Unit, onDismiss: () -> Unit) {
-    var seconds by remember { mutableIntStateOf(current ?: start) }
-    val clock = TrainingFormat.clock(seconds)
-    FitSheet(
-        title = "${ProgressFormat.raceName(meters, units).resolve()} · $clock",
-        subtitle = stringResource(Res.string.progress_prediction_where),
-        onDismiss = onDismiss,
-        draggable = false,
-        buttons = { sheet ->
-            // The server takes 2 to 30 minutes a kilometre.
-            val possible = seconds / (meters / 1000) in 120.0..1800.0
-            FitPrimaryButton(stringResource(Res.string.pick_use, clock), { sheet.close { onUse(seconds) } }, Modifier.weight(1f).testTag(TestTags.PICK_USE), enabled = possible)
-            if (current == null) FitSecondaryButton(stringResource(Res.string.action_cancel), { sheet.close() }, container = FitColors.Field)
-            else FitSecondaryButton(stringResource(Res.string.progress_prediction_clear), { sheet.close { onUse(null) } }, container = FitColors.Field)
-        },
-    ) {
-        TimeWheels(seconds, { seconds = it }, everySecond = true)
-    }
 }
 
 @Composable

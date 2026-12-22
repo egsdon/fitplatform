@@ -125,7 +125,7 @@ fun NewWorkoutScreen(onBack: () -> Unit, onPick: (WorkoutStart) -> Unit) {
                             start.line?.let { Text(stringResource(it), style = MaterialTheme.typography.bodyMedium, color = FitColors.Muted) }
                         }
                         Box(Modifier.width(104.dp).clearAndSetSemantics { }) {
-                            WorkoutBars(WorkoutDefinition(sport = start.sport, name = "", steps = start.steps()), UnitSystem.METRIC, height = 46.dp)
+                            WorkoutPicture(WorkoutDefinition(sport = start.sport, name = "", steps = start.steps()), UnitSystem.METRIC, height = 46.dp)
                         }
                     }
                 }

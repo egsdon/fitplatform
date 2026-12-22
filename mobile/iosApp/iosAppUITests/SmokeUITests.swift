@@ -45,13 +45,9 @@ final class SmokeUITests: XCTestCase {
     func testSignInOpenTheRunAndItsMapSaveTheProfileSignOutAndDeleteAnAccount() throws {
         signIn()
 
-        // Today knows who signed in once the profile has loaded: their initials lead to it. The first sign-in meets a
-        // cold server on a runner still busy from the build: in CI it has taken 14 s, so this wait allows more.
-        waitFor(labelContaining("Robin"), "the profile button on Today", timeout: firstSignInTimeout)
-        // Today's plan, from the calendar: the test account has none and its run was two days ago, so nothing; or, when
-        // this test ran before against the same server, the workout it added below.
-        let today = NSPredicate(format: "label CONTAINS %@ OR label CONTAINS %@", "No plan yet", "Smoke test run")
-        waitFor(app.descendants(matching: .any).matching(today).firstMatch, "today's plan on Today", audit: true)
+        // Home: the seeded run was two days ago, so it is the last run. The first sign-in meets a cold server on a
+        // runner still busy from the build: in CI it has taken 14 s, so this wait allows more.
+        waitFor(tagged("home-last-run"), "the last run on Home", timeout: firstSignInTimeout, audit: true)
 
         // Activities: the seeded run and its detail screen.
         openTab("tab-Activities")
@@ -118,7 +114,7 @@ final class SmokeUITests: XCTestCase {
         // Sign out, sign back in: the weight is still there.
         signOut()
         signIn()
-        waitFor(labelContaining("Robin"), "Today after signing in again")
+        waitFor(tagged("tab-Settings"), "Home after signing in again")
         openProfile()
         XCTAssertTrue(shows(weight), "Expected the saved weight \(weight) after signing in again")
 
@@ -133,7 +129,7 @@ final class SmokeUITests: XCTestCase {
         tagged("register-password").tap()
         // Return sends the form, as the keyboard's Go key does.
         app.typeText(password + "\n")
-        waitFor(labelContaining("Deletable"), "Today for the new account")
+        waitFor(tagged("tab-Settings"), "Home for the new account")
         openProfile()
         openAccount()
         let delete = tagged("delete-account")
@@ -164,15 +160,18 @@ final class SmokeUITests: XCTestCase {
         app.typeText(password + "\n")
     }
 
-    /// The round button with the account holder's initials, on Today and Progress; then down to the rows of the page.
+    /// The Settings tab, your profile from its first card, then down to the rows of the page.
     private func openProfile() {
+        openTab("tab-Settings")
+        waitFor(tagged("open-account"), "the settings", audit: true)
         tap(tagged("open-profile"))
         reveal(tagged("profile-weight"), "the profile")
         audit("the profile")
     }
 
-    /// Profile's Account row: export, sign out and delete are on a page of their own.
+    /// Back from the profile to the settings, whose account row has export, sign out and delete.
     private func openAccount() {
+        tap(tagged("back"))
         let row = tagged("open-account")
         reveal(row, "the Account row")
         row.tap()
@@ -276,7 +275,7 @@ final class SmokeUITests: XCTestCase {
         let pages = app.scrollViews.allElementsBoundByIndex.map(\.frame)
         if pages.contains(where: { abs(frame.maxY - $0.maxY) < 1 || abs(frame.minY - $0.minY) < 1 }) { return true }
         // A page with tabs ends where they begin, which its own frame may not say.
-        let tab = tagged("tab-Today")
+        let tab = tagged("tab-Home")
         let tabs = tab.exists ? tab.frame : nil
         if let tabs, abs(frame.maxY - tabs.minY) < 1 { return true }
         print("A11Y not cut off: \(frame), pages \(pages), tabs \(String(describing: tabs))")

@@ -11,6 +11,13 @@ object ApiPaths {
 
     const val ME_PROFILE = "$BASE/me/profile"
     const val ME_RECORDS = "$BASE/me/records"
+    /** Who you are signed in as: `GET` an `AccountDto`, `PUT` an `UpdateAccountRequest`. */
+    const val ME_ACCOUNT = "$BASE/me/account"
+    /** Your profile picture, a JPEG: `GET` it, `POST` a new one as [IMPORT_FILE_PART], or `DELETE`. */
+    const val ME_PHOTO = "$BASE/me/photo"
+    const val PHOTO_MAX_SIDE = 2048
+    /** `POST` a `ChangePasswordRequest`. */
+    const val ME_PASSWORD = "$BASE/me/password"
     /** A ZIP of everything stored about you: see `AccountExportDto`. */
     const val ME_EXPORT = "$BASE/me/export"
     /** Deletes the account and everything in it, files included. Asks for the password again. */

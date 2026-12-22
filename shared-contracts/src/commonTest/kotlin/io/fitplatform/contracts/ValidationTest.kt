@@ -70,4 +70,10 @@ class ValidationTest {
         assertEquals("runner@example.com", Validation.normalizeEmail("  Runner@Example.COM "))
         assertTrue(Validation.email("  Runner@Example.COM ").isEmpty())
     }
+
+    @Test
+    fun phoneNumbersAsPeopleWriteThem() {
+        listOf("", "+383 44 123 456", "044-123-456", "(044) 123.456").forEach { assertEquals(emptyList(), Validation.phone(it), it) }
+        listOf("12345", "call me", "+", "1234567890123456", "44+123456").forEach { assertEquals("INVALID_PHONE", Validation.phone(it).single().code, it) }
+    }
 }

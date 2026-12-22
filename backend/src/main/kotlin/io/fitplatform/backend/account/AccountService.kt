@@ -1,6 +1,10 @@
 package io.fitplatform.backend.account
 
+import io.fitplatform.backend.common.toOffsetDateTime
+import io.fitplatform.backend.identity.AuthService
 import io.fitplatform.backend.shoe.ShoeRepository
+import io.fitplatform.contracts.api.account.AccountDto
+import io.fitplatform.contracts.api.account.ChangePasswordRequest
 import io.fitplatform.contracts.api.account.ExportedFitnessDto
 import io.fitplatform.contracts.api.account.ExportedHrZonesDto
 import io.fitplatform.contracts.api.account.ExportedHealthDayDto
@@ -30,9 +34,11 @@ import io.fitplatform.contracts.api.account.ExportedActivityDto
 import io.fitplatform.contracts.api.account.ExportedActivityFilesDto
 import io.fitplatform.contracts.api.account.ExportedModelCallDto
 import io.fitplatform.contracts.api.account.ExportedVo2maxDto
+import io.fitplatform.contracts.api.account.UpdateAccountRequest
 import io.fitplatform.contracts.api.activity.StreamMetric
 import io.fitplatform.contracts.api.activity.garminAttribution
 import io.fitplatform.contracts.api.error.ErrorCodes
+import io.fitplatform.contracts.validation.Validation
 import jakarta.servlet.http.HttpServletResponse
 import java.io.OutputStream
 import java.time.Clock
@@ -58,11 +64,12 @@ import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
 import org.springframework.web.bind.annotation.GetMapping
 import org.springframework.web.bind.annotation.PostMapping
+import org.springframework.web.bind.annotation.PutMapping
 import org.springframework.web.bind.annotation.RequestBody
 import org.springframework.web.bind.annotation.ResponseStatus
 import org.springframework.web.bind.annotation.RestController
 
-class AccountRow(val id: UUID, val email: String, val passwordHash: String, val createdAt: Instant)
+class AccountRow(val id: UUID, val email: String, val passwordHash: String, val createdAt: Instant, val phone: String?, val photoKey: String?)
 
 /** An activity in the export: its files are named by date and id, never by the uploaded name. */
 class ActivityFile(val id: UUID, val startAt: Instant, val name: String, val fileKey: String?, val originalFileName: String?)
@@ -70,10 +77,20 @@ class ActivityFile(val id: UUID, val startAt: Instant, val name: String, val fil
 @Repository
 class AccountRepository(private val jdbc: JdbcClient) {
     fun find(userId: UUID): AccountRow? =
-        jdbc.sql("select id, email, password_hash, created_at from user_account where id = :u")
+        jdbc.sql("select id, email, password_hash, created_at, phone, photo_key from user_account where id = :u")
             .param("u", userId)
-            .query { rs, _ -> AccountRow(rs.uuid("id"), rs.getString("email"), rs.getString("password_hash"), rs.instant("created_at")) }
+            .query { rs, _ -> AccountRow(rs.uuid("id"), rs.getString("email"), rs.getString("password_hash"), rs.instant("created_at"), rs.getString("phone"), rs.getString("photo_key")) }
             .optional().orElse(null)
+
+    /** False when the picture is not [before] any more, or the account is gone. */
+    fun savePhotoKey(userId: UUID, before: String?, key: String?): Boolean =
+        jdbc.sql("update user_account set photo_key = :key where id = :u and photo_key is not distinct from cast(:before as text)")
+            .param("key", key).param("before", before).param("u", userId).update() == 1
+
+    fun savePhone(userId: UUID, phone: String?, now: Instant) {
+        jdbc.sql("update user_account set phone = :p, updated_at = :now where id = :u")
+            .param("p", phone).param("now", now.toOffsetDateTime()).param("u", userId).update()
+    }
 
     fun activities(userId: UUID): List<ActivityFile> =
         jdbc.sql(
@@ -115,8 +132,10 @@ class AccountRepository(private val jdbc: JdbcClient) {
         if (found.isEmpty) return null
         val keys = jdbc.sql("select fit_file_key from activity where user_id = :u and fit_file_key is not null")
             .param("u", userId).query(String::class.java).list().filterNotNull()
+        val photo = jdbc.sql("select photo_key from user_account where id = :u and photo_key is not null")
+            .param("u", userId).query(String::class.java).list().filterNotNull()
         jdbc.sql("delete from user_account where id = :u").param("u", userId).update()
-        return keys
+        return keys + photo
     }
 }
 
@@ -141,6 +160,16 @@ class AccountService(
     private val clock: Clock,
 ) {
     private val log = LoggerFactory.getLogger(javaClass)
+
+    fun get(userId: UUID): AccountDto = requireAccount(userId).let { AccountDto(it.email, it.phone, it.createdAt) }
+
+    fun update(userId: UUID, req: UpdateAccountRequest): AccountDto {
+        requireAccount(userId)
+        val phone = req.phone?.trim()?.ifEmpty { null }
+        phone?.let(Validation::phone)?.takeIf { it.isNotEmpty() }?.let { throw ApiException.validation(it) }
+        accounts.savePhone(userId, phone, clock.instant().toKotlinInstant())
+        return get(userId)
+    }
 
     /** Deletes the account and all its data if [password] is the account's. Stored files go after the rows. */
     fun delete(userId: UUID, password: String) {
@@ -177,6 +206,8 @@ class AccountService(
                 zip.closeEntry()
             }
             put(AccountExportDto.README_FILE, README.toByteArray())
+            val photo = account.photoKey?.let(blobs::get)
+            photo?.let { put(AccountExportDto.PHOTO_FILE, it) }
 
             val files = list.map { a ->
                 val base = "${AccountExportDto.ACTIVITIES_FOLDER}/${a.startAt.toString().take(10)}_${a.id}"
@@ -202,7 +233,7 @@ class AccountService(
             val farFuture = LocalDate(9999, 12, 31)
             val document = AccountExportDto(
                 exportedAt = now,
-                account = ExportedAccountDto(userId.toString(), account.email, account.createdAt),
+                account = ExportedAccountDto(userId.toString(), account.email, account.createdAt, account.phone, AccountExportDto.PHOTO_FILE.takeIf { photo != null }),
                 profile = profiles.find(userId),
                 records = activityService.records(userId),
                 plans = plans.listPlans(userId).map { planService.get(userId, it.id) },
@@ -244,6 +275,7 @@ class AccountService(
                            other services, such as Garmin, the VO2max Garmin sent, Garmin's predicted
                            race times as you set them, and Garmin's sleep, HRV, resting heart rate, Body
                            Battery, weight and heart rate zones.
+            photo.jpg      Your profile picture, if you have one.
             activities/    For each activity: <date>_<id>.json, the activity as its page shows it (summary,
                            laps, splits, best efforts) and every recorded sample; and, if you imported a file,
                            that file exactly as you uploaded it.
@@ -264,7 +296,18 @@ class AccountService(
 }
 
 @RestController
-class AccountController(private val accounts: AccountService) {
+class AccountController(private val accounts: AccountService, private val auth: AuthService) {
+    @GetMapping(ApiPaths.ME_ACCOUNT)
+    fun get(@AuthenticationPrincipal jwt: Jwt): AccountDto = accounts.get(jwt.userId())
+
+    @PutMapping(ApiPaths.ME_ACCOUNT)
+    fun update(@AuthenticationPrincipal jwt: Jwt, @RequestBody req: UpdateAccountRequest): AccountDto = accounts.update(jwt.userId(), req)
+
+    /** Changes the password and signs the other devices out. */
+    @PostMapping(ApiPaths.ME_PASSWORD)
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    fun changePassword(@AuthenticationPrincipal jwt: Jwt, @RequestBody req: ChangePasswordRequest) = auth.changePassword(jwt.userId(), req)
+
     /** A ZIP of everything stored about you. */
     @GetMapping(ApiPaths.ME_EXPORT)
     fun export(@AuthenticationPrincipal jwt: Jwt, response: HttpServletResponse) {

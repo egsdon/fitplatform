@@ -160,7 +160,7 @@ fun WorkoutEditorScreen(id: String?, date: LocalDate?, start: WorkoutStart?, onB
                 Modifier.align(Alignment.TopCenter).widthIn(max = 720.dp).fillMaxWidth()
                     .padding(start = 18.dp, end = 18.dp, top = pageTopPadding() + 14.dp, bottom = PanelOverlap + 18.dp),
             ) {
-                if (sketch != null && s.notEditable == null) WorkoutBars(sketch, s.units, height = 104.dp) else Spacer(Modifier.height(20.dp))
+                if (sketch != null && s.notEditable == null) WorkoutPicture(sketch, s.units, height = 104.dp) else Spacer(Modifier.height(20.dp))
             }
         },
         bar = {

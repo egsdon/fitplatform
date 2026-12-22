@@ -46,7 +46,6 @@ data class ProgressState(
     val offline: Boolean = false,
     val units: UnitSystem = UnitSystem.METRIC,
     val measure: VolumeMeasure = VolumeMeasure.DISTANCE,
-    val name: String = "",
     /** The runs of these weeks around where you usually start, for the map. */
     val routes: List<RouteGeometry> = emptyList(),
     /** The week picked on the running chart, by index; the last one until you pick. */
@@ -82,7 +81,7 @@ class ProgressViewModel(
     private var fetch: Job? = null
 
     init {
-        viewModelScope.launch { profiles.observe().filterNotNull().collect { p -> _state.update { it.copy(units = p.unitSystem, name = p.displayName.trim()) } } }
+        viewModelScope.launch { profiles.observe().filterNotNull().collect { p -> _state.update { it.copy(units = p.unitSystem) } } }
         if (activities != null) {
             viewModelScope.launch {
                 combine(activities.observe(Sport.RUNNING), _state.map { it.progress?.weeks?.firstOrNull()?.startsOn }.distinctUntilChanged()) { runs, from ->
@@ -129,16 +128,6 @@ class ProgressViewModel(
     private fun show(p: ProgressDto) = _state.update { s ->
         val same = s.progress?.let { it.asOf == p.asOf && it.weeks.size == p.weeks.size } == true
         s.copy(progress = p, selectedWeek = s.selectedWeek.takeIf { same }, selectedDay = s.selectedDay.takeIf { same })
-    }
-
-    /** The time Garmin predicts for [distanceMeters], as you copied it from your watch; null takes it away. */
-    fun setGarminPrediction(distanceMeters: Double, seconds: Int?) {
-        viewModelScope.launch {
-            when (val r = repo.setGarminPrediction(distanceMeters, seconds)) {
-                is Outcome.Success -> _state.update { it.copy(progress = it.progress?.copy(garminPredictions = r.value), error = null) }
-                is Outcome.Failure -> _state.update { it.copy(error = r.error.userMessage()) }
-            }
-        }
     }
 
     fun setRange(weeks: Int) {

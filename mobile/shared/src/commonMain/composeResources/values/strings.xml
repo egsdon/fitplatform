@@ -941,41 +941,37 @@
     <string name="garmin_is_connected">Garmin connected</string>
     <string name="garmin_checked">Last checked: %1$s</string>
 
-    <!-- Profile: intervals.icu, which sends planned workouts on to Garmin -->
-    <string name="intervals_title">intervals.icu</string>
-    <string name="intervals_off">Send your plan to Garmin, no cable</string>
-    <string name="intervals_connected">Connected</string>
-    <plurals name="intervals_sent">
-        <item quantity="one">%1$d workout sent</item>
-        <item quantity="other">%1$d workouts sent</item>
-    </plurals>
+    <!-- Setting up workouts on the watch, through intervals.icu -->
+    <string name="watch_row">Workouts on your watch</string>
+    <string name="watch_row_off">Send plans and workouts, no cable</string>
+    <string name="watch_row_on">On</string>
+    <string name="watch_one_left">One step left</string>
+    <string name="watch_setup">Free, in three steps</string>
+    <string name="watch_ready">Ready. Send a plan or a workout from its page.</string>
+    <string name="watch_account">Make an account</string>
+    <string name="watch_account_text">intervals.icu carries your workouts to Garmin.</string>
+    <string name="watch_key">Paste your API key</string>
+    <string name="watch_key_text">In its settings, under Developer Settings.</string>
+    <string name="watch_open_settings">Open its settings</string>
+    <string name="watch_upload">Let it send to Garmin</string>
+    <string name="watch_upload_text">In its settings, under Garmin, tick Upload planned workouts.</string>
     <string name="intervals_not_configured">Not set up on this server yet.</string>
-    <string name="intervals_sheet_title">Send workouts to Garmin</string>
-    <string name="intervals_sheet_free">Free, through intervals.icu.</string>
-    <string name="intervals_step_account">1. Make a free account at intervals.icu.</string>
-    <string name="intervals_step_garmin">2. In its settings, connect Garmin and tick Upload planned workouts.</string>
-    <string name="intervals_step_key">3. Copy the API key from Developer Settings and paste it here.</string>
     <string name="intervals_open">Open intervals.icu</string>
     <string name="intervals_key">API key</string>
     <string name="intervals_connect">Connect</string>
     <string name="intervals_connecting">Connecting…</string>
-    <string name="intervals_connected_as">Connected as %1$s</string>
     <string name="intervals_next_days">Garmin gets the next 7 days.</string>
-    <plurals name="intervals_not_sendable">
-        <item quantity="one">%1$d can't go to a watch.</item>
-        <item quantity="other">%1$d can't go to a watch.</item>
-    </plurals>
     <string name="intervals_disconnect">Disconnect</string>
     <string name="intervals_disconnect_title">Disconnect intervals.icu?</string>
     <string name="intervals_disconnect_text">Coming workouts are taken off intervals.icu.</string>
-    <string name="intervals_disconnected">intervals.icu disconnected.</string>
-    <string name="intervals_result_connected">Connected. Send a plan or a workout from its page.</string>
 
     <!-- On a plan's or a workout's page -->
-    <string name="garmin_send">Send to Garmin</string>
-    <string name="garmin_sent">Sent to Garmin</string>
+    <string name="garmin_send">Send to your watch</string>
+    <string name="garmin_sent">Sent to your watch</string>
     <string name="garmin_sent_with_plan">Sent with your plan</string>
+    <string name="garmin_blocked">Not on your watch yet</string>
     <string name="garmin_take_off">Take off</string>
+    <string name="workout_save_file">Save as file</string>
 
     <!-- Sign in -->
     <string name="auth_show">Show</string>

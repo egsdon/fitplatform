@@ -316,6 +316,7 @@ class OpenApiDocumentTest : IntegrationTest() {
         api.call("intervalsStatus", 401, get(ApiPaths.INTEGRATION_INTERVALS))
         api.call("intervalsConnect", 503, post(ApiPaths.INTERVALS_CONNECT, ConnectIntervalsRequest("test-intervals-key-0123456789"), token))
         val nothing = "00000000-0000-7000-8000-000000000000"
+        api.call("intervalsCheck", 200, postAction(ApiPaths.INTERVALS_CHECK, token))
         api.call("intervalsSendPlan", 409, putAction(ApiPaths.intervalsPlan(nothing), token))
         api.call("intervalsTakeOffPlan", 409, delete(ApiPaths.intervalsPlan(nothing), token))
         api.call("intervalsSendWorkout", 409, putAction(ApiPaths.intervalsWorkout(nothing), token))

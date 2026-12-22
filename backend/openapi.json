@@ -1093,6 +1093,42 @@
         }
       }
     },
+    "/api/v1/integrations/intervals/check": {
+      "post": {
+        "tags": [
+          "Intervals"
+        ],
+        "summary": "intervals.icu: look again",
+        "description": "Asks intervals.icu now whether \"Upload planned workouts\" is ticked in its settings (`garminUpload`). When it was just turned on, the workouts of the coming days are put on its calendar anew, so they reach Garmin.",
+        "operationId": "intervalsCheck",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/IdempotencyKey"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IntervalsDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        }
+      }
+    },
     "/api/v1/integrations/intervals/connect": {
       "post": {
         "tags": [
@@ -4979,6 +5015,12 @@
           },
           "keyRefused": {
             "type": "boolean"
+          },
+          "garminUpload": {
+            "type": [
+              "boolean",
+              "null"
+            ]
           },
           "athleteName": {
             "type": [

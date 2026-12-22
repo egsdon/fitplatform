@@ -26,7 +26,7 @@ sealed class IntervalsException(message: String, cause: Throwable? = null) : Run
 }
 
 /** The account a key belongs to. */
-data class IntervalsAthlete(val id: String, val name: String?)
+data class IntervalsAthlete(val id: String, val name: String?, /** Planned workouts go on to Garmin; null when it doesn't say. */ val garminUpload: Boolean?)
 
 /** A planned workout for the calendar, as the bulk endpoint takes it; [externalId] is our workout's id. */
 @Serializable
@@ -65,7 +65,7 @@ class IntervalsClient(baseUrl: String) {
     fun athlete(key: String): IntervalsAthlete {
         val body = call { rest.get().uri("$base/api/v1/athlete/0").headers { it.auth(key) }.accept(MediaType.APPLICATION_JSON).retrieve().body(String::class.java) }
         val a = parse(body, AthleteJson.serializer())
-        return IntervalsAthlete(a.id, a.name?.takeIf { it.isNotBlank() })
+        return IntervalsAthlete(a.id, a.name?.takeIf { it.isNotBlank() }, a.garminUpload)
     }
 
     /** Creates the events, or updates those it already has with the same external id. */
@@ -115,7 +115,7 @@ class IntervalsClient(baseUrl: String) {
     }
 
     @Serializable
-    private class AthleteJson(val id: String, val name: String? = null)
+    private class AthleteJson(val id: String, val name: String? = null, @SerialName("icu_garmin_upload_workouts") val garminUpload: Boolean? = null)
 
     @Serializable
     private class SavedJson(val id: Long, @SerialName("external_id") val externalId: String? = null)

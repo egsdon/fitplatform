@@ -192,7 +192,7 @@ private const val WEEKS_SHOWN = 4
 
 /** One plan: its weeks as bars, what is asked of each, and what it was built from. A draft is approved or discarded here. */
 @Composable
-fun PlanScreen(id: String, onBack: () -> Unit, onOpenWorkout: (String) -> Unit, onOpenRace: () -> Unit = {}) {
+fun PlanScreen(id: String, onBack: () -> Unit, onOpenWorkout: (String) -> Unit, onOpenRace: () -> Unit = {}, onSetUpWatch: () -> Unit = {}) {
     val vm = koinViewModel<PlanViewModel> { parametersOf(id) }
     val s by vm.state.collectAsStateWithLifecycle()
     val sending = koinViewModel<GarminSendingViewModel>()
@@ -255,10 +255,15 @@ fun PlanScreen(id: String, onBack: () -> Unit, onOpenWorkout: (String) -> Unit, 
                 }
                 part(key = "actions", top = 18.dp) { PlanDecision(plan.summary, s.busy, s.today, vm::approve, vm::resume) { stopping = true } }
                 val sent = garmin.sent(plan.summary.id)
+                if (garmin.canSetUp && plan.summary.status == PlanStatus.ACTIVE) {
+                    part(key = "watch", top = 4.dp) {
+                        RowsCard(listOf({ FitRow(stringResource(Res.string.garmin_send), Modifier.testTag(TestTags.WATCH_SET_UP), onClick = onSetUpWatch, icon = FitIcons.Watch) }))
+                    }
+                }
                 if (garmin.connected && (sent || plan.summary.status == PlanStatus.ACTIVE)) {
                     part(key = "garmin", top = 4.dp) {
                         if (sent) {
-                            SentToGarmin(garmin.busy, { sending.plan(id, false) }, plan = true)
+                            SentToGarmin(garmin, { sending.plan(id, false) }, onSetUpWatch, plan = true)
                         } else {
                             FitPrimaryButton(stringResource(Res.string.garmin_send), { sending.plan(id, true) }, Modifier.fillMaxWidth().testTag(TestTags.GARMIN_SEND), loading = garmin.busy)
                         }

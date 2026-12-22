@@ -17,6 +17,8 @@ data class IntervalsDto(
     val connected: Boolean,
     /** intervals.icu no longer accepts the saved key: connect again with a new one. */
     val keyRefused: Boolean = false,
+    /** Whether "Upload planned workouts" is ticked there, without which nothing reaches Garmin; null until intervals.icu says. */
+    val garminUpload: Boolean? = null,
     /** The name of the intervals.icu account. */
     val athleteName: String? = null,
     @Serializable(with = IsoInstantSerializer::class)

@@ -20,6 +20,7 @@ class IntervalsConnection(
     val athleteId: String,
     val athleteName: String?,
     val keyRefused: Boolean,
+    val garminUpload: Boolean?,
     val connectedAt: Instant,
     val syncedSeq: Long?,
     val checkedAt: Instant?,
@@ -152,6 +153,10 @@ class IntervalsRepository(private val jdbc: JdbcClient) {
         jdbc.sql("delete from intervals_sent_workout where user_id = :u").param("u", userId).update()
     }
 
+    fun markGarminUpload(userId: UUID, on: Boolean) {
+        jdbc.sql("update intervals_connection set garmin_upload = :on where user_id = :u").param("on", on).param("u", userId).update()
+    }
+
     /** A check went through: [seq] is the change number it started from. */
     fun markChecked(userId: UUID, seq: Long, notSendable: Int, sentAny: Boolean, now: Instant) {
         jdbc.sql(
@@ -192,6 +197,7 @@ class IntervalsRepository(private val jdbc: JdbcClient) {
         athleteId = getString("athlete_id"),
         athleteName = getString("athlete_name"),
         keyRefused = getString("status") == "KEY_REFUSED",
+        garminUpload = getBoolean("garmin_upload").takeUnless { wasNull() },
         connectedAt = instantOrNull("connected_at")!!,
         syncedSeq = getLong("synced_seq").takeUnless { wasNull() },
         checkedAt = instantOrNull("checked_at"),

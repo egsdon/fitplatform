@@ -15,6 +15,8 @@ class IntervalsRepositoryImpl(private val api: FitApi) : IntervalsRepository {
 
     override suspend fun status(): Outcome<IntervalsDto> = heard { api.intervals() }
 
+    override suspend fun check(): Outcome<IntervalsDto> = heard { api.checkIntervals() }
+
     override suspend fun connect(apiKey: String): Outcome<IntervalsDto> = heard { api.connectIntervals(apiKey) }
 
     override suspend fun sendPlan(id: String, send: Boolean): Outcome<IntervalsDto> = heard { api.chooseForIntervals(ApiPaths.intervalsPlan(id), send) }

@@ -116,6 +116,7 @@ import io.fitplatform.shared.resources.workout_removed
 import io.fitplatform.shared.resources.workout_removed_text
 import io.fitplatform.shared.resources.workout_repeat_rounds
 import io.fitplatform.shared.resources.workout_round
+import io.fitplatform.shared.resources.workout_save_file
 import io.fitplatform.shared.resources.workout_skip_it
 import io.fitplatform.shared.resources.workout_step_by_step
 import io.fitplatform.shared.resources.workout_step_name
@@ -162,7 +163,7 @@ private enum class WorkoutDialog { MOVE, DELETE, PICK_RUN, UNMATCH }
 
 /** A workout: what it asks for, and once a run is matched to it, how that went. */
 @Composable
-fun WorkoutScreen(id: String, onBack: () -> Unit, onOpenActivity: (String) -> Unit, onEdit: () -> Unit) {
+fun WorkoutScreen(id: String, onBack: () -> Unit, onOpenActivity: (String) -> Unit, onEdit: () -> Unit, onSetUpWatch: () -> Unit = {}) {
     val vm = koinViewModel<WorkoutViewModel> { parametersOf(id) }
     val s by vm.state.collectAsStateWithLifecycle()
     val sending = koinViewModel<GarminSendingViewModel>()
@@ -227,7 +228,7 @@ fun WorkoutScreen(id: String, onBack: () -> Unit, onOpenActivity: (String) -> Un
                 )
             }
             w.status == ScheduledWorkoutStatus.COMPLETED -> doneParts(w, s, targets, zone, onOpenActivity) { dialog = it }
-            else -> plannedParts(w, s, zone, onOpenActivity, onEdit, vm, garmin, sending::workout) { dialog = it }
+            else -> plannedParts(w, s, zone, onOpenActivity, onEdit, vm, garmin, sending::workout, onSetUpWatch) { dialog = it }
         }
     }
 
@@ -315,6 +316,7 @@ private fun LazyListScope.plannedParts(
     vm: WorkoutViewModel,
     garmin: GarminSendingState,
     send: (String, Boolean) -> Unit,
+    onSetUpWatch: () -> Unit,
     open: (WorkoutDialog) -> Unit,
 ) {
     val canSend = garmin.canSend(w, s.today)
@@ -330,7 +332,7 @@ private fun LazyListScope.plannedParts(
         }
         if (note != null) Text(stringResource(note), style = MaterialTheme.typography.bodyLarge, color = FitColors.Accent)
         // One of a plan that was sent goes with it, and is taken off with it.
-        if (sent) SentToGarmin(garmin.busy, { send(w.id, false) }.takeIf { w.planId?.let(garmin::sent) != true }, Modifier.padding(top = if (note != null) 12.dp else 0.dp))
+        if (sent) SentToGarmin(garmin, { send(w.id, false) }.takeIf { w.planId?.let(garmin::sent) != true }, onSetUpWatch, Modifier.padding(top = if (note != null) 12.dp else 0.dp))
         Row(Modifier.fillMaxWidth().padding(top = if (note != null || sent) 12.dp else 0.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             if (skipped) {
                 FitPrimaryButton(stringResource(Res.string.workout_plan_again), vm::unskip, Modifier.weight(1f), loading = s.busy)
@@ -341,7 +343,7 @@ private fun LazyListScope.plannedParts(
                     else -> FitPrimaryButton(stringResource(Res.string.home_save_for_watch), vm::saveForWatch, Modifier.weight(1f), enabled = !s.busy, loading = garmin.asking)
                 }
                 if (w.canMove) FitSecondaryButton(stringResource(Res.string.workout_move), { open(WorkoutDialog.MOVE) }, if (sent) Modifier.weight(1f) else Modifier, enabled = !s.busy)
-                if (sent) FitSecondaryButton(stringResource(Res.string.home_save_for_watch), vm::saveForWatch, Modifier.weight(1f), enabled = !s.busy)
+                if (sent) FitSecondaryButton(stringResource(Res.string.workout_save_file), vm::saveForWatch, Modifier.weight(1f), enabled = !s.busy)
             }
         }
     }

@@ -68,10 +68,11 @@ import org.koin.compose.viewmodel.koinViewModel
 
 /** Settings, opened from Me: your account, what the app is connected to, and how it behaves for you. What is picked is saved right away. */
 @Composable
-fun SettingsScreen(onBack: () -> Unit, onOpenAccount: () -> Unit, onOpenPlanHistory: () -> Unit, onOpenLicences: () -> Unit) {
+fun SettingsScreen(onBack: () -> Unit, onOpenAccount: () -> Unit, onOpenPlanHistory: () -> Unit, onOpenLicences: () -> Unit, onSetUpWatch: () -> Unit) {
     val vm = koinViewModel<ProfileViewModel>()
     val garmin = koinViewModel<GarminViewModel>()
     val intervals = koinViewModel<IntervalsViewModel>()
+    val watch by intervals.state.collectAsStateWithLifecycle()
     val imports = koinViewModel<ImportViewModel>()
     val importing by imports.state.collectAsStateWithLifecycle()
     val pickFile = rememberFilePicker(onPicked = imports::import, onError = imports::showError)
@@ -141,7 +142,7 @@ fun SettingsScreen(onBack: () -> Unit, onOpenAccount: () -> Unit, onOpenPlanHist
             }
         }
         part(key = "garmin", top = 28.dp) { GarminCard(garmin) }
-        part(key = "intervals", top = 10.dp) { IntervalsCard(intervals) }
+        part(key = "intervals", top = 10.dp) { WatchSetupRow(watch, onSetUpWatch) }
         part(key = "import", top = 10.dp) {
             RowsCard(
                 listOf(

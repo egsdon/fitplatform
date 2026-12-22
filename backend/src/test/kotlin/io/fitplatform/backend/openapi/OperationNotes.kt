@@ -493,6 +493,11 @@ val operationNotes: Map<String, OperationNotes> = mapOf(
             "it can't be reached, `503 INTERVALS_NOT_CONFIGURED` when this server can't keep a key. Send no " +
             "`Idempotency-Key`: the server keeps no fingerprint of a request carrying a key.",
     ),
+    "intervalsCheck" to OperationNotes(
+        summary = "intervals.icu: look again",
+        description = "Asks intervals.icu now whether \"Upload planned workouts\" is ticked in its settings (`garminUpload`). " +
+            "When it was just turned on, the workouts of the coming days are put on its calendar anew, so they reach Garmin.",
+    ),
     "intervalsSendPlan" to OperationNotes(
         summary = "intervals.icu: send a plan",
         description = "Sends the plan's coming workouts as FIT workout files before answering. After that, new and changed " +

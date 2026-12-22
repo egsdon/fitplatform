@@ -6,7 +6,6 @@ import io.fitplatform.domain.AppError
 import io.fitplatform.domain.IntervalsRepository
 import io.fitplatform.domain.Outcome
 import io.fitplatform.shared.calendar.GarminSendingViewModel
-import io.fitplatform.shared.profile.IntervalsNote
 import io.fitplatform.shared.profile.IntervalsViewModel
 import kotlin.test.assertNotNull
 import kotlinx.coroutines.Dispatchers
@@ -47,6 +46,8 @@ class IntervalsTest {
         val asked = mutableListOf<String>()
         override val known = MutableStateFlow<IntervalsDto?>(null)
         override suspend fun status() = Outcome.Success(status).also { known.value = status }
+        var checks = 0
+        override suspend fun check() = Outcome.Success(status).also { checks++; known.value = status }
         override suspend fun sendPlan(id: String, send: Boolean): Outcome<IntervalsDto> {
             asked += "plan $id $send"
             return answer ?: Outcome.Success(status.copy(plans = if (send) listOf(id) else emptyList()))
@@ -100,29 +101,31 @@ class IntervalsTest {
     }
 
     @Test
-    fun connectingSendsTheKeyOnceAndClosesTheSheet() {
+    fun theSetupGoesStepByStepAndSeesTheLastOneByItself() {
         val repo = FakeIntervals(off)
         val vm = viewModel(repo)
-        vm.refresh()
+        vm.check()
         assertEquals(off, vm.state.value.status)
-
-        vm.openSheet()
+        assertEquals(0, repo.checks, "not connected: nothing to ask")
         vm.connect()
         assertTrue(repo.keys.isEmpty(), "nothing pasted, nothing sent")
 
-        repo.answer = Outcome.Success(on)
+        repo.status = on.copy(garminUpload = false)
         vm.keyChanged("  abc123  ")
         vm.connect()
         assertEquals(listOf("abc123"), repo.keys)
-        val s = vm.state.value
-        assertEquals(on, s.status)
-        assertEquals("", s.key, "not kept")
-        assertTrue(s.justConnected)
-        assertEquals(IntervalsNote.Connected, s.note)
+        assertEquals("", vm.state.value.key, "not kept")
+        assertTrue(vm.state.value.connected)
+        assertFalse(vm.state.value.ready)
+        val sending = GarminSendingViewModel(repo)
+        assertTrue(sending.state.value.blocked)
 
-        vm.sheetClosed()
-        assertFalse(vm.state.value.sheetOpen)
-        assertFalse(vm.state.value.justConnected)
+        // Ticked at intervals.icu, and back.
+        repo.status = on.copy(garminUpload = true)
+        vm.check()
+        assertTrue(vm.state.value.ready)
+        assertFalse(sending.state.value.blocked, "every page hears it")
+        sending.viewModelScope.cancel()
     }
 
     @Test
@@ -139,9 +142,6 @@ class IntervalsTest {
         assertEquals("Paste the API key from intervals.icu's settings", vm.state.value.keyError)
         vm.keyChanged("wrong2")
         assertNull(vm.state.value.keyError)
-
-        vm.sheetClosed()
-        assertEquals("", vm.state.value.key, "closing the sheet forgets what was pasted")
     }
 
     @Test
@@ -158,7 +158,7 @@ class IntervalsTest {
         repo.status = off
         vm.disconnect()
         assertEquals(1, repo.disconnects)
-        assertEquals(IntervalsNote.Disconnected, vm.state.value.note)
+        assertNull(vm.state.value.error)
         assertFalse(vm.state.value.confirmDisconnect)
         assertEquals(off, vm.state.value.status, "read again")
     }

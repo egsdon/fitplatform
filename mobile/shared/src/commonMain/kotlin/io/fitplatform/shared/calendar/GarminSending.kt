@@ -26,10 +26,12 @@ import io.fitplatform.domain.Outcome
 import io.fitplatform.domain.PlannedWorkout
 import io.fitplatform.domain.userMessage
 import io.fitplatform.shared.resources.Res
+import io.fitplatform.shared.resources.garmin_blocked
 import io.fitplatform.shared.resources.garmin_sent
 import io.fitplatform.shared.resources.garmin_sent_with_plan
 import io.fitplatform.shared.resources.garmin_take_off
 import io.fitplatform.shared.resources.intervals_next_days
+import io.fitplatform.shared.resources.watch_one_left
 import io.fitplatform.shared.ui.TestTags
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -48,6 +50,12 @@ data class GarminSendingState(
     val error: String? = null,
 ) {
     val connected: Boolean get() = status?.connected == true
+
+    /** The server can send, once it is set up. */
+    val canSetUp: Boolean get() = status?.available == true && !connected
+
+    /** intervals.icu keeps what is sent from going on to Garmin. */
+    val blocked: Boolean get() = connected && status?.garminUpload == false
 
     /** One that can still be sent: from today on, and not skipped or done. */
     fun canSend(w: PlannedWorkout, today: LocalDate): Boolean = connected && w.status == ScheduledWorkoutStatus.PLANNED && w.scheduledOn >= today
@@ -93,15 +101,19 @@ class GarminSendingViewModel(private val intervals: IntervalsRepository) : ViewM
     }
 }
 
-/** What is at Garmin, and the way to take it off; without [onTakeOff] it went with its plan. */
+/**
+ * What was sent, and the way to take it off; without [onTakeOff] it went with its plan. While intervals.icu doesn't pass
+ * it on, it says so, and a tap opens the setup.
+ */
 @Composable
-internal fun SentToGarmin(busy: Boolean, onTakeOff: (() -> Unit)?, modifier: Modifier = Modifier, plan: Boolean = false) {
-    FitCard(modifier.testTag(TestTags.GARMIN_SENT)) {
+internal fun SentToGarmin(garmin: GarminSendingState, onTakeOff: (() -> Unit)?, onSetUp: () -> Unit, modifier: Modifier = Modifier, plan: Boolean = false) {
+    val busy = garmin.busy
+    FitCard(modifier.testTag(TestTags.GARMIN_SENT), onClick = onSetUp.takeIf { garmin.blocked }) {
         Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
             Icon(FitIcons.Watch, null, Modifier.size(22.dp), tint = FitColors.Accent)
             Column(Modifier.weight(1f)) {
-                Text(stringResource(if (onTakeOff != null) Res.string.garmin_sent else Res.string.garmin_sent_with_plan), style = MaterialTheme.typography.titleMedium)
-                if (plan) Text(stringResource(Res.string.intervals_next_days), style = MaterialTheme.typography.bodyMedium, color = FitColors.Muted)
+                Text(stringResource(if (garmin.blocked) Res.string.garmin_blocked else if (onTakeOff != null) Res.string.garmin_sent else Res.string.garmin_sent_with_plan), style = MaterialTheme.typography.titleMedium)
+                if (plan || garmin.blocked) Text(stringResource(if (garmin.blocked) Res.string.watch_one_left else Res.string.intervals_next_days), style = MaterialTheme.typography.bodyMedium, color = FitColors.Muted)
             }
             if (onTakeOff != null) FitTextButton(stringResource(Res.string.garmin_take_off), { if (!busy) onTakeOff() }, Modifier.testTag(TestTags.GARMIN_TAKE_OFF))
         }

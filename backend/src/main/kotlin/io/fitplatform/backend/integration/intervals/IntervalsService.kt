@@ -78,6 +78,7 @@ class IntervalsService(
             available = available,
             connected = !c.keyRefused,
             keyRefused = c.keyRefused,
+            garminUpload = c.garminUpload,
             athleteName = c.athleteName,
             connectedAt = c.connectedAt,
             lastSentAt = c.lastSentAt,
@@ -147,6 +148,12 @@ class IntervalsService(
         } else {
             repo.dropWorkout(userId, workoutId)
         }
+    }
+
+    /** Asks intervals.icu now, for someone who just changed its settings: see [justTurnedOn]. */
+    fun check(userId: UUID): IntervalsDto {
+        if (repo.find(userId)?.keyRefused == false) withLock(userId) { sendLogged(userId) }
+        return status(userId)
     }
 
     private fun choose(userId: UUID, change: () -> Unit): IntervalsDto {
@@ -224,9 +231,16 @@ class IntervalsService(
         val chosen = repo.chosen(user)
         val planned = coming.filter { it.status == ScheduledWorkoutStatus.PLANNED && it in chosen }
         val (sendable, notSendable) = planned.partition { WorkoutFitFile.problems(it.definition).isEmpty() }
-        val sent = repo.sent(user).associateBy { it.workoutId }
+        var sent = repo.sent(user).associateBy { it.workoutId }
         val key = key(c)
         val now = now()
+        if (justTurnedOn(c, key)) {
+            // Those already in Garmin's days were passed over: put on the calendar anew, they go.
+            val near = sent.values.filter { it.scheduledOn >= today && it.scheduledOn <= today.plus(GARMIN_DAYS, DateTimeUnit.DAY) }
+            client.delete(key, near.map(::doomed))
+            repo.forget(user, near.map { it.workoutId })
+            sent = sent - near.map { it.workoutId }.toSet()
+        }
 
         val changed = sendable.map { it to hash(it, maxHr, zones) }.filter { (w, hash) -> sent[UUID.fromString(w.id)]?.contentHash != hash }
         changed.chunked(CHUNK).forEach { chunk ->
@@ -247,6 +261,19 @@ class IntervalsService(
         if (changed.isNotEmpty() || doomed.isNotEmpty()) {
             log.info("intervals.icu: sent {} and took off {} workouts for {}", changed.size, doomed.size, user)
         }
+    }
+
+    /** Keeps whether intervals.icu passes workouts on to Garmin, and says whether that was turned on since the last look. */
+    private fun justTurnedOn(c: IntervalsConnection, key: String): Boolean {
+        val on = try {
+            client.athlete(key).garminUpload
+        } catch (e: IntervalsException.KeyRefused) {
+            throw e
+        } catch (e: IntervalsException) {
+            return false // as it was; the workouts matter more
+        } ?: return false
+        if (on != c.garminUpload) repo.markGarminUpload(c.userId, on)
+        return on && c.garminUpload == false
     }
 
     /** The workout as a FIT file, named as in the app: the calendar gives the date. */
@@ -290,6 +317,8 @@ class IntervalsService(
         /** A year ahead, as far as a workout can be planned, and a little more. */
         private const val DAYS_AHEAD = 370
         private const val KEEP_PAST_DAYS = 30
+        /** How far ahead intervals.icu sends to Garmin, about. */
+        private const val GARMIN_DAYS = 8
         private const val CHUNK = 50
         private const val MAX_KEY_LENGTH = 200
         private val RECHECK_EVERY = 1.hours

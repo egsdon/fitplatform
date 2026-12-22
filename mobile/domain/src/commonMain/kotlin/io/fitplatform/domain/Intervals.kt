@@ -13,6 +13,9 @@ interface IntervalsRepository {
 
     suspend fun status(): Outcome<IntervalsDto>
 
+    /** Has the server ask intervals.icu now whether workouts go on to Garmin, for someone who was just there. */
+    suspend fun check(): Outcome<IntervalsDto>
+
     /** Gives the server the personal API key from intervals.icu; it checks it. Nothing is sent yet. */
     suspend fun connect(apiKey: String): Outcome<IntervalsDto>
 

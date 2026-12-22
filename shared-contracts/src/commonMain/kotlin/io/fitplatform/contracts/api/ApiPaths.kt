@@ -94,6 +94,8 @@ object ApiPaths {
     /** intervals.icu, which sends planned workouts on to Garmin: its status (GET) and disconnecting (DELETE). */
     const val INTEGRATION_INTERVALS = "$INTEGRATIONS/intervals"
     const val INTERVALS_CONNECT = "$INTEGRATION_INTERVALS/connect"
+    /** Asks intervals.icu now whether it passes workouts on to Garmin (POST). */
+    const val INTERVALS_CHECK = "$INTEGRATION_INTERVALS/check"
     /** A plan, or a single workout, to send to Garmin (PUT) or to take off again (DELETE). */
     const val INTERVALS_PLAN = "$INTEGRATION_INTERVALS/plans/{id}"
     const val INTERVALS_WORKOUT = "$INTEGRATION_INTERVALS/workouts/{id}"

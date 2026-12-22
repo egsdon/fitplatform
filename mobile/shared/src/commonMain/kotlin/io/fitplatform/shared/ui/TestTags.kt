@@ -132,6 +132,7 @@ object TestTags {
     fun planPace(kind: String) = "plan-pace-${kind.lowercase()}"
     const val APPROVE_PLAN = "approve-plan"
     const val PLAN_BUILT = "plan-built"
+    const val WATCH_SET_UP = "watch-set-up"
     const val GARMIN_SEND = "garmin-send"
     const val GARMIN_SENT = "garmin-sent"
     const val GARMIN_TAKE_OFF = "garmin-take-off"
@@ -147,7 +148,7 @@ object TestTags {
     const val INTERVALS_CONNECT = "intervals-connect"
     const val INTERVALS_DISCONNECT = "intervals-disconnect"
     const val INTERVALS_DISCONNECT_CONFIRM = "intervals-disconnect-confirm"
-    const val INTERVALS_NOTE = "intervals-note"
+    const val WATCH_OPEN_SETTINGS = "watch-open-settings"
 
     fun tab(label: String) = "tab-$label"
     fun trophy(name: String) = "trophy-$name"

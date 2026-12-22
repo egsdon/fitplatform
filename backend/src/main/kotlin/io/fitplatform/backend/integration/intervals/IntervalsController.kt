@@ -29,6 +29,10 @@ class IntervalsController(private val intervals: IntervalsService) {
     fun connect(@AuthenticationPrincipal jwt: Jwt, @RequestBody req: ConnectIntervalsRequest): IntervalsDto =
         intervals.connect(jwt.userId(), req.apiKey)
 
+    /** Asks intervals.icu now whether it passes workouts on to Garmin. */
+    @PostMapping(ApiPaths.INTERVALS_CHECK)
+    fun check(@AuthenticationPrincipal jwt: Jwt): IntervalsDto = intervals.check(jwt.userId())
+
     /** Sends a plan's coming workouts before answering, and later what changes in it. */
     @PutMapping(ApiPaths.INTERVALS_PLAN)
     fun sendPlan(@AuthenticationPrincipal jwt: Jwt, @PathVariable id: UUID): IntervalsDto = intervals.choosePlan(jwt.userId(), id, send = true)

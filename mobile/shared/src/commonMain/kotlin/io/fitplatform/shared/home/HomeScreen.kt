@@ -12,6 +12,7 @@ import io.fitplatform.shared.calendar.AdviceViewModel
 import io.fitplatform.shared.calendar.GarminSendingState
 import io.fitplatform.shared.calendar.GarminSendingViewModel
 import io.fitplatform.shared.calendar.RaceCard
+import io.fitplatform.shared.calendar.SentToGarmin
 import io.fitplatform.shared.calendar.adviceParts
 import io.fitplatform.shared.calendar.raceAhead
 import io.fitplatform.shared.profile.AvatarButton
@@ -132,6 +133,7 @@ fun HomeScreen(
     onNewPlan: () -> Unit,
     onOpenTrophies: () -> Unit = {},
     onOpenRace: (String) -> Unit = {},
+    onSetUpWatch: () -> Unit = {},
 ) {
     val vm = koinViewModel<HomeViewModel>()
     val sending = koinViewModel<GarminSendingViewModel>()
@@ -198,7 +200,7 @@ fun HomeScreen(
         adviceParts(adviceState, s.today, s.units, advisor)
         part(key = "today") {
             TodayActions(
-                s, onOpenWorkout, onOpenActivity, onNewPlan, garmin, onSend = { sending.workout(it.id, true) }, onSave = vm::saveForWatch, onRetry = vm::refresh,
+                s, onOpenWorkout, onOpenActivity, onNewPlan, garmin, onSend = { sending.workout(it.id, true) }, onSetUpWatch = onSetUpWatch, onSave = vm::saveForWatch, onRetry = vm::refresh,
                 // The suggestion says it already, with something to do about it; and its button is the page's main one.
                 hint = s.recovery?.takeIf { advice == null }?.let { RecoveryFormat.hint(it, s.today) }, quiet = advice != null,
             )
@@ -335,6 +337,7 @@ private fun TodayActions(
     onNewPlan: () -> Unit,
     garmin: GarminSendingState,
     onSend: (PlannedWorkout) -> Unit,
+    onSetUpWatch: () -> Unit,
     onSave: (PlannedWorkout) -> Unit,
     onRetry: () -> Unit,
     hint: UiText?,
@@ -347,7 +350,7 @@ private fun TodayActions(
         toDo != null -> {
             val canSend = garmin.canSend(toDo, s.today)
             if (canSend && garmin.sent(toDo)) {
-                SmallNote(stringResource(Res.string.garmin_sent), Modifier.testTag(TestTags.GARMIN_SENT))
+                if (garmin.blocked) SentToGarmin(garmin, null, onSetUpWatch) else SmallNote(stringResource(Res.string.garmin_sent), Modifier.testTag(TestTags.GARMIN_SENT))
             } else {
                 val name = stringResource(if (canSend) Res.string.garmin_send else Res.string.home_save_for_watch)
                 val tap = { if (canSend) onSend(toDo) else onSave(toDo) }

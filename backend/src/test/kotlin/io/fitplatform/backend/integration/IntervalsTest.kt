@@ -305,6 +305,29 @@ class IntervalsTest : IntegrationTest() {
     }
 
     @Test
+    fun `it says when intervals_icu keeps workouts from Garmin, and sends the near ones anew once it doesn't`() {
+        icu.uploads = false
+        assertEquals(false, connect(KEY).garminUpload)
+        val near = workout(tomorrow, run("Easy 40"))
+        val far = workout(tomorrow.plus(20, DateTimeUnit.DAY), run("Long run"))
+        send(near)
+        send(far)
+        val first = icu.ids.toMap()
+
+        icu.uploads = true
+        val checked = perform(postAction(ApiPaths.INTERVALS_CHECK, token)).decode<IntervalsDto>()
+        assertEquals(true, checked.garminUpload)
+        assertEquals(2, checked.upcoming)
+        assertEquals(setOf(near.id, far.id), icu.events.keys)
+        assertTrue(icu.ids[near.id] != first[near.id], "made anew")
+        assertEquals(first[far.id], icu.ids[far.id], "left as it was")
+
+        val again = icu.bulkCalls.get()
+        perform(postAction(ApiPaths.INTERVALS_CHECK, token))
+        assertEquals(again, icu.bulkCalls.get(), "once")
+    }
+
+    @Test
     fun `deleting the account deletes the connection`() {
         connect(KEY)
         jdbc.sql("delete from user_account where id = :u").param("u", UUID.fromString(me.userId)).update()
@@ -349,6 +372,7 @@ class IntervalsTest : IntegrationTest() {
         @Volatile var key = KEY
         @Volatile var bulkStatus = 200
         @Volatile var retryAfter: String? = null
+        @Volatile var uploads: Boolean? = null
         val auth = ConcurrentLinkedDeque<String>()
         val events = ConcurrentHashMap<String, JsonObject>()
         val ids = ConcurrentHashMap<String, Long>()
@@ -357,7 +381,7 @@ class IntervalsTest : IntegrationTest() {
         private val nextId = AtomicLong(1000)
 
         fun reset() {
-            key = KEY; bulkStatus = 200; retryAfter = null
+            key = KEY; bulkStatus = 200; retryAfter = null; uploads = null
             auth.clear(); events.clear(); ids.clear(); deletedById.clear(); bulkCalls.set(0)
         }
 
@@ -368,7 +392,7 @@ class IntervalsTest : IntegrationTest() {
             val path = ex.requestURI.path
             when {
                 ex.requestMethod == "GET" && path == "/api/v1/athlete/0" ->
-                    answer(ex, 200, """{"id":"i4242","name":"Robin Runner","sportSettings":[]}""")
+                    answer(ex, 200, """{"id":"i4242","name":"Robin Runner","icu_garmin_upload_workouts":$uploads,"sportSettings":[]}""")
                 ex.requestMethod == "POST" && path == "/api/v1/athlete/0/events/bulk" -> {
                     bulkCalls.incrementAndGet()
                     if (bulkStatus != 200) {

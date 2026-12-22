@@ -75,6 +75,7 @@ import io.fitplatform.shared.profile.AccountScreen
 import io.fitplatform.shared.profile.LicencesScreen
 import io.fitplatform.shared.profile.ProfileScreen
 import io.fitplatform.shared.profile.SettingsScreen
+import io.fitplatform.shared.profile.WatchSetupScreen
 import io.fitplatform.shared.progress.ProgressScreen
 import io.fitplatform.shared.progress.YearScreen
 import io.fitplatform.shared.resources.Res
@@ -117,6 +118,8 @@ import org.koin.compose.viewmodel.koinViewModel
 @Serializable data object YearRoute
 @Serializable data object TrophiesRoute
 @Serializable data object SettingsRoute
+@Serializable data object WatchSetupRoute
+
 @Serializable data object LicencesRoute
 @Serializable data object ProfileRoute
 @Serializable data object AccountRoute
@@ -186,6 +189,7 @@ private fun NavBackStackEntry.tab(): Tab? = Tab.entries.firstOrNull { destinatio
 
 @Composable
 private fun MainShellLayout(nav: NavHostController, current: Tab, onTab: Boolean, wide: Boolean) {
+    val setUpWatch: () -> Unit = { nav.navigate(WatchSetupRoute) { launchSingleTop = true } }
     val content: @Composable (Modifier) -> Unit = { modifier ->
         NavHost(nav, startDestination = HomeRoute, modifier = modifier, enterTransition = { Enter }, exitTransition = { Exit }) {
             composable<HomeRoute> {
@@ -198,6 +202,7 @@ private fun MainShellLayout(nav: NavHostController, current: Tab, onTab: Boolean
                     onNewPlan = { nav.navigate(NewPlanRoute()) },
                     onOpenTrophies = { nav.navigate(TrophiesRoute) { launchSingleTop = true } },
                     onOpenRace = { id -> nav.navigate(RaceRoute(id)) { launchSingleTop = true } },
+                    onSetUpWatch = setUpWatch,
                 )
             }
             composable<ActivitiesRoute> { ActivitiesPanes(onOpen = { id -> nav.navigate(ActivityDetailRoute(id)) }) }
@@ -225,6 +230,7 @@ private fun MainShellLayout(nav: NavHostController, current: Tab, onTab: Boolean
                     onBack = { nav.popIfOn(WorkoutRoute::class) },
                     onOpenActivity = { activityId -> nav.navigate(ActivityDetailRoute(activityId)) },
                     onEdit = { nav.navigate(WorkoutEditorRoute(id = id)) },
+                    onSetUpWatch = setUpWatch,
                 )
             }
             composable<NewWorkoutRoute> { entry ->
@@ -261,6 +267,7 @@ private fun MainShellLayout(nav: NavHostController, current: Tab, onTab: Boolean
                     onBack = { nav.popIfOn(PlanRoute::class) },
                     onOpenWorkout = { w -> nav.navigate(WorkoutRoute(w)) },
                     onOpenRace = { nav.navigate(RaceRoute(id)) { launchSingleTop = true } },
+                    onSetUpWatch = setUpWatch,
                 )
             }
             composable<RaceRoute> { entry ->
@@ -306,9 +313,11 @@ private fun MainShellLayout(nav: NavHostController, current: Tab, onTab: Boolean
                     onOpenAccount = { nav.navigate(AccountRoute) { launchSingleTop = true } },
                     onOpenPlanHistory = { nav.navigate(PlanHistoryRoute) { launchSingleTop = true } },
                     onOpenLicences = { nav.navigate(LicencesRoute) { launchSingleTop = true } },
+                    onSetUpWatch = setUpWatch,
                 )
             }
             composable<ProfileRoute> { ProfileScreen(onOpenSettings = { nav.navigate(SettingsRoute) { launchSingleTop = true } }) }
+            composable<WatchSetupRoute> { WatchSetupScreen(onBack = { nav.popIfOn(WatchSetupRoute::class) }) }
             composable<LicencesRoute> { LicencesScreen(onBack = { nav.popIfOn(LicencesRoute::class) }) }
             composable<AccountRoute> { AccountScreen(onBack = { nav.popIfOn(AccountRoute::class) }) }
         }

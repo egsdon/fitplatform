@@ -397,6 +397,13 @@ class FitApi(engine: HttpClientEngine, config: ApiConfig, private val session: S
         }
     }.bodyOrThrow()
 
+    suspend fun checkIntervals(): IntervalsDto = client.post(ApiPaths.INTERVALS_CHECK) {
+        timeout {
+            requestTimeoutMillis = GARMIN_TIMEOUT_MS
+            socketTimeoutMillis = GARMIN_TIMEOUT_MS
+        }
+    }.bodyOrThrow()
+
     /** Sends what [path] names, a plan or a workout, or takes it off; done when the server answers. */
     suspend fun chooseForIntervals(path: String, send: Boolean): IntervalsDto = client.request(path) {
         method = if (send) HttpMethod.Put else HttpMethod.Delete

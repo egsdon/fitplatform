@@ -3,6 +3,7 @@ package io.fitplatform.backend.activity
 import com.garmin.fit.Activity
 import com.garmin.fit.DateTime
 import com.garmin.fit.DeviceInfoMesg
+import com.garmin.fit.ExerciseCategory
 import com.garmin.fit.File
 import com.garmin.fit.FileEncoder
 import com.garmin.fit.FileIdMesg
@@ -14,6 +15,8 @@ import com.garmin.fit.Manufacturer
 import com.garmin.fit.Mesg
 import com.garmin.fit.RecordMesg
 import com.garmin.fit.SessionMesg
+import com.garmin.fit.SetMesg
+import com.garmin.fit.SetType
 import com.garmin.fit.Sport
 import com.garmin.fit.SubSport
 import java.nio.file.Files
@@ -285,6 +288,23 @@ object FitFixtures {
                 distance = 0f
                 enhancedSpeed = 0f
                 heartRate = (100 + t / 10 % 40).toShort()
+            }
+        }
+        // Two bench presses the watch knew, one it wasn't sure of, each with a rest after it; no weight, as nobody typed one.
+        listOf(ExerciseCategory.BENCH_PRESS to 10, ExerciseCategory.BENCH_PRESS to 8, ExerciseCategory.UNKNOWN to 12).forEachIndexed { i, (kind, reps) ->
+            messages += SetMesg().apply {
+                timestamp = dt(start.plusSeconds(i * 120L + 40))
+                setType = SetType.ACTIVE
+                duration = 35.4f
+                repetitions = reps
+                weight = 0f
+                setCategory(0, kind)
+                setCategory(1, ExerciseCategory.ROW)
+            }
+            messages += SetMesg().apply {
+                timestamp = dt(start.plusSeconds(i * 120L + 120))
+                setType = SetType.REST
+                duration = 80f
             }
         }
         messages += lap(start, end, elapsedS.toFloat(), elapsedS.toFloat(), 0.0, LapTrigger.SESSION_END)

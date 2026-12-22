@@ -70,6 +70,8 @@ import io.fitplatform.shared.calendar.RaceScreen
 import io.fitplatform.shared.calendar.WorkoutEditorScreen
 import io.fitplatform.shared.calendar.WorkoutScreen
 import io.fitplatform.shared.calendar.WorkoutStart
+import io.fitplatform.shared.gym.GymEditScreen
+import io.fitplatform.shared.gym.GymScreen
 import io.fitplatform.shared.home.HomeScreen
 import io.fitplatform.shared.journey.JourneyScreen
 import io.fitplatform.shared.profile.AccountScreen
@@ -117,6 +119,8 @@ import org.koin.compose.viewmodel.koinViewModel
 @Serializable data class NewPlanRoute(val goal: String? = null)
 @Serializable data object ProgressRoute
 @Serializable data object YearRoute
+@Serializable data object GymRoute
+@Serializable data class GymEditRoute(val id: String)
 @Serializable data object JourneyRoute
 @Serializable data object TrophiesRoute
 @Serializable data object SettingsRoute
@@ -208,12 +212,13 @@ private fun MainShellLayout(nav: NavHostController, current: Tab, onTab: Boolean
                     onSetUpWatch = setUpWatch,
                 )
             }
-            composable<ActivitiesRoute> { ActivitiesPanes(onOpen = { id -> nav.navigate(ActivityDetailRoute(id)) }) }
+            composable<ActivitiesRoute> { ActivitiesPanes(onOpen = { id -> nav.navigate(ActivityDetailRoute(id)) }, onWriteGym = { id -> nav.navigate(GymEditRoute(id)) { launchSingleTop = true } }) }
             composable<ActivityDetailRoute> { entry ->
                 ActivityDetailScreen(
                     entry.toRoute<ActivityDetailRoute>().id,
                     onBack = { nav.popIfOn(ActivityDetailRoute::class) },
                     onOpenActivity = { other -> nav.navigate(ActivityDetailRoute(other)) },
+                    onWriteGym = { nav.navigate(GymEditRoute(entry.toRoute<ActivityDetailRoute>().id)) { launchSingleTop = true } },
                 )
             }
             composable<CalendarRoute> {
@@ -307,8 +312,16 @@ private fun MainShellLayout(nav: NavHostController, current: Tab, onTab: Boolean
                     onOpenJourney = { nav.navigate(JourneyRoute) { launchSingleTop = true } },
                     onOpenYear = { nav.navigate(YearRoute) { launchSingleTop = true } },
                     onOpenTrophies = { nav.navigate(TrophiesRoute) { launchSingleTop = true } },
+                    onOpenGym = { nav.navigate(GymRoute) { launchSingleTop = true } },
                 )
             }
+            composable<GymRoute> {
+                GymScreen(
+                    onBack = { nav.popIfOn(GymRoute::class) }, onOpenActivity = { id -> nav.navigate(ActivityDetailRoute(id)) },
+                    onWrite = { id -> nav.navigate(GymEditRoute(id)) { launchSingleTop = true } },
+                )
+            }
+            composable<GymEditRoute> { entry -> GymEditScreen(entry.toRoute<GymEditRoute>().id, onBack = { nav.popIfOn(GymEditRoute::class) }) }
             composable<TrophiesRoute> { TrophiesScreen(onBack = { nav.popIfOn(TrophiesRoute::class) }, onOpenActivity = { id -> nav.navigate(ActivityDetailRoute(id)) }) }
             composable<JourneyRoute> { JourneyScreen(onBack = { nav.popIfOn(JourneyRoute::class) }, onOpenActivity = { id -> nav.navigate(ActivityDetailRoute(id)) }) }
             composable<YearRoute> { YearScreen(onBack = { nav.popIfOn(YearRoute::class) }, onOpenActivity = { id -> nav.navigate(ActivityDetailRoute(id)) }) }

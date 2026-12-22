@@ -13,6 +13,7 @@ import io.fitplatform.designsystem.SkyNow
 import io.fitplatform.designsystem.StatCards
 import io.fitplatform.domain.ServerClock
 import io.fitplatform.shared.film.Film
+import io.fitplatform.shared.gym.GymLogPart
 import io.fitplatform.shared.resources.film_replay
 import io.fitplatform.shared.resources.run_edit
 import io.fitplatform.shared.resources.share_run
@@ -149,7 +150,7 @@ import org.koin.core.parameter.parametersOf
 import kotlin.math.roundToLong
 
 @Composable
-fun ActivityDetailScreen(id: String, onBack: () -> Unit, onOpenActivity: (String) -> Unit = {}) {
+fun ActivityDetailScreen(id: String, onBack: () -> Unit, onOpenActivity: (String) -> Unit = {}, onWriteGym: () -> Unit = {}) {
     // Keyed by the activity: beside the list (ActivitiesPanes) one screen shows one activity after another.
     val vm = koinViewModel<ActivityDetailViewModel>(key = "activity-$id") { parametersOf(id) }
     val s by vm.state.collectAsStateWithLifecycle()
@@ -233,6 +234,7 @@ fun ActivityDetailScreen(id: String, onBack: () -> Unit, onOpenActivity: (String
                     val detail = s.detail
                     part(key = "size") { MainCards(summary, s.units) }
                     if (summary.note != null || summary.photos.isNotEmpty()) part(key = "story", top = 12.dp) { Story(summary) }
+                    if (summary.sport == Sport.STRENGTH) part(key = "gym", top = 18.dp) { GymLogPart(s.gym, s.units, onWriteGym) }
                     if (route != null) part(key = "map", top = 12.dp) { RunMap(route, marks, onRoute, onReplay = if (film != null) ({ replaying = true }) else null) { fullScreen = true } }
                     if (detail != null && summary.sport == Sport.RUNNING && (s.shoes.isNotEmpty() || detail.shoe != null)) {
                         part(key = "shoe", top = 18.dp) { ActivityShoe(detail.shoe, s.shoes, vm::setShoe) }

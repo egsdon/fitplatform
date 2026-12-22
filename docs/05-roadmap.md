@@ -504,6 +504,7 @@ Done: **Home, Settings, Profile and My account** (backend and app).
 - **Race week:** from seven days before, the race's page goes day by day: the run or rest, and one thing to see to. Home's race card says today's.
 - **Your year as a video** (Progress → Your year): 15 seconds, every run drawn on one map as its day comes, months growing below, then time, days, longest run, best month and trophies.
 - **Race your old self** (a run's page, under Same route): two recordings of one route start together, stops left out. The gap is the difference in time at the same place; below, where it was won and lost.
+- **Gym log** (Progress → Gym, and on each strength session): what you lifted, on wheels. It starts from the sets and repetitions in the watch's file, with the exercise where the watch knew it; weights are yours to add, and the wheels start at the last time's. Each lift has a line of its best set per session. Saved per activity (`gym_session`), so it goes with it when that is deleted.
 - **Gone:** "If you raced today", and the device names and Garmin notes ([04-garmin-integration.md](04-garmin-integration.md) §4.7).
 
 Still to do:

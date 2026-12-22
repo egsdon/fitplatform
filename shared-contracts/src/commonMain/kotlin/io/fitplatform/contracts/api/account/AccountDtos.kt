@@ -7,6 +7,7 @@ import io.fitplatform.contracts.api.activity.CadenceUnit
 import io.fitplatform.contracts.api.activity.RecordsDto
 import io.fitplatform.contracts.api.activity.StreamMetric
 import io.fitplatform.contracts.api.coach.CoachProposalDto
+import io.fitplatform.contracts.api.gym.GymSessionDto
 import io.fitplatform.contracts.api.integration.IntegrationDto
 import io.fitplatform.contracts.api.journey.JourneyDto
 import io.fitplatform.contracts.api.journey.LetterDto
@@ -74,6 +75,7 @@ data class AccountExportDto(
     val garminPredictions: List<GarminPredictionDto> = emptyList(),
     /** Your running shoes; each activity names the one it was done in. */
     val shoes: List<ShoeDto> = emptyList(),
+    val gym: List<GymSessionDto> = emptyList(),
     /** Garmin's sleep, HRV, resting heart rate, Body Battery and weight, a day at a time, as Garmin sent them. */
     val garminHealth: List<ExportedHealthDayDto> = emptyList(),
     /** Garmin's heart rate zones, as last sent. */

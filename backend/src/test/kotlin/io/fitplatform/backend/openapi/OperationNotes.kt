@@ -436,6 +436,22 @@ val operationNotes: Map<String, OperationNotes> = mapOf(
             "to other apps, so this keeps what the user copied from there, with the day. One distance at a time: 5 km, " +
             "10 km, half marathon or marathon; without `seconds` its time is taken away. Answers with all of them.",
     ),
+    "gymAll" to OperationNotes(
+        summary = "List what you lifted",
+        description = "Every strength activity with a log, newest first.",
+    ),
+    "gymWatchSets" to OperationNotes(
+        summary = "The sets your watch counted",
+        description = "Read from the activity's original file: its working sets in order, without the rests. Repetitions and the exercise are " +
+            "the watch's own guesses. Empty when the file has none.",
+        params = mapOf("id" to ParamNote("The strength activity's id.")),
+    ),
+    "gymSave" to OperationNotes(
+        summary = "Write down what you lifted",
+        description = "Replaces the activity's whole log; no exercises takes it away. Each set has `reps` or `seconds`; `weightKg` is null " +
+            "without one. Answers with every session, as `GET /gym`.",
+        params = mapOf("id" to ParamNote("The strength activity's id.")),
+    ),
     "shoeAll" to OperationNotes(
         summary = "List your shoes",
         description = "In use first (the default first), then retired; each oldest first. `distanceM` is what the shoe " +

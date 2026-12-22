@@ -5,6 +5,9 @@ import io.fitplatform.shared.activities.RunPhotos
 import io.fitplatform.shared.calendar.AdviceViewModel
 import io.fitplatform.shared.calendar.GarminSendingViewModel
 import io.fitplatform.shared.calendar.RaceViewModel
+import io.fitplatform.shared.gym.GymDrafts
+import io.fitplatform.shared.gym.GymEditViewModel
+import io.fitplatform.shared.gym.GymViewModel
 import io.fitplatform.shared.journey.JourneyViewModel
 import io.fitplatform.shared.profile.MyAccountViewModel
 import io.fitplatform.shared.profile.PhotoViewModel
@@ -67,8 +70,11 @@ val sharedModule = module {
     viewModel { JourneyViewModel(get(), get(), get()) }
     viewModel { ActivitiesViewModel(get(), get()) }
     viewModelOf(::ImportViewModel)
-    viewModel { (id: String) -> ActivityDetailViewModel(id, get(), get(), shoeRepo = get(), story = get()) }
+    viewModel { (id: String) -> ActivityDetailViewModel(id, get(), get(), shoeRepo = get(), story = get(), gym = get()) }
     viewModelOf(::ShoesViewModel)
+    single { GymDrafts() }
+    viewModel { GymViewModel(get(), get(), get()) }
+    viewModel { (id: String) -> GymEditViewModel(id, get(), get(), get(), get()) }
     viewModelOf(::AdviceViewModel)
     viewModel { CalendarViewModel(get(), get(), reminders = get(), widgets = getOrNull()) }
     // The platform gives the Notifier (see initKoin's callers). Made at start, so signing out clears the reminders,
@@ -76,7 +82,7 @@ val sharedModule = module {
     single(createdAtStart = true) {
         MorningReminders(get(), get(), get(), get(), activities = get(), sky = get()).also { r ->
             val widgets = getOrNull<HomeWidgets>()
-            get<SessionManager>().onSignOut { r.clear(); get<RunNews>().forget(); get<TrophyBook>().forget(); get<SkyModel>().forget(); get<RunPhotos>().forget(); widgets?.update() }
+            get<SessionManager>().onSignOut { r.clear(); get<RunNews>().forget(); get<GymDrafts>().forget(); get<TrophyBook>().forget(); get<SkyModel>().forget(); get<RunPhotos>().forget(); widgets?.update() }
         }
     }
     single { RunNews(get(), get(), get(), training = get(), profiles = get(), journeys = get()) }

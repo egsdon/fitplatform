@@ -1,11 +1,13 @@
 package io.fitplatform.data.di
 
+import io.fitplatform.data.repository.GymRepositoryImpl
 import io.fitplatform.data.repository.JourneyRepositoryImpl
 import io.fitplatform.data.repository.PhotoRepositoryImpl
 import io.fitplatform.data.repository.ShoeRepositoryImpl
 import io.fitplatform.data.repository.SkySettingsImpl
 import io.fitplatform.data.repository.WeatherRepositoryImpl
 import io.fitplatform.domain.ActivityStoryRepository
+import io.fitplatform.domain.GymRepository
 import io.fitplatform.domain.JourneyRepository
 import io.fitplatform.domain.PhotoRepository
 import io.fitplatform.domain.ShoeRepository
@@ -81,6 +83,7 @@ fun dataModule(config: ApiConfig): Module = module {
     single<ReminderSettings> { ReminderSettingsImpl(get()) }
     single<SkySettings> { SkySettingsImpl(get()) }
     single<WeatherRepository> { WeatherRepositoryImpl(get()) }
+    single<GymRepository> { GymRepositoryImpl(get(), get(), get(), Dispatchers.IO) }
     single<ShoeRepository> { ShoeRepositoryImpl(get(), get(), get(), get(), Dispatchers.IO) }
     factory { RegisterUseCase(get()) }
     factory { LoginUseCase(get()) }

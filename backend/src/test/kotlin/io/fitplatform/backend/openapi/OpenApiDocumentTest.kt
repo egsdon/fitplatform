@@ -6,6 +6,9 @@ import io.fitplatform.contracts.api.account.ChangePasswordRequest
 import io.fitplatform.contracts.api.account.UpdateAccountRequest
 import io.fitplatform.contracts.api.activity.ActivityChangeRequest
 import io.fitplatform.contracts.api.activity.ActivitySummaryDto
+import io.fitplatform.contracts.api.gym.GymExerciseDto
+import io.fitplatform.contracts.api.gym.GymSetDto
+import io.fitplatform.contracts.api.gym.SaveGymSessionRequest
 import io.fitplatform.contracts.api.integration.GarminKeyRequest
 import io.fitplatform.contracts.api.journey.CitiesDto
 import io.fitplatform.contracts.api.journey.JourneyDto
@@ -307,6 +310,15 @@ class OpenApiDocumentTest : IntegrationTest() {
         api.call("coachApply", 200, postAction(ApiPaths.coachProposalApply(second.id), token))
         api.call("coachApply", 409, postAction(ApiPaths.coachProposalApply(second.id), token))
         api.call("coachReview", 401, postAction(ApiPaths.COACH_ADAPTATIONS_RUN))
+        // What was lifted in a strength activity.
+        val gym = importFit(token, FitFixtures.strengthSession())
+        api.call("gymWatchSets", 200, get(ApiPaths.activityWatchSets(gym), token))
+        api.call("gymWatchSets", 404, get(ApiPaths.activityWatchSets(id), token))
+        val lifted = SaveGymSessionRequest(listOf(GymExerciseDto("Bench press", listOf(GymSetDto(reps = 10, weightKg = 60.0)))))
+        api.call("gymSave", 200, put(ApiPaths.activityGym(gym), lifted, token))
+        api.call("gymSave", 400, put(ApiPaths.activityGym(gym), SaveGymSessionRequest(listOf(GymExerciseDto("Bench press", emptyList()))), token))
+        api.call("gymSave", 404, put(ApiPaths.activityGym(id), lifted, token))
+        api.call("gymAll", 200, get(ApiPaths.GYM, token))
         // Shoes: one added (the default), changed, put on the run and taken off, then deleted.
         val shoe = api.call("shoeAdd", 201, post(ApiPaths.ME_SHOES, NewShoeRequest("Pegasus 41", 120_000.0), token)).decode<ShoeDto>()
         api.call("shoeAdd", 400, post(ApiPaths.ME_SHOES, NewShoeRequest(" "), token))

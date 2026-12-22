@@ -1,6 +1,7 @@
 package io.fitplatform.backend.account
 
 import io.fitplatform.backend.common.toOffsetDateTime
+import io.fitplatform.backend.gym.GymRepository
 import io.fitplatform.backend.identity.AuthService
 import io.fitplatform.backend.journey.JourneyRepository
 import io.fitplatform.backend.shoe.ShoeRepository
@@ -160,6 +161,7 @@ class AccountService(
     private val garminPredictions: GarminPredictionRepository,
     private val garminHealth: GarminHealthRepository,
     private val shoes: ShoeRepository,
+    private val gym: GymRepository,
     private val journeys: JourneyRepository,
     private val letters: PlanLetterRepository,
     private val pushDevices: PushDeviceRepository,
@@ -259,6 +261,7 @@ class AccountService(
                     .map { ExportedVo2maxDto(it.day.toKotlinLocalDate(), it.value, it.precise) },
                 garminPredictions = garminPredictions.all(userId),
                 shoes = shoes.all(userId),
+                gym = gym.all(userId),
                 garminHealth = garminHealth.days(userId, java.time.LocalDate.of(1900, 1, 1), farFuture.toJavaLocalDate()).map {
                     ExportedHealthDayDto(
                         it.day.toKotlinLocalDate(), it.sleepSeconds, it.deepSeconds, it.lightSeconds, it.remSeconds, it.awakeSeconds, it.sleepScore,

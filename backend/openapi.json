@@ -37,6 +37,10 @@
       "description": "What the AI coach knows about you, each number with where it came from."
     },
     {
+      "name": "Gym",
+      "description": "What you lifted in your strength activities, beside the sets your watch counted."
+    },
+    {
       "name": "Integration",
       "description": "Connections to other services: Garmin. With the owner's Personal API key, activities arrive by themselves."
     },
@@ -358,6 +362,62 @@
         }
       }
     },
+    "/api/v1/activities/{id}/gym": {
+      "put": {
+        "tags": [
+          "Gym"
+        ],
+        "summary": "Write down what you lifted",
+        "description": "Replaces the activity's whole log; no exercises takes it away. Each set has `reps` or `seconds`; `weightKg` is null without one. Answers with every session, as `GET /gym`.",
+        "operationId": "gymSave",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "The strength activity's id.",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/IdempotencyKey"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SaveGymSessionRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GymLogDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        }
+      }
+    },
     "/api/v1/activities/{id}/photos": {
       "post": {
         "tags": [
@@ -628,6 +688,49 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/ActivityStreamsDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        }
+      }
+    },
+    "/api/v1/activities/{id}/watch-sets": {
+      "get": {
+        "tags": [
+          "Gym"
+        ],
+        "summary": "The sets your watch counted",
+        "description": "Read from the activity's original file: its working sets in order, without the rests. Repetitions and the exercise are the watch's own guesses. Empty when the file has none.",
+        "operationId": "gymWatchSets",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "The strength activity's id.",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WatchSetsDto"
                 }
               }
             }
@@ -1057,6 +1160,34 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/AthleteSnapshotDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        }
+      }
+    },
+    "/api/v1/gym": {
+      "get": {
+        "tags": [
+          "Gym"
+        ],
+        "summary": "List what you lifted",
+        "description": "Every strength activity with a log, newest first.",
+        "operationId": "gymAll",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GymLogDto"
                 }
               }
             }
@@ -5428,6 +5559,87 @@
           }
         }
       },
+      "GymExerciseDto": {
+        "type": "object",
+        "required": [
+          "name",
+          "sets"
+        ],
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "sets": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/GymSetDto"
+            }
+          }
+        }
+      },
+      "GymLogDto": {
+        "type": "object",
+        "required": [
+          "sessions"
+        ],
+        "properties": {
+          "sessions": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/GymSessionDto"
+            }
+          }
+        }
+      },
+      "GymSessionDto": {
+        "type": "object",
+        "required": [
+          "activityId",
+          "startAt",
+          "exercises"
+        ],
+        "properties": {
+          "activityId": {
+            "type": "string"
+          },
+          "startAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "exercises": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/GymExerciseDto"
+            }
+          }
+        }
+      },
+      "GymSetDto": {
+        "type": "object",
+        "properties": {
+          "reps": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int32"
+          },
+          "weightKg": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "format": "double"
+          },
+          "seconds": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int32"
+          }
+        }
+      },
       "HeartRateZoneDto": {
         "type": "object",
         "required": [
@@ -7532,6 +7744,20 @@
           }
         }
       },
+      "SaveGymSessionRequest": {
+        "type": "object",
+        "required": [
+          "exercises"
+        ],
+        "properties": {
+          "exercises": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/GymExerciseDto"
+            }
+          }
+        }
+      },
       "ScheduledWorkoutDto": {
         "type": "object",
         "required": [
@@ -8681,6 +8907,52 @@
           },
           "complete": {
             "type": "boolean"
+          }
+        }
+      },
+      "WatchSetDto": {
+        "type": "object",
+        "required": [
+          "seconds"
+        ],
+        "properties": {
+          "seconds": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "reps": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int32"
+          },
+          "weightKg": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "format": "double"
+          },
+          "exercise": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      },
+      "WatchSetsDto": {
+        "type": "object",
+        "required": [
+          "sets"
+        ],
+        "properties": {
+          "sets": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/WatchSetDto"
+            }
           }
         }
       },

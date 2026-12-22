@@ -41,6 +41,12 @@ object ApiPaths {
     const val ACTIVITY_PHOTO = "$ACTIVITIES/{id}/photos/{photo}"
     const val ACTIVITY_MAX_PHOTOS = 6
     const val ACTIVITY_SHOE = "$ACTIVITIES/{id}/shoe"
+    /** `PUT` a `SaveGymSessionRequest`: what was lifted in a strength activity. */
+    const val ACTIVITY_GYM = "$ACTIVITIES/{id}/gym"
+    /** `GET` the sets the watch counted. */
+    const val ACTIVITY_WATCH_SETS = "$ACTIVITIES/{id}/watch-sets"
+    /** `GET` every session with a log. */
+    const val GYM = "$BASE/gym"
 
     const val SYNC_CHANGES = "$BASE/sync/changes"
 
@@ -118,6 +124,8 @@ object ApiPaths {
     fun activityStreams(id: String) = "$ACTIVITIES/$id/streams"
     fun activityPhotos(id: String) = "$ACTIVITIES/$id/photos"
     fun activityPhoto(id: String, photo: String) = "$ACTIVITIES/$id/photos/$photo"
+    fun activityGym(id: String) = "$ACTIVITIES/$id/gym"
+    fun activityWatchSets(id: String) = "$ACTIVITIES/$id/watch-sets"
     fun activityShoe(id: String) = "$ACTIVITIES/$id/shoe"
     fun shoe(id: String) = "$ME_SHOES/$id"
     fun plan(id: String) = "$PLANS/$id"

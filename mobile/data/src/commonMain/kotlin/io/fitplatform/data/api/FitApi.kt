@@ -11,6 +11,10 @@ import io.fitplatform.contracts.api.activity.NewShoeRequest
 import io.fitplatform.contracts.api.activity.ShoeDto
 import io.fitplatform.contracts.api.activity.ShoesDto
 import io.fitplatform.contracts.api.ApiPaths
+import io.fitplatform.contracts.api.gym.GymExerciseDto
+import io.fitplatform.contracts.api.gym.GymLogDto
+import io.fitplatform.contracts.api.gym.SaveGymSessionRequest
+import io.fitplatform.contracts.api.gym.WatchSetsDto
 import io.fitplatform.contracts.api.integration.ConnectIntegrationDto
 import io.fitplatform.contracts.api.integration.ConnectIntervalsRequest
 import io.fitplatform.contracts.api.integration.GarminKeyRequest
@@ -280,6 +284,13 @@ class FitApi(engine: HttpClientEngine, config: ApiConfig, private val session: S
         }.bodyOrThrow()
 
     suspend fun progress(weeks: Int): ProgressDto = client.get(ApiPaths.PROGRESS) { parameter("weeks", weeks) }.bodyOrThrow()
+
+    suspend fun gym(): GymLogDto = client.get(ApiPaths.GYM).bodyOrThrow()
+
+    suspend fun saveGym(activityId: String, exercises: List<GymExerciseDto>): GymLogDto =
+        client.put(ApiPaths.activityGym(activityId)) { setBody(SaveGymSessionRequest(exercises)) }.bodyOrThrow()
+
+    suspend fun watchSets(activityId: String): WatchSetsDto = client.get(ApiPaths.activityWatchSets(activityId)).bodyOrThrow()
 
     suspend fun shoes(): ShoesDto = client.get(ApiPaths.ME_SHOES).bodyOrThrow()
 

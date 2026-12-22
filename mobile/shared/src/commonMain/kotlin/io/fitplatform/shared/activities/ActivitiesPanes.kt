@@ -35,7 +35,7 @@ data class Chosen(val id: String?)
  * An activity chosen in the side-by-side view moves to its own page if the window narrows (rotation, split screen).
  */
 @Composable
-fun ActivitiesPanes(onOpen: (String) -> Unit) {
+fun ActivitiesPanes(onOpen: (String) -> Unit, onWriteGym: (String) -> Unit = {}) {
     var chosen by rememberSaveable { mutableStateOf<String?>(null) }
     BoxWithConstraints(Modifier.fillMaxSize()) {
         if (maxWidth < TwoPanesFrom) {
@@ -63,7 +63,7 @@ fun ActivitiesPanes(onOpen: (String) -> Unit) {
                             color = FitColors.Muted,
                             textAlign = TextAlign.Center,
                         )
-                        else -> key(id) { ActivityDetailScreen(id, onBack = { chosen = null }, onOpenActivity = { other -> chosen = other }) }
+                        else -> key(id) { ActivityDetailScreen(id, onBack = { chosen = null }, onOpenActivity = { other -> chosen = other }, onWriteGym = { onWriteGym(id) }) }
                     }
                 }
             }

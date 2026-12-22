@@ -3,7 +3,10 @@ package io.fitplatform.shared.activities
 import androidx.compose.ui.graphics.ImageBitmap
 import io.fitplatform.contracts.api.activity.ActivityShoeDto
 import io.fitplatform.contracts.api.activity.ShoeDto
+import io.fitplatform.contracts.api.activity.Sport
+import io.fitplatform.contracts.api.gym.GymSessionDto
 import io.fitplatform.domain.ActivityStoryRepository
+import io.fitplatform.domain.GymRepository
 import io.fitplatform.domain.ShoeRepository
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -62,6 +65,8 @@ data class ActivityDetailUiState(
     val race: RouteRace? = null,
     val duel: DuelState? = null,
     val story: StoryState = StoryState(),
+    /** What was lifted, once written down. */
+    val gym: GymSessionDto? = null,
 )
 
 /** This run against [other], an earlier or later one on its route; [duel] once both recordings are here. */
@@ -78,6 +83,7 @@ class ActivityDetailViewModel(
     private val work: CoroutineDispatcher = Dispatchers.Default,
     private val shoeRepo: ShoeRepository? = null,
     private val story: ActivityStoryRepository? = null,
+    gym: GymRepository? = null,
 ) : ViewModel() {
     private val _state = MutableStateFlow(ActivityDetailUiState())
     val state: StateFlow<ActivityDetailUiState> = _state.asStateFlow()
@@ -106,6 +112,10 @@ class ActivityDetailViewModel(
             activities.observe().map { all -> all.firstOrNull { it.id == id } }.distinctUntilChanged().collect { now ->
                 if (now != null) _state.update { s -> if (s.loading) s else s.copy(summary = now, detail = s.detail?.copy(summary = now)) }
             }
+        }
+        if (gym != null) {
+            viewModelScope.launch { gym.observe().collect { all -> _state.update { it.copy(gym = all?.firstOrNull { g -> g.activityId == id }) } } }
+            viewModelScope.launch { if (activities.cachedSummary(id)?.sport == Sport.STRENGTH) gym.refresh() }
         }
         shoeRepo?.let { repo ->
             viewModelScope.launch {

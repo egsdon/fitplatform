@@ -282,9 +282,13 @@ fun PlanScreen(id: String, onBack: () -> Unit, onOpenWorkout: (String) -> Unit) 
     }
 }
 
-/** Where a plan's phases begin and end, as runs of the same phase: index of the first week to the phase. */
-internal fun phaseStarts(phases: List<TrainingPhase?>): List<Pair<Int, TrainingPhase>> =
-    phases.mapIndexedNotNull { i, p -> if (p != null && (i == 0 || phases[i - 1] != p)) i to p else null }
+/** Where a plan's phases begin: index of the first week to the phase. A recovery week is part of the phase it is in. */
+internal fun phaseStarts(phases: List<TrainingPhase?>): List<Pair<Int, TrainingPhase>> {
+    var last: TrainingPhase? = null
+    return phases.mapIndexedNotNull { i, p ->
+        if (p == null || p == last || (p == TrainingPhase.RECOVERY && last != null)) null else (i to p).also { last = p }
+    }
+}
 
 /** The plan as the range ahead: as high each week as it asks for running, orange as far as it has come. */
 @Composable

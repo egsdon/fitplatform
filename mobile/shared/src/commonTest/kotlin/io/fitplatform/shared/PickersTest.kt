@@ -79,6 +79,8 @@ class PickersTest {
         val (base, build) = TrainingPhase.BASE to TrainingPhase.BUILD
         assertEquals(listOf(0 to base, 3 to build, 5 to base), phaseStarts(listOf(base, base, null, build, build, base)))
         assertEquals(emptyList(), phaseStarts(emptyList()))
+        val rest = TrainingPhase.RECOVERY
+        assertEquals(listOf(0 to base, 3 to build), phaseStarts(listOf(base, rest, base, build, rest, build)), "recovery weeks do not start a phase again")
     }
 }
 

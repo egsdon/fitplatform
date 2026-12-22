@@ -19,6 +19,8 @@ import io.fitplatform.contracts.api.plan.AdviceAnswerRequest
 import io.fitplatform.contracts.api.plan.CreatePlanBreakRequest
 import io.fitplatform.contracts.api.plan.PlanAdviceDto
 import io.fitplatform.contracts.api.plan.PlanBreakDto
+import io.fitplatform.contracts.api.plan.PlanLengthDto
+import io.fitplatform.contracts.api.plan.TrainingGoal
 import io.fitplatform.contracts.api.progress.ProgressDto
 import io.fitplatform.contracts.api.ContractsJson
 import io.fitplatform.contracts.api.activity.ActivityDetailDto
@@ -228,6 +230,12 @@ class FitApi(engine: HttpClientEngine, config: ApiConfig, private val session: S
                     },
                 ),
             )
+        }.bodyOrThrow()
+
+    suspend fun planLength(goal: TrainingGoal, targetTimeSeconds: Int?): PlanLengthDto =
+        client.get(ApiPaths.PLAN_LENGTH) {
+            parameter("goal", goal.name)
+            targetTimeSeconds?.let { parameter("targetTimeSeconds", it) }
         }.bodyOrThrow()
 
     /** Whole weeks from [from]'s Monday to [to]'s Sunday. */

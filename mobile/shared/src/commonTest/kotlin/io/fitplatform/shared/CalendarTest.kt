@@ -2,6 +2,8 @@ package io.fitplatform.shared
 
 import io.fitplatform.contracts.api.plan.BreakReason
 import io.fitplatform.contracts.api.plan.PlanBreakDto
+import io.fitplatform.contracts.api.plan.PlanLengthDto
+import io.fitplatform.contracts.api.plan.PlanLengthReason
 import io.fitplatform.contracts.api.progress.NightDto
 import io.fitplatform.contracts.api.progress.RecoveryDto
 import io.fitplatform.contracts.api.activity.Sport
@@ -377,6 +379,9 @@ internal open class FakeTraining : TrainingRepository {
         return draft
     }
     var news: Outcome<PlanNews> = Outcome.Success(PlanNews())
+    var length: Outcome<PlanLengthDto> = Outcome.Failure(AppError.Network)
+    val lengths = mutableListOf<Pair<TrainingGoal, Int?>>()
+    override suspend fun planLength(goal: TrainingGoal, targetTimeSeconds: Int?) = length.also { lengths += goal to targetTimeSeconds }
     override suspend fun planNews() = news.also { calls += "news" }
     override suspend fun answerAdvice(id: String, accept: Boolean): Outcome<PlanNews> {
         calls += "answer $id $accept"
@@ -705,6 +710,24 @@ class PlanViewModelsTest {
         warnings = emptyList(),
         weeks = emptyList(),
     )
+
+    @Test
+    fun theRaceDayStartsAtWhatYourRunsSayTheTargetTakes() = runTest {
+        val training = FakeTraining()
+        val today = LocalDate(2026, 12, 22)
+        val vm = PlanDraftViewModel(training, FakeProfiles())
+        assertEquals(LocalDate(2027, 3, 21), vm.state.value.suggestedRaceDay(today), "offline: twelve whole weeks")
+        training.length = Outcome.Success(PlanLengthDto(35, PlanLengthReason.TARGET))
+        vm.pickGoal(TrainingGoal.HALF_MARATHON)
+        vm.update { it.copy(targetTime = "1:30:00") }
+        assertEquals(listOf(TrainingGoal.TEN_K to null, TrainingGoal.HALF_MARATHON to null, TrainingGoal.HALF_MARATHON to 5400), training.lengths)
+        assertEquals(LocalDate(2027, 8, 29), vm.state.value.suggestedRaceDay(today))
+        vm.update { it.copy(startDate = LocalDate(2027, 1, 4)) }
+        assertEquals(LocalDate(2027, 9, 5), vm.state.value.suggestedRaceDay(today), "counted from the first day")
+        assertEquals(3, training.lengths.size, "asked again only for another race or target")
+        vm.pickGoal(TrainingGoal.GENERAL_FITNESS)
+        assertNull(vm.state.value.length)
+    }
 
     @Test
     fun aGoalPickedOnPlanIsAnsweredOnce() = runTest {

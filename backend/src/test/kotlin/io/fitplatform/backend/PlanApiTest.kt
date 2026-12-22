@@ -9,6 +9,8 @@ import io.fitplatform.contracts.api.plan.CreatePlanDraftRequest
 import io.fitplatform.contracts.api.plan.CreateScheduledWorkoutRequest
 import io.fitplatform.contracts.api.plan.InputSource
 import io.fitplatform.contracts.api.plan.PlanDto
+import io.fitplatform.contracts.api.plan.PlanLengthDto
+import io.fitplatform.contracts.api.plan.PlanLengthReason
 import io.fitplatform.contracts.api.plan.PlanListDto
 import io.fitplatform.contracts.api.plan.PlanPacesDto
 import io.fitplatform.contracts.api.plan.PlanStatus
@@ -359,6 +361,23 @@ class PlanApiTest : IntegrationTest() {
         assertEquals(404, perform(get(ApiPaths.plan(id), token)).response.status)
         assertEquals(404, perform(get(ApiPaths.scheduledWorkout(done), token)).response.status)
         assertEquals(404, perform(delete(ApiPaths.pastPlan(id), token)).response.status)
+    }
+
+    @Test
+    fun `how long a race takes goes by recent runs, not by old records`() {
+        val token = register().accessToken
+        fun length(query: String) = perform(get("${ApiPaths.PLAN_LENGTH}?$query", token)).decode<PlanLengthDto>()
+        fun run(daysAgo: Int) = importFit(
+            token,
+            FitFixtures.activity(FitFixtures.Spec(start = today.minus(daysAgo, DateTimeUnit.DAY).toJavaLocalDate().atTime(6, 0).toInstant(ZoneOffset.UTC))),
+        )
+        assertEquals(PlanLengthReason.VOLUME, length("goal=HALF_MARATHON").reason, "no runs yet")
+        run(daysAgo = 56)
+        assertEquals(PlanLengthReason.UNKNOWN_LEVEL, length("goal=HALF_MARATHON&targetTimeSeconds=5400").reason, "eight weeks old")
+        run(daysAgo = 3)
+        assertEquals(PlanLengthDto(51, PlanLengthReason.TOO_FAR), length("goal=HALF_MARATHON&targetTimeSeconds=5400"), "1:30 from a 25-minute 5K")
+        assertEquals(PlanLengthReason.VOLUME, length("goal=HALF_MARATHON&targetTimeSeconds=7200").reason, "two hours is within reach")
+        assertEquals("NOT_A_RACE", perform(get("${ApiPaths.PLAN_LENGTH}?goal=GENERAL_FITNESS", token)).problem(400).fieldErrors.single().code)
     }
 
     @Test

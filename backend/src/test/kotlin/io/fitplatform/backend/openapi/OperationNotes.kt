@@ -195,6 +195,15 @@ val operationNotes: Map<String, OperationNotes> = mapOf(
         summary = "List your plans",
         description = "Newest first, drafts included; at most 100.",
     ),
+    "planLength" to OperationNotes(
+        summary = "Ask how long to train for a race",
+        description = "An estimate from your weekly running, your longest run and, with a target time, your best " +
+            "effort of the last six weeks (or Garmin's time for the race, where you set it). `weeks` is where a race day can start, not a limit.",
+        params = mapOf(
+            "goal" to ParamNote("The race; general fitness has none."),
+            "targetTimeSeconds" to ParamNote("The finish time you aim for, if any."),
+        ),
+    ),
     "planGet" to OperationNotes(
         summary = "Read a plan",
         description = "Every calendar week from the Monday of its first day to its last day, with its workouts and the " +

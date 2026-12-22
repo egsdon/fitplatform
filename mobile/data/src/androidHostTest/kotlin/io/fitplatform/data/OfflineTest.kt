@@ -54,7 +54,8 @@ class OfflineTest {
     private val userId = "0193d6f2-0000-7000-8000-000000000001"
     private val session = SessionManager(MemoryTokenStore(StoredTokens(userId, "access", "refresh")))
     private val db = FitDatabase(JdbcSqliteDriver(JdbcSqliteDriver.IN_MEMORY).also { FitDatabase.Schema.create(it) })
-    private val asked = mutableListOf<String>()
+    /** A run and its streams are asked for at the same time, on different threads. */
+    private val asked: MutableList<String> = java.util.Collections.synchronizedList(mutableListOf())
     private var connected = true
     private var broken: String? = null
     private var later = 0.hours

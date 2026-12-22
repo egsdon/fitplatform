@@ -138,7 +138,7 @@ class PlanGeneratorTest {
         fun codes(inputs: PlanInputs) = PlanGenerator.validate(inputs).map { "${it.field}:${it.code}" }
         assertEquals(emptyList(), codes(half))
         assertEquals(listOf("raceDate:TOO_SOON"), codes(half.copy(raceDate = LocalDate(2027, 2, 14))))
-        assertEquals(listOf("startDate:TOO_EARLY"), codes(half.copy(raceDate = LocalDate(2027, 9, 26))))
+        assertEquals(listOf("startDate:TOO_EARLY"), codes(half.copy(raceDate = LocalDate(2028, 6, 25))))
         assertEquals(listOf("raceDate:BEFORE_START"), codes(half.copy(raceDate = LocalDate(2026, 12, 1))))
         assertEquals(listOf("restDays:TOO_MANY"), codes(half.copy(restDays = setOf(DayOfWeek.MONDAY, DayOfWeek.TUESDAY, DayOfWeek.WEDNESDAY, DayOfWeek.FRIDAY))))
         assertEquals(listOf("longRunDay:IS_REST_DAY"), codes(half.copy(longRunDay = DayOfWeek.MONDAY)))

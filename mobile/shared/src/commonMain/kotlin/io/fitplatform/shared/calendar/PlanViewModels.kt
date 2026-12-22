@@ -1,5 +1,6 @@
 package io.fitplatform.shared.calendar
 
+import io.fitplatform.contracts.api.plan.PlanLengthDto
 import io.fitplatform.contracts.api.progress.ProgressDto
 import io.fitplatform.domain.ProgressRepository
 import kotlin.math.roundToInt
@@ -33,10 +34,15 @@ import io.fitplatform.shared.uiText
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.datetime.DatePeriod
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
+import kotlinx.datetime.plus
 import kotlinx.datetime.todayIn
 import kotlin.time.Clock
 
@@ -243,7 +249,16 @@ data class PlanFormState(
     val units: UnitSystem = UnitSystem.METRIC,
     /** Garmin's predicted times as you copied them, race distance in meters to seconds: where a target starts. */
     val garminTimes: Map<Int, Int> = emptyMap(),
+    /** How long this race and target take by your recent runs; null until the server has said. */
+    val length: PlanLengthDto? = null,
 ) {
+    /** A Sunday with that many whole weeks before it: where the calendar for the race day opens. */
+    fun suggestedRaceDay(today: LocalDate): LocalDate {
+        val start = startDate ?: today
+        val monday = TrainingFormat.monday(start.plus(DatePeriod(days = 6)))
+        return monday.plus(DatePeriod(days = (length?.weeks ?: 12) * 7 - 1))
+    }
+
     val shownRestDays: Set<Int> get() = restDays ?: profileRestDays
 
     fun pace(kind: PaceKind): Int = when (kind) {
@@ -274,6 +289,14 @@ class PlanDraftViewModel(
         viewModelScope.launch {
             profiles.observe().collect { p ->
                 if (p != null) _state.update { it.copy(profileRestDays = p.preferredRestDays, units = p.unitSystem) }
+            }
+        }
+        viewModelScope.launch {
+            _state.map { it.goal to TrainingFormat.parseTime(it.targetTime) }.distinctUntilChanged().collectLatest { (goal, target) ->
+                _state.update { it.copy(length = null) }
+                if (!TrainingFormat.isRace(goal)) return@collectLatest
+                // Without an answer the calendar opens where it can; nothing else waits for it.
+                (training.planLength(goal, target) as? Outcome.Success)?.let { l -> _state.update { it.copy(length = l.value) } }
             }
         }
         if (progress != null) {

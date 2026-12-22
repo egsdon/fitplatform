@@ -10,8 +10,10 @@ import io.fitplatform.contracts.api.plan.CreatePlanDraftRequest
 import io.fitplatform.contracts.api.plan.CreateScheduledWorkoutRequest
 import io.fitplatform.contracts.api.plan.MatchActivityRequest
 import io.fitplatform.contracts.api.plan.PlanDto
+import io.fitplatform.contracts.api.plan.PlanLengthDto
 import io.fitplatform.contracts.api.plan.PlanListDto
 import io.fitplatform.contracts.api.plan.ScheduledWorkoutDto
+import io.fitplatform.contracts.api.plan.TrainingGoal
 import io.fitplatform.contracts.api.plan.UpdateScheduledWorkoutRequest
 import io.fitplatform.contracts.api.plan.WorkoutComparisonDto
 import jakarta.servlet.http.HttpServletResponse
@@ -42,6 +44,10 @@ class PlanController(private val plans: PlanService) {
 
     @GetMapping(ApiPaths.PLANS)
     fun list(@AuthenticationPrincipal jwt: Jwt): PlanListDto = plans.list(jwt.userId())
+
+    @GetMapping(ApiPaths.PLAN_LENGTH)
+    fun length(@AuthenticationPrincipal jwt: Jwt, @RequestParam goal: TrainingGoal, @RequestParam(required = false) targetTimeSeconds: Int?): PlanLengthDto =
+        plans.length(jwt.userId(), goal, targetTimeSeconds)
 
     @GetMapping(ApiPaths.PLAN)
     fun get(@AuthenticationPrincipal jwt: Jwt, @PathVariable id: UUID): PlanDto = plans.get(jwt.userId(), id)

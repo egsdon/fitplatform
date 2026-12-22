@@ -2006,6 +2006,58 @@
         }
       }
     },
+    "/api/v1/plan-length": {
+      "get": {
+        "tags": [
+          "Plan"
+        ],
+        "summary": "Ask how long to train for a race",
+        "description": "An estimate from your weekly running, your longest run and, with a target time, your best effort of the last six weeks (or Garmin's time for the race, where you set it). `weeks` is where a race day can start, not a limit.",
+        "operationId": "planLength",
+        "parameters": [
+          {
+            "name": "goal",
+            "in": "query",
+            "required": true,
+            "description": "The race; general fitness has none.",
+            "schema": {
+              "$ref": "#/components/schemas/TrainingGoal"
+            }
+          },
+          {
+            "name": "targetTimeSeconds",
+            "in": "query",
+            "required": false,
+            "description": "The finish time you aim for, if any.",
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlanLengthDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        }
+      }
+    },
     "/api/v1/plans": {
       "get": {
         "tags": [
@@ -5328,6 +5380,32 @@
             "format": "int32"
           }
         }
+      },
+      "PlanLengthDto": {
+        "type": "object",
+        "required": [
+          "weeks",
+          "reason"
+        ],
+        "properties": {
+          "weeks": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "reason": {
+            "$ref": "#/components/schemas/PlanLengthReason"
+          }
+        }
+      },
+      "PlanLengthReason": {
+        "type": "string",
+        "enum": [
+          "USUAL",
+          "VOLUME",
+          "TARGET",
+          "TOO_FAR",
+          "UNKNOWN_LEVEL"
+        ]
       },
       "PlanListDto": {
         "type": "object",

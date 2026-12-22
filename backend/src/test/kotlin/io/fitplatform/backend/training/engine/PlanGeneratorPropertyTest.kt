@@ -172,7 +172,7 @@ class PlanGeneratorPropertyTest {
         return PlanInputs(
             goal = goal,
             startDate = start,
-            raceDate = meters?.let { start.plus(r.nextInt(goal.minWeeks * 7 - 7, PlanGenerator.MAX_WEEKS * 7), DateTimeUnit.DAY) },
+            raceDate = meters?.let { start.plus(r.nextInt(goal.minWeeks * 7 - 7, PlanGenerator.MAX_RACE_WEEKS * 7), DateTimeUnit.DAY) },
             weeks = if (meters == null) r.nextInt(goal.minWeeks, PlanGenerator.MAX_WEEKS + 1) else null,
             currentWeeklySeconds = r.nextInt(0, 10 * 3600),
             longestRecentRunSeconds = r.nextInt(0, 3 * 3600),

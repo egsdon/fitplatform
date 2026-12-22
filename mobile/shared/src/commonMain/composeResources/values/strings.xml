@@ -834,11 +834,16 @@
     <string name="plan_goal_fitter">Just get fitter</string>
     <string name="plan_goal_fitter_text">no race, you pick the weeks</string>
     <string name="plan_how_many_weeks">How many weeks</string>
+    <string name="plan_length_usual">You're ready: %1$s is enough.</string>
+    <string name="plan_length_volume">By your recent runs, take about %1$s.</string>
+    <string name="plan_length_target">By your recent runs, %1$s takes about %2$s.</string>
+    <string name="plan_length_too_far">%1$s is more than a year away. Try a nearer target first.</string>
+    <string name="plan_length_unknown">No recent fast run to judge this target by.</string>
     <string name="plan_no_target">No target</string>
     <string name="plan_next">Next</string>
     <string name="plan_step_of">Step %1$d of %2$d</string>
     <string name="plan_q_goal">What are you training for?</string>
-    <string name="plan_q_race">When is the race?</string>
+    <string name="plan_q_race">Your race</string>
     <string name="plan_q_weeks">For how long?</string>
     <string name="plan_q_week">Your week</string>
     <string name="plan_q_paces">Paces or heart rate</string>

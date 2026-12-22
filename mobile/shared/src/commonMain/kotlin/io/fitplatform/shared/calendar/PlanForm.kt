@@ -47,6 +47,8 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.fitplatform.contracts.api.activity.Sport
+import io.fitplatform.contracts.api.plan.PlanLengthDto
+import io.fitplatform.contracts.api.plan.PlanLengthReason
 import io.fitplatform.contracts.api.plan.TrainingGoal
 import io.fitplatform.contracts.api.profile.UnitSystem
 import io.fitplatform.designsystem.DayPicker
@@ -79,6 +81,8 @@ import io.fitplatform.shared.resources.Res
 import io.fitplatform.shared.resources.action_back
 import io.fitplatform.shared.resources.action_cancel
 import io.fitplatform.shared.resources.action_close
+import io.fitplatform.shared.resources.count_months
+import io.fitplatform.shared.resources.count_weeks
 import io.fitplatform.shared.resources.date_today
 import io.fitplatform.shared.resources.editor_fewer
 import io.fitplatform.shared.resources.editor_more
@@ -93,6 +97,11 @@ import io.fitplatform.shared.resources.plan_first_day
 import io.fitplatform.shared.resources.plan_goal_fitter
 import io.fitplatform.shared.resources.plan_goal_fitter_text
 import io.fitplatform.shared.resources.plan_how_many_weeks
+import io.fitplatform.shared.resources.plan_length_target
+import io.fitplatform.shared.resources.plan_length_too_far
+import io.fitplatform.shared.resources.plan_length_unknown
+import io.fitplatform.shared.resources.plan_length_usual
+import io.fitplatform.shared.resources.plan_length_volume
 import io.fitplatform.shared.resources.plan_long_run_day
 import io.fitplatform.shared.resources.plan_longest_is
 import io.fitplatform.shared.resources.plan_longest_recent_run
@@ -147,6 +156,7 @@ import kotlinx.datetime.TimeZone
 import kotlinx.datetime.plus
 import kotlinx.datetime.todayIn
 import org.jetbrains.compose.resources.StringResource
+import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
 import kotlin.math.abs
@@ -233,10 +243,10 @@ fun PlanDraftScreen(goal: TrainingGoal?, onBack: () -> Unit, onCreated: (String)
         null -> Unit
         PlanChoice.RACE_DAY -> DaySheet(
             title = stringResource(Res.string.plan_race_day),
-            initial = s.raceDate ?: today.plus(DatePeriod(days = 84)),
+            initial = s.raceDate ?: s.suggestedRaceDay(today),
             today = today,
             min = today,
-            max = today.plus(DatePeriod(days = 365 + 24 * 7)),
+            max = today.plus(DatePeriod(days = 365 + 51 * 7)),
             confirm = { stringResource(Res.string.pick_day_use, Dates.dayMonthLong(it).resolve()) },
             onPick = { d -> vm.update { it.copy(raceDate = d, errors = it.errors - "raceDate") } },
             onDismiss = { choice = null },
@@ -312,14 +322,15 @@ internal fun GoalTiles(picked: TrainingGoal, units: UnitSystem, onPick: (Trainin
 private fun WhenStep(s: PlanFormState, vm: PlanDraftViewModel, today: LocalDate, errors: Map<String, String>, open: (PlanChoice) -> Unit) {
     if (TrainingFormat.isRace(s.goal)) {
         PickField(
-            stringResource(Res.string.plan_race_day),
-            s.raceDate?.let { Dates.fullDate(it, today.year).resolve() } ?: stringResource(Res.string.pick_day),
-            { open(PlanChoice.RACE_DAY) }, icon = FitIcons.Calendar, error = errors["raceDate"], container = FitColors.Top, unset = s.raceDate == null,
+            stringResource(Res.string.plan_target_time), s.targetTime.ifBlank { stringResource(Res.string.plan_no_target) },
+            { open(PlanChoice.TARGET) }, error = errors["targetTimeSeconds"], container = FitColors.Top, unset = s.targetTime.isBlank(),
         )
         PickField(
-            stringResource(Res.string.plan_target_time), s.targetTime.ifBlank { stringResource(Res.string.plan_no_target) },
-            { open(PlanChoice.TARGET) }, Modifier.padding(top = 10.dp), error = errors["targetTimeSeconds"], container = FitColors.Top, unset = s.targetTime.isBlank(),
+            stringResource(Res.string.plan_race_day),
+            s.raceDate?.let { Dates.fullDate(it, today.year).resolve() } ?: stringResource(Res.string.pick_day),
+            { open(PlanChoice.RACE_DAY) }, Modifier.padding(top = 10.dp), icon = FitIcons.Calendar, error = errors["raceDate"], container = FitColors.Top, unset = s.raceDate == null,
         )
+        s.length?.let { SmallNote(lengthWords(it, s.targetTime), Modifier.padding(top = 8.dp, start = 4.dp, bottom = 2.dp)) }
     } else {
         Row(Modifier.fillMaxWidth().heightIn(min = 62.dp), verticalAlignment = Alignment.CenterVertically) {
             Text(stringResource(Res.string.plan_how_many_weeks), Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
@@ -335,6 +346,20 @@ private fun WhenStep(s: PlanFormState, vm: PlanDraftViewModel, today: LocalDate,
         s.startDate?.let { Dates.fullDate(it, today.year).resolve() } ?: stringResource(Res.string.date_today),
         { open(PlanChoice.START_DAY) }, Modifier.padding(top = 10.dp), icon = FitIcons.Calendar, error = errors["startDate"], container = FitColors.Top,
     )
+}
+
+/** "By your recent runs, 1:30:00 takes about 8 months." */
+@Composable
+private fun lengthWords(length: PlanLengthDto, target: String): String {
+    val months = (length.weeks / 4.35).roundToInt()
+    val time = if (length.weeks <= 16) pluralStringResource(Res.plurals.count_weeks, length.weeks, length.weeks) else pluralStringResource(Res.plurals.count_months, months, months)
+    return when (length.reason) {
+        PlanLengthReason.USUAL -> stringResource(Res.string.plan_length_usual, time)
+        PlanLengthReason.VOLUME -> stringResource(Res.string.plan_length_volume, time)
+        PlanLengthReason.TARGET -> stringResource(Res.string.plan_length_target, target, time)
+        PlanLengthReason.TOO_FAR -> stringResource(Res.string.plan_length_too_far, target)
+        PlanLengthReason.UNKNOWN_LEVEL -> stringResource(Res.string.plan_length_unknown)
+    }
 }
 
 @Composable

@@ -1,6 +1,9 @@
 package io.fitplatform.backend.training
 
+import io.fitplatform.backend.activity.ActivityRepository
 import io.fitplatform.backend.common.ApiException
+import io.fitplatform.backend.progress.GarminPredictionRepository
+import io.fitplatform.backend.training.engine.PlanLength
 import io.fitplatform.backend.training.matching.MatchSuggestions
 import io.fitplatform.backend.common.Uuid7
 import io.fitplatform.backend.training.engine.DayKind
@@ -17,6 +20,7 @@ import io.fitplatform.contracts.api.plan.CreatePlanDraftRequest
 import io.fitplatform.contracts.api.plan.InputSource
 import io.fitplatform.contracts.api.plan.PlanDto
 import io.fitplatform.contracts.api.plan.PlanInputsDto
+import io.fitplatform.contracts.api.plan.PlanLengthDto
 import io.fitplatform.contracts.api.plan.PlanListDto
 import io.fitplatform.contracts.api.plan.PlanStatus
 import io.fitplatform.contracts.api.plan.PlanWarningDto
@@ -25,9 +29,11 @@ import io.fitplatform.contracts.api.plan.ScheduledWorkoutKind
 import io.fitplatform.contracts.api.plan.TrainingGoal
 import io.fitplatform.contracts.api.plan.TrainingPhase
 import io.fitplatform.contracts.api.plan.WorkoutRole
+import kotlin.math.abs
 import kotlinx.datetime.DateTimeUnit
 import kotlinx.datetime.DayOfWeek
 import kotlinx.datetime.LocalDate
+import kotlinx.datetime.atStartOfDayIn
 import kotlinx.datetime.daysUntil
 import kotlinx.datetime.minus
 import kotlinx.datetime.plus
@@ -46,7 +52,33 @@ class PlanService(
     private val plans: PlanRepository,
     private val support: TrainingSupport,
     private val suggestions: MatchSuggestions,
+    private val activities: ActivityRepository,
+    private val garminPredictions: GarminPredictionRepository,
 ) {
+
+    /** How long to train for [goal], by what the last weeks of running show ([PlanLength]). */
+    @Transactional(readOnly = true)
+    fun length(userId: UUID, goal: TrainingGoal, targetTimeSeconds: Int?): PlanLengthDto {
+        val planGoal = PlanGoal.valueOf(goal.name)
+        val meters = planGoal.raceMeters
+            ?: throw ApiException.validation(listOf(FieldError("goal", "NOT_A_RACE", "Pick the weeks yourself without a race")))
+        val time = support.userTime(userId)
+        val measured = measure(userId, time)
+        val now = if (targetTimeSeconds == null) null else levelNow(userId, meters, time)
+        return PlanLength.of(planGoal, targetTimeSeconds, now, measured.weeklySeconds, measured.longestSeconds)
+    }
+
+    /**
+     * How fast the runner is now: Garmin's own time for the race where it was set lately, otherwise the best effort of
+     * the last six weeks. Records from before that say how fast they were, not how fast they are.
+     */
+    private fun levelNow(userId: UUID, meters: Int, time: TrainingSupport.UserTime): RunningFitness? {
+        val lately = time.today.minus(LEVEL_DAYS, DateTimeUnit.DAY)
+        garminPredictions.all(userId).firstOrNull { abs(it.distanceMeters - meters) < 60 && it.on >= lately }
+            ?.let { RunningFitness.fromPerformance(it.distanceMeters, it.seconds.toDouble()) }?.let { return it }
+        return activities.bestEffortsBetween(userId, lately.atStartOfDayIn(time.zone), time.now)
+            .mapNotNull { RunningFitness.fromPerformance(it.type.distanceM, it.elapsedS) }.maxByOrNull { it.vo2max }
+    }
 
     /** Generates a plan and keeps it as a draft: nothing is on the calendar until it is approved. */
     @Transactional
@@ -288,6 +320,9 @@ class PlanService(
 
     companion object {
         const val MEASURE_DAYS = 28
+
+        /** How long a best effort says how fast someone is now. */
+        const val LEVEL_DAYS = 42
         const val MAX_START_AHEAD_DAYS = 365
     }
 }

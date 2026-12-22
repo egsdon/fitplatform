@@ -112,6 +112,29 @@ data class PlanInputsDto(
 @Serializable
 data class PlanWarningDto(val code: String, val message: String)
 
+/** What decides how long a [PlanLengthDto] is. */
+@Serializable
+enum class PlanLengthReason {
+    /** What is usual for the distance: your running is ready for it. */
+    USUAL,
+
+    /** Your weekly running and longest run have to grow first. */
+    VOLUME,
+
+    /** How much faster than now the target time is. */
+    TARGET,
+
+    /** The target takes longer than the longest plan, [PlanLengthDto.weeks]. */
+    TOO_FAR,
+
+    /** A target time, but no recent run that shows how fast you are now. */
+    UNKNOWN_LEVEL,
+}
+
+/** How long to train for a race: an ESTIMATE from your recent runs, not a prediction of a time. */
+@Serializable
+data class PlanLengthDto(val weeks: Int, val reason: PlanLengthReason)
+
 @Serializable
 data class PlanSummaryDto(
     val id: String,

@@ -25,7 +25,8 @@ import kotlin.math.roundToInt
  * the safety net under the coach (Phase 6), which may adjust a plan only within the limits enforced here.
  *
  * - **Weeks** run Monday to Sunday. Race plans end with a taper of [PlanGoal.taperWeeks] (the race week included);
- *   the weeks before it are base (about 40 %), build (35 %) and peak (25 %). General fitness is base then build.
+ *   the weeks before it are base (about 40 %), build (35 %, at most [MAX_BUILD_WEEKS]) and peak (25 %, at most
+ *   [MAX_PEAK_WEEKS]). General fitness is base then build.
  * - **Recovery weeks** come every fourth week, counted back from the taper, so the last three weeks before it build
  *   to the peak: three loading weeks to one recovery week. Never the first week.
  * - **Volume** is running time. It starts at the current weekly volume (at least [MIN_START_WEEKLY]) and each loading
@@ -52,7 +53,15 @@ import kotlin.math.roundToInt
  * Everything is rounded down to 5 minutes, so a plan never asks for more than these rules allow.
  */
 object PlanGenerator {
+    /** The most weeks without a race. */
     const val MAX_WEEKS = 24
+
+    /** The most weeks to a race: a target far from today's fitness needs most of a year. */
+    const val MAX_RACE_WEEKS = 52
+
+    /** However long the plan, its last part is no longer than in one of 24 weeks: the rest is base. */
+    const val MAX_BUILD_WEEKS = 8
+    const val MAX_PEAK_WEEKS = 6
     const val MIN_RUN_DAYS = 3
     const val MAX_RUN_DAYS = 6
     const val GROWTH = 1.08
@@ -123,9 +132,9 @@ object PlanGenerator {
                 val weeks = weekCount(inputs.startDate, race)
                 if (weeks < goal.minWeeks) {
                     add(FieldError("raceDate", "TOO_SOON", "A ${goalLabel(goal)} plan needs at least ${goal.minWeeks} weeks; this one would have $weeks"))
-                } else if (weeks > MAX_WEEKS) {
-                    val earliest = race.minus(race.dayOfWeek.isoDayNumber - 1, DateTimeUnit.DAY).minus((MAX_WEEKS - 1) * 7, DateTimeUnit.DAY)
-                    add(FieldError("startDate", "TOO_EARLY", "Plans run at most $MAX_WEEKS weeks: start on $earliest or later"))
+                } else if (weeks > MAX_RACE_WEEKS) {
+                    val earliest = race.minus(race.dayOfWeek.isoDayNumber - 1, DateTimeUnit.DAY).minus((MAX_RACE_WEEKS - 1) * 7, DateTimeUnit.DAY)
+                    add(FieldError("startDate", "TOO_EARLY", "Plans run at most $MAX_RACE_WEEKS weeks: start on $earliest or later"))
                 }
             }
             val target = inputs.targetTimeSeconds
@@ -162,8 +171,8 @@ object PlanGenerator {
         if (goal.isRace) {
             for (i in taperStart until weeks - 1) phases[i] = WeekPhase.TAPER
             phases[weeks - 1] = WeekPhase.RACE
-            val peak = max(1, (taperStart * 0.25).roundToInt())
-            val build = max(1, (taperStart * 0.35).roundToInt())
+            val peak = max(1, (taperStart * 0.25).roundToInt()).coerceAtMost(MAX_PEAK_WEEKS)
+            val build = max(1, (taperStart * 0.35).roundToInt()).coerceAtMost(MAX_BUILD_WEEKS)
             val base = taperStart - peak - build
             for (i in base until base + build) phases[i] = WeekPhase.BUILD
             for (i in base + build until taperStart) phases[i] = WeekPhase.PEAK

@@ -43,6 +43,8 @@ object ApiPaths {
     const val PLANS = "$BASE/plans"
     const val PLAN_DRAFTS = "$PLANS/drafts"
     const val PLAN = "$PLANS/{id}"
+    /** How long to train for a race, by your recent runs. */
+    const val PLAN_LENGTH = "$BASE/plan-length"
     /** A plan that is over. Apart from [PLAN], so that stopping a plan twice never deletes it. */
     const val PAST_PLAN = "$BASE/plan-history/{id}"
     const val PLAN_APPROVE = "$PLANS/{id}/approve"

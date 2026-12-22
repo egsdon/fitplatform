@@ -4,6 +4,7 @@ import io.fitplatform.contracts.api.plan.AdviceKind
 import io.fitplatform.contracts.api.plan.AdviceNightDto
 import io.fitplatform.contracts.api.plan.BreakReason
 import io.fitplatform.contracts.api.plan.PlanBreakDto
+import io.fitplatform.contracts.api.plan.PlanLengthDto
 import io.fitplatform.contracts.api.plan.PlanPacesDto
 import io.fitplatform.contracts.api.plan.ComparisonNote
 import io.fitplatform.contracts.api.plan.ComplianceSummaryDto
@@ -199,6 +200,9 @@ interface TrainingRepository {
     suspend fun plans(): Outcome<List<PlanSummary>>
     suspend fun plan(id: String): Outcome<Plan>
     suspend fun createDraft(input: PlanDraftInput): Outcome<Plan>
+
+    /** How long to train for a race, by your recent runs. */
+    suspend fun planLength(goal: TrainingGoal, targetTimeSeconds: Int?): Outcome<PlanLengthDto>
 
     /** Puts a draft on the calendar. */
     suspend fun approve(id: String): Outcome<Plan>

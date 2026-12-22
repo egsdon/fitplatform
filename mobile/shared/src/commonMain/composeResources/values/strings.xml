@@ -242,6 +242,12 @@
     <!-- For screen readers. %1$s: the number, with its decimals -->
     <string name="progress_vo2max_value">VO₂max %1$s</string>
     <!-- In the bubble over the chart. %1$s: the number; %2$s: the week's Monday -->
+    <string name="vo2max_superior">Superior</string>
+    <string name="vo2max_excellent">Excellent</string>
+    <string name="vo2max_good">Good</string>
+    <string name="vo2max_fair">Fair</string>
+    <string name="vo2max_poor">Poor</string>
+    <string name="vo2max_add_you">Set your birth date and sex in Profile to see your level.</string>
     <string name="progress_vo2max_week">%1$s, week of %2$s</string>
     <string name="progress_map">Map of where you ran in these weeks</string>
 

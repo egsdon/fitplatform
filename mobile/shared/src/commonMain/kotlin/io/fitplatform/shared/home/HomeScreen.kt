@@ -137,7 +137,7 @@ fun HomeScreen(
 
     // An earlier day's run has a card of its own; today's is in the card about today.
     val lastRun = s.lastRun?.let { it to ActivityFormat.localStart(it.startAt, it.utcOffsetS, zone).date }?.takeIf { it.second != s.today }
-    val cards = remember(s.progress, s.today) { s.progress?.let { Insights.of(it, s.today) }.orEmpty() }
+    val cards = remember(s.progress, s.today, profile) { s.progress?.let { Insights.of(it, s.today, profile) }.orEmpty() }
     FitPage(
         top = { Streets(Modifier.fillMaxWidth().height(pageTopPadding() + 40.dp + PanelOverlap)) },
         bar = {

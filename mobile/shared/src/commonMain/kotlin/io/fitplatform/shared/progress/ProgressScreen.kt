@@ -31,6 +31,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import io.fitplatform.contracts.api.profile.Sex
 import io.fitplatform.contracts.api.profile.UnitSystem
 import io.fitplatform.contracts.api.progress.ProgressDto
 import io.fitplatform.designsystem.EmptyState
@@ -56,6 +57,7 @@ import io.fitplatform.designsystem.StatValue
 import io.fitplatform.designsystem.Streets
 import io.fitplatform.designsystem.pageTopPadding
 import io.fitplatform.designsystem.part
+import io.fitplatform.domain.Profile
 import io.fitplatform.shared.Dates
 import io.fitplatform.shared.activities.ActivityFormat
 import io.fitplatform.shared.activities.RouteGeometry
@@ -110,6 +112,7 @@ import io.fitplatform.shared.resources.runs_count
 import io.fitplatform.shared.resources.tab_progress
 import io.fitplatform.shared.resources.trophies_count
 import io.fitplatform.shared.resources.trophies_title
+import io.fitplatform.shared.resources.vo2max_add_you
 import io.fitplatform.shared.resources.year_title
 import io.fitplatform.shared.resources.unit_kilometers_short
 import io.fitplatform.shared.resources.unit_miles_short
@@ -241,7 +244,7 @@ private fun LazyListScope.progressParts(
     part(key = "weeks", top = 28.dp) { Column(Modifier.testTag(TestTags.PROGRESS_RUNNING)) { Weeks(p, s, vm) } }
     part(key = "consistency", top = 30.dp) { Consistency(p) }
     part(key = "load", top = 30.dp) { Column(Modifier.testTag(TestTags.PROGRESS_LOAD)) { Load(p, s, vm) } }
-    part(key = "fitness", top = 30.dp) { Column(Modifier.testTag(TestTags.PROGRESS_FITNESS)) { Fitness(p) } }
+    part(key = "fitness", top = 30.dp) { Column(Modifier.testTag(TestTags.PROGRESS_FITNESS)) { Fitness(p, s.profile) } }
     p.recovery?.let { r ->
         if (RecoveryFormat.night(r).isNotEmpty() || RecoveryMeasure.RECOVERY.any { m -> r.weeks.count { m.value(it) != null } > 1 }) {
             part(key = "recovery", top = 30.dp) { Column(Modifier.testTag(TestTags.PROGRESS_RECOVERY)) { Recovery(p, r) } }
@@ -400,7 +403,7 @@ private fun FitnessAge(p: ProgressDto) {
 
 /** Garmin's own VO2max where it has sent one, this app's estimate otherwise. The number is whole; holding it says the rest. */
 @Composable
-private fun Fitness(p: ProgressDto) {
+private fun Fitness(p: ProgressDto, me: Profile?) {
     val garmin = p.garminVo2max
     val points = garmin?.weeks ?: p.vo2max
     val own = garmin == null && points.isNotEmpty()
@@ -412,18 +415,25 @@ private fun Fitness(p: ProgressDto) {
         return
     }
     val precise = if (garmin != null) garmin.precise else points.last().vo2max
+    val level = Vo2maxLevel.of(p, me)
     val more = precise?.let { ProgressFormat.preciseText(it).resolve() }
     HoldForMore(
         more = more ?: stringResource(Res.string.progress_vo2max_no_decimals),
         description = stringResource(Res.string.progress_vo2max_value, more ?: "$whole"),
         modifier = Modifier.testTag(TestTags.PROGRESS_VO2MAX),
-    ) { RollingText("$whole", style = MaterialTheme.typography.displaySmall, color = FitTone.RUN.text) }
+    ) { RollingText("$whole", style = MaterialTheme.typography.displaySmall, color = level?.color ?: FitColors.White) }
+    if (level != null) {
+        Text(stringResource(level.title), style = MaterialTheme.typography.titleMedium, color = level.color)
+        LevelBar(level, Modifier.padding(top = 10.dp))
+    } else if (me != null && (me.birthDate == null || me.sex == Sex.UNSPECIFIED)) {
+        SmallNote(stringResource(Res.string.vo2max_add_you))
+    }
     FitnessAge(p)
     if (points.size > 1) {
         var picked by remember(points) { mutableStateOf<Int?>(null) }
         val byWeek = p.weeks.map { w -> points.firstOrNull { it.weekOf == w.startsOn } }
         FitLineChart(
-            series = listOf(LineSeries(stringResource(Res.string.progress_vo2max), byWeek.map { it?.vo2max }, FitTone.RUN.line)),
+            series = listOf(LineSeries(stringResource(Res.string.progress_vo2max), byWeek.map { it?.vo2max }, level?.color ?: FitTone.RUN.line)),
             selected = picked,
             onSelect = { i -> picked = i.takeIf { byWeek[it] != null } },
             xLabels = weekLabels(p),

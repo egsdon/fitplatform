@@ -11,8 +11,10 @@ import io.fitplatform.contracts.workout.StepIntent
 import io.fitplatform.contracts.workout.StepTarget
 import io.fitplatform.contracts.workout.WorkoutStep
 import io.fitplatform.contracts.workout.WorkoutText
+import kotlinx.datetime.DateTimeUnit
 import kotlinx.datetime.DayOfWeek
 import kotlinx.datetime.LocalDate
+import kotlinx.datetime.plus
 import org.junit.jupiter.api.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
@@ -51,11 +53,11 @@ class PlanGeneratorTest {
 
     @Test
     fun theFirstWeekWorkedOutByHand() {
-        // 3 h over 4 runs: the long run is 2 / 5 of it, 72 min, rounded down to 70. The other 110 min is 22 five-minute
-        // units over 3 easy runs: 40, 35 and 35, the longest on Wednesday, furthest from the long run. The first easy run
+        // 3 h over 4 runs: a half marathon's long run is 45 % of it, 81 min, rounded down to 80 (75 + 10 % allows 82).
+        // The other 100 min is 20 five-minute units over 3 easy runs: 35, 35 and 30, the longest on Wednesday, furthest from the long run. The first easy run
         // carries strides (paces are known). Monday and Friday are rest days; Saturday is not a run day.
         assertEquals(
-            "MON REST | TUE Easy run + strides 35 min | WED Easy run 40 min | THU Easy run 35 min | FRI REST | SAT REST | SUN Long run 1 h 10 min",
+            "MON REST | TUE Easy run + strides 30 min | WED Easy run 35 min | THU Easy run 35 min | FRI REST | SAT REST | SUN Long run 1 h 20 min",
             plan.weeks[0].layout(),
         )
         assertEquals(180 * 60, plan.weeks[0].trainingSeconds)
@@ -63,14 +65,32 @@ class PlanGeneratorTest {
 
     @Test
     fun peakWeeksPutHardSessionsApartAndRacePaceIntoTheLongRun() {
-        val peak = plan.weeks[7]
+        // Every other long run ends at race pace; the week between has the second hard session.
+        val peak = plan.weeks[8]
+        assertTrue(plan.weeks[8].days.single { it.role == SessionRole.LONG }.workout!!.name == "Long run")
         val hard = peak.days.filter { it.role == SessionRole.THRESHOLD || it.role == SessionRole.INTERVALS }
         // Tuesday and Thursday: two days apart and from the long run, rather than Tuesday and Wednesday.
         assertEquals(listOf(DayOfWeek.TUESDAY, DayOfWeek.THURSDAY), hard.map { it.date.dayOfWeek })
-        val long = peak.days.single { it.role == SessionRole.LONG }.workout!!
+        val long = plan.weeks[7].days.single { it.role == SessionRole.LONG }.workout!!
         val racePace = (long.steps.last() as WorkoutStep.Single).target as StepTarget.Pace
         assertEquals(299, racePace.secondsPerKm, "1:45:00 for 21.097 km is 4:59 per km")
         assertTrue(long.name.startsWith("Long run, last"), long.name)
+    }
+
+    @Test
+    fun eachDistanceHasItsOwnSessions() {
+        fun plan(goal: PlanGoal, weeks: Int) = PlanGenerator.generate(half.copy(goal = goal, raceDate = half.startDate.plus(weeks * 7 - 1, DateTimeUnit.DAY), currentWeeklySeconds = 4 * 3600, targetTimeSeconds = null))
+        fun GeneratedPlan.names(phase: WeekPhase) = weeks.filter { it.phase == phase }.flatMap { it.days }.mapNotNull { d -> d.workout?.name?.takeIf { d.role != SessionRole.EASY && it != "Long run" } }
+        val five = plan(PlanGoal.FIVE_K, 10)
+        assertTrue(five.names(BASE).any { it.startsWith("Hills") }, "${five.names(BASE)}")
+        assertEquals(listOf("6 × 3 min at 5K effort", "4 × 5 min at 5K effort"), five.names(PEAK).filter { "effort" in it })
+        assertEquals(listOf("6 × 5 min at 10K effort", "5 × 6 min at 10K effort", "4 × 8 min at 10K effort"), plan(PlanGoal.TEN_K, 12).names(PEAK).filter { "effort" in it })
+        assertTrue(plan(PlanGoal.HALF_MARATHON, 14).names(PEAK).any { it == "Long run, last 40 min at half marathon effort" })
+        val marathon = plan(PlanGoal.MARATHON, 18)
+        assertTrue(marathon.names(PEAK).any { it.startsWith("Long run, last 1 h") && it.endsWith("at marathon effort") }, "${marathon.names(PEAK)}")
+        // The longest run is three weeks before the marathon; two weeks before, it is a third shorter.
+        val longs = marathon.days.filter { it.role == SessionRole.LONG }.map { it.estimate!!.durationSeconds!! / 60 }
+        assertEquals(listOf(175, 120, 95), longs.takeLast(3))
     }
 
     @Test

@@ -1,9 +1,13 @@
 package io.fitplatform.backend.training.engine
 
+import io.fitplatform.contracts.workout.StepDuration
+import io.fitplatform.contracts.workout.StepIntent
+import io.fitplatform.contracts.workout.WorkoutStep
 import io.fitplatform.contracts.workout.WorkoutValidation
 import kotlinx.datetime.DateTimeUnit
 import kotlinx.datetime.DayOfWeek
 import kotlinx.datetime.LocalDate
+import kotlinx.datetime.daysUntil
 import kotlinx.datetime.plus
 import org.junit.jupiter.api.Test
 import kotlin.math.max
@@ -73,14 +77,39 @@ class PlanGeneratorPropertyTest {
 
     @Test
     fun longRunsGrowGraduallyWithinTheCapOnTheChosenDay() = forAll { inputs, plan ->
-        var longest = max(inputs.longestRecentRunSeconds, PlanGenerator.MIN_LONG)
+        val longs = mutableListOf(inputs.startDate to max(inputs.longestRecentRunSeconds, PlanGenerator.MIN_LONG))
         plan.days.filter { it.role == SessionRole.LONG }.forEach { day ->
             val s = day.estimate!!.durationSeconds!!
             check(day.date.dayOfWeek == inputs.longRunDay) { "long run on ${day.date.dayOfWeek}" }
             check(s <= inputs.goal.longRunCapSeconds) { "long run $s s over the cap" }
-            check(s <= longest + PlanGenerator.LONG_STEP) { "long run $s s after at most $longest s" }
-            longest = max(longest, s)
+            inputs.paces?.let { check(s <= PlanGenerator.LONG_MAX_METERS / 1000.0 * it.easy) { "long run $s s is too far" } }
+            val longest = longs.filter { it.first.daysUntil(day.date) <= PlanGenerator.LONG_WINDOW_DAYS }.maxOfOrNull { it.second } ?: PlanGenerator.MIN_LONG
+            check(s <= max(longest * PlanGenerator.LONG_GROWTH, longest + PlanGenerator.LONG_MIN_STEP * 1.0)) { "long run $s s after at most $longest s in 30 days" }
+            longs += day.date to s
         }
+    }
+
+    @Test
+    fun mostRunningIsEasy() = forAll { _, plan ->
+        plan.weeks.filter { it.phase != WeekPhase.RACE }.forEach { week ->
+            val fast = week.days.filter { it.role in HARD || it.role == SessionRole.LONG }.sumOf { fast(it) }
+            check(fast <= week.trainingSeconds * 0.30) { "week ${week.index}: $fast s fast of ${week.trainingSeconds}" }
+        }
+    }
+
+    @Test
+    fun aShortSessionThreeToFiveDaysBeforeTheRace() = forAll { inputs, plan ->
+        if (!inputs.goal.isRace) return@forAll
+        plan.weeks.last().days.filter { it.role in HARD }.forEach {
+            check(it.date.daysUntil(plan.endDate) in 3..5) { "hard on ${it.date}, race ${plan.endDate}" }
+            check(it.estimate!!.durationSeconds!! <= PlanGenerator.RACE_WEEK_RUN_MAX) { "too long: ${it.estimate}" }
+        }
+    }
+
+    @Test
+    fun noTwoLongRunsInARowEndAtRacePace() = forAll { _, plan ->
+        val finishes = plan.days.filter { it.role == SessionRole.LONG }.map { it.workout!!.steps.size > 1 }
+        check(finishes.zipWithNext().none { (a, b) -> a && b }) { "$finishes" }
     }
 
     @Test
@@ -100,7 +129,8 @@ class PlanGeneratorPropertyTest {
             val hard = week.days.count { it.role == SessionRole.THRESHOLD || it.role == SessionRole.INTERVALS }
             check(runs <= inputs.runDaysPerWeek) { "week ${week.index}: $runs runs" }
             check(hard <= inputs.runDaysPerWeek - 2) { "week ${week.index}: $hard hard sessions" }
-            if (week.phase == WeekPhase.BASE || week.phase == WeekPhase.RECOVERY) check(hard == 0) { "hard session in a ${week.phase} week" }
+            if (week.phase == WeekPhase.RECOVERY || week === plan.weeks.first() && week.phase == WeekPhase.BASE) check(hard == 0) { "hard session in a ${week.phase} week" }
+            check(hard <= if (week.phase in setOf(WeekPhase.BASE, WeekPhase.TAPER, WeekPhase.RACE)) 1 else 2) { "$hard hard sessions in a ${week.phase} week" }
             week.days.filter { it.kind == DayKind.WORKOUT }.forEach {
                 check(it.estimate!!.durationSeconds!! >= PlanGenerator.MIN_RUN) { "a ${it.estimate.durationSeconds} s run" }
             }
@@ -110,6 +140,17 @@ class PlanGeneratorPropertyTest {
     @Test
     fun theSameInputsGiveTheSamePlan() = forAll { inputs, plan ->
         check(PlanGenerator.generate(inputs) == plan) { "a second run differed" }
+    }
+
+    private fun fast(day: PlannedDay): Int {
+        fun sum(steps: List<WorkoutStep>, skipFirst: Boolean): Int = steps.withIndex().sumOf { (i, s) ->
+            when (s) {
+                is WorkoutStep.Repeat -> s.count * sum(s.steps, false)
+                is WorkoutStep.Single -> if (s.intent == StepIntent.ACTIVE && !(skipFirst && i == 0)) (s.duration as StepDuration.Time).seconds else 0
+            }
+        }
+        // A long run starts easy; only what follows counts.
+        return sum(day.workout!!.steps, day.role == SessionRole.LONG)
     }
 
     private fun forAll(property: (PlanInputs, GeneratedPlan) -> Unit) {
@@ -147,5 +188,6 @@ class PlanGeneratorPropertyTest {
 
     private companion object {
         const val CASES = 600
+        val HARD = setOf(SessionRole.THRESHOLD, SessionRole.INTERVALS)
     }
 }

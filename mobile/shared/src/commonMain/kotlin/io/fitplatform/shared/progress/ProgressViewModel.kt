@@ -2,6 +2,7 @@ package io.fitplatform.shared.progress
 
 import io.fitplatform.contracts.api.activity.Sport
 import io.fitplatform.domain.ActivityRepository
+import io.fitplatform.domain.Profile
 import io.fitplatform.shared.activities.RouteGeometry
 import io.fitplatform.shared.activities.decodePolyline
 import io.fitplatform.shared.trophies.TrophyBook
@@ -45,6 +46,8 @@ data class ProgressState(
     /** No connection: [progress] is the copy saved on this device. */
     val offline: Boolean = false,
     val units: UnitSystem = UnitSystem.METRIC,
+    /** Whose numbers they are: age and sex place a VO2max among others. */
+    val profile: Profile? = null,
     val measure: VolumeMeasure = VolumeMeasure.DISTANCE,
     /** The runs of these weeks around where you usually start, for the map. */
     val routes: List<RouteGeometry> = emptyList(),
@@ -81,7 +84,7 @@ class ProgressViewModel(
     private var fetch: Job? = null
 
     init {
-        viewModelScope.launch { profiles.observe().filterNotNull().collect { p -> _state.update { it.copy(units = p.unitSystem) } } }
+        viewModelScope.launch { profiles.observe().filterNotNull().collect { p -> _state.update { it.copy(units = p.unitSystem, profile = p) } } }
         if (activities != null) {
             viewModelScope.launch {
                 combine(activities.observe(Sport.RUNNING), _state.map { it.progress?.weeks?.firstOrNull()?.startsOn }.distinctUntilChanged()) { runs, from ->

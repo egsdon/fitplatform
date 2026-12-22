@@ -176,7 +176,7 @@ class ProposalGuardTest {
         val limits = ProposalGuard.limits(input())
         assertEquals(listOf(175 * 60, 180 * 60), limits.map { it.plannedSeconds })
         assertEquals(listOf(175 * 60, 180 * 60), limits.map { it.maxSeconds })
-        assertEquals(listOf(85 * 60, 85 * 60), limits.map { it.maxSingleRunSeconds }, "the longest recent run, 70 minutes, plus 15")
+        assertEquals(listOf(77 * 60, 77 * 60), limits.map { it.maxSingleRunSeconds }, "the longest recent run, 70 minutes, plus 10 %")
 
         val extra = answer(ProposedChange.Add(day(18), easy(30), "More."))
         assertEquals(setOf("VOLUME"), rules(ProposalGuard.check(extra, input())))
@@ -191,7 +191,7 @@ class ProposalGuardTest {
         val longer = answer(ProposedChange.Replace("l1", easy(90), "Longer."))
         assertTrue("LONG_RUN" in rules(ProposalGuard.check(longer, input())))
         val shorterWeek = calendar.filterNot { it.id == "e1" || it.id == "e2" }
-        assertEquals(emptyList(), ProposalGuard.check(answer(ProposedChange.Replace("l1", easy(80), "Longer.")), input(shorterWeek)))
+        assertEquals(emptyList(), ProposalGuard.check(answer(ProposedChange.Replace("l1", easy(77), "Longer.")), input(shorterWeek)))
         assertEquals(setOf("LONG_RUN", "VOLUME"), rules(ProposalGuard.check(answer(ProposedChange.Replace("l1", easy(80), "Longer.")), input(shorterWeek, thisWeek = TrainingPhase.RECOVERY))))
     }
 

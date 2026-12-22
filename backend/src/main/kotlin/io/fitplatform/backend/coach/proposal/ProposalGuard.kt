@@ -64,8 +64,8 @@ data class WeekLimits(
  * it was planned on any of these:
  * - **Volume:** a week's running time grows to at most [GROWTH] × your recent weekly average (measured, the last
  *   four full weeks). In a recovery, taper or race week it doesn't grow at all.
- * - **Long run:** no new or changed run longer than the week's longest, or than your longest recent run plus
- *   [LONG_STEP]. In a recovery, taper or race week, not longer than the week's longest.
+ * - **Long run:** no new or changed run longer than the week's longest, or than the plan would let follow your
+ *   longest recent run ([PlanGenerator.longestNext]). In a recovery, taper or race week, not longer than the week's longest.
  * - **Hard sessions:** at most [MAX_HARD] a week (threshold or faster, see [WorkoutIntensity]); none added in a base,
  *   recovery, taper or race week.
  * - **Recovery:** no more back-to-back days of demanding sessions (hard, long or a race) than before, and every week
@@ -79,7 +79,6 @@ object ProposalGuard {
     const val REASON_MAX = 300
     const val MAX_CITATIONS = 30
     const val GROWTH = PlanGenerator.MAX_GROWTH
-    const val LONG_STEP = PlanGenerator.LONG_STEP
     const val MAX_HARD = 2
     const val RECENT_WEEKS = 4
 
@@ -276,7 +275,7 @@ object ProposalGuard {
             phase = phase,
             plannedSeconds = planned,
             maxSeconds = if (easing || recent == null) planned else max(planned, (recent * GROWTH).roundToInt()),
-            maxSingleRunSeconds = if (easing || recentLongest == null) longest else max(longest, recentLongest + LONG_STEP),
+            maxSingleRunSeconds = if (easing || recentLongest == null) longest else max(longest, PlanGenerator.longestNext(recentLongest)),
             hardSessions = hard,
             maxHardSessions = if (phase in NO_NEW_HARD) hard else max(hard, MAX_HARD),
             restDays = 7 - inWeek.map { it.on }.distinct().size,

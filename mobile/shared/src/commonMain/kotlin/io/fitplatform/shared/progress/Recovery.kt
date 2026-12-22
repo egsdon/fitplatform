@@ -1,5 +1,6 @@
 package io.fitplatform.shared.progress
 
+import androidx.compose.ui.graphics.Color
 import io.fitplatform.designsystem.FitTone
 import io.fitplatform.shared.resources.progress_recovery_note_highest
 import kotlinx.datetime.LocalDate
@@ -214,7 +215,7 @@ private fun ByWeek(p: ProgressDto, r: RecoveryDto, options: List<RecoveryMeasure
 internal fun RecoveryByWeek(p: ProgressDto, r: RecoveryDto, measure: RecoveryMeasure, modifier: Modifier = Modifier) {
     val byWeek = remember(p, r, measure) { p.weeks.map { w -> r.weeks.firstOrNull { it.startsOn == w.startsOn }?.let(measure.value) } }
     if (byWeek.count { it != null } < 2) return
-    WeekLine(p, RecoveryFormat.label(measure).resolve(), byWeek, { RecoveryFormat.value(measure, it) }, measure.tone, modifier)
+    WeekLine(p, RecoveryFormat.label(measure).resolve(), byWeek, { RecoveryFormat.value(measure, it) }, measure.tone.line, modifier)
     val note = when (measure) {
         RecoveryMeasure.INTENSITY -> Res.string.progress_recovery_note_total
         RecoveryMeasure.BATTERY -> Res.string.progress_recovery_note_highest
@@ -225,11 +226,11 @@ internal fun RecoveryByWeek(p: ProgressDto, r: RecoveryDto, measure: RecoveryMea
 
 /** A value for each of the weeks of [p] as a line; a tap says one of them. Nothing with fewer than two to draw a line through. */
 @Composable
-internal fun WeekLine(p: ProgressDto, name: String, byWeek: List<Double?>, words: (Double) -> UiText, tone: FitTone, modifier: Modifier = Modifier) {
+internal fun WeekLine(p: ProgressDto, name: String, byWeek: List<Double?>, words: (Double) -> UiText, line: Color, modifier: Modifier = Modifier) {
     if (byWeek.count { it != null } < 2) return
     var picked by remember(name, byWeek) { mutableStateOf<Int?>(null) }
     FitLineChart(
-        series = listOf(LineSeries(name, byWeek, tone.line)),
+        series = listOf(LineSeries(name, byWeek, line)),
         selected = picked,
         onSelect = { i -> picked = i.takeIf { byWeek[it] != null } },
         xLabels = weekLabels(p),

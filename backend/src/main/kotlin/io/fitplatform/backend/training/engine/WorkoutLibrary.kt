@@ -7,6 +7,8 @@ import io.fitplatform.contracts.workout.StepTarget
 import io.fitplatform.contracts.workout.WorkoutDefinition
 import io.fitplatform.contracts.workout.WorkoutStep
 import io.fitplatform.contracts.workout.WorkoutText
+import kotlin.math.max
+import kotlin.math.roundToInt
 
 /**
  * The sessions plans are built from. With [paces], easy running, tempo and intervals aim at the athlete's own paces;
@@ -36,46 +38,81 @@ internal class WorkoutLibrary(private val paces: Paces?, private val goalPaceSec
         )
     }
 
-    /** [racePaceSeconds] at the end at goal pace, when there is one. */
-    fun long(seconds: Int, racePaceSeconds: Int = 0): WorkoutDefinition {
-        val pace = goalPaceSecondsPerKm
-        if (racePaceSeconds <= 0 || pace == null) return run("Long run", WorkoutStep.Single(StepIntent.ACTIVE, StepDuration.Time(seconds), easyTarget))
+    /** [finishSeconds] at the end at the race's pace, or its effort when no time is aimed for. */
+    fun long(seconds: Int, goal: PlanGoal, finishSeconds: Int = 0): WorkoutDefinition {
+        if (finishSeconds <= 0) return run("Long run", WorkoutStep.Single(StepIntent.ACTIVE, StepDuration.Time(seconds), easyTarget))
         return run(
-            "Long run, last ${WorkoutText.time(racePaceSeconds)} at race pace",
-            WorkoutStep.Single(StepIntent.ACTIVE, StepDuration.Time(seconds - racePaceSeconds), easyTarget),
-            WorkoutStep.Single(StepIntent.ACTIVE, StepDuration.Time(racePaceSeconds), StepTarget.Pace(pace, PACE_TOLERANCE)),
+            "Long run, last ${WorkoutText.time(finishSeconds)} at ${raceWords(goal)}",
+            WorkoutStep.Single(StepIntent.ACTIVE, StepDuration.Time(seconds - finishSeconds), easyTarget),
+            WorkoutStep.Single(StepIntent.ACTIVE, StepDuration.Time(finishSeconds), raceTarget(goal)),
         )
     }
 
-    /** Continuous up to 20 minutes of work, else repeats of up to 10 minutes with 2 minutes of easy jogging between. */
-    fun threshold(workSeconds: Int): WorkoutDefinition {
-        if (workSeconds <= CONTINUOUS_TEMPO_MAX) {
+    /** About as fast as could be held for an hour: in one piece at first, then in repeats that get longer with [progress] (0 to 1). */
+    fun threshold(workSeconds: Int, progress: Double): WorkoutDefinition {
+        if (workSeconds <= CONTINUOUS_TEMPO_MAX && progress < 0.5) {
             return session("Tempo ${WorkoutText.time(workSeconds)}", WorkoutStep.Single(StepIntent.ACTIVE, StepDuration.Time(workSeconds), thresholdTarget))
         }
-        val reps = (workSeconds + THRESHOLD_REP_MAX - 1) / THRESHOLD_REP_MAX
+        val longest = pick(THRESHOLD_REPS, progress)
+        val reps = max(2, (workSeconds + longest - 1) / longest)
         val rep = workSeconds / reps / 60 * 60
-        return session(
-            "Threshold $reps × ${WorkoutText.time(rep)}",
-            WorkoutStep.Repeat(
-                reps,
-                listOf(
-                    WorkoutStep.Single(StepIntent.ACTIVE, StepDuration.Time(rep), thresholdTarget),
-                    WorkoutStep.Single(StepIntent.RECOVERY, StepDuration.Time(THRESHOLD_RECOVERY)),
-                ),
-            ),
+        return repeats("Threshold $reps × ${WorkoutText.time(rep)}", reps, rep, thresholdTarget, THRESHOLD_RECOVERY)
+    }
+
+    /** Hard repeats of 2, 3, then 4 minutes: long enough to spend time near the highest oxygen uptake. */
+    fun intervals(workSeconds: Int, progress: Double): WorkoutDefinition {
+        val rep = pick(INTERVAL_REPS, progress)
+        val reps = max(INTERVALS_MIN, workSeconds / rep)
+        return repeats("Intervals $reps × ${WorkoutText.time(rep)}", reps, rep, intervalTarget, if (rep < 180) 90 else if (rep < 240) 120 else 180)
+    }
+
+    /** Short climbs for strength and stride, before the fast work on the flat. The range is wide, from easy to interval pace: the hill sets the speed. */
+    fun hills(workSeconds: Int, progress: Double): WorkoutDefinition {
+        val rep = pick(HILL_REPS, progress)
+        val reps = (workSeconds / rep).coerceIn(HILLS_MIN, HILLS_MAX)
+        val target = paces?.let { StepTarget.Pace((it.interval + it.easy) / 2, max(PACE_TOLERANCE, (it.easy - it.interval) / 2)) } ?: StepTarget.HeartRateZone(4)
+        return repeats("Hills $reps × ${WorkoutText.time(rep)}", reps, rep, target, rep * 2, "Uphill, strong and upright. No hill: run it quick on the flat", "Jog back down")
+    }
+
+    /** Repeats at the race's own pace, longer as the race comes nearer. */
+    fun racePace(goal: PlanGoal, workSeconds: Int, progress: Double): WorkoutDefinition {
+        val rep = pick(raceReps(goal), progress)
+        val reps = max(if (goal == PlanGoal.FIVE_K) INTERVALS_MIN else 2, workSeconds / rep)
+        return repeats("$reps × ${WorkoutText.time(rep)} at ${raceWords(goal)}", reps, rep, raceTarget(goal), RACE_PACE_RECOVERY)
+    }
+
+    /** A few days before the race: short and at its pace, to stay sharp without getting tired. */
+    fun opener(goal: PlanGoal): WorkoutDefinition {
+        val short = goal == PlanGoal.FIVE_K || goal == PlanGoal.TEN_K
+        val (reps, rep, rest) = if (short) Triple(6, 60, 60) else Triple(3, 180, 120)
+        return repeats("Sharpen $reps × ${WorkoutText.time(rep)}", reps, rep, raceTarget(goal), rest, warmup = OPENER_WARMUP, cooldown = OPENER_COOLDOWN)
+    }
+
+    /** The goal pace; without a target time, where that race sits between the chosen paces, or its heart-rate zone. */
+    private fun raceTarget(goal: PlanGoal): StepTarget {
+        goalPaceSecondsPerKm?.let { return StepTarget.Pace(it, PACE_TOLERANCE) }
+        val p = paces ?: return StepTarget.HeartRateZone(if (goal == PlanGoal.MARATHON) 3 else if (goal == PlanGoal.FIVE_K) 5 else 4)
+        return StepTarget.Pace(
+            when (goal) {
+                PlanGoal.FIVE_K -> p.interval
+                PlanGoal.TEN_K -> (p.interval + p.tempo) / 2
+                PlanGoal.MARATHON -> p.tempo + (p.easy - p.tempo) / 3
+                else -> p.tempo + (p.easy - p.tempo) / 10
+            },
+            PACE_TOLERANCE,
         )
     }
 
-    fun intervals(reps: Int): WorkoutDefinition = session(
-        "Intervals $reps × ${WorkoutText.time(INTERVAL_SECONDS)}",
-        WorkoutStep.Repeat(
-            reps,
-            listOf(
-                WorkoutStep.Single(StepIntent.ACTIVE, StepDuration.Time(INTERVAL_SECONDS), intervalTarget),
-                WorkoutStep.Single(StepIntent.RECOVERY, StepDuration.Time(INTERVAL_RECOVERY), notes = "Easy jog"),
-            ),
-        ),
-    )
+    private fun raceWords(goal: PlanGoal) = if (goalPaceSecondsPerKm != null) {
+        "race pace"
+    } else {
+        when (goal) {
+            PlanGoal.FIVE_K -> "5K effort"
+            PlanGoal.TEN_K -> "10K effort"
+            PlanGoal.HALF_MARATHON -> "half marathon effort"
+            else -> "marathon effort"
+        }
+    }
 
     fun race(goal: PlanGoal): WorkoutDefinition {
         val meters = requireNotNull(goal.raceMeters) { "$goal is not a race" }
@@ -99,6 +136,22 @@ internal class WorkoutLibrary(private val paces: Paces?, private val goalPaceSec
         WorkoutStep.Single(StepIntent.COOLDOWN, StepDuration.Time(COOLDOWN)),
     )
 
+    private fun repeats(
+        name: String, reps: Int, seconds: Int, target: StepTarget, recovery: Int, notes: String? = null, recoveryNotes: String = "Easy jog",
+        warmup: Int = WARMUP, cooldown: Int = COOLDOWN,
+    ) = run(
+        name,
+        WorkoutStep.Single(StepIntent.WARMUP, StepDuration.Time(warmup), easyTarget),
+        WorkoutStep.Repeat(
+            reps,
+            listOf(
+                WorkoutStep.Single(StepIntent.ACTIVE, StepDuration.Time(seconds), target, notes = notes),
+                WorkoutStep.Single(StepIntent.RECOVERY, StepDuration.Time(recovery), notes = recoveryNotes),
+            ),
+        ),
+        WorkoutStep.Single(StepIntent.COOLDOWN, StepDuration.Time(cooldown)),
+    )
+
     private fun run(name: String, vararg steps: WorkoutStep) = WorkoutDefinition(sport = Sport.RUNNING, name = name, steps = steps.toList())
 
     companion object {
@@ -110,10 +163,27 @@ internal class WorkoutLibrary(private val paces: Paces?, private val goalPaceSec
         const val COOLDOWN = 10 * 60
         const val RACE_WARMUP = 10 * 60
         const val CONTINUOUS_TEMPO_MAX = 20 * 60
-        const val THRESHOLD_REP_MAX = 10 * 60
         const val THRESHOLD_RECOVERY = 2 * 60
-        const val INTERVAL_SECONDS = 3 * 60
-        const val INTERVAL_RECOVERY = 2 * 60
+        const val RACE_PACE_RECOVERY = 2 * 60
+        const val INTERVALS_MIN = 3
+        const val HILLS_MIN = 6
+        const val HILLS_MAX = 10
+        const val OPENER_WARMUP = 10 * 60
+        const val OPENER_COOLDOWN = 5 * 60
+
+        /** How long each repeat is, in seconds, from a phase's first week to its last. */
+        val THRESHOLD_REPS = listOf(8 * 60, 10 * 60, 15 * 60)
+        val INTERVAL_REPS = listOf(120, 180, 240)
+        val HILL_REPS = listOf(45, 60, 90)
+
+        fun raceReps(goal: PlanGoal): List<Int> = when (goal) {
+            PlanGoal.FIVE_K -> listOf(180, 240, 300)
+            PlanGoal.TEN_K -> listOf(300, 360, 480)
+            PlanGoal.HALF_MARATHON -> listOf(600, 720, 900)
+            else -> listOf(900, 1200, 1200)
+        }
+
+        private fun pick(lengths: List<Int>, progress: Double): Int = lengths[(progress.coerceIn(0.0, 1.0) * lengths.lastIndex).roundToInt()]
         const val STRIDES = 6
         const val STRIDE_SECONDS = 20
         const val STRIDE_RECOVERY_SECONDS = 60

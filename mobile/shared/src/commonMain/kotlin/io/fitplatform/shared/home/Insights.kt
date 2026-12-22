@@ -42,13 +42,16 @@ import io.fitplatform.designsystem.SmallNote
 import io.fitplatform.designsystem.StatGrid
 import io.fitplatform.designsystem.StatValue
 import io.fitplatform.designsystem.rememberAppearing
+import io.fitplatform.domain.Profile
 import io.fitplatform.shared.Dates
 import io.fitplatform.shared.UiText
 import io.fitplatform.shared.calendar.TrainingFormat
+import io.fitplatform.shared.progress.LevelBar
 import io.fitplatform.shared.progress.ProgressFormat
 import io.fitplatform.shared.progress.RecoveryByWeek
 import io.fitplatform.shared.progress.RecoveryFormat
 import io.fitplatform.shared.progress.RecoveryMeasure
+import io.fitplatform.shared.progress.Vo2maxLevel
 import io.fitplatform.shared.progress.WeekLine
 import io.fitplatform.shared.resolve
 import io.fitplatform.shared.resources.Res
@@ -99,14 +102,16 @@ internal sealed interface InsightMark {
     data class Trend(val values: List<Double?>) : InsightMark
 }
 
-internal data class InsightCard(val insight: Insight, val value: UiText, val note: UiText? = null, val mark: InsightMark? = null) {
-    val tone: FitTone get() = insight.measure?.tone ?: FitTone.RUN
+internal data class InsightCard(val insight: Insight, val value: UiText, val note: UiText? = null, val mark: InsightMark? = null, val level: Vo2maxLevel? = null) {
+    private val tone: FitTone get() = insight.measure?.tone ?: FitTone.RUN
+    val line: Color get() = level?.color ?: tone.line
+    val text: Color get() = level?.color ?: tone.text
     val title: UiText get() = insight.measure?.let(RecoveryFormat::label) ?: uiText(Res.string.progress_vo2max)
 }
 
 internal object Insights {
     /** A card for each number there is; none is made up for one that is missing. */
-    fun of(p: ProgressDto, today: LocalDate): List<InsightCard> = buildList {
+    fun of(p: ProgressDto, today: LocalDate, me: Profile? = null): List<InsightCard> = buildList {
         val r = p.recovery
         val n = r?.lastNight
         // A night before the last one says which it was, in place of its score or status.
@@ -142,7 +147,10 @@ internal object Insights {
                 ),
             )
         }
-        p.garminVo2max?.let { v -> add(InsightCard(Insight.VO2MAX, UiText.Number("${v.value}"), mark = trend(vo2maxByWeek(p)))) }
+        p.garminVo2max?.let { v ->
+            val level = Vo2maxLevel.of(p, me, today)
+            add(InsightCard(Insight.VO2MAX, UiText.Number("${v.value}"), level?.let { uiText(it.title) }, trend(vo2maxByWeek(p)), level))
+        }
     }
 
     fun vo2maxByWeek(p: ProgressDto): List<Double?> = p.weeks.map { w -> p.garminVo2max?.weeks?.firstOrNull { it.weekOf == w.startsOn }?.vo2max }
@@ -183,10 +191,10 @@ internal fun InsightGrid(p: ProgressDto, cards: List<InsightCard>, modifier: Mod
 private fun OneCard(c: InsightCard, modifier: Modifier, onClick: () -> Unit) {
     FitCard(modifier, onClick = onClick, padding = PaddingValues(horizontal = 16.dp, vertical = 14.dp)) {
         Text(c.title.resolve(), style = MaterialTheme.typography.titleSmall, color = FitColors.Muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
-        Text(c.value.resolve(), Modifier.padding(top = 4.dp), style = MaterialTheme.typography.headlineMedium, color = c.tone.text, maxLines = 1, softWrap = false)
+        Text(c.value.resolve(), Modifier.padding(top = 4.dp), style = MaterialTheme.typography.headlineMedium, color = c.text, maxLines = 1, softWrap = false)
         // Kept when empty, so that the drawings of a row stand level.
         Text(c.note?.resolve().orEmpty(), style = MaterialTheme.typography.bodyMedium, color = FitColors.Muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
-        c.mark?.let { Mark(it, c.tone.line) }
+        c.mark?.let { Mark(it, c.line) }
     }
 }
 
@@ -267,11 +275,12 @@ private fun InsightSheet(p: ProgressDto, c: InsightCard, onDismiss: () -> Unit) 
             if (stages.isNotEmpty()) StatGrid(stages, Modifier.padding(bottom = 16.dp), columns = 2, style = MaterialTheme.typography.titleLarge)
         }
         if (c.mark is InsightMark.Between) SmallNote(stringResource(Res.string.insight_hrv_range, c.mark.low, c.mark.high))
+        c.level?.let { LevelBar(it) }
         val measure = c.insight.measure
         if (measure != null && r != null) {
             RecoveryByWeek(p, r, measure, Modifier.padding(top = 26.dp))
         } else if (measure == null) {
-            WeekLine(p, c.title.resolve(), Insights.vo2maxByWeek(p), ProgressFormat::asSentText, c.tone, Modifier.padding(top = 26.dp))
+            WeekLine(p, c.title.resolve(), Insights.vo2maxByWeek(p), ProgressFormat::asSentText, c.line, Modifier.padding(top = 26.dp))
         }
     }
 }

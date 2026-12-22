@@ -23,10 +23,10 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import io.fitplatform.designsystem.resources.Res
-import io.fitplatform.designsystem.resources.instrument_sans_bold
-import io.fitplatform.designsystem.resources.instrument_sans_medium
-import io.fitplatform.designsystem.resources.instrument_sans_regular
-import io.fitplatform.designsystem.resources.instrument_sans_semibold
+import io.fitplatform.designsystem.resources.outfit_bold
+import io.fitplatform.designsystem.resources.outfit_medium
+import io.fitplatform.designsystem.resources.outfit_regular
+import io.fitplatform.designsystem.resources.outfit_semibold
 import org.jetbrains.compose.resources.Font
 
 /**
@@ -143,24 +143,24 @@ private fun colorScheme(look: FitLook): ColorScheme = darkColorScheme(
 )
 
 @Composable
-private fun instrumentSans() = FontFamily(
-    Font(Res.font.instrument_sans_regular, FontWeight.Normal),
-    Font(Res.font.instrument_sans_medium, FontWeight.Medium),
-    Font(Res.font.instrument_sans_semibold, FontWeight.SemiBold),
-    Font(Res.font.instrument_sans_bold, FontWeight.Bold),
+private fun outfit() = FontFamily(
+    Font(Res.font.outfit_regular, FontWeight.Normal),
+    Font(Res.font.outfit_medium, FontWeight.Medium),
+    Font(Res.font.outfit_semibold, FontWeight.SemiBold),
+    Font(Res.font.outfit_bold, FontWeight.Bold),
 )
 
 private fun typography(family: FontFamily): Typography {
     fun style(size: Int, line: Int, weight: FontWeight, tracking: Double = 0.0) =
         TextStyle(fontFamily = family, fontWeight = weight, fontSize = size.sp, lineHeight = line.sp, letterSpacing = tracking.em)
     return Typography(
-        displayLarge = style(72, 76, FontWeight.Bold, -0.05),
-        displayMedium = style(56, 60, FontWeight.Bold, -0.05),
-        displaySmall = style(44, 48, FontWeight.Bold, -0.045),
-        headlineLarge = style(34, 39, FontWeight.Bold, -0.04),
-        headlineMedium = style(28, 34, FontWeight.Bold, -0.035),
-        headlineSmall = style(24, 29, FontWeight.Bold, -0.03),
-        titleLarge = style(20, 25, FontWeight.Bold, -0.02),
+        displayLarge = style(72, 76, FontWeight.Bold, -0.035),
+        displayMedium = style(56, 60, FontWeight.Bold, -0.035),
+        displaySmall = style(44, 48, FontWeight.Bold, -0.03),
+        headlineLarge = style(34, 39, FontWeight.Bold, -0.03),
+        headlineMedium = style(28, 34, FontWeight.Bold, -0.025),
+        headlineSmall = style(24, 29, FontWeight.Bold, -0.02),
+        titleLarge = style(20, 25, FontWeight.Bold, -0.015),
         titleMedium = style(17, 22, FontWeight.SemiBold, -0.01),
         titleSmall = style(15, 20, FontWeight.SemiBold),
         bodyLarge = style(17, 23, FontWeight.Normal),
@@ -196,7 +196,7 @@ val LocalSpacing = staticCompositionLocalOf { Spacing() }
 
 @Composable
 fun FitTheme(content: @Composable () -> Unit) {
-    val family = instrumentSans()
+    val family = outfit()
     MaterialTheme(
         colorScheme = FitColors.scheme,
         typography = remember(family) { typography(family) },

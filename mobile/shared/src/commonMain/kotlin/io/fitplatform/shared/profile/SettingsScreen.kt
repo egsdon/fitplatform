@@ -1,5 +1,6 @@
 package io.fitplatform.shared.profile
 
+import androidx.compose.ui.platform.LocalUriHandler
 import io.fitplatform.designsystem.LocalSky
 import io.fitplatform.shared.activities.ImportViewModel
 import io.fitplatform.shared.activities.rememberFilePicker
@@ -9,6 +10,7 @@ import io.fitplatform.shared.resources.import_title
 import io.fitplatform.shared.resources.reminder_off
 import io.fitplatform.shared.resources.reminder_on
 import io.fitplatform.shared.resources.settings_sky
+import io.fitplatform.shared.resources.settings_sky_licence
 import io.fitplatform.shared.resources.settings_sky_text
 import io.fitplatform.shared.resources.settings_title
 import io.fitplatform.shared.reminders.MorningReminderPart
@@ -165,13 +167,21 @@ fun SettingsScreen(onBack: () -> Unit, onOpenAccount: () -> Unit) {
                 listOf(
                     {
                         FitRow(
-                            stringResource(Res.string.settings_sky), remark = stringResource(Res.string.settings_sky_text),
+                            stringResource(Res.string.settings_sky),
                             trailing = {
                                 FitSegments(
                                     listOf(false to stringResource(Res.string.reminder_off), true to stringResource(Res.string.reminder_on)),
                                     LocalSky.current.living, sky::setLiving, Modifier.width(112.dp).testTag(TestTags.LIVING_SKY), container = FitColors.Raised,
                                 )
                             },
+                        )
+                    },
+                    // The credit its licence asks for, with the link.
+                    {
+                        val uriHandler = LocalUriHandler.current
+                        FitRow(
+                            stringResource(Res.string.settings_sky_text), remark = stringResource(Res.string.settings_sky_licence),
+                            onClick = { runCatching { uriHandler.openUri("https://open-meteo.com/en/licence") } },
                         )
                     },
                 ),

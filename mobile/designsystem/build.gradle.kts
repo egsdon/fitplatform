@@ -35,7 +35,7 @@ kotlin {
     }
 }
 
-// The app's font: Instrument Sans (SIL Open Font License, licenses/InstrumentSans-OFL.txt).
+// The app's font: Outfit (SIL Open Font License, licenses/Outfit-OFL.txt).
 compose.resources {
     packageOfResClass = "io.fitplatform.designsystem.resources"
     publicResClass = false

@@ -15,14 +15,13 @@ import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
-import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.geometry.RoundRect
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
-import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.unit.Dp
@@ -109,7 +108,7 @@ fun SkyScene(
     lines: List<SkyLine> = emptyList(),
     dots: List<SkyDot> = emptyList(),
     runner: SkyRunner? = null,
-    /** Words stand on the left of the sky, down to here over the bottom: no star next to them, which would read as a full stop. */
+    /** Words stand on the left of the sky, down to here over the bottom: no star or bright snowflake next to them, which would read as a full stop, and no cloud behind them. */
     wordsDownTo: Dp? = null,
 ) {
     val seconds = skySeconds(living)
@@ -143,7 +142,13 @@ fun SkyScene(
             val moonRadius = hills.sunRadius.toPx() * 0.7f
             val moonShape = moonPath(time.moonAge, moonRadius)
             val moonAlpha = if (clear) dark else dark * 0.4f
-            val cloudColor = lerp(c.middle, Snow, 0.3f).copy(alpha = 0.55f)
+            val cloudColor = lerp(c.low, Snow, 0.45f - 0.25f * dark).copy(alpha = 0.75f)
+            // Each keeps its place in the row, so none ever drifts over another. Beside words every other one goes below them.
+            val clouds = if (clear) emptyList() else PUFFS.mapIndexed { i, p ->
+                val low = wordsDownTo != null && i % 2 == 0
+                Cloud(cloudPath(p.size * dp), i * CLOUD_GAP, if (low) h - wordsDownTo.value + 16 + 14 * p.y else 30 + p.y * h * 0.4f, wordsDownTo != null && !low)
+            }
+            val row = maxOf(w + CLOUD_WIDTH, PUFFS.size * CLOUD_GAP)
             val lampPath = Path().apply {
                 lineTo(58 * dp, -13 * dp)
                 lineTo(58 * dp, 11 * dp)
@@ -160,7 +165,15 @@ fun SkyScene(
                     drawPath(moonShape, MoonColor, alpha = moonAlpha)
                     drawContext.transform.translate(-moonAt.x, -moonAt.y)
                 }
-                if (!clear) for (p in PUFFS) cloud(((p.x + n * 0.004f * p.size) % 1.3f) * w * 1.1f - 90, p.y * h * 0.6f + 16, p.size, cloudColor)
+                for (cloud in clouds) {
+                    val x = (cloud.x + n * 1.8f) % row - CLOUD_WIDTH
+                    // One as high as the words only comes out once it is past them.
+                    val shows = if (cloud.pastWords) share((x / w - 0.55f) / 0.2f) else 1f
+                    if (shows == 0f || x > w) continue
+                    drawContext.transform.translate(x * dp, cloud.y * dp)
+                    drawPath(cloud.path, cloudColor, alpha = shows)
+                    drawContext.transform.translate(-x * dp, -cloud.y * dp)
+                }
                 drawPath(far, c.far)
                 drawPath(mid, midColor)
                 if (pines != null) drawPath(pines, pineColor)
@@ -193,7 +206,10 @@ fun SkyScene(
                     }
                     SkyWeather.SNOW -> for (d in DROPS) {
                         val x = (((d.x + sin(n * 0.6f + d.y * 9) * 0.02f) % 1f + 1f) % 1f) * w
-                        drawCircle(Color.White, (1.1f + d.size * 1.2f) * dp, Offset(x * dp, ((d.y + n * 0.09f * d.size) % 1.03f) * h * dp), alpha = 0.85f)
+                        val y = ((d.y + n * 0.09f * d.size) % 1.03f) * h
+                        // From nearly nothing beside the words to a full flake once past or below them.
+                        val past = if (wordsDownTo == null) 1f else share(maxOf((x / w - 0.66f) / 0.1f, (y - h + wordsDownTo.value) / 16))
+                        drawCircle(Color.White, (1.1f + d.size * 1.2f) * dp, Offset(x * dp, y * dp), alpha = 0.1f + 0.75f * past)
                     }
                     else -> Unit
                 }
@@ -232,7 +248,13 @@ private class Speck(val x: Float, val y: Float, val size: Float, val turn: Float
 
 private val STARS = Random(7).let { r -> List(60) { Speck(r.nextFloat(), r.nextFloat(), 0.5f + r.nextFloat() * 1.1f, r.nextFloat() * 6) } }
 private val DROPS = Random(8).let { r -> List(80) { Speck(r.nextFloat(), r.nextFloat(), 0.6f + r.nextFloat() * 0.6f) } }
-private val PUFFS = Random(9).let { r -> List(5) { i -> Speck(i / 5f + r.nextFloat() * 0.1f, 0.12f + r.nextFloat() * 0.5f, 0.7f + r.nextFloat() * 0.7f) } }
+private val PUFFS = Random(9).let { r -> List(4) { Speck(0f, r.nextFloat(), 0.7f + r.nextFloat() * 0.45f) } }
+
+private class Cloud(val path: Path, val x: Float, val y: Float, val pastWords: Boolean)
+
+/** In dp: the widest a cloud gets, and from one to the next. */
+private const val CLOUD_WIDTH = 110f
+private const val CLOUD_GAP = 134f
 
 /** The color snow and stars share. */
 private val Snow = Color(0xFFEBF0F8)
@@ -289,8 +311,9 @@ private fun moonPath(age: Float, r: Float) = Path().apply {
     close()
 }
 
-private fun DrawScope.cloud(x: Float, y: Float, s: Float, color: Color) {
-    val dp = density
-    drawRoundRect(color, Offset(x * dp, y * dp), Size(92 * s * dp, 20 * s * dp), CornerRadius(10 * s * dp))
-    drawRoundRect(color, Offset((x + 20 * s) * dp, (y - 13 * s) * dp), Size(46 * s * dp, 30 * s * dp), CornerRadius(15 * s * dp))
+/** One shape rather than three laid over each other, whose edges would show through. */
+private fun cloudPath(s: Float) = Path().apply {
+    addRoundRect(RoundRect(0f, 0f, 92 * s, 20 * s, CornerRadius(10 * s)))
+    addOval(Rect(Offset(33 * s, 4 * s), 13 * s))
+    addOval(Rect(Offset(55 * s, s), 18 * s))
 }

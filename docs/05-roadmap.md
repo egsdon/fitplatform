@@ -396,6 +396,7 @@ Done: **the "Dusk" look** (app). It took the place of the "Map" look below.
 - **The top of every page is the sky of right now:** sun, moon (its real phase), stars, clouds, rain and snow, over hills that are the page's own numbers. On a run they are its climbs, on a workout its steps, on Plan the week, on a plan its weeks, on Progress VO2max in Garmin's level colours. A run keeps the sky of the hour it was run.
 - **Sunrise, sunset and the moon** are worked out on the phone. **Rain, clouds and the temperature** come from Open-Meteo, which is told a rough place (a tenth of a degree) and nothing else. Without internet the sky still follows the hour.
 - **Cheap to draw:** shapes are made once, and only drawing happens again, about 30 times a second; nothing when scrolled away, in the background, or with animations off. "Living sky" in Settings stops it.
+- **The lettering** is Outfit (SIL Open Font License), rounder than the Instrument Sans before it.
 
 Done: **the "Map" look** (app, version 0.3.0). Every screen was drawn again.
 - **The look:** dark only; black, white and grey, big numbers, Instrument Sans. Three colours, each with one meaning (`FitTone`): orange for running and today, violet for sleep and the heart, green for what is done and the day's energy. A run's route on a dark street map is the top of Today, a run's page and Progress, with the page as a rounded panel under it.

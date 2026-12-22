@@ -25,6 +25,7 @@
     <string name="home_outside">%1$s, %2$s°</string>
     <string name="settings_sky">Living sky</string>
     <string name="settings_sky_text">Weather by Open-Meteo.com</string>
+    <string name="settings_sky_licence">Free under CC BY 4.0</string>
     <string name="home_offline">Offline. Showing saved data.</string>
     <!-- Beats per minute, after a heart rate -->
     <string name="unit_bpm">bpm</string>

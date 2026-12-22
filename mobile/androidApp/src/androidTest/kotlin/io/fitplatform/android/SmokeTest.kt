@@ -53,8 +53,10 @@ class SmokeTest {
         signIn()
 
         // Home: the seeded run was two days ago, so it is the last run, below however many cards the day has.
-        waitFor("Home to hold the last run", TIMEOUT_MS) { runCatching { scrollTo(TestTags.HOME_LAST_RUN) }.isSuccess }
-        await(hasTestTag(TestTags.HOME_LAST_RUN), "the last run on Home")
+        // Scrolled to and seen in one go: cards that arrive above it push it off the screen again.
+        waitFor("the last run on Home", TIMEOUT_MS) { runCatching { scrollTo(TestTags.HOME_LAST_RUN) }.isSuccess }
+        compose.waitForIdle()
+        audit.check("the last run on Home")
 
         // Activities: the seeded run and its detail screen.
         compose.onNodeWithTag(TestTags.tab("Activities")).performClick()

@@ -139,6 +139,14 @@ object FitIcons {
     }
 
     /** A pencil. */
+    val Filter: ImageVector by lazy {
+        line("Filter") {
+            moveTo(4f, 7f); lineTo(20f, 7f)
+            moveTo(7f, 12f); lineTo(17f, 12f)
+            moveTo(10f, 17f); lineTo(14f, 17f)
+        }
+    }
+
     val Lock: ImageVector by lazy {
         line("Lock") {
             moveTo(6f, 11f); lineTo(18f, 11f); lineTo(18f, 20f); lineTo(6f, 20f); close()

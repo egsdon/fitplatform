@@ -9,15 +9,18 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
@@ -31,14 +34,19 @@ import io.fitplatform.contracts.api.activity.Sport
 import io.fitplatform.contracts.api.profile.UnitSystem
 import io.fitplatform.designsystem.EmptyState
 import io.fitplatform.designsystem.FitCard
-import io.fitplatform.designsystem.FitChip
 import io.fitplatform.designsystem.FitColors
 import io.fitplatform.designsystem.FitIcons
 import io.fitplatform.designsystem.FitPage
+import io.fitplatform.designsystem.FitRow
+import io.fitplatform.designsystem.FitSheet
 import io.fitplatform.designsystem.PagePart
+import io.fitplatform.designsystem.RoundButton
 import io.fitplatform.designsystem.SectionTitle
+import io.fitplatform.designsystem.SkyDot
+import io.fitplatform.designsystem.SkyLine
 import io.fitplatform.designsystem.StatGrid
 import io.fitplatform.designsystem.StatValue
+import io.fitplatform.designsystem.TrailColor
 import io.fitplatform.designsystem.part
 import io.fitplatform.domain.ActivitySummary
 import io.fitplatform.domain.ServerClock
@@ -49,6 +57,7 @@ import io.fitplatform.shared.resolve
 import io.fitplatform.shared.resources.Res
 import io.fitplatform.shared.resources.activities_empty_text
 import io.fitplatform.shared.resources.activities_empty_title
+import io.fitplatform.shared.resources.activities_filter
 import io.fitplatform.shared.resources.activities_filter_all
 import io.fitplatform.shared.resources.activities_last_week
 import io.fitplatform.shared.resources.activities_this_week
@@ -59,6 +68,7 @@ import io.fitplatform.shared.resources.tab_activities
 import io.fitplatform.shared.trophies.Trophy
 import io.fitplatform.shared.trophies.TrophyBadge
 import io.fitplatform.shared.ui.PageTitle
+import io.fitplatform.shared.ui.SkyLineText
 import io.fitplatform.shared.ui.SkyTop
 import io.fitplatform.shared.ui.TestTags
 import io.fitplatform.shared.ui.loadingPart
@@ -99,20 +109,19 @@ fun ActivitiesScreen(onOpen: (String) -> Unit, modifier: Modifier = Modifier, ch
         if (s.more && all.size > 1) all.dropLast(1) else all
     }
 
+    var picking by rememberSaveable { mutableStateOf(false) }
+    val month = remember(s.recent, s.filter, s.units, zone, today) { FeedMonth.of(s.recent, s.filter, today, zone, s.units) }
+
     FitPage(
         modifier = modifier,
         refreshing = s.syncing && s.activities.isNotEmpty(),
         onRefresh = vm::sync,
         bar = {
-            PageTitle(stringResource(Res.string.tab_activities))
+            PageTitle(s.filter?.let { ActivityFormat.sportsLabel(it).resolve() } ?: stringResource(Res.string.tab_activities))
+            if (s.sports.size > 1) RoundButton(FitIcons.Filter, stringResource(Res.string.activities_filter), { picking = true }, Modifier.testTag(TestTags.ACTIVITY_FILTER), content = if (s.filter != null) FitColors.Accent else FitColors.White)
         },
         sky = true,
-        top = {
-            SkyTop(room = if (s.sports.size > 1) 92.dp else 104.dp) {
-                // As wide as the page, past the words' margins, so the last sport slides out at the edge.
-                if (s.sports.size > 1) Filters(s.sports, s.filter, vm::setFilter)
-            }
-        },
+        top = { MonthTop(if (s.activities.isEmpty()) null else month) },
     ) {
         messagePart(s.message, s.messageIsError, vm::dismissMessage)
         when {
@@ -140,14 +149,34 @@ fun ActivitiesScreen(onOpen: (String) -> Unit, modifier: Modifier = Modifier, ch
             Box(Modifier.fillMaxWidth().padding(24.dp), Alignment.Center) { CircularProgressIndicator(Modifier.size(24.dp), color = FitColors.Muted, strokeWidth = 2.dp) }
         }
     }
+    if (picking) FilterSheet(s.sports, s.filter, { picking = false }) { vm.setFilter(it); picking = false }
 }
 
+/** This month: how far, how many, and each day of it with a run as a dot along the hills, larger for further. */
 @Composable
-private fun Filters(sports: List<Sport>, filter: Sport?, onFilter: (Sport?) -> Unit) {
-    LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp), contentPadding = PaddingValues(end = 16.dp)) {
-        item { FitChip(stringResource(Res.string.activities_filter_all), filter == null, { onFilter(null) }) }
-        items(sports, key = { it.name }) { sport ->
-            FitChip(ActivityFormat.sportsLabel(sport).resolve(), filter == sport, { onFilter(if (filter == sport) null else sport) })
+private fun MonthTop(month: FeedMonth?) {
+    if (month == null) return SkyTop(room = 104.dp)
+    SkyTop(
+        Modifier.testTag(TestTags.FEED_MONTH), room = 112.dp,
+        lines = MonthPath,
+        dots = remember(month) { month.days.map { SkyDot(it.at, 4.dp + 4.dp * it.size, FitColors.Accent) } + SkyDot(month.today, 5.dp, FitColors.White, pulse = true) },
+    ) {
+        Text(month.title.resolve(), style = MaterialTheme.typography.displaySmall)
+        SkyLineText(month.line.resolve())
+    }
+}
+
+private val MonthPath = listOf(SkyLine(TrailColor, dotted = true))
+
+@Composable
+private fun FilterSheet(sports: List<Sport>, filter: Sport?, onDismiss: () -> Unit, onFilter: (Sport?) -> Unit) {
+    FitSheet(title = stringResource(Res.string.activities_filter), onDismiss = onDismiss) {
+        (listOf(null) + sports).forEach { sport ->
+            FitRow(
+                sport?.let { ActivityFormat.sportsLabel(it).resolve() } ?: stringResource(Res.string.activities_filter_all),
+                Modifier.semantics { selected = filter == sport }, icon = sport?.let(::sportIcon) ?: FitIcons.Filter,
+                onClick = { onFilter(sport) }, trailing = { if (filter == sport) Icon(FitIcons.Check, null, tint = FitColors.Accent) },
+            )
         }
     }
 }

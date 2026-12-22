@@ -59,6 +59,10 @@
     <!-- Beside the list on a tablet, before an activity is chosen -->
     <string name="activities_choose_one">Choose an activity to see it here.</string>
     <string name="activities_filter_all">All</string>
+    <string name="activities_filter">Show</string>
+    <!-- "9 runs in December" -->
+    <string name="activities_in_month">%1$s in %2$s</string>
+    <string name="activities_none_in_month">No runs yet</string>
     <string name="activities_empty_title">No activities yet</string>
     <string name="activities_empty_text">Connect your watch in Settings, or import a file there.</string>
     <string name="import_title">Import activities</string>

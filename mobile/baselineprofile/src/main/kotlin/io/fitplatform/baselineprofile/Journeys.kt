@@ -47,7 +47,7 @@ internal fun MacrobenchmarkScope.everyTab() {
     }
 }
 
-/** The pages behind the tabs with hills of their own: a workout, a new one, the settings, the trophies, a race. */
+/** The pages behind the tabs with hills of their own: a workout, a new one, the settings, a journey, the trophies, a race. */
 internal fun MacrobenchmarkScope.pagesBehind() {
     tab("Plan")
     visit("workout-card", "edit-workout")
@@ -55,9 +55,10 @@ internal fun MacrobenchmarkScope.pagesBehind() {
     if (visit("start-intervals", "save-workout")) device.pressBack()
     tab("Me")
     visit("open-settings", "living-sky")
-    // Down each of these pages: the trophies behind Progress, the race behind Home.
+    // Down each of these pages: the road to a city and the trophies behind Progress, the race behind Home.
     tab("Progress")
     flingDown()
+    visit("open-journey", "journey-top")
     visit("open-trophies", "trophies-count")
     tab("Home")
     flingDown()

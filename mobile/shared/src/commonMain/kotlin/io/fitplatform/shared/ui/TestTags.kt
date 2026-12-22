@@ -11,6 +11,8 @@ object TestTags {
     const val SIGN_IN = "auth-sign-in"
     const val SCREEN_TITLE = "screen-title"
     const val LIVING_SKY = "living-sky"
+    const val ACTIVITY_FILTER = "activity-filter"
+    const val FEED_MONTH = "feed-month"
     const val ACTIVITY_CARD = "activity-card"
     const val SPLITS = "detail-splits"
     const val ROUTE_MAP = "detail-map"

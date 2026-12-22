@@ -10,7 +10,7 @@
     <string name="tab_activities">Activities</string>
     <string name="tab_progress">Progress</string>
     <string name="tab_home">Home</string>
-    <string name="tab_settings">Settings</string>
+    <string name="tab_me">Me</string>
     <string name="tab_plan">Plan</string>
 
     <!-- Home -->
@@ -309,6 +309,7 @@
     <string name="photo_unreadable">That picture couldn\'t be opened. Try another one.</string>
     <string name="photo_no_camera">The camera couldn\'t be opened.</string>
     <string name="account_title">My account</string>
+    <string name="settings_title">Settings</string>
     <string name="account_row_text">Email, phone number, password</string>
     <string name="account_since">Since %1$s</string>
     <string name="account_email">Email</string>
@@ -544,7 +545,7 @@
     <string name="plan_paces_you_picked">You picked these.</string>
     <string name="plan_not_set">Not set</string>
     <string name="plan_from_your_profile">From your profile</string>
-    <string name="plan_set_max_hr">Set it in Settings for heart-rate targets</string>
+    <string name="plan_set_max_hr">Set it under Me for heart-rate targets</string>
     <!-- %1$d: the week's number in the plan -->
     <string name="plan_week_n">Week %1$d</string>
     <!-- A plan's week with fewer runs than asked for: %1$d the runs in it, %2$d the runs asked for. -->
@@ -844,7 +845,6 @@
     <string name="profile_hr_highest">Highest</string>
     <string name="profile_hr_resting">Resting</string>
     <string name="profile_distance">Distance</string>
-    <string name="profile_saving">Saving…</string>
     <string name="profile_clear">Clear</string>
     <string name="profile_this_phone">This phone's</string>
     <string name="wheel_day">Day</string>

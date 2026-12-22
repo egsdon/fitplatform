@@ -212,7 +212,7 @@ class ViewModelTest {
     }
 
     @Test
-    fun remoteChangesShowUpUnlessTheUserIsEditing() = runTest {
+    fun remoteChangesShowUpExceptWhereTheUserIsEditing() = runTest {
         val repo = FakeProfiles(saved)
         val vm = profileVm(repo)
 
@@ -222,7 +222,7 @@ class ViewModelTest {
         vm.edit { copy(weightKg = "57") }
         repo.cache.value = saved.copy(displayName = "Changed again", version = 5)
         assertEquals("57", vm.state.value.form?.weightKg, "typing is never overwritten")
-        assertEquals("Changed on tablet", vm.state.value.form?.displayName)
+        assertEquals("Changed again", vm.state.value.form?.displayName, "what they left alone follows along")
     }
 
     @Test
@@ -270,6 +270,22 @@ class ViewModelTest {
         assertEquals("170", vm.state.value.form?.heightCm)
         assertFalse(vm.state.value.dirty)
         assertEquals(uiText(Res.string.profile_saved), vm.state.value.message)
+    }
+
+    @Test
+    fun whatIsntSavedYetKeepsUpWithChangesMadeElsewhere() = runTest {
+        val repo = FakeProfiles(saved)
+        val vm = profileVm(repo)
+        vm.edit { copy(heightCm = "170") }
+        // Garmin has a new weight, or the units were changed in Settings.
+        repo.cache.value = saved.copy(weightKg = 60.0, version = 4)
+        assertEquals("170" to "60", vm.state.value.form?.let { it.heightCm to it.weightKg })
+        assertTrue(vm.state.value.dirty)
+        assertEquals(0, repo.updates)
+
+        // Put back by hand, there is nothing left to save.
+        vm.edit { copy(heightCm = "168.5") }
+        assertFalse(vm.state.value.dirty)
     }
 
     @Test

@@ -94,7 +94,7 @@ final class SmokeUITests: XCTestCase {
         reveal(labelContaining("This week, so far"), "this week on the running chart")
         audit("this week on the running chart")
 
-        // Profile: another weight, picked on its wheel and saved at once.
+        // Profile: another weight, picked on its wheel, then saved.
         openProfile()
         tap(tagged("profile-weight"))
         let use = tagged("pick-use")
@@ -109,12 +109,13 @@ final class SmokeUITests: XCTestCase {
         XCTAssertTrue(weight.hasSuffix("kg"), "Expected a weight on the button, found \"\(use.label)\"")
         use.tap()
         awaitGone(use, "the sheet to close")
-        reveal(labelContaining("Profile saved."), "the save confirmation", direction: .down)
+        tap(tagged("profile-save"), waitingFor: "the save button")
+        waitFor(labelContaining("Profile saved."), "the save confirmation")
 
         // Sign out, sign back in: the weight is still there.
         signOut()
         signIn()
-        waitFor(tagged("tab-Settings"), "Home after signing in again")
+        waitFor(tagged("tab-Me"), "Home after signing in again")
         openProfile()
         XCTAssertTrue(shows(weight), "Expected the saved weight \(weight) after signing in again")
 
@@ -129,7 +130,7 @@ final class SmokeUITests: XCTestCase {
         tagged("register-password").tap()
         // Return sends the form, as the keyboard's Go key does.
         app.typeText(password + "\n")
-        waitFor(tagged("tab-Settings"), "Home for the new account")
+        waitFor(tagged("tab-Me"), "Home for the new account")
         openProfile()
         openAccount()
         let delete = tagged("delete-account")
@@ -160,19 +161,18 @@ final class SmokeUITests: XCTestCase {
         app.typeText(password + "\n")
     }
 
-    /// The Settings tab, your profile from its first card, then down to the rows of the page.
+    /// The Me tab, then down to the rows of the page.
     private func openProfile() {
-        openTab("tab-Settings")
-        waitFor(tagged("open-account"), "the settings", audit: true)
-        tap(tagged("open-profile"))
+        openTab("tab-Me")
         reveal(tagged("profile-weight"), "the profile")
         audit("the profile")
     }
 
-    /// Back from the profile to the settings, whose account row has export, sign out and delete.
+    /// From the profile to the settings, whose account row has export, sign out and delete.
     private func openAccount() {
-        tap(tagged("back"))
+        tap(tagged("open-settings"))
         let row = tagged("open-account")
+        waitFor(row, "the settings", audit: true)
         reveal(row, "the Account row")
         row.tap()
         waitFor(tagged("sign-out"), "the account page", audit: true)

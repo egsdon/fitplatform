@@ -106,7 +106,7 @@ class SmokeTest {
         scrollTo(TestTags.PROGRESS_RUNNING)
         await(hasContentDescription("This week, so far", substring = true), "this week on the running chart")
 
-        // Profile: another weight, picked on its wheel and saved at once.
+        // Profile: another weight, picked on its wheel, then saved.
         openProfile()
         scrollTo(TestTags.WEIGHT)
         compose.onNodeWithTag(TestTags.WEIGHT).performClick()
@@ -117,13 +117,13 @@ class SmokeTest {
         val weight = picked()
         compose.onNodeWithTag(TestTags.PICK_USE).performClick()
         await(hasTestTag(TestTags.WEIGHT) and hasText(weight, substring = true), "the weight on its row")
-        waitUntilListHolds(TestTags.MESSAGE, "the save confirmation")
+        compose.onNodeWithTag(TestTags.SAVE_PROFILE).performClick()
         await(hasTestTag(TestTags.MESSAGE) and hasText("Profile saved."), "the save confirmation")
 
         // Sign out, sign back in: the weight is still there.
         signOut()
         signIn()
-        await(hasTestTag(TestTags.tab("Settings")), "Home after signing in again")
+        await(hasTestTag(TestTags.tab("Me")), "Home after signing in again")
         openProfile()
         scrollTo(TestTags.WEIGHT)
         await(hasTestTag(TestTags.WEIGHT) and hasText(weight, substring = true), "the saved weight after signing in again")
@@ -139,7 +139,7 @@ class SmokeTest {
         compose.onNodeWithTag(TestTags.REGISTER_PASSWORD).performTextInput(PASSWORD)
         Espresso.closeSoftKeyboard()
         compose.onNodeWithTag(TestTags.CREATE_ACCOUNT).performScrollTo().performClick()
-        await(hasTestTag(TestTags.tab("Settings")), "Home for the new account")
+        await(hasTestTag(TestTags.tab("Me")), "Home for the new account")
         openProfile()
         openAccount()
         // Export asks first: a stray tap starts nothing.
@@ -167,19 +167,17 @@ class SmokeTest {
     private val weightWheel = hasContentDescription("Weight") and SemanticsMatcher.keyIsDefined(SemanticsActions.SetProgress)
 
     private fun openProfile() {
-        compose.onNodeWithTag(TestTags.tab("Settings")).performClick()
-        await(hasTestTag(TestTags.OPEN_ACCOUNT), "the settings")
-        audit.check("the settings")
-        compose.onNodeWithTag(TestTags.OPEN_PROFILE).performClick()
+        compose.onNodeWithTag(TestTags.tab("Me")).performClick()
         // The page is a list: its parts are there once it has the profile and is scrolled to them.
         waitUntilListHolds(TestTags.WEIGHT, "the profile")
         audit.check("the profile")
     }
 
-    /** From the profile, back to the settings: exporting, signing out and deleting are on the account page. */
+    /** From the profile to the settings: exporting, signing out and deleting are on the account page. */
     private fun openAccount() {
-        compose.onNodeWithTag(TestTags.BACK).performClick()
-        await(hasTestTag(TestTags.OPEN_ACCOUNT), "the settings again")
+        compose.onNodeWithTag(TestTags.OPEN_SETTINGS).performClick()
+        await(hasTestTag(TestTags.OPEN_ACCOUNT), "the settings")
+        audit.check("the settings")
         scrollTo(TestTags.OPEN_ACCOUNT)
         compose.onNodeWithTag(TestTags.OPEN_ACCOUNT).performClick()
         await(hasTestTag(TestTags.SIGN_OUT), "the account page")

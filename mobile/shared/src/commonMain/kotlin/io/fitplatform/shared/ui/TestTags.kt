@@ -54,7 +54,7 @@ object TestTags {
     const val PROGRESS_FITNESS_AGE = "progress-fitness-age"
     const val OPEN_YEAR = "open-year"
     const val OPEN_ACCOUNT = "open-account"
-    const val OPEN_PROFILE = "open-profile"
+    const val OPEN_SETTINGS = "open-settings"
     const val HOME_PROFILE = "home-profile"
     const val CHANGE_PHOTO = "change-photo"
     const val PHOTO_USE = "photo-use"

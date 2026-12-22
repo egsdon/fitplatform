@@ -1,19 +1,37 @@
 package io.fitplatform.shared.profile
 
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.text.style.TextAlign
 import io.fitplatform.designsystem.FitSheet
+import io.fitplatform.designsystem.RoundButton
+import io.fitplatform.shared.UiText
 import io.fitplatform.shared.resources.photo_change
 import io.fitplatform.shared.resources.photo_gallery
 import io.fitplatform.shared.resources.photo_remove
 import io.fitplatform.shared.resources.photo_take
 import io.fitplatform.shared.resources.profile_photo
-import io.fitplatform.shared.resources.profile_title
+import io.fitplatform.shared.resources.profile_saved
+import io.fitplatform.shared.resources.settings_title
+import io.fitplatform.shared.resources.tab_me
 import io.fitplatform.shared.shoes.ShoesPart
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -79,7 +97,6 @@ import io.fitplatform.shared.resources.profile_not_set
 import io.fitplatform.shared.resources.profile_rest_days
 import io.fitplatform.shared.resources.profile_resting_hr
 import io.fitplatform.shared.resources.profile_save_changes
-import io.fitplatform.shared.resources.profile_saving
 import io.fitplatform.shared.resources.profile_sex
 import io.fitplatform.shared.resources.profile_sex_female
 import io.fitplatform.shared.resources.profile_sex_male
@@ -91,18 +108,19 @@ import io.fitplatform.shared.resources.profile_source_not_set
 import io.fitplatform.shared.resources.profile_weight
 import io.fitplatform.shared.resources.unit_cm
 import io.fitplatform.shared.resources.unit_kg
-import io.fitplatform.shared.ui.BackButton
+import io.fitplatform.shared.ui.PageTitle
 import io.fitplatform.shared.ui.TestTags
 import io.fitplatform.shared.ui.loadingPart
+import kotlinx.coroutines.delay
 import kotlinx.datetime.LocalDate
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
 
 private enum class ProfileChoice { NAME, SEX, BIRTH_DATE, HEIGHT, WEIGHT, MAX_HR, RESTING_HR }
 
-/** You: your picture, your name, your body, the days you rest and the shoes you run in. What is picked is saved right away. */
+/** You: your picture, your name, your body, the days you rest and the shoes you run in. Nothing changes until Save. */
 @Composable
-fun ProfileScreen(onBack: () -> Unit) {
+fun ProfileScreen(onOpenSettings: () -> Unit) {
     val vm = koinViewModel<ProfileViewModel>()
     val photos = koinViewModel<PhotoViewModel>()
     val s by vm.state.collectAsStateWithLifecycle()
@@ -116,78 +134,87 @@ fun ProfileScreen(onBack: () -> Unit) {
         onPauseOrDispose { }
     }
 
+    val saved = s.message?.takeIf { !s.messageIsError && !s.dirty && !s.saving }
+    LaunchedEffect(saved) {
+        if (saved != null) {
+            delay(SAVED_SHOWS_MS)
+            vm.dismissMessage()
+        }
+    }
+
     val form = s.form
-    FitPage(
-        top = { Streets(Modifier.fillMaxWidth().height(pageTopPadding() + 40.dp + PanelOverlap)) },
-        bar = { BackButton(onBack) },
-        scrolledTitle = form?.displayName ?: stringResource(Res.string.profile_title),
-        picture = true,
-        refreshing = s.refreshing && form != null,
-        onRefresh = {
-            vm.refresh()
-            photos.refresh()
-        },
-    ) {
-        if (form == null) {
-            if (s.loading || s.refreshing) {
-                loadingPart()
-            } else {
-                part(key = "failed") {
-                    EmptyState(
-                        icon = FitIcons.Profile,
-                        title = stringResource(Res.string.profile_not_loaded),
-                        message = s.message?.resolve().orEmpty(),
-                        action = { FitPrimaryButton(stringResource(Res.string.action_try_again), vm::refresh) },
-                    )
+    Box(Modifier.fillMaxSize()) {
+        FitPage(
+            top = { Streets(Modifier.fillMaxWidth().height(pageTopPadding() + 40.dp + PanelOverlap)) },
+            bar = {
+                PageTitle(stringResource(Res.string.tab_me))
+                RoundButton(FitIcons.Settings, stringResource(Res.string.settings_title), onOpenSettings, Modifier.testTag(TestTags.OPEN_SETTINGS))
+            },
+            picture = true,
+            refreshing = s.refreshing && form != null,
+            onRefresh = {
+                vm.refresh()
+                photos.refresh()
+            },
+        ) {
+            if (form == null) {
+                if (s.loading || s.refreshing) {
+                    loadingPart()
+                } else {
+                    part(key = "failed") {
+                        EmptyState(
+                            icon = FitIcons.Profile,
+                            title = stringResource(Res.string.profile_not_loaded),
+                            message = s.message?.resolve().orEmpty(),
+                            action = { FitPrimaryButton(stringResource(Res.string.action_try_again), vm::refresh) },
+                        )
+                    }
                 }
+                return@FitPage
             }
-            return@FitPage
-        }
-        val errors = s.fieldErrors
-        part(key = "who") { Head(form.displayName, s, p) { changePhoto = true } }
-        part(key = "message") {
-            (p.error ?: s.message)?.takeIf { p.error != null || s.messageIsError }?.let { MessageBanner(it.resolve(), Modifier.padding(top = 14.dp), isError = true, tag = TestTags.MESSAGE) }
-            if (s.dirty && !s.saving) {
-                Row(Modifier.padding(top = 10.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    FitPrimaryButton(stringResource(Res.string.profile_save_changes), vm::save, Modifier.weight(1f).testTag(TestTags.SAVE_PROFILE))
-                    FitSecondaryButton(stringResource(Res.string.profile_discard), vm::discardChanges)
+            val errors = s.fieldErrors
+            part(key = "who") { Head(form.displayName, p) { changePhoto = true } }
+            part(key = "message") {
+                (p.error ?: s.message?.takeIf { s.messageIsError && !s.dirty })?.let { MessageBanner(it.resolve(), Modifier.padding(top = 14.dp), isError = true, tag = TestTags.MESSAGE) }
+            }
+            part(key = "heart", top = 28.dp) {
+                SectionTitle(stringResource(Res.string.profile_heart_rate))
+                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    HeartRate(form.maxHr, stringResource(Res.string.profile_hr_highest), s.profile?.maxHrSource, Modifier.weight(1f)) { choice = ProfileChoice.MAX_HR }
+                    HeartRate(form.restingHr, stringResource(Res.string.profile_hr_resting), s.profile?.restingHrSource, Modifier.weight(1f)) { choice = ProfileChoice.RESTING_HR }
                 }
+                listOf("maxHr", "restingHr").forEach { f -> errors[f]?.let { FieldError(it.resolve()) } }
             }
-        }
-        part(key = "heart", top = 28.dp) {
-            SectionTitle(stringResource(Res.string.profile_heart_rate))
-            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                HeartRate(form.maxHr, stringResource(Res.string.profile_hr_highest), s.profile?.maxHrSource, Modifier.weight(1f)) { choice = ProfileChoice.MAX_HR }
-                HeartRate(form.restingHr, stringResource(Res.string.profile_hr_resting), s.profile?.restingHrSource, Modifier.weight(1f)) { choice = ProfileChoice.RESTING_HR }
+            part(key = "about", top = 28.dp) {
+                SectionTitle(stringResource(Res.string.profile_about_you))
+                val none = stringResource(Res.string.profile_not_set)
+                val cm = stringResource(Res.string.unit_cm)
+                val kg = stringResource(Res.string.unit_kg)
+                RowsCard(
+                    listOf(
+                        { FitRow(stringResource(Res.string.profile_name), value = form.displayName, onClick = { choice = ProfileChoice.NAME }) },
+                        { FitRow(stringResource(Res.string.profile_sex), value = sexName(form.sex), onClick = { choice = ProfileChoice.SEX }) },
+                        {
+                            val born = runCatching { LocalDate.parse(form.birthDate) }.getOrNull()
+                            FitRow(stringResource(Res.string.profile_birth_date), value = born?.let { Dates.dayMonthYear(it).resolve() } ?: none, onClick = { choice = ProfileChoice.BIRTH_DATE })
+                        },
+                        { FitRow(stringResource(Res.string.profile_height), value = form.heightCm.ifBlank { null }?.let { "$it $cm" } ?: none, onClick = { choice = ProfileChoice.HEIGHT }) },
+                        { FitRow(stringResource(Res.string.profile_weight), Modifier.testTag(TestTags.WEIGHT), value = form.weightKg.ifBlank { null }?.let { "$it $kg" } ?: none, onClick = { choice = ProfileChoice.WEIGHT }) },
+                    ),
+                )
+                listOf("displayName", "birthDate", "heightCm", "weightKg").forEach { f -> errors[f]?.let { FieldError(it.resolve()) } }
             }
-            listOf("maxHr", "restingHr").forEach { f -> errors[f]?.let { FieldError(it.resolve()) } }
+            part(key = "rest", top = 28.dp) {
+                SectionTitle(stringResource(Res.string.profile_rest_days))
+                val names = (1..7).map { TrainingFormat.dayName(it).resolve() }
+                DayPicker(names.map { it.take(1) }, names, form.restDays, { day -> vm.edit { copy(restDays = if (day in restDays) restDays - day else restDays + day) } })
+                errors["preferredRestDays"]?.let { FieldError(it.resolve()) }
+            }
+            part(key = "shoes", top = 28.dp) { ShoesPart(form.unitSystem) }
+            // Room for the last of the page above the bar that saves.
+            if (s.dirty) part(key = "save-room") { Spacer(Modifier.height(80.dp)) }
         }
-        part(key = "about", top = 28.dp) {
-            SectionTitle(stringResource(Res.string.profile_about_you))
-            val none = stringResource(Res.string.profile_not_set)
-            val cm = stringResource(Res.string.unit_cm)
-            val kg = stringResource(Res.string.unit_kg)
-            RowsCard(
-                listOf(
-                    { FitRow(stringResource(Res.string.profile_name), value = form.displayName, onClick = { choice = ProfileChoice.NAME }) },
-                    { FitRow(stringResource(Res.string.profile_sex), value = sexName(form.sex), onClick = { choice = ProfileChoice.SEX }) },
-                    {
-                        val born = runCatching { LocalDate.parse(form.birthDate) }.getOrNull()
-                        FitRow(stringResource(Res.string.profile_birth_date), value = born?.let { Dates.dayMonthYear(it).resolve() } ?: none, onClick = { choice = ProfileChoice.BIRTH_DATE })
-                    },
-                    { FitRow(stringResource(Res.string.profile_height), value = form.heightCm.ifBlank { null }?.let { "$it $cm" } ?: none, onClick = { choice = ProfileChoice.HEIGHT }) },
-                    { FitRow(stringResource(Res.string.profile_weight), Modifier.testTag(TestTags.WEIGHT), value = form.weightKg.ifBlank { null }?.let { "$it $kg" } ?: none, onClick = { choice = ProfileChoice.WEIGHT }) },
-                ),
-            )
-            listOf("displayName", "birthDate", "heightCm", "weightKg").forEach { f -> errors[f]?.let { FieldError(it.resolve()) } }
-        }
-        part(key = "rest", top = 28.dp) {
-            SectionTitle(stringResource(Res.string.profile_rest_days))
-            val names = (1..7).map { TrainingFormat.dayName(it).resolve() }
-            DayPicker(names.map { it.take(1) }, names, form.restDays, { day -> vm.pick { copy(restDays = if (day in restDays) restDays - day else restDays + day) } })
-            errors["preferredRestDays"]?.let { FieldError(it.resolve()) }
-        }
-        part(key = "shoes", top = 28.dp) { ShoesPart(form.unitSystem) }
+        SaveBar(s, saved, vm, Modifier.align(Alignment.BottomCenter))
     }
 
     if (form != null) ProfileSheets(choice, form, vm) { choice = null }
@@ -195,10 +222,37 @@ fun ProfileScreen(onBack: () -> Unit) {
     p.cropping?.let { picture -> PhotoCropDialog(picture, onUse = { crop -> photos.use { cropped(picture, crop) } }, onCancel = photos::cancelCrop) }
 }
 
+/** How long "Profile saved." stays. */
+private const val SAVED_SHOWS_MS = 4000L
+
+/** At the bottom while something isn't saved yet: Save and Discard, and what went wrong. Then, for a moment, that it is saved. */
+@Composable
+private fun SaveBar(s: ProfileUiState, saved: UiText?, vm: ProfileViewModel, modifier: Modifier) {
+    AnimatedVisibility(s.form != null && (s.dirty || saved != null), modifier, enter = fadeIn() + slideInVertically { it }, exit = fadeOut() + slideOutVertically { it }) {
+        Column(
+            Modifier.fillMaxWidth().background(FitColors.Ground).windowInsetsPadding(WindowInsets.navigationBars).padding(horizontal = 16.dp, vertical = 12.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+            if (s.dirty) {
+                s.message?.takeIf { s.messageIsError }?.let { MessageBanner(it.resolve(), Modifier.padding(bottom = 10.dp), isError = true, tag = TestTags.MESSAGE) }
+                Row(Modifier.widthIn(max = 720.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    FitPrimaryButton(stringResource(Res.string.profile_save_changes), vm::save, Modifier.weight(1f).testTag(TestTags.SAVE_PROFILE), loading = s.saving)
+                    FitSecondaryButton(stringResource(Res.string.profile_discard), vm::discardChanges, enabled = !s.saving)
+                }
+            } else {
+                Text(
+                    stringResource(Res.string.profile_saved),
+                    Modifier.padding(vertical = 10.dp).testTag(TestTags.MESSAGE).semantics { liveRegion = LiveRegionMode.Polite },
+                    style = MaterialTheme.typography.titleSmall,
+                )
+            }
+        }
+    }
+}
+
 /** Your picture with its camera button, then your name. */
 @Composable
-private fun Head(name: String, s: ProfileUiState, p: PhotoState, onChange: () -> Unit) {
-    val done = s.message?.takeIf { !s.messageIsError }
+private fun Head(name: String, p: PhotoState, onChange: () -> Unit) {
     val change = stringResource(Res.string.photo_change)
     Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
         Box(
@@ -218,7 +272,6 @@ private fun Head(name: String, s: ProfileUiState, p: PhotoState, onChange: () ->
             name, Modifier.padding(top = 14.dp).testTag(TestTags.SCREEN_TITLE).semantics { heading() },
             style = MaterialTheme.typography.headlineMedium, textAlign = TextAlign.Center,
         )
-        SaveLine(if (s.saving) stringResource(Res.string.profile_saving) else done?.resolve() ?: s.profile?.email.orEmpty(), done != null, s.saving)
     }
 }
 
@@ -249,7 +302,8 @@ internal fun initials(name: String): String {
 
 @Composable
 private fun HeartRate(value: String, name: String, source: ValueSource?, modifier: Modifier, onClick: () -> Unit) {
-    FitCard(modifier, onClick = onClick, padding = PaddingValues(horizontal = 18.dp, vertical = 14.dp)) {
+    // Measured ones come from Garmin and follow it: there is nothing to change here.
+    FitCard(modifier, onClick = onClick.takeIf { source != ValueSource.MEASURED }, padding = PaddingValues(horizontal = 18.dp, vertical = 14.dp)) {
         Text(value.ifBlank { "—" }, style = MaterialTheme.typography.headlineLarge)
         Text(name, style = MaterialTheme.typography.titleSmall)
         Text(sourceLabel(source), style = MaterialTheme.typography.bodySmall, color = FitColors.Muted)
@@ -280,20 +334,20 @@ private fun sourceLabel(source: ValueSource?) = stringResource(
 private fun ProfileSheets(choice: ProfileChoice?, form: ProfileForm, vm: ProfileViewModel, onDismiss: () -> Unit) {
     when (choice) {
         null -> Unit
-        ProfileChoice.NAME -> NameSheet(form.displayName, { v -> vm.pick { copy(displayName = v) } }, onDismiss)
-        ProfileChoice.SEX -> SexSheet(form.sex, { v -> vm.pick { copy(sex = v) } }, onDismiss)
-        ProfileChoice.BIRTH_DATE -> BirthDateSheet(runCatching { LocalDate.parse(form.birthDate) }.getOrNull(), { v -> vm.pick { copy(birthDate = v?.toString().orEmpty()) } }, onDismiss)
+        ProfileChoice.NAME -> NameSheet(form.displayName, { v -> vm.edit { copy(displayName = v) } }, onDismiss)
+        ProfileChoice.SEX -> SexSheet(form.sex, { v -> vm.edit { copy(sex = v) } }, onDismiss)
+        ProfileChoice.BIRTH_DATE -> BirthDateSheet(runCatching { LocalDate.parse(form.birthDate) }.getOrNull(), { v -> vm.edit { copy(birthDate = v?.toString().orEmpty()) } }, onDismiss)
         ProfileChoice.HEIGHT -> NumberSheet(
-            stringResource(Res.string.profile_height), form.heightCm, 120..220, 175, stringResource(Res.string.unit_cm), tenths = false, { v -> vm.pick { copy(heightCm = v) } }, onDismiss,
+            stringResource(Res.string.profile_height), form.heightCm, 120..220, 175, stringResource(Res.string.unit_cm), tenths = false, { v -> vm.edit { copy(heightCm = v) } }, onDismiss,
         )
         ProfileChoice.WEIGHT -> NumberSheet(
-            stringResource(Res.string.profile_weight), form.weightKg, 30..200, 70, stringResource(Res.string.unit_kg), tenths = true, { v -> vm.pick { copy(weightKg = v) } }, onDismiss,
+            stringResource(Res.string.profile_weight), form.weightKg, 30..200, 70, stringResource(Res.string.unit_kg), tenths = true, { v -> vm.edit { copy(weightKg = v) } }, onDismiss,
         )
         ProfileChoice.MAX_HR -> NumberSheet(
-            stringResource(Res.string.profile_max_hr), form.maxHr, 100..230, 190, null, tenths = false, { v -> vm.pick { copy(maxHr = v) } }, onDismiss,
+            stringResource(Res.string.profile_max_hr), form.maxHr, 100..230, 190, null, tenths = false, { v -> vm.edit { copy(maxHr = v) } }, onDismiss,
         )
         ProfileChoice.RESTING_HR -> NumberSheet(
-            stringResource(Res.string.profile_resting_hr), form.restingHr, 25..120, 60, null, tenths = false, { v -> vm.pick { copy(restingHr = v) } }, onDismiss,
+            stringResource(Res.string.profile_resting_hr), form.restingHr, 25..120, 60, null, tenths = false, { v -> vm.edit { copy(restingHr = v) } }, onDismiss,
         )
     }
 }

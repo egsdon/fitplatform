@@ -1,23 +1,18 @@
 package io.fitplatform.shared.profile
 
-import androidx.compose.material3.Icon
-import androidx.compose.ui.graphics.ImageBitmap
-import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.semantics.heading
 import io.fitplatform.shared.activities.ImportViewModel
 import io.fitplatform.shared.activities.rememberFilePicker
 import io.fitplatform.shared.resources.action_dismiss
 import io.fitplatform.shared.resources.import_text
 import io.fitplatform.shared.resources.import_title
-import io.fitplatform.shared.resources.tab_settings
+import io.fitplatform.shared.resources.settings_title
 import io.fitplatform.shared.reminders.MorningReminderPart
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -26,11 +21,8 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.semantics.LiveRegionMode
-import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.LifecycleResumeEffect
@@ -38,7 +30,6 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.fitplatform.contracts.api.profile.UnitSystem
 import io.fitplatform.designsystem.EmptyState
 import io.fitplatform.designsystem.FieldError
-import io.fitplatform.designsystem.FitCard
 import io.fitplatform.designsystem.FitColors
 import io.fitplatform.designsystem.FitIcons
 import io.fitplatform.designsystem.FitPage
@@ -64,19 +55,18 @@ import io.fitplatform.shared.resources.profile_kilometres
 import io.fitplatform.shared.resources.profile_miles
 import io.fitplatform.shared.resources.profile_not_loaded
 import io.fitplatform.shared.resources.profile_save_changes
-import io.fitplatform.shared.resources.profile_saving
 import io.fitplatform.shared.resources.profile_sign_out
 import io.fitplatform.shared.resources.profile_time_zone
 import io.fitplatform.shared.resources.profile_units_and_time
-import io.fitplatform.shared.ui.PageTitle
+import io.fitplatform.shared.ui.BackButton
 import io.fitplatform.shared.ui.TestTags
 import io.fitplatform.shared.ui.loadingPart
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
 
-/** The Settings tab: you, what the app is connected to, and how it behaves for you. What is picked is saved right away. */
+/** Settings, opened from Me: your account, what the app is connected to, and how it behaves for you. What is picked is saved right away. */
 @Composable
-fun SettingsScreen(onOpenProfile: () -> Unit, onOpenAccount: () -> Unit) {
+fun SettingsScreen(onBack: () -> Unit, onOpenAccount: () -> Unit) {
     val vm = koinViewModel<ProfileViewModel>()
     val garmin = koinViewModel<GarminViewModel>()
     val intervals = koinViewModel<IntervalsViewModel>()
@@ -84,24 +74,23 @@ fun SettingsScreen(onOpenProfile: () -> Unit, onOpenAccount: () -> Unit) {
     val importing by imports.state.collectAsStateWithLifecycle()
     val pickFile = rememberFilePicker(onPicked = imports::import, onError = imports::showError)
     val s by vm.state.collectAsStateWithLifecycle()
-    val photos = koinViewModel<PhotoViewModel>()
-    val photo by photos.state.collectAsStateWithLifecycle()
     var pickZone by remember { mutableStateOf(false) }
 
     // Re-fetch whenever the screen comes back to the foreground, so edits made on
     // another device show up without restarting the app.
     LifecycleResumeEffect(Unit) {
         vm.refresh()
-        photos.refresh()
         garmin.refresh()
         intervals.refresh()
         onPauseOrDispose { }
     }
 
     val form = s.form
+    val title = stringResource(Res.string.settings_title)
     FitPage(
         top = { Streets(Modifier.fillMaxWidth().height(pageTopPadding() + 40.dp + PanelOverlap)) },
-        bar = { PageTitle(stringResource(Res.string.tab_settings)) },
+        bar = { BackButton(onBack) },
+        scrolledTitle = title,
         refreshing = s.refreshing && form != null,
         onRefresh = {
             vm.refresh()
@@ -110,6 +99,9 @@ fun SettingsScreen(onOpenProfile: () -> Unit, onOpenAccount: () -> Unit) {
         },
         picture = true,
     ) {
+        part(key = "title") {
+            Text(title, Modifier.padding(bottom = 20.dp).testTag(TestTags.SCREEN_TITLE).semantics { heading() }, style = MaterialTheme.typography.headlineLarge)
+        }
         if (form == null) {
             if (s.loading || s.refreshing) {
                 loadingPart()
@@ -128,8 +120,7 @@ fun SettingsScreen(onOpenProfile: () -> Unit, onOpenAccount: () -> Unit) {
             return@FitPage
         }
         val errors = s.fieldErrors
-        part(key = "who") { Who(form.displayName, s, photo.photo, onOpenProfile) }
-        part(key = "account", top = 10.dp) {
+        part(key = "account") {
             RowsCard(
                 listOf(
                     {
@@ -199,35 +190,6 @@ fun SettingsScreen(onOpenProfile: () -> Unit, onOpenAccount: () -> Unit) {
 @Composable
 private fun SignOut(vm: ProfileViewModel) =
     FitSecondaryButton(stringResource(Res.string.profile_sign_out), vm::signOut, Modifier.fillMaxWidth().testTag(TestTags.SIGN_OUT), icon = FitIcons.SignOut)
-
-/** Your picture and name, and under it your address or how saving went; leads to your profile. */
-@Composable
-private fun Who(name: String, s: ProfileUiState, photo: ImageBitmap?, onOpen: () -> Unit) {
-    val done = s.message?.takeIf { !s.messageIsError }
-    val line = when {
-        s.saving -> stringResource(Res.string.profile_saving)
-        done != null -> done.resolve()
-        else -> s.profile?.email.orEmpty()
-    }
-    FitCard(Modifier.testTag(TestTags.OPEN_PROFILE), onClick = onOpen, padding = PaddingValues(14.dp)) {
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-            Avatar(name, photo, 64.dp)
-            Column(Modifier.weight(1f)) {
-                Text(name, style = MaterialTheme.typography.titleLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                SaveLine(line, done != null, s.saving)
-            }
-            Icon(FitIcons.ChevronRight, null, Modifier.size(20.dp), tint = FitColors.Muted)
-        }
-    }
-}
-
-/** Under your name: saying aloud how saving went. */
-@Composable
-internal fun SaveLine(line: String, done: Boolean, saving: Boolean) = Text(
-    line,
-    (if (done) Modifier.testTag(TestTags.MESSAGE) else Modifier).semantics { if (saving || done) liveRegion = LiveRegionMode.Polite },
-    style = MaterialTheme.typography.bodyLarge, color = FitColors.Muted, maxLines = 1, overflow = TextOverflow.Ellipsis,
-)
 
 /** "Europe/Belgrade" is "Belgrade", "America/Argentina/Buenos_Aires" "Buenos Aires". */
 internal fun zoneCity(id: String): String = id.substringAfterLast('/').replace('_', ' ')

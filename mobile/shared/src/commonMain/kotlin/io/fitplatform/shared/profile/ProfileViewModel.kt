@@ -70,6 +70,23 @@ data class ProfileForm(
         return (if (errors.isEmpty()) draft else null) to errors
     }
 
+    /** This form on top of [new]: what was changed since [old] stays, the rest is [new]'s. */
+    fun rebased(old: ProfileForm, new: ProfileForm): ProfileForm {
+        fun <T> pick(of: (ProfileForm) -> T): T = if (of(this) != of(old)) of(this) else of(new)
+        return ProfileForm(
+            displayName = pick { it.displayName },
+            timezone = pick { it.timezone },
+            unitSystem = pick { it.unitSystem },
+            birthDate = pick { it.birthDate },
+            sex = pick { it.sex },
+            heightCm = pick { it.heightCm },
+            weightKg = pick { it.weightKg },
+            maxHr = pick { it.maxHr },
+            restingHr = pick { it.restingHr },
+            restDays = pick { it.restDays },
+        )
+    }
+
     companion object {
         fun from(p: Profile) = ProfileForm(
             displayName = p.displayName,
@@ -133,7 +150,11 @@ class ProfileViewModel(
                     when {
                         p == null -> s.copy(profile = null)
                         // Never overwrite what the user is typing; otherwise show the latest data.
-                        s.dirty && s.form != null -> s.copy(profile = p, loading = false)
+                        // What they didn't touch follows along, so saving can't undo a change made elsewhere.
+                        s.dirty && s.form != null -> s.copy(
+                            profile = p, loading = false,
+                            form = if (s.saving || s.profile == null) s.form else s.form.rebased(ProfileForm.from(s.profile), ProfileForm.from(p)),
+                        )
                         else -> s.copy(profile = p, form = ProfileForm.from(p), loading = false)
                     }
                 }
@@ -166,8 +187,9 @@ class ProfileViewModel(
     }
 
     fun edit(change: ProfileForm.() -> ProfileForm) = _state.update { s ->
-        val form = s.form ?: return@update s
-        s.copy(form = form.change(), dirty = true, message = null)
+        val form = s.form?.change() ?: return@update s
+        // Put back as it was, there is nothing to save; while a save is under way, that is a change to what it sends.
+        s.copy(form = form, dirty = s.saving || form != s.profile?.let(ProfileForm::from), message = null, fieldErrors = emptyMap())
     }
 
     /** Changes something and saves it right away; what changes while a save is under way is saved after it. */
@@ -175,6 +197,8 @@ class ProfileViewModel(
         edit(change)
         save()
     }
+
+    fun dismissMessage() = _state.update { it.copy(message = null) }
 
     fun discardChanges() = _state.update { s ->
         s.copy(form = s.profile?.let(ProfileForm::from), dirty = false, fieldErrors = emptyMap(), message = null)

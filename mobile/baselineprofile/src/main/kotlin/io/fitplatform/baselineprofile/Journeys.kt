@@ -37,7 +37,7 @@ internal fun MacrobenchmarkScope.everyScreen() {
     }
     flingDown()
 
-    for (name in listOf("Plan", "Progress", "Settings", "Home")) {
+    for (name in listOf("Plan", "Progress", "Me", "Home")) {
         tab(name)
         device.waitForIdle()
         flingDown()

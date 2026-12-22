@@ -72,7 +72,7 @@ import io.fitplatform.shared.resources.tab_activities
 import io.fitplatform.shared.resources.tab_home
 import io.fitplatform.shared.resources.tab_plan
 import io.fitplatform.shared.resources.tab_progress
-import io.fitplatform.shared.resources.tab_settings
+import io.fitplatform.shared.resources.tab_me
 import io.fitplatform.shared.trophies.TrophiesScreen
 import io.fitplatform.shared.ui.TestTags
 import kotlin.reflect.KClass
@@ -111,7 +111,7 @@ private enum class Tab(val route: Any, val routeClass: KClass<*>, val key: Strin
     ACTIVITIES(ActivitiesRoute, ActivitiesRoute::class, "Activities", Res.string.tab_activities, FitIcons.Activity),
     PLAN(CalendarRoute, CalendarRoute::class, "Plan", Res.string.tab_plan, FitIcons.Calendar),
     PROGRESS(ProgressRoute, ProgressRoute::class, "Progress", Res.string.tab_progress, FitIcons.Progress),
-    SETTINGS(SettingsRoute, SettingsRoute::class, "Settings", Res.string.tab_settings, FitIcons.Settings),
+    ME(ProfileRoute, ProfileRoute::class, "Me", Res.string.tab_me, FitIcons.Profile),
 }
 
 /** Root composable shared by Android and iOS. */
@@ -168,8 +168,8 @@ private fun MainShellLayout(nav: NavHostController, current: Tab, onTab: Boolean
         NavHost(nav, startDestination = HomeRoute, modifier = modifier, enterTransition = { Enter }, exitTransition = { Exit }) {
             composable<HomeRoute> {
                 HomeScreen(
-                    onOpenSettings = { nav.selectTab(Tab.SETTINGS, current = Tab.HOME) },
-                    onOpenProfile = { nav.navigate(ProfileRoute) { launchSingleTop = true } },
+                    onOpenSettings = { nav.navigate(SettingsRoute) { launchSingleTop = true } },
+                    onOpenProfile = { nav.selectTab(Tab.ME, current = Tab.HOME) },
                     onOpenPlanTab = { nav.selectTab(Tab.PLAN, current = Tab.HOME) },
                     onOpenWorkout = { id -> nav.navigate(WorkoutRoute(id)) },
                     onOpenActivity = { id -> nav.navigate(ActivityDetailRoute(id)) },
@@ -264,11 +264,11 @@ private fun MainShellLayout(nav: NavHostController, current: Tab, onTab: Boolean
             composable<YearRoute> { YearScreen(onBack = { nav.popIfOn(YearRoute::class) }, onOpenActivity = { id -> nav.navigate(ActivityDetailRoute(id)) }) }
             composable<SettingsRoute> {
                 SettingsScreen(
-                    onOpenProfile = { nav.navigate(ProfileRoute) { launchSingleTop = true } },
+                    onBack = { nav.popIfOn(SettingsRoute::class) },
                     onOpenAccount = { nav.navigate(AccountRoute) { launchSingleTop = true } },
                 )
             }
-            composable<ProfileRoute> { ProfileScreen(onBack = { nav.popIfOn(ProfileRoute::class) }) }
+            composable<ProfileRoute> { ProfileScreen(onOpenSettings = { nav.navigate(SettingsRoute) { launchSingleTop = true } }) }
             composable<AccountRoute> { AccountScreen(onBack = { nav.popIfOn(AccountRoute::class) }) }
         }
     }

@@ -2,6 +2,7 @@ package io.fitplatform.shared.di
 
 import io.fitplatform.shared.activities.ImportViewModel
 import io.fitplatform.shared.calendar.AdviceViewModel
+import io.fitplatform.shared.calendar.GarminSendingViewModel
 import io.fitplatform.shared.calendar.RaceViewModel
 import io.fitplatform.shared.profile.MyAccountViewModel
 import io.fitplatform.shared.profile.PhotoViewModel
@@ -57,6 +58,7 @@ val sharedModule = module {
     viewModel { PhotoViewModel(get()) }
     viewModelOf(::GarminViewModel)
     viewModelOf(::IntervalsViewModel)
+    viewModelOf(::GarminSendingViewModel)
     viewModel { ProgressViewModel(get(), get(), get(), trophies = get()) }
     viewModel { TrophiesViewModel(get(), get()) }
     viewModel { YearViewModel(get(), get()) }

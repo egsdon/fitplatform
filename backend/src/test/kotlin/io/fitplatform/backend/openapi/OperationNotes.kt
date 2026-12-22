@@ -479,19 +479,39 @@ val operationNotes: Map<String, OperationNotes> = mapOf(
     ),
     "intervalsStatus" to OperationNotes(
         summary = "intervals.icu: the connection",
-        description = "Whether your planned workouts go to intervals.icu, which sends the next 7 days on to Garmin " +
+        description = "The connection to intervals.icu, which sends the next 7 days of its calendar on to Garmin " +
             "Connect. `available` is false when this server can't keep a key (no token encryption key). `upcoming` " +
-            "counts the coming workouts on your intervals.icu calendar, `notSendable` those a watch file can't hold. " +
+            "counts the coming workouts on your intervals.icu calendar, `plans` and `workouts` are what you chose to send, " +
+            "`notSendable` the chosen ones a watch file can't hold. " +
             "The key is never sent.",
     ),
     "intervalsConnect" to OperationNotes(
         summary = "intervals.icu: connect with your API key",
         description = "Checks the personal API key (intervals.icu → Settings → Developer Settings) with intervals.icu, " +
-            "keeps it encrypted, and sends your coming planned workouts as FIT workout files before answering. After " +
-            "that, new and changed workouts go out within a minute, and deleted or skipped ones are taken off. " +
+            "and keeps it encrypted. Nothing is sent until you choose a plan or a workout. " +
             "`400 INTERVALS_KEY_REFUSED` when intervals.icu doesn't accept the key, `502 INTERVALS_UNAVAILABLE` when " +
             "it can't be reached, `503 INTERVALS_NOT_CONFIGURED` when this server can't keep a key. Send no " +
             "`Idempotency-Key`: the server keeps no fingerprint of a request carrying a key.",
+    ),
+    "intervalsSendPlan" to OperationNotes(
+        summary = "intervals.icu: send a plan",
+        description = "Sends the plan's coming workouts as FIT workout files before answering. After that, new and changed " +
+            "ones go out within a minute, and deleted or skipped ones are taken off. When sending fails it is tried again " +
+            "by itself, and `lastError` says why. `409 INVALID_STATE` when intervals.icu isn't connected.",
+    ),
+    "intervalsTakeOffPlan" to OperationNotes(
+        summary = "intervals.icu: take a plan off",
+        description = "Takes the plan's coming workouts off your intervals.icu calendar, and sends no more of it. Done and " +
+            "past workouts stay there.",
+    ),
+    "intervalsSendWorkout" to OperationNotes(
+        summary = "intervals.icu: send a workout",
+        description = "Sends this workout as a FIT workout file before answering, and its changes within a minute. `400` " +
+            "when a watch file can't hold it, `409 INVALID_STATE` when intervals.icu isn't connected.",
+    ),
+    "intervalsTakeOffWorkout" to OperationNotes(
+        summary = "intervals.icu: take a workout off",
+        description = "Takes this workout off your intervals.icu calendar. One of a plan that is sent stays: take the plan off.",
     ),
     "intervalsDisconnect" to OperationNotes(
         summary = "intervals.icu: disconnect",

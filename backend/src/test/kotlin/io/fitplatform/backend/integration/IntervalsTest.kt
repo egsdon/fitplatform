@@ -15,6 +15,7 @@ import io.fitplatform.backend.integration.intervals.IntervalsService
 import io.fitplatform.backend.patch
 import io.fitplatform.backend.post
 import io.fitplatform.backend.postAction
+import io.fitplatform.backend.putAction
 import io.fitplatform.backend.training.PlanRepository
 import io.fitplatform.backend.training.TrainingSupport
 import io.fitplatform.contracts.api.ApiPaths
@@ -23,8 +24,11 @@ import io.fitplatform.contracts.api.auth.TokenResponse
 import io.fitplatform.contracts.api.error.ErrorCodes
 import io.fitplatform.contracts.api.integration.ConnectIntervalsRequest
 import io.fitplatform.contracts.api.integration.IntervalsDto
+import io.fitplatform.contracts.api.plan.CreatePlanDraftRequest
 import io.fitplatform.contracts.api.plan.CreateScheduledWorkoutRequest
+import io.fitplatform.contracts.api.plan.PlanDto
 import io.fitplatform.contracts.api.plan.ScheduledWorkoutDto
+import io.fitplatform.contracts.api.plan.TrainingGoal
 import io.fitplatform.contracts.api.plan.UpdateScheduledWorkoutRequest
 import io.fitplatform.contracts.workout.StepDuration
 import io.fitplatform.contracts.workout.StepIntent
@@ -117,13 +121,21 @@ class IntervalsTest : IntegrationTest() {
     }
 
     @Test
-    fun `connecting sends the coming workouts as watch files, and the key stays on the server, encrypted`() {
+    fun `connecting sends nothing, a chosen workout goes as a watch file, and the key stays on the server, encrypted`() {
         val run = workout(tomorrow, run("Easy 40"))
         val later = workout(tomorrow.plus(6, DateTimeUnit.DAY), run("Long run"))
+        workout(tomorrow.plus(3, DateTimeUnit.DAY), run("Kept here"))
 
-        val connected = connect(" $KEY\n")
-        assertTrue(connected.connected)
-        assertEquals("Robin Runner", connected.athleteName)
+        val before = connect(" $KEY\n")
+        assertTrue(before.connected)
+        assertEquals("Robin Runner", before.athleteName)
+        assertEquals(0, before.upcoming)
+        newService().runDue()
+        assertTrue(icu.events.isEmpty(), "nothing goes by itself")
+
+        send(run)
+        val connected = send(later)
+        assertEquals(listOf(run.id, later.id), connected.workouts)
         assertEquals(2, connected.upcoming)
         assertNotNull(connected.lastSentAt)
         assertNull(connected.lastError)
@@ -151,6 +163,7 @@ class IntervalsTest : IntegrationTest() {
     fun `changes go out on the next check, and only what changed`() {
         val run = workout(tomorrow, run("Easy 40"))
         connect(KEY)
+        send(run)
         val sync = newService()
         val calls = icu.bulkCalls.get()
 
@@ -188,9 +201,15 @@ class IntervalsTest : IntegrationTest() {
             sport = Sport.SWIMMING, name = "Swim",
             steps = listOf(WorkoutStep.Single(StepIntent.ACTIVE, StepDuration.Time(600), StepTarget.HeartRateZone(2))),
         )
-        workout(tomorrow, swim)
+        val cant = workout(tomorrow, swim)
         val run = workout(tomorrow, run("Easy 40"))
-        val connected = connect(KEY)
+        connect(KEY)
+        assertEquals(ErrorCodes.VALIDATION_FAILED, perform(putAction(ApiPaths.intervalsWorkout(cant.id), token)).problem(400).code)
+        // One that was changed into something a watch can't take after it was chosen.
+        val changed = workout(tomorrow, run("Then a swim"))
+        send(changed)
+        perform(patch(ApiPaths.scheduledWorkout(changed.id), UpdateScheduledWorkoutRequest(definition = swim), token).header("If-Match", "\"${changed.version}\""))
+        val connected = send(run)
         assertEquals(setOf(run.id), icu.events.keys)
         assertEquals(1, connected.upcoming)
         assertEquals(1, connected.notSendable)
@@ -204,7 +223,7 @@ class IntervalsTest : IntegrationTest() {
         icu.bulkStatus = 429
         icu.retryAfter = "300"
         val run = workout(tomorrow, run("Easy 40"))
-        sync.runDue()
+        send(run)
         val waiting = status()
         assertContains(waiting.lastError!!, "wait")
         assertTrue(waiting.connected)
@@ -223,8 +242,9 @@ class IntervalsTest : IntegrationTest() {
     @Test
     fun `a key intervals_icu stops accepting stops the sending until a new one is given`() {
         connect(KEY)
+        val run = workout(tomorrow, run("Easy 40"))
         icu.key = "a-new-key-0123456789"
-        workout(tomorrow, run("Easy 40"))
+        send(run)
         val sync = newService()
         sync.runDue()
         val refused = status()
@@ -242,13 +262,46 @@ class IntervalsTest : IntegrationTest() {
 
     @Test
     fun `disconnecting takes the coming workouts off and forgets the key`() {
-        workout(tomorrow, run("Easy 40"))
+        val run = workout(tomorrow, run("Easy 40"))
         connect(KEY)
+        send(run)
         assertEquals(1, icu.events.size)
         assertEquals(204, perform(delete(ApiPaths.INTEGRATION_INTERVALS, token)).response.status)
         assertTrue(icu.events.isEmpty())
         assertEquals(IntervalsDto(available = true, connected = false), status())
         assertEquals(0, mine())
+        assertEquals(409, perform(putAction(ApiPaths.intervalsWorkout(run.id), token)).response.status, "connect first")
+        assertEquals(0, connect(KEY).upcoming, "connecting again starts with nothing sent")
+    }
+
+    @Test
+    fun `a chosen plan goes with what changes in it, and is taken off as a whole`() {
+        val draft = perform(
+            post(ApiPaths.PLAN_DRAFTS, CreatePlanDraftRequest(TrainingGoal.GENERAL_FITNESS, weeks = 6, startDate = tomorrow, runDaysPerWeek = 3, currentWeeklySeconds = 7200, longestRecentRunSeconds = 3000), token),
+        ).decode<PlanDto>()
+        val plan = perform(postAction(ApiPaths.planApprove(draft.summary.id), token)).decode<PlanDto>()
+        val own = workout(tomorrow, run("My own"))
+        connect(KEY)
+        val workouts = plan.weeks.flatMap { it.workouts }
+
+        val sent = perform(putAction(ApiPaths.intervalsPlan(plan.summary.id), token)).decode<IntervalsDto>()
+        assertEquals(listOf(plan.summary.id), sent.plans)
+        assertEquals(workouts.map { it.id }.toSet(), icu.events.keys)
+        assertFalse(icu.events.containsKey(own.id), "not of the plan, and not chosen")
+
+        perform(postAction(ApiPaths.scheduledWorkoutSkip(workouts.first().id), token))
+        newService().runDue()
+        assertEquals(workouts.size - 1, icu.events.size)
+
+        val off = perform(delete(ApiPaths.intervalsPlan(plan.summary.id), token)).decode<IntervalsDto>()
+        assertTrue(off.plans.isEmpty())
+        assertTrue(icu.events.isEmpty())
+        assertEquals(0, off.upcoming)
+
+        // Someone else's plan can't be sent.
+        val other = register(timezone = ZONE)
+        perform(post(ApiPaths.INTERVALS_CONNECT, ConnectIntervalsRequest(KEY), other.accessToken))
+        assertEquals(404, perform(putAction(ApiPaths.intervalsPlan(plan.summary.id), other.accessToken)).response.status)
     }
 
     @Test
@@ -264,6 +317,12 @@ class IntervalsTest : IntegrationTest() {
 
     private fun connect(key: String): IntervalsDto {
         val res = perform(post(ApiPaths.INTERVALS_CONNECT, ConnectIntervalsRequest(key), token))
+        assertEquals(200, res.response.status, res.response.contentAsString)
+        return res.decode()
+    }
+
+    private fun send(w: ScheduledWorkoutDto): IntervalsDto {
+        val res = perform(putAction(ApiPaths.intervalsWorkout(w.id), token))
         assertEquals(200, res.response.status, res.response.contentAsString)
         return res.decode()
     }

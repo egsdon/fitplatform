@@ -1,5 +1,6 @@
 package io.fitplatform.backend.openapi
 
+import io.fitplatform.backend.putAction
 import io.fitplatform.backend.testJpeg
 import io.fitplatform.contracts.api.account.ChangePasswordRequest
 import io.fitplatform.contracts.api.account.UpdateAccountRequest
@@ -314,6 +315,11 @@ class OpenApiDocumentTest : IntegrationTest() {
         api.call("intervalsStatus", 200, get(ApiPaths.INTEGRATION_INTERVALS, token))
         api.call("intervalsStatus", 401, get(ApiPaths.INTEGRATION_INTERVALS))
         api.call("intervalsConnect", 503, post(ApiPaths.INTERVALS_CONNECT, ConnectIntervalsRequest("test-intervals-key-0123456789"), token))
+        val nothing = "00000000-0000-7000-8000-000000000000"
+        api.call("intervalsSendPlan", 409, putAction(ApiPaths.intervalsPlan(nothing), token))
+        api.call("intervalsTakeOffPlan", 409, delete(ApiPaths.intervalsPlan(nothing), token))
+        api.call("intervalsSendWorkout", 409, putAction(ApiPaths.intervalsWorkout(nothing), token))
+        api.call("intervalsTakeOffWorkout", 409, delete(ApiPaths.intervalsWorkout(nothing), token))
         api.call("intervalsDisconnect", 204, MockMvcRequestBuilders.delete(ApiPaths.INTEGRATION_INTERVALS).header("Authorization", "Bearer $token"))
 
         // Push, on a server without its keys: PushTest covers one with them.

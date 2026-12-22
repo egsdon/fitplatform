@@ -86,6 +86,7 @@ import io.fitplatform.shared.resources.calendar_weeks
 import io.fitplatform.shared.resources.calendar_your_plans
 import io.fitplatform.shared.resources.count_weeks
 import io.fitplatform.shared.resources.days_to_go
+import io.fitplatform.shared.resources.garmin_send
 import io.fitplatform.shared.resources.plan_approve
 import io.fitplatform.shared.resources.plan_built_from
 import io.fitplatform.shared.resources.plan_calculated_from_result
@@ -194,6 +195,8 @@ private const val WEEKS_SHOWN = 4
 fun PlanScreen(id: String, onBack: () -> Unit, onOpenWorkout: (String) -> Unit, onOpenRace: () -> Unit = {}) {
     val vm = koinViewModel<PlanViewModel> { parametersOf(id) }
     val s by vm.state.collectAsStateWithLifecycle()
+    val sending = koinViewModel<GarminSendingViewModel>()
+    val garmin by sending.state.collectAsStateWithLifecycle()
     var stopping by remember { mutableStateOf(false) }
     var discarding by remember { mutableStateOf(false) }
     var deleting by remember { mutableStateOf(false) }
@@ -224,6 +227,7 @@ fun PlanScreen(id: String, onBack: () -> Unit, onOpenWorkout: (String) -> Unit, 
         onRefresh = vm::load,
     ) {
         messagePart(s.message, s.messageIsError, vm::dismissMessage)
+        garmin.error?.let { messagePart(UiText.Plain(it), true, sending::dismissError, key = "garmin-error") }
         when {
             s.gone -> part(key = "gone") {
                 EmptyState(
@@ -250,8 +254,18 @@ fun PlanScreen(id: String, onBack: () -> Unit, onOpenWorkout: (String) -> Unit, 
                     }
                 }
                 part(key = "actions", top = 18.dp) { PlanDecision(plan.summary, s.busy, s.today, vm::approve, vm::resume) { stopping = true } }
+                val sent = garmin.sent(plan.summary.id)
+                if (garmin.connected && (sent || plan.summary.status == PlanStatus.ACTIVE)) {
+                    part(key = "garmin", top = 4.dp) {
+                        if (sent) {
+                            SentToGarmin(garmin.busy, { sending.plan(id, false) }, plan = true)
+                        } else {
+                            FitPrimaryButton(stringResource(Res.string.garmin_send), { sending.plan(id, true) }, Modifier.fillMaxWidth().testTag(TestTags.GARMIN_SEND), loading = garmin.busy)
+                        }
+                    }
+                }
                 if (plan.warnings.isNotEmpty()) {
-                    part(key = "warnings", top = 4.dp) {
+                    part(key = "warnings", top = 12.dp) {
                         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) { plan.warnings.forEach { MessageBanner(it.message) } }
                     }
                 }

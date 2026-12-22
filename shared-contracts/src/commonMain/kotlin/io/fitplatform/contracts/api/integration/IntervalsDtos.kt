@@ -6,7 +6,7 @@ import kotlin.time.Instant
 
 /**
  * The connection to intervals.icu, the free way to put planned workouts on a Garmin watch without a cable: the server
- * sends each coming workout to the person's intervals.icu calendar, and intervals.icu sends the next 7 days on to
+ * sends the coming workouts the person chose to their intervals.icu calendar, and intervals.icu sends the next 7 days on to
  * Garmin Connect (when "Upload planned workouts" is ticked there). The key is kept on the server, encrypted, and is
  * never sent back.
  */
@@ -26,7 +26,11 @@ data class IntervalsDto(
     val lastSentAt: Instant? = null,
     /** Coming workouts on the intervals.icu calendar now. */
     val upcoming: Int = 0,
-    /** Coming workouts a watch file can't hold (several sports in one, a swim with targets): these aren't sent. */
+    /** The plans chosen to be sent: every workout of theirs goes, new and changed ones too. */
+    val plans: List<String> = emptyList(),
+    /** Workouts chosen one by one. */
+    val workouts: List<String> = emptyList(),
+    /** Chosen coming workouts a watch file can't hold (several sports in one, a swim with targets): these aren't sent. */
     val notSendable: Int = 0,
     /** Why sending failed, while it keeps failing. It is tried again by itself. */
     val lastError: String? = null,

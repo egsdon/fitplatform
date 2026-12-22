@@ -9,6 +9,8 @@ import io.fitplatform.backend.integration.TokenCipher
 import io.fitplatform.backend.training.PlanRepository
 import io.fitplatform.backend.training.TrainingSupport
 import io.fitplatform.backend.training.fit.WorkoutFitFile
+import io.fitplatform.backend.training.invalidState
+import io.fitplatform.backend.training.notFound
 import io.fitplatform.contracts.api.ContractsJson
 import io.fitplatform.contracts.api.activity.Sport
 import io.fitplatform.contracts.api.error.ErrorCodes
@@ -43,7 +45,8 @@ import kotlin.time.Instant
 import kotlin.time.toKotlinInstant
 
 /**
- * Puts planned workouts on a Garmin watch through intervals.icu: each coming planned workout goes to the person's
+ * Puts planned workouts on a Garmin watch through intervals.icu: the coming workouts of a plan someone chose to send,
+ * and those chosen one by one, go to the person's
  * intervals.icu calendar as a FIT workout file, and intervals.icu sends the next 7 days on to Garmin Connect, which
  * the watch syncs with (when "Upload planned workouts" is ticked in intervals.icu's settings).
  *
@@ -70,6 +73,7 @@ class IntervalsService(
 
     fun status(userId: UUID): IntervalsDto {
         val c = repo.find(userId) ?: return IntervalsDto(available = available, connected = false)
+        val chosen = repo.chosen(userId)
         return IntervalsDto(
             available = available,
             connected = !c.keyRefused,
@@ -78,14 +82,16 @@ class IntervalsService(
             connectedAt = c.connectedAt,
             lastSentAt = c.lastSentAt,
             upcoming = repo.countSentFrom(userId, support.userTime(userId).today),
+            plans = chosen.plans.map { it.toString() },
+            workouts = chosen.workouts.map { it.toString() },
             notSendable = c.notSendable,
             lastError = c.lastError,
         )
     }
 
     /**
-     * Checks the key with intervals.icu, keeps it encrypted, and sends the coming workouts. A failure while sending
-     * leaves the connection in place: it is tried again by itself, and the status says why.
+     * Checks the key with intervals.icu and keeps it encrypted. Nothing is sent until something is chosen; with a new
+     * key for the same account, what was chosen before goes on.
      */
     fun connect(userId: UUID, apiKey: String): IntervalsDto {
         val c = cipher ?: throw ApiException(
@@ -113,6 +119,40 @@ class IntervalsService(
         }
         withLock(userId) {
             repo.connect(userId, c.encrypt(key, purpose(userId)), athlete.id, athlete.name, now())
+            sendLogged(userId)
+        }
+        return status(userId)
+    }
+
+    /**
+     * Sends a plan's coming workouts, and from then on what changes in it; or takes them off. A failure while sending
+     * keeps the choice: it is tried again by itself, and the status says why.
+     */
+    fun choosePlan(userId: UUID, planId: UUID, send: Boolean): IntervalsDto = choose(userId) {
+        if (send) {
+            if (plans.findPlan(userId, planId) == null) throw notFound("Plan")
+            repo.choosePlan(userId, planId)
+        } else {
+            repo.dropPlan(userId, planId)
+        }
+    }
+
+    /** The same for one workout. */
+    fun chooseWorkout(userId: UUID, workoutId: UUID, send: Boolean): IntervalsDto = choose(userId) {
+        if (send) {
+            val workout = plans.findWorkout(userId, workoutId) ?: throw notFound("Workout")
+            val problems = WorkoutFitFile.problems(workout.definition)
+            if (problems.isNotEmpty()) throw ApiException.validation(problems.map { it.copy(field = "definition.${it.field}") })
+            repo.chooseWorkout(userId, workoutId)
+        } else {
+            repo.dropWorkout(userId, workoutId)
+        }
+    }
+
+    private fun choose(userId: UUID, change: () -> Unit): IntervalsDto {
+        withLock(userId) {
+            if (repo.find(userId)?.keyRefused != false) throw invalidState("Not connected", "Connect intervals.icu first.")
+            change()
             sendLogged(userId)
         }
         return status(userId)
@@ -181,7 +221,8 @@ class IntervalsService(
         val maxHr = time.profile.maxHr
         val zones = garminHealth.hrZones(user)
         val coming = plans.workoutsBetween(user, today, today.plus(DAYS_AHEAD, DateTimeUnit.DAY))
-        val planned = coming.filter { it.status == ScheduledWorkoutStatus.PLANNED }
+        val chosen = repo.chosen(user)
+        val planned = coming.filter { it.status == ScheduledWorkoutStatus.PLANNED && it in chosen }
         val (sendable, notSendable) = planned.partition { WorkoutFitFile.problems(it.definition).isEmpty() }
         val sent = repo.sent(user).associateBy { it.workoutId }
         val key = key(c)
@@ -193,7 +234,7 @@ class IntervalsService(
             repo.markSent(user, chunk.map { (w, hash) -> SentWorkout(UUID.fromString(w.id), w.scheduledOn, hash, saved[w.id]) }, now)
         }
 
-        // Taken off: no longer planned (deleted, skipped, of a plan given up). Done ones stay, as intervals.icu pairs them.
+        // Taken off: no longer planned (deleted, skipped, of a plan given up), or no longer chosen. Done ones stay, as intervals.icu pairs them.
         val stays = sendable.map { UUID.fromString(it.id) }.toSet() +
             coming.filter { it.status == ScheduledWorkoutStatus.COMPLETED }.map { UUID.fromString(it.id) }
         val doomed = sent.values.filter { it.scheduledOn >= today && it.workoutId !in stays }

@@ -3,6 +3,7 @@ package io.fitplatform.backend.integration.intervals
 import io.fitplatform.backend.common.instantOrNull
 import io.fitplatform.backend.common.toOffsetDateTime
 import io.fitplatform.backend.common.uuid
+import io.fitplatform.contracts.api.plan.ScheduledWorkoutDto
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.toJavaLocalDate
 import kotlinx.datetime.toKotlinLocalDate
@@ -29,6 +30,11 @@ class IntervalsConnection(
     val lastError: String?,
 )
 
+/** What someone chose to send. */
+class Chosen(val plans: Set<UUID>, val workouts: Set<UUID>) {
+    operator fun contains(w: ScheduledWorkoutDto): Boolean = UUID.fromString(w.id) in workouts || w.planId?.let { UUID.fromString(it) in plans } == true
+}
+
 /** A workout as it was sent to the calendar. */
 class SentWorkout(val workoutId: UUID, val scheduledOn: LocalDate, val contentHash: String, val eventId: Long?)
 
@@ -43,8 +49,8 @@ class IntervalsRepository(private val jdbc: JdbcClient) {
         jdbc.sql("select * from intervals_connection where status = 'CONNECTED' order by user_id").query { rs, _ -> rs.toConnection() }.list()
 
     /**
-     * Saves the key. Another intervals.icu account than before starts with nothing sent: what went to the old one
-     * isn't on the new one's calendar.
+     * Saves the key. Another intervals.icu account than before starts with nothing chosen and nothing sent:
+     * what went to the old one isn't on the new one's calendar.
      */
     fun connect(userId: UUID, apiKeyEnc: ByteArray, athleteId: String, athleteName: String?, now: Instant) {
         val before = find(userId)
@@ -71,6 +77,34 @@ class IntervalsRepository(private val jdbc: JdbcClient) {
     fun workoutSeq(userId: UUID): Long =
         jdbc.sql("select coalesce(max(change_seq), 0) from scheduled_workout where user_id = :u").param("u", userId)
             .query(Long::class.java).single()
+
+    fun chosen(userId: UUID): Chosen {
+        val rows = jdbc.sql("select plan_id, workout_id from intervals_chosen where user_id = :u order by chosen_at").param("u", userId)
+            .query { rs, _ -> rs.getObject("plan_id", UUID::class.java) to rs.getObject("workout_id", UUID::class.java) }.list()
+        return Chosen(rows.mapNotNull { it.first }.toSet(), rows.mapNotNull { it.second }.toSet())
+    }
+
+    fun choosePlan(userId: UUID, planId: UUID) {
+        jdbc.sql("insert into intervals_chosen (user_id, plan_id) values (:u, :p) on conflict do nothing").param("u", userId).param("p", planId).update()
+    }
+
+    fun chooseWorkout(userId: UUID, workoutId: UUID) {
+        jdbc.sql("insert into intervals_chosen (user_id, workout_id) values (:u, :w) on conflict do nothing").param("u", userId).param("w", workoutId).update()
+    }
+
+    /** With those of its workouts that were chosen one by one: the plan is taken off as a whole. */
+    fun dropPlan(userId: UUID, planId: UUID) {
+        jdbc.sql(
+            """
+            delete from intervals_chosen where user_id = :u
+                and (plan_id = :p or workout_id in (select id from scheduled_workout where user_id = :u and plan_id = :p))
+            """.trimIndent(),
+        ).param("u", userId).param("p", planId).update()
+    }
+
+    fun dropWorkout(userId: UUID, workoutId: UUID) {
+        jdbc.sql("delete from intervals_chosen where user_id = :u and workout_id = :w").param("u", userId).param("w", workoutId).update()
+    }
 
     fun sent(userId: UUID): List<SentWorkout> =
         jdbc.sql("select * from intervals_sent_workout where user_id = :u").param("u", userId).query { rs, _ ->
@@ -114,6 +148,7 @@ class IntervalsRepository(private val jdbc: JdbcClient) {
     }
 
     private fun forgetAll(userId: UUID) {
+        jdbc.sql("delete from intervals_chosen where user_id = :u").param("u", userId).update()
         jdbc.sql("delete from intervals_sent_workout where user_id = :u").param("u", userId).update()
     }
 

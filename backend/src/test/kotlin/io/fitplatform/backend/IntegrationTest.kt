@@ -118,6 +118,10 @@ fun get(path: String, token: String? = null): MockHttpServletRequestBuilder =
 fun postAction(path: String, token: String? = null): MockHttpServletRequestBuilder =
     MockMvcRequestBuilders.post(path).bearer(token)
 
+/** A PUT that says everything in its address. */
+fun putAction(path: String, token: String? = null): MockHttpServletRequestBuilder =
+    MockMvcRequestBuilders.put(path).bearer(token)
+
 fun delete(path: String, token: String? = null): MockHttpServletRequestBuilder =
     MockMvcRequestBuilders.delete(path).bearer(token)
 

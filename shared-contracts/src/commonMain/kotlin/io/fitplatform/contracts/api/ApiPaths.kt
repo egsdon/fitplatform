@@ -94,6 +94,12 @@ object ApiPaths {
     /** intervals.icu, which sends planned workouts on to Garmin: its status (GET) and disconnecting (DELETE). */
     const val INTEGRATION_INTERVALS = "$INTEGRATIONS/intervals"
     const val INTERVALS_CONNECT = "$INTEGRATION_INTERVALS/connect"
+    /** A plan, or a single workout, to send to Garmin (PUT) or to take off again (DELETE). */
+    const val INTERVALS_PLAN = "$INTEGRATION_INTERVALS/plans/{id}"
+    const val INTERVALS_WORKOUT = "$INTEGRATION_INTERVALS/workouts/{id}"
+
+    fun intervalsPlan(id: String) = "$INTEGRATION_INTERVALS/plans/$id"
+    fun intervalsWorkout(id: String) = "$INTEGRATION_INTERVALS/workouts/$id"
 
     fun activity(id: String) = "$ACTIVITIES/$id"
     fun activityStreams(id: String) = "$ACTIVITIES/$id/streams"

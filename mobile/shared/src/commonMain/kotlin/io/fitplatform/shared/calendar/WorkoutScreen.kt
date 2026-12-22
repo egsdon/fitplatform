@@ -83,6 +83,7 @@ import io.fitplatform.shared.resources.calendar_about
 import io.fitplatform.shared.resources.calendar_not_saved_title
 import io.fitplatform.shared.resources.date_today
 import io.fitplatform.shared.resources.date_tomorrow
+import io.fitplatform.shared.resources.garmin_send
 import io.fitplatform.shared.resources.home_save_for_watch
 import io.fitplatform.shared.resources.move_dots
 import io.fitplatform.shared.resources.move_title
@@ -164,6 +165,8 @@ private enum class WorkoutDialog { MOVE, DELETE, PICK_RUN, UNMATCH }
 fun WorkoutScreen(id: String, onBack: () -> Unit, onOpenActivity: (String) -> Unit, onEdit: () -> Unit) {
     val vm = koinViewModel<WorkoutViewModel> { parametersOf(id) }
     val s by vm.state.collectAsStateWithLifecycle()
+    val sending = koinViewModel<GarminSendingViewModel>()
+    val garmin by sending.state.collectAsStateWithLifecycle()
 
     // Back from the editor (or anywhere else): fetch again. Not on the first showing, which the view model loads.
     var shownBefore by rememberSaveable { mutableStateOf(false) }
@@ -204,6 +207,7 @@ fun WorkoutScreen(id: String, onBack: () -> Unit, onOpenActivity: (String) -> Un
         onRefresh = vm::refresh,
     ) {
         messagePart(s.message, s.messageIsError, vm::dismissMessage)
+        garmin.error?.let { messagePart(UiText.Plain(it), true, sending::dismissError, key = "garmin-error") }
         when {
             s.gone -> part(key = "gone") {
                 EmptyState(
@@ -223,7 +227,7 @@ fun WorkoutScreen(id: String, onBack: () -> Unit, onOpenActivity: (String) -> Un
                 )
             }
             w.status == ScheduledWorkoutStatus.COMPLETED -> doneParts(w, s, targets, zone, onOpenActivity) { dialog = it }
-            else -> plannedParts(w, s, zone, onOpenActivity, onEdit, vm) { dialog = it }
+            else -> plannedParts(w, s, zone, onOpenActivity, onEdit, vm, garmin, sending::workout) { dialog = it }
         }
     }
 
@@ -309,8 +313,12 @@ private fun LazyListScope.plannedParts(
     onOpenActivity: (String) -> Unit,
     onEdit: () -> Unit,
     vm: WorkoutViewModel,
+    garmin: GarminSendingState,
+    send: (String, Boolean) -> Unit,
     open: (WorkoutDialog) -> Unit,
 ) {
+    val canSend = garmin.canSend(w, s.today)
+    val sent = canSend && garmin.sent(w)
     val state = TrainingFormat.state(w, s.today)
     val skipped = w.status == ScheduledWorkoutStatus.SKIPPED
     part(key = "title") {
@@ -321,12 +329,19 @@ private fun LazyListScope.plannedParts(
             else -> null
         }
         if (note != null) Text(stringResource(note), style = MaterialTheme.typography.bodyLarge, color = FitColors.Accent)
-        Row(Modifier.fillMaxWidth().padding(top = if (note != null) 12.dp else 0.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        // One of a plan that was sent goes with it, and is taken off with it.
+        if (sent) SentToGarmin(garmin.busy, { send(w.id, false) }.takeIf { w.planId?.let(garmin::sent) != true }, Modifier.padding(top = if (note != null) 12.dp else 0.dp))
+        Row(Modifier.fillMaxWidth().padding(top = if (note != null || sent) 12.dp else 0.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             if (skipped) {
                 FitPrimaryButton(stringResource(Res.string.workout_plan_again), vm::unskip, Modifier.weight(1f), loading = s.busy)
             } else {
-                FitPrimaryButton(stringResource(Res.string.home_save_for_watch), vm::saveForWatch, Modifier.weight(1f), enabled = !s.busy)
-                if (w.canMove) FitSecondaryButton(stringResource(Res.string.workout_move), { open(WorkoutDialog.MOVE) }, enabled = !s.busy)
+                when {
+                    sent -> Unit
+                    canSend -> FitPrimaryButton(stringResource(Res.string.garmin_send), { send(w.id, true) }, Modifier.weight(1f).testTag(TestTags.GARMIN_SEND), loading = garmin.busy)
+                    else -> FitPrimaryButton(stringResource(Res.string.home_save_for_watch), vm::saveForWatch, Modifier.weight(1f), enabled = !s.busy, loading = garmin.asking)
+                }
+                if (w.canMove) FitSecondaryButton(stringResource(Res.string.workout_move), { open(WorkoutDialog.MOVE) }, if (sent) Modifier.weight(1f) else Modifier, enabled = !s.busy)
+                if (sent) FitSecondaryButton(stringResource(Res.string.home_save_for_watch), vm::saveForWatch, Modifier.weight(1f), enabled = !s.busy)
             }
         }
     }

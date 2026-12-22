@@ -56,8 +56,10 @@ import io.ktor.client.engine.HttpClientEngine
 import io.ktor.client.plugins.HttpTimeout
 import io.ktor.client.plugins.api.createClientPlugin
 import io.ktor.client.request.prepareGet
+import io.ktor.client.request.request
 import io.ktor.client.statement.bodyAsBytes
 import io.ktor.client.statement.bodyAsChannel
+import io.ktor.http.HttpMethod
 import io.ktor.http.fromHttpToGmtDate
 import io.ktor.utils.io.readAvailable
 import kotlin.time.Instant
@@ -384,11 +386,20 @@ class FitApi(engine: HttpClientEngine, config: ApiConfig, private val session: S
     suspend fun intervals(): IntervalsDto = client.get(ApiPaths.INTEGRATION_INTERVALS).bodyOrThrow()
 
     /**
-     * No `Idempotency-Key`: the server keeps no fingerprint of a request carrying a key. The server checks the key and
-     * sends the coming workouts before it answers, so allow more than for other requests.
+     * No `Idempotency-Key`: the server keeps no fingerprint of a request carrying a key. The server asks
+     * intervals.icu before it answers, so allow more than for other requests.
      */
     suspend fun connectIntervals(apiKey: String): IntervalsDto = client.post(ApiPaths.INTERVALS_CONNECT) {
         setBody(ConnectIntervalsRequest(apiKey))
+        timeout {
+            requestTimeoutMillis = GARMIN_TIMEOUT_MS
+            socketTimeoutMillis = GARMIN_TIMEOUT_MS
+        }
+    }.bodyOrThrow()
+
+    /** Sends what [path] names, a plan or a workout, or takes it off; done when the server answers. */
+    suspend fun chooseForIntervals(path: String, send: Boolean): IntervalsDto = client.request(path) {
+        method = if (send) HttpMethod.Put else HttpMethod.Delete
         timeout {
             requestTimeoutMillis = GARMIN_TIMEOUT_MS
             socketTimeoutMillis = GARMIN_TIMEOUT_MS

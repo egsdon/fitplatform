@@ -5,11 +5,14 @@ import io.fitplatform.contracts.api.integration.IntervalsDto
 import io.fitplatform.domain.AppError
 import io.fitplatform.domain.IntervalsRepository
 import io.fitplatform.domain.Outcome
+import io.fitplatform.shared.calendar.GarminSendingViewModel
 import io.fitplatform.shared.profile.IntervalsNote
 import io.fitplatform.shared.profile.IntervalsViewModel
+import kotlin.test.assertNotNull
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.setMain
@@ -41,7 +44,17 @@ class IntervalsTest {
     private class FakeIntervals(var status: IntervalsDto, var answer: Outcome<IntervalsDto>? = null) : IntervalsRepository {
         val keys = mutableListOf<String>()
         var disconnects = 0
-        override suspend fun status() = Outcome.Success(status)
+        val asked = mutableListOf<String>()
+        override val known = MutableStateFlow<IntervalsDto?>(null)
+        override suspend fun status() = Outcome.Success(status).also { known.value = status }
+        override suspend fun sendPlan(id: String, send: Boolean): Outcome<IntervalsDto> {
+            asked += "plan $id $send"
+            return answer ?: Outcome.Success(status.copy(plans = if (send) listOf(id) else emptyList()))
+        }
+        override suspend fun sendWorkout(id: String, send: Boolean): Outcome<IntervalsDto> {
+            asked += "workout $id $send"
+            return answer ?: Outcome.Success(status.copy(workouts = if (send) listOf(id) else emptyList()))
+        }
         override suspend fun connect(apiKey: String): Outcome<IntervalsDto> {
             keys += apiKey
             return answer ?: Outcome.Success(status)
@@ -50,6 +63,40 @@ class IntervalsTest {
             disconnects++
             return Outcome.Success(Unit)
         }
+    }
+
+    @Test
+    fun aPlanGoesOnlyWhenAskedAndComesOffAgain() {
+        val repo = FakeIntervals(on)
+        val vm = GarminSendingViewModel(repo)
+        assertTrue(vm.state.value.connected)
+        assertFalse(vm.state.value.asking)
+        assertFalse(vm.state.value.sent("p1"))
+        assertTrue(repo.asked.isEmpty(), "nothing by itself")
+
+        vm.plan("p1", true)
+        assertTrue(vm.state.value.sent("p1"))
+        assertFalse(vm.state.value.sent("p2"))
+        vm.plan("p1", false)
+        assertFalse(vm.state.value.sent("p1"))
+        assertEquals(listOf("plan p1 true", "plan p1 false"), repo.asked)
+        vm.viewModelScope.cancel()
+    }
+
+    @Test
+    fun aSendThatFailsSaysWhy() {
+        val repo = FakeIntervals(on, Outcome.Failure(AppError.Network))
+        val vm = GarminSendingViewModel(repo)
+        vm.workout("w1", true)
+        assertNotNull(vm.state.value.error)
+        assertFalse(vm.state.value.busy)
+        // The server kept the choice, but intervals.icu didn't take it yet.
+        repo.answer = Outcome.Success(on.copy(workouts = listOf("w1"), lastError = "Try later"))
+        vm.workout("w1", true)
+        assertEquals("Try later", vm.state.value.error)
+        vm.dismissError()
+        assertEquals(null, vm.state.value.error)
+        vm.viewModelScope.cancel()
     }
 
     @Test

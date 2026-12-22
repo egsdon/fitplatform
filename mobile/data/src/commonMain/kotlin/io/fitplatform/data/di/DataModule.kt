@@ -72,7 +72,7 @@ fun dataModule(config: ApiConfig): Module = module {
     single<AccountRepository> { AccountRepositoryImpl(get(), get(), Dispatchers.IO) }
     single<PhotoRepository> { PhotoRepositoryImpl(get(), get(), get(), Dispatchers.IO) }
     single<IntegrationRepository> { IntegrationRepositoryImpl(get()) }
-    single<IntervalsRepository> { IntervalsRepositoryImpl(get()) }
+    single<IntervalsRepository> { IntervalsRepositoryImpl(get()).also { get<SessionManager>().onSignOut(it::forget) } }
     single<ReminderSettings> { ReminderSettingsImpl(get()) }
     single<SkySettings> { SkySettingsImpl(get()) }
     single<WeatherRepository> { WeatherRepositoryImpl(get()) }

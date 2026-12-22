@@ -969,7 +969,13 @@
     <string name="intervals_disconnect_title">Disconnect intervals.icu?</string>
     <string name="intervals_disconnect_text">Coming workouts are taken off intervals.icu.</string>
     <string name="intervals_disconnected">intervals.icu disconnected.</string>
-    <string name="intervals_result_connected">Connected. Your plan goes to Garmin.</string>
+    <string name="intervals_result_connected">Connected. Send a plan or a workout from its page.</string>
+
+    <!-- On a plan's or a workout's page -->
+    <string name="garmin_send">Send to Garmin</string>
+    <string name="garmin_sent">Sent to Garmin</string>
+    <string name="garmin_sent_with_plan">Sent with your plan</string>
+    <string name="garmin_take_off">Take off</string>
 
     <!-- Sign in -->
     <string name="auth_show">Show</string>

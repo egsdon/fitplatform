@@ -9,6 +9,8 @@ import io.fitplatform.designsystem.TrailColor
 import io.fitplatform.domain.ServerClock
 import io.fitplatform.shared.UiText
 import io.fitplatform.shared.calendar.AdviceViewModel
+import io.fitplatform.shared.calendar.GarminSendingState
+import io.fitplatform.shared.calendar.GarminSendingViewModel
 import io.fitplatform.shared.calendar.RaceCard
 import io.fitplatform.shared.calendar.adviceParts
 import io.fitplatform.shared.calendar.raceAhead
@@ -48,6 +50,8 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.fitplatform.designsystem.FitColors
 import io.fitplatform.contracts.api.profile.UnitSystem
 import io.fitplatform.shared.resources.calendar_plan_starts
+import io.fitplatform.shared.resources.garmin_send
+import io.fitplatform.shared.resources.garmin_sent
 import io.fitplatform.shared.resources.home_afternoon
 import io.fitplatform.shared.resources.home_evening
 import io.fitplatform.shared.resources.home_morning
@@ -130,6 +134,8 @@ fun HomeScreen(
     onOpenRace: (String) -> Unit = {},
 ) {
     val vm = koinViewModel<HomeViewModel>()
+    val sending = koinViewModel<GarminSendingViewModel>()
+    val garmin by sending.state.collectAsStateWithLifecycle()
     val profile by vm.profile.collectAsStateWithLifecycle()
     val s by vm.state.collectAsStateWithLifecycle()
     val newTrophies by vm.newTrophies.collectAsStateWithLifecycle()
@@ -183,6 +189,7 @@ fun HomeScreen(
         },
     ) {
         messagePart(s.message, s.messageIsError, vm::dismissMessage)
+        garmin.error?.let { messagePart(UiText.Plain(it), true, sending::dismissError, key = "garmin-error") }
         if (!s.loaded) {
             loadingPart()
             return@FitPage
@@ -191,7 +198,7 @@ fun HomeScreen(
         adviceParts(adviceState, s.today, s.units, advisor)
         part(key = "today") {
             TodayActions(
-                s, onOpenWorkout, onOpenActivity, onNewPlan, onSave = vm::saveForWatch, onRetry = vm::refresh,
+                s, onOpenWorkout, onOpenActivity, onNewPlan, garmin, onSend = { sending.workout(it.id, true) }, onSave = vm::saveForWatch, onRetry = vm::refresh,
                 // The suggestion says it already, with something to do about it; and its button is the page's main one.
                 hint = s.recovery?.takeIf { advice == null }?.let { RecoveryFormat.hint(it, s.today) }, quiet = advice != null,
             )
@@ -326,6 +333,8 @@ private fun TodayActions(
     onOpenWorkout: (String) -> Unit,
     onOpenActivity: (String) -> Unit,
     onNewPlan: () -> Unit,
+    garmin: GarminSendingState,
+    onSend: (PlannedWorkout) -> Unit,
     onSave: (PlannedWorkout) -> Unit,
     onRetry: () -> Unit,
     hint: UiText?,
@@ -336,8 +345,15 @@ private fun TodayActions(
     val wide = Modifier.fillMaxWidth()
     when {
         toDo != null -> {
-            val save = stringResource(Res.string.home_save_for_watch)
-            if (quiet) FitSecondaryButton(save, { onSave(toDo) }, wide, loading = s.busy) else FitPrimaryButton(save, { onSave(toDo) }, wide, loading = s.busy)
+            val canSend = garmin.canSend(toDo, s.today)
+            if (canSend && garmin.sent(toDo)) {
+                SmallNote(stringResource(Res.string.garmin_sent), Modifier.testTag(TestTags.GARMIN_SENT))
+            } else {
+                val name = stringResource(if (canSend) Res.string.garmin_send else Res.string.home_save_for_watch)
+                val tap = { if (canSend) onSend(toDo) else onSave(toDo) }
+                val loading = s.busy || garmin.busy || garmin.asking
+                if (quiet) FitSecondaryButton(name, tap, wide, loading = loading) else FitPrimaryButton(name, tap, wide, loading = loading)
+            }
             if (toDo.suggestedActivityId != null) {
                 FitRow(stringResource(Res.string.calendar_run_may_match), Modifier.padding(top = 8.dp), onClick = { onOpenWorkout(toDo.id) })
             }

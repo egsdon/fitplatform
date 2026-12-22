@@ -181,7 +181,7 @@ private class YearActivities(vararg runs: ActivitySummary) : ActivityRepository 
     override suspend fun refreshDetail(id: String): Outcome<ActivityDetailBundle> = error("unused")
 }
 
-private class YearProfiles : ProfileRepository {
+internal class YearProfiles : ProfileRepository {
     val cache = MutableStateFlow<Profile?>(
         Profile(
             userId = "u1", email = "a@b.c", displayName = "Ada", timezone = "UTC", unitSystem = UnitSystem.METRIC,

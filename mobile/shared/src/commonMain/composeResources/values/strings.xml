@@ -1114,4 +1114,38 @@
     <string name="break_cancel">Cancel the break</string>
     <string name="break_started">Break set.</string>
     <string name="break_ended">Welcome back.</string>
+    <!-- Running to a real city -->
+    <string name="journey_title">Run to a city</string>
+    <string name="journey_where">Where to?</string>
+    <string name="journey_search">Search a city</string>
+    <string name="journey_near">Capitals near you</string>
+    <string name="journey_nothing">No city by that name.</string>
+    <string name="journey_from_to">%1$s to %2$s</string>
+    <string name="journey_card">Run to %1$s</string>
+    <!-- "8.4 km to Prizren" -->
+    <string name="journey_next">%1$s to %2$s</string>
+    <string name="journey_arrived">You ran to %1$s</string>
+    <string name="journey_run">run so far</string>
+    <string name="journey_left">to go</string>
+    <string name="journey_postcards">Postcards</string>
+    <string name="journey_ahead">Still ahead</string>
+    <string name="journey_earlier">Earlier</string>
+    <string name="journey_change">Change city</string>
+    <string name="journey_another">Pick the next city</string>
+    <string name="journey_restart">The road to %1$s starts over.</string>
+    <string name="journey_stop">Stop running to %1$s</string>
+    <string name="journey_stop_yes">Stop</string>
+    <string name="journey_stop_text">Its postcards go too. Your runs stay.</string>
+    <string name="notify_reached">You reached %1$s</string>
+    <!-- A letter to yourself on race day -->
+    <string name="letter_write">Write a letter to race day</string>
+    <string name="letter_note">It opens that morning. Until then it can't be read or changed.</string>
+    <string name="letter_hint">Dear me</string>
+    <string name="letter_seal">Seal it</string>
+    <string name="letter_title">Your letter</string>
+    <string name="letter_opens">Opens on %1$s</string>
+    <string name="licence_cities">GeoNames</string>
+    <string name="licence_cities_text">Cities, CC BY 4.0</string>
+    <string name="licence_roads">OSRM</string>
+    <string name="licence_roads_text">Roads between cities, from OpenStreetMap</string>
 </resources>

@@ -45,6 +45,10 @@
       "description": "intervals.icu, the free way to put planned workouts on a Garmin watch without a cable."
     },
     {
+      "name": "Journey",
+      "description": "Running to a real city: the road there and the towns along it."
+    },
+    {
       "name": "Photo",
       "description": "Your profile picture."
     },
@@ -55,6 +59,10 @@
     {
       "name": "PlanAdvice",
       "description": "What the plan suggests changing, and days off from it."
+    },
+    {
+      "name": "PlanLetter",
+      "description": "A letter to yourself, closed until race day."
     },
     {
       "name": "Profile",
@@ -838,6 +846,48 @@
         }
       }
     },
+    "/api/v1/cities": {
+      "get": {
+        "tags": [
+          "Journey"
+        ],
+        "summary": "Cities to run to",
+        "description": "Those whose name starts with `q`, in any spelling, largest first; without it, the capitals nearest to your latest run outside. From GeoNames (CC BY 4.0).",
+        "operationId": "journeyCities",
+        "parameters": [
+          {
+            "name": "q",
+            "in": "query",
+            "required": false,
+            "description": "The start of a city's name.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CitiesDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        }
+      }
+    },
     "/api/v1/coach/adaptations/run": {
       "post": {
         "tags": [
@@ -1557,6 +1607,117 @@
                 }
               }
             }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        }
+      }
+    },
+    "/api/v1/journeys": {
+      "get": {
+        "tags": [
+          "Journey"
+        ],
+        "summary": "List your journeys",
+        "description": "The city you are running to, and those you reached; newest first. How far you are is the distance of your runs since `startsAt`, which the app adds up.",
+        "operationId": "journeyAll",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/JourneysDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Journey"
+        ],
+        "summary": "Set off to a city",
+        "description": "The road starts in the town nearest to your latest run outside, or where the last journey arrived, and takes the place of one still under way. `409 INVALID_STATE` without a run to start from, or a road that goes there; `503 ROADS_UNAVAILABLE` when the road can't be looked up. The road service hears two cities' centres only.",
+        "operationId": "journeyStart",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/IdempotencyKey"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NewJourneyRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/JourneyDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        }
+      }
+    },
+    "/api/v1/journeys/{id}": {
+      "delete": {
+        "tags": [
+          "Journey"
+        ],
+        "summary": "Give up a journey",
+        "description": "Your runs stay as they are.",
+        "operationId": "journeyDelete",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "The journey's id.",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/IdempotencyKey"
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
           },
           "400": {
             "$ref": "#/components/responses/BadRequest"
@@ -2701,6 +2862,103 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/PlanDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        }
+      }
+    },
+    "/api/v1/plans/{id}/letter": {
+      "get": {
+        "tags": [
+          "PlanLetter"
+        ],
+        "summary": "Read the letter to race day",
+        "description": "`letter` is null when none was written. Its `text` is left out until race day has come in your time zone.",
+        "operationId": "planLetterGet",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "The plan's id.",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlanLetterDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "PlanLetter"
+        ],
+        "summary": "Write a letter to race day",
+        "description": "Once a plan, 1 to 4000 characters, before its race day; it can't be changed or read until then. `409 INVALID_STATE` when it has one, has no race, or race day has come.",
+        "operationId": "planLetterWrite",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "The plan's id.",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/IdempotencyKey"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NewLetterRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlanLetterDto"
                 }
               }
             }
@@ -4474,6 +4732,49 @@
           }
         }
       },
+      "CitiesDto": {
+        "type": "object",
+        "required": [
+          "cities"
+        ],
+        "properties": {
+          "cities": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CityDto"
+            }
+          }
+        }
+      },
+      "CityDto": {
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "country",
+          "lat",
+          "lng"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "country": {
+            "type": "string"
+          },
+          "lat": {
+            "type": "number",
+            "format": "double"
+          },
+          "lng": {
+            "type": "number",
+            "format": "double"
+          }
+        }
+      },
       "CoachProposalDto": {
         "type": "object",
         "required": [
@@ -5319,6 +5620,90 @@
           }
         }
       },
+      "JourneyDto": {
+        "type": "object",
+        "required": [
+          "id",
+          "from",
+          "to",
+          "startsAt",
+          "meters",
+          "route",
+          "stops"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "from": {
+            "type": "string"
+          },
+          "to": {
+            "type": "string"
+          },
+          "startsAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "meters": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "route": {
+            "type": "string"
+          },
+          "stops": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/JourneyStopDto"
+            }
+          }
+        }
+      },
+      "JourneyStopDto": {
+        "type": "object",
+        "required": [
+          "name",
+          "country",
+          "lat",
+          "lng",
+          "meters"
+        ],
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "country": {
+            "type": "string"
+          },
+          "lat": {
+            "type": "number",
+            "format": "double"
+          },
+          "lng": {
+            "type": "number",
+            "format": "double"
+          },
+          "meters": {
+            "type": "integer",
+            "format": "int32"
+          }
+        }
+      },
+      "JourneysDto": {
+        "type": "object",
+        "required": [
+          "journeys"
+        ],
+        "properties": {
+          "journeys": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/JourneyDto"
+            }
+          }
+        }
+      },
       "LapDto": {
         "type": "object",
         "required": [
@@ -5423,6 +5808,29 @@
               "null"
             ],
             "format": "int32"
+          }
+        }
+      },
+      "LetterDto": {
+        "type": "object",
+        "required": [
+          "writtenAt",
+          "opensOn"
+        ],
+        "properties": {
+          "writtenAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "opensOn": {
+            "type": "string",
+            "format": "date"
+          },
+          "text": {
+            "type": [
+              "string",
+              "null"
+            ]
           }
         }
       },
@@ -5572,6 +5980,28 @@
             "type": "string"
           },
           "reason": {
+            "type": "string"
+          }
+        }
+      },
+      "NewJourneyRequest": {
+        "type": "object",
+        "required": [
+          "cityId"
+        ],
+        "properties": {
+          "cityId": {
+            "type": "string"
+          }
+        }
+      },
+      "NewLetterRequest": {
+        "type": "object",
+        "required": [
+          "text"
+        ],
+        "properties": {
+          "text": {
             "type": "string"
           }
         }
@@ -5915,6 +6345,21 @@
           "TOO_FAR",
           "UNKNOWN_LEVEL"
         ]
+      },
+      "PlanLetterDto": {
+        "type": "object",
+        "properties": {
+          "letter": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/LetterDto"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        }
       },
       "PlanListDto": {
         "type": "object",

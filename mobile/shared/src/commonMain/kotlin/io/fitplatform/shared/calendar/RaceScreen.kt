@@ -145,6 +145,8 @@ fun RaceScreen(planId: String, onBack: () -> Unit, onOpenWorkout: (String) -> Un
         val p = plan.summary
         val toGo = s.today.daysUntil(race)
         part(key = "numbers", top = 14.dp) { RaceNumbers(p, s) }
+        val canWrite = s.letter.known && toGo > 0
+        if (s.letter.letter != null || canWrite) part(key = "letter", top = if (s.letter.letter?.text != null) 28.dp else 16.dp) { RaceLetter(s, canWrite, vm::writeLetter) }
         s.weather?.takeIf { toGo >= 0 }?.let { w -> part(key = "weather", top = 28.dp) { RaceWeather(w, s.units) } }
         val meters = TrainingFormat.raceMeters(p.goal)
         val target = p.targetTimeSeconds

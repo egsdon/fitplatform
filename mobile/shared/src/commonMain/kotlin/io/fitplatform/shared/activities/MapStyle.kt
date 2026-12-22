@@ -51,6 +51,12 @@ internal object MapStyle {
             add(road("minor", "\"minor\",\"service\"", "#2C2740", width(11 to 0.4, 13 to 1.3, 14 to 2.6, 16 to 8, 18 to 22), from = 11))
             add(road("main", "\"secondary\",\"tertiary\"", "#322C47", width(8 to 0.6, 12 to 1.8, 14 to 5, 16 to 12, 18 to 28), from = 8))
             add(road("major", "\"motorway\",\"trunk\",\"primary\"", "#3A3351", width(5 to 0.6, 10 to 2, 13 to 4.5, 14 to 7, 16 to 15, 18 to 34), from = 5))
+            // For a map of whole countries, such as the road to another city.
+            add(
+                """{"id":"border","type":"line","source":"map","source-layer":"boundary","maxzoom":9,""" +
+                    """"filter":["all",["==",["get","admin_level"],2],["!=",["get","maritime"],1]],""" +
+                    """"paint":{"line-color":"#5A5175","line-width":1.2,"line-dasharray":[3,2]}}""",
+            )
             if (names) {
                 add(names("street-names", "transportation_name", from = 14, size = 12, placement = "line", color = "#968FA8"))
                 add(

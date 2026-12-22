@@ -63,6 +63,9 @@ fitplatform:
     # item 2d). Nothing to set: each person pastes their own key in the app; it is kept with token-encryption-key.
     base-url: https://intervals.icu
     sync-schedule: true  # sends changed workouts within a minute
+  roads:
+    # An OSRM server, for the road to a city someone runs to. It is asked with two cities' centres and nothing else.
+    base-url: ${ROADS_BASE_URL:https://router.project-osrm.org}
   coach:
     # The weekly review. Its language model isn't set up yet: until an adapter and its key are configured, the review
     # answers 503 COACH_NOT_CONNECTED, and the snapshot is all there is.

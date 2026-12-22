@@ -494,6 +494,10 @@ Done: **Home, Settings, Profile and My account** (backend and app).
 - **Feed** (the tab that was Activities): a card for each run with its photos, its map and where it was, your words, the numbers and any trophy it earned.
   - The pencil on a run's page changes its title, adds a note and up to six photos, from the gallery or camera. A photo is sent as a JPEG of at most 1280 px without its place or date, kept on your own server and on the phone for offline, and is in the export.
 - **Notifications with humour:** Plain, Funny or Roast, picked under Notifications. The lines are written in [jokes.xml](../mobile/shared/src/commonMain/composeResources/values/jokes.xml) and fit what is true: a short run, a long one, early, late, a treadmill. "If you skip" nudges in the evening when the day's workout isn't done, and after 4, 8 and 15 days without a run.
+- **Run to a city** (Progress, and a card on Home once under way): each km you run moves you along a real road from the town where you run to a city you pick. Each town on the way gives a postcard with the run that got there; arriving asks for the next city.
+  - The road comes from [OSRM](https://project-osrm.org/) once per journey, asked only for the two towns' centres, never where you ran. `ROADS_BASE_URL` points to another OSRM server. Cities are GeoNames' list (CC BY 4.0), shipped with the server.
+  - How far you are is worked out on the phone from your saved runs, so it works offline.
+- **A letter to race day:** written on the race's page, closed until that morning.
 - **Gone:** "If you raced today", and the device names and Garmin notes ([04-garmin-integration.md](04-garmin-integration.md) §4.7).
 
 Still to do:

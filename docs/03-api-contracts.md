@@ -45,6 +45,10 @@ Status: **proposal**, except §3.2 auth and profile (**implemented**, Phase 1), 
 | POST | `/activities/{id}/photos` | A JPEG as multipart `file`, at most 1 MB and 2048 pixels a side; up to six a run |
 | GET, DELETE | `/activities/{id}/photos/{photo}` | One photo |
 | DELETE | `/activities/{id}` | Soft delete |
+| GET, POST | `/journeys` | Journeys to real cities, newest first. `POST {cityId}` looks up the road from the town of your last outdoor run and replaces one that hasn't arrived; `503 ROADS_UNAVAILABLE` when the road can't be looked up |
+| DELETE | `/journeys/{id}` | Gives it up |
+| GET | `/cities?q=` | Cities whose name starts with `q`; without it, the nearest capitals |
+| GET, POST | `/plans/{id}/letter` | A letter to yourself on race day, written once. Its text is held back until that day |
 
 Every metric carries its provenance, so the UI and the coach never present an estimate as a measurement:
 

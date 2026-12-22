@@ -15,6 +15,8 @@ import io.fitplatform.shared.calendar.RaceCard
 import io.fitplatform.shared.calendar.SentToGarmin
 import io.fitplatform.shared.calendar.adviceParts
 import io.fitplatform.shared.calendar.raceAhead
+import io.fitplatform.shared.journey.JourneyCard
+import io.fitplatform.shared.journey.JourneyViewModel
 import io.fitplatform.shared.profile.AvatarButton
 import io.fitplatform.shared.progress.RecoveryFormat
 import androidx.compose.foundation.clickable
@@ -133,6 +135,7 @@ fun HomeScreen(
     onNewPlan: () -> Unit,
     onOpenTrophies: () -> Unit = {},
     onOpenRace: (String) -> Unit = {},
+    onOpenJourney: () -> Unit = {},
     onSetUpWatch: () -> Unit = {},
 ) {
     val vm = koinViewModel<HomeViewModel>()
@@ -141,6 +144,8 @@ fun HomeScreen(
     val profile by vm.profile.collectAsStateWithLifecycle()
     val s by vm.state.collectAsStateWithLifecycle()
     val newTrophies by vm.newTrophies.collectAsStateWithLifecycle()
+    val journeys = koinViewModel<JourneyViewModel>()
+    val journey by journeys.state.collectAsStateWithLifecycle()
     val advisor = koinViewModel<AdviceViewModel>()
     val adviceState by advisor.state.collectAsStateWithLifecycle()
     val advice = adviceState.news.advice
@@ -149,6 +154,7 @@ fun HomeScreen(
     LaunchedEffect(adviceState.changed) { if (adviceState.changed > 0) vm.refresh() }
     LifecycleResumeEffect(Unit) {
         vm.refresh()
+        journeys.refresh()
         onPauseOrDispose { }
     }
     // Once downloaded, ask where the watch's file goes; the view model hears back from the saver.
@@ -221,6 +227,7 @@ fun HomeScreen(
         s.currentPlan?.takeIf { it.raceAhead(s.today) }?.let { p ->
             part(key = "race", top = CARD_GAP) { RaceCard(p, s.today) { onOpenRace(p.id) } }
         }
+        journey.current?.let { j -> part(key = "journey", top = CARD_GAP) { JourneyCard(j, s.units, onOpenJourney) } }
         if (week != null) {
             part(key = "week", top = CARD_GAP) {
                 val (done, remark) = thisWeekWords(week, s.today, s.units)

@@ -8,6 +8,8 @@ import io.fitplatform.contracts.api.activity.RecordsDto
 import io.fitplatform.contracts.api.activity.StreamMetric
 import io.fitplatform.contracts.api.coach.CoachProposalDto
 import io.fitplatform.contracts.api.integration.IntegrationDto
+import io.fitplatform.contracts.api.journey.JourneyDto
+import io.fitplatform.contracts.api.journey.LetterDto
 import io.fitplatform.contracts.api.plan.PlanBreakDto
 import io.fitplatform.contracts.api.plan.PlanDto
 import io.fitplatform.contracts.api.plan.ScheduledWorkoutDto
@@ -78,6 +80,10 @@ data class AccountExportDto(
     val garminHrZones: ExportedHrZonesDto? = null,
     /** Garmin's fitness age and the first day of its week, as last sent. */
     val garminFitness: ExportedFitnessDto? = null,
+    /** The cities you ran to, or are on the way to. */
+    val journeys: List<JourneyDto> = emptyList(),
+    /** Letters to yourself on race day, by plan, with their words, opened or not. */
+    val letters: Map<String, LetterDto> = emptyMap(),
 ) {
     companion object {
         const val FORMAT = 1

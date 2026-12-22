@@ -17,6 +17,11 @@ import io.fitplatform.contracts.api.integration.GarminKeyRequest
 import io.fitplatform.contracts.api.integration.IntervalsDto
 import io.fitplatform.contracts.api.integration.GarminSyncDto
 import io.fitplatform.contracts.api.integration.IntegrationDto
+import io.fitplatform.contracts.api.journey.CitiesDto
+import io.fitplatform.contracts.api.journey.JourneysDto
+import io.fitplatform.contracts.api.journey.NewJourneyRequest
+import io.fitplatform.contracts.api.journey.NewLetterRequest
+import io.fitplatform.contracts.api.journey.PlanLetterDto
 import io.fitplatform.contracts.api.plan.AdviceAnswerRequest
 import io.fitplatform.contracts.api.plan.CreatePlanBreakRequest
 import io.fitplatform.contracts.api.plan.PlanAdviceDto
@@ -467,6 +472,23 @@ class FitApi(engine: HttpClientEngine, config: ApiConfig, private val session: S
     suspend fun pausePlan(id: String): PlanDto = client.post(ApiPaths.planPause(id)).bodyOrThrow()
 
     suspend fun resumePlan(id: String): PlanDto = client.post(ApiPaths.planResume(id)).bodyOrThrow()
+
+    suspend fun journeys(): JourneysDto = client.get(ApiPaths.JOURNEYS).bodyOrThrow()
+
+    suspend fun cities(query: String): CitiesDto = client.get(ApiPaths.CITIES) { if (query.isNotEmpty()) parameter("q", query) }.bodyOrThrow()
+
+    suspend fun startJourney(cityId: String) {
+        client.post(ApiPaths.JOURNEYS) { setBody(NewJourneyRequest(cityId)) }.ensureSuccess()
+    }
+
+    suspend fun deleteJourney(id: String) {
+        client.delete(ApiPaths.journey(id)).ensureSuccess()
+    }
+
+    suspend fun planLetter(planId: String): PlanLetterDto = client.get(ApiPaths.planLetter(planId)).bodyOrThrow()
+
+    suspend fun writePlanLetter(planId: String, text: String): PlanLetterDto =
+        client.post(ApiPaths.planLetter(planId)) { setBody(NewLetterRequest(text)) }.bodyOrThrow()
 
     suspend fun planAdvice(): PlanAdviceDto = client.get(ApiPaths.PLAN_ADVICE).bodyOrThrow()
 

@@ -53,6 +53,12 @@ object ApiPaths {
     const val PLAN_LENGTH = "$BASE/plan-length"
     /** A plan that is over. Apart from [PLAN], so that stopping a plan twice never deletes it. */
     const val PAST_PLAN = "$BASE/plan-history/{id}"
+    /** A letter to yourself, read on race day. */
+    const val PLAN_LETTER = "$PLANS/{id}/letter"
+    /** Running to a real city; [CITIES] are the ones to pick from. */
+    const val JOURNEYS = "$BASE/journeys"
+    const val JOURNEY = "$JOURNEYS/{id}"
+    const val CITIES = "$BASE/cities"
     const val PLAN_APPROVE = "$PLANS/{id}/approve"
     const val PLAN_PAUSE = "$PLANS/{id}/pause"
     const val PLAN_RESUME = "$PLANS/{id}/resume"
@@ -115,6 +121,8 @@ object ApiPaths {
     fun shoe(id: String) = "$ME_SHOES/$id"
     fun plan(id: String) = "$PLANS/$id"
     fun pastPlan(id: String) = "$BASE/plan-history/$id"
+    fun planLetter(id: String) = "$PLANS/$id/letter"
+    fun journey(id: String) = "$JOURNEYS/$id"
     fun planApprove(id: String) = "$PLANS/$id/approve"
     fun planPause(id: String) = "$PLANS/$id/pause"
     fun planResume(id: String) = "$PLANS/$id/resume"

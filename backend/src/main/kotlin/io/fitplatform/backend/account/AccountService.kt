@@ -2,7 +2,9 @@ package io.fitplatform.backend.account
 
 import io.fitplatform.backend.common.toOffsetDateTime
 import io.fitplatform.backend.identity.AuthService
+import io.fitplatform.backend.journey.JourneyRepository
 import io.fitplatform.backend.shoe.ShoeRepository
+import io.fitplatform.backend.training.PlanLetterRepository
 import io.fitplatform.backend.training.advice.PlanAdviceRepository
 import io.fitplatform.contracts.api.account.AccountDto
 import io.fitplatform.contracts.api.account.ChangePasswordRequest
@@ -158,6 +160,8 @@ class AccountService(
     private val garminPredictions: GarminPredictionRepository,
     private val garminHealth: GarminHealthRepository,
     private val shoes: ShoeRepository,
+    private val journeys: JourneyRepository,
+    private val letters: PlanLetterRepository,
     private val pushDevices: PushDeviceRepository,
     private val blobs: BlobStore,
     private val passwordEncoder: PasswordEncoder,
@@ -264,6 +268,8 @@ class AccountService(
                     )
                 },
                 garminFitness = garminHealth.fitness(userId)?.let { ExportedFitnessDto(it.fitnessAge, it.age, it.weekStartsOn?.name) },
+                journeys = journeys.all(userId),
+                letters = letters.all(userId).mapKeys { it.key.toString() },
                 garminHrZones = garminHealth.zones(userId)?.let { ExportedHrZonesDto(it.sport, it.method, it.maxHr, it.restingHr, it.thresholdHr, it.floors) },
             )
             put(AccountExportDto.ACCOUNT_FILE, ContractsJson.encodeToString(AccountExportDto.serializer(), document).toByteArray())
@@ -282,7 +288,8 @@ class AccountService(
                            model (what it was sent about you and what it answered), your connections to
                            other services, such as Garmin, the VO2max Garmin sent, Garmin's predicted
                            race times as you set them, and Garmin's sleep, HRV, resting heart rate, Body
-                           Battery, weight and heart rate zones.
+                           Battery, weight and heart rate zones; the cities you ran to, and your letters
+                           to race day, with their words even before they open.
             photo.jpg      Your profile picture, if you have one.
             activities/    For each activity: <date>_<id>.json, the activity as its page shows it (summary,
                            laps, splits, best efforts, your note) and every recorded sample; your photos of it;

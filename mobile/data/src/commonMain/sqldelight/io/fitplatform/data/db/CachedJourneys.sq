@@ -1,0 +1,14 @@
+-- The signed-in user's journeys to real cities, as the server last sent them (JourneysDto as JSON).
+CREATE TABLE cached_journeys (
+    user_id TEXT NOT NULL PRIMARY KEY,
+    json TEXT NOT NULL
+);
+
+selectByUser:
+SELECT json FROM cached_journeys WHERE user_id = ?;
+
+upsert:
+INSERT OR REPLACE INTO cached_journeys (user_id, json) VALUES (?, ?);
+
+deleteAll:
+DELETE FROM cached_journeys;

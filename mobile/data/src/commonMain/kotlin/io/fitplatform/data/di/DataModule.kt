@@ -1,10 +1,12 @@
 package io.fitplatform.data.di
 
+import io.fitplatform.data.repository.JourneyRepositoryImpl
 import io.fitplatform.data.repository.PhotoRepositoryImpl
 import io.fitplatform.data.repository.ShoeRepositoryImpl
 import io.fitplatform.data.repository.SkySettingsImpl
 import io.fitplatform.data.repository.WeatherRepositoryImpl
 import io.fitplatform.domain.ActivityStoryRepository
+import io.fitplatform.domain.JourneyRepository
 import io.fitplatform.domain.PhotoRepository
 import io.fitplatform.domain.ShoeRepository
 import io.fitplatform.data.repository.ReminderSettingsImpl
@@ -70,6 +72,7 @@ fun dataModule(config: ApiConfig): Module = module {
     single { ActivityRepositoryImpl(get(), get(), get(), Dispatchers.IO) } binds arrayOf(ActivityRepository::class, ActivityStoryRepository::class)
     single<TrainingRepository> { TrainingRepositoryImpl(get(), get(), get(), Dispatchers.IO) }
     single<ProgressRepository> { ProgressRepositoryImpl(get(), get(), get(), Dispatchers.IO) }
+    single<JourneyRepository> { JourneyRepositoryImpl(get(), get(), get(), Dispatchers.IO) }
     single<OfflineCopies> { OfflineCopiesImpl(get(), get(), get(), get(), Dispatchers.IO) }
     single<AccountRepository> { AccountRepositoryImpl(get(), get(), Dispatchers.IO) }
     single<PhotoRepository> { PhotoRepositoryImpl(get(), get(), get(), Dispatchers.IO) }

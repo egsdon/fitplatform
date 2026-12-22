@@ -12,8 +12,12 @@ import io.fitplatform.designsystem.SectionTitle
 import io.fitplatform.designsystem.part
 import io.fitplatform.shared.resources.Res
 import io.fitplatform.shared.resources.licence_apache
+import io.fitplatform.shared.resources.licence_cities
+import io.fitplatform.shared.resources.licence_cities_text
 import io.fitplatform.shared.resources.licence_font
 import io.fitplatform.shared.resources.licence_font_text
+import io.fitplatform.shared.resources.licence_roads
+import io.fitplatform.shared.resources.licence_roads_text
 import io.fitplatform.shared.resources.licence_streets
 import io.fitplatform.shared.resources.licence_streets_text
 import io.fitplatform.shared.resources.licence_tiles
@@ -37,6 +41,8 @@ private val DATA = listOf(
     Licence(Res.string.licence_weather, Res.string.licence_weather_text, "https://open-meteo.com/en/licence"),
     Licence(Res.string.licence_streets, Res.string.licence_streets_text, "https://www.openstreetmap.org/copyright"),
     Licence(Res.string.licence_tiles, Res.string.licence_tiles_text, "https://openfreemap.org/"),
+    Licence(Res.string.licence_cities, Res.string.licence_cities_text, "https://www.geonames.org/"),
+    Licence(Res.string.licence_roads, Res.string.licence_roads_text, "https://project-osrm.org/"),
     Licence(Res.string.licence_font, Res.string.licence_font_text, "https://openfontlicense.org/"),
 )
 

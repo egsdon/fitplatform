@@ -1,0 +1,5 @@
+-- Version 7 -> 8: journeys. Fresh installs get the same table from CachedJourneys.sq.
+CREATE TABLE cached_journeys (
+    user_id TEXT NOT NULL PRIMARY KEY,
+    json TEXT NOT NULL
+);

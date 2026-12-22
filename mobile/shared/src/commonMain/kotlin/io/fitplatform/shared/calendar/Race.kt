@@ -7,6 +7,7 @@ import io.fitplatform.contracts.api.plan.WorkoutRole
 import io.fitplatform.contracts.units.Units
 import io.fitplatform.designsystem.SkyNow
 import io.fitplatform.domain.DayWeather
+import io.fitplatform.domain.JourneyRepository
 import io.fitplatform.domain.Outcome
 import io.fitplatform.domain.Place
 import io.fitplatform.domain.Plan
@@ -105,6 +106,7 @@ data class RaceUiState(
     val place: Place? = null,
     val weather: DayWeather? = null,
     val message: UiText? = null,
+    val letter: LetterState = LetterState(),
 )
 
 /** The race a plan leads up to. */
@@ -115,6 +117,7 @@ class RaceViewModel(
     private val weather: WeatherRepository,
     private val sky: SkySettings,
     private val clock: Clock = ServerClock,
+    private val letters: JourneyRepository? = null,
 ) : ViewModel() {
     private val _state = MutableStateFlow(RaceUiState(today = clock.todayIn(TimeZone.currentSystemDefault()), place = sky.place))
     val state: StateFlow<RaceUiState> = _state.asStateFlow()
@@ -136,9 +139,30 @@ class RaceViewModel(
             when (val r = training.plan(id)) {
                 is Outcome.Success -> {
                     _state.update { it.copy(loading = false, plan = r.value) }
-                    askWeather()
+                    viewModelScope.launch { askWeather() }
+                    readLetter()
                 }
                 is Outcome.Failure -> _state.update { it.copy(loading = false, message = UiText.Plain(r.error.userMessage())) }
+            }
+        }
+    }
+
+    private suspend fun readLetter() {
+        val r = letters?.letter(id) ?: return
+        if (r is Outcome.Success) _state.update { it.copy(letter = LetterState(known = true, letter = r.value)) }
+    }
+
+    /** Sends the letter to be kept closed; [then] once it is. */
+    fun writeLetter(text: String, then: () -> Unit) {
+        if (letters == null || _state.value.letter.busy) return
+        _state.update { it.copy(letter = it.letter.copy(busy = true, error = null)) }
+        viewModelScope.launch {
+            when (val r = letters.writeLetter(id, text)) {
+                is Outcome.Success -> {
+                    _state.update { it.copy(letter = LetterState(known = true, letter = r.value)) }
+                    then()
+                }
+                is Outcome.Failure -> _state.update { it.copy(letter = it.letter.copy(busy = false, error = UiText.Plain(r.error.userMessage()))) }
             }
         }
     }

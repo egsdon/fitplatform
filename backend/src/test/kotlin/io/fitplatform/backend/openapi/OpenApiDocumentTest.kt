@@ -7,6 +7,10 @@ import io.fitplatform.contracts.api.account.UpdateAccountRequest
 import io.fitplatform.contracts.api.activity.ActivityChangeRequest
 import io.fitplatform.contracts.api.activity.ActivitySummaryDto
 import io.fitplatform.contracts.api.integration.GarminKeyRequest
+import io.fitplatform.contracts.api.journey.CitiesDto
+import io.fitplatform.contracts.api.journey.JourneyDto
+import io.fitplatform.contracts.api.journey.NewJourneyRequest
+import io.fitplatform.contracts.api.journey.NewLetterRequest
 import io.fitplatform.contracts.api.plan.AdviceAnswerRequest
 import io.fitplatform.contracts.api.plan.BreakReason
 import io.fitplatform.contracts.api.plan.CreatePlanBreakRequest
@@ -170,6 +174,18 @@ class OpenApiDocumentTest : IntegrationTest() {
         val planId = api.call("planCreateDraft", 201, post(ApiPaths.PLAN_DRAFTS, request, token)).decode<PlanDto>().summary.id
         api.call("planList", 200, get(ApiPaths.PLANS, token))
         api.call("planGet", 200, get(ApiPaths.plan(planId), token))
+        api.call("planLetterGet", 200, get(ApiPaths.planLetter(planId), token))
+        api.call("planLetterWrite", if (request.raceDate != null) 201 else 409, post(ApiPaths.planLetter(planId), NewLetterRequest("Remember the hills."), token))
+        api.call("planLetterWrite", 400, post(ApiPaths.planLetter(planId), NewLetterRequest(" "), token))
+        api.call("planLetterGet", 200, get(ApiPaths.planLetter(planId), token))
+        api.call("planLetterGet", 404, get(ApiPaths.planLetter(UUID.randomUUID().toString()), token))
+        // Running to a city: picked, on its way, given up.
+        val city = api.call("journeyCities", 200, get(ApiPaths.CITIES, token).param("q", "Skopje")).decode<CitiesDto>().cities.first()
+        val journey = api.call("journeyStart", 201, post(ApiPaths.JOURNEYS, NewJourneyRequest(city.id), token)).decode<JourneyDto>()
+        api.call("journeyStart", 400, post(ApiPaths.JOURNEYS, NewJourneyRequest("0"), token))
+        api.call("journeyAll", 200, get(ApiPaths.JOURNEYS, token))
+        api.call("journeyDelete", 204, delete(ApiPaths.journey(journey.id), token))
+        api.call("journeyDelete", 404, delete(ApiPaths.journey(journey.id), token))
         val plan = api.call("planApprove", 200, postAction(ApiPaths.planApprove(planId), token)).decode<PlanDto>()
         api.call("calendarGet", 200, get(ApiPaths.CALENDAR, token).param("from", "$today").param("to", "${today.plus(13, DateTimeUnit.DAY)}"))
 

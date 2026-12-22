@@ -5,6 +5,7 @@ import io.fitplatform.shared.activities.RunPhotos
 import io.fitplatform.shared.calendar.AdviceViewModel
 import io.fitplatform.shared.calendar.GarminSendingViewModel
 import io.fitplatform.shared.calendar.RaceViewModel
+import io.fitplatform.shared.journey.JourneyViewModel
 import io.fitplatform.shared.profile.MyAccountViewModel
 import io.fitplatform.shared.profile.PhotoViewModel
 import io.fitplatform.shared.sky.SkyModel
@@ -63,6 +64,7 @@ val sharedModule = module {
     viewModel { ProgressViewModel(get(), get(), get(), trophies = get()) }
     viewModel { TrophiesViewModel(get(), get()) }
     viewModel { YearViewModel(get(), get()) }
+    viewModel { JourneyViewModel(get(), get(), get()) }
     viewModel { ActivitiesViewModel(get(), get()) }
     viewModelOf(::ImportViewModel)
     viewModel { (id: String) -> ActivityDetailViewModel(id, get(), get(), shoeRepo = get(), story = get()) }
@@ -77,7 +79,7 @@ val sharedModule = module {
             get<SessionManager>().onSignOut { r.clear(); get<RunNews>().forget(); get<TrophyBook>().forget(); get<SkyModel>().forget(); get<RunPhotos>().forget(); widgets?.update() }
         }
     }
-    single { RunNews(get(), get(), get(), training = get(), profiles = get()) }
+    single { RunNews(get(), get(), get(), training = get(), profiles = get(), journeys = get()) }
     single { TrophyBook(get(), get(), get()) }
     // Android's worker and iOS's background refresh run it, and a push where there is one.
     single {
@@ -98,7 +100,7 @@ val sharedModule = module {
         )
     }
     viewModel { (id: String) -> PlanViewModel(id, get(), get()) }
-    viewModel { (id: String) -> RaceViewModel(id, get(), get(), get(), get()) }
+    viewModel { (id: String) -> RaceViewModel(id, get(), get(), get(), get(), letters = get()) }
     viewModelOf(::PlansViewModel)
     viewModel { PlanDraftViewModel(get(), get(), get()) }
 }

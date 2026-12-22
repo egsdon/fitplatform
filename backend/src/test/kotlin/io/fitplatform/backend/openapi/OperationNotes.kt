@@ -235,6 +235,39 @@ val operationNotes: Map<String, OperationNotes> = mapOf(
             "planned (estimated) and actual (measured) running volume.",
         params = mapOf("id" to ParamNote("The plan's id.")),
     ),
+    "planLetterGet" to OperationNotes(
+        summary = "Read the letter to race day",
+        description = "`letter` is null when none was written. Its `text` is left out until race day has come in your time zone.",
+        params = mapOf("id" to ParamNote("The plan's id.")),
+    ),
+    "planLetterWrite" to OperationNotes(
+        summary = "Write a letter to race day",
+        description = "Once a plan, 1 to 4000 characters, before its race day; it can't be changed or read until then. " +
+            "`409 INVALID_STATE` when it has one, has no race, or race day has come.",
+        params = mapOf("id" to ParamNote("The plan's id.")),
+    ),
+    "journeyAll" to OperationNotes(
+        summary = "List your journeys",
+        description = "The city you are running to, and those you reached; newest first. How far you are is the distance of " +
+            "your runs since `startsAt`, which the app adds up.",
+    ),
+    "journeyCities" to OperationNotes(
+        summary = "Cities to run to",
+        description = "Those whose name starts with `q`, in any spelling, largest first; without it, the capitals nearest to " +
+            "your latest run outside. From GeoNames (CC BY 4.0).",
+        params = mapOf("q" to ParamNote("The start of a city's name.")),
+    ),
+    "journeyStart" to OperationNotes(
+        summary = "Set off to a city",
+        description = "The road starts in the town nearest to your latest run outside, or where the last journey arrived, and " +
+            "takes the place of one still under way. `409 INVALID_STATE` without a run to start from, or a road that goes " +
+            "there; `503 ROADS_UNAVAILABLE` when the road can't be looked up. The road service hears two cities' centres only.",
+    ),
+    "journeyDelete" to OperationNotes(
+        summary = "Give up a journey",
+        description = "Your runs stay as they are.",
+        params = mapOf("id" to ParamNote("The journey's id.")),
+    ),
     "planApprove" to OperationNotes(
         summary = "Approve a draft",
         description = "Puts its workouts on the calendar and deletes your other drafts. `409 PLAN_ALREADY_ACTIVE` while " +

@@ -23,6 +23,9 @@ interface PeopleRepository {
     suspend fun following(id: String): Outcome<PeopleDto>
     suspend fun privacy(): Outcome<PrivacyDto>
     suspend fun changePrivacy(privacy: PrivacyDto): Outcome<PrivacyDto>
+
+    /** Their picture, a JPEG. */
+    suspend fun photo(id: String): Outcome<ByteArray> = Outcome.Failure(AppError.NotFound)
 }
 
 interface CrashRepository {

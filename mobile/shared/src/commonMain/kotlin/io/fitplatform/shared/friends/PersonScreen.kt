@@ -76,7 +76,6 @@ import io.fitplatform.contracts.api.friends.PersonDto
 import io.fitplatform.domain.ServerClock
 import io.fitplatform.shared.activities.ActivityFormat
 import io.fitplatform.shared.ui.loadingPart
-import io.fitplatform.shared.profile.Avatar
 import io.fitplatform.shared.rank.RankBadge
 import io.fitplatform.shared.rank.RankMath
 import io.fitplatform.shared.rank.RankWords
@@ -118,7 +117,7 @@ fun PersonScreen(id: String, onBack: () -> Unit, onOpenList: (followers: Boolean
     FitPage(
         sky = true,
         top = {
-            SkyTop(room = 150.dp, ground = { if (page != null) Avatar(page.person.name, null, 104.dp, Modifier.align(Alignment.BottomCenter).border(5.dp, FitColors.Ground, CircleShape)) })
+            SkyTop(room = 150.dp, ground = { if (page != null) PersonAvatar(page.person.id, page.person.name, page.person.photo, 104.dp, Modifier.align(Alignment.BottomCenter).border(5.dp, FitColors.Ground, CircleShape)) })
         },
         bar = {
             BackButton(onBack)

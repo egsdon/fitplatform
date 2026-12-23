@@ -12,6 +12,7 @@ import io.fitplatform.domain.PeopleRepository
 import io.fitplatform.domain.ProfileRepository
 import io.fitplatform.domain.userMessage
 import io.fitplatform.contracts.api.profile.UnitSystem
+import io.fitplatform.shared.reminders.FollowNews
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -31,13 +32,17 @@ data class FindPeopleState(
 )
 
 /** Finding people by name, and answering those who ask to follow you. */
-class FindPeopleViewModel(private val repo: PeopleRepository) : ViewModel() {
+class FindPeopleViewModel(private val repo: PeopleRepository, private val news: FollowNews? = null) : ViewModel() {
     private val _state = MutableStateFlow(FindPeopleState())
     val state: StateFlow<FindPeopleState> = _state.asStateFlow()
     private var looking: Job? = null
 
     fun refresh() {
-        viewModelScope.launch { result(repo.requests()) { copy(requests = it.people) } }
+        viewModelScope.launch {
+            val r = repo.requests()
+            if (r is Outcome.Success) news?.seenInApp(r.value.people)
+            result(r) { copy(requests = it.people) }
+        }
         viewModelScope.launch { result(repo.privacy()) { copy(privacy = it) } }
         if (_state.value.found != null) look(wait = false)
     }

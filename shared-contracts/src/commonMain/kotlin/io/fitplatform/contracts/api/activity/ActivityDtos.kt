@@ -11,7 +11,7 @@ enum class Sport { RUNNING, CYCLING, SWIMMING, WALKING, HIKING, STRENGTH, MULTIS
 
 /** `MANUAL`: typed in, or from a GPX file, which anyone can write. It is in the log but counts for no points, streets or games. */
 @Serializable
-enum class ActivitySource { FIT_UPLOAD, GARMIN, MANUAL }
+enum class ActivitySource { FIT_UPLOAD, GARMIN, MANUAL, /** From Apple Health or Health Connect: its numbers, without the way. */ HEALTH }
 
 /**
  * Who produced a derived value. `DEVICE`: the watch or bike computer recorded or computed it.

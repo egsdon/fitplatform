@@ -8,6 +8,7 @@ import io.fitplatform.domain.LoginUseCase
 import io.fitplatform.domain.Outcome
 import io.fitplatform.domain.RegisterUseCase
 import io.fitplatform.domain.userMessage
+import io.fitplatform.shared.AppLinks
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -107,6 +108,8 @@ class RegisterViewModel(
     private fun send(code: String?) {
         val s = _state.value
         if (s.loading) return
+        // It is on the form now; whoever signs in instead still has it.
+        if (s.invite.isNotBlank()) AppLinks.inviteTaken()
         _state.update { it.copy(loading = true, message = null, fieldErrors = emptyMap()) }
         viewModelScope.launch {
             // Before the account is there: the app goes on by itself the moment it is.

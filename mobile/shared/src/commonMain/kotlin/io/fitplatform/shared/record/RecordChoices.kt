@@ -83,6 +83,7 @@ import io.fitplatform.shared.resources.way_remove
 import io.fitplatform.shared.resources.way_right
 import io.fitplatform.shared.resources.way_straight
 import io.fitplatform.shared.resources.way_title
+import io.fitplatform.shared.safety.SafetyLinkRow
 import io.fitplatform.shared.ui.TestTags
 import io.fitplatform.shared.uiText
 import kotlin.time.Duration.Companion.milliseconds
@@ -144,6 +145,7 @@ internal fun RecordChoices(vm: RecordViewModel, s: RecordState, units: UnitSyste
                     Modifier.testTag(TestTags.RECORD_LIVE), stringResource(Res.string.live_row_text),
                 )
             },
+            { SafetyLinkRow() },
         ),
     )
     when (open) {

@@ -33,6 +33,8 @@ class PeopleRepositoryImpl(private val api: FitApi) : PeopleRepository {
     override suspend fun privacy(): Outcome<PrivacyDto> = apiCall { api.privacy() }
 
     override suspend fun changePrivacy(privacy: PrivacyDto): Outcome<PrivacyDto> = apiCall { api.changePrivacy(privacy) }
+
+    override suspend fun photo(id: String): Outcome<ByteArray> = apiCall { api.personPhoto(id) }
 }
 
 class CrashRepositoryImpl(private val api: FitApi) : CrashRepository {

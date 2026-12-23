@@ -1,5 +1,6 @@
 package io.fitplatform.backend.friends
 
+import io.fitplatform.backend.account.ProfilePhotos
 import io.fitplatform.backend.common.ApiException
 import io.fitplatform.backend.common.toOffsetDateTime
 import io.fitplatform.backend.common.uuid
@@ -13,10 +14,12 @@ import io.fitplatform.contracts.api.friends.PeopleDto
 import io.fitplatform.contracts.api.friends.PersonDto
 import io.fitplatform.contracts.api.friends.PersonRowDto
 import io.fitplatform.contracts.api.friends.PrivacyDto
+import jakarta.servlet.http.HttpServletResponse
 import java.sql.ResultSet
 import java.time.Clock
 import java.util.UUID
 import kotlin.time.toKotlinInstant
+import org.springframework.http.HttpHeaders
 import org.springframework.http.HttpStatus
 import org.springframework.jdbc.core.simple.JdbcClient
 import org.springframework.security.core.annotation.AuthenticationPrincipal
@@ -28,6 +31,7 @@ import org.springframework.web.bind.annotation.GetMapping
 import org.springframework.web.bind.annotation.PathVariable
 import org.springframework.web.bind.annotation.PutMapping
 import org.springframework.web.bind.annotation.RequestBody
+import org.springframework.web.bind.annotation.RequestHeader
 import org.springframework.web.bind.annotation.RequestParam
 import org.springframework.web.bind.annotation.RestController
 
@@ -115,15 +119,21 @@ class People(private val jdbc: JdbcClient, private val friends: FriendRepository
         return requests(userId)
     }
 
-    fun privacy(userId: UUID): PrivacyDto = jdbc.sql("select runs_for, findable from user_profile where user_id = :u").param("u", userId)
-        .query { rs, _ -> PrivacyDto(Audience.valueOf(rs.getString("runs_for")), rs.getBoolean("findable")) }.single()
+    fun privacy(userId: UUID): PrivacyDto = jdbc.sql("select runs_for, findable, photo_shown from user_profile where user_id = :u").param("u", userId)
+        .query { rs, _ -> PrivacyDto(Audience.valueOf(rs.getString("runs_for")), rs.getBoolean("findable"), rs.getBoolean("photo_shown")) }.single()
 
     @Transactional
     fun change(userId: UUID, to: PrivacyDto): PrivacyDto {
-        jdbc.sql("update user_profile set runs_for = :r, findable = :f, share_routes = share_routes and :r <> 'ME' where user_id = :u").param("r", to.runs.name).param("f", to.findable).param("u", userId).update()
+        jdbc.sql("update user_profile set runs_for = :r, findable = :f, photo_shown = coalesce(cast(:p as boolean), photo_shown), share_routes = share_routes and :r <> 'ME' where user_id = :u").param("r", to.runs.name).param("f", to.findable).param("p", to.photo).param("u", userId).update()
         // Whoever waited may see it all now anyway.
         if (to.runs == Audience.EVERYONE) requests(userId).people.forEach { answer(userId, UUID.fromString(it.id), yes = true) }
         return privacy(userId)
+    }
+
+    /** The key of their picture; null without one, or when they keep it to themselves. */
+    fun photo(userId: UUID, id: UUID): String? {
+        if (rows(userId, "p.user_id = :id", mapOf("id" to id)).people.isEmpty()) throw missing()
+        return jdbc.sql("select ${ProfilePhotos.SHOWN} from user_profile p where p.user_id = :id").param("id", id).query { rs, _ -> listOf(rs.getString("photo_key")) }.single().single()
     }
 
     /** Null when [a] neither follows [b] nor asked to. */
@@ -150,7 +160,7 @@ class People(private val jdbc: JdbcClient, private val friends: FriendRepository
     private fun rows(userId: UUID, where: String, params: Map<String, Any> = emptyMap()): PeopleDto = PeopleDto(
         jdbc.sql(
             """
-            select p.user_id, p.display_name, m.accepted as mine, t.accepted as theirs from user_profile p
+            select p.user_id, p.display_name, ${ProfilePhotos.SHOWN}, m.accepted as mine, t.accepted as theirs from user_profile p
             left join follow m on m.user_id = :u and m.followed_id = p.user_id left join follow t on t.user_id = p.user_id and t.followed_id = :u
             where not exists (select 1 from user_block b where (b.user_id = :u and b.blocked_id = p.user_id) or (b.user_id = p.user_id and b.blocked_id = :u)) and $where
             """,
@@ -160,7 +170,7 @@ class People(private val jdbc: JdbcClient, private val friends: FriendRepository
     private fun ResultSet.row(userId: UUID) = PersonRowDto(
         uuid("user_id").toString(), getString("display_name"), you = uuid("user_id") == userId,
         follow = when (getObject("mine")) { null -> FollowState.NONE; true -> FollowState.FOLLOWING; else -> FollowState.ASKED },
-        followsYou = getObject("theirs") == true,
+        followsYou = getObject("theirs") == true, photo = getString("photo_key")?.let(ProfilePhotos::tag),
     )
 
     private fun missing() = ApiException(HttpStatus.NOT_FOUND, ErrorCodes.NOT_FOUND, "Person not found")
@@ -179,7 +189,7 @@ class People(private val jdbc: JdbcClient, private val friends: FriendRepository
 }
 
 @RestController
-class PeopleController(private val people: People) {
+class PeopleController(private val people: People, private val photos: ProfilePhotos) {
     @GetMapping(ApiPaths.PEOPLE)
     fun find(@AuthenticationPrincipal jwt: Jwt, @RequestParam(defaultValue = "") q: String): PeopleDto = people.find(jwt.userId(), q)
 
@@ -200,6 +210,14 @@ class PeopleController(private val people: People) {
 
     @GetMapping(ApiPaths.PERSON)
     fun person(@AuthenticationPrincipal jwt: Jwt, @PathVariable id: UUID): PersonDto = people.page(jwt.userId(), id)
+
+    @GetMapping(ApiPaths.PERSON_PHOTO)
+    fun photo(
+        @AuthenticationPrincipal jwt: Jwt,
+        @PathVariable id: UUID,
+        @RequestHeader(HttpHeaders.IF_NONE_MATCH, required = false) ifNoneMatch: String?,
+        response: HttpServletResponse,
+    ) = photos.send(people.photo(jwt.userId(), id), ifNoneMatch, response)
 
     @PutMapping(ApiPaths.PERSON_FOLLOW)
     fun follow(@AuthenticationPrincipal jwt: Jwt, @PathVariable id: UUID): PersonDto = people.follow(jwt.userId(), id)

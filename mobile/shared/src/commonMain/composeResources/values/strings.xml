@@ -1537,7 +1537,6 @@
     <string name="friends_code_text">Works once, for 14 days.</string>
     <string name="friends_code_known">For someone who already has an account.</string>
     <string name="friends_send">Send it</string>
-    <string name="friends_share">Run against me on FitPlatform. My code: %1$s</string>
     <string name="friends_add">Add</string>
     <string name="friends_remove_title">Remove %1$s?</string>
     <string name="friends_remove_text">You both leave each other's list.</string>
@@ -1867,4 +1866,75 @@
         <item quantity="one">%1$d wants to follow you</item>
         <item quantity="other">%1$d want to follow you</item>
     </plurals>
+
+    <!-- Who asks to follow you: %1$s a name, %2$d how many more -->
+    <string name="follow_asks">%1$s wants to follow you</string>
+    <string name="follow_asks_many">%1$s and %2$d more want to follow you</string>
+    <string name="notify_follows">Followers</string>
+    <string name="notify_follows_text">When someone asks to follow you</string>
+    <string name="notify_follows_name">Tell me when someone asks</string>
+    <string name="friends_share_link">Run against me on FitPlatform: %1$s</string>
+    <string name="privacy_photo">Others see my picture</string>
+
+    <!-- A week looked back at -->
+    <string name="week_title">Your last week</string>
+    <string name="week_more">%1$s more than the week before</string>
+    <string name="week_less">%1$s less than the week before</string>
+    <string name="week_points">Points</string>
+    <string name="week_days">Day by day</string>
+    <string name="week_day">%1$s: %2$s</string>
+    <string name="week_rest">rest</string>
+    <string name="week_longest">Longest run</string>
+    <string name="week_share">My week on FitPlatform: %1$s in %2$s.</string>
+
+    <!-- What friends win in a season -->
+    <string name="award_title">Awards</string>
+    <string name="award_won">Won among friends</string>
+    <string name="award_you">You</string>
+    <string name="award_champion">Champion</string>
+    <string name="award_distance">Road eater</string>
+    <string name="award_runs">Never misses</string>
+    <string name="award_longest">The long one</string>
+    <string name="award_climb">Mountain goat</string>
+    <string name="award_early">Up before the sun</string>
+    <string name="award_distance_value">%1$s in all</string>
+    <string name="award_longest_value">%1$s in one run</string>
+    <string name="award_climb_value">%1$s climbed</string>
+    <plurals name="award_early_value">
+        <item quantity="one">%1$d run before seven</item>
+        <item quantity="other">%1$d runs before seven</item>
+    </plurals>
+
+    <!-- The leaderboard -->
+    <string name="board_title">Leaderboard</string>
+    <string name="board_week">Points since Monday</string>
+    <string name="board_month">Points of the last 28 days</string>
+
+    <!-- The page someone at home looks at while you run -->
+    <string name="watch_title">Safety link</string>
+    <string name="watch_line">Someone at home sees when you finish</string>
+    <string name="watch_on">On</string>
+    <string name="watch_off">Off</string>
+    <string name="watch_text">Whoever has your link sees when you are out running and when you finish. They don't need the app.</string>
+    <string name="watch_place">They see where you were last only if your phone goes quiet for 15 minutes.</string>
+    <string name="watch_make">Make my link</string>
+    <string name="watch_send">Send my link</string>
+    <string name="watch_new">New link</string>
+    <string name="watch_drop">Turn off</string>
+    <string name="watch_share">Here you can see when I'm out running and when I'm done: %1$s</string>
+
+    <!-- The phone's own health app -->
+    <string name="health_apple">Apple Health</string>
+    <string name="health_connect">Health Connect</string>
+    <string name="health_text">Brings in sleep, steps and runs from other watches, and saves your runs there</string>
+    <string name="health_refused">Nothing was allowed, so it stays off.</string>
+    <string name="health_failed">That didn't work. Try again.</string>
+
+    <!-- What went wrong, where the server didn't say -->
+    <string name="error_offline">You're offline or the server can't be reached. Try again.</string>
+    <string name="error_signed_out">Your session expired. Sign in again.</string>
+    <string name="error_code">Enter the code we emailed you.</string>
+    <string name="error_fields">Check the highlighted fields.</string>
+    <string name="error_gone">This was deleted or isn't available any more.</string>
+    <string name="error_unknown">Something went wrong. Try again.</string>
 </resources>

@@ -26,6 +26,8 @@ data class PersonRowDto(
     val follow: FollowState = FollowState.NONE,
     /** They follow you. */
     val followsYou: Boolean = false,
+    /** Changes with every new picture; null without one, or when they keep it to themselves. */
+    val photo: String? = null,
 )
 
 @Serializable
@@ -54,4 +56,4 @@ data class PersonDto(
 
 /** `GET` and `PUT /people/privacy`. */
 @Serializable
-data class PrivacyDto(val runs: Audience, /** Whether others find you by your name. */ val findable: Boolean)
+data class PrivacyDto(val runs: Audience, /** Whether others find you by your name. */ val findable: Boolean, /** Whether others see your picture; null leaves it as it is. */ val photo: Boolean? = null)

@@ -17,6 +17,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -45,6 +46,7 @@ import io.fitplatform.designsystem.SkyLine
 import io.fitplatform.designsystem.TrailColor
 import io.fitplatform.designsystem.pageTopPadding
 import io.fitplatform.designsystem.part
+import io.fitplatform.shared.AppLinks
 import io.fitplatform.shared.resources.Res
 import io.fitplatform.shared.resources.app_name
 import io.fitplatform.shared.resources.auth_email
@@ -105,6 +107,8 @@ fun LoginScreen(onCreateAccount: () -> Unit, onForgot: (String) -> Unit) {
 fun RegisterScreen(onBackToLogin: () -> Unit) {
     val vm = koinViewModel<RegisterViewModel>()
     val s by vm.state.collectAsStateWithLifecycle()
+    val invite by AppLinks.invite.collectAsStateWithLifecycle()
+    LaunchedEffect(invite) { invite?.let(vm::onInvite) }
     if (s.codeNeeded) return ConfirmEmail(s, vm)
     AuthPage(title = stringResource(Res.string.register_title), subtitle = stringResource(Res.string.register_subtitle), map = 0.3f) {
         FitTextField(s.displayName, vm::onDisplayName, stringResource(Res.string.register_name), Modifier.testTag(TestTags.REGISTER_NAME), error = s.fieldErrors["displayName"], next = true)

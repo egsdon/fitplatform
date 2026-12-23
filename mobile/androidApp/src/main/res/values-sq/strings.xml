@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Albanian. The names are explained in values/strings.xml. -->
+<resources>
+    <string name="reminder_channel">Kujtesat</string>
+    <string name="runs_channel">Vrapime të reja</string>
+    <string name="record_channel">Regjistrimi i vrapimit</string>
+    <string name="record_running">Po regjistrohet</string>
+    <string name="record_paused">Në pauzë</string>
+    <string name="widget_label">Sot</string>
+    <string name="widget_description">Stërvitja e sotme dhe java deri tani.</string>
+    <string name="widget_heading">Sot</string>
+    <string name="widget_line">Hape aplikacionin për të parë ditën.</string>
+</resources>

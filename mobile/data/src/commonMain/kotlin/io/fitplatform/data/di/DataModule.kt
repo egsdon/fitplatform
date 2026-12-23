@@ -5,6 +5,8 @@ import io.fitplatform.data.repository.CrashSettingsImpl
 import io.fitplatform.data.repository.FriendGamesRepositoryImpl
 import io.fitplatform.data.repository.FriendsRepositoryImpl
 import io.fitplatform.data.repository.GymRepositoryImpl
+import io.fitplatform.data.repository.HealthRepositoryImpl
+import io.fitplatform.data.repository.HealthSettingsImpl
 import io.fitplatform.data.repository.JourneyRepositoryImpl
 import io.fitplatform.data.repository.NewsRepositoryImpl
 import io.fitplatform.data.repository.PeopleRepositoryImpl
@@ -25,6 +27,8 @@ import io.fitplatform.domain.CrashSettings
 import io.fitplatform.domain.FriendGamesRepository
 import io.fitplatform.domain.FriendsRepository
 import io.fitplatform.domain.GymRepository
+import io.fitplatform.domain.HealthRepository
+import io.fitplatform.domain.HealthSettings
 import io.fitplatform.domain.JourneyRepository
 import io.fitplatform.domain.NewsRepository
 import io.fitplatform.domain.PeopleRepository
@@ -121,6 +125,8 @@ fun dataModule(config: ApiConfig): Module = module {
     single<PlusRepository> { PlusRepositoryImpl(get()) }
     single<NewsRepository> { NewsRepositoryImpl(get()) }
     single<GymRepository> { GymRepositoryImpl(get(), get(), get(), Dispatchers.IO) }
+    single<HealthRepository> { HealthRepositoryImpl(get()) }
+    single<HealthSettings> { HealthSettingsImpl(get()) }
     single<RecordSettings> { RecordSettingsImpl(get()) }
     single<RecordingStore> { RecordingStoreImpl(get(), get()) }
     single<ShoeRepository> { ShoeRepositoryImpl(get(), get(), get(), get(), Dispatchers.IO) }

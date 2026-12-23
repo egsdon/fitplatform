@@ -44,6 +44,9 @@ import io.fitplatform.contracts.api.friends.RunSharingRequest
 import io.fitplatform.contracts.api.gym.GymExerciseDto
 import io.fitplatform.contracts.api.gym.GymSetDto
 import io.fitplatform.contracts.api.gym.SaveGymSessionRequest
+import io.fitplatform.contracts.api.health.HealthActivityDto
+import io.fitplatform.contracts.api.health.HealthDayDto
+import io.fitplatform.contracts.api.health.HealthRequest
 import io.fitplatform.contracts.api.integration.GarminKeyRequest
 import io.fitplatform.contracts.api.journey.CitiesDto
 import io.fitplatform.contracts.api.journey.JourneyDto
@@ -61,6 +64,7 @@ import io.fitplatform.contracts.api.rank.TownRankRequest
 import io.fitplatform.contracts.api.safety.BlockRequest
 import io.fitplatform.contracts.api.safety.ReportReason
 import io.fitplatform.contracts.api.safety.ReportRequest
+import io.fitplatform.contracts.api.safety.SafetyRunRequest
 import io.fitplatform.contracts.api.streets.SegmentRequest
 import io.fitplatform.contracts.api.streets.StreetSharingRequest
 import java.util.UUID
@@ -396,6 +400,21 @@ class OpenApiDocumentTest : IntegrationTest() {
         api.call("peopleDecline", 404, delete(ApiPaths.peopleRequest(runner.userId), token))
         api.call("peoplePerson", 200, get(ApiPaths.person(runner.userId), token))
         api.call("peoplePerson", 404, get(ApiPaths.person(nowhere), token))
+        api.call("peoplePhoto", 404, get(ApiPaths.personPhoto(runner.userId), token))
+        api.call("friendsAwards", 200, get(ApiPaths.FRIENDS_AWARDS, token))
+        val healthy = HealthRequest(
+            listOf(HealthDayDto(LocalDate(2026, 5, 4), sleepSeconds = 27_000, restingHr = 50, steps = 8_000)),
+            listOf(HealthActivityDto("health-1", Sport.RUNNING, kotlin.time.Clock.System.now() - 30.days, durationS = 1_800, distanceM = 5_000.0, avgHr = 150, device = "Apple Watch")),
+        )
+        api.call("phoneHealthTake", 200, put(ApiPaths.ME_HEALTH, healthy, token))
+        api.call("phoneHealthTake", 400, put(ApiPaths.ME_HEALTH, HealthRequest(List(41) { healthy.days.single() }), token))
+        api.call("phoneHealthForget", 204, delete(ApiPaths.ME_HEALTH, token))
+        api.call("safetyLinkGet", 200, get(ApiPaths.SAFETY_LINK, token))
+        api.call("safetyLinkHear", 404, post(ApiPaths.SAFETY_RUN, SafetyRunRequest(kotlin.time.Clock.System.now(), 500.0, 150), token))
+        api.call("safetyLinkMake", 200, postAction(ApiPaths.SAFETY_LINK, token))
+        api.call("safetyLinkHear", 204, post(ApiPaths.SAFETY_RUN, SafetyRunRequest(kotlin.time.Clock.System.now(), 500.0, 150), token))
+        api.call("safetyLinkHear", 400, post(ApiPaths.SAFETY_RUN, SafetyRunRequest(kotlin.time.Clock.System.now(), -1.0, 150), token))
+        api.call("safetyLinkDrop", 200, delete(ApiPaths.SAFETY_LINK, token))
         api.call("peopleFollowers", 200, get(ApiPaths.personFollowers(runner.userId), token))
         api.call("peopleFollowers", 404, get(ApiPaths.personFollowers(nowhere), token))
         api.call("peopleFollowing", 200, get(ApiPaths.personFollowing(runner.userId), token))

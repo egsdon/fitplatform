@@ -2,6 +2,8 @@ package io.fitplatform.android
 
 import io.fitplatform.shared.AndroidCrashes
 import io.fitplatform.shared.CrashFile
+import io.fitplatform.shared.health.AndroidHealth
+import io.fitplatform.shared.health.HealthStore
 import io.fitplatform.shared.plus.PlusShop
 import io.fitplatform.shared.record.Gps
 import io.fitplatform.shared.record.HeartStrap
@@ -36,6 +38,7 @@ class FitApplication : Application() {
                     single<Gps> { AndroidGps(this@FitApplication) }
                     single<RunVoice> { AndroidRunVoice(this@FitApplication) }
                     single<HeartStrap> { AndroidHeartStrap(this@FitApplication) }
+                    single<HealthStore> { AndroidHealth(this@FitApplication) }
                     single<PlusShop> { PlayShop(this@FitApplication) }
                     single<HomeWidgets> { AndroidHomeWidgets(this@FitApplication) }
                 },

@@ -1,7 +1,9 @@
 package io.fitplatform.data.repository
 
 import com.russhwolf.settings.Settings
+import io.fitplatform.contracts.api.ContractsJson
 import io.fitplatform.contracts.api.activity.Sport
+import io.fitplatform.contracts.api.safety.SafetyRunRequest
 import io.fitplatform.contracts.fit.TrackPoint
 import io.fitplatform.data.auth.SessionManager
 import io.fitplatform.data.db.FitDatabase
@@ -68,12 +70,22 @@ class RecordSettingsImpl(private val settings: Settings) : RecordSettings {
         get() = settings.getBoolean(LIVE, false)
         set(value) = settings.putBoolean(LIVE, value)
 
+    override var safety: String?
+        get() = settings.getStringOrNull(SAFETY)
+        set(value) = if (value == null) settings.remove(SAFETY) else settings.putString(SAFETY, value)
+
+    override var safetyOwed: SafetyRunRequest?
+        get() = settings.getStringOrNull(SAFETY_OWED)?.let { runCatching { ContractsJson.decodeFromString(SafetyRunRequest.serializer(), it) }.getOrNull() }
+        set(value) = if (value == null) settings.remove(SAFETY_OWED) else settings.putString(SAFETY_OWED, ContractsJson.encodeToString(SafetyRunRequest.serializer(), value))
+
     override var autoPause: Boolean
         get() = settings.getBoolean(AUTO_PAUSE, true)
         set(value) = settings.putBoolean(AUTO_PAUSE, value)
 
     private companion object {
         const val LIVE = "record_live"
+        const val SAFETY = "safety_link"
+        const val SAFETY_OWED = "safety_owed"
         const val AUTO_PAUSE = "record_auto_pause"
         const val CUE = "record_cue"
         const val STRAP = "record_strap"

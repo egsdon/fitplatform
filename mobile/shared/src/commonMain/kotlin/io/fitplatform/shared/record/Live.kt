@@ -3,9 +3,12 @@ package io.fitplatform.shared.record
 import io.fitplatform.contracts.api.friends.LiveCheer
 import io.fitplatform.contracts.api.friends.LiveHeardDto
 import io.fitplatform.contracts.api.friends.LiveUpdateRequest
+import io.fitplatform.contracts.api.safety.SafetyRunRequest
 import io.fitplatform.domain.AppError
 import io.fitplatform.domain.FriendGamesRepository
 import io.fitplatform.domain.Outcome
+import io.fitplatform.domain.RecordSettings
+import io.fitplatform.domain.SafetyRepository
 import io.fitplatform.shared.UiText
 import io.fitplatform.shared.resources.Res
 import io.fitplatform.shared.resources.friends_said
@@ -70,6 +73,41 @@ internal class LiveShow(
 
     private companion object {
         val EVERY = 30.seconds
+    }
+}
+
+/** Tells the page someone at home looks at how a run goes, and that it is over, for as long as it takes. */
+internal class SafetyShow(private val safety: SafetyRepository, private val settings: RecordSettings, private val scope: CoroutineScope, private val now: () -> SafetyRunRequest) {
+    private val job: Job = scope.launch {
+        while (true) {
+            safety.tell(now())
+            delay(EVERY)
+        }
+    }
+
+    fun end(at: Instant) {
+        job.cancel()
+        settings.safetyOwed = now().copy(lat = null, lng = null, doneAt = at)
+        scope.launch {
+            repeat(TRIES) {
+                if (settle(safety, settings)) return@launch
+                delay(EVERY)
+            }
+        }
+    }
+
+    companion object {
+        private val EVERY = 60.seconds
+        private const val TRIES = 30
+
+        /** Says that the last run is over, if that wasn't heard yet. False without a connection. */
+        suspend fun settle(safety: SafetyRepository, settings: RecordSettings): Boolean {
+            val owed = settings.safetyOwed ?: return true
+            val r = safety.tell(owed)
+            if (r is Outcome.Failure && (r.error == AppError.Network || (r.error as? AppError.Server)?.status?.let { it >= 500 } == true)) return false
+            if (settings.safetyOwed == owed) settings.safetyOwed = null
+            return true
+        }
     }
 }
 

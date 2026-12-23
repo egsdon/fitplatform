@@ -30,8 +30,8 @@ import kotlin.math.roundToInt
 
 /** The phone's own speech and buzz. Music goes quiet while it speaks. */
 interface RunVoice {
-    /** [hype]: deep, fast and as loud as the music. */
-    fun say(text: String, hype: Boolean)
+    /** [hype]: deep, fast and as loud as the music. [language]: the one [text] is in, "de-DE". */
+    fun say(text: String, hype: Boolean, language: String)
     fun buzz(times: Int)
     fun quiet()
 }

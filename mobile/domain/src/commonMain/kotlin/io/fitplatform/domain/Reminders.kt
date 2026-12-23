@@ -25,6 +25,8 @@ data class RunNewsSettings(
     val streets: Boolean = false,
     /** On your birthday, and on friends' who share theirs. */
     val birthdays: Boolean = false,
+    /** When someone asks to follow you. */
+    val follows: Boolean = false,
     /** Of all of them, the morning's too. */
     val style: NoteStyle = NoteStyle.PLAIN,
 )
@@ -80,6 +82,14 @@ interface ReminderSettings {
     /** What was told about birthdays today, each thing by a name of its own. */
     fun birthdaysTold(): Set<String> = emptySet()
     fun tellBirthdays(told: Set<String>) {}
+
+    /** Those who asked to follow you and were told about, by id. */
+    fun followsTold(): Set<String> = emptySet()
+    fun tellFollows(told: Set<String>) {}
+
+    /** The Monday of the week that was looked back at last. */
+    fun weekSeen(): LocalDate? = null
+    fun seeWeek(monday: LocalDate?) {}
 
     /** The message for everyone that was closed here last. */
     fun messageSeen(): String? = null

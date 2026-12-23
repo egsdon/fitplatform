@@ -77,6 +77,10 @@
       "description": "Who follows whom, their pages, finding someone by name, and who sees your runs."
     },
     {
+      "name": "PhoneHealth",
+      "description": "What the phone's health app has: nights, steps, weight and activities from other watches."
+    },
+    {
       "name": "Photo",
       "description": "Your profile picture."
     },
@@ -111,6 +115,10 @@
     {
       "name": "Safety",
       "description": "Reporting and blocking people."
+    },
+    {
+      "name": "SafetyLink",
+      "description": "A page for someone at home: that you are out running, and that you finished."
     },
     {
       "name": "ScheduledWorkout",
@@ -2217,6 +2225,34 @@
         }
       }
     },
+    "/api/v1/friends/awards": {
+      "get": {
+        "tags": [
+          "Friends"
+        ],
+        "summary": "What you won in seasons that are over",
+        "description": "Kept from the first look at the season's end.",
+        "operationId": "friendsAwards",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WonAwardsDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        }
+      }
+    },
     "/api/v1/friends/bets": {
       "post": {
         "tags": [
@@ -4135,6 +4171,79 @@
         }
       }
     },
+    "/api/v1/me/health": {
+      "put": {
+        "tags": [
+          "PhoneHealth"
+        ],
+        "summary": "Send what the phone's health app has",
+        "description": "Days replace those there were, and are shown where Garmin has nothing. An activity comes in once, and not when another from that time is there.",
+        "operationId": "phoneHealthTake",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/IdempotencyKey"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HealthRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HealthResultDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "PhoneHealth"
+        ],
+        "summary": "Take those days away",
+        "description": "The activities stay.",
+        "operationId": "phoneHealthForget",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/IdempotencyKey"
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        }
+      }
+    },
     "/api/v1/me/password": {
       "post": {
         "tags": [
@@ -5318,6 +5427,66 @@
         }
       }
     },
+    "/api/v1/people/{id}/photo": {
+      "get": {
+        "tags": [
+          "People"
+        ],
+        "summary": "Read someone's picture",
+        "description": "A JPEG. `404` without one, or when they keep it to themselves; `304` when it is still the one in `If-None-Match`.",
+        "operationId": "peoplePhoto",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "If-None-Match",
+            "in": "header",
+            "required": false,
+            "description": "The `ETag` of the picture you have.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "headers": {
+              "ETag": {
+                "description": "Changes with every new picture.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "image/jpeg": {
+                "schema": {
+                  "type": "string",
+                  "contentMediaType": "image/jpeg"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        }
+      }
+    },
     "/api/v1/plan-advice": {
       "get": {
         "tags": [
@@ -6347,6 +6516,101 @@
         }
       }
     },
+    "/api/v1/safety/link": {
+      "get": {
+        "tags": [
+          "SafetyLink"
+        ],
+        "summary": "The address of your safety page",
+        "description": "`/watch/{token}` on this server, open to whoever has it: whether you are out running, and that you finished.",
+        "operationId": "safetyLinkGet",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SafetyLinkDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "SafetyLink"
+        ],
+        "summary": "Make a new safety page address",
+        "description": "The one before stops working.",
+        "operationId": "safetyLinkMake",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/IdempotencyKey"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SafetyLinkDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "SafetyLink"
+        ],
+        "summary": "Take the safety page away",
+        "operationId": "safetyLinkDrop",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/IdempotencyKey"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SafetyLinkDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        }
+      }
+    },
     "/api/v1/safety/reports": {
       "post": {
         "tags": [
@@ -6366,6 +6630,45 @@
             "application/json": {
               "schema": {
                 "$ref": "#/components/schemas/ReportRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        }
+      }
+    },
+    "/api/v1/safety/run": {
+      "post": {
+        "tags": [
+          "SafetyLink"
+        ],
+        "summary": "Say how the run is going",
+        "description": "For the safety page. Where you are is shown there only after 15 minutes without a word, and forgotten when the run is done.",
+        "operationId": "safetyLinkHear",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/IdempotencyKey"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SafetyRunRequest"
               }
             }
           }
@@ -7554,7 +7857,8 @@
         "enum": [
           "FIT_UPLOAD",
           "GARMIN",
-          "MANUAL"
+          "MANUAL",
+          "HEALTH"
         ]
       },
       "ActivityStreamsDto": {
@@ -10028,6 +10332,12 @@
           },
           "wished": {
             "type": "boolean"
+          },
+          "photo": {
+            "type": [
+              "string",
+              "null"
+            ]
           }
         }
       },
@@ -10093,6 +10403,12 @@
           },
           "by": {
             "type": "string"
+          },
+          "photo": {
+            "type": [
+              "string",
+              "null"
+            ]
           }
         }
       },
@@ -10431,6 +10747,175 @@
               "integer",
               "null"
             ],
+            "format": "int32"
+          }
+        }
+      },
+      "HealthActivityDto": {
+        "type": "object",
+        "required": [
+          "id",
+          "sport",
+          "startAt",
+          "durationS"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "sport": {
+            "$ref": "#/components/schemas/Sport"
+          },
+          "startAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "utcOffsetS": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int32"
+          },
+          "durationS": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "distanceM": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "format": "double"
+          },
+          "avgHr": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int32"
+          },
+          "maxHr": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int32"
+          },
+          "name": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "device": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      },
+      "HealthDayDto": {
+        "type": "object",
+        "required": [
+          "day"
+        ],
+        "properties": {
+          "day": {
+            "type": "string",
+            "format": "date"
+          },
+          "sleepSeconds": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int32"
+          },
+          "deepSeconds": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int32"
+          },
+          "lightSeconds": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int32"
+          },
+          "remSeconds": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int32"
+          },
+          "awakeSeconds": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int32"
+          },
+          "hrv": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int32"
+          },
+          "restingHr": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int32"
+          },
+          "steps": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int32"
+          },
+          "weightKg": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "format": "double"
+          }
+        }
+      },
+      "HealthRequest": {
+        "type": "object",
+        "properties": {
+          "days": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/HealthDayDto"
+            }
+          },
+          "activities": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/HealthActivityDto"
+            }
+          }
+        }
+      },
+      "HealthResultDto": {
+        "type": "object",
+        "required": [
+          "added"
+        ],
+        "properties": {
+          "added": {
+            "type": "integer",
             "format": "int32"
           }
         }
@@ -11559,6 +12044,12 @@
           },
           "followsYou": {
             "type": "boolean"
+          },
+          "photo": {
+            "type": [
+              "string",
+              "null"
+            ]
           }
         }
       },
@@ -12120,6 +12611,12 @@
           },
           "findable": {
             "type": "boolean"
+          },
+          "photo": {
+            "type": [
+              "boolean",
+              "null"
+            ]
           }
         }
       },
@@ -13199,6 +13696,60 @@
           }
         }
       },
+      "SafetyLinkDto": {
+        "type": "object",
+        "properties": {
+          "token": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      },
+      "SafetyRunRequest": {
+        "type": "object",
+        "required": [
+          "startedAt",
+          "distanceM",
+          "seconds"
+        ],
+        "properties": {
+          "startedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "distanceM": {
+            "type": "number",
+            "format": "double"
+          },
+          "seconds": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "lat": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "format": "double"
+          },
+          "lng": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "format": "double"
+          },
+          "doneAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          }
+        }
+      },
       "SaveGymSessionRequest": {
         "type": "object",
         "required": [
@@ -13318,11 +13869,47 @@
           "SKIPPED"
         ]
       },
+      "SeasonAward": {
+        "type": "string",
+        "enum": [
+          "CHAMPION",
+          "DISTANCE",
+          "RUNS",
+          "LONGEST",
+          "CLIMB",
+          "EARLY"
+        ]
+      },
+      "SeasonAwardDto": {
+        "type": "object",
+        "required": [
+          "award",
+          "name",
+          "value",
+          "you"
+        ],
+        "properties": {
+          "award": {
+            "$ref": "#/components/schemas/SeasonAward"
+          },
+          "name": {
+            "type": "string"
+          },
+          "value": {
+            "type": "number",
+            "format": "double"
+          },
+          "you": {
+            "type": "boolean"
+          }
+        }
+      },
       "SeasonEndDto": {
         "type": "object",
         "required": [
           "start",
-          "runners"
+          "runners",
+          "awards"
         ],
         "properties": {
           "start": {
@@ -13333,6 +13920,12 @@
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/SeasonRunnerDto"
+            }
+          },
+          "awards": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SeasonAwardDto"
             }
           }
         }
@@ -14979,6 +15572,41 @@
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/WatchSetDto"
+            }
+          }
+        }
+      },
+      "WonAwardDto": {
+        "type": "object",
+        "required": [
+          "season",
+          "award",
+          "value"
+        ],
+        "properties": {
+          "season": {
+            "type": "string",
+            "format": "date"
+          },
+          "award": {
+            "$ref": "#/components/schemas/SeasonAward"
+          },
+          "value": {
+            "type": "number",
+            "format": "double"
+          }
+        }
+      },
+      "WonAwardsDto": {
+        "type": "object",
+        "required": [
+          "awards"
+        ],
+        "properties": {
+          "awards": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/WonAwardDto"
             }
           }
         }

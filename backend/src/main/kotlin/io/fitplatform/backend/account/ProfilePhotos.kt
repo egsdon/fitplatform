@@ -35,6 +35,21 @@ class ProfilePhotos(private val accounts: AccountRepository, private val blobs: 
 
     fun read(key: String): ByteArray? = blobs.get(key)
 
+    /** Answers with the picture, or that it is still the one the caller has. */
+    fun send(key: String?, ifNoneMatch: String?, response: HttpServletResponse) {
+        val tag = key?.let { "\"${tag(it)}\"" }
+        if (tag != null && tag == ifNoneMatch) {
+            response.status = HttpStatus.NOT_MODIFIED.value()
+            return
+        }
+        val bytes = key?.let(::read) ?: throw missing("No profile picture")
+        response.contentType = MediaType.IMAGE_JPEG_VALUE
+        response.setHeader(HttpHeaders.ETAG, tag)
+        response.setHeader(HttpHeaders.CACHE_CONTROL, "private, no-cache")
+        response.setHeader("X-Content-Type-Options", "nosniff")
+        response.outputStream.write(bytes)
+    }
+
     fun set(userId: UUID, jpeg: ByteArray) {
         Jpeg.require(jpeg)
         val before = key(userId)
@@ -56,6 +71,14 @@ class ProfilePhotos(private val accounts: AccountRepository, private val blobs: 
     private fun drop(key: String) = runCatching { blobs.delete(key) }.onFailure { log.warn("Could not delete an old profile picture", it) }
 
     private fun missing(title: String) = ApiException(HttpStatus.NOT_FOUND, ErrorCodes.NOT_FOUND, title)
+
+    companion object {
+        /** What names a picture to the apps: the end of its key. */
+        fun tag(key: String) = key.substringAfterLast('/').removeSuffix(".jpg")
+
+        /** The key of the picture of profile p, where others may see it. */
+        const val SHOWN = "(select x.photo_key from user_account x where x.id = p.user_id and p.photo_shown) as photo_key"
+    }
 }
 
 @RestController
@@ -66,18 +89,7 @@ class PhotoController(private val photos: ProfilePhotos) {
         @RequestHeader(HttpHeaders.IF_NONE_MATCH, required = false) ifNoneMatch: String?,
         response: HttpServletResponse,
     ) {
-        val key = photos.key(jwt.userId())
-        val tag = key?.let { "\"${it.substringAfterLast('/').removeSuffix(".jpg")}\"" }
-        if (tag != null && tag == ifNoneMatch) {
-            response.status = HttpStatus.NOT_MODIFIED.value()
-            return
-        }
-        val bytes = key?.let(photos::read) ?: throw ApiException(HttpStatus.NOT_FOUND, ErrorCodes.NOT_FOUND, "No profile picture")
-        response.contentType = MediaType.IMAGE_JPEG_VALUE
-        response.setHeader(HttpHeaders.ETAG, tag)
-        response.setHeader(HttpHeaders.CACHE_CONTROL, "private, no-cache")
-        response.setHeader("X-Content-Type-Options", "nosniff")
-        response.outputStream.write(bytes)
+        photos.send(photos.key(jwt.userId()), ifNoneMatch, response)
     }
 
     @PostMapping(ApiPaths.ME_PHOTO, consumes = [MediaType.MULTIPART_FORM_DATA_VALUE])

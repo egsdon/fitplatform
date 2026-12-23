@@ -26,6 +26,7 @@ class ReminderSettingsImpl(private val settings: Settings) : ReminderSettings {
         rival = settings.getBoolean(RIVAL, false),
         streets = settings.getBoolean(STREETS, false),
         birthdays = settings.getBoolean(BIRTHDAYS, false),
+        follows = settings.getBoolean(FOLLOWS, false),
         style = settings.getStringOrNull(STYLE)?.let { saved -> NoteStyle.entries.firstOrNull { it.name == saved } } ?: NoteStyle.FUNNY,
     )
 
@@ -36,6 +37,7 @@ class ReminderSettingsImpl(private val settings: Settings) : ReminderSettings {
         settings.putBoolean(RIVAL, news.rival)
         settings.putBoolean(STREETS, news.streets)
         settings.putBoolean(BIRTHDAYS, news.birthdays)
+        settings.putBoolean(FOLLOWS, news.follows)
         settings.putString(STYLE, news.style.name)
     }
 
@@ -95,6 +97,14 @@ class ReminderSettingsImpl(private val settings: Settings) : ReminderSettings {
 
     override fun tellBirthdays(told: Set<String>) = keep(BIRTHDAYS_TOLD, told.sorted().joinToString("\n").ifEmpty { null })
 
+    override fun followsTold(): Set<String> = settings.getString(FOLLOWS_TOLD, "").split(',').filter { it.isNotBlank() }.toSet()
+
+    override fun tellFollows(told: Set<String>) = keep(FOLLOWS_TOLD, told.sorted().joinToString(",").ifEmpty { null })
+
+    override fun weekSeen(): LocalDate? = settings.getStringOrNull(WEEK)?.let { runCatching { LocalDate.parse(it) }.getOrNull() }
+
+    override fun seeWeek(monday: LocalDate?) = keep(WEEK, monday?.toString())
+
     override fun messageSeen(): String? = settings.getStringOrNull(MESSAGE)
 
     override fun seeMessage(id: String?) = keep(MESSAGE, id)
@@ -116,6 +126,9 @@ class ReminderSettingsImpl(private val settings: Settings) : ReminderSettings {
     private companion object {
         const val MESSAGE = "message_seen"
         const val SEASON = "season_seen"
+        const val WEEK = "week_seen"
+        const val FOLLOWS = "notify_follows"
+        const val FOLLOWS_TOLD = "follows_told"
         const val BIRTHDAYS = "notify_birthdays"
         const val BIRTHDAYS_TOLD = "birthdays_told"
         const val GIFT = "plus_gift_seen"

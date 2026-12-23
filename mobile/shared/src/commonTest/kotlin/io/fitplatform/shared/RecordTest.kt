@@ -144,7 +144,7 @@ class RunRecorderTest {
     private val said = mutableListOf<String>()
     private val buzzes = mutableListOf<Int>()
     private val voice = object : RunVoice {
-        override fun say(text: String, hype: Boolean) { said += text }
+        override fun say(text: String, hype: Boolean, language: String) { said += text }
         override fun buzz(times: Int) { buzzes += times }
         override fun quiet() = Unit
     }

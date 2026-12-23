@@ -53,6 +53,8 @@ class NewActivity(
     val splitsMile: List<SplitDto>,
     val bestEfforts: List<BestEffort>,
     val now: Instant,
+    /** Its id where it came from. */
+    val externalId: String? = null,
 )
 
 data class ActivityDetailRow(
@@ -92,10 +94,10 @@ class Overlap(val id: UUID, val recorder: Recorder, val hasStory: Boolean)
 
 /** How an activity came to be, the one that knows least first. */
 enum class Recorder {
-    HAND, PHONE, WATCH;
+    HAND, HEALTH, PHONE, WATCH;
 
     companion object {
-        fun of(source: ActivitySource, device: DeviceDto?) = if (source == ActivitySource.MANUAL) HAND else if (device?.isPhone == true) PHONE else WATCH
+        fun of(source: ActivitySource, device: DeviceDto?) = if (source == ActivitySource.MANUAL) HAND else if (source == ActivitySource.HEALTH) HEALTH else if (device?.isPhone == true) PHONE else WATCH
     }
 }
 
@@ -108,6 +110,11 @@ class ActivityRepository(private val jdbc: JdbcClient) {
         jdbc.sql("select id from activity where user_id = :u and fit_sha256 = :sha and deleted_at is null")
             .param("u", userId).param("sha", sha)
             .query { rs, _ -> rs.uuid("id") }.optional().orElse(null)
+
+    /** Whether it ever came in, deleted since or not. */
+    fun knowsExternal(userId: UUID, source: ActivitySource, externalId: String): Boolean =
+        jdbc.sql("select exists (select 1 from activity where user_id = :u and source = :s and external_id = :e)")
+            .param("u", userId).param("s", source.name).param("e", externalId).query(Boolean::class.java).single()
 
     /** The same sport at the same time, for at least half of the shorter one: two devices along on one outing. */
     fun findOverlapping(userId: UUID, sport: Sport, startAt: Instant, elapsedS: Double): List<Overlap> =
@@ -148,14 +155,14 @@ class ActivityRepository(private val jdbc: JdbcClient) {
         jdbc.sql(
             """
             insert into activity (
-              id, user_id, source, fit_file_key, fit_sha256, original_file_name, sport, sub_sport, fit_sport, name,
+              id, user_id, source, external_id, fit_file_key, fit_sha256, original_file_name, sport, sub_sport, fit_sport, name,
               start_at, utc_offset_s, elapsed_s, timer_s, moving_s, distance_m, avg_speed_mps, max_speed_mps,
               avg_hr, max_hr, avg_cadence, max_cadence, avg_power, max_power, total_ascent_m, total_descent_m, calories,
               training_load, training_load_method, training_load_max_hr, device_training_load,
               start_lat, start_lng, polyline, splits_km, splits_mile,
               device_manufacturer, device_product, device_software, shoe_id, version, created_at, updated_at, change_seq
             ) values (
-              :id, :u, :source, :key, :sha, :fileName, :sport, :subSport, :fitSport, :name,
+              :id, :u, :source, :external, :key, :sha, :fileName, :sport, :subSport, :fitSport, :name,
               :startAt, :offset, :elapsed, :timer, :moving, :distance, :avgSpeed, :maxSpeed,
               :avgHr, :maxHr, :avgCadence, :maxCadence, :avgPower, :maxPower, :ascent, :descent, :calories,
               :load, :loadMethod, :loadMaxHr, :deviceLoad,
@@ -166,7 +173,7 @@ class ActivityRepository(private val jdbc: JdbcClient) {
             )
             """,
         )
-            .param("id", a.id).param("u", a.userId).param("source", a.source.name)
+            .param("id", a.id).param("u", a.userId).param("source", a.source.name).param("external", a.externalId)
             .param("key", a.fitFileKey).param("sha", a.fitSha256).param("fileName", a.originalFileName)
             .param("sport", p.sport.name).param("subSport", p.subSport).param("fitSport", p.fitSport).param("name", a.name)
             .param("startAt", p.startAt.toOffsetDateTime()).param("offset", p.utcOffsetS)

@@ -1,5 +1,6 @@
 package io.fitplatform.backend.friends
 
+import io.fitplatform.backend.account.ProfilePhotos
 import io.fitplatform.backend.activity.ActivityMetrics
 import io.fitplatform.backend.activity.ActivityRepository
 import io.fitplatform.backend.admin.Switch
@@ -99,7 +100,7 @@ class FriendRuns(private val jdbc: JdbcClient, private val activities: ActivityR
 
     private fun read(userId: UUID, runner: UUID?): List<FriendRunDto> = jdbc.sql(
         """
-        select a.id, a.user_id, p.display_name, a.start_at, a.utc_offset_s, a.distance_m, a.moving_s,
+        select a.id, a.user_id, p.display_name, ${ProfilePhotos.SHOWN}, a.start_at, a.utc_offset_s, a.distance_m, a.moving_s,
                (select count(*) from cheer c where c.activity_id = a.id) as cheers,
                exists (select 1 from cheer c where c.activity_id = a.id and c.user_id = :u) as cheered,
                $RACED and a.start_lat is not null and a.distance_m >= ${GhostDto.LEAST_M} as can_race
@@ -108,7 +109,7 @@ class FriendRuns(private val jdbc: JdbcClient, private val activities: ActivityR
     ).param("runner", runner, java.sql.Types.OTHER).param("u", userId).param("from", from().toOffsetDateTime()).param("most", MOST).query { rs, _ ->
         FriendRunDto(
             rs.uuid("id").toString(), rs.getString("display_name"), rs.instant("start_at"), rs.getObject("utc_offset_s") as Int?,
-            rs.getObject("distance_m") as Double?, rs.getObject("moving_s") as Double?, rs.getInt("cheers"), rs.getBoolean("cheered"), canRace = rs.getBoolean("can_race"), by = rs.uuid("user_id").toString(),
+            rs.getObject("distance_m") as Double?, rs.getObject("moving_s") as Double?, rs.getInt("cheers"), rs.getBoolean("cheered"), canRace = rs.getBoolean("can_race"), by = rs.uuid("user_id").toString(), photo = rs.getString("photo_key")?.let(ProfilePhotos::tag),
         )
     }.list()
 

@@ -17,7 +17,8 @@ targets:
         Release:
           API_BASE_URL: ${FITPLATFORM_API_BASE_URL}
     entitlements:
-      properties:REPLACE: {}
+      properties:REPLACE:
+        com.apple.developer.healthkit: true
 schemes:
   FitPlatform:
     build:

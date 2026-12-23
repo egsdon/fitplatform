@@ -20,6 +20,7 @@ import io.fitplatform.shared.UiText
 import io.fitplatform.shared.calendar.TrainingFormat
 import io.fitplatform.shared.calendar.WorkoutState
 import io.fitplatform.shared.calendar.WorkoutWords
+import io.fitplatform.shared.calendar.title
 import io.fitplatform.shared.load
 import io.fitplatform.shared.rank.RankWords
 import io.fitplatform.shared.rank.SeasonOver
@@ -153,7 +154,7 @@ class MorningReminders(
         val evenings = training.cachedCalendar(today, tomorrow)?.weeks.orEmpty().flatMap { it.days }.filter { it.date in today..tomorrow && it.date !in runs }.mapNotNull { day ->
             val workout = day.workouts.firstOrNull { it.definition.sport == Sport.RUNNING && TrainingFormat.state(it, today) == WorkoutState.PLANNED } ?: return@mapNotNull null
             val seed = day.date.toEpochDays().toInt()
-            Nudge(EVENING_ID + seed, evening(day.date), words(uiText(Res.string.notify_evening, workout.definition.name)), words(Jokes.evening(style, seed)))
+            Nudge(EVENING_ID + seed, evening(day.date), words(uiText(Res.string.notify_evening, workout.title)), words(Jokes.evening(style, seed)))
         }
         val last = runs.maxOrNull()
         val quiet = last?.let { QUIET_DAYS.map { n -> n to it.plus(DatePeriod(days = n)) } }.orEmpty().filter { (_, day) -> evenings.none { it.at == evening(day) } }.map { (n, day) ->
@@ -179,7 +180,7 @@ class MorningReminders(
             val seed = day.date.toEpochDays().toInt()
             val joke = Jokes.morning(style, seed)?.let { words(it) }
             val full = if (joke == null) text else "${text.removeSuffix(".")}. $joke"
-            Nudge(seed, at, words(uiText(Res.string.reminder_title, workout.definition.name)), full)
+            Nudge(seed, at, words(uiText(Res.string.reminder_title, workout.title)), full)
         }
     }
 

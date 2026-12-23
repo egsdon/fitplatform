@@ -22,6 +22,7 @@ import io.fitplatform.shared.calendar.RaceCard
 import io.fitplatform.shared.calendar.SentToGarmin
 import io.fitplatform.shared.calendar.adviceParts
 import io.fitplatform.shared.calendar.raceAhead
+import io.fitplatform.shared.calendar.title
 import io.fitplatform.shared.friends.CheerSheet
 import io.fitplatform.shared.friends.DuelCard
 import io.fitplatform.shared.friends.FriendsViewModel
@@ -68,6 +69,7 @@ import io.fitplatform.contracts.api.profile.UnitSystem
 import io.fitplatform.shared.rank.RankCard
 import io.fitplatform.shared.rank.RankWords
 import io.fitplatform.shared.rank.SeasonCard
+import io.fitplatform.shared.rank.WeekOverCard
 import io.fitplatform.shared.record.RecordSports
 import io.fitplatform.shared.record.RecordingCard
 import io.fitplatform.shared.record.RunRecorder
@@ -177,6 +179,7 @@ fun HomeScreen(
     onOpenFriends: () -> Unit = {},
     onOpenRank: () -> Unit = {},
     onOpenSeason: (LocalDate) -> Unit = {},
+    onOpenWeek: (LocalDate) -> Unit = {},
 ) {
     val recording by koinInject<RunRecorder>().state.collectAsStateWithLifecycle()
     val vm = koinViewModel<HomeViewModel>()
@@ -201,6 +204,7 @@ fun HomeScreen(
     val plus by plusBook.state.collectAsStateWithLifecycle()
     val gift by plusBook.gift.collectAsStateWithLifecycle()
     val seasonOver by vm.seasonOver.collectAsStateWithLifecycle()
+    val weekOver by vm.weekOver.collectAsStateWithLifecycle()
     val rank by vm.rank.collectAsStateWithLifecycle()
     // Until it is known whether there are friends, nothing: the other hill would show for a moment.
     val climb = remember(together.friends, together.error, rank) {
@@ -293,6 +297,7 @@ fun HomeScreen(
             part(key = "birthday-${f.id}") { FriendBirthdayCard(f, together.busy, Modifier.padding(bottom = 14.dp)) { friends.wish(f) } }
         }
         seasonOver?.let { o -> part(key = "season") { SeasonCard(o, Modifier.padding(bottom = 14.dp)) { onOpenSeason(o.season.start) } } }
+        weekOver?.let { w -> part(key = "week-over") { WeekOverCard(w, s.units, Modifier.padding(bottom = 14.dp)) { onOpenWeek(w.monday) } } }
         if (recording.active) part(key = "recording") { Box(Modifier.padding(bottom = 14.dp)) { RecordingCard(recording, s.units, onRecord) } }
         else if (recording.waiting > 0) part(key = "recording") { SmallNote(pluralStringResource(Res.plurals.record_waiting, recording.waiting, recording.waiting), Modifier.padding(bottom = 14.dp)) }
         if (!s.loaded) {
@@ -480,10 +485,10 @@ private fun todayOn(s: HomeState, onOpenWorkout: (String) -> Unit, onOpenActivit
     val start = s.currentPlan?.startDate?.takeIf { it > s.today }
     return when {
         toDo != null -> OnToday(
-            toDo.definition.name, WorkoutWords.besideSize(toDo, s.units)?.resolve()?.replaceFirstChar { it.uppercase() },
+            toDo.title.resolve(), WorkoutWords.besideSize(toDo, s.units)?.resolve()?.replaceFirstChar { it.uppercase() },
             size = WorkoutWords.size(toDo, s.units)?.resolve(),
         ) { onOpenWorkout(toDo.id) }
-        done != null -> OnToday(done.definition.name, workoutLine(done, s.units).resolve()) { onOpenWorkout(done.id) }
+        done != null -> OnToday(done.title.resolve(), workoutLine(done, s.units).resolve()) { onOpenWorkout(done.id) }
         run != null -> OnToday(run.name, ActivityFormat.lineWithSize(run, s.units).resolve()) { onOpenActivity(run.id) }
         start != null -> OnToday(pluralStringResource(Res.plurals.days_to_go, s.today.daysUntil(start), s.today.daysUntil(start)), stringResource(Res.string.calendar_plan_starts, Dates.dayMonthLong(start, s.today.year).resolve()))
         s.week == null -> OnToday(stringResource(Res.string.calendar_not_saved_title), stringResource(Res.string.calendar_not_saved_week))
@@ -554,7 +559,7 @@ private fun AlsoToday(s: HomeState, onOpenWorkout: (String) -> Unit, onOpenActiv
             alsoWorkouts.map<PlannedWorkout, @Composable () -> Unit> { w ->
                 {
                     FitRow(
-                        w.definition.name,
+                        w.title.resolve(),
                         remark = listOfNotNull(TrainingFormat.stateLabel(TrainingFormat.state(w, s.today)).takeUnless { w.isStrength && w.status == ScheduledWorkoutStatus.PLANNED }, workoutLine(w, s.units)).joinedBy(", ").resolve(),
                         onClick = { onOpenWorkout(w.id) },
                     )

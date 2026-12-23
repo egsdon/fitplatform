@@ -2,6 +2,7 @@ package io.fitplatform.backend.account
 
 import io.fitplatform.backend.common.toOffsetDateTime
 import io.fitplatform.backend.gym.GymRepository
+import io.fitplatform.backend.health.PhoneHealthRepository
 import io.fitplatform.backend.identity.AuthService
 import io.fitplatform.backend.journey.JourneyRepository
 import io.fitplatform.backend.shoe.ShoeRepository
@@ -121,6 +122,9 @@ class AccountRepository(private val jdbc: JdbcClient) {
             followers = list("select p.display_name || case when f.accepted then '' else ', asks' end from follow f join user_profile p on p.user_id = f.user_id where f.followed_id = :u order by f.since"),
             runsSeenBy = list("select runs_for from user_profile where user_id = :u").firstOrNull(),
             findable = list("select user_id::text from user_profile where user_id = :u and findable").isNotEmpty(),
+            photoShown = list("select user_id::text from user_profile where user_id = :u and photo_shown").isNotEmpty(),
+            seasonAwards = list("select season || ', ' || kind || ', ' || value from season_award where user_id = :u order by season, kind"),
+            safetyLink = list("select coalesce('run of ' || started_at || coalesce(', at ' || lat || ' ' || lng, ''), 'no run') from safety_link where user_id = :u").firstOrNull(),
             crashes = list("select at || ', ' || app_version || ', ' || error from crash_report where user_id = :u order by at"),
         )
     }
@@ -189,6 +193,7 @@ class AccountService(
     private val garminSync: GarminSyncRepository,
     private val garminPredictions: GarminPredictionRepository,
     private val garminHealth: GarminHealthRepository,
+    private val phoneHealth: PhoneHealthRepository,
     private val shoes: ShoeRepository,
     private val streets: StreetsRepository,
     private val gym: GymRepository,
@@ -308,6 +313,7 @@ class AccountService(
                         it.intensityModerate, it.intensityVigorous, it.intensityGoal,
                     )
                 },
+                phoneHealth = phoneHealth.days(userId, java.time.LocalDate.of(1900, 1, 1), farFuture.toJavaLocalDate()),
                 garminFitness = garminHealth.fitness(userId)?.let { ExportedFitnessDto(it.fitnessAge, it.age, it.weekStartsOn?.name) },
                 journeys = journeys.all(userId),
                 letters = letters.all(userId).mapKeys { it.key.toString() },

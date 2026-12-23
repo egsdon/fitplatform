@@ -138,10 +138,10 @@ internal object WorkoutWords {
 
     /** "Squats, Calf raises, Plank": what a strength session is made of. */
     private fun exercises(d: WorkoutDefinition): UiText? = d.blocks().flatten().filter { it.intent == StepIntent.ACTIVE }.mapNotNull { it.notes?.substringBefore(',') }.distinct()
-        .takeIf { it.isNotEmpty() }?.let { all -> UiText.Plain(all.joinToString(", ")) }
+        .takeIf { it.isNotEmpty() }?.let { all -> all.map { n -> PlanWords.note(n) }.joinedBy(", ") }
 
     /** "Long run, 14 km"; a name alone when its size isn't known. */
-    fun nameAndSize(w: PlannedWorkout, units: UnitSystem): UiText = listOfNotNull(UiText.Plain(w.definition.name), size(w, units)).joinedBy(", ")
+    fun nameAndSize(w: PlannedWorkout, units: UnitSystem): UiText = listOfNotNull(w.title, size(w, units)).joinedBy(", ")
 
     /** "14 km", or "45 min" for one that goes by time. */
     fun size(w: PlannedWorkout, units: UnitSystem): UiText? = distance(w, units) ?: w.estimate.durationSeconds?.let { TrainingFormat.hoursMinutes(it) }

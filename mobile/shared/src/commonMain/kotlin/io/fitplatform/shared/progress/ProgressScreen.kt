@@ -77,6 +77,7 @@ import io.fitplatform.shared.rank.RankCard
 import io.fitplatform.shared.resolve
 import io.fitplatform.shared.resources.Res
 import io.fitplatform.shared.resources.action_try_again
+import io.fitplatform.shared.resources.board_title
 import io.fitplatform.shared.resources.count_weeks
 import io.fitplatform.shared.resources.friends_title
 import io.fitplatform.shared.resources.journey_title
@@ -134,6 +135,7 @@ import io.fitplatform.shared.resources.then_title
 import io.fitplatform.shared.resources.trophies_count
 import io.fitplatform.shared.resources.trophies_title
 import io.fitplatform.shared.resources.vo2max_add_you
+import io.fitplatform.shared.resources.week_title
 import io.fitplatform.shared.resources.year_title
 import io.fitplatform.shared.resources.unit_kilometers_short
 import io.fitplatform.shared.resources.unit_miles_short
@@ -158,7 +160,7 @@ import org.koin.compose.viewmodel.koinViewModel
 @Composable
 fun ProgressScreen(
     onOpenActivity: (String) -> Unit, onOpenYear: () -> Unit = {}, onOpenJourney: () -> Unit = {}, onOpenTrophies: () -> Unit = {}, onOpenRank: () -> Unit = {}, onOpenFriends: () -> Unit = {}, onOpenThenNow: () -> Unit = {},
-    onOpenStreets: () -> Unit = {},
+    onOpenStreets: () -> Unit = {}, onOpenBoard: () -> Unit = {}, onOpenWeek: () -> Unit = {},
 ) {
     val vm = koinViewModel<ProgressViewModel>()
     val s by vm.state.collectAsStateWithLifecycle()
@@ -183,7 +185,7 @@ fun ProgressScreen(
         if (s.offline) part(key = "offline") { SmallNote(stringResource(Res.string.progress_offline), Modifier.padding(bottom = 12.dp)) }
         s.error?.takeIf { p != null }?.let { part(key = "error") { MessageBanner(it, Modifier.padding(bottom = 12.dp), isError = true) } }
         when {
-            p != null -> progressParts(p, s, vm, onOpenActivity, onOpenYear, onOpenJourney, onOpenTrophies, onOpenStreets, onOpenRank, onOpenFriends, onOpenThenNow)
+            p != null -> progressParts(p, s, vm, onOpenActivity, onOpenYear, onOpenJourney, onOpenTrophies, onOpenStreets, onOpenRank, onOpenFriends, onOpenThenNow, onOpenBoard, onOpenWeek)
             s.loading -> loadingPart()
             else -> part(key = "failed") {
                 EmptyState(
@@ -298,6 +300,8 @@ private fun LazyListScope.progressParts(
     onOpenStreets: () -> Unit,
     onOpenRank: () -> Unit, onOpenFriends: () -> Unit,
     onOpenThenNow: () -> Unit,
+    onOpenBoard: () -> Unit,
+    onOpenWeek: () -> Unit,
 ) {
     val none = p.weeks.none { it.runs > 0 }
     part(key = "total") {
@@ -325,7 +329,14 @@ private fun LazyListScope.progressParts(
     }
     s.rank?.let { r ->
         part(key = "rank", top = 16.dp) { RankCard(r, onOpenRank) }
-        part(key = "friends", top = 10.dp) { RowsCard(listOf { FitRow(stringResource(Res.string.friends_title), Modifier.testTag(TestTags.OPEN_FRIENDS), onClick = onOpenFriends) }) }
+        part(key = "friends", top = 10.dp) {
+            RowsCard(
+                listOf(
+                    { FitRow(stringResource(Res.string.board_title), Modifier.testTag(TestTags.OPEN_BOARD), onClick = onOpenBoard) },
+                    { FitRow(stringResource(Res.string.friends_title), Modifier.testTag(TestTags.OPEN_FRIENDS), onClick = onOpenFriends) },
+                ),
+            )
+        }
         part(key = "challenges", top = 30.dp) { ChallengesPart(r.challenges) }
     }
     part(key = "explore", top = 30.dp) {
@@ -360,6 +371,7 @@ private fun LazyListScope.progressParts(
                             )
                         }
                     },
+                    if (p.weeks.dropLast(1).lastOrNull()?.let { it.runs > 0 } == true) ({ FitRow(stringResource(Res.string.week_title), Modifier.testTag(TestTags.OPEN_WEEK), onClick = onOpenWeek) }) else null,
                     meters?.let { { FitRow(stringResource(Res.string.then_title), Modifier.testTag(TestTags.OPEN_THEN), onClick = onOpenThenNow) } },
                 ),
             )

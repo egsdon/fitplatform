@@ -28,6 +28,7 @@ Status: **proposal**, except §3.2 auth and profile (**implemented**, Phase 1), 
 | PUT | `/me/profile` | Full `UpdateProfileRequest` (display name, timezone, units, birth date, sex, height, weight, max/resting HR, rest days). Requires `If-Match`. Body measurements are stored and sent in metric (cm, kg); the app currently edits them in metric too, even for imperial users (imperial entry is a planned polish item). HR zones and availability arrive with the training engine (Phase 4) |
 | GET | `/me/export` | A ZIP (`Content-Disposition: attachment`) of everything stored about you: `README.txt`; `account.json` (`AccountExportDto`: account, profile, records, plans with their weeks and workouts, your own workouts, the coach's proposals and every model request); and per activity `activities/<date>_<id>.json` (`ExportedActivityDto`: the detail and every recorded sample) plus the file you imported, as uploaded. Streamed, never held in memory. Not included: the password hash, tokens, idempotency records |
 | GET, PUT | `/me/account` | `AccountDto`: email, phone number, since when. `PUT {phone}` changes the number, null or blank takes it away; the email can't be changed |
+| PUT, DELETE | `/me/health` | Days and activities from the phone's health app: at most 40 days and 200 activities at once. Sending a day again replaces it, a known activity is skipped. `DELETE` takes the days away, activities stay |
 | GET, POST, DELETE | `/me/photo` | The profile picture, a JPEG the app has cropped: at most 1 MB and 2048 pixels a side. `POST` as multipart `file`. `GET` answers `404` without one and `304` for the `ETag` in `If-None-Match` |
 | POST | `/me/password` | `{currentPassword, newPassword, refreshToken?}` → `204`; the other devices are signed out. `403 INVALID_CREDENTIALS` for a wrong current password. Ignores `Idempotency-Key`, like `/me/delete` |
 | POST | `/me/delete` | `{password}` → `204`: deletes the account; every table cascades from it, then its stored files are removed. `403 INVALID_CREDENTIALS` for a wrong password (403, not 401, so the app doesn't refresh tokens for nothing); `404` if already deleted, which the app treats as done. Ignores `Idempotency-Key`, so no fingerprint of a request with a password is stored. **Not built yet:** once Garmin is connected (Phase 3), deletion must also deregister the user from Garmin |
@@ -40,6 +41,8 @@ Status: **proposal**, except §3.2 auth and profile (**implemented**, Phase 1), 
 |---|---|---|
 | POST | `/safety/reports` | Reports a person, or one of their comments; at most 20 a day |
 | GET, POST, DELETE | `/safety/blocks[/{id}]` | Those you blocked. Neither sees the other any more, anywhere |
+| GET, POST, DELETE | `/safety/link` | The page for someone at home, `/watch/{token}` on the server, without an account. `POST` makes a new address and ends the one before |
+| POST | `/safety/run` | How the run goes, about once a minute, or that it is over (`doneAt`). The page shows the last place only after 15 quiet minutes, and forgets the run after a day |
 
 Names, comments and crew names with a word from `rude-words.txt` are refused.
 
@@ -75,9 +78,10 @@ Names, comments and crew names with a word from `rude-words.txt` are refused.
 | PUT | `/streets/sharing` | `{sharing}`: play for the streets against the others in your town, or stop. While on, `territory.others` lists them with what they hold; they see your name and yours, never near where your runs start or end |
 | GET, PUT | `/rank/town` | The runners of the town where most of your runs start who joined its ranking, most points first; empty until you join. `PUT {joined}` joins or leaves. The others see your name and points, nothing else |
 | GET | `/people?q=` | People by the start of any word of their name, at least 2 letters. Only those who let themselves be found, and those you have to do with |
-| GET, PUT | `/people/privacy` | `{runs, findable}`: who sees your runs (`EVERYONE`, `FOLLOWERS`, `ME`), and whether you are found by name |
+| GET, PUT | `/people/privacy` | `{runs, findable, photo}`: who sees your runs (`EVERYONE`, `FOLLOWERS`, `ME`), whether you are found by name, and whether others see your picture |
 | GET | `/people/requests` | Who asks to follow you. `PUT /people/requests/{id}` lets them, `DELETE` says no; they aren't told |
 | GET | `/people/{id}` | Someone's page: name and counts for anyone; points and runs for those who may see them (`open`) |
+| GET | `/people/{id}/photo` | Their picture, where they show it: `404` otherwise |
 | PUT, DELETE | `/people/{id}/follow` | Follow, at once or by asking, or stop. Two who follow each other are friends |
 | DELETE | `/people/{id}/follower` | Take away a follower |
 | GET | `/people/{id}/followers`, `/people/{id}/following` | Those lists, where the page is open to you |
@@ -90,6 +94,7 @@ Names, comments and crew names with a word from `rude-words.txt` are refused.
 | PUT | `/friends/birthday` | `{sharing}`: let friends know when it is your birthday. Off at first. `GET /friends` then has `birthday` for a friend on their day, by their own clock, and `wishes`, who wished you a happy one |
 | POST | `/friends/{id}/wish` | Wish a friend a happy birthday, once, on the day |
 | GET | `/friends/season` | The season that ended last: you and your friends by the most points each had on a day of it |
+| GET | `/friends/awards` | What you won among your friends in seasons that are over |
 | PUT | `/friends/runs/{id}/cheer` | `{on}`: cheer a friend's run, or take it back |
 | POST | `/friends/runs/{id}/comments` | `{text}`: up to 140 characters under a friend's run or your own. `DELETE /friends/comments/{id}` takes away your own, or any under your run |
 | GET | `/friends/runs/{id}/ghost` | A friend's run to race: the way with both ends cut off, and the seconds at each of its points without the pauses |

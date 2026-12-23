@@ -33,6 +33,9 @@ import io.fitplatform.shared.resolve
 import io.fitplatform.shared.resources.Res
 import io.fitplatform.shared.resources.notify_birthdays
 import io.fitplatform.shared.resources.notify_birthdays_text
+import io.fitplatform.shared.resources.notify_follows
+import io.fitplatform.shared.resources.notify_follows_name
+import io.fitplatform.shared.resources.notify_follows_text
 import io.fitplatform.shared.resources.notify_rival
 import io.fitplatform.shared.resources.notify_rival_name
 import io.fitplatform.shared.resources.notify_rival_text
@@ -88,6 +91,7 @@ internal fun MorningReminderPart(vm: ReminderViewModel = koinViewModel()) {
                 { FitSwitchRow(stringResource(Res.string.notify_weekly), news.weekly, { on -> toggle(on, { vm.setWeekly(true) }, { vm.setWeekly(false) }) }, Modifier.testTag(TestTags.NOTIFY_WEEKLY), remark = stringResource(Res.string.notify_weekly_text)) },
                 { FitSwitchRow(stringResource(Res.string.notify_rival), news.rival, { on -> toggle(on, { vm.setRival(true) }, { vm.setRival(false) }) }, Modifier.testTag(TestTags.NOTIFY_RIVAL), remark = stringResource(Res.string.notify_rival_text)) },
                 { FitSwitchRow(stringResource(Res.string.notify_birthdays), news.birthdays, { on -> toggle(on, { vm.setBirthdays(true) }, { vm.setBirthdays(false) }) }, Modifier.testTag(TestTags.NOTIFY_BIRTHDAYS), remark = stringResource(Res.string.notify_birthdays_text)) },
+                { FitSwitchRow(stringResource(Res.string.notify_follows), news.follows, { on -> toggle(on, { vm.setFollows(true) }, { vm.setFollows(false) }) }, Modifier.testTag(TestTags.NOTIFY_FOLLOWS), remark = stringResource(Res.string.notify_follows_text)) },
                 { FitSwitchRow(stringResource(Res.string.notify_streets), news.streets, { on -> toggle(on, { vm.setStreets(true) }, { vm.setStreets(false) }) }, Modifier.testTag(TestTags.NOTIFY_STREETS), remark = stringResource(Res.string.notify_streets_text)) },
             ),
         )
@@ -110,6 +114,11 @@ internal fun MorningReminderPart(vm: ReminderViewModel = koinViewModel()) {
 @Composable
 internal fun RivalNoteRow(name: String, modifier: Modifier = Modifier, vm: ReminderViewModel = koinViewModel()) =
     NoteRow(stringResource(Res.string.notify_rival_name, name), { it.rival }, vm::setRival, TestTags.NOTIFY_RIVAL, modifier, vm)
+
+/** Switches the note about someone who asks to follow you on or off, beside those who ask. */
+@Composable
+internal fun FollowNoteRow(modifier: Modifier = Modifier, vm: ReminderViewModel = koinViewModel()) =
+    NoteRow(stringResource(Res.string.notify_follows_name), { it.follows }, vm::setFollows, TestTags.NOTIFY_FOLLOWS, modifier, vm)
 
 /** Switches the note about a street taken on or off, beside those who can take them. */
 @Composable

@@ -1,0 +1,5 @@
+NSCameraUsageDescription = "Për të bërë foton e profilit.";
+NSLocationWhenInUseUsageDescription = "Për të regjistruar vrapimet e tua.";
+NSBluetoothAlwaysUsageDescription = "Për të lexuar rripin e rrahjeve.";
+NSHealthShareUsageDescription = "Për të shfaqur gjumin, zemrën, hapat, peshën dhe vrapimet e orës.";
+NSHealthUpdateUsageDescription = "Për t'i ruajtur atje vrapimet e tua.";

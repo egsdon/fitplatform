@@ -238,7 +238,7 @@ fun WorkoutScreen(id: String, onBack: () -> Unit, onOpenActivity: (String) -> Un
     when (dialog) {
         WorkoutDialog.MOVE -> if (w != null) {
             DaySheet(
-                title = stringResource(Res.string.move_title, w.definition.name),
+                title = stringResource(Res.string.move_title, w.title.resolve()),
                 subtitle = stringResource(Res.string.move_dots),
                 initial = maxOf(w.scheduledOn, s.today).let { if (it == w.scheduledOn) it.plus(DatePeriod(days = 1)) else it },
                 today = s.today,
@@ -296,7 +296,7 @@ private fun whenWords(w: PlannedWorkout, today: LocalDate): UiText {
 /** What it is, and how long and far; once run, how much of it was on target. */
 @Composable
 private fun WorkoutTitle(w: PlannedWorkout, s: WorkoutUiState) {
-    val name = w.definition.name
+    val name = w.title.resolve()
     val percent = w.compliance?.inTargetPercent.takeIf { w.status == ScheduledWorkoutStatus.COMPLETED }
     if (percent != null) {
         RollingText(stringResource(Res.string.workout_percent, percent), style = MaterialTheme.typography.displayMedium)
@@ -462,7 +462,7 @@ private fun StepsList(definition: WorkoutDefinition, units: UnitSystem, zones: L
     fun paced(steps: List<WorkoutStep>): Boolean = steps.any { if (it is WorkoutStep.Single) it.target is StepTarget.Pace else it is WorkoutStep.Repeat && paced(it.steps) }
     SectionTitle(stringResource(Res.string.workout_steps), remark = if (paced(definition.steps)) WorkoutWords.paceUnit(sport, units).resolve() else null)
     definition.description?.takeIf { it.isNotBlank() }?.let {
-        Text(it, Modifier.padding(bottom = 8.dp), style = MaterialTheme.typography.bodyLarge, color = FitColors.Muted)
+        Text(PlanWords.note(it).resolve(), Modifier.padding(bottom = 8.dp), style = MaterialTheme.typography.bodyLarge, color = FitColors.Muted)
     }
     definition.steps.forEach { StepOrRepeat(it, sport, units, zones, depth = 0) }
 }
@@ -495,7 +495,7 @@ private fun StepRow(step: WorkoutStep.Single, sport: Sport, units: UnitSystem, z
             horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically,
         ) {
             val rest = step.intent == StepIntent.REST
-            Text(if (rest) purpose else exercise ?: purpose, Modifier.weight(1f), style = if (rest) MaterialTheme.typography.bodyMedium else MaterialTheme.typography.titleMedium, color = if (rest) FitColors.Muted else FitColors.White)
+            Text(if (rest) purpose else exercise?.let { PlanWords.note(it).resolve() } ?: purpose, Modifier.weight(1f), style = if (rest) MaterialTheme.typography.bodyMedium else MaterialTheme.typography.titleMedium, color = if (rest) FitColors.Muted else FitColors.White)
             Text(WorkoutWords.length(step.duration).resolve(), style = if (rest) MaterialTheme.typography.bodyMedium else MaterialTheme.typography.titleLarge, color = if (rest) FitColors.Muted else FitColors.White)
         }
         return

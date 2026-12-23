@@ -1,0 +1,132 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Albanian. What is left out here is the same as in values/jokes.xml. -->
+<resources>
+    <string-array name="joke_morning_funny">
+        <item>Këpucët janë gati nga gëzimi.</item>
+        <item>Kauçi do të jetë aty edhe pas vrapimit.</item>
+        <item>Vetja e së nesërmes të falënderon.</item>
+        <item>Këmbë, kjo është rruga. Rrugë, këto janë këmbët.</item>
+        <item>Mëngjesi ka shije më të mirë pas vrapimit.</item>
+        <item>Diku një qen pret ta përshëndesësh.</item>
+        <item>Mjafton të nisesh. Pastaj s'ke nga ia mban.</item>
+    </string-array>
+    <string-array name="joke_morning_roast">
+        <item>Shtyrja e alarmit s'quhet interval.</item>
+        <item>Plani beson te ti. Dikush duhet ta bëjë.</item>
+        <item>Ora kushtoi tepër për të treguar vetëm orën.</item>
+        <item>Askush s'ka thyer rekord nga krevati.</item>
+        <item>Ti e zgjodhe këtë plan. Mbaje.</item>
+        <item>Telefonoi rruga. Mendon se po i shmangesh.</item>
+        <item>Lidhja e këpucëve është pjesa e vështirë. Kështu thonë.</item>
+    </string-array>
+    <string-array name="joke_evening_plain">
+        <item>Ka ende kohë.</item>
+    </string-array>
+    <string-array name="joke_evening_funny">
+        <item>Kauçi po fiton. Ka ende kohë.</item>
+        <item>Këpucët po shikojnë derën.</item>
+        <item>Edhe drita e hënës është mot për vrapim.</item>
+        <item>Vrapove tashmë? Atëherë mos më dëgjo dhe ndihu krenar.</item>
+        <item>Darka pret. Darka ka durim.</item>
+    </string-array>
+    <string-array name="joke_evening_roast">
+        <item>„Dal më vonë.“ Ja, është më vonë.</item>
+        <item>Kauçi 1, ti 0. Revansh?</item>
+        <item>Plani yt sapo psherëtiu. E dëgjova.</item>
+        <item>Sikur arsyetimet të ishin kilometra, do të kishe mbaruar.</item>
+        <item>Vrapove tashmë? Provoje. Sinkronizoje orën.</item>
+    </string-array>
+    <string-array name="joke_quiet_plain">
+        <item>Mjafton një i shkurtër për t'u rikthyer.</item>
+    </string-array>
+    <string-array name="joke_quiet_funny">
+        <item>Këpucët të kanë shpallur të humbur.</item>
+        <item>Qentë e lagjes po pyesin për ty.</item>
+        <item>Ora mendon se je bërë statujë.</item>
+        <item>Rrugës i mungon. Ma tha vetë.</item>
+    </string-array>
+    <string-array name="joke_quiet_roast">
+        <item>Është ditë pushimi apo ndërrim karriere?</item>
+        <item>Këpucët po zënë rrjeta merimange.</item>
+        <item>Vrapimi yt i fundit tani është histori e lashtë.</item>
+        <item>Edhe hija jote hoqi dorë nga pritja.</item>
+    </string-array>
+    <string-array name="joke_after_funny">
+        <item>Tani mund të mburresh gjithë ditën.</item>
+        <item>Kauçi u njoftua.</item>
+        <item>U hap e drejta për ushqim.</item>
+        <item>Këpucët: të lodhura. Ti: legjendë.</item>
+        <item>Ti ishe ky. Me qëllim. Uau.</item>
+        <item>Shkallët mund të ankohen nesër.</item>
+    </string-array>
+    <string-array name="joke_after_roast">
+        <item>Mirë. I marr prapa fjalët e mëngjesit.</item>
+        <item>Shiko kush doli nga shtëpia.</item>
+        <item>Jo keq. Diku një kërmill është i mahnitur.</item>
+        <item>Deri të enjten mund të ndalesh së treguari.</item>
+        <item>Gjithë ajo rrugë, vetëm për t'u kthyer në shtëpi.</item>
+        <item>Mirë. Tani edhe një herë.</item>
+    </string-array>
+    <string-array name="joke_short_funny">
+        <item>I shkurtër dhe i mirë, si espresso.</item>
+        <item>Vrapim i vogël, buzëqeshje e madhe.</item>
+    </string-array>
+    <string-array name="joke_short_roast">
+        <item>Ky ishte ngrohja?</item>
+        <item>Këpucët mezi e vunë re.</item>
+    </string-array>
+    <string-array name="joke_long_funny">
+        <item>Disa e bëjnë këtë rrugë me makinë. Duke u ankuar.</item>
+        <item>Dreka tani është detyrim ligjor.</item>
+    </string-array>
+    <string-array name="joke_long_roast">
+        <item>E di që ka autobusë, apo jo?</item>
+        <item>Shihemi nesër te shkallët.</item>
+    </string-array>
+    <string-array name="joke_early_funny">
+        <item>Edhe zogjtë ishin ende në gjumë.</item>
+        <item>Vrapove para se të zgjohej kafja.</item>
+    </string-array>
+    <string-array name="joke_early_roast">
+        <item>Kaq herët, me dëshirë? Kërko ndihmë.</item>
+        <item>Dielli thotë se po e nxjerr dembel.</item>
+    </string-array>
+    <string-array name="joke_late_funny">
+        <item>Bufat të përshëndetën.</item>
+        <item>Hëna e mbajti ritmin tënd.</item>
+    </string-array>
+    <string-array name="joke_late_roast">
+        <item>E le pak vonë, apo jo?</item>
+        <item>Po u ikën vendimeve të ditës?</item>
+    </string-array>
+    <string-array name="joke_treadmill_funny">
+        <item>Gjithë ai vrapim dhe je ende në të njëjtën dhomë.</item>
+        <item>Pamja: mur. Mundi: i vërtetë.</item>
+    </string-array>
+    <string-array name="joke_treadmill_roast">
+        <item>Pagove për të mos shkuar askund. Respekt.</item>
+        <item>Një hamster sapo të quajti koleg.</item>
+    </string-array>
+    <string-array name="joke_week_funny">
+        <item>Këpucët duan rritje page.</item>
+        <item>Kauçi mezi të pa.</item>
+        <item>Javë e re, të njëjtat këmbë të shpejta.</item>
+    </string-array>
+    <string-array name="joke_week_roast">
+        <item>Tani përsëri, por me më pak dramë.</item>
+        <item>Steka u vendos. S'është shumë lart.</item>
+        <item>Mbresëlënëse. Mos u krekos.</item>
+    </string-array>
+    <string-array name="joke_rival_funny">
+        <item>Këpucët e tua panë gjithçka.</item>
+        <item>Të paktën ia sheh mirë shpinën.</item>
+        <item>Java s'ka mbaruar.</item>
+        <item>Me siguri tani po buzëqesh.</item>
+    </string-array>
+    <string-array name="joke_rival_roast">
+        <item>Dhe ti ishe ulur. Apo jo.</item>
+        <item>Lule nuk dërgoi.</item>
+        <item>Kauçi është krenar për ty. Vetëm kauçi.</item>
+        <item>Merre prapa ose pranoje në heshtje.</item>
+    </string-array>
+</resources>

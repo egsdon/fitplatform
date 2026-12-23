@@ -12,6 +12,7 @@ import io.fitplatform.shared.calendar.WorkoutState
 import io.fitplatform.shared.calendar.WorkoutWords
 import io.fitplatform.shared.calendar.matchedActivities
 import io.fitplatform.shared.calendar.thisWeekWords
+import io.fitplatform.shared.calendar.title
 import io.fitplatform.shared.calendar.workoutLine
 import io.fitplatform.shared.load
 import io.fitplatform.shared.resources.Res
@@ -78,8 +79,8 @@ class TodayWidget(
             .firstOrNull { TrainingFormat.state(it, today) == WorkoutState.PLANNED }
         val nextLine = next?.let { uiText(Res.string.home_next_run, Dates.comingWords(it.scheduledOn, today), WorkoutWords.nameAndSize(it, units)) }
         val (title, line) = when {
-            toDo != null -> toDo.definition.name to words(WorkoutWords.line(toDo, units)).replaceFirstChar { it.uppercase() }
-            done != null -> done.definition.name to words(workoutLine(done, units))
+            toDo != null -> words(toDo.title) to words(WorkoutWords.line(toDo, units)).replaceFirstChar { it.uppercase() }
+            done != null -> words(done.title) to words(workoutLine(done, units))
             run != null -> run.name to words(ActivityFormat.lineWithSize(run, units))
             saved.currentPlan == null && next == null -> words(uiText(Res.string.home_no_plan_title)) to null
             else -> words(uiText(if (day?.restDay == true) Res.string.home_rest_day_title else Res.string.home_nothing_today_title)) to nextLine?.let { words(it) }

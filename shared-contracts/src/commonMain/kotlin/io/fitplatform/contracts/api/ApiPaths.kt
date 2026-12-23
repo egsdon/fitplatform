@@ -13,6 +13,9 @@ object ApiPaths {
     const val AUTH_FORGOT_PASSWORD = "$BASE/auth/password/forgot"
     const val AUTH_RESET_PASSWORD = "$BASE/auth/password/reset"
 
+    /** What the phone's health app has of you: `PUT` days and activities, `DELETE` the days. */
+    const val ME_HEALTH = "$BASE/me/health"
+
     const val ME_PROFILE = "$BASE/me/profile"
     const val ME_RECORDS = "$BASE/me/records"
     /** Who you are signed in as: `GET` an `AccountDto`, `PUT` an `UpdateAccountRequest`. */
@@ -25,6 +28,14 @@ object ApiPaths {
     const val ME_TERMS = "$BASE/me/terms"
     /** Reports go to the server's admins; blocks hide two people from each other. */
     const val SAFETY_REPORTS = "$BASE/safety/reports"
+    const val SAFETY_LINK = "$BASE/safety/link"
+    const val SAFETY_RUN = "$BASE/safety/run"
+
+    /** Web pages, open to whoever has the address. */
+    const val WATCH_PAGE = "/watch/{token}"
+    fun watchPage(token: String) = "/watch/$token"
+    const val INVITE_PAGE = "/invite/{code}"
+    fun invitePage(code: String) = "/invite/$code"
     const val SAFETY_BLOCKS = "$BASE/safety/blocks"
     const val SAFETY_BLOCK = "$SAFETY_BLOCKS/{id}"
     fun safetyBlock(id: String) = "$SAFETY_BLOCKS/$id"
@@ -91,6 +102,8 @@ object ApiPaths {
     fun peopleRequest(id: String) = "$PEOPLE_REQUESTS/$id"
     const val PERSON = "$PEOPLE/{id}"
     fun person(id: String) = "$PEOPLE/$id"
+    const val PERSON_PHOTO = "$PERSON/photo"
+    fun personPhoto(id: String) = "$PEOPLE/$id/photo"
     const val PERSON_FOLLOW = "$PERSON/follow"
     fun personFollow(id: String) = "$PEOPLE/$id/follow"
 
@@ -122,6 +135,7 @@ object ApiPaths {
     const val FRIENDS_BATTLES = "$FRIENDS_CREW/battles"
     const val FRIENDS_BATTLE = "$FRIENDS_BATTLES/{id}"
     fun friendsBattle(id: String) = "$FRIENDS_BATTLES/$id"
+    const val FRIENDS_AWARDS = "$FRIENDS/awards"
     const val FRIENDS_LIVE = "$FRIENDS/live"
     const val FRIENDS_LIVE_CHEERS = "$FRIENDS_LIVE/{id}/cheers"
     fun friendsLiveCheers(id: String) = "$FRIENDS_LIVE/$id/cheers"

@@ -14,6 +14,8 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.fitplatform.shared.UiText
+import io.fitplatform.shared.reminders.FollowNoteRow
+import io.fitplatform.shared.resources.privacy_photo
 import io.fitplatform.shared.ui.messagePart
 import io.fitplatform.shared.resources.crash_send
 import io.fitplatform.shared.resources.crash_send_text
@@ -64,7 +66,6 @@ import io.fitplatform.contracts.api.friends.Audience
 import io.fitplatform.contracts.api.friends.FollowState
 import io.fitplatform.contracts.api.friends.PersonRowDto
 import io.fitplatform.shared.ui.loadingPart
-import io.fitplatform.shared.profile.Avatar
 import io.fitplatform.shared.resources.Res
 import org.koin.core.parameter.parametersOf
 
@@ -72,7 +73,7 @@ import org.koin.core.parameter.parametersOf
 @Composable
 internal fun PersonRow(p: PersonRowDto, busy: Boolean, onOpen: (String) -> Unit, onFollow: (String) -> Unit) =
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-        Avatar(p.name, null, 40.dp)
+        PersonAvatar(p.id, p.name, p.photo, 40.dp)
         FitRow(
             p.name, Modifier.weight(1f).testTag(TestTags.PERSON), titleColor = if (p.you) FitColors.Accent else FitColors.White,
             remark = when {
@@ -108,6 +109,7 @@ fun FindPeopleScreen(onBack: () -> Unit, onOpenPerson: (String) -> Unit) {
                 s.requests.map { p ->
                     @Composable {
                         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            PersonAvatar(p.id, p.name, p.photo, 40.dp)
                             FitRow(p.name, Modifier.weight(1f), onClick = { onOpenPerson(p.id) }, trailing = { })
                             FitSecondaryButton(stringResource(Res.string.people_no), { vm.answer(p.id, false) }, enabled = !s.busy, container = FitColors.Lifted)
                             FitSecondaryButton(stringResource(Res.string.people_yes), { vm.answer(p.id, true) }, Modifier.testTag(TestTags.FOLLOWER_YES), enabled = !s.busy, container = FitColors.Lifted)
@@ -116,6 +118,7 @@ fun FindPeopleScreen(onBack: () -> Unit, onOpenPerson: (String) -> Unit) {
                 },
             )
         }
+        if (s.found == null) part(key = "note", top = 24.dp) { FollowNoteRow() }
         val found = s.found
         when {
             found == null -> s.privacy?.takeIf { !it.findable }?.let {
@@ -196,6 +199,7 @@ fun PrivacyScreen(onBack: () -> Unit) {
                 RowsCard(
                     listOfNotNull(
                         { FitSwitchRow(stringResource(Res.string.privacy_findable), p.findable, { vm.change(p.copy(findable = it)) }, Modifier.testTag(TestTags.FINDABLE), enabled = !s.busy) },
+                        p.photo?.let { on -> { FitSwitchRow(stringResource(Res.string.privacy_photo), on, { vm.change(p.copy(photo = it)) }, Modifier.testTag(TestTags.SHOW_PHOTO), enabled = !s.busy) } },
                         racing?.let { on -> { FitSwitchRow(stringResource(Res.string.friends_share_race), on, { friends.shareRuns(true, it) }, Modifier.testTag(TestTags.SHARE_RACE), stringResource(Res.string.friends_share_race_text), enabled = !f.busy) } },
                         f.friends?.sharesBirthday?.let { on -> { FitSwitchRow(stringResource(Res.string.friends_share_birthday), on, { friends.shareBirthday(it) }, Modifier.testTag(TestTags.SHARE_BIRTHDAY), stringResource(Res.string.friends_share_birthday_text), enabled = !f.busy) } },
                     ),

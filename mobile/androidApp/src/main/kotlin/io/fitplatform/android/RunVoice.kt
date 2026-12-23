@@ -20,21 +20,21 @@ class AndroidRunVoice(private val context: Context) : RunVoice {
     private var ready = false
 
     /** Said once the speech is up, which takes a moment the first time. */
-    private var first: Pair<String, Boolean>? = null
+    private var first: Triple<String, Boolean, String>? = null
 
-    override fun say(text: String, hype: Boolean) {
+    override fun say(text: String, hype: Boolean, language: String) {
         val tts = speech ?: TextToSpeech(context) { status ->
             ready = status == TextToSpeech.SUCCESS
-            if (ready) first?.let { (t, h) -> say(t, h) } else speech = null
+            if (ready) first?.let { (t, h, l) -> say(t, h, l) } else speech = null
             first = null
         }.also { speech = it }
         if (!ready) {
-            first = text to hype
+            first = Triple(text, hype, language)
             return
         }
         tts.setAudioAttributes(attributes)
-        tts.language = Locale.US
-        if (hype) tts.voices?.filter { !it.isNetworkConnectionRequired }?.let { here -> DEEP.firstNotNullOfOrNull { name -> here.firstOrNull { it.name == name } } }?.let { tts.voice = it }
+        tts.language = listOf(language, NEAR).map(Locale::forLanguageTag).firstOrNull { tts.isLanguageAvailable(it) >= TextToSpeech.LANG_AVAILABLE } ?: Locale.US
+        if (hype && language == "en-US") tts.voices?.filter { !it.isNetworkConnectionRequired }?.let { here -> DEEP.firstNotNullOfOrNull { name -> here.firstOrNull { it.name == name } } }?.let { tts.voice = it }
         tts.setPitch(if (hype) 0.6f else 1f)
         tts.setSpeechRate(if (hype) 1.1f else 1f)
         tts.setOnUtteranceProgressListener(object : UtteranceProgressListener() {
@@ -70,6 +70,9 @@ class AndroidRunVoice(private val context: Context) : RunVoice {
     }
 
     private companion object {
+        /** A phone without an Albanian voice: an Italian one reads it closest to how it is written. */
+        const val NEAR = "it-IT"
+
         /** Google's men's voices, deepest first; without one, the phone's usual voice goes deeper. */
         val DEEP = listOf("en-us-x-iom-local", "en-us-x-iol-local", "en-us-x-tpd-local")
     }

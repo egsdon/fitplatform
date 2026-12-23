@@ -8,6 +8,7 @@ import io.fitplatform.contracts.api.activity.RecordsDto
 import io.fitplatform.contracts.api.activity.StreamMetric
 import io.fitplatform.contracts.api.coach.CoachProposalDto
 import io.fitplatform.contracts.api.gym.GymSessionDto
+import io.fitplatform.contracts.api.health.HealthDayDto
 import io.fitplatform.contracts.api.integration.IntegrationDto
 import io.fitplatform.contracts.api.journey.JourneyDto
 import io.fitplatform.contracts.api.journey.LetterDto
@@ -80,6 +81,8 @@ data class AccountExportDto(
     val gym: List<GymSessionDto> = emptyList(),
     /** Garmin's sleep, HRV, resting heart rate, Body Battery and weight, a day at a time, as Garmin sent them. */
     val garminHealth: List<ExportedHealthDayDto> = emptyList(),
+    /** The days from Apple Health or Health Connect. */
+    val phoneHealth: List<HealthDayDto> = emptyList(),
     /** Garmin's heart rate zones, as last sent. */
     val garminHrZones: ExportedHrZonesDto? = null,
     /** Garmin's fitness age and the first day of its week, as last sent. */
@@ -201,6 +204,11 @@ data class ExportedSocialDto(
     /** Who sees your runs: EVERYONE, FOLLOWERS or ME. */
     val runsSeenBy: String? = null,
     val findable: Boolean = false,
+    val photoShown: Boolean = false,
+    /** What was won in which season. */
+    val seasonAwards: List<String> = emptyList(),
+    /** The run whoever has your safety link sees, if any. */
+    val safetyLink: String? = null,
     /** When the app stopped by itself, and the kind of error. */
     val crashes: List<String> = emptyList(),
 )

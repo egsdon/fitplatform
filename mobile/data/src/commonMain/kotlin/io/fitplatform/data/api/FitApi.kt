@@ -38,10 +38,13 @@ import io.fitplatform.contracts.api.friends.RelayRequest
 import io.fitplatform.contracts.api.friends.RivalRequest
 import io.fitplatform.contracts.api.friends.RunSharingRequest
 import io.fitplatform.contracts.api.friends.SeasonEndDto
+import io.fitplatform.contracts.api.friends.WonAwardsDto
 import io.fitplatform.contracts.api.gym.GymExerciseDto
 import io.fitplatform.contracts.api.gym.GymLogDto
 import io.fitplatform.contracts.api.gym.SaveGymSessionRequest
 import io.fitplatform.contracts.api.gym.WatchSetsDto
+import io.fitplatform.contracts.api.health.HealthRequest
+import io.fitplatform.contracts.api.health.HealthResultDto
 import io.fitplatform.contracts.api.integration.ConnectIntegrationDto
 import io.fitplatform.contracts.api.integration.ConnectIntervalsRequest
 import io.fitplatform.contracts.api.integration.GarminKeyRequest
@@ -95,6 +98,8 @@ import io.fitplatform.contracts.api.rank.TownRankRequest
 import io.fitplatform.contracts.api.safety.BlockRequest
 import io.fitplatform.contracts.api.safety.BlockedDto
 import io.fitplatform.contracts.api.safety.ReportRequest
+import io.fitplatform.contracts.api.safety.SafetyLinkDto
+import io.fitplatform.contracts.api.safety.SafetyRunRequest
 import io.fitplatform.contracts.api.streets.SegmentRequest
 import io.fitplatform.contracts.api.streets.StreetRoutesDto
 import io.fitplatform.contracts.api.streets.StreetSharingRequest
@@ -363,6 +368,8 @@ class FitApi(engine: HttpClientEngine, config: ApiConfig, private val session: S
 
     suspend fun privacy(): PrivacyDto = client.get(ApiPaths.PEOPLE_PRIVACY).bodyOrThrow()
 
+    suspend fun personPhoto(id: String): ByteArray = client.get(ApiPaths.personPhoto(id)).also { it.ensureSuccess() }.bodyAsBytes()
+
     suspend fun changePrivacy(privacy: PrivacyDto): PrivacyDto = client.put(ApiPaths.PEOPLE_PRIVACY) { setBody(privacy) }.bodyOrThrow()
 
     suspend fun reportCrash(report: CrashReportRequest) {
@@ -382,6 +389,20 @@ class FitApi(engine: HttpClientEngine, config: ApiConfig, private val session: S
     suspend fun shareBirthday(on: Boolean): FriendsDto = client.put(ApiPaths.FRIENDS_BIRTHDAY) { setBody(BirthdaySharingRequest(on)) }.bodyOrThrow()
 
     suspend fun wish(friendId: String): FriendsDto = client.post(ApiPaths.friendsWish(friendId)).bodyOrThrow()
+
+    suspend fun sendHealth(health: HealthRequest): HealthResultDto = client.put(ApiPaths.ME_HEALTH) { setBody(health) }.bodyOrThrow()
+
+    suspend fun forgetHealth() = client.delete(ApiPaths.ME_HEALTH).ensureSuccess()
+
+    suspend fun awards(): WonAwardsDto = client.get(ApiPaths.FRIENDS_AWARDS).bodyOrThrow()
+
+    suspend fun safetyLink(): SafetyLinkDto = client.get(ApiPaths.SAFETY_LINK).bodyOrThrow()
+
+    suspend fun makeSafetyLink(): SafetyLinkDto = client.post(ApiPaths.SAFETY_LINK).bodyOrThrow()
+
+    suspend fun dropSafetyLink(): SafetyLinkDto = client.delete(ApiPaths.SAFETY_LINK).bodyOrThrow()
+
+    suspend fun safetyRun(run: SafetyRunRequest) = client.post(ApiPaths.SAFETY_RUN) { setBody(run) }.ensureSuccess()
 
     suspend fun season(): SeasonEndDto = client.get(ApiPaths.FRIENDS_SEASON).bodyOrThrow()
 

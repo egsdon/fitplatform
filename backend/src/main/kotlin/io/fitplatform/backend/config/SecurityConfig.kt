@@ -135,6 +135,6 @@ class SecurityConfig(private val props: SecurityProperties) {
 
     companion object {
         /** Reachable without a token. Everything else needs a valid access token. The OpenAPI document reads this too. */
-        val PUBLIC_PATHS = arrayOf("${ApiPaths.BASE}/auth/**", ApiPaths.GARMIN_CALLBACK, "${ApiPaths.MAP}/**", "/legal/**", AdminPaths.PAGE, "${AdminPaths.PAGE}/**", "/actuator/health", "/error")
+        val PUBLIC_PATHS = arrayOf("${ApiPaths.BASE}/auth/**", ApiPaths.GARMIN_CALLBACK, "${ApiPaths.MAP}/**", "/legal/**", "/invite/**", "/watch/**", AdminPaths.PAGE, "${AdminPaths.PAGE}/**", "/actuator/health", "/error")
     }
 }

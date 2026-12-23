@@ -559,12 +559,19 @@ Done: **Home, Settings, Profile and My account** (backend and app).
 - **A message for everyone:** an admin writes it, and it is on Home until closed or taken down. The app asks for it every two minutes while in front, which is also how the panel knows who is online; that is kept in memory only.
 - **Birthdays:** a cake on Home on your day, with the names of the friends who wished you a happy one. Friends hear about yours only if you turn it on, and never the date or your age.
 - **Admin panel** (`/admin` on the server): who is online, numbers by day, people and a page for each, crews, reports, switches, the server's health and a log ([03-api-contracts.md](03-api-contracts.md) §3.2).
+- **Leaderboard** (Progress → Leaderboard): friends by this week's points, and the town by the last 28 days. Progress and Your rank keep only your own numbers.
+- **Awards:** what you won among your friends in a season that is over, by distance, runs, longest run, climbing and early starts.
+- **Your last week:** a card on Home from Monday to Wednesday, and a page with its days that can be shared.
+- **Following:** a note when someone asks to follow you, and an invite link that opens the app with the code filled in. People see each other's pictures, unless turned off under Privacy.
+- **Safety link** (Record → Safety link): a web page for someone at home that says you are out and when you finished. Where you were last shows only when the phone was quiet for 15 minutes.
+- **Apple Health and Health Connect** (Settings): sleep, heart, steps, weight and runs from other watches come in, and runs recorded here are saved there. It is read only while the app is open, and runs from there come without a map.
+- **German and Albanian**, by the phone's language.
 - **Gone:** "If you raced today", and the device names and Garmin notes ([04-garmin-integration.md](04-garmin-integration.md) §4.7).
 
 Still to do:
 - Performance: measure the baseline profile on a real Android phone.
 - Accessibility: a pass by hand with TalkBack and VoiceOver.
-- Languages: the server's text (its errors and notes, plan workouts' names) and workouts' steps as text (see [01-architecture.md](01-architecture.md) §1.6).
+- Languages: a native reader for German and Albanian; the server's errors and notes, and workouts' steps as text (see [01-architecture.md](01-architecture.md) §1.6).
 - Store listings' screenshots, TestFlight + Play internal testing (need the accounts: [06-your-part.md](06-your-part.md), item 3).
 - Terms and privacy policy: shown by the server; your name, contact and country are missing ([06-your-part.md](06-your-part.md), item 10).
 

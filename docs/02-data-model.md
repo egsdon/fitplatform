@@ -227,6 +227,8 @@ The connection tables follow the sketch above, with these changes:
 - **`V38__news_gifts.sql`** marks a subscription's free trial on `plus`, and keeps presents of Plus between friends (`plus_gift`, once for each person) and the message for everyone (`announcement`).
 - **`V39__birthdays.sql`** adds whether friends hear about your birthday (`user_profile.share_birthday`, off at first), and keeps who wished whom a happy one (`birthday_wish`, once for each birthday).
 - **`V40__follows_privacy_crashes.sql`** keeps who follows whom (`follow`, `accepted` once they said yes; two accepted ways are a `friendship`), who sees someone's runs (`user_profile.runs_for`: `EVERYONE`, `FOLLOWERS` or `ME`, instead of `share_runs`), whether they are found by name (`findable`), whether one activity is theirs alone (`activity.hidden`), and where the apps stopped by themselves (`crash_report`, for 90 days).
+- **`V41__pictures_awards_safety.sql`** keeps whether others see the profile picture (`user_profile.photo_shown`; off for those who had one before), what someone won in a season that is over (`season_award`), and the page for someone at home (`safety_link`: one run at a time, forgotten after a day).
+- **`V42__phone_health.sql`** keeps a day as the phone's health app has it (`phone_health_day`). Where Garmin has any day the phone's aren't shown, so the two are never mixed. Activities from there have the source `HEALTH`.
 
 ## 2.4 Mobile cache (SQLDelight)
 

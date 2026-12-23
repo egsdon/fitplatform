@@ -11,6 +11,7 @@ import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -62,7 +63,9 @@ import io.fitplatform.domain.FriendsRepository
 import io.fitplatform.domain.Outcome
 import io.fitplatform.domain.ProfileRepository
 import io.fitplatform.domain.userMessage
+import io.fitplatform.shared.AppLinks
 import io.fitplatform.shared.Dates
+import io.fitplatform.shared.ServerLinks
 import io.fitplatform.shared.UiText
 import io.fitplatform.shared.activities.ActivityFormat
 import io.fitplatform.shared.calendar.ConfirmDialog
@@ -107,6 +110,7 @@ import io.fitplatform.shared.resources.crew_runners
 import io.fitplatform.shared.resources.crew_start
 import io.fitplatform.shared.resources.crew_text
 import io.fitplatform.shared.resources.crew_title
+import io.fitplatform.shared.resources.friends_share_link
 import io.fitplatform.shared.resources.people_find
 import io.fitplatform.shared.resources.person_open
 import io.fitplatform.shared.resources.plus_give
@@ -141,7 +145,6 @@ import io.fitplatform.shared.resources.friends_remove
 import io.fitplatform.shared.resources.friends_remove_text
 import io.fitplatform.shared.resources.friends_remove_title
 import io.fitplatform.shared.resources.friends_send
-import io.fitplatform.shared.resources.friends_share
 import io.fitplatform.shared.resources.friends_title
 import io.fitplatform.shared.resources.friends_week
 import io.fitplatform.shared.resources.safety_open
@@ -330,6 +333,13 @@ fun FriendsScreen(onBack: () -> Unit, onFindPeople: () -> Unit, onOpenPerson: (S
         vm.refresh()
         onPauseOrDispose { }
     }
+    val invited by AppLinks.invite.collectAsStateWithLifecycle()
+    LaunchedEffect(invited) {
+        val code = invited ?: return@LaunchedEffect
+        vm.adding(true)
+        vm.code(code)
+        AppLinks.inviteTaken()
+    }
     val runners = s.friends?.runners.orEmpty()
     val me = runners.firstOrNull { it.you }
     val alone = runners.size < 2
@@ -364,7 +374,8 @@ fun FriendsScreen(onBack: () -> Unit, onFindPeople: () -> Unit, onOpenPerson: (S
                             val rank = RankMath.at(f.points)
                             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                                 Text("${placeOf(f, runners)}", Modifier.widthIn(min = 22.dp), style = MaterialTheme.typography.titleMedium, color = FitColors.Muted)
-                                RankBadge(rank?.tier, rank?.division, size = 34.dp)
+                                PersonAvatar(f.id, f.name, f.photo, 40.dp)
+                                RankBadge(rank?.tier, rank?.division, size = 28.dp)
                                 FitRow(
                                     f.name, Modifier.weight(1f), remark = if (f.birthday) stringResource(Res.string.birthday_today) else f.badge?.let { "${it.face()} ${stringResource(it.words())}" }, value = RecoveryFormat.grouped(f.weekPoints), titleColor = if (f.you) FitColors.Accent else FitColors.White,
                                     onClick = if (f.you) null else ({ picked = f }),
@@ -390,7 +401,7 @@ fun FriendsScreen(onBack: () -> Unit, onFindPeople: () -> Unit, onOpenPerson: (S
     }
 
     s.invite?.let { invite ->
-        val text = stringResource(Res.string.friends_share, invite.code)
+        val text = stringResource(Res.string.friends_share_link, ServerLinks.invite(invite.code))
         FitSheet(
             stringResource(Res.string.friends_invite), onDismiss = vm::inviteSeen,
             buttons = { FitPrimaryButton(stringResource(Res.string.friends_send), { share(text) }, Modifier.weight(1f).testTag(TestTags.FRIENDS_SEND)) },

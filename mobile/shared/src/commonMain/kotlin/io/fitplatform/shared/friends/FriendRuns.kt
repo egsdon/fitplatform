@@ -65,7 +65,7 @@ import org.jetbrains.compose.resources.stringResource
 @Composable
 internal fun FriendRunCard(run: FriendRunDto, units: UnitSystem, over: UiText, busy: Boolean, onCheer: () -> Unit, onSay: () -> Unit, onRace: () -> Unit, onWho: (() -> Unit)? = null) {
     FitCard(Modifier.fillMaxWidth().testTag(TestTags.FRIEND_RUN), padding = PaddingValues(horizontal = 18.dp, vertical = 16.dp), color = FitColors.Top) {
-        FeedWho(run.name, null, over, if (onWho == null) Modifier else Modifier.fillMaxWidth().clickable(role = Role.Button, onClick = onWho).testTag(TestTags.FRIEND_RUN + "-who"))
+        FeedWho(run.name, personPhoto(run.by, run.photo), over, if (onWho == null) Modifier else Modifier.fillMaxWidth().clickable(role = Role.Button, onClick = onWho).testTag(TestTags.FRIEND_RUN + "-who"))
         val meters = run.distanceM?.takeIf { it > 0 }
         val seconds = run.movingS?.takeIf { it > 0 }
         StatGrid(

@@ -1,5 +1,6 @@
 package io.fitplatform.backend.friends
 
+import io.fitplatform.backend.account.ProfilePhotos
 import io.fitplatform.backend.admin.Switch
 import io.fitplatform.backend.admin.Switches
 import io.fitplatform.backend.common.ApiException
@@ -34,6 +35,7 @@ import io.fitplatform.contracts.api.friends.RivalRequest
 import io.fitplatform.contracts.api.friends.RunSharingRequest
 import io.fitplatform.contracts.api.friends.SeasonEndDto
 import io.fitplatform.contracts.api.friends.SeasonRunnerDto
+import io.fitplatform.contracts.api.friends.WonAwardsDto
 import io.fitplatform.contracts.rank.Season
 import java.security.SecureRandom
 import java.time.Clock
@@ -66,6 +68,11 @@ class FriendRepository(private val jdbc: JdbcClient) {
     fun of(userId: UUID): List<Pair<UUID, String>> = jdbc.sql(
         "select p.user_id, p.display_name from friendship f join user_profile p on p.user_id = f.friend_id where f.user_id = :u order by p.user_id",
     ).param("u", userId).query { rs, _ -> rs.uuid("user_id") to rs.getString("display_name") }.list()
+
+    /** What names the pictures of those who show theirs. */
+    fun photos(of: List<UUID>): Map<UUID, String> =
+        jdbc.sql("select p.user_id, a.photo_key from user_profile p join user_account a on a.id = p.user_id where p.user_id in (:of) and p.photo_shown and a.photo_key is not null")
+            .param("of", of).query { rs, _ -> rs.uuid("user_id") to ProfilePhotos.tag(rs.getString("photo_key")) }.list().toMap()
 
     fun name(userId: UUID): String =
         jdbc.sql("select display_name from user_profile where user_id = :u").param("u", userId).query(String::class.java).single()
@@ -124,6 +131,9 @@ class Invites(private val repo: FriendRepository, private val blocks: Blocks, pr
         return InviteDto(code.chunked(LENGTH / 2).joinToString("-"), now + LASTS, opensAccounts(userId))
     }
 
+    /** The name of whoever made [code], while it still works. */
+    fun from(code: String): String? = repo.inviter(plain(code), clock.instant().toKotlinInstant())?.let(repo::name)
+
     /** Whether [code] may open an account here. */
     fun letsIn(code: String): Boolean = repo.inviter(plain(code), clock.instant().toKotlinInstant())?.let(::opensAccounts) == true
 
@@ -167,16 +177,18 @@ class FriendsService(
     private val relays: Relays,
     private val bets: Bets,
     private val birthdays: Birthdays,
+    private val awards: SeasonAwards,
     private val clock: Clock,
 ) {
     fun of(userId: UUID): FriendsDto {
         val birthday = birthdays.of(userId)
         val all = listOf(userId to repo.name(userId)) + repo.of(userId)
         val crew = crews.of(userId)
+        val photos = repo.photos(all.map { it.first })
         return FriendsDto(
             all.map { (id, name) ->
                 val p = points.of(id)
-                FriendDto(id.toString(), name, p.month, p.week, you = id == userId, badge = bets.badge(id), birthday = id in birthday, wished = birthday[id] == true)
+                FriendDto(id.toString(), name, p.month, p.week, you = id == userId, badge = bets.badge(id), birthday = id in birthday, wished = birthday[id] == true, photo = photos[id])
             }.sortedWith(compareByDescending<FriendDto> { it.weekPoints }.thenByDescending { it.points }.thenBy { it.name }),
             invites.opensAccounts(userId),
             rivals.of(userId), runs.shares(userId), runs.of(userId), cheers = runs.cheered(userId), crew = crew, crews = if (crew == null) crews.open(userId) else emptyList(),
@@ -190,7 +202,9 @@ class FriendsService(
         val today = clock.instant().toKotlinInstant().toLocalDateTime(points.zone(userId)).date
         val over = Season.of(Season.of(today).start.minus(DatePeriod(days = 1)))
         val all = listOf(userId to repo.name(userId)) + repo.of(userId)
-        return SeasonEndDto(over.start, all.map { (id, name) -> SeasonRunnerDto(name, points.best(id, over), you = id == userId) }.filter { it.points > 0 }.sortedWith(compareByDescending<SeasonRunnerDto> { it.points }.thenBy { it.name }))
+        val best = all.associate { (id, _) -> id to points.best(id, over) }
+        val runners = all.map { (id, name) -> SeasonRunnerDto(name, best.getValue(id), you = id == userId) }.filter { it.points > 0 }.sortedWith(compareByDescending<SeasonRunnerDto> { it.points }.thenBy { it.name })
+        return SeasonEndDto(over.start, runners, awards.of(userId, over, all, best, points.zone(userId)))
     }
 
     fun add(userId: UUID, code: String): FriendsDto {
@@ -217,6 +231,7 @@ class FriendsController(
     private val relays: Relays,
     private val bets: Bets,
     private val birthdays: Birthdays,
+    private val awards: SeasonAwards,
 ) {
     @GetMapping(ApiPaths.FRIENDS)
     fun all(@AuthenticationPrincipal jwt: Jwt): FriendsDto = friends.of(jwt.userId())
@@ -241,6 +256,9 @@ class FriendsController(
 
     @GetMapping(ApiPaths.FRIENDS_SEASON)
     fun season(@AuthenticationPrincipal jwt: Jwt): SeasonEndDto = friends.season(jwt.userId())
+
+    @GetMapping(ApiPaths.FRIENDS_AWARDS)
+    fun awards(@AuthenticationPrincipal jwt: Jwt): WonAwardsDto = awards.won(jwt.userId())
 
     @PutMapping(ApiPaths.FRIENDS_CHEER)
     fun cheer(@AuthenticationPrincipal jwt: Jwt, @PathVariable id: UUID, @RequestBody request: CheerRequest): FriendsDto = after(jwt) { runs.cheer(it, id, request.on) }

@@ -1,0 +1,5 @@
+NSCameraUsageDescription = "Um dein Profilbild aufzunehmen.";
+NSLocationWhenInUseUsageDescription = "Um deine Läufe aufzuzeichnen.";
+NSBluetoothAlwaysUsageDescription = "Um deinen Brustgurt zu lesen.";
+NSHealthShareUsageDescription = "Um Schlaf, Herz, Schritte, Gewicht und die Läufe deiner Uhr zu zeigen.";
+NSHealthUpdateUsageDescription = "Um deine Läufe dort zu speichern.";

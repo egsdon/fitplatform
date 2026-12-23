@@ -15,10 +15,12 @@ sealed interface GarminSignInResult {
 
 /**
  * Links into the app (`fitplatform://…`), handed over by each platform: Android's activity and iOS's `onOpenURL`.
- * Today there is one: the browser coming back from Garmin's sign-in.
+ * The browser coming back from Garmin's sign-in, and an invite opened from its web page.
  */
 object AppLinks {
     const val SCHEME = "fitplatform"
+    private const val INVITE = "$SCHEME://invite/"
+    private const val INVITE_MOST = 16
     private const val GARMIN = "$SCHEME://integrations/garmin"
 
     private val _garmin = MutableStateFlow<GarminSignInResult?>(null)
@@ -28,9 +30,27 @@ object AppLinks {
 
     /** True when [url] was a link this app understands. */
     fun handle(url: String): Boolean {
+        parseInvite(url)?.let {
+            _invite.value = it
+            return true
+        }
         val result = parseGarmin(url) ?: return false
         _garmin.value = result
         return true
+    }
+
+    private val _invite = MutableStateFlow<String?>(null)
+
+    /** The code of an invite that was opened and not used yet. */
+    val invite: StateFlow<String?> = _invite.asStateFlow()
+
+    fun inviteTaken() {
+        _invite.value = null
+    }
+
+    internal fun parseInvite(url: String): String? {
+        if (!url.startsWith(INVITE, ignoreCase = true)) return null
+        return url.substring(INVITE.length).takeWhile { it.isLetterOrDigit() || it == '-' }.takeIf { it.length in 1..INVITE_MOST }
     }
 
     fun garminShown() {

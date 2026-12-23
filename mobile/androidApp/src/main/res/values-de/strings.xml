@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- German. The names are explained in values/strings.xml. -->
+<resources>
+    <string name="reminder_channel">Erinnerungen</string>
+    <string name="runs_channel">Neue Läufe</string>
+    <string name="record_channel">Einen Lauf aufnehmen</string>
+    <string name="record_running">Aufnahme</string>
+    <string name="record_paused">Pausiert</string>
+    <string name="widget_label">Heute</string>
+    <string name="widget_description">Das Training von heute und die Woche bisher.</string>
+    <string name="widget_heading">Heute</string>
+    <string name="widget_line">Öffne die App, um heute zu sehen.</string>
+</resources>

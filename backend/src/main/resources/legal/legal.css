@@ -8,3 +8,5 @@ li { margin: .35rem 0; }
 strong { color: #f4eee9; }
 a { color: #ff8a4c; }
 em { color: #a29dab; font-style: normal; }
+.code { font-size: 2.25rem; font-weight: 700; color: #ff8a4c; letter-spacing: .04em; margin: 1.5rem 0; }
+.button { display: block; text-align: center; background: #ff8a4c; color: #11101c; font-weight: 700; text-decoration: none; padding: 1rem; border-radius: 1rem; margin: 1.5rem 0; }

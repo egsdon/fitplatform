@@ -21,6 +21,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
+import io.fitplatform.contracts.api.friends.SeasonAwardDto
 import io.fitplatform.contracts.api.friends.SeasonRunnerDto
 import io.fitplatform.contracts.api.profile.UnitSystem
 import io.fitplatform.contracts.rank.Season
@@ -47,6 +48,7 @@ import io.fitplatform.shared.progress.RecoveryFormat
 import io.fitplatform.shared.progress.YearFormat
 import io.fitplatform.shared.resolve
 import io.fitplatform.shared.resources.Res
+import io.fitplatform.shared.resources.award_title
 import io.fitplatform.shared.resources.runs_count
 import io.fitplatform.shared.resources.season_congrats
 import io.fitplatform.shared.resources.season_finished_as
@@ -86,10 +88,17 @@ class SeasonViewModel(start: LocalDate, private val book: SeasonBook, profiles: 
     val profile: StateFlow<Profile?> = profiles.observe().stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
     private val _friends = MutableStateFlow<List<SeasonRunnerDto>>(emptyList())
     val friends: StateFlow<List<SeasonRunnerDto>> = _friends.asStateFlow()
+    private val _awards = MutableStateFlow<List<SeasonAwardDto>>(emptyList())
+    val awards: StateFlow<List<SeasonAwardDto>> = _awards.asStateFlow()
 
     init {
         // Without a connection the page is only your own season.
-        if (latest) viewModelScope.launch { (games.season() as? Outcome.Success)?.value?.let { if (it.start == start) _friends.value = it.runners } }
+        if (latest) viewModelScope.launch { (games.season() as? Outcome.Success)?.value?.let {
+            if (it.start == start) {
+                _friends.value = it.runners
+                _awards.value = it.awards
+            }
+        } }
     }
 
     fun seen() = book.see(season)
@@ -102,6 +111,7 @@ fun SeasonScreen(start: LocalDate, onBack: () -> Unit) {
     val over by vm.over.collectAsStateWithLifecycle()
     val profile by vm.profile.collectAsStateWithLifecycle()
     val friends by vm.friends.collectAsStateWithLifecycle()
+    val awards by vm.awards.collectAsStateWithLifecycle()
     val units = profile?.unitSystem ?: UnitSystem.METRIC
     val share = rememberTextSharer()
     LaunchedEffect(Unit) { vm.seen() }
@@ -153,6 +163,10 @@ fun SeasonScreen(start: LocalDate, onBack: () -> Unit) {
                     }
                 },
             )
+        }
+        if (awards.isNotEmpty()) part(key = "awards", top = 26.dp) {
+            SectionTitle(stringResource(Res.string.award_title))
+            AwardRows(awards, units)
         }
         part(key = "share", top = 26.dp) {
             val text = stringResource(

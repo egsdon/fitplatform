@@ -443,7 +443,7 @@ internal fun WorkoutRow(w: PlannedWorkout, today: LocalDate, units: UnitSystem, 
     ) {
         Column(Modifier.weight(1f)) {
             val undone = state == WorkoutState.MISSED || state == WorkoutState.SKIPPED
-            Text(w.definition.name, style = MaterialTheme.typography.titleMedium, color = if (undone) FitColors.Muted else FitColors.White)
+            Text(w.title.resolve(), style = MaterialTheme.typography.titleMedium, color = if (undone) FitColors.Muted else FitColors.White)
             val line = workoutLine(w, units)
             val remark = (if (undone) listOf(TrainingFormat.stateLabel(state), line).joinedBy(", ") else line).resolve()
             if (remark.isNotEmpty()) Text(remark, style = MaterialTheme.typography.bodyMedium, color = FitColors.Muted)
@@ -520,7 +520,7 @@ internal fun dayDescription(date: LocalDate, day: CalendarDay?, today: LocalDate
             WorkoutState.SKIPPED -> Res.string.calendar_day_workout_skipped
             WorkoutState.MISSED -> Res.string.calendar_day_workout_missed
         }
-        uiText(state, w.definition.name)
+        uiText(state, w.title)
     } + day.activities.filter { it.id !in matched }.map { UiText.Plain(it.name) }
     val body = when {
         parts.isNotEmpty() -> parts.joinedBy(". ")

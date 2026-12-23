@@ -37,4 +37,16 @@ class AppLinksTest {
         AppLinks.garminShown()
         assertNull(AppLinks.garmin.value)
     }
+
+    @Test
+    fun anInviteWaitsUntilItIsUsed() {
+        assertNull(AppLinks.parseInvite("https://example.test/invite/ABCD-1234"))
+        assertNull(AppLinks.parseInvite("fitplatform://invite/"))
+        assertNull(AppLinks.parseInvite("fitplatform://invite/" + "A".repeat(40)))
+        assertEquals("ABCD-1234", AppLinks.parseInvite("fitplatform://invite/ABCD-1234?x=1"))
+        assertTrue(AppLinks.handle("fitplatform://invite/ABCD-1234"))
+        assertEquals("ABCD-1234", AppLinks.invite.value)
+        AppLinks.inviteTaken()
+        assertNull(AppLinks.invite.value)
+    }
 }

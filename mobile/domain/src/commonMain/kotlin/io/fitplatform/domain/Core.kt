@@ -39,13 +39,13 @@ sealed interface AppError {
 }
 
 fun AppError.userMessage(): String = when (this) {
-    AppError.Network -> "You're offline or the server can't be reached. Try again."
-    AppError.SessionExpired -> "Your session expired. Sign in again."
+    AppError.Network -> ErrorWords.now.offline
+    AppError.SessionExpired -> ErrorWords.now.signedOut
     is AppError.InvalidCredentials -> message
-    AppError.EmailCodeNeeded -> "Enter the code we emailed you."
-    is AppError.Validation -> message ?: "Check the highlighted fields."
+    AppError.EmailCodeNeeded -> ErrorWords.now.code
+    is AppError.Validation -> message ?: ErrorWords.now.fields
     is AppError.Conflict -> message
-    AppError.NotFound -> "This was deleted or isn't available any more."
-    is AppError.Server -> message ?: "Something went wrong on our side (error $status). Try again."
-    is AppError.Unexpected -> "Something went wrong. Try again."
+    AppError.NotFound -> ErrorWords.now.gone
+    is AppError.Server -> message ?: ErrorWords.now.unknown
+    is AppError.Unexpected -> ErrorWords.now.unknown
 }

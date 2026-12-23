@@ -31,12 +31,18 @@ class LegalPages(private val props: LegalProperties) {
             .replace("{{contact}}", props.contact.ifBlank { "the person who invited you" })
             .replace("{{country}}", props.country.ifBlank { "the country where that person lives" })
         val title = filled.lineSequence().first().removePrefix("# ")
-        return """<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>${Markdown.escape(title)} - FitPlatform</title><link rel="stylesheet" href="/legal/legal.css"></head><body><main>${Markdown.html(filled)}</main></body></html>"""
+        return webPage(title, Markdown.html(filled))
     }
 
     private companion object {
         val PAGES = mapOf("terms" to "terms", "privacy" to "privacy-policy", "rules" to "community-rules", "delete-account" to "delete-account")
     }
+}
+
+/** A page of this server's own, [body] being HTML. [again]: seconds until it loads itself anew. */
+internal fun webPage(title: String, body: String, language: String = "en", again: Int? = null): String {
+    val refresh = again?.let { """<meta http-equiv="refresh" content="$it">""" }.orEmpty()
+    return """<!doctype html><html lang="$language"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">$refresh<title>${Markdown.escape(title)} - FitPlatform</title><link rel="stylesheet" href="/legal/legal.css"></head><body><main>$body</main></body></html>"""
 }
 
 /** The little Markdown those pages use: headings, lists, paragraphs, bold, italics and links. */

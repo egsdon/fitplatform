@@ -1,6 +1,7 @@
 package io.fitplatform.shared.di
 
 import io.fitplatform.shared.CrashReports
+import io.fitplatform.shared.ServerLinks
 import io.fitplatform.shared.activities.AddActivityViewModel
 import io.fitplatform.shared.activities.ImportViewModel
 import io.fitplatform.shared.activities.MapStyle
@@ -13,11 +14,14 @@ import io.fitplatform.shared.calendar.RaceViewModel
 import io.fitplatform.shared.friends.FindPeopleViewModel
 import io.fitplatform.shared.friends.FriendsViewModel
 import io.fitplatform.shared.friends.PeopleListViewModel
+import io.fitplatform.shared.friends.PeoplePhotos
 import io.fitplatform.shared.friends.PersonViewModel
 import io.fitplatform.shared.friends.PrivacyViewModel
 import io.fitplatform.shared.gym.GymDrafts
 import io.fitplatform.shared.gym.GymEditViewModel
 import io.fitplatform.shared.gym.GymViewModel
+import io.fitplatform.shared.health.HealthBook
+import io.fitplatform.shared.health.HealthViewModel
 import io.fitplatform.shared.home.EasyCardBook
 import io.fitplatform.shared.home.HomeNews
 import io.fitplatform.shared.home.YearSeen
@@ -35,11 +39,16 @@ import io.fitplatform.shared.rank.RankViewModel
 import io.fitplatform.shared.rank.SeasonBook
 import io.fitplatform.shared.rank.SeasonViewModel
 import io.fitplatform.shared.rank.TownRankViewModel
+import io.fitplatform.shared.rank.WeekBook
+import io.fitplatform.shared.rank.WeekViewModel
+import io.fitplatform.shared.rank.WonAwardsViewModel
 import io.fitplatform.shared.record.RecordViewModel
 import io.fitplatform.shared.record.RunRecorder
 import io.fitplatform.shared.reminders.BirthdayNews
+import io.fitplatform.shared.reminders.FollowNews
 import io.fitplatform.shared.reminders.RivalNews
 import io.fitplatform.shared.reminders.StreetNews
+import io.fitplatform.shared.safety.SafetyLinkViewModel
 import io.fitplatform.shared.safety.SafetyViewModel
 import io.fitplatform.shared.sky.SkyModel
 import io.fitplatform.shared.streets.StreetRouteViewModel
@@ -90,8 +99,8 @@ import org.koin.dsl.module
 
 val sharedModule = module {
     viewModelOf(::AppViewModel)
-    viewModel { HomeViewModel(get(), get(), get(), get(), offlineCopies = get(), progress = get(), reminders = get(), widgets = getOrNull(), news = get(), trophies = get(), yearSeen = get(), seasons = get(), recorder = get(), ranks = get()) }
-    single { RunRecorder(get(), get(), get(), get(), voice = getOrNull(), strap = getOrNull(), settings = get(), games = get()) }
+    viewModel { HomeViewModel(get(), get(), get(), get(), offlineCopies = get(), progress = get(), reminders = get(), widgets = getOrNull(), news = get(), trophies = get(), yearSeen = get(), seasons = get(), weeks = get(), recorder = get(), ranks = get()) }
+    single { RunRecorder(get(), get(), get(), get(), voice = getOrNull(), strap = getOrNull(), settings = get(), games = get(), safety = get()) }
     viewModel { RecordViewModel(get(), get(), get(), get(), getOrNull()) }
     single { YearSeen(get()) }
     viewModelOf(::LoginViewModel)
@@ -120,7 +129,7 @@ val sharedModule = module {
     viewModel { ActivitiesViewModel(get(), get(), streets = get()) }
     viewModelOf(::ImportViewModel)
     viewModel { AddActivityViewModel(get(), get()) }
-    viewModelOf(::FindPeopleViewModel)
+    viewModel { FindPeopleViewModel(get(), get()) }
     viewModelOf(::PrivacyViewModel)
     viewModel { (id: String) -> PersonViewModel(id, get(), get()) }
     viewModel { (id: String, followers: Boolean) -> PeopleListViewModel(id, followers, get()) }
@@ -139,12 +148,20 @@ val sharedModule = module {
     single(createdAtStart = true) {
         MorningReminders(get(), get(), get(), get(), activities = get(), sky = get()).also { r ->
             val widgets = getOrNull<HomeWidgets>()
-            get<SessionManager>().onSignOut { r.clear(); get<RunRecorder>().leave(); get<RunNews>().forget(); get<RivalNews>().forget(); get<BirthdayNews>().forget(); get<SeasonBook>().forget(); get<PlusBook>().forget(); get<StreetNews>().forget(); get<GymDrafts>().forget(); get<TrophyBook>().forget(); get<RankBook>().forget(); get<YearSeen>().see(null); get<EasyCardBook>().turn(null); get<WelcomeBook>().expect(false); get<TermsBook>().forget(); get<SkyModel>().forget(); get<RunPhotos>().forget(); widgets?.update() }
+            get<SessionManager>().onSignOut { r.clear(); get<RunRecorder>().leave(); get<RunNews>().forget(); get<RivalNews>().forget(); get<BirthdayNews>().forget(); get<FollowNews>().forget(); get<HealthBook>().leave(); get<PeoplePhotos>().forget(); get<WeekBook>().forget(); get<SeasonBook>().forget(); get<PlusBook>().forget(); get<StreetNews>().forget(); get<GymDrafts>().forget(); get<TrophyBook>().forget(); get<RankBook>().forget(); get<YearSeen>().see(null); get<EasyCardBook>().turn(null); get<WelcomeBook>().expect(false); get<TermsBook>().forget(); get<SkyModel>().forget(); get<RunPhotos>().forget(); widgets?.update() }
         }
     }
     single { RunNews(get(), get(), get(), training = get(), profiles = get(), journeys = get()) }
     single { RivalNews(get(), get(), get()) }
     single { BirthdayNews(get(), get(), get()) }
+    single { HealthBook(get(), get(), get(), get()) }
+    viewModelOf(::HealthViewModel)
+    single { FollowNews(get(), get(), get()) }
+    single { PeoplePhotos(get()) }
+    single { WeekBook(get(), get()) }
+    viewModel { (monday: LocalDate) -> WeekViewModel(monday, get(), get()) }
+    viewModelOf(::WonAwardsViewModel)
+    viewModelOf(::SafetyLinkViewModel)
     single { StreetNews(get(), get(), get()) }
     single { TrophyBook(get(), get(), get(), streets = get()) }
     single { RankBook(get(), get()) }
@@ -157,7 +174,7 @@ val sharedModule = module {
     // Android's worker and iOS's background refresh run it, and a push where there is one.
     single {
         val session = get<SessionManager>()
-        BackgroundCheck({ session.state.value is SessionState.SignedIn }, get(), get(), get(), get(), rival = get(), streets = get(), birthdays = get(), widgets = getOrNull(), forecast = { get<SkyModel>().updateForecast() }, recordings = { get<RunRecorder>().catchUp() })
+        BackgroundCheck({ session.state.value is SessionState.SignedIn }, get(), get(), get(), get(), rival = get(), streets = get(), birthdays = get(), follows = get(), widgets = getOrNull(), forecast = { get<SkyModel>().updateForecast() }, recordings = { get<RunRecorder>().catchUp() })
     }
     single { SkyModel(get(), get(), get(), onForecast = { get<MorningReminders>().refreshQuietly() }) }
     single { RunPhotos(get()) }
@@ -181,6 +198,7 @@ val sharedModule = module {
 /** Called once per process: from Application.onCreate on Android, from MainViewController on iOS. */
 fun initKoin(config: ApiConfig, platform: KoinAppDeclaration = {}): KoinApplication = startKoin {
     MapStyle.server = config.baseUrl
+    ServerLinks.server = config.baseUrl
     platform()
     modules(platformDataModule(), dataModule(config), sharedModule, module { single { AppVersion(config.version) } })
 }

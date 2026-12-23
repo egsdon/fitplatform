@@ -7,6 +7,7 @@ import io.fitplatform.designsystem.LocalSky
 import io.fitplatform.designsystem.SmallNote
 import io.fitplatform.shared.activities.ImportViewModel
 import io.fitplatform.shared.activities.rememberFilePicker
+import io.fitplatform.shared.health.HealthRow
 import io.fitplatform.shared.resources.action_dismiss
 import io.fitplatform.shared.resources.add_title
 import io.fitplatform.shared.resources.import_text
@@ -196,6 +197,7 @@ fun SettingsScreen(onBack: () -> Unit, onOpenAccount: () -> Unit, onOpenPlanHist
                     { FitRow(stringResource(Res.string.add_title), Modifier.testTag(TestTags.ADD_ACTIVITY), icon = FitIcons.Plus, onClick = onAddActivity) },
                 ),
             )
+            HealthRow()
             importing.message?.let {
                 MessageBanner(
                     it.resolve(), Modifier.padding(top = 10.dp), isError = importing.messageIsError,

@@ -28,6 +28,8 @@ class FriendGamesRepositoryImpl(private val api: FitApi) : FriendGamesRepository
 
     override suspend fun wish(friendId: String) = apiCall { api.wish(friendId) }
 
+    override suspend fun awards() = apiCall { api.awards() }
+
     override suspend fun season() = apiCall { api.season() }
 
     override suspend fun askBet(friendId: String, meters: Int, until: LocalDate) = apiCall { api.askBet(BetRequest(friendId, meters, until)) }

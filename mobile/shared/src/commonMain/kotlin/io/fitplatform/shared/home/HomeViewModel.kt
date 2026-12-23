@@ -7,6 +7,8 @@ import io.fitplatform.shared.rank.RankBook
 import io.fitplatform.shared.rank.RankNow
 import io.fitplatform.shared.rank.SeasonBook
 import io.fitplatform.shared.rank.SeasonOver
+import io.fitplatform.shared.rank.WeekBook
+import io.fitplatform.shared.rank.WeekOver
 import io.fitplatform.shared.record.RunRecorder
 import io.fitplatform.shared.trophies.Trophy
 import io.fitplatform.shared.trophies.TrophyBook
@@ -118,6 +120,7 @@ class HomeViewModel(
     private val recorder: RunRecorder? = null,
     ranks: RankBook? = null,
     seasons: SeasonBook? = null,
+    weeks: WeekBook? = null,
 ) : ViewModel() {
     val profile: StateFlow<Profile?> = profiles.observe().stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
@@ -130,6 +133,9 @@ class HomeViewModel(
 
     /** The season that just ended, until its page was opened. */
     val seasonOver: StateFlow<SeasonOver?> = seasons?.news()?.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null) ?: MutableStateFlow(null)
+
+    /** Last week, until its page was opened. */
+    val weekOver: StateFlow<WeekOver?> = weeks?.news()?.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null) ?: MutableStateFlow(null)
 
     /** For the hill of someone without friends. */
     val rank: StateFlow<RankNow?> = ranks?.observe()?.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null) ?: MutableStateFlow(null)

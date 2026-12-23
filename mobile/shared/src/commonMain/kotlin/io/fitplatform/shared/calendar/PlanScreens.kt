@@ -554,7 +554,7 @@ internal fun PlanWorkoutRow(w: PlannedWorkout, today: LocalDate, units: UnitSyst
     ) {
         Text(TrainingFormat.shortDayName(w.scheduledOn.dayOfWeek).resolve(), Modifier.width(40.dp), style = MaterialTheme.typography.labelMedium, color = FitColors.Muted)
         Column(Modifier.weight(1f)) {
-            Text(w.definition.name, style = MaterialTheme.typography.titleSmall)
+            Text(w.title.resolve(), style = MaterialTheme.typography.titleSmall)
             Text(workoutLine(w, units).resolve(), style = MaterialTheme.typography.bodySmall, color = FitColors.Muted)
         }
         if (onClick != null) {

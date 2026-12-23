@@ -37,7 +37,7 @@ class IosRunVoice : RunVoice {
             .firstOrNull { it.language == "en-US" && it.gender == AVSpeechSynthesisVoiceGender.AVSpeechSynthesisVoiceGenderMale } ?: AVSpeechSynthesisVoice.voiceWithLanguage("en-US")
     }
 
-    override fun say(text: String, hype: Boolean) {
+    override fun say(text: String, hype: Boolean, language: String) {
         session.setCategory(
             AVAudioSessionCategoryPlayback, AVAudioSessionModeVoicePrompt,
             AVAudioSessionCategoryOptionDuckOthers or AVAudioSessionCategoryOptionInterruptSpokenAudioAndMixWithOthers, null,
@@ -45,7 +45,7 @@ class IosRunVoice : RunVoice {
         session.setActive(true, null)
         synth.speakUtterance(
             AVSpeechUtterance(string = text).apply {
-                voice = if (hype) deep else AVSpeechSynthesisVoice.voiceWithLanguage("en-US")
+                voice = if (hype && language == "en-US") deep else AVSpeechSynthesisVoice.voiceWithLanguage(language) ?: AVSpeechSynthesisVoice.voiceWithLanguage(NEAR)
                 volume = 1f
                 if (hype) {
                     pitchMultiplier = 0.6f
@@ -81,5 +81,8 @@ class IosRunVoice : RunVoice {
 
     private companion object {
         const val BUZZ_MS = 600L
+
+        /** iPhones have no Albanian voice: an Italian one reads it closest to how it is written. */
+        const val NEAR = "it-IT"
     }
 }

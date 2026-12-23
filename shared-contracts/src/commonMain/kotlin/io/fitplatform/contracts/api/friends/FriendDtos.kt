@@ -7,7 +7,7 @@ import kotlinx.serialization.Serializable
 
 /** Someone among friends, yourself included. [points] are those of the last 28 days, [weekPoints] those since Monday. */
 @Serializable
-data class FriendDto(val id: String, val name: String, val points: Int, val weekPoints: Int, val you: Boolean = false, val badge: SillyBadge? = null, /** Today, for a friend who lets friends know. */ val birthday: Boolean = false, /** You wished them a happy one. */ val wished: Boolean = false)
+data class FriendDto(val id: String, val name: String, val points: Int, val weekPoints: Int, val you: Boolean = false, val badge: SillyBadge? = null, /** Today, for a friend who lets friends know. */ val birthday: Boolean = false, /** You wished them a happy one. */ val wished: Boolean = false, /** See [PersonRowDto.photo]. */ val photo: String? = null)
 
 /** [runners] are you and your friends, most points this week first. */
 @Serializable
@@ -48,7 +48,32 @@ data class BirthdaySharingRequest(val sharing: Boolean)
 
 /** `GET /friends/season`: the season that ended last, by your clock. [runners] are you and your friends with points in it, the best first. */
 @Serializable
-data class SeasonEndDto(val start: LocalDate, val runners: List<SeasonRunnerDto> = emptyList())
+data class SeasonEndDto(val start: LocalDate, val runners: List<SeasonRunnerDto> = emptyList(), /** Only with two or more who ran. */ val awards: List<SeasonAwardDto> = emptyList())
+
+/** What friends can win in a season: each goes to one of them. */
+enum class SeasonAward {
+    /** The most points on any day of it. */
+    CHAMPION,
+    /** Metres in all. */
+    DISTANCE,
+    RUNS,
+    /** Metres in one run. */
+    LONGEST,
+    /** Metres climbed in all. */
+    CLIMB,
+    /** Runs that began before seven. */
+    EARLY,
+}
+
+@Serializable
+data class SeasonAwardDto(val award: SeasonAward, val name: String, val value: Double, val you: Boolean = false)
+
+/** `GET /friends/awards`: what you won in all seasons, the newest first. */
+@Serializable
+data class WonAwardsDto(val awards: List<WonAwardDto> = emptyList())
+
+@Serializable
+data class WonAwardDto(/** The first day of its season. */ val season: LocalDate, val award: SeasonAward, val value: Double)
 
 /** [points] are the most there were on any day of the season, which is what its rank goes by. */
 @Serializable
@@ -78,6 +103,8 @@ data class FriendRunDto(
     val canRace: Boolean = false,
     /** Whose it is. */
     val by: String = "",
+    /** See [PersonRowDto.photo]. */
+    val photo: String? = null,
 )
 
 /** A few words under a run. Who wrote them, and whose run it is, can take them away. */

@@ -25,11 +25,15 @@ targets:
       path: iosApp/Info.plist
       properties:
         CFBundleDisplayName: FitPlatform
+        # The languages the app's own text is in (composeResources/values-…).
+        CFBundleLocalizations: [en, de, sq]
         CFBundleShortVersionString: $(MARKETING_VERSION)
         # Said by iOS when it asks, the first time a profile picture is taken.
         NSCameraUsageDescription: To take your profile picture.
         NSLocationWhenInUseUsageDescription: To record your runs.
         NSBluetoothAlwaysUsageDescription: To read your heart rate strap.
+        NSHealthShareUsageDescription: To show your sleep, heart, steps and weight, and the runs your watch recorded.
+        NSHealthUpdateUsageDescription: To save the runs you record here.
         # The browser coming back from Garmin's sign-in: fitplatform://integrations/garmin?result=…
         CFBundleURLTypes:
           - CFBundleURLName: io.fitplatform.app
@@ -72,7 +76,7 @@ targets:
         OTHER_LDFLAGS:
           ["$(inherited)", "-framework", "Shared", "-lsqlite3", "-lc++", "-lz",
            "-framework", "CoreFoundation", "-framework", "CoreGraphics", "-framework", "CoreText", "-framework", "Foundation",
-           "-framework", "ImageIO", "-framework", "Metal", "-framework", "QuartzCore"]
+           "-framework", "HealthKit", "-framework", "ImageIO", "-framework", "Metal", "-framework", "QuartzCore"]
       configs:
         Debug:
           # The simulator shares the Mac's network, so localhost reaches a backend running on the Mac.
@@ -84,6 +88,7 @@ targets:
       path: iosApp/iosApp.entitlements
       properties:
         aps-environment: development
+        com.apple.developer.healthkit: true
     preBuildScripts:
       - name: Compile Kotlin framework
         basedOnDependencyAnalysis: false

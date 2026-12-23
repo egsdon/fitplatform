@@ -45,8 +45,10 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
 import androidx.navigation.NavBackStackEntry
 import androidx.navigation.NavDestination.Companion.hasRoute
@@ -61,6 +63,7 @@ import io.fitplatform.designsystem.FitColors
 import io.fitplatform.designsystem.FitIcons
 import io.fitplatform.designsystem.FitTheme
 import io.fitplatform.designsystem.LocalSky
+import io.fitplatform.domain.ErrorWords
 import io.fitplatform.domain.SessionState
 import io.fitplatform.shared.activities.ActivitiesPanes
 import io.fitplatform.shared.activities.ActivityDetailScreen
@@ -87,6 +90,7 @@ import io.fitplatform.shared.friends.PersonScreen
 import io.fitplatform.shared.friends.PrivacyScreen
 import io.fitplatform.shared.gym.GymEditScreen
 import io.fitplatform.shared.gym.GymScreen
+import io.fitplatform.shared.health.HealthBook
 import io.fitplatform.shared.home.HomeNews
 import io.fitplatform.shared.home.HomeScreen
 import io.fitplatform.shared.journey.JourneyScreen
@@ -104,10 +108,19 @@ import io.fitplatform.shared.profile.WatchSetupScreen
 import io.fitplatform.shared.progress.ProgressScreen
 import io.fitplatform.shared.progress.ThenNowScreen
 import io.fitplatform.shared.progress.YearScreen
+import io.fitplatform.shared.rank.LeaderboardScreen
 import io.fitplatform.shared.rank.RankScreen
 import io.fitplatform.shared.rank.SeasonScreen
+import io.fitplatform.shared.rank.WeekBook
+import io.fitplatform.shared.rank.WeekScreen
 import io.fitplatform.shared.record.RecordScreen
 import io.fitplatform.shared.resources.Res
+import io.fitplatform.shared.resources.error_code
+import io.fitplatform.shared.resources.error_fields
+import io.fitplatform.shared.resources.error_gone
+import io.fitplatform.shared.resources.error_offline
+import io.fitplatform.shared.resources.error_signed_out
+import io.fitplatform.shared.resources.error_unknown
 import io.fitplatform.shared.resources.tab_activities
 import io.fitplatform.shared.resources.tab_home
 import io.fitplatform.shared.resources.tab_plan
@@ -120,6 +133,7 @@ import io.fitplatform.shared.streets.StreetsScreen
 import io.fitplatform.shared.trophies.TrophiesScreen
 import io.fitplatform.shared.ui.TestTags
 import kotlin.reflect.KClass
+import kotlinx.coroutines.launch
 import kotlinx.datetime.LocalDate
 import kotlinx.serialization.Serializable
 import org.jetbrains.compose.resources.StringResource
@@ -157,6 +171,8 @@ import org.koin.compose.viewmodel.koinViewModel
 @Serializable data object JourneyRoute
 @Serializable data object TrophiesRoute
 @Serializable data object RankRoute
+@Serializable data object LeaderboardRoute
+@Serializable data class WeekRoute(/** Its Monday. */ val monday: String)
 @Serializable data class SeasonRoute(/** Its first day. */ val start: String)
 @Serializable data object ThenNowRoute
 @Serializable data object FriendsRoute
@@ -194,6 +210,7 @@ fun App() {
     val sky = koinInject<SkyModel>()
     val now by sky.now.collectAsStateWithLifecycle()
     // Always dark, whatever the phone is set to: the page is the ground under the sky of the hour.
+    ErrorWording()
     FitTheme {
         CompositionLocalProvider(LocalSky provides now) { Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
             when (session) {
@@ -220,9 +237,26 @@ fun App() {
     }
 }
 
+/** What went wrong, in the phone's language, for errors the server gives no words for. */
+@Composable
+private fun ErrorWording() {
+    val words = ErrorWords(
+        offline = stringResource(Res.string.error_offline),
+        signedOut = stringResource(Res.string.error_signed_out),
+        code = stringResource(Res.string.error_code),
+        fields = stringResource(Res.string.error_fields),
+        gone = stringResource(Res.string.error_gone),
+        unknown = stringResource(Res.string.error_unknown),
+    )
+    // Read a moment after the first frame, and empty until then.
+    LaunchedEffect(words) { if (words.offline.isNotEmpty()) ErrorWords.now = words }
+}
+
 @Composable
 private fun AuthFlow() {
     val nav = rememberNavController()
+    val invite by AppLinks.invite.collectAsStateWithLifecycle()
+    LaunchedEffect(invite) { if (invite != null) nav.navigate(RegisterRoute) { launchSingleTop = true } }
     NavHost(nav, startDestination = LoginRoute, enterTransition = { Enter }, exitTransition = { Exit }) {
         composable<LoginRoute> { LoginScreen(onCreateAccount = { nav.navigate(RegisterRoute) }, onForgot = { nav.navigate(ForgotRoute(it)) }) }
         composable<ForgotRoute> { ForgotScreen(it.toRoute<ForgotRoute>().email, onBackToLogin = { nav.popBackStack() }) }
@@ -255,11 +289,18 @@ private fun MainShell() {
             nav.navigate(PlusRoute) { launchSingleTop = true }
         }
     }
+    val invite by AppLinks.invite.collectAsStateWithLifecycle()
+    LaunchedEffect(invite) { if (invite != null) nav.navigate(FriendsRoute) { launchSingleTop = true } }
     // What a new account came for opens once, over Home.
     val welcome = koinInject<WelcomeBook>()
     LaunchedEffect(nav) {
         val choice = welcome.take() ?: return@LaunchedEffect
         if (choice.plan) nav.navigate(NewPlanRoute(choice.goal?.name)) else nav.navigate(FriendsRoute)
+    }
+    val health = koinInject<HealthBook>()
+    LifecycleResumeEffect(health) {
+        val look = lifecycleScope.launch { health.look() }
+        onPauseOrDispose { look.cancel() }
     }
     val backStack by nav.currentBackStack.collectAsStateWithLifecycle()
     // The tab of the nearest tab screen in the back stack: a run opened from the plan keeps Plan selected.
@@ -280,6 +321,9 @@ private fun MainShellLayout(nav: NavHostController, current: Tab, onTab: Boolean
     val openPerson: (String) -> Unit = { id -> nav.navigate(PersonRoute(id)) }
     val openPrivacy: () -> Unit = { nav.navigate(PrivacyRoute) { launchSingleTop = true } }
     val findPeople: () -> Unit = { nav.navigate(FindPeopleRoute) { launchSingleTop = true } }
+    val openWeek: (LocalDate) -> Unit = { nav.navigate(WeekRoute("$it")) { launchSingleTop = true } }
+    val openBoard: () -> Unit = { nav.navigate(LeaderboardRoute) { launchSingleTop = true } }
+    val lastWeek = koinInject<WeekBook>()
     val addActivity: () -> Unit = { nav.navigate(AddActivityRoute) { launchSingleTop = true } }
     val content: @Composable (Modifier) -> Unit = { modifier ->
         NavHost(nav, startDestination = HomeRoute, modifier = modifier, enterTransition = { Enter }, exitTransition = { Exit }) {
@@ -290,6 +334,7 @@ private fun MainShellLayout(nav: NavHostController, current: Tab, onTab: Boolean
                     onOpenRank = { nav.navigate(RankRoute) { launchSingleTop = true } },
                     onOpenFriends = { nav.navigate(FriendsRoute) { launchSingleTop = true } },
                     onOpenSeason = { nav.navigate(SeasonRoute("$it")) { launchSingleTop = true } },
+                    onOpenWeek = openWeek,
                     onOpenPlanTab = { nav.selectTab(Tab.PLAN, current = Tab.HOME) },
                     onOpenWorkout = { id -> nav.navigate(WorkoutRoute(id)) },
                     onOpenActivity = { id -> nav.navigate(ActivityDetailRoute(id)) },
@@ -408,6 +453,8 @@ private fun MainShellLayout(nav: NavHostController, current: Tab, onTab: Boolean
                     onOpenStreets = { nav.navigate(StreetsRoute) { launchSingleTop = true } },
                     onOpenRank = { nav.navigate(RankRoute) { launchSingleTop = true } },
                     onOpenFriends = { nav.navigate(FriendsRoute) { launchSingleTop = true } },
+                    onOpenBoard = openBoard,
+                    onOpenWeek = { openWeek(lastWeek.last()) },
                     onOpenThenNow = { nav.navigate(ThenNowRoute) { launchSingleTop = true } },
                 )
             }
@@ -452,7 +499,9 @@ private fun MainShellLayout(nav: NavHostController, current: Tab, onTab: Boolean
                 )
             }
             composable<PlusRoute> { PlusScreen(onBack = { nav.popIfOn(PlusRoute::class) }) }
-            composable<RankRoute> { RankScreen(onBack = { nav.popIfOn(RankRoute::class) }, onOpenSeason = { nav.navigate(SeasonRoute("$it")) { launchSingleTop = true } }) }
+            composable<RankRoute> { RankScreen(onBack = { nav.popIfOn(RankRoute::class) }, onOpenBoard = openBoard, onOpenSeason = { nav.navigate(SeasonRoute("$it")) { launchSingleTop = true } }) }
+            composable<LeaderboardRoute> { LeaderboardScreen(onBack = { nav.popIfOn(LeaderboardRoute::class) }, onOpenPerson = openPerson, onOpenFriends = { nav.navigate(FriendsRoute) { launchSingleTop = true } }) }
+            composable<WeekRoute> { entry -> WeekScreen(LocalDate.parse(entry.toRoute<WeekRoute>().monday), onBack = { nav.popIfOn(WeekRoute::class) }, onOpenActivity = { id -> nav.navigate(ActivityDetailRoute(id)) }) }
             composable<SeasonRoute> { entry -> SeasonScreen(LocalDate.parse(entry.toRoute<SeasonRoute>().start), onBack = { nav.popIfOn(SeasonRoute::class) }) }
             composable<FriendsRoute> { FriendsScreen(onBack = { nav.popIfOn(FriendsRoute::class) }, onFindPeople = findPeople, onOpenPerson = openPerson, onOpenPrivacy = openPrivacy) }
             composable<FindPeopleRoute> { FindPeopleScreen(onBack = { nav.popIfOn(FindPeopleRoute::class) }, onOpenPerson = openPerson) }

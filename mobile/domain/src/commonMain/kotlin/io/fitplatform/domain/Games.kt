@@ -6,6 +6,7 @@ import io.fitplatform.contracts.api.friends.LiveAnswerDto
 import io.fitplatform.contracts.api.friends.LiveCheer
 import io.fitplatform.contracts.api.friends.LiveUpdateRequest
 import io.fitplatform.contracts.api.friends.SeasonEndDto
+import io.fitplatform.contracts.api.friends.WonAwardsDto
 import io.fitplatform.contracts.api.news.NewsDto
 import io.fitplatform.contracts.api.plus.PlusDto
 import io.fitplatform.contracts.api.plus.PlusStore
@@ -33,6 +34,9 @@ interface FriendGamesRepository {
 
     /** You and your friends in the season that ended last. */
     suspend fun season(): Outcome<SeasonEndDto> = Outcome.Failure(AppError.NotFound)
+
+    /** What you won in seasons that are over. */
+    suspend fun awards(): Outcome<WonAwardsDto> = Outcome.Failure(AppError.NotFound)
 }
 
 /** The segments and the treasure of the town where you run. */

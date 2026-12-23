@@ -370,6 +370,8 @@ class OpenApiGenerator(
             "News" to "What everyone is told on Home.",
             "TownRank" to "The ranking of the runners in your town.",
             "Safety" to "Reporting and blocking people.",
+            "SafetyLink" to "A page for someone at home: that you are out running, and that you finished.",
+            "PhoneHealth" to "What the phone's health app has: nights, steps, weight and activities from other watches.",
             "Admin" to "What the admin panel at /admin uses. For admins only: anyone else gets `403`.",
             "Map" to "The map the apps draw, open to anyone.",
             "Shoe" to "Running shoes: how far each has run, and the shoe each run was done in.",

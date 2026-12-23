@@ -1,0 +1,132 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- German. What is left out here is the same as in values/jokes.xml. -->
+<resources>
+    <string-array name="joke_morning_funny">
+        <item>Deine Schuhe freuen sich schon.</item>
+        <item>Das Sofa ist danach auch noch da.</item>
+        <item>Dein späteres Ich sagt danke.</item>
+        <item>Beine, das ist die Straße. Straße, das sind die Beine.</item>
+        <item>Frühstück schmeckt danach besser.</item>
+        <item>Irgendwo wartet ein Hund darauf, gegrüßt zu werden.</item>
+        <item>Du musst nur anfangen. Dann steckst du drin.</item>
+    </string-array>
+    <string-array name="joke_morning_roast">
+        <item>Schlummern zählt nicht als Intervall.</item>
+        <item>Der Plan glaubt an dich. Einer muss es ja.</item>
+        <item>Deine Uhr war zu teuer, um nur die Zeit zu zeigen.</item>
+        <item>Im Bett ist noch nie ein Rekord gefallen.</item>
+        <item>Du hast diesen Plan gewählt. Steh dazu.</item>
+        <item>Die Straße hat angerufen. Sie glaubt, du gehst ihr aus dem Weg.</item>
+        <item>Schuhe binden ist das Schwerste. Angeblich.</item>
+    </string-array>
+    <string-array name="joke_evening_plain">
+        <item>Es ist noch Zeit.</item>
+    </string-array>
+    <string-array name="joke_evening_funny">
+        <item>Das Sofa gewinnt gerade. Es ist noch Zeit.</item>
+        <item>Deine Schuhe starren die Tür an.</item>
+        <item>Mondschein zählt als Laufwetter.</item>
+        <item>Schon gelaufen? Dann ignorier mich und fühl dich überlegen.</item>
+        <item>Das Abendessen kann warten. Es ist geduldig.</item>
+    </string-array>
+    <string-array name="joke_evening_roast">
+        <item>„Ich geh später.“ Es ist später.</item>
+        <item>Sofa 1, du 0. Revanche?</item>
+        <item>Dein Plan hat gerade geseufzt. Ich hab's gehört.</item>
+        <item>Wären Ausreden Kilometer, wärst du fertig.</item>
+        <item>Schon gelaufen? Beweis es. Synchronisier die Uhr.</item>
+    </string-array>
+    <string-array name="joke_quiet_plain">
+        <item>Ein kurzer reicht, um wieder reinzukommen.</item>
+    </string-array>
+    <string-array name="joke_quiet_funny">
+        <item>Deine Schuhe haben dich als vermisst gemeldet.</item>
+        <item>Die Hunde der Nachbarschaft fragen nach dir.</item>
+        <item>Deine Uhr glaubt, du bist eine Statue.</item>
+        <item>Die Straße vermisst dich. Hat sie mir gesagt.</item>
+    </string-array>
+    <string-array name="joke_quiet_roast">
+        <item>Ist das ein Ruhetag oder ein Berufswechsel?</item>
+        <item>Deine Schuhe setzen Spinnweben an.</item>
+        <item>Dein letzter Lauf ist jetzt Altertum.</item>
+        <item>Sogar dein Schatten wartet nicht mehr.</item>
+    </string-array>
+    <string-array name="joke_after_funny">
+        <item>Du darfst jetzt den ganzen Tag selbstgefällig sein.</item>
+        <item>Das Sofa wurde informiert.</item>
+        <item>Snack freigeschaltet.</item>
+        <item>Schuhe: müde. Du: Legende.</item>
+        <item>Das warst du. Mit Absicht. Wow.</item>
+        <item>Die Treppe könnte sich morgen beschweren.</item>
+    </string-array>
+    <string-array name="joke_after_roast">
+        <item>Na gut. Ich nehme zurück, was ich heute Morgen gesagt hab.</item>
+        <item>Schau an, wer das Haus verlassen hat.</item>
+        <item>Nicht schlecht. Irgendwo ist eine Schnecke beeindruckt.</item>
+        <item>Bis Donnerstag darfst du aufhören, davon zu erzählen.</item>
+        <item>So weit gelaufen, nur um wieder heimzukommen.</item>
+        <item>Gut. Und jetzt nochmal.</item>
+    </string-array>
+    <string-array name="joke_short_funny">
+        <item>Kurz und gut, wie ein Espresso.</item>
+        <item>Kleiner Lauf, großes Lächeln.</item>
+    </string-array>
+    <string-array name="joke_short_roast">
+        <item>War das das Aufwärmen?</item>
+        <item>Deine Schuhe haben es kaum gemerkt.</item>
+    </string-array>
+    <string-array name="joke_long_funny">
+        <item>Manche fahren so weit mit dem Auto. Und jammern.</item>
+        <item>Mittagessen ist jetzt gesetzlich vorgeschrieben.</item>
+    </string-array>
+    <string-array name="joke_long_roast">
+        <item>Du weißt, dass es Busse gibt, oder?</item>
+        <item>Wir sehen uns morgen auf der Treppe.</item>
+    </string-array>
+    <string-array name="joke_early_funny">
+        <item>Sogar die Vögel lagen noch im Bett.</item>
+        <item>Du bist gelaufen, bevor der Kaffee wach war.</item>
+    </string-array>
+    <string-array name="joke_early_roast">
+        <item>So früh auf, freiwillig? Hol dir Hilfe.</item>
+        <item>Die Sonne sagt, neben dir wirkt sie faul.</item>
+    </string-array>
+    <string-array name="joke_late_funny">
+        <item>Die Eulen haben dir zugenickt.</item>
+        <item>Der Mond hat dein Tempo gehalten.</item>
+    </string-array>
+    <string-array name="joke_late_roast">
+        <item>Etwas spät geworden, oder?</item>
+        <item>Läufst du vor den Entscheidungen des Tages weg?</item>
+    </string-array>
+    <string-array name="joke_treadmill_funny">
+        <item>So viel gelaufen und immer noch im selben Raum.</item>
+        <item>Aussicht: Wand. Einsatz: echt.</item>
+    </string-array>
+    <string-array name="joke_treadmill_roast">
+        <item>Du hast bezahlt, um nirgendwo hinzukommen. Respekt.</item>
+        <item>Ein Hamster hat dich gerade Kollege genannt.</item>
+    </string-array>
+    <string-array name="joke_week_funny">
+        <item>Deine Schuhe wollen mehr Gehalt.</item>
+        <item>Das Sofa hat dich kaum gesehen.</item>
+        <item>Neue Woche, gleiche schnelle Beine.</item>
+    </string-array>
+    <string-array name="joke_week_roast">
+        <item>Jetzt nochmal, aber mit weniger Drama.</item>
+        <item>Die Latte liegt. Nicht sehr hoch.</item>
+        <item>Beeindruckend. Bild dir nichts drauf ein.</item>
+    </string-array>
+    <string-array name="joke_rival_funny">
+        <item>Deine Schuhe haben alles gesehen.</item>
+        <item>Immerhin schöne Sicht auf den Rücken.</item>
+        <item>Die Woche ist noch nicht vorbei.</item>
+        <item>Da lächelt gerade bestimmt jemand.</item>
+    </string-array>
+    <string-array name="joke_rival_roast">
+        <item>Und du hast gesessen. Stimmt's.</item>
+        <item>Blumen kamen keine.</item>
+        <item>Das Sofa ist stolz auf dich. Nur das Sofa.</item>
+        <item>Hol es zurück oder nimm es still hin.</item>
+    </string-array>
+</resources>

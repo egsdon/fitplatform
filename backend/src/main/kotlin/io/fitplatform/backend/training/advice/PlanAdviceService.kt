@@ -2,7 +2,7 @@ package io.fitplatform.backend.training.advice
 
 import io.fitplatform.backend.common.ApiException
 import io.fitplatform.backend.common.Uuid7
-import io.fitplatform.backend.integration.garmin.GarminHealthRepository
+import io.fitplatform.backend.health.HealthDays
 import io.fitplatform.backend.sync.lockUserChanges
 import io.fitplatform.backend.training.PlanRepository
 import io.fitplatform.backend.training.PlanRow
@@ -49,7 +49,7 @@ class PlanAdviceService(
     private val plans: PlanRepository,
     private val support: TrainingSupport,
     private val suggestions: MatchSuggestions,
-    private val health: GarminHealthRepository,
+    private val health: HealthDays,
     private val repo: PlanAdviceRepository,
     private val jdbc: JdbcClient,
 ) {

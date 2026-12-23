@@ -1,6 +1,7 @@
 package io.fitplatform.domain
 
 import io.fitplatform.contracts.api.activity.Sport
+import io.fitplatform.contracts.api.safety.SafetyRunRequest
 import io.fitplatform.contracts.fit.TrackPoint
 import kotlin.time.Instant
 
@@ -39,6 +40,16 @@ interface RecordSettings {
 
     /** Friends see how far a run is while it is recorded, and can cheer. */
     var live: Boolean
+
+    /** The address of the page someone at home looks at; null without one. */
+    var safety: String?
+        get() = null
+        set(_) {}
+
+    /** That a run is over, still to be told there. */
+    var safetyOwed: SafetyRunRequest?
+        get() = null
+        set(_) {}
 
     /** Standing still stops the time, moving on starts it again. */
     var autoPause: Boolean

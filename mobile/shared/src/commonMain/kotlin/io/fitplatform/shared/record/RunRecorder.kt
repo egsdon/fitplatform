@@ -5,6 +5,7 @@ import io.fitplatform.contracts.api.activity.Sport
 import io.fitplatform.contracts.api.friends.GhostDto
 import io.fitplatform.contracts.api.friends.LiveHeardDto
 import io.fitplatform.contracts.api.profile.UnitSystem
+import io.fitplatform.contracts.api.safety.SafetyRunRequest
 import io.fitplatform.contracts.fit.FitWriter
 import io.fitplatform.contracts.fit.Track
 import io.fitplatform.contracts.fit.TrackPoint
@@ -17,10 +18,14 @@ import io.fitplatform.domain.ProfileRepository
 import io.fitplatform.domain.RecordSettings
 import io.fitplatform.domain.RecordingStore
 import io.fitplatform.domain.RunCue
+import io.fitplatform.domain.SafetyRepository
 import io.fitplatform.domain.ServerClock
 import io.fitplatform.shared.UiText
 import io.fitplatform.shared.activities.ActivityFormat
 import io.fitplatform.shared.load
+import io.fitplatform.shared.resources.Res
+import io.fitplatform.shared.resources.voice_language
+import io.fitplatform.shared.uiText
 import kotlin.math.roundToInt
 import kotlin.time.Clock
 import kotlin.time.Instant
@@ -113,6 +118,7 @@ class RunRecorder(
     private val strap: HeartStrap? = null,
     private val settings: RecordSettings? = null,
     private val games: FriendGamesRepository? = null,
+    private val safety: SafetyRepository? = null,
 ) {
     private val scope = CoroutineScope(SupervisorJob() + main)
     private val _state = MutableStateFlow(RecordState())
@@ -128,6 +134,7 @@ class RunRecorder(
     private var follower: WayFollower? = null
     private var racer: Racer? = null
     private var live: LiveShow? = null
+    private var watched: SafetyShow? = null
     private var units = UnitSystem.METRIC
     private var pausedAt = 0L
 
@@ -237,7 +244,7 @@ class RunRecorder(
         settings?.strap?.let { strap?.connect(it.id) }
         say()
         tick()
-        run?.let { if (live == null) show(it, goingOn = true) }
+        run?.let { if (live == null && watched == null) show(it, goingOn = true) }
     }
 
     /** Ends it and sends it. What it became at the server, or null while it waits on the phone for a connection. */
@@ -288,11 +295,14 @@ class RunRecorder(
                 draw()
             }
         }
+        if (safety != null && settings != null && watched == null) SafetyShow.settle(safety, settings)
         send()
     }
 
     /** Someone signs out: what is recorded stays theirs, for when they are back. */
     fun leave() {
+        settings?.safety = null
+        settings?.safetyOwed = null
         scope.launch {
             pause()
             clear()
@@ -315,6 +325,10 @@ class RunRecorder(
 
     /** Friends see it, if they may. */
     private fun show(r: Run, goingOn: Boolean) {
+        if (safety != null && settings?.safety != null) watched = SafetyShow(safety, settings, scope) {
+            val at = r.tracker.points.lastOrNull()
+            SafetyRunRequest(r.startAt, r.tracker.distanceM, (timerMs() / 1000).toInt(), at?.lat, at?.lng)
+        }
         val games = games ?: return
         if (settings?.live != true) return
         live = LiveShow(games, scope, r.startAt, goingOn, now = { r.tracker.distanceM to (timerMs() / 1000).toInt() }) { shouted ->
@@ -330,6 +344,8 @@ class RunRecorder(
     private fun clear() {
         live?.end()
         live = null
+        watched?.end(clock.now())
+        watched = null
         run = null
         follower = null
         racer = null
@@ -411,11 +427,15 @@ class RunRecorder(
         if (r.sport != Sport.CYCLING) cue(cue, 2) { CueWords.mark(n, split, units, cue) } else if (n % 5 == 0) cue(cue, 2) { CueWords.mark(n, null, units, cue) }
     }
 
+    private fun say(voice: RunVoice, text: UiText, hype: Boolean) {
+        scope.launch { voice.say(words(text), hype, words(uiText(Res.string.voice_language))) }
+    }
+
     private fun cue(cue: RunCue, buzzes: Int, text: () -> UiText) {
         val voice = voice ?: return
         if (cue == RunCue.OFF) return
         voice.buzz(buzzes)
-        if (cue != RunCue.BUZZ) scope.launch { voice.say(words(text()), hype = cue == RunCue.HYPE) }
+        if (cue != RunCue.BUZZ) say(voice, text(), hype = cue == RunCue.HYPE)
     }
 
     /** A route was picked to be led along it: turns are said whatever a kilometre says, and never shouted. */
@@ -427,7 +447,7 @@ class RunRecorder(
         // How the race ended says it already.
         for (cue in if (racer == null) cues else cues - WayCue.Done) {
             voice.buzz(if (cue is WayCue.Now && cue.turn == Turn.LEFT) 1 else 2)
-            scope.launch { voice.say(words(WayWords.say(cue, units)), hype = false) }
+            say(voice, WayWords.say(cue, units), hype = false)
         }
     }
 
@@ -441,7 +461,7 @@ class RunRecorder(
             voice.buzz(2)
             // Only what is worth shouting about.
             val loud = settings?.cue == RunCue.HYPE && (cue == RaceCue.Go || cue == RaceCue.Passed || cue is RaceCue.Won)
-            scope.launch { voice.say(words(RaceTalk.say(cue, racer.ghost.name)), hype = loud) }
+            say(voice, RaceTalk.say(cue, racer.ghost.name), hype = loud)
         }
     }
 

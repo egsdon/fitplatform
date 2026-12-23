@@ -104,6 +104,8 @@ class GarminHealthRepository(private val jdbc: JdbcClient) {
         jdbc.sql("select * from garmin_health_day where user_id = :u and day between :from and :to order by day")
             .param("u", userId).param("from", from).param("to", to).query { rs, _ -> rs.toDay() }.list()
 
+    fun any(userId: UUID): Boolean = jdbc.sql("select exists (select 1 from garmin_health_day where user_id = :u)").param("u", userId).query(Boolean::class.java).single()
+
     /** The newest day with a weight, and that weight. */
     fun newestWeight(userId: UUID): GarminWeight? =
         jdbc.sql("select day, weight_kg from garmin_health_day where user_id = :u and weight_kg is not null order by day desc limit 1")

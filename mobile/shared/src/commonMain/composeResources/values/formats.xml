@@ -272,4 +272,41 @@
     <string name="unit_meters_short">m</string>
     <string name="unit_miles_short">mi</string>
     <string name="unit_km_short">km</string>
+
+    <!-- The names and notes of a plan's workouts, which the server writes in English (PlanWords). %1$s is a count or a time. -->
+    <string name="plan_easy_strides">Easy run + strides</string>
+    <string name="plan_race_5k">5K race</string>
+    <string name="plan_race_10k">10K race</string>
+    <string name="plan_first_5k">Your first 5K</string>
+    <string name="plan_strength_squats">Strength: squats</string>
+    <string name="plan_strength_lunges">Strength: lunges</string>
+    <string name="plan_long_finish">Long run, last %1$s at %2$s</string>
+    <string name="plan_tempo">Tempo %1$s</string>
+    <string name="plan_threshold">Threshold %1$s × %2$s</string>
+    <string name="plan_intervals">Intervals %1$s × %2$s</string>
+    <string name="plan_hills">Hills %1$s × %2$s</string>
+    <string name="plan_sharpen">Sharpen %1$s × %2$s</string>
+    <string name="plan_race_repeats">%1$s × %2$s at %3$s</string>
+    <string name="plan_run">Run %1$s</string>
+    <string name="plan_walk_run">Walk and run %1$s × %2$s</string>
+    <string name="plan_effort_race">race pace</string>
+    <string name="plan_effort_5k">5K effort</string>
+    <string name="plan_effort_10k">10K effort</string>
+    <string name="plan_effort_half">half marathon effort</string>
+    <string name="plan_effort_marathon">marathon effort</string>
+    <string name="gym_warm_up">Move, no weights</string>
+    <string name="gym_squats">Squats</string>
+    <string name="gym_deadlifts">Romanian deadlifts</string>
+    <string name="gym_calf_raises">Calf raises</string>
+    <string name="gym_plank">Plank</string>
+    <string name="gym_pogo">Pogo jumps</string>
+    <string name="gym_split_squats">Split squats</string>
+    <string name="gym_hip_thrusts">Hip thrusts</string>
+    <string name="gym_side_plank">Side plank</string>
+    <string name="gym_each_leg">each leg</string>
+    <string name="gym_change_sides">change sides halfway</string>
+    <string name="gym_how_heavy">Pick a weight you could lift two more times. Run first if there is a run that day.</string>
+
+    <!-- The voice that reads these words out during a run, as a language tag. -->
+    <string name="voice_language">en-US</string>
 </resources>

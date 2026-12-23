@@ -112,6 +112,8 @@ kotlin {
         androidMain.dependencies {
             implementation(libs.koin.android)
             implementation(libs.androidx.activity.compose)
+            // What other watches and apps recorded (AndroidHealth.kt).
+            implementation(libs.androidx.health.connect)
         }
         commonTest.configure { kotlin.srcDir(englishTextForTests) }
         commonTest.dependencies {

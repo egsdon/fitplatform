@@ -9,7 +9,6 @@ import io.fitplatform.data.api.ApiConfig
 import io.fitplatform.data.api.FitApi
 import io.fitplatform.data.auth.SessionManager
 import io.fitplatform.data.auth.StoredTokens
-import io.fitplatform.data.auth.TokenStore
 import io.fitplatform.data.repository.AccountRepositoryImpl
 import io.fitplatform.domain.AppError
 import io.fitplatform.domain.Outcome
@@ -38,12 +37,6 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 class AccountRepositoryTest {
-    private class MemoryTokenStore(var tokens: StoredTokens?) : TokenStore {
-        override fun load() = tokens
-        override fun save(tokens: StoredTokens) { this.tokens = tokens }
-        override fun clear() { tokens = null }
-    }
-
     private val folder = Files.createTempDirectory("export-test").toFile()
 
     private inner class Harness(val server: suspend MockRequestHandleScope.(HttpRequestData) -> HttpResponseData) {

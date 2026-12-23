@@ -201,9 +201,6 @@ object TrainingFormat {
      */
     fun volumeTime(v: Volume): UiText? = if (v.seconds == 0 && !v.complete) null else hoursMinutes(v.seconds)
 
-    /** A week's distance, or null when none of it is known (planned workouts without paces have no distance). */
-    fun volumeDistance(v: Volume, units: UnitSystem): UiText? = if (v.meters == 0 && !v.complete) null else distance(v.meters, units)
-
     /** "3 h 20 min", "45 min": to the minute, for volumes and estimates. */
     fun hoursMinutes(seconds: Int): UiText {
         val minutes = (seconds / 60.0).roundToInt()

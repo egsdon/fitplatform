@@ -880,13 +880,6 @@
     <!-- %1$d: a heart-rate zone, 1 to 5 -->
     <string name="editor_zone_n">Zone %1$d</string>
     <string name="editor_zones_note">Zones are shares of your max heart rate: 1 is 50–60 %, 5 is 90–100 %.</string>
-    <!-- What a step is for -->
-    <string name="editor_intent_warmup">Warm-up</string>
-    <string name="editor_intent_active">Active</string>
-    <string name="editor_intent_recovery">Recovery</string>
-    <string name="editor_intent_rest">Rest</string>
-    <string name="editor_intent_cooldown">Cool-down</string>
-    <string name="editor_intent_other">Other</string>
     <!-- Training plans: a plan's page, the list, and a new plan -->
     <string name="plan_title">Plan</string>
     <string name="plan_removed">Plan removed</string>

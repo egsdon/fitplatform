@@ -16,7 +16,6 @@ import io.fitplatform.data.api.ApiConfig
 import io.fitplatform.data.api.FitApi
 import io.fitplatform.data.auth.SessionManager
 import io.fitplatform.data.auth.StoredTokens
-import io.fitplatform.data.auth.TokenStore
 import io.fitplatform.data.db.FitDatabase
 import io.fitplatform.data.repository.ActivityRepositoryImpl
 import io.fitplatform.data.repository.OfflineCopiesImpl
@@ -45,12 +44,6 @@ import kotlinx.serialization.KSerializer
 
 /** What the app keeps for when there is no connection: Progress, and the newest activities without opening them. */
 class OfflineTest {
-    private class MemoryTokenStore(var tokens: StoredTokens?) : TokenStore {
-        override fun load() = tokens
-        override fun save(tokens: StoredTokens) { this.tokens = tokens }
-        override fun clear() { tokens = null }
-    }
-
     private val userId = "0193d6f2-0000-7000-8000-000000000001"
     private val session = SessionManager(MemoryTokenStore(StoredTokens(userId, "access", "refresh")))
     private val db = FitDatabase(JdbcSqliteDriver(JdbcSqliteDriver.IN_MEMORY).also { FitDatabase.Schema.create(it) })

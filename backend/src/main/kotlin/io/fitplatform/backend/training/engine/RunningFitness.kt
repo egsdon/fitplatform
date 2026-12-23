@@ -37,17 +37,6 @@ class RunningFitness private constructor(
 
     private fun paceAtFraction(fraction: Double): Int = (60_000.0 / velocityFor(vo2max * fraction)).roundToInt()
 
-    /** Predicted race time for [meters], in seconds: the time at which this VO2max is exactly what the pace needs. */
-    fun predictSeconds(meters: Double): Int {
-        var fast = 1.0
-        var slow = 1000.0
-        repeat(60) {
-            val mid = (fast + slow) / 2
-            if (impliedVo2max(meters, mid) > vo2max) fast = mid else slow = mid
-        }
-        return ((fast + slow) / 2 * 60).roundToInt()
-    }
-
     override fun toString() = "RunningFitness(vo2max=${(vo2max * 10).roundToInt() / 10.0})"
 
     companion object {

@@ -38,12 +38,6 @@ import io.fitplatform.shared.resources.editor_enter_time
 import io.fitplatform.shared.resources.editor_enter_tolerance
 import io.fitplatform.shared.resources.editor_heart_rate
 import io.fitplatform.shared.resources.editor_hr_zone
-import io.fitplatform.shared.resources.editor_intent_active
-import io.fitplatform.shared.resources.editor_intent_cooldown
-import io.fitplatform.shared.resources.editor_intent_other
-import io.fitplatform.shared.resources.editor_intent_recovery
-import io.fitplatform.shared.resources.editor_intent_rest
-import io.fitplatform.shared.resources.editor_intent_warmup
 import io.fitplatform.shared.resources.editor_lap_button
 import io.fitplatform.shared.resources.editor_not_editable_done
 import io.fitplatform.shared.resources.editor_not_editable_skipped
@@ -148,15 +142,6 @@ object WorkoutDrafts {
     val SPORTS = listOf(Sport.RUNNING, Sport.CYCLING, Sport.SWIMMING, Sport.WALKING, Sport.HIKING, Sport.STRENGTH, Sport.OTHER)
 
     private val PACED = setOf(Sport.RUNNING, Sport.WALKING, Sport.HIKING, Sport.CYCLING, Sport.SWIMMING, Sport.OTHER)
-
-    fun intentLabel(intent: StepIntent): StringResource = when (intent) {
-        StepIntent.WARMUP -> Res.string.editor_intent_warmup
-        StepIntent.ACTIVE -> Res.string.editor_intent_active
-        StepIntent.RECOVERY -> Res.string.editor_intent_recovery
-        StepIntent.REST -> Res.string.editor_intent_rest
-        StepIntent.COOLDOWN -> Res.string.editor_intent_cooldown
-        StepIntent.OTHER -> Res.string.editor_intent_other
-    }
 
     /** The ends a step of [sport] can have, plus [current] even if it does not fit (the check then says why). */
     fun durationKinds(sport: Sport, current: DurationKind): List<DurationKind> = DurationKind.entries.filter {

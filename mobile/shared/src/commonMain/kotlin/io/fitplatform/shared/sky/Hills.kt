@@ -75,9 +75,6 @@ internal fun workoutHills(parts: List<Stretch>): Pair<SkyHills, List<SkyLine>> {
     return hills to lines
 }
 
-/** Where a runner on a workout's trail starts and stops. */
-internal val WorkoutTrail = FROM to TO
-
 /** The climbs of a run as hills: [heights] in metres along it. A flat run stays flat: ten metres are never made a mountain. */
 internal fun climbHills(heights: List<Double?>): SkyHills? {
     val known = heights.filterNotNull()

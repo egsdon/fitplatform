@@ -3,7 +3,9 @@ package io.fitplatform.backend.friends
 import io.fitplatform.backend.IntegrationTest
 import io.fitplatform.backend.activity.FitFixtures
 import io.fitplatform.backend.decode
+import io.fitplatform.backend.delete
 import io.fitplatform.backend.get
+import io.fitplatform.backend.post
 import io.fitplatform.backend.postAction
 import io.fitplatform.backend.put
 import io.fitplatform.contracts.api.ApiPaths
@@ -11,6 +13,7 @@ import io.fitplatform.contracts.api.auth.TokenResponse
 import io.fitplatform.contracts.api.friends.BirthdaySharingRequest
 import io.fitplatform.contracts.api.friends.FriendsDto
 import io.fitplatform.contracts.api.friends.SeasonEndDto
+import io.fitplatform.contracts.api.safety.BlockRequest
 import io.fitplatform.contracts.rank.Birthday
 import io.fitplatform.contracts.rank.Season
 import java.time.ZoneOffset
@@ -66,6 +69,11 @@ class BirthdaysTest : IntegrationTest() {
         assertEquals(listOf("Ben"), friends(ana).wishes)
         perform(postAction(ApiPaths.friendsWish(ana.userId), stranger.accessToken)).problem(404)
         perform(postAction(ApiPaths.friendsWish(ben.userId), ana.accessToken)).problem(404)
+
+        perform(post(ApiPaths.SAFETY_BLOCKS, BlockRequest(ben.userId), ana.accessToken))
+        assertEquals(emptyList(), friends(ana).wishes, "nothing stays of whoever is blocked")
+        perform(delete(ApiPaths.safetyBlock(ben.userId), ana.accessToken))
+        join(ana, ben)
 
         born(ana, Clock.System.todayIn(TimeZone.UTC).minus(DatePeriod(years = 28, days = 40)))
         assertFalse(ofBen().birthday)

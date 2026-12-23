@@ -144,14 +144,9 @@ class TrainingFormatTest {
 
     @Test
     fun anUnknownTotalIsNeverShownAsZero() {
-        // Planned workouts without paces: time estimated, distance not.
-        val noPaces = Volume(seconds = 4800, meters = 0, complete = false)
-        assertEquals("1 h 20 min", TrainingFormat.volumeTime(noPaces)?.english())
-        assertNull(TrainingFormat.volumeDistance(noPaces, UnitSystem.METRIC))
-        // Partly known: the known part is shown.
-        assertEquals("8.0 km", TrainingFormat.volumeDistance(Volume(3000, 8000, complete = false), UnitSystem.METRIC)?.english())
+        assertEquals("1 h 20 min", TrainingFormat.volumeTime(Volume(seconds = 4800, meters = 0, complete = false))?.english())
+        assertNull(TrainingFormat.volumeTime(Volume(0, 0, complete = false)))
         // Nothing run is a measured 0.
-        assertEquals("0.0 km", TrainingFormat.volumeDistance(Volume(0, 0, complete = true), UnitSystem.METRIC)?.english())
         assertEquals("0 min", TrainingFormat.volumeTime(Volume(0, 0, complete = true))?.english())
     }
 

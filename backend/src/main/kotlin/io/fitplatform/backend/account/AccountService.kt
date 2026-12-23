@@ -66,7 +66,6 @@ import org.springframework.http.HttpHeaders
 import org.springframework.http.HttpStatus
 import org.springframework.jdbc.core.simple.JdbcClient
 import org.springframework.security.core.annotation.AuthenticationPrincipal
-import org.springframework.security.crypto.password.PasswordEncoder
 import org.springframework.security.oauth2.jwt.Jwt
 import org.springframework.stereotype.Repository
 import org.springframework.stereotype.Service
@@ -192,7 +191,7 @@ class AccountService(
     private val letters: PlanLetterRepository,
     private val pushDevices: PushDeviceRepository,
     private val blobs: BlobStore,
-    private val passwordEncoder: PasswordEncoder,
+    private val auth: AuthService,
     private val clock: Clock,
 ) {
     private val log = LoggerFactory.getLogger(javaClass)
@@ -216,10 +215,7 @@ class AccountService(
     /** Deletes the account and all its data if [password] is the account's. Stored files go after the rows. */
     fun delete(userId: UUID, password: String) {
         val account = accounts.find(userId) ?: throw notFound()
-        if (!passwordEncoder.matches(password, account.passwordHash)) {
-            // 403, not 401: the session is fine, and a 401 would make the app refresh its tokens for nothing.
-            throw ApiException(HttpStatus.FORBIDDEN, ErrorCodes.INVALID_CREDENTIALS, "That password isn't right")
-        }
+        auth.askPassword(userId, password, account.passwordHash)
         remove(userId)
     }
 

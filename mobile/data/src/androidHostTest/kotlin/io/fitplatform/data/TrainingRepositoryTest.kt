@@ -35,7 +35,6 @@ import io.fitplatform.data.api.ApiConfig
 import io.fitplatform.data.api.FitApi
 import io.fitplatform.data.auth.SessionManager
 import io.fitplatform.data.auth.StoredTokens
-import io.fitplatform.data.auth.TokenStore
 import io.fitplatform.data.db.FitDatabase
 import io.fitplatform.data.repository.SignOutCleanup
 import io.fitplatform.data.repository.TrainingRepositoryImpl
@@ -71,12 +70,6 @@ import kotlin.test.assertTrue
 import kotlin.time.Instant
 
 class TrainingRepositoryTest {
-
-    private class MemoryTokenStore(var tokens: StoredTokens?) : TokenStore {
-        override fun load() = tokens
-        override fun save(tokens: StoredTokens) { this.tokens = tokens }
-        override fun clear() { tokens = null }
-    }
 
     private val userId = "0193d6f2-0000-7000-8000-000000000001"
     private val monday = LocalDate(2026, 12, 7)

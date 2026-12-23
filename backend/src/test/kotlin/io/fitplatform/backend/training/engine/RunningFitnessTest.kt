@@ -4,7 +4,6 @@ import org.junit.jupiter.api.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
-import kotlin.test.assertTrue
 
 class RunningFitnessTest {
     /** A 20:00 5K, worked out by hand from the Daniels–Gilbert equations. */
@@ -19,14 +18,6 @@ class RunningFitnessTest {
         assertEquals(254, fitness.thresholdSecondsPerKm)
         // Interval: 11 minutes at 100.03 % (49.82) is 260.0 m/min, 3:51 per km.
         assertEquals(231, fitness.intervalSecondsPerKm)
-    }
-
-    @Test
-    fun predictionsReproduceTheResultAndMatchPublishedTables() {
-        assertEquals(1200.0, fitness.predictSeconds(5000.0).toDouble(), 1.0)
-        // Daniels' published tables put a 20:00 5K at about a 3:10-3:11 marathon.
-        val marathon = fitness.predictSeconds(42_195.0)
-        assertTrue(marathon in (3 * 3600 + 9 * 60)..(3 * 3600 + 13 * 60), "marathon prediction $marathon s")
     }
 
     @Test

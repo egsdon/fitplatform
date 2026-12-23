@@ -10,6 +10,7 @@ services:
     restart: unless-stopped
     command: postgres -c shared_buffers=${POSTGRES_BUFFERS:-128MB} -c max_connections=${POSTGRES_CONNECTIONS:-100}
     mem_limit: ${POSTGRES_MEMORY:-1024m}
+    security_opt: [no-new-privileges:true]
     environment:
       POSTGRES_DB: fitplatform
       POSTGRES_USER: fitplatform
@@ -46,6 +47,9 @@ services:
       SPRING_SERVLET_MULTIPART_MAX_REQUEST_SIZE: ${MAX_UPLOAD:-100MB}
     # The Java heap takes 75% of this, unless BACKEND_JAVA_OPTIONS sets it.
     mem_limit: ${BACKEND_MEMORY:-1536m}
+    # It needs none of what a container may do by default.
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
     volumes:
       - blobs:/app/data
       # The app's own map, from infra/map/build.py; while it is empty, OpenFreeMap's is used.
@@ -55,6 +59,7 @@ services:
     image: caddy:2
     restart: unless-stopped
     mem_limit: ${CADDY_MEMORY:-256m}
+    security_opt: [no-new-privileges:true]
     depends_on:
       - backend
     environment:

@@ -1,12 +1,15 @@
 package io.fitplatform.backend.identity
 
+import io.fitplatform.backend.common.ApiException
 import io.fitplatform.backend.common.uuid
 import io.fitplatform.backend.config.SecurityProperties
+import io.fitplatform.contracts.api.error.ErrorCodes
 import io.fitplatform.contracts.validation.Validation
 import jakarta.annotation.PostConstruct
 import java.time.Clock
 import java.util.UUID
 import java.util.concurrent.ConcurrentHashMap
+import org.springframework.http.HttpStatus
 import org.springframework.jdbc.core.simple.JdbcClient
 import org.springframework.security.oauth2.core.OAuth2Error
 import org.springframework.security.oauth2.core.OAuth2TokenValidator
@@ -49,35 +52,23 @@ class Admins(private val jdbc: JdbcClient, props: SecurityProperties) {
         .query { rs, _ -> rs.getString("role") == "ADMIN" || lists(rs.getString("email")) }.optional().orElse(false)
 }
 
-/** Wrong passwords for one email, from wherever they come: after [MOST] in ten minutes it takes a break. In memory: one server. */
+/** Wrong passwords for one account, from wherever they come: after [MOST] in ten minutes it takes a break. */
 @Component
-class Guesses(private val clock: Clock) {
-    private val counts = HashMap<String, Int>()
-    private var window = 0L
+class Guesses(clock: Clock) {
+    private val wrong = Tally(clock, 600)
 
-    @Synchronized
-    fun mayTry(email: String): Boolean = now().let { (counts[email] ?: 0) < MOST }
-
-    @Synchronized
-    fun wrong(email: String) {
-        now()
-        counts.merge(email, 1, Int::plus)
+    /** Throws when [who], an email or an account's id, has had enough. */
+    fun mayTry(who: String) {
+        if (wrong.of(who) >= MOST) throw ApiException(HttpStatus.TOO_MANY_REQUESTS, ErrorCodes.RATE_LIMITED, "Too many tries", "Too many tries. Wait ten minutes.")
     }
 
-    @Synchronized
-    fun right(email: String) {
-        counts.remove(email)
+    fun wrong(who: String) {
+        wrong.add(who)
     }
 
-    private fun now() {
-        val current = clock.instant().epochSecond / WINDOW_S
-        if (current == window) return
-        window = current
-        counts.clear()
-    }
+    fun right(who: String) = wrong.forget(who)
 
     companion object {
         const val MOST = 20
-        private const val WINDOW_S = 600L
     }
 }

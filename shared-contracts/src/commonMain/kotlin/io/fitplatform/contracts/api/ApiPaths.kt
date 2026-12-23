@@ -217,7 +217,6 @@ object ApiPaths {
 
     const val HEADER_IDEMPOTENCY_KEY = "Idempotency-Key"
     const val HEADER_IF_MATCH = "If-Match"
-    const val HEADER_ETAG = "ETag"
 
     const val PROBLEM_CONTENT_TYPE = "application/problem+json"
 }

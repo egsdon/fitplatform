@@ -1,5 +1,6 @@
 package io.fitplatform.backend
 
+import io.fitplatform.backend.common.BodyLimitFilter
 import io.fitplatform.backend.journey.FakeRoads
 import io.fitplatform.backend.streets.FakeStreets
 import io.fitplatform.contracts.api.ApiPaths
@@ -48,6 +49,7 @@ abstract class IntegrationTest {
     @BeforeEach
     fun setUpMockMvc() {
         mvc = MockMvcBuilders.webAppContextSetup(context)
+            .addFilters<DefaultMockMvcBuilder>(context.getBean(BodyLimitFilter::class.java))
             .apply<DefaultMockMvcBuilder>(springSecurity())
             .build()
     }

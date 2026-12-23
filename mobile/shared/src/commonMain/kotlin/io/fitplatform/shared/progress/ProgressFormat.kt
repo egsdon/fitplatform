@@ -1,6 +1,5 @@
 package io.fitplatform.shared.progress
 
-import io.fitplatform.contracts.api.activity.PersonalRecordDto
 import io.fitplatform.contracts.api.profile.UnitSystem
 import io.fitplatform.contracts.api.progress.LoadPointDto
 import io.fitplatform.contracts.api.progress.ProgressWeekDto
@@ -18,17 +17,12 @@ import io.fitplatform.shared.resources.no_runs
 import io.fitplatform.shared.resources.progress_load_line
 import io.fitplatform.shared.resources.progress_week_description
 import io.fitplatform.shared.resources.progress_week_so_far
-import io.fitplatform.shared.resources.race_half_marathon
-import io.fitplatform.shared.resources.race_marathon
 import io.fitplatform.shared.resources.runs_count
 import io.fitplatform.shared.uiText
 import kotlinx.datetime.DatePeriod
 import kotlinx.datetime.LocalDate
-import kotlinx.datetime.TimeZone
 import kotlinx.datetime.plus
-import kotlinx.datetime.toLocalDateTime
 import kotlin.math.abs
-import kotlin.math.floor
 import kotlin.math.roundToInt
 
 /** Progress as text: weeks, loads and predictions in your units, in the phone's language (formats.xml). */
@@ -63,12 +57,6 @@ object ProgressFormat {
         VolumeMeasure.DISTANCE -> w.meters / (if (units == UnitSystem.IMPERIAL) Units.METERS_PER_MILE else 1000.0)
     }
 
-    /** An axis tick of [volume]: "1 h 30 min", "20 km". */
-    fun volumeTick(value: Double, measure: VolumeMeasure, units: UnitSystem): UiText = when (measure) {
-        VolumeMeasure.TIME -> if (value == 0.0) UiText.Plain("0") else TrainingFormat.hoursMinutes((value * 3600).roundToInt())
-        VolumeMeasure.DISTANCE -> ActivityFormat.distanceUnit(UiText.Number(number(value)), units)
-    }
-
     /** "1 Dec": a short date for axis labels. */
     fun shortDate(date: LocalDate): UiText = Dates.dayMonth(date)
 
@@ -99,27 +87,4 @@ object ProgressFormat {
 
     /** An axis tick: one decimal, without a trailing ".0". */
     fun tick(v: Double): UiText = UiText.Number(decimal(v).removeSuffix(".0"))
-
-    /** 5 km, 10 km, Half marathon, Marathon; otherwise the distance. */
-    fun raceName(meters: Double, units: UnitSystem): UiText = when (meters) {
-        21_097.5 -> uiText(Res.string.race_half_marathon)
-        42_195.0 -> uiText(Res.string.race_marathon)
-        else -> if (units == UnitSystem.METRIC && meters % 1000 == 0.0) {
-            ActivityFormat.distanceUnit((meters / 1000).toInt().toString(), units)
-        } else {
-            ActivityFormat.distance(meters, units) ?: UiText.Plain("")
-        }
-    }
-
-    /** "22:10 · Morning run · 13 Dec 2026". */
-    fun record(r: PersonalRecordDto, zone: TimeZone): UiText {
-        val on = r.achievedAt.toLocalDateTime(zone).date
-        return listOfNotNull(
-            ActivityFormat.duration(r.elapsedS)?.let { UiText.Plain(it) },
-            UiText.Plain(r.activityName),
-            Dates.dayMonthYear(on),
-        ).joinedBy()
-    }
-
-    private fun number(v: Double): String = if (v == floor(v)) v.toInt().toString() else decimal(v)
 }

@@ -5,7 +5,6 @@ import io.fitplatform.data.api.ApiConfig
 import io.fitplatform.data.api.FitApi
 import io.fitplatform.data.auth.SessionManager
 import io.fitplatform.data.auth.StoredTokens
-import io.fitplatform.data.auth.TokenStore
 import io.fitplatform.data.db.FitDatabase
 import io.fitplatform.data.repository.PhotoRepositoryImpl
 import io.fitplatform.data.repository.SignOutCleanup
@@ -27,12 +26,6 @@ import kotlinx.coroutines.test.runTest
 import kotlinx.io.IOException
 
 class PhotoRepositoryTest {
-    private class MemoryTokenStore(var tokens: StoredTokens?) : TokenStore {
-        override fun load() = tokens
-        override fun save(tokens: StoredTokens) { this.tokens = tokens }
-        override fun clear() { tokens = null }
-    }
-
     private val session = SessionManager(MemoryTokenStore(StoredTokens("u1", "access", "refresh")))
     private val db = FitDatabase(JdbcSqliteDriver(JdbcSqliteDriver.IN_MEMORY).also { FitDatabase.Schema.create(it) })
     private var onServer: Pair<String, ByteArray>? = null

@@ -174,12 +174,4 @@ object Charts {
             ChartMetric.POWER -> ActivityFormat.watts(value.roundToLong())
         }
     }
-
-    /** "2.45 km" or "12:03", for the cursor. */
-    fun formatX(axis: XAxis, x: Double, units: UnitSystem): UiText =
-        if (axis == XAxis.DISTANCE) ActivityFormat.distance(x, units)!! else UiText.Plain(ActivityFormat.duration(x)!!)
-
-    /** "2.5 km" or "12:03", for the axis under the charts. */
-    fun formatAxis(axis: XAxis, x: Double, units: UnitSystem): UiText =
-        if (axis == XAxis.DISTANCE) ActivityFormat.distanceShort(x, units) else UiText.Plain(ActivityFormat.duration(x)!!)
 }

@@ -61,7 +61,6 @@ data class CalendarUiState(
 
     val week: CalendarWeek? get() = weeks[weekStart]
     val isThisWeek: Boolean get() = weekStart == TrainingFormat.monday(today)
-    val isThisMonth: Boolean get() = month == TrainingFormat.firstOfMonth(today)
     val isCurrent: Boolean get() = if (mode == CalendarMode.WEEK) weekStart == homeWeek else month == homeMonth
 
     /** The first day of a plan that only starts in a later week. */

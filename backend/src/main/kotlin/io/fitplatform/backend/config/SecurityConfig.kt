@@ -7,6 +7,7 @@ import io.fitplatform.backend.common.userId
 import io.fitplatform.backend.common.writeProblem
 import io.fitplatform.backend.idempotency.IdempotencyFilter
 import io.fitplatform.backend.idempotency.IdempotencyRepository
+import io.fitplatform.backend.identity.AccountLimitFilter
 import io.fitplatform.backend.identity.Admins
 import io.fitplatform.backend.identity.AuthLimitFilter
 import io.fitplatform.backend.identity.ShutOut
@@ -127,6 +128,7 @@ class SecurityConfig(private val props: SecurityProperties) {
                 it.accessDeniedHandler(forbidden)
             }
             .addFilterBefore(AuthLimitFilter(clock), BearerTokenAuthenticationFilter::class.java)
+            .addFilterAfter(AccountLimitFilter(clock), BearerTokenAuthenticationFilter::class.java)
             .addFilterAfter(IdempotencyFilter(idempotency, clock), BearerTokenAuthenticationFilter::class.java)
         return http.build()
     }

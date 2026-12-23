@@ -31,9 +31,6 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.TextMeasurer
-import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.text.drawText
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -150,13 +147,6 @@ private fun notes(series: ChartSeries, s: ActivitySummary, d: ActivityDetail?, u
         ChartMetric.CADENCE -> say(Res.string.detail_average, format(d?.avgCadence)) to say(Res.string.detail_highest, format(d?.maxCadence ?: values.max()))
         ChartMetric.POWER -> say(Res.string.detail_average, format(d?.avgPower?.toDouble())) to say(Res.string.detail_highest, format(d?.maxPower?.toDouble() ?: values.max()))
     }
-}
-
-/** [text] centred on [x] as far as the edges allow, from [y] down. */
-private fun DrawScope.middled(measurer: TextMeasurer, text: String, style: TextStyle, x: Float, y: Float) {
-    val laid = measurer.measure(text, style)
-    val edge = 16.dp.toPx()
-    drawText(laid, topLeft = Offset((x - laid.size.width / 2f).coerceIn(edge, maxOf(edge, size.width - laid.size.width - edge)), y))
 }
 
 private fun ChartData.xOf(index: Int, size: Size): Float = (fractionOf(index) * size.width).toFloat()

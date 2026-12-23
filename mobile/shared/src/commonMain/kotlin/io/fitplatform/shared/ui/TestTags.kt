@@ -171,7 +171,6 @@ object TestTags {
     const val CURRENT_PASSWORD = "current-password"
     const val NEW_PASSWORD = "new-password"
     const val CONFIRM_PASSWORD = "confirm-password"
-    const val ADD_ON_DAY = "add-on-day"
     const val CONFIRM_EXPORT = "confirm-export"
     const val SHARE_RUN = "share-run"
     const val SHARE_PREVIEW = "share-preview"

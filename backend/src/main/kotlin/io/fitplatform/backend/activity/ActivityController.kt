@@ -1,5 +1,6 @@
 package io.fitplatform.backend.activity
 
+import io.fitplatform.backend.common.ApiException
 import io.fitplatform.backend.common.userId
 import io.fitplatform.contracts.api.ApiPaths
 import io.fitplatform.contracts.api.activity.ActivityChangeRequest
@@ -10,8 +11,12 @@ import io.fitplatform.contracts.api.activity.ActivitySummaryDto
 import io.fitplatform.contracts.api.activity.ImportResultDto
 import io.fitplatform.contracts.api.activity.RecordsDto
 import io.fitplatform.contracts.api.activity.Sport
+import io.fitplatform.contracts.api.error.ErrorCodes
 import jakarta.servlet.http.HttpServletResponse
+import java.util.concurrent.Semaphore
+import java.util.concurrent.TimeUnit
 import org.springframework.http.HttpHeaders
+import org.springframework.http.HttpStatus
 import org.springframework.http.MediaType
 import org.springframework.http.ResponseEntity
 import org.springframework.security.core.annotation.AuthenticationPrincipal
@@ -34,13 +39,27 @@ class ActivityController(
     private val activities: ActivityService,
     private val story: ActivityStory,
 ) {
+    private val largeOnes = Semaphore(1, true)
 
     /** A `.fit` file or a `.zip` of them. Processed before responding; re-uploading the same file is harmless. */
     @PostMapping(ApiPaths.ACTIVITIES_IMPORT, consumes = [MediaType.MULTIPART_FORM_DATA_VALUE])
     fun import(
         @AuthenticationPrincipal jwt: Jwt,
         @RequestPart(ApiPaths.IMPORT_FILE_PART) file: MultipartFile,
-    ): ImportResultDto = imports.import(jwt.userId(), file.originalFilename?.takeIf { it.isNotBlank() } ?: "upload", file.bytes)
+    ): ImportResultDto {
+        val name = file.originalFilename?.takeIf { it.isNotBlank() } ?: "upload"
+        val large = file.size > LARGE || file.inputStream.use { it.readNBytes(2) }.contentEquals(ZIP)
+        if (!large) return imports.import(jwt.userId(), name, file.bytes)
+        // Held in memory while it is read: several large ones at once are more than a small server has.
+        if (!largeOnes.tryAcquire(30, TimeUnit.SECONDS)) {
+            throw ApiException(HttpStatus.TOO_MANY_REQUESTS, ErrorCodes.RATE_LIMITED, "Busy with another import", "Try again in a minute.")
+        }
+        return try {
+            imports.import(jwt.userId(), name, file.bytes)
+        } finally {
+            largeOnes.release()
+        }
+    }
 
     @GetMapping(ApiPaths.ACTIVITIES)
     fun list(
@@ -95,4 +114,9 @@ class ActivityController(
 
     @GetMapping(ApiPaths.ME_RECORDS)
     fun records(@AuthenticationPrincipal jwt: Jwt): RecordsDto = activities.records(jwt.userId())
+
+    private companion object {
+        const val LARGE = 2L * 1024 * 1024
+        val ZIP = byteArrayOf('P'.code.toByte(), 'K'.code.toByte())
+    }
 }

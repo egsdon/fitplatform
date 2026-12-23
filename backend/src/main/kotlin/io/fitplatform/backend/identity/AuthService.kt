@@ -118,7 +118,7 @@ class AuthService(
         val errors = Validation.login(req)
         if (errors.isNotEmpty()) throw ApiException.validation(errors)
         val email = Validation.normalizeEmail(req.email)
-        if (!guesses.mayTry(email)) throw ApiException(HttpStatus.TOO_MANY_REQUESTS, ErrorCodes.RATE_LIMITED, "Too many tries", "Too many tries. Wait ten minutes.")
+        guesses.mayTry(email)
         val user = users.findByEmail(email)
         val passwordOk = passwordEncoder.matches(req.password, user?.passwordHash ?: dummyHash)
         if (user == null || !passwordOk || user.status != "ACTIVE") {
@@ -194,10 +194,7 @@ class AuthService(
     @Transactional
     fun changePassword(userId: UUID, req: ChangePasswordRequest) {
         val user = users.findById(userId) ?: throw ApiException(HttpStatus.NOT_FOUND, ErrorCodes.NOT_FOUND, "Account not found")
-        // 403, not 401: the session is fine, and a 401 would make the app refresh its tokens for nothing.
-        if (!passwordEncoder.matches(req.currentPassword, user.passwordHash)) {
-            throw ApiException(HttpStatus.FORBIDDEN, ErrorCodes.INVALID_CREDENTIALS, "That password isn't right")
-        }
+        askPassword(userId, req.currentPassword, user.passwordHash)
         val errors = Validation.newPassword(req.newPassword, "newPassword")
         if (errors.isNotEmpty()) throw ApiException.validation(errors)
         val now = now()
@@ -205,6 +202,19 @@ class AuthService(
         val here = req.refreshToken?.let { refreshTokens.findByHash(hash(it)) }?.takeIf { it.userId == userId }?.familyId
         val ended = refreshTokens.revokeOthers(userId, here, now)
         log.info("Password changed for user {}; {} other sign-ins ended", userId, ended)
+    }
+
+    /**
+     * For what a signed-in phone alone isn't enough for. Wrong ones count, so whoever holds someone's phone can't guess on.
+     * 403, not 401: the session is fine, and a 401 would make the app refresh its tokens for nothing.
+     */
+    fun askPassword(userId: UUID, password: String, hash: String) {
+        guesses.mayTry(userId.toString())
+        if (!passwordEncoder.matches(password, hash)) {
+            guesses.wrong(userId.toString())
+            throw ApiException(HttpStatus.FORBIDDEN, ErrorCodes.INVALID_CREDENTIALS, "That password isn't right")
+        }
+        guesses.right(userId.toString())
     }
 
     private fun issueTokens(userId: UUID, familyId: UUID, now: Instant): TokenResponse {

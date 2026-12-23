@@ -39,6 +39,7 @@ class IosNotifier(private val clock: Clock = ServerClock) : Notifier {
         val content = UNMutableNotificationContent().apply {
             setTitle(nudge.title)
             setBody(nudge.text)
+            nudge.page?.let { setUserInfo(mapOf<Any?, Any?>(PAGE to it.url)) }
             setSound(UNNotificationSound.defaultSound())
         }
         UNUserNotificationCenter.currentNotificationCenter()
@@ -55,6 +56,7 @@ class IosNotifier(private val clock: Clock = ServerClock) : Notifier {
             val content = UNMutableNotificationContent().apply {
                 setTitle(n.title)
                 setBody(n.text)
+                n.page?.let { setUserInfo(mapOf<Any?, Any?>(PAGE to it.url)) }
                 setSound(UNNotificationSound.defaultSound())
             }
             val trigger = UNTimeIntervalNotificationTrigger.triggerWithTimeInterval(seconds.toDouble(), repeats = false)
@@ -62,3 +64,6 @@ class IosNotifier(private val clock: Clock = ServerClock) : Notifier {
         }
     }
 }
+
+/** Where a notification keeps the link a tap opens; iOSApp.swift reads it. */
+private const val PAGE = "page"

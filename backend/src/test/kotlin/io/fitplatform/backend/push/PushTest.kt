@@ -7,6 +7,7 @@ import io.fitplatform.backend.activity.FitFixtures
 import io.fitplatform.backend.get
 import io.fitplatform.backend.post
 import io.fitplatform.backend.put
+import io.fitplatform.backend.putAction
 import io.fitplatform.contracts.api.ApiPaths
 import io.fitplatform.contracts.api.ContractsJson
 import io.fitplatform.contracts.api.account.AccountExportDto
@@ -115,6 +116,24 @@ class PushTest : IntegrationTest() {
         }
 
         eventually { assertEquals(setOf(FCM_OK, APNS_OK), tokens(UUID.fromString(me.userId))) }
+    }
+
+    @Test
+    fun `someone who asks to follow, and a rival who ran, make the phone look`() {
+        val me = register()
+        val other = register()
+        perform(put(ApiPaths.ME_PUSH_DEVICES, PushDeviceDto(PushPlatform.ANDROID, FCM_OK), me.accessToken)).expect(204)
+        perform(putAction(ApiPaths.personFollow(me.userId), other.accessToken)).expect(200)
+        assertNotNull(fcmMessages.poll(10, TimeUnit.SECONDS), "asked")
+
+        // Someone else: one phone gets no two pushes this close together.
+        val chaser = register()
+        perform(put(ApiPaths.ME_PUSH_DEVICES, PushDeviceDto(PushPlatform.ANDROID, FCM_OK), chaser.accessToken)).expect(204)
+        val (a, b) = UUID.fromString(chaser.userId) to UUID.fromString(other.userId)
+        for ((x, y) in listOf(a to b, b to a)) jdbc.sql("insert into friendship (user_id, friend_id, since) values (:x, :y, now())").param("x", x).param("y", y).update()
+        jdbc.sql("insert into rival (user_id, rival_id, since) values (:a, :b, now())").param("a", a).param("b", b).update()
+        importFit(other.accessToken, FitFixtures.activity(FitFixtures.Spec()))
+        assertNotNull(fcmMessages.poll(10, TimeUnit.SECONDS), "the rival ran")
     }
 
     @Test

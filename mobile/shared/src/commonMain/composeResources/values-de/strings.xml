@@ -896,7 +896,6 @@
     <string name="map_zoom_out">Verkleinern</string>
     <string name="detail_fastest">schnellste %1$s</string>
     <string name="detail_lap">Runde %1$d</string>
-    <string name="home_last_run">Letzter Lauf: %1$s</string>
     <string name="home_next_run">Nächster: %1$s, %2$s</string>
     <string name="home_make_plan">Plan machen</string>
     <string name="home_to_go">noch %1$s</string>
@@ -1232,7 +1231,6 @@
     <string name="journey_near">Hauptstädte in deiner Nähe</string>
     <string name="journey_nothing">Keine Stadt mit diesem Namen.</string>
     <string name="journey_from_to">%1$s bis %2$s</string>
-    <string name="journey_card">Lauf nach %1$s</string>
     <string name="journey_next">%1$s bis %2$s</string>
     <string name="journey_arrived">Du bist nach %1$s gelaufen</string>
     <string name="journey_run">bisher gelaufen</string>
@@ -1618,7 +1616,23 @@
     <string name="add_distance">Distanz</string>
     <string name="add_save">Eintragen</string>
     <string name="add_no_points">Punkte gibt es für aufgezeichnete Läufe.</string>
-    <string name="run_hidden">Nur ich sehe es</string>
+    <string name="run_hidden">Nicht im Feed zeigen</string>
+    <string name="arrived_run">Starker Lauf!</string>
+    <string name="arrived_done">Stark gemacht!</string>
+    <string name="arrived_see">Ansehen</string>
+    <string name="arrived_add">Foto dazu</string>
+    <string name="notify_arrivals_name">Melden, wenn ein Lauf ankommt</string>
+    <string name="feed_hidden">Nicht im Feed</string>
+    <string name="feed_put_back">Zurück in den Feed</string>
+    <string name="feed_remove">Aus dem Feed nehmen</string>
+    <string name="feed_remove_text">Auch Freunde sehen ihn nicht. Er zählt weiter.</string>
+    <string name="run_menu">Mehr</string>
+    <string name="run_delete_title">Diese Aktivität löschen?</string>
+    <string name="run_delete_text">Sie kommt nicht zurück und zählt nicht mehr.</string>
+    <plurals name="feed_new">
+        <item quantity="one">%1$d neuer Lauf</item>
+        <item quantity="other">%1$d neue Läufe</item>
+    </plurals>
     <string name="share_hide">Meinen Start verbergen</string>
     <string name="record_auto">Pausieren, wenn ich stehe</string>
     <string name="record_auto_paused">Pausiert, bis du dich bewegst</string>

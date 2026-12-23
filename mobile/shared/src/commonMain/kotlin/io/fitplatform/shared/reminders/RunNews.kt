@@ -9,6 +9,7 @@ import io.fitplatform.domain.ProfileRepository
 import io.fitplatform.domain.ReminderSettings
 import io.fitplatform.domain.ServerClock
 import io.fitplatform.domain.TrainingRepository
+import io.fitplatform.shared.AppPage
 import io.fitplatform.shared.UiText
 import io.fitplatform.shared.activities.ActivityFormat
 import io.fitplatform.shared.activities.SameRoute
@@ -87,8 +88,16 @@ class RunNews(
         val run = all.filter { it.sport == Sport.RUNNING && it.startAt > seen }.maxByOrNull { it.startAt } ?: return@withLock
         // A watch that synced days late: no note about an old run.
         if (clock.now() - run.startAt > LATE) return@withLock
-        val tz = zone()
         val units = profiles?.observe()?.first()?.unitSystem ?: UnitSystem.METRIC
+        notifier.show(Nudge(run.id.hashCode(), clock.now(), words(special(run, all, units) ?: UiText.Plain(run.name)), listOfNotNull(NewsWords.line(run, units), joke(run)).map { words(it) }.joinToString(". "), AppPage(AppPage.Kind.RUN, run.id)))
+    }
+
+    /** A few words in the chosen tone. */
+    fun joke(run: ActivitySummary): UiText? = Jokes.after(settings.readNews().style, run, zone())
+
+    /** What is special about [run] among [all], if anything is. */
+    suspend fun special(run: ActivitySummary, all: List<ActivitySummary>, units: UnitSystem): UiText? {
+        val tz = zone()
         val day = run.startAt.toLocalDateTime(tz).date
         val done = training?.cachedCalendar(day, day)?.weeks?.flatMap { it.days }?.flatMap { it.workouts }
             ?.firstOrNull { it.completedActivityId == run.id }?.definition?.name
@@ -97,8 +106,7 @@ class RunNews(
         val race = SameRoute.race(run, runs.filter { it.startAt <= run.startAt })
         val routeBest = race != null && race.place == 0 && race.runs.size >= NewsWords.ENOUGH_ON_ROUTE
         val town = journeys?.observe()?.first()?.firstOrNull()?.let { j -> JourneyMath.now(j, runs).postcards.lastOrNull { it.run.id == run.id } }?.stop?.name
-        val title = if (town != null) uiText(Res.string.notify_reached, town) else NewsWords.title(run, runs.filter { it.id != run.id }, done, tz, units, trophy, routeBest)
-        notifier.show(Nudge(run.id.hashCode(), clock.now(), words(title), listOfNotNull(NewsWords.line(run, units), Jokes.after(settings.readNews().style, run, tz)).map { words(it) }.joinToString(". ")))
+        return if (town != null) uiText(Res.string.notify_reached, town) else NewsWords.special(run, runs.filter { it.id != run.id }, done, tz, units, trophy, routeBest)
     }
 
     private companion object {
@@ -110,9 +118,9 @@ class RunNews(
 internal object NewsWords {
     /**
      * A trophy it earned, a new round number of km (or miles) this year, the year's longest run, the planned workout
-     * done, or its name.
+     * done; null for a run like any other.
      */
-    fun title(
+    fun special(
         run: ActivitySummary,
         earlier: List<ActivitySummary>,
         done: String?,
@@ -120,7 +128,7 @@ internal object NewsWords {
         units: UnitSystem,
         trophy: TrophyKind? = null,
         routeBest: Boolean = false,
-    ): UiText {
+    ): UiText? {
         if (trophy != null) return uiText(Res.string.notify_trophy, TrophyWords.title(trophy, units))
         val year = run.startAt.toLocalDateTime(tz).year
         val thisYear = earlier.filter { it.startAt < run.startAt && it.startAt.toLocalDateTime(tz).year == year }
@@ -135,7 +143,7 @@ internal object NewsWords {
         if (thisYear.size >= ENOUGH_RUNS && longest != null && (run.distanceM ?: 0.0) > longest) return uiText(Res.string.notify_longest_this_year)
         if (routeBest) return uiText(Res.string.route_best)
         if (done != null) return uiText(Res.string.notify_done, done)
-        return UiText.Plain(run.name)
+        return null
     }
 
     /** "10.2 km · 52:10 · 5:07 /km". */

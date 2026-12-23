@@ -3,6 +3,7 @@ package io.fitplatform.shared.di
 import io.fitplatform.shared.CrashReports
 import io.fitplatform.shared.ServerLinks
 import io.fitplatform.shared.activities.AddActivityViewModel
+import io.fitplatform.shared.activities.ArrivedViewModel
 import io.fitplatform.shared.activities.ImportViewModel
 import io.fitplatform.shared.activities.MapStyle
 import io.fitplatform.shared.activities.RunPhotos
@@ -47,6 +48,7 @@ import io.fitplatform.shared.record.RunRecorder
 import io.fitplatform.shared.reminders.BirthdayNews
 import io.fitplatform.shared.reminders.FollowNews
 import io.fitplatform.shared.reminders.RivalNews
+import io.fitplatform.shared.reminders.RunArrivals
 import io.fitplatform.shared.reminders.StreetNews
 import io.fitplatform.shared.safety.SafetyLinkViewModel
 import io.fitplatform.shared.safety.SafetyViewModel
@@ -126,7 +128,7 @@ val sharedModule = module {
     viewModel { TrophiesViewModel(get(), get()) }
     viewModel { YearViewModel(get(), get(), streets = get()) }
     viewModel { JourneyViewModel(get(), get(), get()) }
-    viewModel { ActivitiesViewModel(get(), get(), streets = get()) }
+    viewModel { ActivitiesViewModel(get(), get(), streets = get(), story = get()) }
     viewModelOf(::ImportViewModel)
     viewModel { AddActivityViewModel(get(), get()) }
     viewModel { FindPeopleViewModel(get(), get()) }
@@ -148,10 +150,12 @@ val sharedModule = module {
     single(createdAtStart = true) {
         MorningReminders(get(), get(), get(), get(), activities = get(), sky = get()).also { r ->
             val widgets = getOrNull<HomeWidgets>()
-            get<SessionManager>().onSignOut { r.clear(); get<RunRecorder>().leave(); get<RunNews>().forget(); get<RivalNews>().forget(); get<BirthdayNews>().forget(); get<FollowNews>().forget(); get<HealthBook>().leave(); get<PeoplePhotos>().forget(); get<WeekBook>().forget(); get<SeasonBook>().forget(); get<PlusBook>().forget(); get<StreetNews>().forget(); get<GymDrafts>().forget(); get<TrophyBook>().forget(); get<RankBook>().forget(); get<YearSeen>().see(null); get<EasyCardBook>().turn(null); get<WelcomeBook>().expect(false); get<TermsBook>().forget(); get<SkyModel>().forget(); get<RunPhotos>().forget(); widgets?.update() }
+            get<SessionManager>().onSignOut { r.clear(); get<RunRecorder>().leave(); get<RunNews>().forget(); get<RunArrivals>().forget(); get<RivalNews>().forget(); get<BirthdayNews>().forget(); get<FollowNews>().forget(); get<HealthBook>().leave(); get<PeoplePhotos>().forget(); get<WeekBook>().forget(); get<SeasonBook>().forget(); get<PlusBook>().forget(); get<StreetNews>().forget(); get<GymDrafts>().forget(); get<TrophyBook>().forget(); get<RankBook>().forget(); get<YearSeen>().see(null); get<EasyCardBook>().turn(null); get<WelcomeBook>().expect(false); get<TermsBook>().forget(); get<SkyModel>().forget(); get<RunPhotos>().forget(); widgets?.update() }
         }
     }
     single { RunNews(get(), get(), get(), training = get(), profiles = get(), journeys = get()) }
+    single { RunArrivals(get(), get()) }
+    viewModelOf(::ArrivedViewModel)
     single { RivalNews(get(), get(), get()) }
     single { BirthdayNews(get(), get(), get()) }
     single { HealthBook(get(), get(), get(), get()) }

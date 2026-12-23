@@ -2,7 +2,6 @@ package io.fitplatform.shared
 
 import io.fitplatform.data.push.PushHandler
 import io.fitplatform.shared.reminders.BackgroundCheck
-import io.fitplatform.shared.reminders.RunNews
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.MainScope
 import kotlinx.coroutines.launch
@@ -24,7 +23,7 @@ object IosPush {
     /** [done] gets whether anything new came in. iOS gives the app 30 seconds in all. */
     fun received(type: String?, done: (Boolean) -> Unit) {
         scope.launch {
-            val refreshed = withTimeoutOrNull(25.seconds) { push.received(type).also { if (it) KoinPlatform.getKoin().get<RunNews>().tell() } } ?: false
+            val refreshed = withTimeoutOrNull(25.seconds) { push.received(type).let { new -> KoinPlatform.getKoin().get<BackgroundCheck>().run() || new } } ?: false
             done(refreshed)
         }
     }

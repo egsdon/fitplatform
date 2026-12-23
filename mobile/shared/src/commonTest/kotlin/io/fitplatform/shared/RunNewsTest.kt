@@ -138,7 +138,7 @@ class RunNewsTest {
         val year = listOf(run("a", "2026-03-01T06:00:00Z", 5.6), run("b", "2026-06-01T06:00:00Z", 5.6), run("c", "2026-09-01T06:00:00Z", 5.6))
         val lastYear = run("old", "2025-10-01T06:00:00Z", 30.0)
         fun title(run: ActivitySummary, earlier: List<ActivitySummary>, done: String? = null, units: UnitSystem = UnitSystem.METRIC) =
-            NewsWords.title(run, earlier, done, zone, units).english()
+            NewsWords.special(run, earlier, done, zone, units)?.english() ?: run.name
 
         assertEquals("Longest run this year", title(run("x", now, 12.0), year + lastYear), "last year's 30 km doesn't count")
         assertEquals("Run x", title(run("x", now, 12.0), year.take(2)), "too few runs this year to say")
@@ -147,10 +147,10 @@ class RunNewsTest {
         assertEquals("100 mi this year", title(run("x", now, 5.0), listOf(run("a", "2026-03-01T06:00:00Z", 98 * 1.609344)), units = UnitSystem.IMPERIAL))
         assertEquals("Tempo run: done", title(run("x", now, 5.0), year, done = "Tempo run"))
         assertEquals("Run x", title(run("x", now, 5.0), year))
-        assertEquals("Trophy: Half marathon", NewsWords.title(run("x", now, 21.2), year, "Tempo run", zone, UnitSystem.METRIC, TrophyKind.HALF).english(), "a trophy first")
-        assertEquals("Your best on this route", NewsWords.title(run("x", now, 5.0), year, "Tempo run", zone, UnitSystem.METRIC, routeBest = true).english(), "ahead of the plan")
-        assertEquals("Longest run this year", NewsWords.title(run("x", now, 12.0), year, null, zone, UnitSystem.METRIC, routeBest = true).english())
-        assertEquals("Trophy: 100 mi month", NewsWords.title(run("x", now, 5.0), year, null, zone, UnitSystem.IMPERIAL, TrophyKind.MONTH_100).english())
+        assertEquals("Trophy: Half marathon", NewsWords.special(run("x", now, 21.2), year, "Tempo run", zone, UnitSystem.METRIC, TrophyKind.HALF)!!.english(), "a trophy first")
+        assertEquals("Your best on this route", NewsWords.special(run("x", now, 5.0), year, "Tempo run", zone, UnitSystem.METRIC, routeBest = true)!!.english(), "ahead of the plan")
+        assertEquals("Longest run this year", NewsWords.special(run("x", now, 12.0), year, null, zone, UnitSystem.METRIC, routeBest = true)!!.english())
+        assertEquals("Trophy: 100 mi month", NewsWords.special(run("x", now, 5.0), year, null, zone, UnitSystem.IMPERIAL, TrophyKind.MONTH_100)!!.english())
     }
 
     private val weeks = listOf(

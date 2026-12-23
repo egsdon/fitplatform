@@ -5,6 +5,7 @@ import io.fitplatform.domain.Outcome
 import io.fitplatform.domain.ReminderSettings
 import io.fitplatform.domain.ServerClock
 import io.fitplatform.domain.StreetsRepository
+import io.fitplatform.shared.AppPage
 import io.fitplatform.shared.UiText
 import io.fitplatform.shared.load
 import io.fitplatform.shared.resources.Res
@@ -52,7 +53,7 @@ class StreetNews(
             if (lost.size == 1) UiText.Counted(Res.plurals.notify_street_back, first.days) else UiText.Plain(lost.take(MOST).joinToString { it.name } + "."),
             Jokes.rival(settings.readNews().style, lost.size + first.name.length),
         )
-        notifier.show(Nudge(ID, now, words(title), text.filterNotNull().map { words(it) }.joinToString(" ")))
+        notifier.show(Nudge(ID, now, words(title), text.filterNotNull().map { words(it) }.joinToString(" "), AppPage(AppPage.Kind.STREETS)))
     }
 
     private companion object {

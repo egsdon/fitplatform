@@ -66,6 +66,8 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun handleLink(intent: Intent?) {
-        if (intent?.action == Intent.ACTION_VIEW) intent.dataString?.let(AppLinks::handle)
+        // Opened again from the recent apps, the phone hands over the link of last time.
+        if (intent == null || intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY != 0) return
+        if (intent.action == Intent.ACTION_VIEW) intent.dataString?.let(AppLinks::handle)
     }
 }

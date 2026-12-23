@@ -187,6 +187,16 @@ class ActivityRepositoryImpl(
 
     override suspend fun addPhoto(id: String, jpeg: ByteArray) = changed { api.addActivityPhoto(id, jpeg) }
 
+    override suspend fun delete(id: String): Outcome<Unit> {
+        val userId = session.currentUserId ?: return Outcome.Failure(AppError.SessionExpired)
+        val result = apiCall { api.deleteActivity(id) }
+        // Deleted elsewhere already: gone here too.
+        val gone = result is Outcome.Success || (result as? Outcome.Failure)?.error == AppError.NotFound
+        if (!gone) return result
+        withContext(io) { db.transaction { if (session.currentUserId == userId) forget(userId, id) } }
+        return Outcome.Success(Unit)
+    }
+
     override suspend fun removePhoto(id: String, photo: String): Outcome<ActivitySummary> {
         val userId = session.currentUserId
         val result = changed { api.removeActivityPhoto(id, photo) }

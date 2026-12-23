@@ -68,7 +68,7 @@ Names, comments and crew names with a word from `rude-words.txt` are refused.
 | POST | `/activities` | One that wasn't recorded, told by hand. Its `source` is `MANUAL`, as with a GPX file: in the log and the plan, without points, streets or games |
 | POST | `/activities/import` | `multipart/form-data` FIT or GPX file → 202 `{importId}`. Deduplicated by hash and fuzzy match. |
 | GET | `/activities/imports/{importId}` | Processing status |
-| PUT | `/activities/{id}` | `{name, note?}`: your title (up to 100 characters) and note (up to 1000). A sync never overwrites them |
+| PUT | `/activities/{id}` | `{name, note?, hidden?}`: your title (up to 100 characters), note (up to 1000), and whether it stays out of the feed. A sync never overwrites them |
 | POST | `/activities/{id}/photos` | A JPEG as multipart `file`, at most 1 MB and 2048 pixels a side; up to six a run |
 | GET, DELETE | `/activities/{id}/photos/{photo}` | One photo |
 | DELETE | `/activities/{id}` | Soft delete |

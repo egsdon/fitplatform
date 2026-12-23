@@ -5,6 +5,7 @@ import io.fitplatform.domain.FriendsRepository
 import io.fitplatform.domain.Outcome
 import io.fitplatform.domain.ReminderSettings
 import io.fitplatform.domain.ServerClock
+import io.fitplatform.shared.AppPage
 import io.fitplatform.shared.UiText
 import io.fitplatform.shared.calendar.TrainingFormat
 import io.fitplatform.shared.load
@@ -47,7 +48,7 @@ class RivalNews(
         val title = uiText(if (rival.yourPoints == 0) Res.string.notify_rival_first else Res.string.notify_rival_passed, rival.name)
         val score = uiText(Res.string.notify_rival_score, RecoveryFormat.grouped(rival.points), RecoveryFormat.grouped(rival.yourPoints))
         val seed = rival.points + rival.yourPoints
-        notifier.show(Nudge(ID, clock.now(), words(title), listOfNotNull(score, Jokes.rival(settings.readNews().style, seed)).map { words(it) }.joinToString(" ")))
+        notifier.show(Nudge(ID, clock.now(), words(title), listOfNotNull(score, Jokes.rival(settings.readNews().style, seed)).map { words(it) }.joinToString(" "), AppPage(AppPage.Kind.FRIENDS)))
     }
 
     private fun week(r: RivalDto) = "${r.id}|${TrainingFormat.monday(clock.now().toLocalDateTime(zone()).date)}|"

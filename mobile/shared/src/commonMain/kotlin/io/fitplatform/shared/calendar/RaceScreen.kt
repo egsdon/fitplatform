@@ -126,7 +126,7 @@ import org.koin.compose.viewmodel.koinViewModel
 import org.koin.core.parameter.parametersOf
 
 /** Whether the race of this plan is still ahead, to have a page of its own. */
-internal fun PlanSummary.raceAhead(today: LocalDate): Boolean = (status == PlanStatus.ACTIVE || status == PlanStatus.PAUSED) && raceDate.let { it != null && it >= today }
+internal fun PlanSummary.raceAhead(today: LocalDate, within: Int = Int.MAX_VALUE): Boolean = (status == PlanStatus.ACTIVE || status == PlanStatus.PAUSED) && raceDate.let { it != null && it >= today && today.daysUntil(it) <= within }
 
 /** The race a plan leads up to: how long until then, the weather that day, and where the clock should stand along the way. */
 @Composable

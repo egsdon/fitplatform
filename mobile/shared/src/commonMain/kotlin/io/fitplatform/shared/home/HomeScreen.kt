@@ -24,11 +24,8 @@ import io.fitplatform.shared.calendar.adviceParts
 import io.fitplatform.shared.calendar.raceAhead
 import io.fitplatform.shared.calendar.title
 import io.fitplatform.shared.friends.CheerSheet
-import io.fitplatform.shared.friends.DuelCard
 import io.fitplatform.shared.friends.FriendsViewModel
 import io.fitplatform.shared.friends.KeepLooking
-import io.fitplatform.shared.journey.JourneyCard
-import io.fitplatform.shared.journey.JourneyViewModel
 import io.fitplatform.shared.plus.PlusBook
 import io.fitplatform.shared.plus.trialLastDay
 import io.fitplatform.shared.profile.AvatarButton
@@ -36,7 +33,6 @@ import io.fitplatform.shared.progress.RecoveryFormat
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -97,7 +93,6 @@ import io.fitplatform.shared.resources.plus_gift_home
 import io.fitplatform.shared.resources.plus_trial_cancel
 import io.fitplatform.shared.resources.plus_trial_ends
 import androidx.compose.ui.text.style.TextOverflow
-import io.fitplatform.shared.activities.ActivityTile
 import io.fitplatform.shared.resources.record_waiting
 import io.fitplatform.shared.resources.tab_me
 import io.fitplatform.shared.sky.BestTime
@@ -135,7 +130,6 @@ import io.fitplatform.shared.resources.calendar_not_saved_title
 import io.fitplatform.shared.resources.calendar_not_saved_week
 import io.fitplatform.shared.resources.calendar_run_may_match
 import io.fitplatform.shared.resources.calendar_this_week
-import io.fitplatform.shared.resources.home_last_run
 import io.fitplatform.shared.resources.home_make_plan
 import io.fitplatform.shared.resources.home_next_run
 import io.fitplatform.shared.resources.home_no_plan_text
@@ -172,7 +166,6 @@ fun HomeScreen(
     onNewPlan: () -> Unit,
     onOpenTrophies: () -> Unit = {},
     onOpenRace: (String) -> Unit = {},
-    onOpenJourney: () -> Unit = {},
     onSetUpWatch: () -> Unit = {},
     onWatchYear: (Int) -> Unit = {},
     onRecord: () -> Unit = {},
@@ -192,11 +185,8 @@ fun HomeScreen(
     val climbed by vm.climbed.collectAsStateWithLifecycle()
     val newTrophies by vm.newTrophies.collectAsStateWithLifecycle()
     val yearReady by vm.yearReady.collectAsStateWithLifecycle()
-    val journeys = koinViewModel<JourneyViewModel>()
-    val journey by journeys.state.collectAsStateWithLifecycle()
     val friends = koinViewModel<FriendsViewModel>()
     val together by friends.state.collectAsStateWithLifecycle()
-    val rival = together.friends?.rival
     KeepLooking(friends, always = false)
     val news = koinInject<HomeNews>()
     val message by news.message.collectAsStateWithLifecycle()
@@ -228,14 +218,11 @@ fun HomeScreen(
     LaunchedEffect(adviceState.changed) { if (adviceState.changed > 0) vm.refresh() }
     LifecycleResumeEffect(Unit) {
         vm.refresh()
-        journeys.refresh()
         friends.refresh()
         onPauseOrDispose { }
     }
     val zone = remember(profile?.timezone) { zoneOf(profile) }
 
-    // An earlier day's run has a card of its own; today's is in the card about today.
-    val lastRun = s.lastRun?.let { it to ActivityFormat.localStart(it.startAt, it.utcOffsetS, zone).date }?.takeIf { it.second != s.today }
     val cards = remember(s.progress, s.today, profile) { s.progress?.let { Insights.of(it, s.today, profile) }.orEmpty() }
     val skyModel = koinInject<SkyModel>()
     val outside by skyModel.temperature.collectAsStateWithLifecycle()
@@ -296,8 +283,6 @@ fun HomeScreen(
         together.friends?.runners.orEmpty().filter { it.birthday && !it.you }.forEach { f ->
             part(key = "birthday-${f.id}") { FriendBirthdayCard(f, together.busy, Modifier.padding(bottom = 14.dp)) { friends.wish(f) } }
         }
-        seasonOver?.let { o -> part(key = "season") { SeasonCard(o, Modifier.padding(bottom = 14.dp)) { onOpenSeason(o.season.start) } } }
-        weekOver?.let { w -> part(key = "week-over") { WeekOverCard(w, s.units, Modifier.padding(bottom = 14.dp)) { onOpenWeek(w.monday) } } }
         if (recording.active) part(key = "recording") { Box(Modifier.padding(bottom = 14.dp)) { RecordingCard(recording, s.units, onRecord) } }
         else if (recording.waiting > 0) part(key = "recording") { SmallNote(pluralStringResource(Res.plurals.record_waiting, recording.waiting, recording.waiting), Modifier.padding(bottom = 14.dp)) }
         if (!s.loaded) {
@@ -314,36 +299,37 @@ fun HomeScreen(
             ) }
             AlsoToday(s, onOpenWorkout, onOpenActivity)
         }
-        rival?.let { part(key = "duel", top = CARD_GAP) { DuelCard(it, onOpenFriends) } }
-        EasyCard.of(s)?.let { card -> part(key = "easy-card", top = CARD_GAP) { EasyDayCard(card, turned == s.today) { easyCards.turn(s.today) } } }
-        yearReady?.let { y ->
-            part(key = "year-ready", top = CARD_GAP) { YearReadyCard(y, s.units) { vm.openYear(y.year); onWatchYear(y.year) } }
+        // One piece of news at a time, the next once this one was opened.
+        val weekDone = WeekDone.of(s.lastWeek, s.currentPlan, s.today)
+        val latest = Latest.of(
+            Latest.SEASON.takeIf { seasonOver != null }, Latest.WEEK_OVER.takeIf { weekOver != null }, Latest.WEEK_DONE.takeIf { weekDone != null },
+            Latest.YEAR.takeIf { yearReady != null }, Latest.RANK.takeIf { climbed != null }, Latest.TROPHIES.takeIf { newTrophies.isNotEmpty() },
+        )
+        if (latest != null) part(key = "latest", top = CARD_GAP) {
+            when (latest) {
+                Latest.SEASON -> seasonOver?.let { o -> SeasonCard(o) { onOpenSeason(o.season.start) } }
+                Latest.WEEK_OVER -> weekOver?.let { w -> WeekOverCard(w, s.units) { onOpenWeek(w.monday) } }
+                // What to change is said by the suggestion, when there is one.
+                Latest.WEEK_DONE -> weekDone?.let { WeekDoneCard(it, s.today, s.units, withTip = advice == null, onOpenPlanTab) }
+                Latest.YEAR -> yearReady?.let { y -> YearReadyCard(y, s.units) { vm.openYear(y.year); onWatchYear(y.year) } }
+                Latest.RANK -> climbed?.let { RankCard(it, onOpenRank, fresh = true) }
+                Latest.TROPHIES -> NewTrophyCard(newTrophies, s.units, onOpenTrophies)
+            }
         }
-        WeekDone.of(s.lastWeek, s.currentPlan, s.today)?.let { w ->
-            // What to change is said by the suggestion, when there is one.
-            part(key = "week-done", top = CARD_GAP) { WeekDoneCard(w, s.today, s.units, withTip = advice == null, onOpenPlanTab) }
-        }
-        val first = s.firstWeek?.takeIf { it.startsOn != s.week?.startsOn }
-        if (first != null) part(key = "first-week", top = CARD_GAP) { FirstWeekCard(first, s.today, s.units, onOpenPlanTab) }
-        if (runHours != null) {
-            part(key = "best-time", top = CARD_GAP) { BestTimeCard(runHours, s.units, skyModel::peek) }
-        }
+        val easy = EasyCard.of(s)
+        if (runHours != null) part(key = "best-time", top = CARD_GAP) { BestTimeCard(runHours, s.units, skyModel::peek) }
+        else if (easy != null) part(key = "easy-card", top = CARD_GAP) { EasyDayCard(easy, turned == s.today) { easyCards.turn(s.today) } }
         val progress = s.progress
         if (progress != null && cards.isNotEmpty()) {
             part(key = "insights", top = CARD_GAP) { InsightGrid(progress, cards) }
         }
-        climbed?.let { part(key = "rank", top = CARD_GAP) { RankCard(it, onOpenRank, fresh = true) } }
-        if (newTrophies.isNotEmpty()) {
-            part(key = "trophy", top = CARD_GAP) { NewTrophyCard(newTrophies, s.units, onOpenTrophies) }
-        }
-        lastRun?.let { (run, day) ->
-            part(key = "last-run", top = CARD_GAP) { LastRunCard(run, day, s.today, s.units) { onOpenActivity(run.id) } }
-        }
-        s.currentPlan?.takeIf { it.raceAhead(s.today) }?.let { p ->
+        s.currentPlan?.takeIf { it.raceAhead(s.today, within = RACE_DAYS) }?.let { p ->
             part(key = "race", top = CARD_GAP) { RaceCard(p, s.today) { onOpenRace(p.id) } }
         }
-        journey.current?.let { j -> part(key = "journey", top = CARD_GAP) { JourneyCard(j, s.units, onOpenJourney) } }
-        if (week != null) {
+        val first = s.firstWeek?.takeIf { it.startsOn != s.week?.startsOn }
+        if (first != null) {
+            part(key = "first-week", top = CARD_GAP) { FirstWeekCard(first, s.today, s.units, onOpenPlanTab) }
+        } else if (week != null) {
             part(key = "week", top = CARD_GAP) {
                 val (done, remark) = thisWeekWords(week, s.today, s.units)
                 val next = s.next
@@ -390,19 +376,15 @@ private fun rememberHalfHour(): Int {
 /** Between the page's cards. */
 private val CARD_GAP = 12.dp
 
-/** The last run, small: its route on a tile, its name, and how far and fast. "Last run: Saturday". */
-@Composable
-private fun LastRunCard(run: ActivitySummary, day: LocalDate, today: LocalDate, units: UnitSystem, onClick: () -> Unit) {
-    FitCard(Modifier.testTag(TestTags.HOME_LAST_RUN), onClick = onClick, padding = PaddingValues(start = 10.dp, end = 16.dp, top = 10.dp, bottom = 10.dp)) {
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-            ActivityTile(run)
-            Column(Modifier.weight(1f)) {
-                Text(stringResource(Res.string.home_last_run, Dates.dayWords(day, today).resolve()), style = MaterialTheme.typography.labelLarge, color = FitColors.Muted, maxLines = 1)
-                Text(run.name, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                Text(ActivityFormat.lineWithSize(run, units).resolve(), style = MaterialTheme.typography.bodyMedium, color = FitColors.Muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            }
-            Icon(FitIcons.ChevronRight, null, Modifier.size(20.dp), tint = FitColors.Muted)
-        }
+/** From here on the race is news every day; before, it is on its plan. */
+private const val RACE_DAYS = 14
+
+/** What Home can have to tell, the most fleeting first: only one at a time, so the page stays about today. */
+internal enum class Latest {
+    SEASON, WEEK_OVER, WEEK_DONE, YEAR, RANK, TROPHIES;
+
+    companion object {
+        fun of(vararg waiting: Latest?): Latest? = waiting.filterNotNull().minOrNull()
     }
 }
 

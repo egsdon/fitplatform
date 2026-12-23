@@ -55,6 +55,9 @@ interface ActivityStoryRepository {
 
     suspend fun addPhoto(id: String, jpeg: ByteArray): Outcome<ActivitySummary>
 
+    /** Gone for good, with its photos; a watch's doesn't come back with the next sync. */
+    suspend fun delete(id: String): Outcome<Unit> = Outcome.Failure(AppError.NotFound)
+
     suspend fun removePhoto(id: String, photo: String): Outcome<ActivitySummary>
 
     /** Saved on this phone once it was shown; null when it can't be had now. */

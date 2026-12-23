@@ -156,13 +156,13 @@ import org.koin.core.parameter.parametersOf
 import kotlin.math.roundToLong
 
 @Composable
-fun ActivityDetailScreen(id: String, onBack: () -> Unit, onOpenActivity: (String) -> Unit = {}, onWriteGym: () -> Unit = {}, onOpenStreets: () -> Unit = {}, onRecord: () -> Unit = {}) {
+fun ActivityDetailScreen(id: String, onBack: () -> Unit, onOpenActivity: (String) -> Unit = {}, onWriteGym: () -> Unit = {}, onOpenStreets: () -> Unit = {}, onRecord: () -> Unit = {}, edit: Boolean = false) {
     // Keyed by the activity: beside the list (ActivitiesPanes) one screen shows one activity after another.
     val vm = koinViewModel<ActivityDetailViewModel>(key = "activity-$id") { parametersOf(id) }
     val s by vm.state.collectAsStateWithLifecycle()
     var fullScreen by rememberSaveable(id) { mutableStateOf(false) }
     var sharing by rememberSaveable(id) { mutableStateOf(false) }
-    var editing by rememberSaveable(id) { mutableStateOf(false) }
+    var editing by rememberSaveable(id) { mutableStateOf(edit) }
     var replaying by rememberSaveable(id) { mutableStateOf(false) }
     val charts = s.charts
     // One cursor for every chart and the map, so they all read the same moment. It is asked for only where it is

@@ -52,11 +52,11 @@ class SmokeTest {
     fun signInOpenTheRunAndItsMapSaveTheProfileSignOutAndDeleteAnAccount() {
         signIn()
 
-        // Home: the seeded run was two days ago, so it is the last run, below however many cards the day has.
+        // Home: no plan yet, so today's card offers one.
         // Scrolled to and seen in one go: cards that arrive above it push it off the screen again.
-        waitFor("the last run on Home", TIMEOUT_MS) { runCatching { scrollTo(TestTags.HOME_LAST_RUN) }.isSuccess }
+        waitFor("today on Home", TIMEOUT_MS) { runCatching { scrollTo(TestTags.HOME_TODAY) }.isSuccess }
         compose.waitForIdle()
-        audit.check("the last run on Home")
+        audit.check("today on Home")
 
         // Activities: the seeded run and its detail screen.
         compose.onNodeWithTag(TestTags.tab("Activities")).performClick()

@@ -27,12 +27,12 @@ class CheckWorker(context: Context, params: WorkerParameters) : CoroutineWorker(
     companion object {
         private const val NAME = "background-check"
 
-        /** Kept as it is when already set: the half hour doesn't start again with each start of the app. */
+        /** An earlier one goes on in its rhythm: the quarter hour, the shortest Android allows, doesn't start again with each start of the app. */
         fun schedule(context: Context) {
-            val request = PeriodicWorkRequestBuilder<CheckWorker>(30, TimeUnit.MINUTES)
+            val request = PeriodicWorkRequestBuilder<CheckWorker>(15, TimeUnit.MINUTES)
                 .setConstraints(Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build())
                 .build()
-            WorkManager.getInstance(context).enqueueUniquePeriodicWork(NAME, ExistingPeriodicWorkPolicy.KEEP, request)
+            WorkManager.getInstance(context).enqueueUniquePeriodicWork(NAME, ExistingPeriodicWorkPolicy.UPDATE, request)
         }
     }
 }

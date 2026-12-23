@@ -915,7 +915,6 @@
     <string name="map_zoom_out">Zvogëlo</string>
     <string name="detail_fastest">më e shpejta %1$s</string>
     <string name="detail_lap">Xhiroja %1$d</string>
-    <string name="home_last_run">Vrapimi i fundit: %1$s</string>
     <string name="home_next_run">Tjetri: %1$s, %2$s</string>
     <string name="home_make_plan">Bëj një plan</string>
     <string name="home_to_go">edhe %1$s</string>
@@ -1256,7 +1255,6 @@
     <string name="journey_near">Kryeqytetet afër teje</string>
     <string name="journey_nothing">S'ka qytet me këtë emër.</string>
     <string name="journey_from_to">%1$s – %2$s</string>
-    <string name="journey_card">Vrapo deri në %1$s</string>
     <string name="journey_next">%1$s deri në %2$s</string>
     <string name="journey_arrived">Vrapove deri në %1$s</string>
     <string name="journey_run">vrapuar deri tani</string>
@@ -1646,7 +1644,23 @@
     <string name="add_distance">Distanca</string>
     <string name="add_save">Shto</string>
     <string name="add_no_points">Pikët janë për vrapimet e regjistruara.</string>
-    <string name="run_hidden">E shoh vetëm unë</string>
+    <string name="run_hidden">Mos e shfaq në lajme</string>
+    <string name="arrived_run">Vrapim i mirë!</string>
+    <string name="arrived_done">Punë e mirë!</string>
+    <string name="arrived_see">Shihe</string>
+    <string name="arrived_add">Shto foto</string>
+    <string name="notify_arrivals_name">Më njofto kur vjen një vrapim</string>
+    <string name="feed_hidden">Jo në lajme</string>
+    <string name="feed_put_back">Ktheje në lajme</string>
+    <string name="feed_remove">Hiqe nga lajmet</string>
+    <string name="feed_remove_text">As miqtë nuk e shohin. Vlen ende.</string>
+    <string name="run_menu">Më shumë</string>
+    <string name="run_delete_title">Të fshihet ky aktivitet?</string>
+    <string name="run_delete_text">Nuk kthehet më dhe nuk vlen më.</string>
+    <plurals name="feed_new">
+        <item quantity="one">%1$d vrapim i ri</item>
+        <item quantity="other">%1$d vrapime të reja</item>
+    </plurals>
     <string name="share_hide">Fshih vendin ku nisem</string>
     <string name="record_auto">Bëj pauzë kur ndalem</string>
     <string name="record_auto_paused">Në pauzë derisa të lëvizësh</string>

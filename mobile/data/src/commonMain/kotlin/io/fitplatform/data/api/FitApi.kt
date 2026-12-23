@@ -544,6 +544,8 @@ class FitApi(engine: HttpClientEngine, config: ApiConfig, private val session: S
         },
     )
 
+    suspend fun deleteActivity(id: String) = client.delete(ApiPaths.activity(id)).ensureSuccess()
+
     suspend fun changeActivity(id: String, req: ActivityChangeRequest): ActivitySummaryDto = client.put(ApiPaths.activity(id)) { setBody(req) }.bodyOrThrow()
 
     suspend fun addActivityPhoto(id: String, jpeg: ByteArray): ActivitySummaryDto =

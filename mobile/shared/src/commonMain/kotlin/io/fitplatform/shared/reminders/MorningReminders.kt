@@ -15,6 +15,7 @@ import io.fitplatform.domain.RunNewsSettings
 import io.fitplatform.domain.ServerClock
 import io.fitplatform.domain.SkySettings
 import io.fitplatform.domain.TrainingRepository
+import io.fitplatform.shared.AppPage
 import io.fitplatform.shared.Dates
 import io.fitplatform.shared.UiText
 import io.fitplatform.shared.calendar.TrainingFormat
@@ -57,7 +58,7 @@ import kotlinx.datetime.toLocalDateTime
 import kotlinx.datetime.todayIn
 
 /** A notification at [at], with its words. A run day's [id] is the day's, so a day has one at most. */
-data class Nudge(val id: Int, val at: Instant, val title: String, val text: String)
+data class Nudge(val id: Int, val at: Instant, val title: String, val text: String, /** What a tap opens; null for Home. */ val page: AppPage? = null)
 
 /** The phone's own notifications. */
 interface Notifier {
@@ -105,7 +106,7 @@ class MorningReminders(
         val units = profiles?.observe()?.first()?.unitSystem ?: UnitSystem.METRIC
         val runDays = if (reminder.on) runDays(reminder, news.style, tz, now, units) else emptyList()
         val recap = if (weekly) NewsWords.recap(activities.observe().first(), now, tz, units)?.let {
-            Nudge(RECAP_ID + it.monday.toEpochDays().toInt(), it.at, words(it.title), told(it.text, Jokes.week(news.style, it.monday.toEpochDays().toInt())))
+            Nudge(RECAP_ID + it.monday.toEpochDays().toInt(), it.at, words(it.title), told(it.text, Jokes.week(news.style, it.monday.toEpochDays().toInt())), AppPage(AppPage.Kind.WEEK, "${it.monday.minus(DatePeriod(days = 7))}"))
         } else null
         val nudges = if (skipped) skipped(activities.observe().first(), news.style, tz, now) else emptyList()
         notifier.replace((runDays + nudges + dates + listOfNotNull(recap)).sortedBy { it.at })
@@ -115,7 +116,7 @@ class MorningReminders(
     private suspend fun trialEnd(tz: TimeZone, now: Instant): Nudge? {
         val last = settings.trialEnds()?.toLocalDateTime(tz)?.date ?: return null
         val at = LocalDateTime(last.minus(DatePeriod(days = TRIAL_NOTICE_DAYS)), LocalTime(TRIAL_HOUR, 0)).toInstant(tz)
-        return if (at <= now) null else Nudge(TRIAL_ID, at, words(uiText(Res.string.plus_trial_ends, Dates.dayMonth(last))), words(uiText(Res.string.plus_trial_cancel)))
+        return if (at <= now) null else Nudge(TRIAL_ID, at, words(uiText(Res.string.plus_trial_ends, Dates.dayMonth(last))), words(uiText(Res.string.plus_trial_cancel)), AppPage(AppPage.Kind.PLUS))
     }
 
     private fun soon(day: LocalDate, tz: TimeZone, now: Instant): Instant? =
@@ -136,7 +137,7 @@ class MorningReminders(
         val season = Season.of(today)
         val (over, at) = listOf(SeasonOver.before(season), season).firstNotNullOfOrNull { s -> soon(s.next.start, tz, now)?.let { s to it } } ?: return null
         val end = SeasonOver.of(activities?.observe()?.first() ?: return null, over, today, tz) ?: return null
-        return Nudge(SEASON_ID, at, words(uiText(Res.string.season_over)), words(uiText(Res.string.season_finished, RankWords.name(end.rank))) + ".")
+        return Nudge(SEASON_ID, at, words(uiText(Res.string.season_over)), words(uiText(Res.string.season_finished, RankWords.name(end.rank))) + ".", AppPage(AppPage.Kind.SEASON, "${over.start}"))
     }
 
     /** "10 km. Snack unlocked." */
@@ -154,7 +155,7 @@ class MorningReminders(
         val evenings = training.cachedCalendar(today, tomorrow)?.weeks.orEmpty().flatMap { it.days }.filter { it.date in today..tomorrow && it.date !in runs }.mapNotNull { day ->
             val workout = day.workouts.firstOrNull { it.definition.sport == Sport.RUNNING && TrainingFormat.state(it, today) == WorkoutState.PLANNED } ?: return@mapNotNull null
             val seed = day.date.toEpochDays().toInt()
-            Nudge(EVENING_ID + seed, evening(day.date), words(uiText(Res.string.notify_evening, workout.title)), words(Jokes.evening(style, seed)))
+            Nudge(EVENING_ID + seed, evening(day.date), words(uiText(Res.string.notify_evening, workout.title)), words(Jokes.evening(style, seed)), AppPage(AppPage.Kind.WORKOUT, workout.id))
         }
         val last = runs.maxOrNull()
         val quiet = last?.let { QUIET_DAYS.map { n -> n to it.plus(DatePeriod(days = n)) } }.orEmpty().filter { (_, day) -> evenings.none { it.at == evening(day) } }.map { (n, day) ->
@@ -180,7 +181,7 @@ class MorningReminders(
             val seed = day.date.toEpochDays().toInt()
             val joke = Jokes.morning(style, seed)?.let { words(it) }
             val full = if (joke == null) text else "${text.removeSuffix(".")}. $joke"
-            Nudge(seed, at, words(uiText(Res.string.reminder_title, workout.title)), full)
+            Nudge(seed, at, words(uiText(Res.string.reminder_title, workout.title)), full, AppPage(AppPage.Kind.WORKOUT, workout.id))
         }
     }
 

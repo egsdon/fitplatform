@@ -1043,7 +1043,6 @@
     <string name="detail_lap">Lap %1$d</string>
 
     <!-- Over the map, leading to that run. %1$s a day: "Friday" -->
-    <string name="home_last_run">Last run: %1$s</string>
     <!-- %1$s a day, %2$s the workout -->
     <string name="home_next_run">Next: %1$s, %2$s</string>
     <!-- Before the next workout's name. %1$s a day: "Tomorrow" -->
@@ -1438,7 +1437,6 @@
     <string name="journey_near">Capitals near you</string>
     <string name="journey_nothing">No city by that name.</string>
     <string name="journey_from_to">%1$s to %2$s</string>
-    <string name="journey_card">Run to %1$s</string>
     <!-- "8.4 km to Prizren" -->
     <string name="journey_next">%1$s to %2$s</string>
     <string name="journey_arrived">You ran to %1$s</string>
@@ -1853,7 +1851,23 @@
     <string name="add_distance">Distance</string>
     <string name="add_save">Add</string>
     <string name="add_no_points">Points are for recorded runs.</string>
-    <string name="run_hidden">Only I see it</string>
+    <string name="run_hidden">Keep out of the feed</string>
+    <string name="arrived_run">Nice run!</string>
+    <string name="arrived_done">Nice work!</string>
+    <string name="arrived_see">See it</string>
+    <string name="arrived_add">Add a photo</string>
+    <string name="notify_arrivals_name">Tell me when a run comes in</string>
+    <string name="feed_hidden">Not in the feed</string>
+    <string name="feed_put_back">Put back in the feed</string>
+    <string name="feed_remove">Remove from the feed</string>
+    <string name="feed_remove_text">Friends don't see it either. It still counts.</string>
+    <string name="run_menu">More</string>
+    <string name="run_delete_title">Delete this activity?</string>
+    <string name="run_delete_text">It can't be brought back, and no longer counts.</string>
+    <plurals name="feed_new">
+        <item quantity="one">%1$d new run</item>
+        <item quantity="other">%1$d new runs</item>
+    </plurals>
     <string name="share_hide">Hide where I start</string>
     <string name="record_auto">Pause when I stand still</string>
     <string name="record_auto_paused">Paused until you move</string>

@@ -31,6 +31,7 @@ import io.fitplatform.domain.NoteStyle
 import io.fitplatform.domain.RunNewsSettings
 import io.fitplatform.shared.resolve
 import io.fitplatform.shared.resources.Res
+import io.fitplatform.shared.resources.notify_arrivals_name
 import io.fitplatform.shared.resources.notify_birthdays
 import io.fitplatform.shared.resources.notify_birthdays_text
 import io.fitplatform.shared.resources.notify_follows
@@ -120,25 +121,31 @@ internal fun RivalNoteRow(name: String, modifier: Modifier = Modifier, vm: Remin
 internal fun FollowNoteRow(modifier: Modifier = Modifier, vm: ReminderViewModel = koinViewModel()) =
     NoteRow(stringResource(Res.string.notify_follows_name), { it.follows }, vm::setFollows, TestTags.NOTIFY_FOLLOWS, modifier, vm)
 
+/** Offers the note about a run that came in, where one just did; nothing once it is on. */
+@Composable
+internal fun ArrivalNoteRow(modifier: Modifier = Modifier, vm: ReminderViewModel = koinViewModel()) {
+    // It stays while it is being switched on.
+    val offered = remember { !vm.news.value.afterRun }
+    if (offered) NoteRow(stringResource(Res.string.notify_arrivals_name), { it.afterRun }, vm::setAfterRun, TestTags.NOTIFY_AFTER_RUN, modifier, vm, card = false)
+}
+
 /** Switches the note about a street taken on or off, beside those who can take them. */
 @Composable
 internal fun StreetNoteRow(modifier: Modifier = Modifier, vm: ReminderViewModel = koinViewModel()) =
     NoteRow(stringResource(Res.string.notify_streets_name), { it.streets }, vm::setStreets, TestTags.NOTIFY_STREETS, modifier, vm)
 
 @Composable
-private fun NoteRow(title: String, on: (RunNewsSettings) -> Boolean, set: (Boolean) -> Unit, tag: String, modifier: Modifier, vm: ReminderViewModel) {
+private fun NoteRow(title: String, on: (RunNewsSettings) -> Boolean, set: (Boolean) -> Unit, tag: String, modifier: Modifier, vm: ReminderViewModel, card: Boolean = true) {
     val news by vm.news.collectAsStateWithLifecycle()
     var denied by remember { mutableStateOf(false) }
     val ask = rememberAskToNotify { allowed -> denied = !allowed; if (allowed) set(true) }
-    RowsCard(
-        listOf({
-            FitSwitchRow(
-                title, on(news), { turn -> if (turn) ask() else { denied = false; set(false) } }, Modifier.testTag(tag),
-                remark = if (denied) stringResource(Res.string.reminder_denied) else null,
-            )
-        }),
-        modifier,
-    )
+    val row: @Composable (Modifier) -> Unit = {
+        FitSwitchRow(
+            title, on(news), { turn -> if (turn) ask() else { denied = false; set(false) } }, it.testTag(tag),
+            remark = if (denied) stringResource(Res.string.reminder_denied) else null,
+        )
+    }
+    if (card) RowsCard(listOf { row(Modifier) }, modifier) else row(modifier)
 }
 
 private const val SAMPLE = 2

@@ -4,6 +4,7 @@ import io.fitplatform.backend.activity.ActivityDeleted
 import io.fitplatform.backend.activity.ActivityImported
 import io.fitplatform.backend.common.ApiException
 import io.fitplatform.backend.common.userId
+import io.fitplatform.backend.friends.FollowAsked
 import io.fitplatform.contracts.api.ApiPaths
 import io.fitplatform.contracts.api.error.FieldError
 import io.fitplatform.contracts.api.push.PushDeviceDto
@@ -11,6 +12,7 @@ import io.fitplatform.contracts.api.push.PushPlatform
 import org.slf4j.LoggerFactory
 import org.springframework.beans.factory.DisposableBean
 import org.springframework.http.HttpStatus
+import org.springframework.jdbc.core.simple.JdbcClient
 import org.springframework.security.core.annotation.AuthenticationPrincipal
 import org.springframework.security.oauth2.jwt.Jwt
 import org.springframework.stereotype.Component
@@ -50,6 +52,8 @@ class PushService(
     init {
         log.info("Push: Android {}, iOS {}", onOff(PushPlatform.ANDROID), onOff(PushPlatform.IOS))
     }
+
+    val on: Boolean get() = transports.isNotEmpty()
 
     /** Stored only while this server can push to the platform; otherwise accepted and dropped. */
     fun register(userId: UUID, device: PushDeviceDto) {
@@ -107,9 +111,16 @@ class PushService(
 
 /** After the change is committed, so the phone's refresh finds it. */
 @Component
-class PushOnChanges(private val push: PushService) {
+class PushOnChanges(private val push: PushService, private val jdbc: JdbcClient) {
+    /** Also those who have them as a rival: they may just have been passed. */
     @TransactionalEventListener(fallbackExecution = true)
-    fun on(event: ActivityImported) = push.changed(event.userId)
+    fun on(event: ActivityImported) {
+        push.changed(event.userId)
+        if (push.on) jdbc.sql("select user_id from rival where rival_id = :u").param("u", event.userId).query { rs, _ -> rs.getObject(1, UUID::class.java) }.list().forEach(push::changed)
+    }
+
+    @TransactionalEventListener(fallbackExecution = true)
+    fun on(event: FollowAsked) = push.changed(event.followedId)
 
     @TransactionalEventListener(fallbackExecution = true)
     fun on(event: ActivityDeleted) = push.changed(event.userId)

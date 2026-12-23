@@ -5,6 +5,7 @@ import io.fitplatform.domain.FriendsRepository
 import io.fitplatform.domain.Outcome
 import io.fitplatform.domain.ReminderSettings
 import io.fitplatform.domain.ServerClock
+import io.fitplatform.shared.AppPage
 import io.fitplatform.shared.UiText
 import io.fitplatform.shared.load
 import io.fitplatform.shared.resources.Res
@@ -44,7 +45,7 @@ class BirthdayNews(
         val before = settings.birthdaysTold()
         settings.tellBirthdays(now.keys)
         now.filterKeys { it !in before }.forEach { (key, note) ->
-            notifier.show(Nudge(ID + (key.hashCode() and 0xff), clock.now(), words(note.first), note.second?.let { words(it) }.orEmpty()))
+            notifier.show(Nudge(ID + (key.hashCode() and 0xff), clock.now(), words(note.first), note.second?.let { words(it) }.orEmpty(), AppPage(AppPage.Kind.FRIENDS)))
         }
     }
 

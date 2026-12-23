@@ -5,6 +5,7 @@ import io.fitplatform.domain.Outcome
 import io.fitplatform.domain.PeopleRepository
 import io.fitplatform.domain.ReminderSettings
 import io.fitplatform.domain.ServerClock
+import io.fitplatform.shared.AppPage
 import io.fitplatform.shared.UiText
 import io.fitplatform.shared.load
 import io.fitplatform.shared.resources.Res
@@ -37,10 +38,10 @@ class FollowNews(
         val new = asking.filter { it.id !in before }
         if (new.isEmpty()) return
         val title = if (new.size == 1) uiText(Res.string.follow_asks, new.single().name) else uiText(Res.string.follow_asks_many, new.first().name, new.size - 1)
-        notifier.show(Nudge(ID, clock.now(), words(title), ""))
+        notifier.show(Nudge(ID, clock.now(), words(title), "", AppPage(AppPage.Kind.PEOPLE)))
     }
 
     private companion object {
-        const val ID = 7_413
+        const val ID = 7_414
     }
 }

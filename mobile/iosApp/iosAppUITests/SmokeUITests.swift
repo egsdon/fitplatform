@@ -47,9 +47,9 @@ final class SmokeUITests: XCTestCase {
     func testSignInOpenTheRunAndItsMapSaveTheProfileSignOutAndDeleteAnAccount() throws {
         signIn()
 
-        // Home: the seeded run was two days ago, so it is the last run. The first sign-in meets a cold server on a
+        // Home: the seeded run was two days ago, so today's card offers a plan. The first sign-in meets a cold server on a
         // runner still busy from the build: in CI it has taken 14 s, so this wait allows more.
-        waitFor(tagged("home-last-run"), "the last run on Home", timeout: firstSignInTimeout, audit: true)
+        waitFor(tagged("home-today"), "today on Home", timeout: firstSignInTimeout, audit: true)
 
         // Activities: the seeded run and its detail screen.
         openTab("tab-Activities")

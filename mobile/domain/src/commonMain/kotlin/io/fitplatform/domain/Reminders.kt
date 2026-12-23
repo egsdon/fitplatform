@@ -91,6 +91,14 @@ interface ReminderSettings {
     fun weekSeen(): LocalDate? = null
     fun seeWeek(monday: LocalDate?) {}
 
+    /** When the newest activity from a watch that was greeted had ended; null before the first look. */
+    fun arrivalsGreeted(): Instant? = null
+    fun greetArrivals(upTo: Instant?) {}
+
+    /** The same for the feed, whose tab counts those not looked at. */
+    fun arrivalsInFeed(): Instant? = null
+    fun seeArrivalsInFeed(upTo: Instant?) {}
+
     /** The message for everyone that was closed here last. */
     fun messageSeen(): String? = null
     fun seeMessage(id: String?) = Unit

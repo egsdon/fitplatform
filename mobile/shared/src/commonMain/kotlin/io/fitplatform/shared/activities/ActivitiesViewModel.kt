@@ -5,6 +5,7 @@ import androidx.lifecycle.viewModelScope
 import io.fitplatform.contracts.api.activity.Sport
 import io.fitplatform.contracts.api.profile.UnitSystem
 import io.fitplatform.domain.ActivityRepository
+import io.fitplatform.domain.ActivityStoryRepository
 import io.fitplatform.domain.ActivitySummary
 import io.fitplatform.domain.AppError
 import io.fitplatform.domain.Outcome
@@ -43,6 +44,10 @@ data class ActivitiesUiState(
     val trophies: Map<String, Trophy> = emptyMap(),
     val sports: List<Sport> = emptyList(),
     val filter: Sport? = null,
+    /** Only those taken out of the feed. */
+    val hidden: Boolean = false,
+    /** Whether any were. */
+    val anyHidden: Boolean = false,
     val units: UnitSystem = UnitSystem.METRIC,
     /** The profile's IANA zone, for activities whose file had no local time. */
     val timezone: String? = null,
@@ -56,11 +61,13 @@ class ActivitiesViewModel(
     profiles: ProfileRepository,
     private val work: CoroutineDispatcher = Dispatchers.Default,
     streets: StreetsRepository? = null,
+    private val story: ActivityStoryRepository? = null,
 ) : ViewModel() {
     private val _state = MutableStateFlow(ActivitiesUiState())
     val state: StateFlow<ActivitiesUiState> = _state.asStateFlow()
     private val filter = MutableStateFlow<Sport?>(null)
     private val limit = MutableStateFlow(PAGE)
+    private val hidden = MutableStateFlow(false)
 
     /** Whether more were asked for and haven't come yet. */
     private var asking = false
@@ -68,8 +75,11 @@ class ActivitiesViewModel(
     init {
         viewModelScope.launch {
             @OptIn(ExperimentalCoroutinesApi::class)
-            combine(filter, limit) { sport, most -> sport to most }
-                .flatMapLatest { (sport, most) -> activities.observeLatest(sport, most).map { it to (it.size >= most) } }
+            combine(filter, limit, hidden, ::Triple)
+                .flatMapLatest { (sport, most, hidden) ->
+                    if (hidden) activities.observe(sport).map { all -> all.filter { it.hidden } to false }
+                    else activities.observeLatest(sport, most).map { it to (it.size >= most) }
+                }
                 .collect { (list, more) ->
                     asking = false
                     _state.update { it.copy(activities = list, loaded = true, more = more) }
@@ -97,6 +107,13 @@ class ActivitiesViewModel(
                 earned.mapNotNull { it.runId }.toSet().associateWith { TrophyMath.earnedBy(earned, it).first() }
             }.flowOn(work).distinctUntilChanged().collect { t -> _state.update { it.copy(trophies = t) } }
         }
+        viewModelScope.launch {
+            activities.observe().map { all -> all.any { it.hidden } }.distinctUntilChanged().collect { any ->
+                // The last of them is back: the feed again, not an empty page.
+                if (!any) setHidden(false)
+                _state.update { it.copy(anyHidden = any) }
+            }
+        }
     }
 
     /** The end of the list is near: the next, older ones. */
@@ -110,6 +127,24 @@ class ActivitiesViewModel(
         if (sport != filter.value) limit.value = PAGE
         filter.value = sport
         _state.update { it.copy(filter = sport) }
+    }
+
+    fun setHidden(only: Boolean) {
+        hidden.value = only
+        _state.update { it.copy(hidden = only) }
+    }
+
+    /** Takes [a] out of the feed, for everyone, or puts it back. It counts as before. */
+    fun hide(a: ActivitySummary, away: Boolean) = change { change(a.id, a.name, a.note, away) }
+
+    fun delete(a: ActivitySummary) = change { delete(a.id) }
+
+    private fun change(block: suspend ActivityStoryRepository.() -> Outcome<*>) {
+        val repo = story ?: return
+        viewModelScope.launch {
+            val r = repo.block()
+            if (r is Outcome.Failure) _state.update { it.copy(message = UiText.Plain(r.error.userMessage()), messageIsError = true) }
+        }
     }
 
     /**

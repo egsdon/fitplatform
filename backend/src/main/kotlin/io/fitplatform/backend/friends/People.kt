@@ -19,6 +19,7 @@ import java.sql.ResultSet
 import java.time.Clock
 import java.util.UUID
 import kotlin.time.toKotlinInstant
+import org.springframework.context.ApplicationEventPublisher
 import org.springframework.http.HttpHeaders
 import org.springframework.http.HttpStatus
 import org.springframework.jdbc.core.simple.JdbcClient
@@ -36,8 +37,11 @@ import org.springframework.web.bind.annotation.RequestParam
 import org.springframework.web.bind.annotation.RestController
 
 /** Who follows whom, their pages, and finding someone by name. Two who follow each other are friends. */
+/** Published once someone asks to follow [followedId], who decides. */
+data class FollowAsked(val followedId: UUID)
+
 @Service
-class People(private val jdbc: JdbcClient, private val friends: FriendRepository, private val runs: FriendRuns, private val points: RunnerPoints, private val clock: Clock) {
+class People(private val jdbc: JdbcClient, private val friends: FriendRepository, private val runs: FriendRuns, private val points: RunnerPoints, private val clock: Clock, private val events: ApplicationEventPublisher) {
     private fun now() = clock.instant().toKotlinInstant().toOffsetDateTime()
 
     fun find(userId: UUID, q: String): PeopleDto {
@@ -93,7 +97,7 @@ class People(private val jdbc: JdbcClient, private val friends: FriendRepository
             """,
         ).param("u", userId).param("id", id).param("now", now()).update()
         befriend(userId, id)
-        return page(userId, id)
+        return page(userId, id).also { if (it.person.follow == FollowState.ASKED) events.publishEvent(FollowAsked(id)) }
     }
 
     /** Also takes back a request. */

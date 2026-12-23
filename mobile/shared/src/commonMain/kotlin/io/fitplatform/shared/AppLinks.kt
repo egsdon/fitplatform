@@ -34,9 +34,22 @@ object AppLinks {
             _invite.value = it
             return true
         }
+        AppPage.of(url)?.let {
+            _page.value = it
+            return true
+        }
         val result = parseGarmin(url) ?: return false
         _garmin.value = result
         return true
+    }
+
+    private val _page = MutableStateFlow<AppPage?>(null)
+
+    /** The page a notification that was tapped is about, until it is open. */
+    val page: StateFlow<AppPage?> = _page.asStateFlow()
+
+    fun pageOpened() {
+        _page.value = null
     }
 
     private val _invite = MutableStateFlow<String?>(null)

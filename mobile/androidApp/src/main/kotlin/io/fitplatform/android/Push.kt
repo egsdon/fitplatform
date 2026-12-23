@@ -9,7 +9,7 @@ import com.google.firebase.messaging.FirebaseMessagingService
 import com.google.firebase.messaging.RemoteMessage
 import io.fitplatform.contracts.api.push.PushDeviceDto
 import io.fitplatform.data.push.PushHandler
-import io.fitplatform.shared.reminders.RunNews
+import io.fitplatform.shared.reminders.BackgroundCheck
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeoutOrNull
 import org.koin.android.ext.android.inject
@@ -39,12 +39,12 @@ object AndroidPush {
 /** Firebase hands over a new push address, or a push that says to refresh. */
 class FitMessagingService : FirebaseMessagingService() {
     private val push: PushHandler by inject()
-    private val news: RunNews by inject()
+    private val check: BackgroundCheck by inject()
 
     override fun onNewToken(token: String) = push.tokenReceived(token)
 
-    /** Runs on a background thread, which Firebase gives about 20 seconds. A new run gets its note at once. */
+    /** Runs on a background thread, which Firebase gives about 20 seconds. What is new gets its note at once. */
     override fun onMessageReceived(message: RemoteMessage) {
-        runBlocking { withTimeoutOrNull(15.seconds) { if (push.received(message.data[PushDeviceDto.DATA_KEY])) news.tell() } }
+        runBlocking { withTimeoutOrNull(15.seconds) { push.received(message.data[PushDeviceDto.DATA_KEY]); check.run() } }
     }
 }

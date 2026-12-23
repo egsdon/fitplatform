@@ -34,7 +34,6 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.fitplatform.contracts.api.profile.UnitSystem
-import io.fitplatform.designsystem.FitBar
 import io.fitplatform.designsystem.FitCard
 import io.fitplatform.designsystem.FitColors
 import io.fitplatform.designsystem.FitIcons
@@ -72,7 +71,6 @@ import io.fitplatform.shared.resources.action_cancel
 import io.fitplatform.shared.resources.journey_ahead
 import io.fitplatform.shared.resources.journey_another
 import io.fitplatform.shared.resources.journey_arrived
-import io.fitplatform.shared.resources.journey_card
 import io.fitplatform.shared.resources.journey_change
 import io.fitplatform.shared.resources.journey_earlier
 import io.fitplatform.shared.resources.journey_from_to
@@ -264,24 +262,5 @@ private fun PostcardCard(card: Postcard, units: UnitSystem, zone: TimeZone, onCl
             }
             Icon(FitIcons.ChevronRight, null, Modifier.size(20.dp), tint = FitColors.Muted)
         }
-    }
-}
-
-/** The journey on Home: how far, and which town is next. */
-@Composable
-internal fun JourneyCard(now: JourneyNow, units: UnitSystem, onClick: () -> Unit) {
-    val next = now.ahead.firstOrNull()
-    FitCard(Modifier.testTag(TestTags.HOME_JOURNEY), onClick = onClick) {
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            Text(
-                stringResource(if (next == null) Res.string.journey_arrived else Res.string.journey_card, now.journey.to), Modifier.weight(1f).alignByBaseline(),
-                style = MaterialTheme.typography.titleLarge, maxLines = 1, overflow = TextOverflow.Ellipsis,
-            )
-            if (next != null) Text(
-                stringResource(Res.string.journey_next, wayLeft(next.meters - now.run, units).resolve(), next.name), Modifier.alignByBaseline(),
-                style = MaterialTheme.typography.bodyMedium, color = FitColors.Muted, maxLines = 1,
-            )
-        }
-        FitBar(now.share, Modifier.padding(top = 14.dp), color = FitColors.Accent)
     }
 }

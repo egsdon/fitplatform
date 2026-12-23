@@ -1,6 +1,7 @@
 import BackgroundTasks
 import SwiftUI
 import UIKit
+import UserNotifications
 import Shared
 
 @main
@@ -29,12 +30,14 @@ enum AppSettings {
 
 /// Starts the app's services at launch, and takes Apple's push callbacks: the app's pushes are silent background
 /// notifications that make it refresh (docs/06-your-part.md, "Optional").
-final class AppDelegate: NSObject, UIApplicationDelegate {
+final class AppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCenterDelegate {
     func application(
         _ application: UIApplication,
         didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]? = nil
     ) -> Bool {
         IosShop.companion.kit = Store()
+        // Before launching ends, so the tap that launched the app is heard too.
+        UNUserNotificationCenter.current().delegate = self
         // Before any screen: a push can launch the app in the background, without one.
         MainViewControllerKt.startApp(baseUrl: AppSettings.baseUrl, debugLogging: AppSettings.debugLogging)
         // Background notifications need no permission from the user.
@@ -45,6 +48,18 @@ final class AppDelegate: NSObject, UIApplicationDelegate {
         }
         Checks.schedule()
         return true
+    }
+
+    /// A tapped notification opens the page it is about.
+    func userNotificationCenter(
+        _ center: UNUserNotificationCenter,
+        didReceive response: UNNotificationResponse,
+        withCompletionHandler completionHandler: @escaping () -> Void
+    ) {
+        if let page = response.notification.request.content.userInfo["page"] as? String {
+            _ = AppLinks.shared.handle(url: page)
+        }
+        completionHandler()
     }
 
     func application(_ application: UIApplication, didRegisterForRemoteNotificationsWithDeviceToken deviceToken: Data) {

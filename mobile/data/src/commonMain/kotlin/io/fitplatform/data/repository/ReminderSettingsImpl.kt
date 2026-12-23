@@ -105,6 +105,20 @@ class ReminderSettingsImpl(private val settings: Settings) : ReminderSettings {
 
     override fun seeWeek(monday: LocalDate?) = keep(WEEK, monday?.toString())
 
+    override fun arrivalsGreeted(): Instant? = instant(GREETED)
+
+    override fun greetArrivals(upTo: Instant?) = keep(GREETED, upTo)
+
+    override fun arrivalsInFeed(): Instant? = instant(IN_FEED)
+
+    override fun seeArrivalsInFeed(upTo: Instant?) = keep(IN_FEED, upTo)
+
+    private fun instant(name: String) = settings.getLongOrNull(name)?.let(Instant::fromEpochMilliseconds)
+
+    private fun keep(name: String, at: Instant?) {
+        if (at == null) settings.remove(name) else settings.putLong(name, at.toEpochMilliseconds())
+    }
+
     override fun messageSeen(): String? = settings.getStringOrNull(MESSAGE)
 
     override fun seeMessage(id: String?) = keep(MESSAGE, id)
@@ -124,6 +138,8 @@ class ReminderSettingsImpl(private val settings: Settings) : ReminderSettings {
     }
 
     private companion object {
+        const val GREETED = "arrivals_greeted"
+        const val IN_FEED = "arrivals_in_feed"
         const val MESSAGE = "message_seen"
         const val SEASON = "season_seen"
         const val WEEK = "week_seen"

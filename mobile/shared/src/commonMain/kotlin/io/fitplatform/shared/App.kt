@@ -19,6 +19,8 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.systemBars
 import androidx.compose.foundation.layout.wrapContentSize
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.Badge
+import androidx.compose.material3.BadgedBox
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -42,6 +44,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
@@ -68,6 +72,8 @@ import io.fitplatform.domain.SessionState
 import io.fitplatform.shared.activities.ActivitiesPanes
 import io.fitplatform.shared.activities.ActivityDetailScreen
 import io.fitplatform.shared.activities.AddActivityScreen
+import io.fitplatform.shared.activities.ArrivedSheet
+import io.fitplatform.shared.activities.ArrivedViewModel
 import io.fitplatform.shared.auth.ForgotScreen
 import io.fitplatform.shared.auth.LoginScreen
 import io.fitplatform.shared.auth.RegisterScreen
@@ -83,6 +89,7 @@ import io.fitplatform.shared.calendar.RaceScreen
 import io.fitplatform.shared.calendar.WorkoutEditorScreen
 import io.fitplatform.shared.calendar.WorkoutScreen
 import io.fitplatform.shared.calendar.WorkoutStart
+import io.fitplatform.shared.friends.CrewScreen
 import io.fitplatform.shared.friends.FindPeopleScreen
 import io.fitplatform.shared.friends.FriendsScreen
 import io.fitplatform.shared.friends.PeopleListScreen
@@ -114,6 +121,8 @@ import io.fitplatform.shared.rank.SeasonScreen
 import io.fitplatform.shared.rank.WeekBook
 import io.fitplatform.shared.rank.WeekScreen
 import io.fitplatform.shared.record.RecordScreen
+import io.fitplatform.shared.record.RunRecorder
+import io.fitplatform.shared.reminders.RunArrivals
 import io.fitplatform.shared.resources.Res
 import io.fitplatform.shared.resources.error_code
 import io.fitplatform.shared.resources.error_fields
@@ -121,6 +130,7 @@ import io.fitplatform.shared.resources.error_gone
 import io.fitplatform.shared.resources.error_offline
 import io.fitplatform.shared.resources.error_signed_out
 import io.fitplatform.shared.resources.error_unknown
+import io.fitplatform.shared.resources.feed_new
 import io.fitplatform.shared.resources.tab_activities
 import io.fitplatform.shared.resources.tab_home
 import io.fitplatform.shared.resources.tab_plan
@@ -133,10 +143,12 @@ import io.fitplatform.shared.streets.StreetsScreen
 import io.fitplatform.shared.trophies.TrophiesScreen
 import io.fitplatform.shared.ui.TestTags
 import kotlin.reflect.KClass
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.datetime.LocalDate
 import kotlinx.serialization.Serializable
 import org.jetbrains.compose.resources.StringResource
+import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.koinInject
 import org.koin.compose.viewmodel.koinViewModel
@@ -146,7 +158,7 @@ import org.koin.compose.viewmodel.koinViewModel
 @Serializable data class ForgotRoute(val email: String)
 @Serializable data object HomeRoute
 @Serializable data object ActivitiesRoute
-@Serializable data class ActivityDetailRoute(val id: String)
+@Serializable data class ActivityDetailRoute(val id: String, /** Opens ready to change its title and photos. */ val edit: Boolean = false)
 @Serializable data object CalendarRoute
 @Serializable data class WorkoutRoute(val id: String)
 
@@ -176,6 +188,7 @@ import org.koin.compose.viewmodel.koinViewModel
 @Serializable data class SeasonRoute(/** Its first day. */ val start: String)
 @Serializable data object ThenNowRoute
 @Serializable data object FriendsRoute
+@Serializable data object CrewRoute
 @Serializable data object FindPeopleRoute
 @Serializable data class PersonRoute(val id: String)
 @Serializable data class PeopleListRoute(val id: String, val followers: Boolean)
@@ -255,6 +268,8 @@ private fun ErrorWording() {
 @Composable
 private fun AuthFlow() {
     val nav = rememberNavController()
+    // A notification about the account that was signed out.
+    LaunchedEffect(Unit) { AppLinks.pageOpened() }
     val invite by AppLinks.invite.collectAsStateWithLifecycle()
     LaunchedEffect(invite) { if (invite != null) nav.navigate(RegisterRoute) { launchSingleTop = true } }
     NavHost(nav, startDestination = LoginRoute, enterTransition = { Enter }, exitTransition = { Exit }) {
@@ -291,6 +306,14 @@ private fun MainShell() {
     }
     val invite by AppLinks.invite.collectAsStateWithLifecycle()
     LaunchedEffect(invite) { if (invite != null) nav.navigate(FriendsRoute) { launchSingleTop = true } }
+    val page by AppLinks.page.collectAsStateWithLifecycle()
+    LaunchedEffect(page) {
+        val to = page ?: return@LaunchedEffect
+        // Started by the tap: the pages aren't there yet.
+        nav.currentBackStack.first { it.isNotEmpty() }
+        AppLinks.pageOpened()
+        nav.open(to)
+    }
     // What a new account came for opens once, over Home.
     val welcome = koinInject<WelcomeBook>()
     LaunchedEffect(nav) {
@@ -302,6 +325,10 @@ private fun MainShell() {
         val look = lifecycleScope.launch { health.look() }
         onPauseOrDispose { look.cancel() }
     }
+    val arrivals = koinViewModel<ArrivedViewModel>()
+    val arrived by arrivals.arrived.collectAsStateWithLifecycle()
+    val newInFeed by arrivals.inFeed.collectAsStateWithLifecycle()
+    val recording by koinInject<RunRecorder>().state.collectAsStateWithLifecycle()
     val backStack by nav.currentBackStack.collectAsStateWithLifecycle()
     // The tab of the nearest tab screen in the back stack: a run opened from the plan keeps Plan selected.
     val current = backStack.lastOrNull { it.tab() != null }?.tab() ?: Tab.HOME
@@ -309,14 +336,43 @@ private fun MainShell() {
     val onTab = backStack.lastOrNull()?.let { it.tab() != null } ?: true
 
     BoxWithConstraints(Modifier.fillMaxSize()) {
-        MainShellLayout(nav, current, onTab, wide = maxWidth >= 600.dp)
+        MainShellLayout(nav, current, onTab, wide = maxWidth >= 600.dp, newInFeed)
+    }
+    val here = backStack.lastOrNull()
+    val shown = here?.takeIf { it.destination.hasRoute(ActivityDetailRoute::class) }?.toRoute<ActivityDetailRoute>()?.id
+    val run = arrived
+    when {
+        run == null -> Unit
+        // Opened from its notification: greeted there.
+        shown == run.run.id -> LaunchedEffect(run) { arrivals.greeted() }
+        here != null && onTab && page == null && !recording.active -> ArrivedSheet(
+            run,
+            onSee = { nav.navigate(ActivityDetailRoute(run.run.id)) },
+            onAdd = { nav.navigate(ActivityDetailRoute(run.run.id, edit = true)) },
+            onDismiss = arrivals::greeted,
+        )
+    }
+}
+
+/** The page a notification is about. */
+private fun NavHostController.open(page: AppPage) {
+    val about = page.about.orEmpty()
+    when (page.kind) {
+        AppPage.Kind.RUN -> navigate(ActivityDetailRoute(about))
+        AppPage.Kind.WORKOUT -> navigate(WorkoutRoute(about))
+        AppPage.Kind.WEEK -> navigate(WeekRoute(about))
+        AppPage.Kind.SEASON -> navigate(SeasonRoute(about))
+        AppPage.Kind.FRIENDS -> navigate(FriendsRoute) { launchSingleTop = true }
+        AppPage.Kind.PEOPLE -> navigate(FindPeopleRoute) { launchSingleTop = true }
+        AppPage.Kind.STREETS -> navigate(StreetsRoute) { launchSingleTop = true }
+        AppPage.Kind.PLUS -> navigate(PlusRoute) { launchSingleTop = true }
     }
 }
 
 private fun NavBackStackEntry.tab(): Tab? = Tab.entries.firstOrNull { it != Tab.RECORD && destination.hasRoute(it.routeClass) }
 
 @Composable
-private fun MainShellLayout(nav: NavHostController, current: Tab, onTab: Boolean, wide: Boolean) {
+private fun MainShellLayout(nav: NavHostController, current: Tab, onTab: Boolean, wide: Boolean, newInFeed: Int) {
     val setUpWatch: () -> Unit = { nav.navigate(WatchSetupRoute) { launchSingleTop = true } }
     val openPerson: (String) -> Unit = { id -> nav.navigate(PersonRoute(id)) }
     val openPrivacy: () -> Unit = { nav.navigate(PrivacyRoute) { launchSingleTop = true } }
@@ -340,17 +396,23 @@ private fun MainShellLayout(nav: NavHostController, current: Tab, onTab: Boolean
                     onOpenActivity = { id -> nav.navigate(ActivityDetailRoute(id)) },
                     onNewPlan = { nav.navigate(NewPlanRoute()) },
                     onOpenTrophies = { nav.navigate(TrophiesRoute) { launchSingleTop = true } },
-                    onOpenJourney = { nav.navigate(JourneyRoute) { launchSingleTop = true } },
                     onOpenRace = { id -> nav.navigate(RaceRoute(id)) { launchSingleTop = true } },
                     onSetUpWatch = setUpWatch,
                     onRecord = { nav.navigate(RecordRoute) { launchSingleTop = true } },
                     onWatchYear = { year -> nav.navigate(YearRoute(year)) { launchSingleTop = true } },
                 )
             }
-            composable<ActivitiesRoute> { ActivitiesPanes(onOpenPerson = openPerson, onRecord = { nav.navigate(RecordRoute) { launchSingleTop = true } }, onOpenStreets = { nav.navigate(StreetsRoute) { launchSingleTop = true } }, onOpen = { id -> nav.navigate(ActivityDetailRoute(id)) }, onWriteGym = { id -> nav.navigate(GymEditRoute(id)) { launchSingleTop = true } }) }
+            composable<ActivitiesRoute> {
+                val arrivals = koinInject<RunArrivals>()
+                val owner = LocalLifecycleOwner.current
+                // Looked at: the tab counts them no longer.
+                LaunchedEffect(arrivals, owner) { owner.repeatOnLifecycle(Lifecycle.State.RESUMED) { arrivals.newInFeed.collect(arrivals::seenInFeed) } }
+                ActivitiesPanes(onEdit = { id -> nav.navigate(ActivityDetailRoute(id, edit = true)) }, onOpenPerson = openPerson, onRecord = { nav.navigate(RecordRoute) { launchSingleTop = true } }, onOpenStreets = { nav.navigate(StreetsRoute) { launchSingleTop = true } }, onOpen = { id -> nav.navigate(ActivityDetailRoute(id)) }, onWriteGym = { id -> nav.navigate(GymEditRoute(id)) { launchSingleTop = true } })
+            }
             composable<ActivityDetailRoute> { entry ->
                 ActivityDetailScreen(
                     entry.toRoute<ActivityDetailRoute>().id,
+                    edit = entry.toRoute<ActivityDetailRoute>().edit,
                     onBack = { nav.popIfOn(ActivityDetailRoute::class) },
                     onOpenActivity = { other -> nav.navigate(ActivityDetailRoute(other)) },
                     onOpenStreets = { nav.navigate(StreetsRoute) { launchSingleTop = true } },
@@ -503,7 +565,8 @@ private fun MainShellLayout(nav: NavHostController, current: Tab, onTab: Boolean
             composable<LeaderboardRoute> { LeaderboardScreen(onBack = { nav.popIfOn(LeaderboardRoute::class) }, onOpenPerson = openPerson, onOpenFriends = { nav.navigate(FriendsRoute) { launchSingleTop = true } }) }
             composable<WeekRoute> { entry -> WeekScreen(LocalDate.parse(entry.toRoute<WeekRoute>().monday), onBack = { nav.popIfOn(WeekRoute::class) }, onOpenActivity = { id -> nav.navigate(ActivityDetailRoute(id)) }) }
             composable<SeasonRoute> { entry -> SeasonScreen(LocalDate.parse(entry.toRoute<SeasonRoute>().start), onBack = { nav.popIfOn(SeasonRoute::class) }) }
-            composable<FriendsRoute> { FriendsScreen(onBack = { nav.popIfOn(FriendsRoute::class) }, onFindPeople = findPeople, onOpenPerson = openPerson, onOpenPrivacy = openPrivacy) }
+            composable<FriendsRoute> { FriendsScreen(onBack = { nav.popIfOn(FriendsRoute::class) }, onFindPeople = findPeople, onOpenPerson = openPerson, onOpenPrivacy = openPrivacy, onOpenCrew = { nav.navigate(CrewRoute) { launchSingleTop = true } }) }
+            composable<CrewRoute> { CrewScreen(onBack = { nav.popIfOn(CrewRoute::class) }) }
             composable<FindPeopleRoute> { FindPeopleScreen(onBack = { nav.popIfOn(FindPeopleRoute::class) }, onOpenPerson = openPerson) }
             composable<PersonRoute> { entry ->
                 val id = entry.toRoute<PersonRoute>().id
@@ -545,7 +608,7 @@ private fun MainShellLayout(nav: NavHostController, current: Tab, onTab: Boolean
                         modifier = Modifier.testTag(TestTags.tab(tab.key)),
                         selected = tab == current,
                         onClick = { nav.selectTab(tab, current) },
-                        icon = { TabIcon(tab) },
+                        icon = { TabIcon(tab, newInFeed) },
                         label = { Text(stringResource(tab.title)) },
                         colors = NavigationRailItemDefaults.colors(
                             selectedIconColor = FitColors.Accent,
@@ -569,7 +632,7 @@ private fun MainShellLayout(nav: NavHostController, current: Tab, onTab: Boolean
                                 modifier = Modifier.testTag(TestTags.tab(tab.key)),
                                 selected = tab == current,
                                 onClick = { nav.selectTab(tab, current) },
-                                icon = { TabIcon(tab) },
+                                icon = { TabIcon(tab, newInFeed) },
                                 label = { TabLabel(tab) },
                                 colors = NavigationBarItemDefaults.colors(
                                     selectedIconColor = FitColors.Accent,
@@ -595,10 +658,13 @@ private fun MainShellLayout(nav: NavHostController, current: Tab, onTab: Boolean
 
 /** Record stands out from the pages beside it: it is something to do. */
 @Composable
-private fun TabIcon(tab: Tab) {
+private fun TabIcon(tab: Tab, new: Int) {
     if (tab == Tab.RECORD) {
         // Larger than the icons beside it, but it takes their room, so the labels stay on one line.
         Box(Modifier.size(24.dp).wrapContentSize(unbounded = true).offset(y = (-5).dp).size(38.dp).background(FitColors.Accent, CircleShape), contentAlignment = Alignment.Center) { Icon(tab.icon, contentDescription = null, tint = FitColors.OnAccent) }
+    } else if (tab == Tab.ACTIVITIES && new > 0) {
+        val words = pluralStringResource(Res.plurals.feed_new, new, new)
+        BadgedBox({ Badge(Modifier.testTag(TestTags.FEED_NEW).clearAndSetSemantics { contentDescription = words }, containerColor = FitColors.Accent, contentColor = FitColors.OnAccent) { Text("$new") } }) { Icon(tab.icon, contentDescription = null) }
     } else {
         Icon(tab.icon, contentDescription = null)
     }

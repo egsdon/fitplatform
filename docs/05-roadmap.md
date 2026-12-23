@@ -466,7 +466,7 @@ Done: **sleep, HRV, Body Battery, weight and heart rate zones from Garmin** (bac
   - **Monday recap:** at 09:00 on Monday, last week's distance, runs, time and weeks in a row. Nothing after a week without a run.
   - **Your rival:** when they get ahead of you this week, once each time, between 7:00 and 22:00 and not when the app already showed it. Also switched on beside the week against them on Friends.
   - **Birthdays:** yours at 10:00, and from the check in the background a friend's, of those who share it, and who wished you a happy one.
-  - **The check in the background:** pulls new runs and this fortnight's calendar, sets the reminders again, redraws the widget and tells about a new run, or that your rival got ahead. Android runs it about every half hour with a connection (WorkManager); iOS when it allows (background refresh, which free Apple IDs have too). A push, where Firebase is set up, runs the note at once.
+  - **The check in the background:** pulls new runs and this fortnight's calendar, sets the reminders again, redraws the widget and tells about a new run, or that your rival got ahead. Android runs it about every quarter hour with a connection (WorkManager); iOS when it allows (background refresh, which free Apple IDs have too). A push, where Firebase is set up, runs the check at once: after a run of yours or of your rival, and when someone asks to follow you.
 - **Motion:** one quick curve, nothing that bounces or glows ([Motion.kt](../mobile/designsystem/src/commonMain/kotlin/io/fitplatform/designsystem/Motion.kt)).
   - As a page comes up its cards rise into place one after another; then bars grow, line charts are drawn from the left, a run's route draws itself from start to finish, the days of the week grow in and large numbers roll up figure by figure (and roll again where they change).
   - Only as the page first comes up: what is scrolled to, or found again on coming back to a tab, is just there. The picture to share never moves, so it is never sent half drawn.
@@ -477,7 +477,7 @@ Done: **sleep, HRV, Body Battery, weight and heart rate zones from Garmin** (bac
   - Only runs count, and only what the run recorded: no guessing. Distances allow 0.5% for GPS, so a 10K that the watch makes 9.96 km still counts.
   - Each badge is a small picture drawn by the app ([TrophyArt.kt](../mobile/shared/src/commonMain/kotlin/io/fitplatform/shared/trophies/TrophyArt.kt)): in colour once earned, grey with an orange edge for how far along before. A tap opens it large, with what earns it, the date and the run.
   - A trophy earned since the page was last open shows as a card on Home, and the note after a run names it ("Trophy: Half marathon"). What is seen is kept on the phone, and forgotten on signing out.
-- **Race day:** a plan with a race has a page for it, opened from Home and from the plan ([RaceScreen.kt](../mobile/shared/src/commonMain/kotlin/io/fitplatform/shared/calendar/RaceScreen.kt)).
+- **Race day:** a plan with a race has a page for it, opened from the plan, and from Home in its last two weeks ([RaceScreen.kt](../mobile/shared/src/commonMain/kotlin/io/fitplatform/shared/calendar/RaceScreen.kt)).
   - Days to go, on the way up a hill as far as the plan has come, under the sky of the race's own morning: dark as the plan starts, the sun up on the day.
   - The day's forecast from 15 days before, for around where the last run started (Open-Meteo, a tenth of a degree, no account data). The race may be elsewhere, and the page says so.
   - The clock at every km or mile for the target you set, even or with a faster finish (2% slower at the start to 2% faster at the end). It spreads your target; it predicts nothing.
@@ -565,6 +565,11 @@ Done: **Home, Settings, Profile and My account** (backend and app).
 - **Following:** a note when someone asks to follow you, and an invite link that opens the app with the code filled in. People see each other's pictures, unless turned off under Privacy.
 - **Safety link** (Record → Safety link): a web page for someone at home that says you are out and when you finished. Where you were last shows only when the phone was quiet for 15 minutes.
 - **Apple Health and Health Connect** (Settings): sleep, heart, steps, weight and runs from other watches come in, and runs recorded here are saved there. It is read only while the app is open, and runs from there come without a map.
+- **A run from a watch:** once, a sheet greets it with what is special about it and a button to give it a name or a photo. The Feed tab counts those not looked at. Runs recorded in the app, a history that comes in, and what arrives two days late are left out ([RunArrivals.kt](../mobile/shared/src/commonMain/kotlin/io/fitplatform/shared/reminders/RunArrivals.kt)).
+- **Out of the feed:** the menu on your own card takes a run out of the feed, yours and your friends', while it still counts. The feed's filter lists those taken out. The same menu deletes a run for good; a watch's isn't fetched again.
+- **Notifications open their page:** each carries a link (`fitplatform://open/…`, [AppPage.kt](../mobile/shared/src/commonMain/kotlin/io/fitplatform/shared/AppPage.kt)), which only ever shows a page.
+- **Home, calmer:** one piece of news at a time, the race from two weeks before, and either the best hour or the easy day's card. The last run is in the Feed, the week against your rival on Friends, the journey on Progress.
+- **Crew page** (Friends → Crew): its distance, relay and weeks against others.
 - **German and Albanian**, by the phone's language.
 - **Gone:** "If you raced today", and the device names and Garmin notes ([04-garmin-integration.md](04-garmin-integration.md) §4.7).
 

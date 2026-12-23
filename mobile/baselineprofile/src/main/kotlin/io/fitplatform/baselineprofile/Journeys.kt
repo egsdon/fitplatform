@@ -25,7 +25,7 @@ internal fun MacrobenchmarkScope.signInIfNeeded() {
 
 /** The activity list, a run's page with its map and charts, and every other tab. */
 internal fun MacrobenchmarkScope.everyTab() {
-    tab("Feed")
+    tab("Activities")
     if (device.wait(Until.hasObject(By.res("activity-card")), TIMEOUT)) {
         device.findObject(By.res("activity-card")).click()
         device.wait(Until.gone(By.res("activity-card")), TIMEOUT)

@@ -64,10 +64,11 @@ services:
       - backend
     environment:
       DOMAIN: ${DOMAIN:?DOMAIN is missing from the server's settings}
+    # LISTEN_ON, such as "127.0.0.1:", is for a machine where something else has a port on another address, as in CI.
     ports:
-      - "80:80"
-      - "443:443"
-      - "443:443/udp"
+      - "${LISTEN_ON:-}80:80"
+      - "${LISTEN_ON:-}443:443"
+      - "${LISTEN_ON:-}443:443/udp"
     volumes:
       - ./Caddyfile:/etc/caddy/Caddyfile:ro
       - caddy_data:/data

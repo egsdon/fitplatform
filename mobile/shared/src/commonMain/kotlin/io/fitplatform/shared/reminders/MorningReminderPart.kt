@@ -30,6 +30,9 @@ import io.fitplatform.designsystem.WheelColumn
 import io.fitplatform.domain.NoteStyle
 import io.fitplatform.shared.resolve
 import io.fitplatform.shared.resources.Res
+import io.fitplatform.shared.resources.notify_rival
+import io.fitplatform.shared.resources.notify_rival_name
+import io.fitplatform.shared.resources.notify_rival_text
 import io.fitplatform.shared.resources.notify_skipped
 import io.fitplatform.shared.resources.notify_skipped_text
 import io.fitplatform.shared.resources.notify_style_funny
@@ -124,6 +127,18 @@ internal fun MorningReminderPart(vm: ReminderViewModel = koinViewModel()) {
                         },
                     )
                 },
+                {
+                    FitRow(
+                        stringResource(Res.string.notify_rival),
+                        remark = stringResource(Res.string.notify_rival_text),
+                        trailing = {
+                            FitSegments(
+                                onOff, news.rival, { on -> toggle(on, { vm.setRival(true) }, { vm.setRival(false) }) },
+                                Modifier.width(SWITCH_WIDTH).testTag(TestTags.NOTIFY_RIVAL), container = FitColors.Raised,
+                            )
+                        },
+                    )
+                },
             ),
         )
         val styles = listOf(
@@ -131,7 +146,7 @@ internal fun MorningReminderPart(vm: ReminderViewModel = koinViewModel()) {
             NoteStyle.FUNNY to stringResource(Res.string.notify_style_funny),
             NoteStyle.ROAST to stringResource(Res.string.notify_style_roast),
         )
-        if (r.on || news.afterRun || news.weekly || news.skipped) FitCard(Modifier.padding(top = 10.dp)) {
+        if (r.on || news.afterRun || news.weekly || news.skipped || news.rival) FitCard(Modifier.padding(top = 10.dp)) {
             FitSegments(styles, news.style, vm::setStyle, Modifier.fillMaxWidth().testTag(TestTags.NOTIFY_STYLE), container = FitColors.Raised)
             // How that sounds.
             Text(Jokes.morning(news.style, SAMPLE)?.resolve() ?: stringResource(Res.string.notify_style_plain_text), Modifier.padding(top = 10.dp), style = MaterialTheme.typography.bodyMedium, color = FitColors.Muted)
@@ -139,6 +154,30 @@ internal fun MorningReminderPart(vm: ReminderViewModel = koinViewModel()) {
         SmallNote(stringResource(if (denied) Res.string.reminder_denied else Res.string.reminder_note), Modifier.padding(top = 10.dp))
     }
     if (picking) TimeOfDaySheet(r.minuteOfDay, vm::setTime) { picking = false }
+}
+
+/** The rival's note on its own, beside the week against them. */
+@Composable
+internal fun RivalNoteRow(name: String, modifier: Modifier = Modifier, vm: ReminderViewModel = koinViewModel()) {
+    val news by vm.news.collectAsStateWithLifecycle()
+    var denied by remember { mutableStateOf(false) }
+    val ask = rememberAskToNotify { allowed -> denied = !allowed; if (allowed) vm.setRival(true) }
+    RowsCard(
+        listOf({
+            FitRow(
+                stringResource(Res.string.notify_rival_name, name),
+                remark = if (denied) stringResource(Res.string.reminder_denied) else null,
+                trailing = {
+                    FitSegments(
+                        listOf(false to stringResource(Res.string.reminder_off), true to stringResource(Res.string.reminder_on)),
+                        news.rival, { on -> if (on) ask() else { denied = false; vm.setRival(false) } },
+                        Modifier.width(SWITCH_WIDTH).testTag(TestTags.NOTIFY_RIVAL), container = FitColors.Raised,
+                    )
+                },
+            )
+        }),
+        modifier,
+    )
 }
 
 private val SWITCH_WIDTH = 132.dp

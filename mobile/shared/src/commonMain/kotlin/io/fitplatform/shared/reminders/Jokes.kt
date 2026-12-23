@@ -19,6 +19,8 @@ internal object Jokes {
 
     fun week(style: NoteStyle, seed: Int) = pick(style, seed, null, Res.array.joke_week_funny, Res.array.joke_week_roast)
 
+    fun rival(style: NoteStyle, seed: Int) = pick(style, seed, null, Res.array.joke_rival_funny, Res.array.joke_rival_roast)
+
     /** By what stands out about [run]; every third or so gets one that fits any run. */
     fun after(style: NoteStyle, run: ActivitySummary, zone: TimeZone): UiText? {
         val seed = run.id.hashCode()

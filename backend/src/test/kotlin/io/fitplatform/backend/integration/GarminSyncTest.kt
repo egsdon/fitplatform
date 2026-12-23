@@ -4,7 +4,9 @@ import io.fitplatform.backend.config.SecurityProperties
 import io.fitplatform.backend.identity.UserRepository
 import io.fitplatform.backend.integration.garmin.GarminKeys
 import io.fitplatform.backend.post
+import io.fitplatform.contracts.api.auth.RegisterRequest
 import io.fitplatform.contracts.api.error.ErrorCodes
+import io.fitplatform.contracts.api.friends.InviteDto
 import io.fitplatform.contracts.api.integration.GarminKeyRequest
 import kotlinx.datetime.toKotlinLocalDate
 import io.fitplatform.contracts.api.profile.ValueSource
@@ -391,7 +393,7 @@ class GarminSyncTest : IntegrationTest() {
 
         // Disconnecting forgets it.
         assertEquals(204, perform(delete(ApiPaths.INTEGRATION_GARMIN, me.accessToken)).response.status)
-        assertEquals(listOf(KEY), keys.all())
+        assertEquals(listOf(KEY), keys.all(user))
     }
 
     @Test
@@ -399,7 +401,7 @@ class GarminSyncTest : IntegrationTest() {
         garmin.tokenStatus = 500
         val res = perform(post(ApiPaths.GARMIN_KEY, GarminKeyRequest("new-key"), me.accessToken))
         assertEquals(ErrorCodes.GARMIN_UNAVAILABLE, res.problem(502).code)
-        assertEquals(listOf(KEY), keys.all())
+        assertEquals(listOf(KEY), keys.all(user))
         assertEquals(401, perform(post(ApiPaths.GARMIN_KEY, GarminKeyRequest("new-key"))).response.status)
     }
 
@@ -412,7 +414,7 @@ class GarminSyncTest : IntegrationTest() {
         val own = newSync(none, noKeys, conn)
         assertFalse(conn.status(user).configured)
         assertTrue(conn.status(user).takesKey)
-        assertFalse(conn.status(UUID.randomUUID()).takesKey, "only the owner")
+        assertTrue(conn.status(UUID.randomUUID()).takesKey, "everyone can bring their own")
         own.runDue()
         assertEquals(0, garmin.tokenCalls.size)
 
@@ -425,6 +427,44 @@ class GarminSyncTest : IntegrationTest() {
         assertFalse(conn.status(user).configured)
         assertEquals(IntegrationStatus.NOT_CONNECTED, conn.status(user).status)
         assertFalse(own.checkNow(user).checked)
+    }
+
+    @Test
+    fun `a friend links their own Garmin, and neither gets anything through the other's key`() {
+        val code = perform(postAction(ApiPaths.FRIENDS_INVITES, me.accessToken)).decode<InviteDto>().code
+        val friend = perform(post(ApiPaths.AUTH_REGISTER, RegisterRequest(uniqueEmail(), "correct horse battery", "Ana", "Europe/Belgrade", code))).decode<TokenResponse>()
+        val ana = UUID.fromString(friend.userId)
+        fun hers() = perform(get(ApiPaths.INTEGRATIONS, friend.accessToken)).decode<List<IntegrationDto>>().single()
+        garmin.add(1, "2026-12-01")
+        assertFalse(hers().configured)
+        assertTrue(hers().takesKey)
+        assertFalse(sync.checkNow(ana).checked)
+
+        garmin.accepted = setOf(KEY, "ana-key")
+        assertEquals(IntegrationStatus.CONNECTED, sync.connectWithKey(ana, "ana-key").status)
+        assertEquals(listOf("ana-key"), keys.all(ana))
+        assertEquals(listOf(KEY), keys.all(user))
+        garmin.tokenCalls.clear()
+
+        // Both in one scheduled run, each with their own key.
+        val again = newSync()
+        again.runDue()
+        assertEquals(listOf("ApiKey $KEY", "ApiKey ana-key"), garmin.tokenCalls.toList())
+        assertEquals(2, garmin.downloads.size)
+
+        // One key ending stops only its owner.
+        garmin.accepted = setOf(KEY)
+        garmin.token = "second"
+        garmin.add(2, "2026-12-02")
+        clock.forward(10)
+        again.runDue()
+        assertEquals(IntegrationStatus.NEEDS_REAUTH, hers().status)
+        assertEquals(IntegrationStatus.CONNECTED, status().status)
+        assertEquals(2, sources().size)
+
+        assertEquals(204, perform(delete(ApiPaths.INTEGRATION_GARMIN, friend.accessToken)).response.status)
+        assertFalse(hers().configured)
+        assertEquals(listOf(KEY), keys.all(user))
     }
 
     @Test

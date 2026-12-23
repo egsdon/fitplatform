@@ -1,6 +1,6 @@
 # Working on FitPlatform
 
-A running app for one person, never published to a store. `mobile/` is Kotlin and Compose Multiplatform (Android and
+A running app for one person and the friends they invite, being shaped for the app stores. Garmin is an option, never needed. `mobile/` is Kotlin and Compose Multiplatform (Android and
 iOS), `backend/` is Spring Boot with PostgreSQL, `shared-contracts/` is what both send each other. [docs/](docs/README.md)
 has the details. This repository is public: no personal details, addresses or keys in it.
 

@@ -368,7 +368,7 @@ class OpenApiGenerator(
             "Shoe" to "Running shoes: how far each has run, and the shoe each run was done in.",
             "Account" to "Your account: phone number, password, export everything stored about you, or delete it all.",
             "Photo" to "Your profile picture.",
-            "Integration" to "Connections to other services: Garmin. With the owner's Personal API key, activities arrive by themselves.",
+            "Integration" to "Connections to other services: Garmin. With your own Personal API key, activities arrive by themselves.",
             "Intervals" to "intervals.icu, the free way to put planned workouts on a Garmin watch without a cable.",
             "PushDevice" to "Phones that receive silent pushes, which make the app refresh.",
         )

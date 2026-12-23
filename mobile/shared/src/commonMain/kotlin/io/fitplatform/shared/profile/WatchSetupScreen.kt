@@ -106,12 +106,12 @@ fun WatchSetupScreen(onBack: () -> Unit) {
         }
         if (!status.available) return@FitPage
         part(key = "account") {
-            Step(1, s.connected, stringResource(Res.string.watch_account), status.athleteName?.takeIf { s.connected } ?: stringResource(Res.string.watch_account_text), if (s.connected) null else {
+            SetupStep(1, s.connected, stringResource(Res.string.watch_account), status.athleteName?.takeIf { s.connected } ?: stringResource(Res.string.watch_account_text), if (s.connected) null else {
                 { FitSecondaryButton(stringResource(Res.string.intervals_open), { open(INTERVALS_SITE) }, Modifier.fillMaxWidth(), container = FitColors.Raised) }
             })
         }
         part(key = "key", top = 12.dp) {
-            Step(2, s.connected, stringResource(Res.string.watch_key), stringResource(Res.string.watch_key_text).takeIf { !s.connected }, if (s.connected) null else {
+            SetupStep(2, s.connected, stringResource(Res.string.watch_key), stringResource(Res.string.watch_key_text).takeIf { !s.connected }, if (s.connected) null else {
                 {
                     FitTextButton(stringResource(Res.string.watch_open_settings), { open(INTERVALS_SETTINGS) })
                     FitPasswordField(
@@ -128,7 +128,7 @@ fun WatchSetupScreen(onBack: () -> Unit) {
             })
         }
         part(key = "upload", top = 12.dp) {
-            Step(3, s.ready, stringResource(Res.string.watch_upload), stringResource(Res.string.watch_upload_text).takeIf { !s.ready }, if (!s.connected || s.ready) null else {
+            SetupStep(3, s.ready, stringResource(Res.string.watch_upload), stringResource(Res.string.watch_upload_text).takeIf { !s.ready }, if (!s.connected || s.ready) null else {
                 {
                     FitPrimaryButton(stringResource(Res.string.watch_open_settings), { open(INTERVALS_SETTINGS) }, Modifier.fillMaxWidth().testTag(TestTags.WATCH_OPEN_SETTINGS))
                 }
@@ -161,7 +161,7 @@ fun WatchSetupScreen(onBack: () -> Unit) {
 
 /** A step: its number until it is done, then a tick. */
 @Composable
-private fun Step(number: Int, done: Boolean, title: String, text: String?, content: (@Composable ColumnScope.() -> Unit)?) {
+internal fun SetupStep(number: Int, done: Boolean, title: String, text: String?, content: (@Composable ColumnScope.() -> Unit)?) {
     FitCard {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             Box(Modifier.size(32.dp).background(if (done) FitColors.Accent else FitColors.Raised, CircleShape), Alignment.Center) {

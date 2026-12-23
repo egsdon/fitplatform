@@ -585,21 +585,21 @@ val operationNotes: Map<String, OperationNotes> = mapOf(
     "coachDismiss" to OperationNotes(summary = "Dismiss a proposal", description = "Nothing changes; it stays listed as `DISMISSED`."),
     "integrationList" to OperationNotes(
         summary = "List connections to other services",
-        description = "One entry per service, connected or not. `configured` is whether this server has the service's " +
-            "keys; `capabilities` says what works through it today. With the owner's Garmin Personal API key, their " +
-            "account is `CONNECTED` from the start and `activityImport` is true. `takesKey` is whether you can give your own key. Keys and tokens are never sent.",
+        description = "One entry per service, connected or not. `configured` is whether there is a key to use for you; " +
+            "`capabilities` says what works through it today. With your own Garmin Personal API key `activityImport` is " +
+            "true. `takesKey` is whether you can give one here. Keys and tokens are never sent.",
     ),
     "integrationConnectGarmin" to OperationNotes(
         summary = "Start connecting Garmin",
         description = "Answers the address of Garmin's sign-in page, with a PKCE challenge (S256) and a `state` that " +
             "works once, for 10 minutes. Open it in the system browser; Garmin then sends it to the callback. " +
-            "With the owner's Personal API key there is no page: the key is checked and the address is the app's own " +
+            "With your own Personal API key there is no page: the key is checked and the address is the app's own " +
             "link, with the result. `503 GARMIN_NOT_CONFIGURED` when this server has no Garmin key.",
     ),
     "integrationSetGarminKey" to OperationNotes(
         summary = "Give your Garmin Personal API key",
         description = "Checks the key from Garmin Connect (Settings → Personal API token) with Garmin, keeps it " +
-            "encrypted, and starts the sync; also to replace one that ended. Only for the server's owner, where " +
+            "encrypted, and starts the sync; also to replace one that ended. Used for you alone; only where " +
             "`takesKey` is true. `400 GARMIN_KEY_REFUSED` when Garmin doesn't accept it and `502 GARMIN_UNAVAILABLE` " +
             "when it can't be reached: nothing changes. `503 GARMIN_NOT_CONFIGURED` when this server can't take one. " +
             "Send no `Idempotency-Key`: the server keeps no fingerprint of a request carrying a key.",

@@ -1,6 +1,6 @@
 # 6. What only you can provide
 
-The app is for you alone. It runs on your phone, talks to a server you run, and reads your own Garmin account. Nothing goes to an app store. Your three goals, and what each needs from you:
+The app runs on your phone and those of friends you invite, and talks to a server you run. Each person can link their own Garmin account. It isn't in an app store yet; for one, Garmin takes its Connect Developer Program ([04-garmin-integration.md](04-garmin-integration.md)). Your three goals, and what each needs from you:
 
 | Goal | What it needs from you | Item |
 |---|---|---|
@@ -16,7 +16,7 @@ Each item says why it's needed, how to get it, where it goes, and what's ready o
 
 - **Why:** activities from your watch come through it. Garmin made this tier for people building tools for their own data. It's free, self-serve, with no application. It covers activities (summaries and FIT files) and health data, but not the Training API (item 2). The server asks Garmin for new activities when you open the app, and every 10 minutes.
 - **How:** sign in at [connect.garmin.com](https://connect.garmin.com), then Settings → Personal API token (`connect.garmin.com/app/settings/personalApiToken`). Create the key, with the longest validity offered (365 days).
-- **Where it goes:** in the app, under Me → Settings → Garmin Connect. The server checks it with Garmin and keeps it encrypted; it isn't saved on the phone. The server needs `TOKEN_ENCRYPTION_KEY` and exactly one email in `ALLOWED_EMAILS`. Or, without the app: on your computer, in `.fitplatform\garmin.env` in your user folder, as `GARMIN_PERSONAL_API_KEY=<the key>`. Then one command puts it on the server without showing it ([infra/server/README.md](../infra/server/README.md), "The Garmin key").
+- **Where it goes:** in the app, under Me → Settings → Garmin Connect. The server checks it with Garmin and keeps it encrypted; it isn't saved on the phone. The server needs `TOKEN_ENCRYPTION_KEY`. Friends link theirs the same way. Or, without the app: on your computer, in `.fitplatform\garmin.env` in your user folder, as `GARMIN_PERSONAL_API_KEY=<the key>`. Then one command puts it on the server without showing it ([infra/server/README.md](../infra/server/README.md), "The Garmin key").
 - **Ready on our side:**
   - the sync: new activities, and your older ones a few at a time ([04-garmin-integration.md](04-garmin-integration.md) §4.2);
   - FIT parsing, which turns a file into an activity with its laps, splits and best efforts;

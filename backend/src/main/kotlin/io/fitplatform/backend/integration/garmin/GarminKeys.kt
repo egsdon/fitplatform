@@ -13,8 +13,9 @@ import java.util.Base64
 import java.util.UUID
 
 /**
- * The owner's Garmin Personal API keys: the one they gave in the app, kept encrypted, and the one in the server's
- * settings. A key reads one person's data, so there is only an owner on a server for exactly one email.
+ * People's Garmin Personal API keys. A key reads the data of the person who made it, so each gives their own in the
+ * app, where it is kept encrypted and used for nobody else. The one in the server's settings is the owner's, on a
+ * server with exactly one allowed email.
  */
 @Component
 class GarminKeys(
@@ -28,20 +29,26 @@ class GarminKeys(
     private val ownerEmail = security.allowedEmails.map(Validation::normalizeEmail).filter { it.isNotEmpty() }.singleOrNull()
         ?.takeIf { !props.anySet } // everyone signs in at Garmin instead
 
-    /** Whose key it is, or would be; null before that account exists. */
-    fun owner(): UUID? = ownerEmail?.let { users.findByEmail(it)?.id }
+    /** Whose the server's own key is; null before that account exists. */
+    private fun owner(): UUID? = ownerEmail?.let { users.findByEmail(it)?.id }
 
-    /** Whether [userId] can give a key in the app: they are the owner, and it can be kept encrypted. */
-    fun accepts(userId: UUID): Boolean = cipher != null && owner() == userId
+    /** Whether people give their own keys in the app: they can be kept encrypted, and nobody signs in at Garmin instead. */
+    val accepted: Boolean = cipher != null && !props.anySet
 
-    val any: Boolean get() = props.personal || all().isNotEmpty()
+    fun any(userId: UUID): Boolean = all(userId).isNotEmpty()
 
-    /** To try in this order: the app's first, as the newer one; the server's is there for when that one ends. */
-    fun all(): List<String> = listOfNotNull(given(), props.personalApiKey.takeIf { it.isNotBlank() }).distinct()
+    /** Everyone with a key, whether or not Garmin still takes it. */
+    fun people(): List<UUID> {
+        val given = if (accepted) jdbc.sql("select user_id from garmin_key order by saved_at").query { rs, _ -> rs.getObject(1, UUID::class.java) }.list() else emptyList()
+        return (listOfNotNull(if (props.personal) owner() else null) + given).distinct()
+    }
 
-    private fun given(): String? {
-        val c = cipher ?: return null
-        val user = owner() ?: return null
+    /** [userId]'s, to try in this order: the app's first, as the newer one; the server's is there for when that one ends. */
+    fun all(userId: UUID): List<String> =
+        listOfNotNull(given(userId), props.personalApiKey.takeIf { it.isNotBlank() && owner() == userId }).distinct()
+
+    private fun given(user: UUID): String? {
+        val c = cipher?.takeIf { accepted } ?: return null
         val enc = jdbc.sql("select api_key_enc from garmin_key where user_id = :u").param("u", user)
             .query { rs, _ -> rs.getBytes(1) }.optional().orElse(null) ?: return null
         return try {

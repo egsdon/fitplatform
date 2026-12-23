@@ -27,6 +27,8 @@ class ReminderViewModel(private val settings: ReminderSettings, private val remi
 
     fun setSkipped(on: Boolean) = saveNews { copy(skipped = on) }
 
+    fun setRival(on: Boolean) = saveNews { copy(rival = on) }
+
     fun setStyle(style: NoteStyle) = saveNews { copy(style = style) }
 
     fun setWeekly(on: Boolean) = saveNews { copy(weekly = on) }

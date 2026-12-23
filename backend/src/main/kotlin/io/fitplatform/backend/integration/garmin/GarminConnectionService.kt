@@ -3,7 +3,6 @@ package io.fitplatform.backend.integration.garmin
 import io.fitplatform.backend.common.ApiException
 import io.fitplatform.backend.config.SecurityProperties
 import io.fitplatform.backend.integration.IntegrationRepository
-import io.fitplatform.backend.integration.IntegrationRow
 import io.fitplatform.backend.integration.OAuthException
 import io.fitplatform.backend.integration.OAuthTokenClient
 import io.fitplatform.backend.integration.StoredStatus
@@ -36,7 +35,7 @@ import kotlin.time.toKotlinInstant
 /**
  * A person's connection to Garmin, in one of two ways ([GarminProperties]).
  *
- * With a Personal API key ([GarminKeys]) there is nothing to sign in to: the owner's account is connected, and
+ * With their own Personal API key ([GarminKeys]) there is nothing to sign in to: giving it connects them, and
  * [GarminSyncService] brings their activities over.
  *
  * With the Connect Developer Program's client id: OAuth 2.0 with PKCE, then the tokens, encrypted. This is the standard
@@ -82,41 +81,36 @@ class GarminConnectionService(
         }
     }
 
-    /** Whether there is a Personal API key, from the settings or from the app. */
-    val personal: Boolean get() = keys.any
-
-    val configured: Boolean get() = props.oauth || personal
-
-    /** The account the Personal API key is for; null without a key, or before that account exists. */
-    fun personalOwner(): UUID? = if (personal) keys.owner() else null
+    /** Whether [userId] has a Personal API key, from the app or the server's settings. */
+    fun personal(userId: UUID): Boolean = keys.any(userId)
 
     private fun allowedEmails() = security.allowedEmails.map(Validation::normalizeEmail).filter { it.isNotEmpty() }
 
     fun status(userId: UUID): IntegrationDto {
-        val status = toDto(repo.find(userId, PROVIDER)).copy(takesKey = keys.accepts(userId))
-        // Someone else's account on the owner's server: the key isn't theirs.
-        return if (personal && personalOwner() != userId) status.copy(configured = false, status = IntegrationStatus.NOT_CONNECTED) else status
+        val personal = personal(userId)
+        val configured = props.oauth || personal
+        val row = repo.find(userId, PROVIDER)
+        return IntegrationDto(
+            provider = PROVIDER,
+            configured = configured,
+            status = when (row?.status?.takeIf { configured }) {
+                // With a key there is nothing to do first.
+                null -> if (personal) IntegrationStatus.CONNECTED else IntegrationStatus.NOT_CONNECTED
+                StoredStatus.DISCONNECTED -> IntegrationStatus.NOT_CONNECTED
+                StoredStatus.CONNECTED -> IntegrationStatus.CONNECTED
+                StoredStatus.NEEDS_REAUTH -> IntegrationStatus.NEEDS_REAUTH
+                StoredStatus.REVOKED_BY_USER -> IntegrationStatus.REVOKED_BY_USER
+            },
+            accessTier = row?.accessTier ?: (if (personal) AccessTier.PERSONAL else props.accessTier).takeIf { configured },
+            grantedScopes = row?.grantedScopes.orEmpty(),
+            connectedAt = row?.connectedAt?.takeIf { row.status == StoredStatus.CONNECTED },
+            lastSuccessfulSyncAt = row?.lastSuccessfulSyncAt,
+            lastError = row?.lastError,
+            // The Personal API only reads: sending workouts takes the program for organizations.
+            capabilities = IntegrationCapabilitiesDto(activityImport = personal, workoutPublish = false),
+            takesKey = keys.accepted,
+        )
     }
-
-    fun toDto(row: IntegrationRow?) = IntegrationDto(
-        provider = PROVIDER,
-        configured = configured,
-        status = when (row?.status) {
-            // With the owner's key there is nothing to do first.
-            null -> if (personal) IntegrationStatus.CONNECTED else IntegrationStatus.NOT_CONNECTED
-            StoredStatus.DISCONNECTED -> IntegrationStatus.NOT_CONNECTED
-            StoredStatus.CONNECTED -> IntegrationStatus.CONNECTED
-            StoredStatus.NEEDS_REAUTH -> IntegrationStatus.NEEDS_REAUTH
-            StoredStatus.REVOKED_BY_USER -> IntegrationStatus.REVOKED_BY_USER
-        },
-        accessTier = row?.accessTier ?: props.accessTier.takeIf { configured },
-        grantedScopes = row?.grantedScopes.orEmpty(),
-        connectedAt = row?.connectedAt?.takeIf { row.status == StoredStatus.CONNECTED },
-        lastSuccessfulSyncAt = row?.lastSuccessfulSyncAt,
-        lastError = row?.lastError,
-        // The Personal API only reads: sending workouts takes the program for organizations.
-        capabilities = IntegrationCapabilitiesDto(activityImport = personal, workoutPublish = false),
-    )
 
     /** Starts a sign-in at Garmin: the address the app opens. Valid for [PENDING_TTL], once. */
     fun start(userId: UUID): ConnectIntegrationDto {
@@ -216,7 +210,7 @@ class GarminConnectionService(
      */
     fun disconnect(userId: UUID) {
         val now = now()
-        if (personalOwner() == userId) repo.connectIfNew(userId, PROVIDER, AccessTier.PERSONAL, now) // so there is a row to turn off
+        if (personal(userId)) repo.connectIfNew(userId, PROVIDER, AccessTier.PERSONAL, now) // so there is a row to turn off
         repo.disconnect(userId, PROVIDER, now)
         keys.forget(userId)
     }

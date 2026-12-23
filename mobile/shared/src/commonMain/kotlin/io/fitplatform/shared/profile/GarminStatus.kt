@@ -38,9 +38,9 @@ object GarminStatus {
             ?: uiText(Res.string.garmin_arrive)
     }
 
-    /** Whether Today should speak of it: it is set up, and not simply working. */
+    /** Whether Today should speak of it: it is linked, and not simply working. Never a nudge to link it. */
     fun needsAttention(garmin: IntegrationDto?): Boolean =
-        garmin != null && (garmin.configured || garmin.takesKey) && (garmin.status != IntegrationStatus.CONNECTED || garmin.lastError != null)
+        garmin != null && garmin.configured && (garmin.status != IntegrationStatus.CONNECTED || garmin.lastError != null)
 
     /** While connected: what arrives, when Garmin last answered, and what is wrong if anything is. */
     fun syncing(garmin: IntegrationDto, zone: TimeZone, today: LocalDate): UiText {

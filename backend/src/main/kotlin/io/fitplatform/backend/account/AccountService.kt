@@ -257,7 +257,7 @@ class AccountService(
                 planBreaks = planAdvice.allBreaks(userId),
                 coachModelCalls = accounts.modelCalls(userId),
                 activities = files,
-                integrations = integrations.findAll(userId).map(garmin::toDto),
+                integrations = integrations.findAll(userId).map { garmin.status(userId) },
                 pushDevices = pushDevices.export(userId),
                 garminVo2max = garminSync.vo2max(userId, java.time.LocalDate.of(1900, 1, 1), farFuture.toJavaLocalDate())
                     .map { ExportedVo2maxDto(it.day.toKotlinLocalDate(), it.value, it.precise) },

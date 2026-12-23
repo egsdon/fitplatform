@@ -28,10 +28,10 @@ class IntegrationController(private val garmin: GarminConnectionService, private
 
     @PostMapping(ApiPaths.GARMIN_CONNECT)
     fun connectGarmin(@AuthenticationPrincipal jwt: Jwt): ConnectIntegrationDto = jwt.userId().let { user ->
-        if (garmin.personalOwner() == user) sync.connect(user) else garmin.start(user)
+        if (garmin.personal(user)) sync.connect(user) else garmin.start(user)
     }
 
-    /** Keeps the owner's Personal API key, given in the app, once Garmin has accepted it. */
+    /** Keeps your own Personal API key, given in the app, once Garmin has accepted it. */
     @PostMapping(ApiPaths.GARMIN_KEY)
     fun setGarminKey(@AuthenticationPrincipal jwt: Jwt, @RequestBody req: GarminKeyRequest): IntegrationDto =
         sync.connectWithKey(jwt.userId(), req.apiKey)
@@ -51,5 +51,5 @@ class IntegrationController(private val garmin: GarminConnectionService, private
 
     @DeleteMapping(ApiPaths.INTEGRATION_GARMIN)
     @ResponseStatus(HttpStatus.NO_CONTENT)
-    fun disconnectGarmin(@AuthenticationPrincipal jwt: Jwt) = garmin.disconnect(jwt.userId())
+    fun disconnectGarmin(@AuthenticationPrincipal jwt: Jwt) = sync.disconnect(jwt.userId())
 }

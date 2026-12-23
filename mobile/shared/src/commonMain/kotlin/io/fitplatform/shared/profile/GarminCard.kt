@@ -1,7 +1,5 @@
 package io.fitplatform.shared.profile
 
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
@@ -24,7 +22,6 @@ import io.fitplatform.contracts.api.integration.IntegrationStatus
 import io.fitplatform.designsystem.FitCard
 import io.fitplatform.designsystem.FitColors
 import io.fitplatform.designsystem.FitIcons
-import io.fitplatform.designsystem.FitPasswordField
 import io.fitplatform.designsystem.FitPrimaryButton
 import io.fitplatform.designsystem.FitRow
 import io.fitplatform.designsystem.FitSecondaryButton
@@ -41,8 +38,6 @@ import io.fitplatform.shared.resources.action_cancel
 import io.fitplatform.shared.resources.action_close
 import io.fitplatform.shared.resources.action_dismiss
 import io.fitplatform.shared.resources.action_try_again
-import io.fitplatform.shared.resources.auth_hide
-import io.fitplatform.shared.resources.auth_show
 import io.fitplatform.shared.resources.garmin_add_key
 import io.fitplatform.shared.resources.garmin_change_key
 import io.fitplatform.shared.resources.garmin_checking
@@ -59,30 +54,24 @@ import io.fitplatform.shared.resources.garmin_needs_reauth
 import io.fitplatform.shared.resources.garmin_no_browser
 import io.fitplatform.shared.resources.garmin_not_configured
 import io.fitplatform.shared.resources.garmin_not_connected
-import io.fitplatform.shared.resources.garmin_open
 import io.fitplatform.shared.resources.garmin_result_connected
 import io.fitplatform.shared.resources.garmin_result_denied
 import io.fitplatform.shared.resources.garmin_result_expired
 import io.fitplatform.shared.resources.garmin_result_failed
 import io.fitplatform.shared.resources.garmin_revoked
-import io.fitplatform.shared.resources.garmin_step_create
-import io.fitplatform.shared.resources.garmin_step_paste
-import io.fitplatform.shared.resources.garmin_step_year
 import io.fitplatform.shared.resources.garmin_title
-import io.fitplatform.shared.resources.intervals_connecting
-import io.fitplatform.shared.resources.intervals_key
 import io.fitplatform.shared.ui.TestTags
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toLocalDateTime
 import org.jetbrains.compose.resources.stringResource
 
 /**
- * Garmin's status, and behind it the one action that fits. Connecting opens Garmin's sign-in page in the browser; the
+ * Garmin's status, and behind it the one action that fits: without a key of your own, the guide to one ([onGuide]). Connecting opens Garmin's sign-in page in the browser; the
  * browser comes back through an app link ([io.fitplatform.shared.AppLinks]), and the status is read again. A server
- * with its owner's own Garmin key needs no sign-in page, and answers with that link right away.
+ * with a Garmin key of its own needs no sign-in page, and answers with that link right away.
  */
 @Composable
-fun GarminCard(vm: GarminViewModel) {
+fun GarminCard(vm: GarminViewModel, onGuide: () -> Unit) {
     val s by vm.state.collectAsStateWithLifecycle()
     val uriHandler = LocalUriHandler.current
     LaunchedEffect(s.openUrl) {
@@ -100,7 +89,7 @@ fun GarminCard(vm: GarminViewModel) {
             stringResource(if (connected) Res.string.garmin_is_connected else Res.string.garmin_title),
             Modifier.testTag(TestTags.GARMIN_CARD),
             remark = if (working != null) GarminStatus.short(working, zone, today).resolve() else statusLine(s, connection),
-            onClick = vm::openSheet,
+            onClick = if (s.asksForKey) onGuide else vm::openSheet,
             icon = FitIcons.Watch,
         )
     }
@@ -120,17 +109,13 @@ fun GarminCard(vm: GarminViewModel) {
                 when {
                     connection == null && s.loadError != null ->
                         FitPrimaryButton(stringResource(Res.string.action_try_again), { sheet.close { vm.refresh() } }, Modifier.weight(1f))
-                    s.asksForKey -> FitPrimaryButton(
-                        stringResource(if (s.busy) Res.string.intervals_connecting else Res.string.garmin_connect), vm::saveKey,
-                        Modifier.weight(1f).testTag(TestTags.GARMIN_CONNECT), enabled = !s.busy && s.key.isNotBlank(),
-                    )
                     connection == null || !connection.configured || connected -> Unit
                     else -> FitPrimaryButton(
                         stringResource(if (connection.status == IntegrationStatus.NOT_CONNECTED) Res.string.garmin_connect else Res.string.garmin_connect_again),
                         { sheet.close { vm.connect() } }, Modifier.weight(1f).testTag(TestTags.GARMIN_CONNECT), enabled = !s.busy,
                     )
                 }
-                if (connected && !s.asksForKey) {
+                if (connected) {
                     FitSecondaryButton(
                         stringResource(Res.string.garmin_disconnect), { sheet.close { vm.askDisconnect() } },
                         Modifier.weight(1f).testTag(TestTags.GARMIN_DISCONNECT), enabled = !s.busy, container = FitColors.Field,
@@ -139,15 +124,9 @@ fun GarminCard(vm: GarminViewModel) {
                 FitSecondaryButton(stringResource(Res.string.action_close), { sheet.close() }, container = FitColors.Field)
             },
         ) { sheet ->
-            LaunchedEffect(s.keySaved) {
-                if (s.keySaved) sheet.close()
-            }
-            when {
-                s.asksForKey -> GarminKey(s, vm)
-                working != null -> {
-                    Text(GarminStatus.syncing(working, zone, today).resolve(), style = MaterialTheme.typography.bodyLarge)
-                    if (working.takesKey) FitTextButton(stringResource(Res.string.garmin_change_key), vm::changeKey, Modifier.testTag(TestTags.GARMIN_CHANGE_KEY))
-                }
+            if (working != null) {
+                Text(GarminStatus.syncing(working, zone, today).resolve(), style = MaterialTheme.typography.bodyLarge)
+                if (working.takesKey) FitTextButton(stringResource(Res.string.garmin_change_key), { sheet.close(onGuide) }, Modifier.testTag(TestTags.GARMIN_CHANGE_KEY))
             }
         }
     }
@@ -169,29 +148,6 @@ fun GarminCard(vm: GarminViewModel) {
         )
     }
 }
-
-/** Where the key comes from, in three steps, then the key. */
-@Composable
-private fun GarminKey(s: GarminCardState, vm: GarminViewModel) {
-    val uriHandler = LocalUriHandler.current
-    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        listOf(Res.string.garmin_step_create, Res.string.garmin_step_year, Res.string.garmin_step_paste).forEach {
-            Text(stringResource(it), style = MaterialTheme.typography.bodyLarge, color = FitColors.Muted)
-        }
-        FitTextButton(stringResource(Res.string.garmin_open), { runCatching { uriHandler.openUri(GARMIN_KEYS) } })
-        FitPasswordField(
-            s.key, vm::keyChanged, stringResource(Res.string.intervals_key),
-            Modifier.testTag(TestTags.GARMIN_KEY),
-            error = s.keyError,
-            onGo = vm::saveKey,
-            showHide = stringResource(Res.string.auth_show) to stringResource(Res.string.auth_hide),
-            container = FitColors.Field,
-        )
-    }
-}
-
-/** Garmin Connect's page for Personal API keys. */
-private const val GARMIN_KEYS = "https://connect.garmin.com/app/settings/personalApiToken"
 
 @Composable
 private fun statusLine(s: GarminCardState, connection: IntegrationDto?): String {

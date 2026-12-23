@@ -19,6 +19,8 @@ data class RunNewsSettings(
     val weekly: Boolean = false,
     /** The evening of a run day not run yet, and after some days without a run. */
     val skipped: Boolean = false,
+    /** When your rival gets ahead of you this week. */
+    val rival: Boolean = false,
     /** Of all of them, the morning's too. */
     val style: NoteStyle = NoteStyle.PLAIN,
 )
@@ -42,6 +44,10 @@ interface ReminderSettings {
     /** How many steps up the ladder of ranks were seen; 0 for none. */
     fun rankSeen(): Int = 0
     fun seeRank(steps: Int) {}
+
+    /** How the week against the rival stood when last looked at, in the app or for a note. */
+    fun rivalSeen(): String? = null
+    fun seeRival(standing: String?) {}
 
     /** The day whose easy-day card was turned over. */
     fun easyCardTurned(): LocalDate? = null

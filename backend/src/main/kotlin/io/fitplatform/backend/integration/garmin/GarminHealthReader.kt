@@ -2,6 +2,7 @@ package io.fitplatform.backend.integration.garmin
 
 import java.time.DayOfWeek
 import java.time.LocalDate
+import java.util.UUID
 import java.time.format.DateTimeParseException
 import kotlin.math.roundToInt
 import kotlinx.serialization.json.JsonArray
@@ -80,8 +81,8 @@ class GarminHealthReader(private val client: GarminPersonalClient) {
     private val log = LoggerFactory.getLogger(javaClass)
 
     /** Nights from [from] to [to], at most 31 days. */
-    fun sleep(from: LocalDate, to: LocalDate): List<GarminSleep> {
-        val list = list(client.json("/sleep-service/sleep/dailySleepSummariesByDate?startDate=$from&endDate=$to"), "sleep")
+    fun sleep(userId: UUID, from: LocalDate, to: LocalDate): List<GarminSleep> {
+        val list = list(client.json(userId, "/sleep-service/sleep/dailySleepSummariesByDate?startDate=$from&endDate=$to"), "sleep")
         val nights = list.mapNotNull { s ->
             val day = s.day("calendarDate") ?: return@mapNotNull null
             val seconds = s.int("sleepTimeSeconds", 1..86_400) ?: return@mapNotNull null
@@ -101,8 +102,8 @@ class GarminHealthReader(private val client: GarminPersonalClient) {
     }
 
     /** HRV from [from] to [to], at most 31 days. */
-    fun hrv(from: LocalDate, to: LocalDate): List<GarminHrv> {
-        val body = client.json("/hrv-service/hrv/daily/$from/$to") ?: return emptyList()
+    fun hrv(userId: UUID, from: LocalDate, to: LocalDate): List<GarminHrv> {
+        val body = client.json(userId, "/hrv-service/hrv/daily/$from/$to") ?: return emptyList()
         val list = list((body as? JsonObject)?.get("hrvSummaries") ?: body, "HRV")
         return list.mapNotNull { h ->
             val day = h.day("calendarDate") ?: return@mapNotNull null
@@ -117,8 +118,8 @@ class GarminHealthReader(private val client: GarminPersonalClient) {
     }
 
     /** Resting heart rate, Body Battery, steps, stress and intensity minutes from [from] to [to], at most a year. */
-    fun summaries(from: LocalDate, to: LocalDate): List<GarminDaySummary> {
-        val body = client.json("/usersummary-service/v2/dailysummaries?startDate=$from&endDate=$to") ?: return emptyList()
+    fun summaries(userId: UUID, from: LocalDate, to: LocalDate): List<GarminDaySummary> {
+        val body = client.json(userId, "/usersummary-service/v2/dailysummaries?startDate=$from&endDate=$to") ?: return emptyList()
         val list = list((body as? JsonObject)?.get("data") ?: body, "daily summaries")
         return list.mapNotNull { d ->
             val day = d.day("calendarDate") ?: return@mapNotNull null
@@ -148,8 +149,8 @@ class GarminHealthReader(private val client: GarminPersonalClient) {
     }
 
     /** The latest weight of each day from [from] to [to] that has one. */
-    fun weight(from: LocalDate, to: LocalDate): List<GarminWeight> {
-        val body = client.json("/weight-service/weight/range/$from/$to") as? JsonObject ?: return emptyList()
+    fun weight(userId: UUID, from: LocalDate, to: LocalDate): List<GarminWeight> {
+        val body = client.json(userId, "/weight-service/weight/range/$from/$to") as? JsonObject ?: return emptyList()
         val list = list(body["dailyWeightSummaries"], "weight")
         val found = list.mapNotNull { w ->
             val day = w.day("summaryDate") ?: return@mapNotNull null
@@ -167,8 +168,8 @@ class GarminHealthReader(private val client: GarminPersonalClient) {
     }
 
     /** Garmin's latest fitness age as of [day]; null when it has none, with Garmin's reason in the log. */
-    fun fitnessAge(day: LocalDate): GarminFitnessAge? {
-        val body = client.json("/fitnessage-service/fitnessage/v2/$day") as? JsonObject ?: return null
+    fun fitnessAge(userId: UUID, day: LocalDate): GarminFitnessAge? {
+        val body = client.json(userId, "/fitnessage-service/fitnessage/v2/$day") as? JsonObject ?: return null
         val value = (body["fitnessAge"] as? JsonPrimitive)?.doubleOrNull?.takeIf { it in 5.0..120.0 }
         if (value == null) {
             body.text("invalidReason")?.let { log.info("Garmin has no fitness age: {}", it) }
@@ -178,16 +179,16 @@ class GarminHealthReader(private val client: GarminPersonalClient) {
     }
 
     /** The first day of the week in Garmin's settings, which its weekly intensity minutes count from. */
-    fun weekStartsOn(): DayOfWeek? {
-        val settings = client.json("/userprofile-service/userprofile/settings") as? JsonObject ?: return null
+    fun weekStartsOn(userId: UUID): DayOfWeek? {
+        val settings = client.json(userId, "/userprofile-service/userprofile/settings") as? JsonObject ?: return null
         val name = (settings["firstDayOfWeek"] as? JsonObject)?.text("dayName") ?: return null
         return DayOfWeek.entries.firstOrNull { it.name.equals(name, ignoreCase = true) }
             ?: null.also { log.warn("Garmin's first day of the week wasn't a day name") }
     }
 
     /** The zones for running if set, otherwise Garmin's default ones; null when it has none. */
-    fun zones(): GarminZones? {
-        val list = list(client.json("/biometric-service/heartRateZones/v2?generateDefaults=true"), "heart rate zones")
+    fun zones(userId: UUID): GarminZones? {
+        val list = list(client.json(userId, "/biometric-service/heartRateZones/v2?generateDefaults=true"), "heart rate zones")
         val chosen = list.firstOrNull { it.text("sport") == "RUNNING" } ?: list.firstOrNull { it.text("sport") == "DEFAULT" } ?: return null
         val floors = (1..5).map { chosen.int("zone${it}Floor", 30..250) ?: return null.also { log.warn("Garmin's heart rate zones had no zone $it") } }
         if (floors.zipWithNext().any { (a, b) -> b <= a }) return null.also { log.warn("Garmin's heart rate zones didn't rise from zone to zone") }

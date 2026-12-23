@@ -51,18 +51,16 @@ data class GarminCardState(
     val openUrl: String? = null,
     val confirmDisconnect: Boolean = false,
     val sheetOpen: Boolean = false,
-    /** Giving another key while the one there still works. */
-    val changingKey: Boolean = false,
     /** The key being pasted. It goes to the server once, and isn't kept here. */
     val key: String = "",
     /** Why the key didn't work, under the field. */
     val keyError: String? = null,
-    /** Garmin took the key just now: the sheet closes. */
+    /** Garmin took the key just now. */
     val keySaved: Boolean = false,
 ) {
-    /** Whether the sheet asks for a key: there is none, it ended, or another one is wanted. */
+    /** Whether a key is needed: there is none, or it ended. */
     val asksForKey: Boolean
-        get() = connection?.let { it.takesKey && (!it.configured || it.status == IntegrationStatus.NEEDS_REAUTH || changingKey) } == true
+        get() = connection?.let { it.takesKey && (!it.configured || it.status == IntegrationStatus.NEEDS_REAUTH) } == true
 }
 
 /** The Garmin card in Settings: its status, connecting through the browser or with your own key, and disconnecting. */
@@ -113,10 +111,7 @@ class GarminViewModel(private val integrations: IntegrationRepository) : ViewMod
 
     fun openSheet() = _state.update { it.copy(sheetOpen = true, note = null) }
 
-    /** The sheet is gone: what was pasted goes with it. */
-    fun sheetClosed() = _state.update { it.copy(sheetOpen = false, changingKey = false, key = "", keyError = null, keySaved = false) }
-
-    fun changeKey() = _state.update { it.copy(changingKey = true) }
+    fun sheetClosed() = _state.update { it.copy(sheetOpen = false) }
 
     fun keyChanged(key: String) = _state.update { it.copy(key = key, keyError = null) }
 
@@ -127,12 +122,9 @@ class GarminViewModel(private val integrations: IntegrationRepository) : ViewMod
         viewModelScope.launch {
             when (val result = integrations.setGarminKey(s.key.trim())) {
                 is Outcome.Success -> _state.update {
-                    it.copy(busy = false, connection = result.value, key = "", keySaved = it.sheetOpen, note = GarminNote.SignIn(GarminSignInResult.Connected))
+                    it.copy(busy = false, connection = result.value, key = "", keySaved = true, keyError = null)
                 }
-                is Outcome.Failure -> result.error.keyMessage().let { why ->
-                    // Closed meanwhile: said under the card instead.
-                    _state.update { if (it.sheetOpen) it.copy(busy = false, keyError = why) else it.copy(busy = false, note = GarminNote.Failed(why)) }
-                }
+                is Outcome.Failure -> _state.update { it.copy(busy = false, keyError = result.error.keyMessage()) }
             }
         }
     }

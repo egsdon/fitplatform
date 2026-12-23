@@ -70,7 +70,7 @@ import org.koin.compose.viewmodel.koinViewModel
 
 /** Settings, opened from Me: your account, what the app is connected to, and how it behaves for you. What is picked is saved right away. */
 @Composable
-fun SettingsScreen(onBack: () -> Unit, onOpenAccount: () -> Unit, onOpenPlanHistory: () -> Unit, onOpenLicences: () -> Unit, onSetUpWatch: () -> Unit) {
+fun SettingsScreen(onBack: () -> Unit, onOpenAccount: () -> Unit, onOpenPlanHistory: () -> Unit, onOpenLicences: () -> Unit, onSetUpWatch: () -> Unit, onOpenGarminGuide: () -> Unit) {
     val vm = koinViewModel<ProfileViewModel>()
     val garmin = koinViewModel<GarminViewModel>()
     val garminState by garmin.state.collectAsStateWithLifecycle()
@@ -209,7 +209,7 @@ fun SettingsScreen(onBack: () -> Unit, onOpenAccount: () -> Unit, onOpenPlanHist
             part(key = "garmin", top = 28.dp) {
                 SectionTitle(stringResource(Res.string.settings_watch))
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    if (hasGarmin) GarminCard(garmin)
+                    if (hasGarmin) GarminCard(garmin, onOpenGarminGuide)
                     if (hasSending) WatchSetupRow(watch, onSetUpWatch)
                 }
             }

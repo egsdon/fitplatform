@@ -8,6 +8,7 @@ import java.time.ZoneId
 import java.time.ZoneOffset
 import java.util.EnumMap
 import java.util.UUID
+import java.util.concurrent.ConcurrentHashMap
 import kotlin.time.Duration.Companion.hours
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Instant
@@ -21,7 +22,7 @@ import org.springframework.stereotype.Component
  * - Heart rate zones, fitness age and the first day of Garmin's week: every 6 hours. Garmin's maximum and resting heart rate go into the profile when they change, and
  *   a new weight when one arrives; what you type there stays until Garmin has something newer.
  * - The year before: a month of each kind on each scheduled run, newest first.
- * Called by [GarminSyncService], one run at a time.
+ * Called by [GarminSyncService], one run at a time for each person.
  */
 @Component
 class GarminHealthSync(
@@ -32,20 +33,23 @@ class GarminHealthSync(
 ) {
     private val log = LoggerFactory.getLogger(javaClass)
 
-    @Volatile
-    private var recentAt: Instant? = null
+    /** What was asked for one person since the server started. */
+    private class Asked {
+        @Volatile
+        var recentAt: Instant? = null
 
-    @Volatile
-    private var zonesDue: Instant? = null
+        @Volatile
+        var zonesDue: Instant? = null
 
-    /** A kind that failed for another reason than the key or a limit waits this long before its history is asked again. */
-    private val historyPausedUntil = EnumMap<GarminHealthKind, Instant>(GarminHealthKind::class.java)
+        /** A kind that failed for another reason than the key or a limit waits this long before its history is asked again. */
+        val historyPausedUntil = EnumMap<GarminHealthKind, Instant>(GarminHealthKind::class.java)
+    }
+
+    private val asked = ConcurrentHashMap<UUID, Asked>()
 
     /** Connecting again starts over: everything is asked for on the next run. */
-    fun reset() {
-        recentAt = null
-        zonesDue = null
-        historyPausedUntil.clear()
+    fun reset(userId: UUID) {
+        asked.remove(userId)
     }
 
     /**
@@ -53,30 +57,31 @@ class GarminHealthSync(
      * a refused key, or being told to slow down.
      */
     fun run(userId: UUID, scheduled: Boolean, canDoMore: () -> Boolean) {
+        val at = asked.computeIfAbsent(userId) { Asked() }
         val now = now()
         val today = today(userId)
-        val recentDue = recentAt.let { it == null || now - it >= if (scheduled) RECENT_EVERY else RECENT_ON_OPEN }
+        val recentDue = at.recentAt.let { it == null || now - it >= if (scheduled) RECENT_EVERY else RECENT_ON_OPEN }
         if (recentDue) {
-            recentAt = now
+            at.recentAt = now
             val from = today.minusDays(RECENT_DAYS - 1)
-            GarminHealthKind.entries.forEach { kind -> safely(kind) { ask(userId, kind, if (kind == GarminHealthKind.WEIGHT) today.minusDays(WEIGHT_RECENT_DAYS - 1) else from, today) } }
-            safely(null) { weightToProfile(userId) }
+            GarminHealthKind.entries.forEach { kind -> safely(at, kind) { ask(userId, kind, if (kind == GarminHealthKind.WEIGHT) today.minusDays(WEIGHT_RECENT_DAYS - 1) else from, today) } }
+            safely(at, null) { weightToProfile(userId) }
         }
-        if (zonesDue.let { it == null || now >= it }) {
-            zonesDue = now + ZONES_EVERY
-            safely(null) { zones(userId) }
-            safely(null) { reader.fitnessAge(today)?.let { repo.saveFitnessAge(userId, it, now()) } }
-            safely(null) { reader.weekStartsOn()?.let { repo.saveWeekStartsOn(userId, it, now()) } }
+        if (at.zonesDue.let { it == null || now >= it }) {
+            at.zonesDue = now + ZONES_EVERY
+            safely(at, null) { zones(userId) }
+            safely(at, null) { reader.fitnessAge(userId, today)?.let { repo.saveFitnessAge(userId, it, now()) } }
+            safely(at, null) { reader.weekStartsOn(userId)?.let { repo.saveWeekStartsOn(userId, it, now()) } }
         }
         if (!scheduled) return
         val oldest = today.minusDays(HISTORY_DAYS)
         for (kind in GarminHealthKind.entries) {
             if (!canDoMore()) return
-            if (historyPausedUntil[kind]?.let { now < it } == true) continue
+            if (at.historyPausedUntil[kind]?.let { now < it } == true) continue
             val before = repo.askedFrom(userId, kind) ?: today.minusDays(RECENT_DAYS - 1)
             if (before <= oldest) continue
             val start = maxOf(before.minusDays(kind.chunkDays()), oldest)
-            val ok = safely(kind) { ask(userId, kind, start, before.minusDays(1)) }
+            val ok = safely(at, kind) { ask(userId, kind, start, before.minusDays(1)) }
             if (ok) repo.saveAskedFrom(userId, kind, start, now())
         }
     }
@@ -84,10 +89,10 @@ class GarminHealthSync(
     private fun ask(userId: UUID, kind: GarminHealthKind, from: LocalDate, to: LocalDate) {
         val now = now()
         val count = when (kind) {
-            GarminHealthKind.SLEEP -> reader.sleep(from, to).also { repo.saveSleep(userId, it, now) }.size
-            GarminHealthKind.HRV -> reader.hrv(from, to).also { repo.saveHrv(userId, it, now) }.size
-            GarminHealthKind.SUMMARY -> reader.summaries(from, to).also { repo.saveSummaries(userId, it, now) }.size
-            GarminHealthKind.WEIGHT -> reader.weight(from, to).also { repo.saveWeights(userId, it, now) }.size
+            GarminHealthKind.SLEEP -> reader.sleep(userId, from, to).also { repo.saveSleep(userId, it, now) }.size
+            GarminHealthKind.HRV -> reader.hrv(userId, from, to).also { repo.saveHrv(userId, it, now) }.size
+            GarminHealthKind.SUMMARY -> reader.summaries(userId, from, to).also { repo.saveSummaries(userId, it, now) }.size
+            GarminHealthKind.WEIGHT -> reader.weight(userId, from, to).also { repo.saveWeights(userId, it, now) }.size
         }
         if (count > 0 && to < today(userId).minusDays(RECENT_DAYS)) log.info("Garmin has {} for {} days from {} to {}", kind.name.lowercase(), count, from, to)
     }
@@ -102,7 +107,7 @@ class GarminHealthSync(
 
     /** Garmin's zones, and its maximum and resting heart rate in the profile when they changed. */
     private fun zones(userId: UUID) {
-        val fresh = reader.zones() ?: return
+        val fresh = reader.zones(userId) ?: return
         val old = repo.zones(userId)
         repo.saveZones(userId, fresh, now())
         if (old == null || old.maxHr != fresh.maxHr || old.restingHr != fresh.restingHr) {
@@ -111,13 +116,13 @@ class GarminHealthSync(
     }
 
     /** Runs [block]; false when it failed, which the next run tries again. A refused key or a limit stops the sync. */
-    private fun safely(kind: GarminHealthKind?, block: () -> Unit): Boolean = try {
+    private fun safely(at: Asked, kind: GarminHealthKind?, block: () -> Unit): Boolean = try {
         block()
         true
     } catch (e: GarminApiException) {
         if (e.reason == GarminApiException.Reason.KEY_REFUSED || e.reason == GarminApiException.Reason.RATE_LIMITED) throw e
         log.warn("No {} from Garmin: {}", kind?.name?.lowercase() ?: "health data", e.message)
-        if (kind != null) historyPausedUntil[kind] = now() + HISTORY_PAUSE
+        if (kind != null) at.historyPausedUntil[kind] = now() + HISTORY_PAUSE
         false
     }
 

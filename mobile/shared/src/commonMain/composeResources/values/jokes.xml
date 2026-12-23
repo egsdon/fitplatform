@@ -125,4 +125,17 @@
         <item>The bar is set. It isn't very high.</item>
         <item>Impressive. Don't let it go to your head.</item>
     </string-array>
+    <!-- The rival got ahead -->
+    <string-array name="joke_rival_funny">
+        <item>Your shoes saw everything.</item>
+        <item>Nice view of their back, though.</item>
+        <item>The week isn't over.</item>
+        <item>They're probably smiling right now.</item>
+    </string-array>
+    <string-array name="joke_rival_roast">
+        <item>And you were sitting. Weren't you.</item>
+        <item>They sent no flowers.</item>
+        <item>The couch is proud of you. Only the couch.</item>
+        <item>Take it back or take it quietly.</item>
+    </string-array>
 </resources>

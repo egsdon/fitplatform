@@ -3,6 +3,8 @@ package io.fitplatform.backend.integration.garmin
 import java.net.URI
 import java.net.http.HttpClient
 import java.time.Clock
+import java.util.UUID
+import java.util.concurrent.ConcurrentHashMap
 import java.time.Duration
 import java.time.Instant
 import java.time.LocalDate
@@ -71,13 +73,19 @@ class GarminPersonalClient(props: GarminProperties, private val keys: GarminKeys
 
     private class Token(val value: String, val goodUntil: Instant)
 
-    @Volatile
-    private var token: Token? = null
+    /** A person's token, bought with their own key and never used for anyone else. */
+    private class Person {
+        @Volatile
+        var token: Token? = null
+    }
+
+    private val people = ConcurrentHashMap<UUID, Person>()
+    private fun person(userId: UUID) = people.computeIfAbsent(userId) { Person() }
 
     /** The newest [limit] activities after the first [start], started on [until] or earlier (null: up to today). */
-    fun activities(start: Int, limit: Int, until: LocalDate?): List<GarminActivity> {
+    fun activities(userId: UUID, start: Int, limit: Int, until: LocalDate?): List<GarminActivity> {
         val query = "start=$start&limit=$limit" + (until?.let { "&endDate=$it" } ?: "")
-        val list = parse(get("/activitylist-service/activities/search/activities?$query")) as? JsonArray
+        val list = parse(get(userId, "/activitylist-service/activities/search/activities?$query")) as? JsonArray
             ?: throw GarminApiException(UNAVAILABLE, "Garmin's activity list wasn't a list")
         return list.filterIsInstance<JsonObject>().mapNotNull { a ->
             val id = (a["activityId"] as? JsonPrimitive)?.longOrNull ?: return@mapNotNull null
@@ -92,15 +100,15 @@ class GarminPersonalClient(props: GarminProperties, private val keys: GarminKeys
     }
 
     /** The activity's original file, as Garmin sends it: a ZIP. [NOT_FOUND] when it has none. */
-    fun download(activityId: Long): ByteArray = get("/download-service/files/activity/$activityId")
+    fun download(userId: UUID, activityId: Long): ByteArray = get(userId, "/download-service/files/activity/$activityId")
 
     /**
      * Garmin's VO2max on each day from [from] to [to] that has one. Its "generic" one, which comes from running and
      * walking; cycling and rowing have their own.
      */
-    fun vo2max(from: LocalDate, to: LocalDate): List<GarminVo2max> {
+    fun vo2max(userId: UUID, from: LocalDate, to: LocalDate): List<GarminVo2max> {
         val body = try {
-            get("/metrics-service/metrics/maxmet/daily/$from/$to")
+            get(userId, "/metrics-service/metrics/maxmet/daily/$from/$to")
         } catch (e: GarminApiException) {
             if (e.reason != NOT_FOUND) throw e
             return emptyList() // nothing for these days
@@ -122,9 +130,9 @@ class GarminPersonalClient(props: GarminProperties, private val keys: GarminKeys
     }
 
     /** Garmin's answer to [path] as JSON, or null when it has nothing there (not found, or an empty answer). */
-    fun json(path: String): JsonElement? {
+    fun json(userId: UUID, path: String): JsonElement? {
         val body = try {
-            get(path)
+            get(userId, path)
         } catch (e: GarminApiException) {
             if (e.reason != NOT_FOUND) throw e
             return null
@@ -132,28 +140,40 @@ class GarminPersonalClient(props: GarminProperties, private val keys: GarminKeys
         return if (body.decodeToString().isBlank()) null else parse(body)
     }
 
-    /** Buys a new token with the key, which also checks that Garmin still accepts it. With two keys, the first one it takes. */
-    @Synchronized
-    fun renewToken(): String {
-        token = null
-        var refused: GarminApiException? = null
-        for (key in keys.all()) {
-            try {
-                return buy(key).also { token = it }.value
-            } catch (e: GarminApiException) {
-                if (e.reason != KEY_REFUSED) throw e
-                refused = e
+    /** Buys a new token with [userId]'s key, which also checks that Garmin still accepts it. With two keys, the first one it takes. */
+    fun renewToken(userId: UUID): String = person(userId).let { p ->
+        synchronized(p) {
+            p.token = null
+            var refused: GarminApiException? = null
+            for (key in keys.all(userId)) {
+                try {
+                    return buy(key).also { p.token = it }.value
+                } catch (e: GarminApiException) {
+                    if (e.reason != KEY_REFUSED) throw e
+                    refused = e
+                }
             }
+            throw refused ?: GarminApiException(KEY_REFUSED, "There is no Garmin key")
         }
-        throw refused ?: GarminApiException(KEY_REFUSED, "There is no Garmin key")
     }
 
-    /** Checks a [key] with Garmin, keeps it with [save] once accepted, and uses it from then on. */
-    @Synchronized
-    fun switchTo(key: String, save: () -> Unit) {
-        val bought = buy(key)
-        save()
-        token = bought
+    /** Checks a [key] with Garmin, keeps it with [save] once accepted, and uses it for [userId] from then on. */
+    fun switchTo(userId: UUID, key: String, save: () -> Unit) = person(userId).let { p ->
+        synchronized(p) {
+            val bought = buy(key)
+            save()
+            p.token = bought
+        }
+    }
+
+    /** Whether Garmin takes [key]; throws why not. */
+    fun check(key: String) {
+        buy(key)
+    }
+
+    /** Disconnected: the token goes too. */
+    fun forget(userId: UUID) {
+        people.remove(userId)
     }
 
     private fun buy(key: String): Token {
@@ -178,11 +198,11 @@ class GarminPersonalClient(props: GarminProperties, private val keys: GarminKeys
         return Token(value, clock.instant() + lifetime - TOKEN_MARGIN)
     }
 
-    private fun get(path: String): ByteArray {
-        val saved = token?.takeIf { it.goodUntil > clock.instant() }?.value
-        val first = send(base + path, post = false, "Bearer ${saved ?: renewToken()}")
+    private fun get(userId: UUID, path: String): ByteArray {
+        val saved = people[userId]?.token?.takeIf { it.goodUntil > clock.instant() }?.value
+        val first = send(base + path, post = false, "Bearer ${saved ?: renewToken(userId)}")
         // A saved token can end early, when its key is deleted or replaced: once more with a new one.
-        val answer = if (first.status == 401 && saved != null) send(base + path, post = false, "Bearer ${renewToken()}") else first
+        val answer = if (first.status == 401 && saved != null) send(base + path, post = false, "Bearer ${renewToken(userId)}") else first
         return answer.orThrow()
     }
 

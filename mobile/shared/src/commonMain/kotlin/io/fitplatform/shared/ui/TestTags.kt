@@ -237,6 +237,8 @@ object TestTags {
     const val GARMIN_DISCONNECT_CONFIRM = "garmin-disconnect-confirm"
     const val GARMIN_KEY = "garmin-key"
     const val GARMIN_CHANGE_KEY = "garmin-change-key"
+    const val GARMIN_GUIDE_DONE = "garmin-guide-done"
+    const val NOTIFY_RIVAL = "notify-rival"
     const val GARMIN_NOTE = "garmin-note"
     const val INTERVALS_CARD = "intervals-card"
     const val INTERVALS_KEY = "intervals-key"

@@ -53,7 +53,7 @@ Section 3 says exactly what the model receives.
 - Garmin's sign-in tokens for your account, encrypted (AES-256).
 - The connection's status.
 
-Activities that arrive from Garmin are treated like imported ones. On a server set up with its owner's Garmin Personal API key, that is the original file of each activity in their Garmin account, and Garmin's number for it.
+Activities that arrive from Garmin are treated like imported ones. If you link Garmin with your own Personal API key, we keep that key encrypted (AES-256) until you disconnect, and use it only to read your data: the original file of each activity in your Garmin account, Garmin's number for it, and its daily health numbers.
 
 **Push addresses.** So the app can refresh by itself when an activity arrives or is deleted, we keep the push address that Google (on Android) or Apple (on iOS) gave the app on your phone, which of the two it is, and when it was registered and last seen. The pushes say only "refresh": nothing shows on your phone.
 

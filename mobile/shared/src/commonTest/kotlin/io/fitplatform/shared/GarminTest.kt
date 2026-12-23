@@ -94,11 +94,10 @@ class GarminTest {
     @Test
     fun yourOwnKeyIsAskedForWhenThereIsNoneOrItEnded() = runTest {
         val none = own.copy(configured = false, status = IntegrationStatus.NOT_CONNECTED, takesKey = true)
-        assertEquals("Not connected. Connect it in Settings.", home(none))
+        assertFalse(GarminStatus.needsAttention(none), "Garmin is an extra: Home doesn't ask for it")
         val repo = FakeIntegrations(none, "unused")
         val vm = viewModel(repo)
         vm.refresh()
-        vm.openSheet()
         assertTrue(vm.state.value.asksForKey)
 
         // Refused: said under the field, and what was pasted stays to be looked at.
@@ -115,11 +114,7 @@ class GarminTest {
         assertTrue(vm.state.value.keySaved)
         assertFalse(vm.state.value.asksForKey)
 
-        // While it works, only when asked for; when it ended, right away.
-        vm.changeKey()
-        assertTrue(vm.state.value.asksForKey)
-        vm.sheetClosed()
-        assertFalse(vm.state.value.asksForKey)
+        // Once it ended, again.
         repo.connection = own.copy(status = IntegrationStatus.NEEDS_REAUTH, takesKey = true)
         vm.refresh()
         assertTrue(vm.state.value.asksForKey)

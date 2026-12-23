@@ -1,6 +1,7 @@
 package io.fitplatform.domain
 
 import kotlin.time.Instant
+import kotlinx.datetime.LocalDate
 
 /** The morning reminder: off, or on at a time of day (minutes after midnight, on the phone's clock). */
 data class MorningReminder(val on: Boolean = false, val minuteOfDay: Int = DEFAULT_MINUTE) {
@@ -41,6 +42,10 @@ interface ReminderSettings {
     /** How many steps up the ladder of ranks were seen; 0 for none. */
     fun rankSeen(): Int = 0
     fun seeRank(steps: Int) {}
+
+    /** The day whose easy-day card was turned over. */
+    fun easyCardTurned(): LocalDate? = null
+    fun turnEasyCard(day: LocalDate?) {}
 
     /** The year whose video was opened from Home. */
     fun yearSeen(): Int? = null

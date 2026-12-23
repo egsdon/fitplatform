@@ -6,6 +6,7 @@ import io.fitplatform.domain.NoteStyle
 import io.fitplatform.domain.ReminderSettings
 import io.fitplatform.domain.RunNewsSettings
 import kotlin.time.Instant
+import kotlinx.datetime.LocalDate
 
 class ReminderSettingsImpl(private val settings: Settings) : ReminderSettings {
     override fun read() = MorningReminder(
@@ -48,6 +49,12 @@ class ReminderSettingsImpl(private val settings: Settings) : ReminderSettings {
 
     override fun seeRank(steps: Int) = settings.putInt(RANK, steps)
 
+    override fun easyCardTurned(): LocalDate? = settings.getIntOrNull(EASY_CARD)?.let { LocalDate.fromEpochDays(it) }
+
+    override fun turnEasyCard(day: LocalDate?) {
+        if (day == null) settings.remove(EASY_CARD) else settings.putInt(EASY_CARD, day.toEpochDays().toInt())
+    }
+
     override fun yearSeen(): Int? = settings.getIntOrNull(YEAR)
 
     override fun seeYear(year: Int?) {
@@ -63,6 +70,7 @@ class ReminderSettingsImpl(private val settings: Settings) : ReminderSettings {
         const val STYLE = "notify_style"
         const val SEEN = "notify_seen_up_to"
         const val YEAR = "year_seen"
+        const val EASY_CARD = "easy_card_turned"
         const val RANK = "rank_seen"
         const val TROPHIES = "trophies_seen"
     }

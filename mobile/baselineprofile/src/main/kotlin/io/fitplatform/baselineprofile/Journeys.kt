@@ -64,7 +64,6 @@ internal fun MacrobenchmarkScope.pagesBehind() {
     visit("open-trophies", "trophies-count")
     visit("open-rank", "rank-next")
     visit("open-streets", "streets-map")
-    visit("open-gym", "gym-lifts")
     // The year, and its film: drawn a frame at a time, so its code should be ready.
     if (device.wait(Until.hasObject(By.res("open-year")), TIMEOUT / 3)) {
         device.findObject(By.res("open-year")).click()

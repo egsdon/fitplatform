@@ -157,6 +157,8 @@ fun HomeScreen(
     val garmin by sending.state.collectAsStateWithLifecycle()
     val profile by vm.profile.collectAsStateWithLifecycle()
     val s by vm.state.collectAsStateWithLifecycle()
+    val easyCards = koinInject<EasyCardBook>()
+    val turned by easyCards.turned.collectAsStateWithLifecycle()
     val climbed by vm.climbed.collectAsStateWithLifecycle()
     val newTrophies by vm.newTrophies.collectAsStateWithLifecycle()
     val yearReady by vm.yearReady.collectAsStateWithLifecycle()
@@ -229,6 +231,7 @@ fun HomeScreen(
                 hint = s.recovery?.takeIf { advice == null }?.let { RecoveryFormat.hint(it, s.today) }, quiet = advice != null,
             )
         }
+        EasyCard.of(s)?.let { card -> part(key = "easy-card", top = CARD_GAP) { EasyDayCard(card, turned == s.today) { easyCards.turn(s.today) } } }
         yearReady?.let { y ->
             part(key = "year-ready", top = CARD_GAP) { YearReadyCard(y, s.units) { vm.openYear(y.year); onWatchYear(y.year) } }
         }

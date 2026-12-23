@@ -48,6 +48,8 @@ object ApiPaths {
     /** `GET` the streets of your town, and those you ran. */
     const val STREETS = "$BASE/streets"
     const val STREETS_SHARING = "$BASE/streets/sharing"
+    /** `GET` the ranking of your town's runners, `PUT` to join or leave it. */
+    const val RANK_TOWN = "$BASE/rank/town"
 
     /** The map's tiles and letters, for anyone: `{z}/{x}/{y}.pbf` and `fonts/{fontstack}/{range}.pbf`. */
     const val MAP = "$BASE/map"

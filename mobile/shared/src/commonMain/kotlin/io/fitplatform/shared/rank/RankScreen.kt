@@ -106,6 +106,8 @@ internal object RankWords {
 fun RankScreen(onBack: () -> Unit) {
     val vm = koinViewModel<RankViewModel>()
     val now by vm.now.collectAsStateWithLifecycle()
+    val towns = koinViewModel<TownRankViewModel>()
+    val town by towns.state.collectAsStateWithLifecycle()
     var picked by rememberSaveable { mutableStateOf<Int?>(null) }
     LaunchedEffect(now) { now?.let(vm::seen) }
     val name = RankWords.name(now?.rank).resolve()
@@ -139,6 +141,8 @@ fun RankScreen(onBack: () -> Unit) {
                 Text(rule, Modifier.padding(top = if (r.dropsOn == null) 12.dp else 0.dp), style = MaterialTheme.typography.bodyLarge, color = FitColors.Muted)
             }
         }
+        // Without a run outside there is no town to be ranked in.
+        town.rank?.town?.let { name -> part(key = "town", top = 30.dp) { TownRankPart(name, town, r.points, towns::join) } }
         part(key = "weeks", top = 30.dp) {
             val at = (picked ?: r.weeks.lastIndex).coerceIn(r.weeks.indices)
             SectionTitle(stringResource(Res.string.rank_weeks, RankMath.WEEKS))

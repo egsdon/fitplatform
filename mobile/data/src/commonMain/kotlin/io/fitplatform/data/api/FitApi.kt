@@ -57,6 +57,8 @@ import io.fitplatform.contracts.api.plan.WorkoutComparisonDto
 import io.fitplatform.contracts.api.profile.ProfileDto
 import io.fitplatform.contracts.api.profile.UpdateProfileRequest
 import io.fitplatform.contracts.api.push.PushDeviceDto
+import io.fitplatform.contracts.api.rank.TownRankDto
+import io.fitplatform.contracts.api.rank.TownRankRequest
 import io.fitplatform.contracts.api.streets.StreetRoutesDto
 import io.fitplatform.contracts.api.streets.StreetSharingRequest
 import io.fitplatform.contracts.api.streets.TownStreetsDto
@@ -291,6 +293,10 @@ class FitApi(engine: HttpClientEngine, config: ApiConfig, private val session: S
     suspend fun streets(): TownStreetsDto = client.get(ApiPaths.STREETS).bodyOrThrow()
 
     suspend fun shareStreets(on: Boolean): TownStreetsDto = client.put(ApiPaths.STREETS_SHARING) { setBody(StreetSharingRequest(on)) }.bodyOrThrow()
+
+    suspend fun townRank(): TownRankDto = client.get(ApiPaths.RANK_TOWN).bodyOrThrow()
+
+    suspend fun joinTownRank(on: Boolean): TownRankDto = client.put(ApiPaths.RANK_TOWN) { setBody(TownRankRequest(on)) }.bodyOrThrow()
 
     suspend fun streetRoutes(meters: Int): StreetRoutesDto = client.get(ApiPaths.STREET_ROUTES) { parameter("meters", meters) }.bodyOrThrow()
 

@@ -1,0 +1,97 @@
+package io.fitplatform.backend.rank
+
+import io.fitplatform.backend.common.instant
+import io.fitplatform.backend.common.toOffsetDateTime
+import io.fitplatform.backend.common.userId
+import io.fitplatform.backend.common.uuid
+import io.fitplatform.backend.profile.ProfileRepository
+import io.fitplatform.backend.streets.StreetsService
+import io.fitplatform.contracts.api.ApiPaths
+import io.fitplatform.contracts.api.rank.TownRankDto
+import io.fitplatform.contracts.api.rank.TownRankRequest
+import io.fitplatform.contracts.api.rank.TownRunnerDto
+import io.fitplatform.contracts.rank.PointRun
+import io.fitplatform.contracts.rank.Points
+import java.time.Clock
+import java.util.UUID
+import kotlin.time.Duration.Companion.days
+import kotlin.time.Instant
+import kotlin.time.toKotlinInstant
+import kotlinx.datetime.TimeZone
+import kotlinx.datetime.UtcOffset
+import kotlinx.datetime.asTimeZone
+import kotlinx.datetime.toLocalDateTime
+import org.springframework.jdbc.core.simple.JdbcClient
+import org.springframework.security.core.annotation.AuthenticationPrincipal
+import org.springframework.security.oauth2.jwt.Jwt
+import org.springframework.stereotype.Repository
+import org.springframework.stereotype.Service
+import org.springframework.web.bind.annotation.GetMapping
+import org.springframework.web.bind.annotation.PutMapping
+import org.springframework.web.bind.annotation.RequestBody
+import org.springframework.web.bind.annotation.RestController
+
+@Repository
+class TownRankRepository(private val jdbc: JdbcClient) {
+    fun joined(userId: UUID): Boolean =
+        jdbc.sql("select share_rank from user_profile where user_id = :u").param("u", userId).query(Boolean::class.java).optional().orElse(false)
+
+    fun join(userId: UUID, on: Boolean) {
+        jdbc.sql("update user_profile set share_rank = :on where user_id = :u").param("on", on).param("u", userId).update()
+    }
+
+    /** Everyone who joined, in any town, with their name. */
+    fun runners(): List<Pair<UUID, String>> =
+        jdbc.sql("select user_id, display_name from user_profile where share_rank order by user_id").query { rs, _ -> rs.uuid("user_id") to rs.getString("display_name") }.list()
+
+    /** What counts for points of the runs since [from]; those without an offset of their own are read in [zone]. */
+    fun runs(userId: UUID, from: Instant, zone: TimeZone): List<PointRun> = jdbc.sql(
+        """
+        select start_at, utc_offset_s, moving_s, elapsed_s, avg_speed_mps from activity
+        where user_id = :u and sport = 'RUNNING' and deleted_at is null and start_at >= :from
+        """,
+    ).param("u", userId).param("from", from.toOffsetDateTime()).query { rs, _ ->
+        val at = (rs.getObject("utc_offset_s") as Int?)?.let { UtcOffset(seconds = it).asTimeZone() } ?: zone
+        listOfNotNull(PointRun.of(rs.instant("start_at").toLocalDateTime(at), rs.getObject("moving_s") as Double?, rs.getObject("elapsed_s") as Double?, rs.getObject("avg_speed_mps") as Double?))
+    }.list().flatten()
+}
+
+/** The ranking of the runners in one town, by the same points as the rank on the phone. */
+@Service
+class TownRankService(
+    private val repo: TownRankRepository,
+    private val streets: StreetsService,
+    private val profiles: ProfileRepository,
+    private val clock: Clock,
+) {
+    fun of(userId: UUID): TownRankDto {
+        val town = streets.townOf(userId) ?: return TownRankDto(joined = repo.joined(userId))
+        if (!repo.joined(userId)) return TownRankDto(town.name)
+        val runners = repo.runners().filter { (id, _) -> id == userId || streets.townOf(id)?.id == town.id }
+        return TownRankDto(
+            town.name, joined = true,
+            runners = runners.map { (id, name) -> TownRunnerDto(name, points(id), you = id == userId) }.sortedWith(compareByDescending<TownRunnerDto> { it.points }.thenBy { it.name }),
+        )
+    }
+
+    fun join(userId: UUID, on: Boolean): TownRankDto {
+        repo.join(userId, on)
+        return of(userId)
+    }
+
+    private fun points(userId: UUID): Int {
+        val zone = profiles.find(userId)?.timezone?.let { runCatching { TimeZone.of(it) }.getOrNull() } ?: TimeZone.UTC
+        val now = clock.instant().toKotlinInstant()
+        val today = now.toLocalDateTime(zone).date
+        return Points(repo.runs(userId, now - Points.LOOKS_BACK_DAYS.days, zone), today).on(today)
+    }
+}
+
+@RestController
+class TownRankController(private val ranks: TownRankService) {
+    @GetMapping(ApiPaths.RANK_TOWN)
+    fun all(@AuthenticationPrincipal jwt: Jwt): TownRankDto = ranks.of(jwt.userId())
+
+    @PutMapping(ApiPaths.RANK_TOWN)
+    fun join(@AuthenticationPrincipal jwt: Jwt, @RequestBody request: TownRankRequest): TownRankDto = ranks.join(jwt.userId(), request.joined)
+}

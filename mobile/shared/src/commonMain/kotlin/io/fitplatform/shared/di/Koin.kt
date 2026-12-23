@@ -9,6 +9,7 @@ import io.fitplatform.shared.calendar.RaceViewModel
 import io.fitplatform.shared.gym.GymDrafts
 import io.fitplatform.shared.gym.GymEditViewModel
 import io.fitplatform.shared.gym.GymViewModel
+import io.fitplatform.shared.home.EasyCardBook
 import io.fitplatform.shared.home.YearSeen
 import io.fitplatform.shared.journey.JourneyViewModel
 import io.fitplatform.shared.profile.MyAccountViewModel
@@ -16,6 +17,7 @@ import io.fitplatform.shared.profile.PhotoViewModel
 import io.fitplatform.shared.progress.ThenNowViewModel
 import io.fitplatform.shared.rank.RankBook
 import io.fitplatform.shared.rank.RankViewModel
+import io.fitplatform.shared.rank.TownRankViewModel
 import io.fitplatform.shared.record.RecordViewModel
 import io.fitplatform.shared.record.RunRecorder
 import io.fitplatform.shared.sky.SkyModel
@@ -96,13 +98,15 @@ val sharedModule = module {
     single(createdAtStart = true) {
         MorningReminders(get(), get(), get(), get(), activities = get(), sky = get()).also { r ->
             val widgets = getOrNull<HomeWidgets>()
-            get<SessionManager>().onSignOut { r.clear(); get<RunRecorder>().leave(); get<RunNews>().forget(); get<GymDrafts>().forget(); get<TrophyBook>().forget(); get<RankBook>().forget(); get<YearSeen>().see(null); get<SkyModel>().forget(); get<RunPhotos>().forget(); widgets?.update() }
+            get<SessionManager>().onSignOut { r.clear(); get<RunRecorder>().leave(); get<RunNews>().forget(); get<GymDrafts>().forget(); get<TrophyBook>().forget(); get<RankBook>().forget(); get<YearSeen>().see(null); get<EasyCardBook>().turn(null); get<SkyModel>().forget(); get<RunPhotos>().forget(); widgets?.update() }
         }
     }
     single { RunNews(get(), get(), get(), training = get(), profiles = get(), journeys = get()) }
     single { TrophyBook(get(), get(), get(), streets = get()) }
     single { RankBook(get(), get()) }
     viewModelOf(::RankViewModel)
+    viewModelOf(::TownRankViewModel)
+    single { EasyCardBook(get()) }
     viewModel { ThenNowViewModel(get(), get()) }
     // Android's worker and iOS's background refresh run it, and a push where there is one.
     single {

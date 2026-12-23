@@ -464,6 +464,15 @@ val operationNotes: Map<String, OperationNotes> = mapOf(
         description = "Off until turned on. While on, `territory` counts the others who play too: a street belongs to who ran it on the most days " +
             "of the last 30. They see your name and the streets you hold, never those near where your runs start or end.",
     ),
+    "townRankAll" to OperationNotes(
+        summary = "The ranking of your town's runners",
+        description = "The town is the one nearest to where most of your runs start. `runners` is empty until you join; then it has everyone there who " +
+            "joined, most points first. A point is a whole minute run in the last 28 days; each weekly challenge done adds 15.",
+    ),
+    "townRankJoin" to OperationNotes(
+        summary = "Join your town's ranking, or leave it",
+        description = "Off until you join. Others in your town who joined then see your name and your points, nothing else.",
+    ),
     "mapTile" to OperationNotes(
         summary = "A tile of the map",
         description = "Needs no token. In the OpenMapTiles layout: the server's own where it has one, otherwise a `302` to OpenFreeMap's; `503` while that can't be asked.",

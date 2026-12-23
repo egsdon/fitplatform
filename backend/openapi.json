@@ -99,6 +99,10 @@
     {
       "name": "Sync",
       "description": "Changes for the app's offline copy."
+    },
+    {
+      "name": "TownRank",
+      "description": "The ranking of the runners in your town."
     }
   ],
   "paths": {
@@ -3454,6 +3458,78 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/GarminPredictionsDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        }
+      }
+    },
+    "/api/v1/rank/town": {
+      "get": {
+        "tags": [
+          "TownRank"
+        ],
+        "summary": "The ranking of your town's runners",
+        "description": "The town is the one nearest to where most of your runs start. `runners` is empty until you join; then it has everyone there who joined, most points first. A point is a whole minute run in the last 28 days; each weekly challenge done adds 15.",
+        "operationId": "townRankAll",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TownRankDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "TownRank"
+        ],
+        "summary": "Join your town's ranking, or leave it",
+        "description": "Off until you join. Others in your town who joined then see your name and your points, nothing else.",
+        "operationId": "townRankJoin",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/IdempotencyKey"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TownRankRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TownRankDto"
                 }
               }
             }
@@ -9136,6 +9212,61 @@
           "refreshTokenExpiresInSeconds": {
             "type": "integer",
             "format": "int64"
+          }
+        }
+      },
+      "TownRankDto": {
+        "type": "object",
+        "required": [
+          "joined",
+          "runners"
+        ],
+        "properties": {
+          "town": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "joined": {
+            "type": "boolean"
+          },
+          "runners": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TownRunnerDto"
+            }
+          }
+        }
+      },
+      "TownRankRequest": {
+        "type": "object",
+        "required": [
+          "joined"
+        ],
+        "properties": {
+          "joined": {
+            "type": "boolean"
+          }
+        }
+      },
+      "TownRunnerDto": {
+        "type": "object",
+        "required": [
+          "name",
+          "points",
+          "you"
+        ],
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "points": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "you": {
+            "type": "boolean"
           }
         }
       },

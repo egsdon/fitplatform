@@ -1,11 +1,15 @@
 package io.fitplatform.shared.rank
 
 import io.fitplatform.contracts.api.activity.Sport
+import io.fitplatform.contracts.rank.Challenge
+import io.fitplatform.contracts.rank.Challenges
+import io.fitplatform.contracts.rank.PointRun
+import io.fitplatform.contracts.rank.Points
 import io.fitplatform.domain.ActivityRepository
 import io.fitplatform.domain.ActivitySummary
 import io.fitplatform.domain.ReminderSettings
 import io.fitplatform.domain.ServerClock
-import io.fitplatform.shared.progress.YearMath
+import io.fitplatform.shared.activities.ActivityFormat
 import kotlin.time.Clock
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
@@ -40,6 +44,8 @@ data class RankNow(
     val dropsOn: LocalDate?,
     /** One a week, today last. */
     val weeks: List<RankWeek>,
+    /** This week's. */
+    val challenges: List<Challenge> = emptyList(),
 ) {
     /** From this step to the next, 0 to 1. */
     val share: Float get() {
@@ -50,11 +56,11 @@ data class RankNow(
 }
 
 /**
- * The rank: a point for each whole minute run, and each run counts for [DAYS] days. Nothing older says how you run now,
+ * The rank, by [Points]: each run and each challenge done counts for [DAYS] days. Nothing older says how you run now,
  * so it falls again without running. Time, not pace or distance, so an easy run is worth as much as a fast one.
  */
 object RankMath {
-    const val DAYS = 28
+    const val DAYS = Points.DAYS
     const val WEEKS = 12
 
     val LADDER: List<Rank> = listOf(
@@ -69,18 +75,16 @@ object RankMath {
     fun at(points: Int): Rank? = LADDER.lastOrNull { points >= it.from }
 
     fun of(runs: List<ActivitySummary>, today: LocalDate, zone: TimeZone): RankNow {
-        val byDay = HashMap<LocalDate, Int>()
-        for (r in runs) if (r.sport == Sport.RUNNING) {
-            val minutes = ((r.movingS ?: r.elapsedS ?: 0.0) / 60).toInt()
-            if (minutes > 0) byDay[YearMath.dayOf(r, zone)] = (byDay[YearMath.dayOf(r, zone)] ?: 0) + minutes
-        }
-        fun points(day: LocalDate): Int = (0 until DAYS).sumOf { byDay[day.minus(DatePeriod(days = it))] ?: 0 }
+        val counted = runs.filter { it.sport == Sport.RUNNING }.mapNotNull { r -> PointRun.of(ActivityFormat.localStart(r.startAt, r.utcOffsetS, zone), r.movingS, r.elapsedS, r.avgSpeedMps) }
+        val all = Points(counted, today)
+        fun points(day: LocalDate): Int = all.on(day)
         val points = points(today)
         val rank = at(points)
         return RankNow(
             points, rank, LADDER.firstOrNull { it.from > points },
             dropsOn = rank?.let { r -> (1..DAYS).map { today.plus(DatePeriod(days = it)) }.first { points(it) < r.from } },
             weeks = (WEEKS - 1 downTo 0).map { w -> today.minus(DatePeriod(days = 7 * w)).let { d -> points(d).let { RankWeek(d, it, at(it)) } } },
+            challenges = Challenges.of(counted, Challenges.monday(today)),
         )
     }
 }

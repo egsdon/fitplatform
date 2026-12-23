@@ -71,12 +71,12 @@ import io.fitplatform.shared.activities.ActivityFormat
 import io.fitplatform.shared.calendar.TrainingFormat
 import io.fitplatform.shared.calendar.WorkoutDrafts
 import io.fitplatform.shared.calendar.WorkoutWords
+import io.fitplatform.shared.rank.ChallengesPart
 import io.fitplatform.shared.rank.RankCard
 import io.fitplatform.shared.resolve
 import io.fitplatform.shared.resources.Res
 import io.fitplatform.shared.resources.action_try_again
 import io.fitplatform.shared.resources.count_weeks
-import io.fitplatform.shared.resources.gym_title
 import io.fitplatform.shared.resources.journey_title
 import io.fitplatform.shared.resources.progress_consistency
 import io.fitplatform.shared.resources.progress_easy_pace
@@ -87,6 +87,7 @@ import io.fitplatform.shared.resources.progress_empty_text
 import io.fitplatform.shared.resources.progress_empty_title
 import io.fitplatform.shared.resources.progress_error_text
 import io.fitplatform.shared.resources.progress_error_title
+import io.fitplatform.shared.resources.progress_explore
 import io.fitplatform.shared.resources.progress_faster_than
 import io.fitplatform.shared.resources.progress_fatigue
 import io.fitplatform.shared.resources.progress_fatigue_legend
@@ -112,6 +113,7 @@ import io.fitplatform.shared.resources.progress_running
 import io.fitplatform.shared.resources.progress_runs_in
 import io.fitplatform.shared.resources.progress_seconds
 import io.fitplatform.shared.resources.progress_slower_than
+import io.fitplatform.shared.resources.progress_so_far
 import io.fitplatform.shared.resources.progress_this_week
 import io.fitplatform.shared.resources.progress_today
 import io.fitplatform.shared.resources.progress_vo2max
@@ -152,7 +154,7 @@ import org.koin.compose.viewmodel.koinViewModel
 /** The Progress tab: where you ran, how much each week, and what it did to your fitness. */
 @Composable
 fun ProgressScreen(
-    onOpenActivity: (String) -> Unit, onOpenYear: () -> Unit = {}, onOpenJourney: () -> Unit = {}, onOpenTrophies: () -> Unit = {}, onOpenGym: () -> Unit = {}, onOpenRank: () -> Unit = {}, onOpenThenNow: () -> Unit = {},
+    onOpenActivity: (String) -> Unit, onOpenYear: () -> Unit = {}, onOpenJourney: () -> Unit = {}, onOpenTrophies: () -> Unit = {}, onOpenRank: () -> Unit = {}, onOpenThenNow: () -> Unit = {},
     onOpenStreets: () -> Unit = {},
 ) {
     val vm = koinViewModel<ProgressViewModel>()
@@ -178,7 +180,7 @@ fun ProgressScreen(
         if (s.offline) part(key = "offline") { SmallNote(stringResource(Res.string.progress_offline), Modifier.padding(bottom = 12.dp)) }
         s.error?.takeIf { p != null }?.let { part(key = "error") { MessageBanner(it, Modifier.padding(bottom = 12.dp), isError = true) } }
         when {
-            p != null -> progressParts(p, s, vm, onOpenActivity, onOpenYear, onOpenJourney, onOpenTrophies, onOpenGym, onOpenStreets, onOpenRank, onOpenThenNow)
+            p != null -> progressParts(p, s, vm, onOpenActivity, onOpenYear, onOpenJourney, onOpenTrophies, onOpenStreets, onOpenRank, onOpenThenNow)
             s.loading -> loadingPart()
             else -> part(key = "failed") {
                 EmptyState(
@@ -290,7 +292,6 @@ private fun LazyListScope.progressParts(
     onOpenYear: () -> Unit,
     onOpenJourney: () -> Unit,
     onOpenTrophies: () -> Unit,
-    onOpenGym: () -> Unit,
     onOpenStreets: () -> Unit,
     onOpenRank: () -> Unit,
     onOpenThenNow: () -> Unit,
@@ -307,16 +308,42 @@ private fun LazyListScope.progressParts(
     val meters = s.thisYear
     val trophies = s.trophies
     val age = p.garminFitnessAge
-    s.rank?.let { part(key = "rank", top = 16.dp) { RankCard(it, onOpenRank) } }
-    if (meters != null || trophies != null || age != null) {
-        part(key = "year", top = 16.dp) {
+    age?.let {
+        part(key = "fitness-age", top = 16.dp) {
+            RowsCard(
+                listOf {
+                    FitRow(
+                        stringResource(Res.string.progress_fitness_age), Modifier.testTag(TestTags.PROGRESS_FITNESS_AGE),
+                        remark = it.age?.let { years -> stringResource(Res.string.progress_your_age, "$years") }, value = ProgressFormat.decimal(it.value),
+                    )
+                },
+            )
+        }
+    }
+    s.rank?.let { r ->
+        part(key = "rank", top = 16.dp) { RankCard(r, onOpenRank) }
+        part(key = "challenges", top = 30.dp) { ChallengesPart(r.challenges) }
+    }
+    part(key = "explore", top = 30.dp) {
+        SectionTitle(stringResource(Res.string.progress_explore))
+        RowsCard(
+            listOf(
+                { FitRow(stringResource(Res.string.streets_title), Modifier.testTag(TestTags.OPEN_STREETS), onClick = onOpenStreets) },
+                { FitRow(stringResource(Res.string.journey_title), Modifier.testTag(TestTags.OPEN_JOURNEY), onClick = onOpenJourney) },
+            ),
+        )
+    }
+    if (meters != null || trophies != null) {
+        part(key = "year", top = 30.dp) {
+            SectionTitle(stringResource(Res.string.progress_so_far))
             RowsCard(
                 listOfNotNull(
-                    age?.let {
+                    trophies?.let { (earned, all) ->
                         {
                             FitRow(
-                                stringResource(Res.string.progress_fitness_age), Modifier.testTag(TestTags.PROGRESS_FITNESS_AGE),
-                                remark = it.age?.let { years -> stringResource(Res.string.progress_your_age, "$years") }, value = ProgressFormat.decimal(it.value),
+                                stringResource(Res.string.trophies_title), Modifier.testTag(TestTags.OPEN_TROPHIES),
+                                value = stringResource(Res.string.trophies_count, earned, all),
+                                onClick = onOpenTrophies,
                             )
                         }
                     },
@@ -330,18 +357,6 @@ private fun LazyListScope.progressParts(
                         }
                     },
                     meters?.let { { FitRow(stringResource(Res.string.then_title), Modifier.testTag(TestTags.OPEN_THEN), onClick = onOpenThenNow) } },
-                    { FitRow(stringResource(Res.string.journey_title), Modifier.testTag(TestTags.OPEN_JOURNEY), onClick = onOpenJourney) },
-                    { FitRow(stringResource(Res.string.streets_title), Modifier.testTag(TestTags.OPEN_STREETS), onClick = onOpenStreets) },
-                    { FitRow(stringResource(Res.string.gym_title), Modifier.testTag(TestTags.OPEN_GYM), onClick = onOpenGym) },
-                    trophies?.let { (earned, all) ->
-                        {
-                            FitRow(
-                                stringResource(Res.string.trophies_title), Modifier.testTag(TestTags.OPEN_TROPHIES),
-                                value = stringResource(Res.string.trophies_count, earned, all),
-                                onClick = onOpenTrophies,
-                            )
-                        }
-                    },
                 ),
             )
         }

@@ -333,7 +333,6 @@ private fun MainShellLayout(nav: NavHostController, current: Tab, onTab: Boolean
                     onOpenYear = { nav.navigate(YearRoute()) { launchSingleTop = true } },
                     onOpenTrophies = { nav.navigate(TrophiesRoute) { launchSingleTop = true } },
                     onOpenStreets = { nav.navigate(StreetsRoute) { launchSingleTop = true } },
-                    onOpenGym = { nav.navigate(GymRoute) { launchSingleTop = true } },
                     onOpenRank = { nav.navigate(RankRoute) { launchSingleTop = true } },
                     onOpenThenNow = { nav.navigate(ThenNowRoute) { launchSingleTop = true } },
                 )
@@ -366,6 +365,7 @@ private fun MainShellLayout(nav: NavHostController, current: Tab, onTab: Boolean
             composable<ProfileRoute> {
                 ProfileScreen(
                     onBack = { nav.popIfOn(ProfileRoute::class) },
+                    onOpenGym = { nav.navigate(GymRoute) { launchSingleTop = true } },
                     onOpenSettings = { nav.navigate(SettingsRoute) { launchSingleTop = true } },
                     onOpenRank = { nav.navigate(RankRoute) { launchSingleTop = true } },
                 )

@@ -1,6 +1,8 @@
 package io.fitplatform.shared
 
 import io.fitplatform.contracts.api.activity.Sport
+import io.fitplatform.contracts.api.rank.TownRankDto
+import io.fitplatform.contracts.api.rank.TownRunnerDto
 import io.fitplatform.domain.ActivitySummary
 import io.fitplatform.shared.progress.Ago
 import io.fitplatform.shared.progress.ThenNowMath
@@ -8,6 +10,7 @@ import io.fitplatform.shared.progress.YearPoster
 import io.fitplatform.shared.rank.Rank
 import io.fitplatform.shared.rank.RankMath
 import io.fitplatform.shared.rank.RankTier
+import io.fitplatform.shared.rank.TownRankMath
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
@@ -52,6 +55,13 @@ class RankTest {
         assertEquals(1f, top.share)
         assertEquals(LocalDate(2026, 12, 29), top.dropsOn)
         assertTrue(RankMath.LADDER.zipWithNext().all { (a, b) -> a.from < b.from })
+    }
+
+    @Test
+    fun runners_with_the_same_points_share_a_place_and_yours_are_the_phones() {
+        val t = TownRankDto("Belgrade", true, listOf(TownRunnerDto("Ana", 300), TownRunnerDto("Ben", 200), TownRunnerDto("You", 100, you = true), TownRunnerDto("Cleo", 50)))
+        assertEquals(listOf(1 to "Ana", 2 to "Ben", 2 to "You", 4 to "Cleo"), TownRankMath.places(t, 200).map { it.place to it.runner.name })
+        assertEquals("You", TownRankMath.places(t, 400).first().runner.name)
     }
 
     @Test

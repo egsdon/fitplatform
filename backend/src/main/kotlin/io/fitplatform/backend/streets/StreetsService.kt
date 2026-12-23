@@ -24,6 +24,7 @@ import io.fitplatform.contracts.api.streets.StreetSharingRequest
 import io.fitplatform.contracts.api.streets.StreetsStatus
 import io.fitplatform.contracts.api.streets.TerritoryDto
 import io.fitplatform.contracts.api.streets.TownStreetsDto
+import io.fitplatform.contracts.rank.PointRun
 import java.time.Clock
 import java.time.DateTimeException
 import java.time.LocalDate
@@ -61,9 +62,6 @@ class StreetRun(val id: UUID, val startAt: Instant, val lat: Double, val lng: Do
 @Serializable
 private class SavedStreet(val name: String? = null, val line: String)
 
-/** World records are run at less, whatever the distance from 5 km on. */
-private const val FASTEST_MPS = 6.7
-
 @Repository
 class StreetsRepository(private val jdbc: JdbcClient) {
     private val list = ListSerializer(SavedStreet.serializer())
@@ -71,7 +69,7 @@ class StreetsRepository(private val jdbc: JdbcClient) {
     /** Every run outside, oldest first. */
     fun runs(userId: UUID): List<StreetRun> = jdbc.sql(
         """
-        select id, start_at, start_lat, start_lng, change_seq, coalesce(avg_speed_mps, 0) <= $FASTEST_MPS as on_foot from activity
+        select id, start_at, start_lat, start_lng, change_seq, coalesce(avg_speed_mps, 0) <= ${PointRun.FASTEST_MPS} as on_foot from activity
         where user_id = :u and sport = 'RUNNING' and deleted_at is null and start_lat is not null and start_lng is not null
         order by start_at, id
         """,
@@ -225,6 +223,9 @@ class StreetsService(
         runs.takeLast(LATEST).let { r -> r.map { it.lat }.sorted()[r.size / 2] to r.map { it.lng }.sorted()[r.size / 2] }
 
     private fun mostlyAt(runs: List<StreetRun>): List<StreetRun> = runs.groupBy { (it.lat * 10).roundToInt() to (it.lng * 10).roundToInt() }.values.maxBy { it.size }
+
+    /** The town where most of their runs start; null without a run outside. */
+    fun townOf(userId: UUID): City? = repo.runs(userId).takeIf { it.isNotEmpty() }?.let(::town)
 
     /** The town nearest to where most runs start. */
     private fun town(runs: List<StreetRun>): City {

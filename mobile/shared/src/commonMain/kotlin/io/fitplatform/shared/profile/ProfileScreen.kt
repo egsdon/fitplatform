@@ -34,8 +34,10 @@ import io.fitplatform.shared.UiText
 import io.fitplatform.shared.calendar.WorkoutDrafts
 import io.fitplatform.shared.calendar.WorkoutWords
 import io.fitplatform.shared.calendar.ZonesCard
+import io.fitplatform.shared.gym.GymViewModel
 import io.fitplatform.shared.rank.RankCard
 import io.fitplatform.shared.rank.RankViewModel
+import io.fitplatform.shared.resources.gym_title
 import io.fitplatform.shared.resources.paces_from_runs
 import io.fitplatform.shared.resources.photo_change
 import io.fitplatform.shared.resources.photo_gallery
@@ -136,7 +138,8 @@ private enum class ProfileChoice { NAME, SEX, BIRTH_DATE, HEIGHT, WEIGHT, MAX_HR
 
 /** You: your picture, your name, your body, the days you rest and the shoes you run in. Nothing changes until Save. */
 @Composable
-fun ProfileScreen(onBack: () -> Unit, onOpenSettings: () -> Unit, onOpenRank: () -> Unit) {
+fun ProfileScreen(onBack: () -> Unit, onOpenSettings: () -> Unit, onOpenRank: () -> Unit, onOpenGym: () -> Unit) {
+    val gym by koinViewModel<GymViewModel>().state.collectAsStateWithLifecycle()
     val ranks = koinViewModel<RankViewModel>()
     val rank by ranks.now.collectAsStateWithLifecycle()
     val vm = koinViewModel<ProfileViewModel>()
@@ -220,6 +223,8 @@ fun ProfileScreen(onBack: () -> Unit, onOpenSettings: () -> Unit, onOpenRank: ()
                 }
             }
             s.running?.paces?.let { paces -> part(key = "paces", top = 28.dp) { Paces(paces, form.unitSystem) } }
+            // Only for who trains strength: anyone else has nothing there.
+            if (gym.latest.isNotEmpty()) part(key = "gym", top = 28.dp) { RowsCard(listOf { FitRow(stringResource(Res.string.gym_title), Modifier.testTag(TestTags.OPEN_GYM), icon = FitIcons.Dumbbell, onClick = onOpenGym) }) }
             part(key = "about", top = 28.dp) {
                 SectionTitle(stringResource(Res.string.profile_about_you))
                 val none = stringResource(Res.string.profile_not_set)

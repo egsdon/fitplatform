@@ -17,6 +17,8 @@ import io.fitplatform.shared.calendar.RaceCard
 import io.fitplatform.shared.calendar.SentToGarmin
 import io.fitplatform.shared.calendar.adviceParts
 import io.fitplatform.shared.calendar.raceAhead
+import io.fitplatform.shared.friends.DuelCard
+import io.fitplatform.shared.friends.FriendsViewModel
 import io.fitplatform.shared.journey.JourneyCard
 import io.fitplatform.shared.journey.JourneyViewModel
 import io.fitplatform.shared.profile.AvatarButton
@@ -150,6 +152,7 @@ fun HomeScreen(
     onSetUpWatch: () -> Unit = {},
     onWatchYear: (Int) -> Unit = {},
     onRecord: () -> Unit = {},
+    onOpenFriends: () -> Unit = {},
     onOpenRank: () -> Unit = {},
 ) {
     val recording by koinInject<RunRecorder>().state.collectAsStateWithLifecycle()
@@ -165,6 +168,8 @@ fun HomeScreen(
     val yearReady by vm.yearReady.collectAsStateWithLifecycle()
     val journeys = koinViewModel<JourneyViewModel>()
     val journey by journeys.state.collectAsStateWithLifecycle()
+    val friends = koinViewModel<FriendsViewModel>()
+    val rival = friends.state.collectAsStateWithLifecycle().value.friends?.rival
     val advisor = koinViewModel<AdviceViewModel>()
     val adviceState by advisor.state.collectAsStateWithLifecycle()
     val advice = adviceState.news.advice
@@ -174,6 +179,7 @@ fun HomeScreen(
     LifecycleResumeEffect(Unit) {
         vm.refresh()
         journeys.refresh()
+        friends.refresh()
         onPauseOrDispose { }
     }
     val zone = remember(profile?.timezone) { zoneOf(profile) }
@@ -229,6 +235,7 @@ fun HomeScreen(
                 hint = s.recovery?.takeIf { advice == null }?.let { RecoveryFormat.hint(it, s.today) }, quiet = advice != null,
             )
         }
+        rival?.let { part(key = "duel", top = CARD_GAP) { DuelCard(it, onOpenFriends) } }
         EasyCard.of(s)?.let { card -> part(key = "easy-card", top = CARD_GAP) { EasyDayCard(card, turned == s.today) { easyCards.turn(s.today) } } }
         yearReady?.let { y ->
             part(key = "year-ready", top = CARD_GAP) { YearReadyCard(y, s.units) { vm.openYear(y.year); onWatchYear(y.year) } }

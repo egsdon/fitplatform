@@ -236,6 +236,7 @@ private fun MainShellLayout(nav: NavHostController, current: Tab, onTab: Boolean
                     onOpenSettings = { nav.navigate(SettingsRoute) { launchSingleTop = true } },
                     onOpenProfile = { nav.navigate(ProfileRoute) { launchSingleTop = true } },
                     onOpenRank = { nav.navigate(RankRoute) { launchSingleTop = true } },
+                    onOpenFriends = { nav.navigate(FriendsRoute) { launchSingleTop = true } },
                     onOpenPlanTab = { nav.selectTab(Tab.PLAN, current = Tab.HOME) },
                     onOpenWorkout = { id -> nav.navigate(WorkoutRoute(id)) },
                     onOpenActivity = { id -> nav.navigate(ActivityDetailRoute(id)) },

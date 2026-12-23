@@ -490,6 +490,26 @@ val operationNotes: Map<String, OperationNotes> = mapOf(
         summary = "Stop being friends, for both",
         params = mapOf("id" to ParamNote("The friend's id.")),
     ),
+    "friendsRival" to OperationNotes(
+        summary = "Pick the friend to beat, or none",
+        description = "`rival` then compares your points this week and who was ahead in each of the last 4 finished weeks. The friend isn't told.",
+    ),
+    "friendsShare" to OperationNotes(
+        summary = "Let friends see your runs, or stop",
+        description = "Off until you turn it on. They see the day, distance and time of the last 14 days' runs, never the route.",
+    ),
+    "friendsCheer" to OperationNotes(
+        summary = "Cheer a friend's run, or take it back",
+        params = mapOf("id" to ParamNote("The run's id, from `runs`.")),
+    ),
+    "friendsStartCrew" to OperationNotes(
+        summary = "Start a crew",
+        description = "Up to 8 runners with one distance to run together each week, a little more than their usual weeks add up to. You leave the crew you were in.",
+    ),
+    "friendsCrew" to OperationNotes(
+        summary = "Join a friend's crew, or leave yours",
+        description = "Everyone in it sees each other's name and this week's distance. A crew goes when its last runner leaves.",
+    ),
     "mapTile" to OperationNotes(
         summary = "A tile of the map",
         description = "Needs no token. In the OpenMapTiles layout: the server's own where it has one, otherwise a `302` to OpenFreeMap's; `503` while that can't be asked.",

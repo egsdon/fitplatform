@@ -7,7 +7,13 @@ import io.fitplatform.contracts.api.account.UpdateAccountRequest
 import io.fitplatform.contracts.api.activity.ActivityChangeRequest
 import io.fitplatform.contracts.api.activity.ActivitySummaryDto
 import io.fitplatform.contracts.api.friends.AddFriendRequest
+import io.fitplatform.contracts.api.friends.CheerRequest
+import io.fitplatform.contracts.api.friends.CrewRequest
+import io.fitplatform.contracts.api.friends.FriendsDto
 import io.fitplatform.contracts.api.friends.InviteDto
+import io.fitplatform.contracts.api.friends.NewCrewRequest
+import io.fitplatform.contracts.api.friends.RivalRequest
+import io.fitplatform.contracts.api.friends.RunSharingRequest
 import io.fitplatform.contracts.api.gym.GymExerciseDto
 import io.fitplatform.contracts.api.gym.GymSetDto
 import io.fitplatform.contracts.api.gym.SaveGymSessionRequest
@@ -332,6 +338,16 @@ class OpenApiDocumentTest : IntegrationTest() {
         api.call("friendsAdd", 400, post(ApiPaths.FRIENDS, AddFriendRequest(invite.code), token))
         val runner = register(displayName = "Ana")
         api.call("friendsAdd", 200, post(ApiPaths.FRIENDS, AddFriendRequest(invite.code), runner.accessToken))
+        api.call("friendsRival", 200, put(ApiPaths.FRIENDS_RIVAL, RivalRequest(runner.userId), token))
+        api.call("friendsRival", 404, put(ApiPaths.FRIENDS_RIVAL, RivalRequest("nobody"), token))
+        api.call("friendsShare", 200, put(ApiPaths.FRIENDS_SHARING, RunSharingRequest(true), token))
+        val shared = perform(get(ApiPaths.FRIENDS, runner.accessToken)).decode<FriendsDto>().runs.firstOrNull()
+        if (shared != null) api.call("friendsCheer", 200, put(ApiPaths.friendsCheer(shared.id), CheerRequest(true), runner.accessToken))
+        api.call("friendsCheer", 404, put(ApiPaths.friendsCheer("00000000-0000-0000-0000-000000000000"), CheerRequest(true), token))
+        api.call("friendsStartCrew", 400, post(ApiPaths.FRIENDS_CREW, NewCrewRequest(""), token))
+        api.call("friendsStartCrew", 200, post(ApiPaths.FRIENDS_CREW, NewCrewRequest("Night owls"), token))
+        api.call("friendsCrew", 200, put(ApiPaths.FRIENDS_CREW, CrewRequest(null), token))
+        api.call("friendsCrew", 404, put(ApiPaths.FRIENDS_CREW, CrewRequest("nothing"), token))
         api.call("friendsRemove", 200, delete(ApiPaths.friend(runner.userId), token))
         api.call("friendsRemove", 404, delete(ApiPaths.friend(runner.userId), token))
         api.call("mapTile", 404, get("${ApiPaths.MAP}/15/0/0.pbf"))

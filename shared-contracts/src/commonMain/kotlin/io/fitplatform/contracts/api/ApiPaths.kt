@@ -58,6 +58,11 @@ object ApiPaths {
 
     /** `POST` for a code to send to someone. */
     const val FRIENDS_INVITES = "$FRIENDS/invites"
+    const val FRIENDS_RIVAL = "$FRIENDS/rival"
+    const val FRIENDS_SHARING = "$FRIENDS/sharing"
+    const val FRIENDS_CREW = "$FRIENDS/crew"
+    const val FRIENDS_CHEER = "$FRIENDS/runs/{id}/cheer"
+    fun friendsCheer(id: String) = "$FRIENDS/runs/$id/cheer"
 
     /** The map's tiles and letters, for anyone: `{z}/{x}/{y}.pbf` and `fonts/{fontstack}/{range}.pbf`. */
     const val MAP = "$BASE/map"

@@ -77,7 +77,7 @@ val sharedModule = module {
     viewModel { RegisterViewModel(get(), get()) }
     single { WelcomeBook(get()) }
     viewModelOf(::WelcomeViewModel)
-    viewModelOf(::FriendsViewModel)
+    viewModel { FriendsViewModel(get(), get()) }
     viewModelOf(::ProfileViewModel)
     viewModelOf(::MyAccountViewModel)
     viewModel { PhotoViewModel(get()) }

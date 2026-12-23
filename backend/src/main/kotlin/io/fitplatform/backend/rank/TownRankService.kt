@@ -10,6 +10,7 @@ import io.fitplatform.contracts.api.ApiPaths
 import io.fitplatform.contracts.api.rank.TownRankDto
 import io.fitplatform.contracts.api.rank.TownRankRequest
 import io.fitplatform.contracts.api.rank.TownRunnerDto
+import io.fitplatform.contracts.rank.Challenges
 import io.fitplatform.contracts.rank.PointRun
 import io.fitplatform.contracts.rank.Points
 import java.time.Clock
@@ -17,9 +18,12 @@ import java.util.UUID
 import kotlin.time.Duration.Companion.days
 import kotlin.time.Instant
 import kotlin.time.toKotlinInstant
+import kotlinx.datetime.DatePeriod
+import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.UtcOffset
 import kotlinx.datetime.asTimeZone
+import kotlinx.datetime.minus
 import kotlinx.datetime.toLocalDateTime
 import org.springframework.jdbc.core.simple.JdbcClient
 import org.springframework.security.core.annotation.AuthenticationPrincipal
@@ -62,12 +66,21 @@ data class PointsNow(val month: Int, val week: Int)
 /** A runner's points now, by their own clock, as their phone counts them. */
 @Service
 class RunnerPoints(private val repo: TownRankRepository, private val profiles: ProfileRepository, private val clock: Clock) {
-    fun of(userId: UUID): PointsNow {
-        val zone = profiles.find(userId)?.timezone?.let { runCatching { TimeZone.of(it) }.getOrNull() } ?: TimeZone.UTC
+    fun of(userId: UUID): PointsNow = with(userId) { points, today -> PointsNow(points.on(today), points.week(today)) }
+
+    /** Those of each of the last [weeks] finished weeks, the newest first; more than 4 would reach past what is read. */
+    fun finished(userId: UUID, weeks: Int): List<Int> = with(userId) { points, today ->
+        val sunday = Challenges.monday(today).minus(DatePeriod(days = 1))
+        (0 until weeks).map { points.week(sunday.minus(DatePeriod(days = 7 * it))) }
+    }
+
+    fun zone(userId: UUID): TimeZone = profiles.find(userId)?.timezone?.let { runCatching { TimeZone.of(it) }.getOrNull() } ?: TimeZone.UTC
+
+    private fun <T> with(userId: UUID, use: (Points, LocalDate) -> T): T {
+        val zone = zone(userId)
         val now = clock.instant().toKotlinInstant()
         val today = now.toLocalDateTime(zone).date
-        val points = Points(repo.runs(userId, now - Points.LOOKS_BACK_DAYS.days, zone), today)
-        return PointsNow(points.on(today), points.week(today))
+        return use(Points(repo.runs(userId, now - Points.LOOKS_BACK_DAYS.days, zone), today), today)
     }
 }
 

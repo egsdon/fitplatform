@@ -12,8 +12,13 @@ import io.fitplatform.contracts.api.activity.ShoeDto
 import io.fitplatform.contracts.api.activity.ShoesDto
 import io.fitplatform.contracts.api.ApiPaths
 import io.fitplatform.contracts.api.friends.AddFriendRequest
+import io.fitplatform.contracts.api.friends.CheerRequest
+import io.fitplatform.contracts.api.friends.CrewRequest
 import io.fitplatform.contracts.api.friends.FriendsDto
 import io.fitplatform.contracts.api.friends.InviteDto
+import io.fitplatform.contracts.api.friends.NewCrewRequest
+import io.fitplatform.contracts.api.friends.RivalRequest
+import io.fitplatform.contracts.api.friends.RunSharingRequest
 import io.fitplatform.contracts.api.gym.GymExerciseDto
 import io.fitplatform.contracts.api.gym.GymLogDto
 import io.fitplatform.contracts.api.gym.SaveGymSessionRequest
@@ -308,6 +313,16 @@ class FitApi(engine: HttpClientEngine, config: ApiConfig, private val session: S
     suspend fun addFriend(code: String): FriendsDto = client.post(ApiPaths.FRIENDS) { setBody(AddFriendRequest(code)) }.bodyOrThrow()
 
     suspend fun removeFriend(id: String): FriendsDto = client.delete(ApiPaths.friend(id)).bodyOrThrow()
+
+    suspend fun rival(id: String?): FriendsDto = client.put(ApiPaths.FRIENDS_RIVAL) { setBody(RivalRequest(id)) }.bodyOrThrow()
+
+    suspend fun shareRuns(on: Boolean): FriendsDto = client.put(ApiPaths.FRIENDS_SHARING) { setBody(RunSharingRequest(on)) }.bodyOrThrow()
+
+    suspend fun cheer(runId: String, on: Boolean): FriendsDto = client.put(ApiPaths.friendsCheer(runId)) { setBody(CheerRequest(on)) }.bodyOrThrow()
+
+    suspend fun startCrew(name: String): FriendsDto = client.post(ApiPaths.FRIENDS_CREW) { setBody(NewCrewRequest(name)) }.bodyOrThrow()
+
+    suspend fun crew(id: String?): FriendsDto = client.put(ApiPaths.FRIENDS_CREW) { setBody(CrewRequest(id)) }.bodyOrThrow()
 
     suspend fun streetRoutes(meters: Int): StreetRoutesDto = client.get(ApiPaths.STREET_ROUTES) { parameter("meters", meters) }.bodyOrThrow()
 

@@ -10,9 +10,14 @@ import io.fitplatform.contracts.api.ApiPaths
 import io.fitplatform.contracts.api.error.ErrorCodes
 import io.fitplatform.contracts.api.error.FieldError
 import io.fitplatform.contracts.api.friends.AddFriendRequest
+import io.fitplatform.contracts.api.friends.CheerRequest
+import io.fitplatform.contracts.api.friends.CrewRequest
 import io.fitplatform.contracts.api.friends.FriendDto
 import io.fitplatform.contracts.api.friends.FriendsDto
 import io.fitplatform.contracts.api.friends.InviteDto
+import io.fitplatform.contracts.api.friends.NewCrewRequest
+import io.fitplatform.contracts.api.friends.RivalRequest
+import io.fitplatform.contracts.api.friends.RunSharingRequest
 import io.fitplatform.contracts.validation.Validation
 import java.security.SecureRandom
 import java.time.Clock
@@ -31,6 +36,7 @@ import org.springframework.web.bind.annotation.DeleteMapping
 import org.springframework.web.bind.annotation.GetMapping
 import org.springframework.web.bind.annotation.PathVariable
 import org.springframework.web.bind.annotation.PostMapping
+import org.springframework.web.bind.annotation.PutMapping
 import org.springframework.web.bind.annotation.RequestBody
 import org.springframework.web.bind.annotation.ResponseStatus
 import org.springframework.web.bind.annotation.RestController
@@ -125,15 +131,24 @@ class Invites(private val repo: FriendRepository, private val jdbc: JdbcClient, 
 }
 
 @Service
-class FriendsService(private val repo: FriendRepository, private val invites: Invites, private val points: RunnerPoints) {
+class FriendsService(
+    private val repo: FriendRepository,
+    private val invites: Invites,
+    private val points: RunnerPoints,
+    private val rivals: Rivals,
+    private val runs: FriendRuns,
+    private val crews: Crews,
+) {
     fun of(userId: UUID): FriendsDto {
         val all = listOf(userId to repo.name(userId)) + repo.of(userId)
+        val crew = crews.of(userId)
         return FriendsDto(
             all.map { (id, name) ->
                 val p = points.of(id)
                 FriendDto(id.toString(), name, p.month, p.week, you = id == userId)
             }.sortedWith(compareByDescending<FriendDto> { it.weekPoints }.thenByDescending { it.points }.thenBy { it.name }),
             invites.opensAccounts(userId),
+            rivals.of(userId), runs.shares(userId), runs.of(userId), runs.cheered(userId), crew, if (crew == null) crews.open(userId) else emptyList(),
         )
     }
 
@@ -149,7 +164,13 @@ class FriendsService(private val repo: FriendRepository, private val invites: In
 }
 
 @RestController
-class FriendsController(private val friends: FriendsService, private val invites: Invites) {
+class FriendsController(
+    private val friends: FriendsService,
+    private val invites: Invites,
+    private val rivals: Rivals,
+    private val runs: FriendRuns,
+    private val crews: Crews,
+) {
     @GetMapping(ApiPaths.FRIENDS)
     fun all(@AuthenticationPrincipal jwt: Jwt): FriendsDto = friends.of(jwt.userId())
 
@@ -158,6 +179,32 @@ class FriendsController(private val friends: FriendsService, private val invites
 
     @DeleteMapping(ApiPaths.FRIEND)
     fun remove(@AuthenticationPrincipal jwt: Jwt, @PathVariable id: UUID): FriendsDto = friends.remove(jwt.userId(), id)
+
+    @PutMapping(ApiPaths.FRIENDS_RIVAL)
+    fun rival(@AuthenticationPrincipal jwt: Jwt, @RequestBody request: RivalRequest): FriendsDto = after(jwt) { rivals.pick(it, request.id?.let { id -> id(id, "Friend") }) }
+
+    @PutMapping(ApiPaths.FRIENDS_SHARING)
+    fun share(@AuthenticationPrincipal jwt: Jwt, @RequestBody request: RunSharingRequest): FriendsDto = after(jwt) { runs.share(it, request.sharing) }
+
+    @PutMapping(ApiPaths.FRIENDS_CHEER)
+    fun cheer(@AuthenticationPrincipal jwt: Jwt, @PathVariable id: UUID, @RequestBody request: CheerRequest): FriendsDto = after(jwt) { runs.cheer(it, id, request.on) }
+
+    @PostMapping(ApiPaths.FRIENDS_CREW)
+    fun startCrew(@AuthenticationPrincipal jwt: Jwt, @RequestBody request: NewCrewRequest): FriendsDto = after(jwt) { crews.start(it, request.name) }
+
+    @PutMapping(ApiPaths.FRIENDS_CREW)
+    fun crew(@AuthenticationPrincipal jwt: Jwt, @RequestBody request: CrewRequest): FriendsDto = after(jwt) { user ->
+        val crew = request.id
+        if (crew == null) crews.leave(user) else crews.join(user, id(crew, "Crew"))
+    }
+
+    private fun after(jwt: Jwt, change: (UUID) -> Unit): FriendsDto {
+        change(jwt.userId())
+        return friends.of(jwt.userId())
+    }
+
+    private fun id(text: String, what: String): UUID =
+        runCatching { UUID.fromString(text) }.getOrElse { throw ApiException(HttpStatus.NOT_FOUND, ErrorCodes.NOT_FOUND, "$what not found") }
 
     @PostMapping(ApiPaths.FRIENDS_INVITES)
     @ResponseStatus(HttpStatus.CREATED)

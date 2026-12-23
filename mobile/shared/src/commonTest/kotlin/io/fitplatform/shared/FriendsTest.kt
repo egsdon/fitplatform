@@ -1,5 +1,6 @@
 package io.fitplatform.shared
 
+import io.fitplatform.contracts.api.friends.CrewDto
 import io.fitplatform.contracts.api.friends.FriendDto
 import io.fitplatform.contracts.api.friends.FriendsDto
 import io.fitplatform.contracts.api.friends.InviteDto
@@ -44,6 +45,13 @@ class FriendsTest {
         override suspend fun invite(): Outcome<InviteDto> = Outcome.Failure(AppError.Network)
         override suspend fun add(code: String) = added
         override suspend fun remove(id: String) = get()
+        override suspend fun rival(id: String?) = get()
+        override suspend fun shareRuns(on: Boolean) = get()
+        override suspend fun cheer(runId: String, on: Boolean) = get()
+        override suspend fun crew(id: String?) = get()
+        override suspend fun startCrew(name: String): Outcome<FriendsDto> =
+            if (name == "Night owls") Outcome.Success(FriendsDto(listOf(you), crew = CrewDto("c", name, 5_000.0, 0.0, emptyList())))
+            else Outcome.Failure(AppError.Validation(mapOf("name" to "Give it a name")))
     }
 
     @Test
@@ -67,6 +75,18 @@ class FriendsTest {
         vm.add()
         assertFalse(vm.state.value.adding)
         assertEquals(2, vm.state.value.friends?.runners?.size)
+    }
+
+    @Test
+    fun aCrewsNameIsAskedUntilItWorks() = runTest {
+        val vm = FriendsViewModel(Fake())
+        vm.naming(true)
+        vm.startCrew("?")
+        assertEquals("Give it a name", vm.state.value.nameError)
+        assertTrue(vm.state.value.naming)
+        vm.startCrew(" Night owls ")
+        assertFalse(vm.state.value.naming)
+        assertEquals("Night owls", vm.state.value.friends?.crew?.name)
     }
 
     @Test

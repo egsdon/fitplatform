@@ -1261,6 +1261,96 @@
         }
       }
     },
+    "/api/v1/friends/crew": {
+      "put": {
+        "tags": [
+          "Friends"
+        ],
+        "summary": "Join a friend's crew, or leave yours",
+        "description": "Everyone in it sees each other's name and this week's distance. A crew goes when its last runner leaves.",
+        "operationId": "friendsCrew",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/IdempotencyKey"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CrewRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FriendsDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Friends"
+        ],
+        "summary": "Start a crew",
+        "description": "Up to 8 runners with one distance to run together each week, a little more than their usual weeks add up to. You leave the crew you were in.",
+        "operationId": "friendsStartCrew",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/IdempotencyKey"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NewCrewRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FriendsDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        }
+      }
+    },
     "/api/v1/friends/invites": {
       "post": {
         "tags": [
@@ -1281,6 +1371,153 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/InviteDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        }
+      }
+    },
+    "/api/v1/friends/rival": {
+      "put": {
+        "tags": [
+          "Friends"
+        ],
+        "summary": "Pick the friend to beat, or none",
+        "description": "`rival` then compares your points this week and who was ahead in each of the last 4 finished weeks. The friend isn't told.",
+        "operationId": "friendsRival",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/IdempotencyKey"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RivalRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FriendsDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        }
+      }
+    },
+    "/api/v1/friends/runs/{id}/cheer": {
+      "put": {
+        "tags": [
+          "Friends"
+        ],
+        "summary": "Cheer a friend's run, or take it back",
+        "operationId": "friendsCheer",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "The run's id, from `runs`.",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/IdempotencyKey"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CheerRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FriendsDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        }
+      }
+    },
+    "/api/v1/friends/sharing": {
+      "put": {
+        "tags": [
+          "Friends"
+        ],
+        "summary": "Let friends see your runs, or stop",
+        "description": "Off until you turn it on. They see the day, distance and time of the last 14 days' runs, never the route.",
+        "operationId": "friendsShare",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/IdempotencyKey"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RunSharingRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FriendsDto"
                 }
               }
             }
@@ -5391,6 +5628,54 @@
           }
         }
       },
+      "CheerRequest": {
+        "type": "object",
+        "required": [
+          "on"
+        ],
+        "properties": {
+          "on": {
+            "type": "boolean"
+          }
+        }
+      },
+      "CheeredRunDto": {
+        "type": "object",
+        "required": [
+          "id",
+          "startAt",
+          "names"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "startAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "utcOffsetS": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int32"
+          },
+          "distanceM": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "format": "double"
+          },
+          "names": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      },
       "CitedFactDto": {
         "type": "object",
         "required": [
@@ -5814,6 +6099,89 @@
           }
         }
       },
+      "CrewChoiceDto": {
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "runners"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "runners": {
+            "type": "integer",
+            "format": "int32"
+          }
+        }
+      },
+      "CrewDto": {
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "goalM",
+          "doneM",
+          "members"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "goalM": {
+            "type": "number",
+            "format": "double"
+          },
+          "doneM": {
+            "type": "number",
+            "format": "double"
+          },
+          "members": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CrewMemberDto"
+            }
+          }
+        }
+      },
+      "CrewMemberDto": {
+        "type": "object",
+        "required": [
+          "name",
+          "doneM",
+          "you"
+        ],
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "doneM": {
+            "type": "number",
+            "format": "double"
+          },
+          "you": {
+            "type": "boolean"
+          }
+        }
+      },
+      "CrewRequest": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      },
       "DeleteAccountRequest": {
         "type": "object",
         "required": [
@@ -5978,11 +6346,65 @@
           }
         }
       },
+      "FriendRunDto": {
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "startAt",
+          "cheers",
+          "cheered"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "startAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "utcOffsetS": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int32"
+          },
+          "distanceM": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "format": "double"
+          },
+          "movingS": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "format": "double"
+          },
+          "cheers": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "cheered": {
+            "type": "boolean"
+          }
+        }
+      },
       "FriendsDto": {
         "type": "object",
         "required": [
           "runners",
-          "opensAccounts"
+          "opensAccounts",
+          "sharesRuns",
+          "runs",
+          "cheers",
+          "crews"
         ],
         "properties": {
           "runners": {
@@ -5993,6 +6415,47 @@
           },
           "opensAccounts": {
             "type": "boolean"
+          },
+          "rival": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/RivalDto"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "sharesRuns": {
+            "type": "boolean"
+          },
+          "runs": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/FriendRunDto"
+            }
+          },
+          "cheers": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CheeredRunDto"
+            }
+          },
+          "crew": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CrewDto"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "crews": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CrewChoiceDto"
+            }
           }
         }
       },
@@ -6868,6 +7331,17 @@
             "type": "string"
           },
           "reason": {
+            "type": "string"
+          }
+        }
+      },
+      "NewCrewRequest": {
+        "type": "object",
+        "required": [
+          "name"
+        ],
+        "properties": {
+          "name": {
             "type": "string"
           }
         }
@@ -8215,6 +8689,63 @@
           },
           "seconds": {
             "$ref": "#/components/schemas/SnapshotFact"
+          }
+        }
+      },
+      "RivalDto": {
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "points",
+          "yourPoints",
+          "weeksWon",
+          "weeksLost"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "points": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "yourPoints": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "weeksWon": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "weeksLost": {
+            "type": "integer",
+            "format": "int32"
+          }
+        }
+      },
+      "RivalRequest": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      },
+      "RunSharingRequest": {
+        "type": "object",
+        "required": [
+          "sharing"
+        ],
+        "properties": {
+          "sharing": {
+            "type": "boolean"
           }
         }
       },

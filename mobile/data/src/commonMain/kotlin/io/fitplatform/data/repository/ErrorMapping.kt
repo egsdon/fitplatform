@@ -44,6 +44,9 @@ internal fun ApiCallException.toAppError(): AppError {
         p?.code == ErrorCodes.INTERVALS_KEY_REFUSED -> AppError.Server(status, "intervals.icu didn't accept this key. Copy it again.")
         p?.code == ErrorCodes.INTERVALS_UNAVAILABLE -> AppError.Server(status, "intervals.icu can't be reached. Try again in a minute.")
         p?.code == ErrorCodes.INTERVALS_NOT_CONFIGURED -> AppError.Server(status, "intervals.icu isn't set up on this server yet.")
+        p?.code == ErrorCodes.EMAIL_CODE_NEEDED -> AppError.EmailCodeNeeded
+        p?.code == ErrorCodes.EMAIL_NOT_SENT -> AppError.Server(status, "The email couldn't be sent. Try again in a minute.")
+        p?.code == ErrorCodes.EMAIL_NOT_CONFIGURED -> AppError.Server(status, "This server can't send emails yet.")
         p?.code == ErrorCodes.RATE_LIMITED -> AppError.Server(status, p.detail ?: p.title)
         status == 401 -> AppError.SessionExpired
         status == 404 -> AppError.NotFound

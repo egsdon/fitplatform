@@ -9,6 +9,10 @@ object ApiPaths {
     const val AUTH_REFRESH = "$BASE/auth/refresh"
     const val AUTH_LOGOUT = "$BASE/auth/logout"
 
+    /** Emails a code for a new password. */
+    const val AUTH_FORGOT_PASSWORD = "$BASE/auth/password/forgot"
+    const val AUTH_RESET_PASSWORD = "$BASE/auth/password/reset"
+
     const val ME_PROFILE = "$BASE/me/profile"
     const val ME_RECORDS = "$BASE/me/records"
     /** Who you are signed in as: `GET` an `AccountDto`, `PUT` an `UpdateAccountRequest`. */
@@ -126,7 +130,7 @@ object ApiPaths {
     const val INTEGRATIONS = "$BASE/integrations"
     const val INTEGRATION_GARMIN = "$INTEGRATIONS/garmin"
     const val GARMIN_CONNECT = "$INTEGRATION_GARMIN/connect"
-    /** Your own Personal API key, given in the app (POST). */
+    /** The owner's Personal API key, given in the app (POST). */
     const val GARMIN_KEY = "$INTEGRATION_GARMIN/key"
     const val GARMIN_SYNC = "$INTEGRATION_GARMIN/sync"
     /** Where Garmin sends the browser after sign-in; not called by the apps. Public: the state ties it to an account. */

@@ -64,6 +64,7 @@ import io.fitplatform.designsystem.LocalSky
 import io.fitplatform.domain.SessionState
 import io.fitplatform.shared.activities.ActivitiesPanes
 import io.fitplatform.shared.activities.ActivityDetailScreen
+import io.fitplatform.shared.auth.ForgotScreen
 import io.fitplatform.shared.auth.LoginScreen
 import io.fitplatform.shared.auth.RegisterScreen
 import io.fitplatform.shared.auth.WelcomeBook
@@ -84,7 +85,6 @@ import io.fitplatform.shared.gym.GymScreen
 import io.fitplatform.shared.home.HomeScreen
 import io.fitplatform.shared.journey.JourneyScreen
 import io.fitplatform.shared.profile.AccountScreen
-import io.fitplatform.shared.profile.GarminGuideScreen
 import io.fitplatform.shared.profile.LicencesScreen
 import io.fitplatform.shared.profile.ProfileScreen
 import io.fitplatform.shared.profile.SettingsScreen
@@ -115,6 +115,7 @@ import org.koin.compose.viewmodel.koinViewModel
 
 @Serializable data object LoginRoute
 @Serializable data object RegisterRoute
+@Serializable data class ForgotRoute(val email: String)
 @Serializable data object HomeRoute
 @Serializable data object ActivitiesRoute
 @Serializable data class ActivityDetailRoute(val id: String)
@@ -146,7 +147,6 @@ import org.koin.compose.viewmodel.koinViewModel
 @Serializable data object FriendsRoute
 @Serializable data object SettingsRoute
 @Serializable data object WatchSetupRoute
-@Serializable data object GarminGuideRoute
 
 @Serializable data object LicencesRoute
 @Serializable data object ProfileRoute
@@ -193,7 +193,8 @@ fun App() {
 private fun AuthFlow() {
     val nav = rememberNavController()
     NavHost(nav, startDestination = LoginRoute, enterTransition = { Enter }, exitTransition = { Exit }) {
-        composable<LoginRoute> { LoginScreen(onCreateAccount = { nav.navigate(RegisterRoute) }) }
+        composable<LoginRoute> { LoginScreen(onCreateAccount = { nav.navigate(RegisterRoute) }, onForgot = { nav.navigate(ForgotRoute(it)) }) }
+        composable<ForgotRoute> { ForgotScreen(it.toRoute<ForgotRoute>().email, onBackToLogin = { nav.popBackStack() }) }
         composable<RegisterRoute> { RegisterScreen(onBackToLogin = { nav.popBackStack() }) }
     }
 }
@@ -382,7 +383,6 @@ private fun MainShellLayout(nav: NavHostController, current: Tab, onTab: Boolean
                     onOpenPlanHistory = { nav.navigate(PlanHistoryRoute) { launchSingleTop = true } },
                     onOpenLicences = { nav.navigate(LicencesRoute) { launchSingleTop = true } },
                     onSetUpWatch = setUpWatch,
-                    onOpenGarminGuide = { nav.navigate(GarminGuideRoute) { launchSingleTop = true } },
                 )
             }
             composable<ProfileRoute> {
@@ -397,7 +397,6 @@ private fun MainShellLayout(nav: NavHostController, current: Tab, onTab: Boolean
             composable<RankRoute> { RankScreen(onBack = { nav.popIfOn(RankRoute::class) }) }
             composable<FriendsRoute> { FriendsScreen(onBack = { nav.popIfOn(FriendsRoute::class) }) }
             composable<ThenNowRoute> { ThenNowScreen(onBack = { nav.popIfOn(ThenNowRoute::class) }) }
-            composable<GarminGuideRoute> { GarminGuideScreen(onBack = { nav.popIfOn(GarminGuideRoute::class) }) }
             composable<WatchSetupRoute> { WatchSetupScreen(onBack = { nav.popIfOn(WatchSetupRoute::class) }) }
             composable<LicencesRoute> { LicencesScreen(onBack = { nav.popIfOn(LicencesRoute::class) }) }
             composable<AccountRoute> { AccountScreen(onBack = { nav.popIfOn(AccountRoute::class) }) }

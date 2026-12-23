@@ -33,6 +33,15 @@ object ErrorCodes {
     const val NOT_FOUND = "NOT_FOUND"
     const val INVALID_CREDENTIALS = "INVALID_CREDENTIALS"
     const val EMAIL_TAKEN = "EMAIL_TAKEN"
+
+    /** A code went to the email: send the sign-up again with it. */
+    const val EMAIL_CODE_NEEDED = "EMAIL_CODE_NEEDED"
+
+    /** This server can't send email. */
+    const val EMAIL_NOT_CONFIGURED = "EMAIL_NOT_CONFIGURED"
+
+    /** The mail server didn't take the email. Try again later. */
+    const val EMAIL_NOT_SENT = "EMAIL_NOT_SENT"
     const val INVALID_REFRESH_TOKEN = "INVALID_REFRESH_TOKEN"
     const val VERSION_CONFLICT = "VERSION_CONFLICT"
     const val PRECONDITION_REQUIRED = "PRECONDITION_REQUIRED"

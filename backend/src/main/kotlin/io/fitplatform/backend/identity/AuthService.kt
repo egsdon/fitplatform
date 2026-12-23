@@ -5,11 +5,14 @@ import io.fitplatform.backend.common.Uuid7
 import io.fitplatform.backend.common.sha256
 import io.fitplatform.backend.config.SecurityProperties
 import io.fitplatform.backend.friends.Invites
+import io.fitplatform.backend.mail.Mailer
 import io.fitplatform.backend.profile.ProfileRepository
 import io.fitplatform.backend.push.PushDeviceRepository
 import io.fitplatform.contracts.api.account.ChangePasswordRequest
+import io.fitplatform.contracts.api.auth.ForgotPasswordRequest
 import io.fitplatform.contracts.api.auth.LoginRequest
 import io.fitplatform.contracts.api.auth.RegisterRequest
+import io.fitplatform.contracts.api.auth.ResetPasswordRequest
 import io.fitplatform.contracts.api.auth.TokenResponse
 import io.fitplatform.contracts.api.error.ErrorCodes
 import io.fitplatform.contracts.api.error.FieldError
@@ -26,6 +29,7 @@ import org.springframework.security.oauth2.jwt.JwtEncoderParameters
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Propagation
 import org.springframework.transaction.annotation.Transactional
+import org.springframework.transaction.support.TransactionTemplate
 import java.security.SecureRandom
 import java.time.Clock
 import java.util.Base64
@@ -45,6 +49,10 @@ class AuthService(
     private val jwtEncoder: JwtEncoder,
     private val props: SecurityProperties,
     private val invites: Invites,
+    private val signUp: SignUpRule,
+    private val mailer: Mailer,
+    private val codes: EmailCodes,
+    private val tx: TransactionTemplate,
     private val clock: Clock,
 ) {
     private val log = LoggerFactory.getLogger(javaClass)
@@ -55,19 +63,41 @@ class AuthService(
 
     private fun now(): Instant = clock.instant().toKotlinInstant()
 
-    @Transactional
+    /**
+     * Where this server can send email, an account needs its address confirmed first: without [RegisterRequest.emailCode]
+     * a code goes out and the answer is `EMAIL_CODE_NEEDED`. So there are no accounts on someone else's address.
+     */
     fun register(req: RegisterRequest): TokenResponse {
         val errors = Validation.register(req)
         if (errors.isNotEmpty()) throw ApiException.validation(errors)
         val email = Validation.normalizeEmail(req.email)
-        val allowed = props.allowedEmails.map(Validation::normalizeEmail).filter { it.isNotEmpty() }
         val code = req.inviteCode?.takeIf { it.isNotBlank() }
-        if (allowed.isNotEmpty() && email !in allowed) {
+        if (!signUp.lets(email)) {
             if (code == null) throw registrationClosed()
             if (!invites.letsIn(code)) throw invites.invalid("inviteCode")
         }
         if (users.existsByEmail(email)) throw emailTaken()
+        if (mailer.on) confirm(email, req.emailCode?.takeIf { it.isNotBlank() })
+        return tx.execute { create(req, email, code) }!!
+    }
 
+    /** Returns only when [code] shows that [email] is theirs. */
+    private fun confirm(email: String, code: String?) {
+        if (code != null) {
+            if (!codes.check(email, CodePurpose.SIGN_UP, code)) throw wrongCode("emailCode")
+            return
+        }
+        when (codes.send(email, CodePurpose.SIGN_UP)) {
+            CodeSent.SENT, CodeSent.WAIT -> throw ApiException(HttpStatus.FORBIDDEN, ErrorCodes.EMAIL_CODE_NEEDED, "Enter the code we emailed you")
+            CodeSent.TOO_MANY -> throw ApiException(
+                HttpStatus.TOO_MANY_REQUESTS, ErrorCodes.RATE_LIMITED, "Too many codes", "Enough codes for today. Try again tomorrow.",
+            )
+            CodeSent.FAILED -> throw ApiException(HttpStatus.SERVICE_UNAVAILABLE, ErrorCodes.EMAIL_NOT_SENT, "The email couldn't be sent")
+        }
+    }
+
+    private fun create(req: RegisterRequest, email: String, code: String?): TokenResponse {
+        if (mailer.on && !codes.use(email, CodePurpose.SIGN_UP)) throw wrongCode("emailCode")
         val userId = Uuid7.next()
         val now = now()
         try {
@@ -88,6 +118,39 @@ class AuthService(
         val passwordOk = passwordEncoder.matches(req.password, user?.passwordHash ?: dummyHash)
         if (user == null || !passwordOk || user.status != "ACTIVE") throw invalidCredentials()
         return issueTokens(user.id, familyId = Uuid7.next(), now())
+    }
+
+    /** Emails a code to [email] if it has an account. The answer is the same, and as fast, when it hasn't. */
+    fun forgotPassword(req: ForgotPasswordRequest) {
+        val errors = Validation.email(req.email)
+        if (errors.isNotEmpty()) throw ApiException.validation(errors)
+        if (!mailer.on) throw mailOff()
+        val email = Validation.normalizeEmail(req.email)
+        Thread.startVirtualThread {
+            try {
+                if (users.findByEmail(email)?.status == "ACTIVE") codes.send(email, CodePurpose.PASSWORD)
+            } catch (e: Exception) {
+                log.error("A password code couldn't be sent", e)
+            }
+        }
+    }
+
+    /** Sets a new password with the emailed code, ends every sign-in there was, and signs in here. */
+    fun resetPassword(req: ResetPasswordRequest): TokenResponse {
+        val errors = Validation.resetPassword(req)
+        if (errors.isNotEmpty()) throw ApiException.validation(errors)
+        if (!mailer.on) throw mailOff()
+        val email = Validation.normalizeEmail(req.email)
+        if (!codes.check(email, CodePurpose.PASSWORD, req.code)) throw wrongCode("code")
+        return tx.execute {
+            val user = users.findByEmail(email)?.takeIf { it.status == "ACTIVE" }
+            if (user == null || !codes.use(email, CodePurpose.PASSWORD)) throw wrongCode("code")
+            val now = now()
+            users.savePassword(user.id, passwordEncoder.encode(req.newPassword)!!, now)
+            val ended = refreshTokens.revokeOthers(user.id, null, now)
+            log.info("Password reset for user {}; {} sign-ins ended", user.id, ended)
+            issueTokens(user.id, familyId = Uuid7.next(), now)
+        }!!
     }
 
     /**
@@ -159,6 +222,11 @@ class AuthService(
     }
 
     private fun hash(token: String) = sha256(token.toByteArray(Charsets.UTF_8))
+
+    private fun wrongCode(field: String) =
+        ApiException.validation(listOf(FieldError(field, "INVALID_CODE", "This code isn't right, or is too old")))
+
+    private fun mailOff() = ApiException(HttpStatus.SERVICE_UNAVAILABLE, ErrorCodes.EMAIL_NOT_CONFIGURED, "This server can't send emails")
 
     private fun emailTaken() = ApiException(
         HttpStatus.CONFLICT,

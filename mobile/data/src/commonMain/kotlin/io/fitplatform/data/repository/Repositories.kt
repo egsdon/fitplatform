@@ -3,8 +3,10 @@ package io.fitplatform.data.repository
 import app.cash.sqldelight.coroutines.asFlow
 import app.cash.sqldelight.coroutines.mapToOneOrNull
 import io.fitplatform.contracts.api.ContractsJson
+import io.fitplatform.contracts.api.auth.ForgotPasswordRequest
 import io.fitplatform.contracts.api.auth.LoginRequest
 import io.fitplatform.contracts.api.auth.RegisterRequest
+import io.fitplatform.contracts.api.auth.ResetPasswordRequest
 import io.fitplatform.contracts.api.auth.TokenResponse
 import io.fitplatform.contracts.api.profile.ProfileDto
 import io.fitplatform.data.api.FitApi
@@ -40,8 +42,13 @@ class AuthRepositoryImpl(
 ) : AuthRepository {
     override val session: StateFlow<SessionState> get() = sessionManager.state
 
-    override suspend fun register(email: String, password: String, displayName: String, timezone: String, inviteCode: String?): Outcome<Unit> =
-        apiCall { api.register(RegisterRequest(email, password, displayName, timezone, inviteCode)) }.map(::signIn)
+    override suspend fun register(email: String, password: String, displayName: String, timezone: String, inviteCode: String?, emailCode: String?): Outcome<Unit> =
+        apiCall { api.register(RegisterRequest(email, password, displayName, timezone, inviteCode, emailCode)) }.map(::signIn)
+
+    override suspend fun forgotPassword(email: String): Outcome<Unit> = apiCall { api.forgotPassword(ForgotPasswordRequest(email)) }
+
+    override suspend fun resetPassword(email: String, code: String, newPassword: String): Outcome<Unit> =
+        apiCall { api.resetPassword(ResetPasswordRequest(email, code, newPassword)) }.map(::signIn)
 
     override suspend fun login(email: String, password: String): Outcome<Unit> =
         apiCall { api.login(LoginRequest(email, password)) }.map(::signIn)

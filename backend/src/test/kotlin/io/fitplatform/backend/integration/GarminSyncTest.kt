@@ -414,7 +414,7 @@ class GarminSyncTest : IntegrationTest() {
         val own = newSync(none, noKeys, conn)
         assertFalse(conn.status(user).configured)
         assertTrue(conn.status(user).takesKey)
-        assertTrue(conn.status(UUID.randomUUID()).takesKey, "everyone can bring their own")
+        assertFalse(conn.status(UUID.randomUUID()).takesKey, "only the owner")
         own.runDue()
         assertEquals(0, garmin.tokenCalls.size)
 
@@ -430,18 +430,20 @@ class GarminSyncTest : IntegrationTest() {
     }
 
     @Test
-    fun `a friend links their own Garmin, and neither gets anything through the other's key`() {
+    fun `a friend can't give a key, and two keys on one server stay apart`() {
         val code = perform(postAction(ApiPaths.FRIENDS_INVITES, me.accessToken)).decode<InviteDto>().code
         val friend = perform(post(ApiPaths.AUTH_REGISTER, RegisterRequest(uniqueEmail(), "correct horse battery", "Ana", "Europe/Belgrade", code))).decode<TokenResponse>()
         val ana = UUID.fromString(friend.userId)
         fun hers() = perform(get(ApiPaths.INTEGRATIONS, friend.accessToken)).decode<List<IntegrationDto>>().single()
         garmin.add(1, "2026-12-01")
         assertFalse(hers().configured)
-        assertTrue(hers().takesKey)
+        assertFalse(hers().takesKey)
+        assertEquals(ErrorCodes.GARMIN_NOT_CONFIGURED, perform(post(ApiPaths.GARMIN_KEY, GarminKeyRequest("ana-key"), friend.accessToken)).problem(503).code)
         assertFalse(sync.checkNow(ana).checked)
 
         garmin.accepted = setOf(KEY, "ana-key")
-        assertEquals(IntegrationStatus.CONNECTED, sync.connectWithKey(ana, "ana-key").status)
+        keys.save(ana, "ana-key", clock.instant())
+        assertEquals(IntegrationStatus.CONNECTED, hers().status)
         assertEquals(listOf("ana-key"), keys.all(ana))
         assertEquals(listOf(KEY), keys.all(user))
         garmin.tokenCalls.clear()

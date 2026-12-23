@@ -47,10 +47,12 @@ import io.fitplatform.contracts.api.ApiPaths
 import io.fitplatform.contracts.api.account.DeleteAccountRequest
 import io.fitplatform.contracts.api.activity.ImportResultDto
 import io.fitplatform.contracts.api.activity.Sport
+import io.fitplatform.contracts.api.auth.ForgotPasswordRequest
 import io.fitplatform.contracts.api.auth.LoginRequest
 import io.fitplatform.contracts.api.auth.LogoutRequest
 import io.fitplatform.contracts.api.auth.RefreshRequest
 import io.fitplatform.contracts.api.auth.RegisterRequest
+import io.fitplatform.contracts.api.auth.ResetPasswordRequest
 import io.fitplatform.contracts.api.auth.TokenResponse
 import io.fitplatform.contracts.api.plan.CreatePlanDraftRequest
 import io.fitplatform.contracts.api.plan.CreateScheduledWorkoutRequest
@@ -143,6 +145,8 @@ class OpenApiDocumentTest : IntegrationTest() {
         val email = uniqueEmail()
 
         api.call("authRegister", 201, post(ApiPaths.AUTH_REGISTER, RegisterRequest(email, password, "Doc Runner", "Europe/Belgrade")))
+        api.call("authForgotPassword", 503, post(ApiPaths.AUTH_FORGOT_PASSWORD, ForgotPasswordRequest(email)))
+        api.call("authResetPassword", 503, post(ApiPaths.AUTH_RESET_PASSWORD, ResetPasswordRequest(email, "123456", password)))
         val login = api.call("authLogin", 200, post(ApiPaths.AUTH_LOGIN, LoginRequest(email, password))).decode<TokenResponse>()
         val tokens = api.call("authRefresh", 200, post(ApiPaths.AUTH_REFRESH, RefreshRequest(login.refreshToken))).decode<TokenResponse>()
         val token = tokens.accessToken

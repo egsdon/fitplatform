@@ -44,6 +44,17 @@ fitplatform:
     # Emails that may create an account, separated by commas. Empty: anyone may (fine on your own computer).
     # On a server on the internet, list your own, so no one else can sign up.
     allowed-emails: ${ALLOWED_EMAILS:}
+    # true: anyone may, once the mail settings below work, as every new account then confirms its email first.
+    open-sign-up: ${OPEN_SIGN_UP:false}
+  mail:
+    # An SMTP account, for the codes that confirm an email and reset a password (docs/06-your-part.md, item 9).
+    # Empty host: no emails; accounts are made without confirming, and resetting answers 503 EMAIL_NOT_CONFIGURED.
+    host: ${MAIL_HOST:}
+    port: ${MAIL_PORT:587}
+    user: ${MAIL_USER:}
+    password: ${MAIL_PASSWORD:}
+    from: ${MAIL_FROM:}        # the user when empty
+    starttls: ${MAIL_STARTTLS:true}
   garmin:
     # Garmin (docs/06-your-part.md, items 1 and 2). Empty: connecting answers 503 GARMIN_NOT_CONFIGURED.
     # Either the owner's Personal API key, with their email alone in allowed-emails: their activities then arrive by

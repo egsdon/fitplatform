@@ -5,6 +5,7 @@ import com.nimbusds.jose.proc.SecurityContext
 import io.fitplatform.backend.common.writeProblem
 import io.fitplatform.backend.idempotency.IdempotencyFilter
 import io.fitplatform.backend.idempotency.IdempotencyRepository
+import io.fitplatform.backend.identity.AuthLimitFilter
 import io.fitplatform.contracts.api.ApiPaths
 import io.fitplatform.contracts.api.error.ApiProblem
 import io.fitplatform.contracts.api.error.ErrorCodes
@@ -41,10 +42,12 @@ data class SecurityProperties(
     /** Base64 of 32 random bytes: encrypts tokens from other services (Garmin) at rest. Required once Garmin is set up. */
     val tokenEncryptionKey: String = "",
     /**
-     * Who may create an account: these emails only. Empty, anyone may: for development and tests. A server on the
+     * Who may create an account without an invite code: these emails only, unless [openSignUp]. Empty, anyone may: for development and tests. A server on the
      * internet that only its owner uses lists the owner's email, so strangers without an invite code can't sign up and upload.
      */
     val allowedEmails: List<String> = emptyList(),
+    /** Anyone may create an account, once emails can be confirmed; see SignUpRule. */
+    val openSignUp: Boolean = false,
 )
 
 @Configuration
@@ -103,6 +106,7 @@ class SecurityConfig(private val props: SecurityProperties) {
                 it.authenticationEntryPoint(unauthenticated)
                 it.accessDeniedHandler(forbidden)
             }
+            .addFilterBefore(AuthLimitFilter(clock), BearerTokenAuthenticationFilter::class.java)
             .addFilterAfter(IdempotencyFilter(idempotency, clock), BearerTokenAuthenticationFilter::class.java)
         return http.build()
     }

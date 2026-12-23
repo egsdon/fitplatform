@@ -21,6 +21,7 @@ The short version:
 
 **Your account**
 - Your email address, a display name and your time zone, and if you add them a phone number and a profile picture.
+- When you sign up or forget your password, the code we email you: only a scrambled form of it, with your address, for about a day. [Name the email service that delivers it.]
 - Your password, stored only as a one-way hash (Argon2): we can't read it.
 - Sign-in sessions, stored only as hashes.
 
@@ -53,7 +54,7 @@ Section 3 says exactly what the model receives.
 - Garmin's sign-in tokens for your account, encrypted (AES-256).
 - The connection's status.
 
-Activities that arrive from Garmin are treated like imported ones. If you link Garmin with your own Personal API key, we keep that key encrypted (AES-256) until you disconnect, and use it only to read your data: the original file of each activity in your Garmin account, Garmin's number for it, and its daily health numbers.
+Activities that arrive from Garmin are treated like imported ones. On a server set up with its owner's Garmin Personal API key, that key is kept encrypted (AES-256) until they disconnect, and used only to read their own data: the original file of each activity in their Garmin account, Garmin's number for it, and its daily health numbers.
 
 **Push addresses.** So the app can refresh by itself when an activity arrives or is deleted, we keep the push address that Google (on Android) or Apple (on iOS) gave the app on your phone, which of the two it is, and when it was registered and last seen. The pushes say only "refresh": nothing shows on your phone.
 

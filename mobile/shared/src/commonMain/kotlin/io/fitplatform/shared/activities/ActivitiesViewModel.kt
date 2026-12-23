@@ -11,14 +11,12 @@ import io.fitplatform.domain.Outcome
 import io.fitplatform.domain.ProfileRepository
 import io.fitplatform.domain.StreetsRepository
 import io.fitplatform.domain.userMessage
-import io.fitplatform.domain.ServerClock
 import io.fitplatform.shared.UiText
 import io.fitplatform.shared.resources.Res
 import io.fitplatform.shared.resources.activities_offline
 import io.fitplatform.shared.trophies.Trophy
 import io.fitplatform.shared.trophies.TrophyMath
 import io.fitplatform.shared.uiText
-import kotlin.time.Duration.Companion.days
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -43,8 +41,6 @@ data class ActivitiesUiState(
     val more: Boolean = false,
     /** The trophy each run earned, the largest when more. */
     val trophies: Map<String, Trophy> = emptyMap(),
-    /** All of about the last month, whatever the filter; [FeedMonth] tells of them. */
-    val recent: List<ActivitySummary> = emptyList(),
     val sports: List<Sport> = emptyList(),
     val filter: Sport? = null,
     val units: UnitSystem = UnitSystem.METRIC,
@@ -98,9 +94,8 @@ class ActivitiesViewModel(
             combine(activities.observe(), profiles.observe(), streets?.observe() ?: flowOf(null)) { all, p, town ->
                 val zone = p?.timezone?.let { runCatching { TimeZone.of(it) }.getOrNull() } ?: TimeZone.currentSystemDefault()
                 val earned = TrophyMath.all(all, zone, p?.unitSystem ?: UnitSystem.METRIC, town)
-                val since = ServerClock.now() - 32.days
-                earned.mapNotNull { it.runId }.toSet().associateWith { TrophyMath.earnedBy(earned, it).first() } to all.filter { it.startAt >= since }
-            }.flowOn(work).distinctUntilChanged().collect { (t, recent) -> _state.update { it.copy(trophies = t, recent = recent) } }
+                earned.mapNotNull { it.runId }.toSet().associateWith { TrophyMath.earnedBy(earned, it).first() }
+            }.flowOn(work).distinctUntilChanged().collect { t -> _state.update { it.copy(trophies = t) } }
         }
     }
 

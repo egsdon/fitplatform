@@ -19,12 +19,20 @@ class UseCasesTest {
     private class RecordingAuth : AuthRepository {
         val calls = mutableListOf<String>()
         override val session: StateFlow<SessionState> = MutableStateFlow(SessionState.SignedOut)
-        override suspend fun register(email: String, password: String, displayName: String, timezone: String, inviteCode: String?): Outcome<Unit> {
+        override suspend fun register(email: String, password: String, displayName: String, timezone: String, inviteCode: String?, emailCode: String?): Outcome<Unit> {
             calls += "register:$email:$displayName"
             return Outcome.Success(Unit)
         }
         override suspend fun login(email: String, password: String): Outcome<Unit> {
             calls += "login:$email"
+            return Outcome.Success(Unit)
+        }
+        override suspend fun forgotPassword(email: String): Outcome<Unit> {
+            calls += "forgot:$email"
+            return Outcome.Success(Unit)
+        }
+        override suspend fun resetPassword(email: String, code: String, newPassword: String): Outcome<Unit> {
+            calls += "reset:$email:$code"
             return Outcome.Success(Unit)
         }
         override suspend fun logout() {}
@@ -38,6 +46,18 @@ class UseCasesTest {
             updated = draft
             return Outcome.Failure(AppError.Network)
         }
+    }
+
+    @Test
+    fun aNewPasswordNeedsAnEmailThenSixDigitsAndALongEnoughPassword() = runTest {
+        val auth = RecordingAuth()
+        val reset = ResetPasswordUseCase(auth)
+        assertTrue(reset.sendCode("nope") is Outcome.Failure)
+        reset.sendCode(" Ada@Example.com ")
+        val wrong = (reset("ada@example.com", "12345", "short") as Outcome.Failure).error as AppError.Validation
+        assertEquals(setOf("code", "newPassword"), wrong.fieldErrors.keys)
+        reset("Ada@example.com", "123456", "long enough")
+        assertEquals(listOf("forgot:ada@example.com", "reset:ada@example.com:123456"), auth.calls)
     }
 
     private val fixedClock = object : Clock {

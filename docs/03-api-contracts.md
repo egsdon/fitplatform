@@ -18,7 +18,9 @@ Status: **proposal**, except §3.2 auth and profile (**implemented**, Phase 1), 
 
 | Method | Path | Notes |
 |---|---|---|
-| POST | `/auth/register` | `{email, password, displayName, timezone}` → `201` + `TokenResponse`. `409 EMAIL_TAKEN` |
+| POST | `/auth/register` | `{email, password, displayName, timezone, inviteCode?, emailCode?}` → `201` + `TokenResponse`. `409 EMAIL_TAKEN`. Where the server can send email, `403 EMAIL_CODE_NEEDED` first: the same again with the emailed `emailCode` makes the account |
+| POST | `/auth/password/forgot` | `{email}` → `204`, whether or not it has an account; emails a code if it has. `503 EMAIL_NOT_CONFIGURED` |
+| POST | `/auth/password/reset` | `{email, code, newPassword}` → `TokenResponse`; every other sign-in ends |
 | POST | `/auth/login` | `{email, password}` → `TokenResponse {userId, accessToken, accessTokenExpiresInSeconds, refreshToken, refreshTokenExpiresInSeconds}`. `401 INVALID_CREDENTIALS` |
 | POST | `/auth/refresh` | `{refreshToken}` → new `TokenResponse`; the old refresh token is revoked. Reusing a revoked token revokes the whole token family (stolen-token defence) → `401 INVALID_REFRESH_TOKEN` |
 | POST | `/auth/logout` | `{refreshToken, pushToken?}` → `204`; revokes that device's token family only, and stops pushes to `pushToken` (§3.4) |
@@ -119,13 +121,13 @@ Every metric carries its provenance, so the UI and the coach never present an es
 | DELETE | `/integrations/garmin` | Calls Garmin's deregistration, wipes tokens, keeps imported data unless `?purge=true` |
 | GET | `/integrations/garmin/history?cursor=` | `synchronization_history` entries |
 | POST | `/integrations/garmin/history/{id}/retry` | Re-enqueues a failed retryable job (idempotent) |
-| POST | `/integrations/garmin/key` | `{apiKey}` → `IntegrationDto`. Your own Personal API key, given in the app: checked with Garmin, then kept encrypted (`V21`). `400 GARMIN_KEY_REFUSED`, `502 GARMIN_UNAVAILABLE` |
+| POST | `/integrations/garmin/key` | `{apiKey}` → `IntegrationDto`. The owner's Personal API key, given in the app: checked with Garmin, then kept encrypted (`V21`). `400 GARMIN_KEY_REFUSED`, `502 GARMIN_UNAVAILABLE` |
 | POST | `/integrations/garmin/sync` | Personal key only: checks Garmin for new activities now |
 
 **Garmin → us webhooks** (public, not under JWT auth): `POST /webhooks/garmin/{eventType}`, with `eventType` covering activities, activity details, activity files, user metrics, deregistrations and permission changes. The handler writes `inbound_event` (dedup key from the payload), returns 200 within milliseconds and processes asynchronously. Authenticity checks: unguessable path secret, a payload `userId` that must map to a connected integration, a consumer key match, and any signature or IP list Garmin documents.
 
 **As built (Phase 3, `V9` and `V11`):** the first four rows and `sync`, checked against stand-ins that answer as RFC 6749 and Garmin's Personal API documentation describe, not yet against Garmin.
-- **With a Personal API key** there is no sign-in page. Everyone gives their own (`takesKey`), and it is used for them alone; the one in the server's settings is the owner's, whose account is `CONNECTED` from the start, with `capabilities.activityImport: true`, `lastSuccessfulSyncAt`, and `lastError` while something is wrong. `connect`, after a disconnect or a refused key, checks the key and answers with the app's own link and the result.
+- **With a Personal API key** there is no sign-in page. Only the server's owner can give one (`takesKey`), and it is used for them alone; their account is `CONNECTED` from the start, with `capabilities.activityImport: true`, `lastSuccessfulSyncAt`, and `lastError` while something is wrong. `connect`, after a disconnect or a refused key, checks the key and answers with the app's own link and the result.
 - `POST /integrations/garmin/sync` → `{checked, imported}`: imports the newest activities for up to about 15 seconds. `checked` is false when not connected or when Garmin can't be asked right now.
 - `GET /integrations` also says whether this server is `configured` with Garmin's keys, and when you connected (`connectedAt`). Statuses are `NOT_CONNECTED`, `CONNECTED`, `NEEDS_REAUTH` (a refused token refresh) and `REVOKED_BY_USER`. With OAuth, `capabilities` are both `false` until that tier's API client exists.
 - `POST /integrations/garmin/connect` answers `503 GARMIN_NOT_CONFIGURED` on a server without Garmin's keys.

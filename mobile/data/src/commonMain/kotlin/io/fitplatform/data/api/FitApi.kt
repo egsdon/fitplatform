@@ -47,10 +47,12 @@ import io.fitplatform.contracts.api.ContractsJson
 import io.fitplatform.contracts.api.activity.ActivityDetailDto
 import io.fitplatform.contracts.api.activity.ActivityStreamsDto
 import io.fitplatform.contracts.api.activity.ImportResultDto
+import io.fitplatform.contracts.api.auth.ForgotPasswordRequest
 import io.fitplatform.contracts.api.auth.LoginRequest
 import io.fitplatform.contracts.api.auth.LogoutRequest
 import io.fitplatform.contracts.api.auth.RefreshRequest
 import io.fitplatform.contracts.api.auth.RegisterRequest
+import io.fitplatform.contracts.api.auth.ResetPasswordRequest
 import io.fitplatform.contracts.api.auth.TokenResponse
 import io.fitplatform.contracts.api.error.ApiProblem
 import io.fitplatform.contracts.api.plan.CalendarDto
@@ -221,6 +223,13 @@ class FitApi(engine: HttpClientEngine, config: ApiConfig, private val session: S
 
     suspend fun login(req: LoginRequest): TokenResponse =
         client.post(ApiPaths.AUTH_LOGIN) { setBody(req) }.bodyOrThrow()
+
+    suspend fun forgotPassword(req: ForgotPasswordRequest) {
+        client.post(ApiPaths.AUTH_FORGOT_PASSWORD) { setBody(req) }.ensureSuccess()
+    }
+
+    suspend fun resetPassword(req: ResetPasswordRequest): TokenResponse =
+        client.post(ApiPaths.AUTH_RESET_PASSWORD) { setBody(req) }.bodyOrThrow()
 
     suspend fun logout(refreshToken: String, pushToken: String? = null) {
         client.post(ApiPaths.AUTH_LOGOUT) { setBody(LogoutRequest(refreshToken, pushToken)) }.ensureSuccess()

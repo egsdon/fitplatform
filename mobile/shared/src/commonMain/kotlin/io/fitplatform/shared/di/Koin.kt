@@ -45,6 +45,8 @@ import io.fitplatform.shared.AppViewModel
 import io.fitplatform.shared.home.HomeViewModel
 import io.fitplatform.shared.activities.ActivitiesViewModel
 import io.fitplatform.shared.activities.ActivityDetailViewModel
+import io.fitplatform.domain.ResetPasswordUseCase
+import io.fitplatform.shared.auth.ForgotViewModel
 import io.fitplatform.shared.auth.LoginViewModel
 import io.fitplatform.shared.calendar.CalendarViewModel
 import io.fitplatform.shared.calendar.PlanDraftViewModel
@@ -76,6 +78,7 @@ val sharedModule = module {
     single { YearSeen(get()) }
     viewModelOf(::LoginViewModel)
     viewModel { RegisterViewModel(get(), get()) }
+    viewModel { (email: String) -> ForgotViewModel(ResetPasswordUseCase(get()), email) }
     single { WelcomeBook(get()) }
     viewModelOf(::WelcomeViewModel)
     viewModel { FriendsViewModel(get(), get(), get()) }

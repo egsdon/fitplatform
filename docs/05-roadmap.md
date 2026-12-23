@@ -527,6 +527,7 @@ Done: **Home, Settings, Profile and My account** (backend and app).
   - **Weekly challenges** (Progress), three from Monday to Sunday, 15 points each: run on so many days; so many minutes in all, or one run that long; and a run early, late or at the weekend. How much they ask for is the usual week of the four before, never more, so they fit a new runner too. From 21 December 2026 on.
   - **Runners in your town:** off until you join. Then those who joined there see each other's name and points, nothing else. Apart from playing for streets, which shows other things.
 - **Friends** (Progress and Me → Friends): this week's points, side by side. A code brings someone in; one made by an email in `ALLOWED_EMAILS` also lets them sign up.
+- **Sign-up for everyone:** with a mail account on the server (`MAIL_` settings) a new account confirms its email with a code first, and a forgotten password is set anew the same way. `OPEN_SIGN_UP=true` then lets anyone sign up; without a mail account it stays closed.
   - **Rival:** one friend to beat. The week's points stand on Home too, with who was ahead in the last 4 weeks.
   - **Crew:** up to 8 runners and one distance a week, a little over what they usually run together (at least 5 km each).
   - **Friends' runs:** off until you share yours. Then friends see the day, distance and time, never the map, and can cheer.

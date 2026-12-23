@@ -36,7 +36,8 @@ At the end it prints the address the apps are built with.
 
 - **Updates:** the same `push.sh` command again, from an up-to-date `main`. It keeps the settings and the data.
 - **Settings:** in `/etc/fitplatform/server.env`, readable only by root. Never put it in the repository or a chat.
-  - `ALLOWED_EMAILS`: the emails that may sign up, comma-separated; only yours by default. Anyone else needs an invite code, made in the app under Friends by one of those emails.
+  - `ALLOWED_EMAILS`: the emails that may sign up, comma-separated; only yours by default. Anyone else needs an invite code, made in the app under Friends by one of those emails. With `OPEN_SIGN_UP=true` and an email account, anyone may.
+  - The email account that codes come from: [mail.sh](mail.sh) puts it in ([docs/06-your-part.md](../../docs/06-your-part.md), item 9).
   - The Garmin key has its own command, below.
   - Add the coach's key or the push keys there when you have them (names in [../.env.example](../.env.example)), then run `/opt/fitplatform/infra/server/deploy.sh` on the server.
   - Don't change `JWT_SECRET` (it signs everyone out) or `TOKEN_ENCRYPTION_KEY` (it loses the Garmin connection).

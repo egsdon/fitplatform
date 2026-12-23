@@ -4,7 +4,7 @@ import io.fitplatform.backend.common.ApiException
 import io.fitplatform.backend.common.toOffsetDateTime
 import io.fitplatform.backend.common.userId
 import io.fitplatform.backend.common.uuid
-import io.fitplatform.backend.config.SecurityProperties
+import io.fitplatform.backend.identity.SignUpRule
 import io.fitplatform.backend.rank.RunnerPoints
 import io.fitplatform.contracts.api.ApiPaths
 import io.fitplatform.contracts.api.error.ErrorCodes
@@ -18,7 +18,6 @@ import io.fitplatform.contracts.api.friends.InviteDto
 import io.fitplatform.contracts.api.friends.NewCrewRequest
 import io.fitplatform.contracts.api.friends.RivalRequest
 import io.fitplatform.contracts.api.friends.RunSharingRequest
-import io.fitplatform.contracts.validation.Validation
 import java.security.SecureRandom
 import java.time.Clock
 import java.util.UUID
@@ -84,13 +83,12 @@ class FriendRepository(private val jdbc: JdbcClient) {
 
 /** One-time codes between people: see V32__friends.sql. */
 @Service
-class Invites(private val repo: FriendRepository, private val jdbc: JdbcClient, security: SecurityProperties, private val clock: Clock) {
+class Invites(private val repo: FriendRepository, private val jdbc: JdbcClient, private val signUp: SignUpRule, private val clock: Clock) {
     private val random = SecureRandom()
-    private val allowed = security.allowedEmails.map(Validation::normalizeEmail).filter { it.isNotEmpty() }
 
     /** Whether [userId]'s codes let someone new in: the owner's do, and everyone's on a server open to all. */
     fun opensAccounts(userId: UUID): Boolean =
-        allowed.isEmpty() || jdbc.sql("select email from user_account where id = :u").param("u", userId).query(String::class.java).optional().orElse(null) in allowed
+        signUp.open || jdbc.sql("select email from user_account where id = :u").param("u", userId).query(String::class.java).optional().map(signUp::lets).orElse(false)
 
     @Transactional
     fun make(userId: UUID): InviteDto {

@@ -16,6 +16,10 @@ import io.fitplatform.domain.ProfileRepository
 import io.fitplatform.domain.SaveProfileUseCase
 import io.fitplatform.domain.SessionState
 import io.fitplatform.shared.auth.LoginViewModel
+import io.fitplatform.domain.ResetPasswordUseCase
+import io.fitplatform.domain.RegisterUseCase
+import io.fitplatform.shared.auth.RegisterViewModel
+import io.fitplatform.shared.auth.ForgotViewModel
 import io.fitplatform.shared.profile.MyAccountViewModel
 import io.fitplatform.shared.profile.ProfileViewModel
 import io.fitplatform.shared.resources.Res
@@ -87,8 +91,15 @@ class ViewModelTest {
     private class FakeAuth : AuthRepository {
         var loggedOut = false
         var loginResult: Outcome<Unit> = Outcome.Success(Unit)
+        var registerResult: Outcome<Unit> = Outcome.Success(Unit)
+        var registerCode: String? = null
         override val session: StateFlow<SessionState> = MutableStateFlow(SessionState.SignedIn("u1"))
-        override suspend fun register(email: String, password: String, displayName: String, timezone: String, inviteCode: String?) = Outcome.Success(Unit)
+        override suspend fun register(email: String, password: String, displayName: String, timezone: String, inviteCode: String?, emailCode: String?): Outcome<Unit> {
+            registerCode = emailCode
+            return registerResult
+        }
+        override suspend fun forgotPassword(email: String): Outcome<Unit> = Outcome.Success(Unit)
+        override suspend fun resetPassword(email: String, code: String, newPassword: String): Outcome<Unit> = Outcome.Success(Unit)
         override suspend fun login(email: String, password: String) = loginResult
         override suspend fun logout() { loggedOut = true }
     }
@@ -342,5 +353,39 @@ class ViewModelTest {
 
         vm.onPassword("another")
         assertNull(vm.state.value.message, "editing clears the error")
+    }
+
+    @Test
+    fun aNewAccountWaitsForItsCodeAndGoesBackToTheFormForAnythingElse() = runTest {
+        val auth = FakeAuth()
+        auth.registerResult = Outcome.Failure(AppError.EmailCodeNeeded)
+        val vm = RegisterViewModel(RegisterUseCase(auth), deviceTimezone = "UTC")
+        vm.onEmail("ada@example.com"); vm.onPassword("long enough"); vm.onDisplayName("Ada")
+        vm.submit()
+        assertTrue(vm.state.value.codeNeeded)
+        assertNull(vm.state.value.message)
+        assertTrue(vm.state.value.again > 0, "no second code for a minute")
+
+        auth.registerResult = Outcome.Failure(AppError.Validation(mapOf("emailCode" to "wrong")))
+        vm.onCode("12a34567")
+        assertEquals("123456", vm.state.value.code)
+        assertEquals("123456", auth.registerCode, "sent once it is whole")
+        assertTrue(vm.state.value.codeNeeded)
+
+        auth.registerResult = Outcome.Failure(AppError.Validation(mapOf("inviteCode" to "used")))
+        vm.submit()
+        assertFalse(vm.state.value.codeNeeded, "its field is on the form")
+    }
+
+    @Test
+    fun aForgottenPasswordIsAskedForInTwoSteps() = runTest {
+        val vm = ForgotViewModel(ResetPasswordUseCase(FakeAuth()), "ada@example.com")
+        vm.save()
+        assertFalse(vm.state.value.asked)
+        vm.send()
+        assertTrue(vm.state.value.asked)
+        vm.onCode("123 456"); vm.onPassword("short")
+        vm.save()
+        assertEquals(setOf("newPassword"), vm.state.value.fieldErrors.keys)
     }
 }

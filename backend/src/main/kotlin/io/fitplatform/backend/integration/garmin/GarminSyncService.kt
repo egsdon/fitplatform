@@ -159,7 +159,7 @@ class GarminSyncService(
 
     /** Checks a key given in the app with Garmin, keeps it encrypted, and turns the sync on. A refused one changes nothing. */
     fun connectWithKey(userId: UUID, apiKey: String): IntegrationDto {
-        if (!keys.accepted) throw connection.notConfigured()
+        if (!keys.accepts(userId)) throw connection.notConfigured()
         val key = apiKey.trim()
         if (key.isEmpty() || key.length > MAX_KEY_LENGTH || key.any { it.code !in 33..126 }) {
             throw ApiException.validation(listOf(FieldError("apiKey", "INVALID", "Paste the whole key from Garmin Connect")))
@@ -356,7 +356,7 @@ class GarminSyncService(
             GarminApiException.Reason.KEY_REFUSED -> {
                 p.pausedUntil = now + KEY_PAUSE
                 integrations.connectIfNew(userId, PROVIDER, AccessTier.PERSONAL, now)
-                integrations.markNeedsReauth(userId, PROVIDER, KEY_REFUSED_TEXT + if (keys.accepted) "paste it in Settings." else "put it on the server.", now)
+                integrations.markNeedsReauth(userId, PROVIDER, KEY_REFUSED_TEXT + if (keys.accepts(userId)) "paste it in Settings." else "put it on the server.", now)
             }
             GarminApiException.Reason.RATE_LIMITED -> {
                 p.pausedUntil = now + (e.retryAfter?.toKotlinDuration() ?: LIMIT_PAUSE).coerceIn(1.minutes, 24.hours)

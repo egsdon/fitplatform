@@ -108,7 +108,7 @@ class GarminConnectionService(
             lastError = row?.lastError,
             // The Personal API only reads: sending workouts takes the program for organizations.
             capabilities = IntegrationCapabilitiesDto(activityImport = personal, workoutPublish = false),
-            takesKey = keys.accepted,
+            takesKey = keys.accepts(userId),
         )
     }
 

@@ -1,6 +1,7 @@
 package io.fitplatform.domain
 
 import io.fitplatform.contracts.api.auth.RegisterRequest
+import io.fitplatform.contracts.api.auth.ResetPasswordRequest
 import io.fitplatform.contracts.api.error.FieldError
 import io.fitplatform.contracts.api.profile.UpdateProfileRequest
 import io.fitplatform.contracts.validation.Validation
@@ -13,10 +14,25 @@ import kotlin.time.Clock
  * reported instantly and offline. The server re-validates authoritatively.
  */
 class RegisterUseCase(private val auth: AuthRepository) {
-    suspend operator fun invoke(email: String, password: String, displayName: String, timezone: String, inviteCode: String? = null): Outcome<Unit> {
+    suspend operator fun invoke(email: String, password: String, displayName: String, timezone: String, inviteCode: String? = null, emailCode: String? = null): Outcome<Unit> {
+        if (emailCode != null) Validation.emailCode(emailCode, "emailCode").let { if (it.isNotEmpty()) return Outcome.Failure(it.toValidationError()) }
         val errors = Validation.register(RegisterRequest(email, password, displayName, timezone))
         if (errors.isNotEmpty()) return Outcome.Failure(errors.toValidationError())
-        return auth.register(Validation.normalizeEmail(email), password, displayName.trim(), timezone, inviteCode?.trim()?.takeIf { it.isNotEmpty() })
+        return auth.register(Validation.normalizeEmail(email), password, displayName.trim(), timezone, inviteCode?.trim()?.takeIf { it.isNotEmpty() }, emailCode)
+    }
+}
+
+class ResetPasswordUseCase(private val auth: AuthRepository) {
+    suspend fun sendCode(email: String): Outcome<Unit> {
+        val errors = Validation.email(email)
+        if (errors.isNotEmpty()) return Outcome.Failure(errors.toValidationError())
+        return auth.forgotPassword(Validation.normalizeEmail(email))
+    }
+
+    suspend operator fun invoke(email: String, code: String, newPassword: String): Outcome<Unit> {
+        val errors = Validation.resetPassword(ResetPasswordRequest(email, code, newPassword))
+        if (errors.isNotEmpty()) return Outcome.Failure(errors.toValidationError())
+        return auth.resetPassword(Validation.normalizeEmail(email), code, newPassword)
     }
 }
 

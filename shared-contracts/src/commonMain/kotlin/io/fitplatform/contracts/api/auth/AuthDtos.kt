@@ -11,6 +11,19 @@ data class RegisterRequest(
     val timezone: String,
     /** A code from a friend: makes you friends, and lets you in where sign-up is closed. */
     val inviteCode: String? = null,
+    /** The code emailed after sending this without one, where the server confirms emails. */
+    val emailCode: String? = null,
+)
+
+@Serializable
+data class ForgotPasswordRequest(val email: String)
+
+@Serializable
+data class ResetPasswordRequest(
+    val email: String,
+    /** From the email that [ForgotPasswordRequest] sent. */
+    val code: String,
+    val newPassword: String,
 )
 
 @Serializable

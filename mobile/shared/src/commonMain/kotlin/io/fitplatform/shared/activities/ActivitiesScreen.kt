@@ -43,11 +43,8 @@ import io.fitplatform.designsystem.FitSheet
 import io.fitplatform.designsystem.PagePart
 import io.fitplatform.designsystem.RoundButton
 import io.fitplatform.designsystem.SectionTitle
-import io.fitplatform.designsystem.SkyDot
-import io.fitplatform.designsystem.SkyLine
 import io.fitplatform.designsystem.StatGrid
 import io.fitplatform.designsystem.StatValue
-import io.fitplatform.designsystem.TrailColor
 import io.fitplatform.designsystem.part
 import io.fitplatform.domain.ActivitySummary
 import io.fitplatform.domain.ServerClock
@@ -70,7 +67,6 @@ import io.fitplatform.shared.resources.tab_activities
 import io.fitplatform.shared.trophies.Trophy
 import io.fitplatform.shared.trophies.TrophyBadge
 import io.fitplatform.shared.ui.PageTitle
-import io.fitplatform.shared.ui.SkyLineText
 import io.fitplatform.shared.ui.SkyTop
 import io.fitplatform.shared.ui.TestTags
 import io.fitplatform.shared.ui.loadingPart
@@ -112,7 +108,6 @@ fun ActivitiesScreen(onOpen: (String) -> Unit, modifier: Modifier = Modifier, ch
     }
 
     var picking by rememberSaveable { mutableStateOf(false) }
-    val month = remember(s.recent, s.filter, s.units, zone, today) { FeedMonth.of(s.recent, s.filter, today, zone, s.units) }
 
     FitPage(
         modifier = modifier,
@@ -123,7 +118,7 @@ fun ActivitiesScreen(onOpen: (String) -> Unit, modifier: Modifier = Modifier, ch
             if (s.sports.size > 1) RoundButton(FitIcons.Filter, stringResource(Res.string.activities_filter), { picking = true }, Modifier.testTag(TestTags.ACTIVITY_FILTER), content = if (s.filter != null) FitColors.Accent else FitColors.White)
         },
         sky = true,
-        top = { MonthTop(if (s.activities.isEmpty()) null else month) },
+        top = { SkyTop(room = 104.dp) },
     ) {
         messagePart(s.message, s.messageIsError, vm::dismissMessage)
         when {
@@ -154,22 +149,6 @@ fun ActivitiesScreen(onOpen: (String) -> Unit, modifier: Modifier = Modifier, ch
     }
     if (picking) FilterSheet(s.sports, s.filter, { picking = false }) { vm.setFilter(it); picking = false }
 }
-
-/** This month: how far, how many, and each day of it with a run as a dot along the hills, larger for further. */
-@Composable
-private fun MonthTop(month: FeedMonth?) {
-    if (month == null) return SkyTop(room = 104.dp)
-    SkyTop(
-        Modifier.testTag(TestTags.FEED_MONTH), room = 112.dp,
-        lines = MonthPath,
-        dots = remember(month) { month.days.map { SkyDot(it.at, 4.dp + 4.dp * it.size, FitColors.Accent) } + SkyDot(month.today, 5.dp, FitColors.White, pulse = true) },
-    ) {
-        Text(month.title.resolve(), style = MaterialTheme.typography.displaySmall)
-        SkyLineText(month.line.resolve())
-    }
-}
-
-private val MonthPath = listOf(SkyLine(TrailColor, dotted = true))
 
 @Composable
 private fun FilterSheet(sports: List<Sport>, filter: Sport?, onDismiss: () -> Unit, onFilter: (Sport?) -> Unit) {

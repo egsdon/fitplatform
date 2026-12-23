@@ -1,6 +1,6 @@
 # 6. What only you can provide
 
-The app runs on your phone and those of friends you invite, and talks to a server you run. Each person can link their own Garmin account. It isn't in an app store yet; for one, Garmin takes its Connect Developer Program ([04-garmin-integration.md](04-garmin-integration.md)). Your three goals, and what each needs from you:
+The app runs on your phone and those of friends you invite, and talks to a server you run. Only your own Garmin account is linked. It isn't in an app store yet; for one, Garmin takes its Connect Developer Program ([04-garmin-integration.md](04-garmin-integration.md)). Your three goals, and what each needs from you:
 
 | Goal | What it needs from you | Item |
 |---|---|---|
@@ -16,7 +16,7 @@ Each item says why it's needed, how to get it, where it goes, and what's ready o
 
 - **Why:** activities from your watch come through it. Garmin made this tier for people building tools for their own data. It's free, self-serve, with no application. It covers activities (summaries and FIT files) and health data, but not the Training API (item 2). The server asks Garmin for new activities when you open the app, and every 10 minutes.
 - **How:** sign in at [connect.garmin.com](https://connect.garmin.com), then Settings → Personal API token (`connect.garmin.com/app/settings/personalApiToken`). Create the key, with the longest validity offered (365 days).
-- **Where it goes:** in the app, under Me → Settings → Garmin Connect. The server checks it with Garmin and keeps it encrypted; it isn't saved on the phone. The server needs `TOKEN_ENCRYPTION_KEY`. Friends link theirs the same way. Or, without the app: on your computer, in `.fitplatform\garmin.env` in your user folder, as `GARMIN_PERSONAL_API_KEY=<the key>`. Then one command puts it on the server without showing it ([infra/server/README.md](../infra/server/README.md), "The Garmin key").
+- **Where it goes:** in the app, under Me → Settings → Garmin Connect. The server checks it with Garmin and keeps it encrypted; it isn't saved on the phone. The server needs `TOKEN_ENCRYPTION_KEY`. It must be the only email in `ALLOWED_EMAILS`. Or, without the app: on your computer, in `.fitplatform\garmin.env` in your user folder, as `GARMIN_PERSONAL_API_KEY=<the key>`. Then one command puts it on the server without showing it ([infra/server/README.md](../infra/server/README.md), "The Garmin key").
 - **Ready on our side:**
   - the sync: new activities, and your older ones a few at a time ([04-garmin-integration.md](04-garmin-integration.md) §4.2);
   - FIT parsing, which turns a file into an activity with its laps, splits and best efforts;
@@ -113,6 +113,21 @@ The app talks to your own server: the backend and its database. The server also 
   - a backup every night.
 
   CI starts the same stack on every change and checks HTTPS, the sign-up rule and a backup.
+
+## 9. An email account for the server
+
+- **Why:** the server emails a code to confirm a new account and to reset a password. Until then both are off, and new people need an invite code.
+- **How, free, for a small group:** a Gmail account with [2-Step Verification](https://myaccount.google.com/security) on, then an [app password](https://myaccount.google.com/apppasswords) for it. Better a new account than your own: people see its address. For a store, a mail service and your own domain, so the codes don't land in spam.
+- **Where it goes:** a file `mail.env` in `.fitplatform`, in your user folder, then the command at the top of [mail.sh](../infra/server/mail.sh):
+
+  ```
+  MAIL_HOST=smtp.gmail.com
+  MAIL_USER=<the address>
+  MAIL_PASSWORD=<the app password>
+  OPEN_SIGN_UP=true
+  ```
+  Leave the last line out to keep it to invited people.
+- **Ready on our side:** the codes, the pages in the app, and limits on how many go out.
 
 ## Optional
 

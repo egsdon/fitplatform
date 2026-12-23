@@ -13,9 +13,9 @@ import java.util.Base64
 import java.util.UUID
 
 /**
- * People's Garmin Personal API keys. A key reads the data of the person who made it, so each gives their own in the
- * app, where it is kept encrypted and used for nobody else. The one in the server's settings is the owner's, on a
- * server with exactly one allowed email.
+ * Garmin Personal API keys: the one the server's owner gave in the app, kept encrypted, and the one in its settings.
+ * Garmin means them for one's own use, not for an app with many people, so only the owner of a server with exactly one
+ * allowed email can give one. Everything a key brings is still kept apart by person.
  */
 @Component
 class GarminKeys(
@@ -32,8 +32,10 @@ class GarminKeys(
     /** Whose the server's own key is; null before that account exists. */
     private fun owner(): UUID? = ownerEmail?.let { users.findByEmail(it)?.id }
 
-    /** Whether people give their own keys in the app: they can be kept encrypted, and nobody signs in at Garmin instead. */
-    val accepted: Boolean = cipher != null && !props.anySet
+    /** Whether [userId] can give a key in the app: they are the owner, and it can be kept encrypted. */
+    fun accepts(userId: UUID): Boolean = accepted && owner() == userId
+
+    private val accepted: Boolean = cipher != null && !props.anySet
 
     fun any(userId: UUID): Boolean = all(userId).isNotEmpty()
 

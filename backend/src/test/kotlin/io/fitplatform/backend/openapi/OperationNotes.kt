@@ -39,7 +39,19 @@ val operationNotes: Map<String, OperationNotes> = mapOf(
     "authRegister" to OperationNotes(
         summary = "Create an account",
         description = "Returns tokens, so the new account is signed in. `409 EMAIL_TAKEN` when the email already has " +
-            "an account; `400 VALIDATION_FAILED` with `fieldErrors` for invalid fields.",
+            "an account; `400 VALIDATION_FAILED` with `fieldErrors` for invalid fields. Where the server can send email, " +
+            "`403 EMAIL_CODE_NEEDED` without `emailCode`: a code went to the address, so send the same again with it. " +
+            "`403 REGISTRATION_CLOSED` where only listed emails and invite codes open an account.",
+    ),
+    "authForgotPassword" to OperationNotes(
+        summary = "Ask for a code to set a new password",
+        description = "Emails six digits, for 15 minutes, if the address has an account. The answer doesn't say whether it has. " +
+            "`503 EMAIL_NOT_CONFIGURED` where the server can't send email.",
+    ),
+    "authResetPassword" to OperationNotes(
+        summary = "Set a new password with the emailed code",
+        description = "Returns tokens, so this device is signed in; every other sign-in ends. `400 VALIDATION_FAILED` on `code` " +
+            "when it isn't right, was used, or is too old; five wrong ones end it.",
     ),
     "authLogin" to OperationNotes(
         summary = "Sign in",
@@ -586,20 +598,20 @@ val operationNotes: Map<String, OperationNotes> = mapOf(
     "integrationList" to OperationNotes(
         summary = "List connections to other services",
         description = "One entry per service, connected or not. `configured` is whether there is a key to use for you; " +
-            "`capabilities` says what works through it today. With your own Garmin Personal API key `activityImport` is " +
-            "true. `takesKey` is whether you can give one here. Keys and tokens are never sent.",
+            "`capabilities` says what works through it today. With the owner's Garmin Personal API key `activityImport` is " +
+            "true for them. `takesKey` is whether you can give one here. Keys and tokens are never sent.",
     ),
     "integrationConnectGarmin" to OperationNotes(
         summary = "Start connecting Garmin",
         description = "Answers the address of Garmin's sign-in page, with a PKCE challenge (S256) and a `state` that " +
             "works once, for 10 minutes. Open it in the system browser; Garmin then sends it to the callback. " +
-            "With your own Personal API key there is no page: the key is checked and the address is the app's own " +
+            "With the owner's Personal API key there is no page: the key is checked and the address is the app's own " +
             "link, with the result. `503 GARMIN_NOT_CONFIGURED` when this server has no Garmin key.",
     ),
     "integrationSetGarminKey" to OperationNotes(
         summary = "Give your Garmin Personal API key",
         description = "Checks the key from Garmin Connect (Settings → Personal API token) with Garmin, keeps it " +
-            "encrypted, and starts the sync; also to replace one that ended. Used for you alone; only where " +
+            "encrypted, and starts the sync; also to replace one that ended. Only for the server's owner, where " +
             "`takesKey` is true. `400 GARMIN_KEY_REFUSED` when Garmin doesn't accept it and `502 GARMIN_UNAVAILABLE` " +
             "when it can't be reached: nothing changes. `503 GARMIN_NOT_CONFIGURED` when this server can't take one. " +
             "Send no `Idempotency-Key`: the server keeps no fingerprint of a request carrying a key.",

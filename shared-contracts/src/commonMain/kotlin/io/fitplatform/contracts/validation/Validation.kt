@@ -2,6 +2,7 @@ package io.fitplatform.contracts.validation
 
 import io.fitplatform.contracts.api.auth.LoginRequest
 import io.fitplatform.contracts.api.auth.RegisterRequest
+import io.fitplatform.contracts.api.auth.ResetPasswordRequest
 import io.fitplatform.contracts.api.error.FieldError
 import io.fitplatform.contracts.api.profile.UpdateProfileRequest
 import kotlinx.datetime.DatePeriod
@@ -19,6 +20,7 @@ object Validation {
     const val PASSWORD_MAX = 128
     const val DISPLAY_NAME_MAX = 60
     const val EMAIL_MAX = 254
+    const val EMAIL_CODE_LENGTH = 6
     const val PHONE_MAX = 32
 
     private val emailRegex = Regex("^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$")
@@ -79,6 +81,13 @@ object Validation {
         if (r.email.isBlank()) add(FieldError("email", "REQUIRED", "Enter your email address"))
         if (r.password.isEmpty()) add(FieldError("password", "REQUIRED", "Enter your password"))
     }
+
+    /** Six digits, however they are spaced. */
+    fun emailCode(code: String, field: String): List<FieldError> =
+        if (code.count { it in '0'..'9' } == EMAIL_CODE_LENGTH) emptyList() else listOf(FieldError(field, "INVALID_CODE", "Enter the $EMAIL_CODE_LENGTH digits"))
+
+    fun resetPassword(r: ResetPasswordRequest): List<FieldError> =
+        email(r.email) + emailCode(r.code, "code") + newPassword(r.newPassword, "newPassword")
 
     /** [today] is the user's local date; injected so the rule is testable and clock-free. */
     fun profile(p: UpdateProfileRequest, today: LocalDate): List<FieldError> = buildList {

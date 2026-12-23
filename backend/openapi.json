@@ -37,6 +37,10 @@
       "description": "What the AI coach knows about you, each number with where it came from."
     },
     {
+      "name": "Friends",
+      "description": "Your friends by points, and the one-time codes that make friends."
+    },
+    {
       "name": "Gym",
       "description": "What you lifted in your strength activities, beside the sets your watch counted."
     },
@@ -1175,6 +1179,159 @@
                 }
               }
             }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        }
+      }
+    },
+    "/api/v1/friends": {
+      "get": {
+        "tags": [
+          "Friends"
+        ],
+        "summary": "You and your friends, by this week's points",
+        "description": "`points` are those of the last 28 days, as in the town's ranking. `opensAccounts` says whether your codes also let someone sign up.",
+        "operationId": "friendsAll",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FriendsDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Friends"
+        ],
+        "summary": "Use a friend's code",
+        "description": "You both then see each other's name and points.",
+        "operationId": "friendsAdd",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/IdempotencyKey"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AddFriendRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FriendsDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        }
+      }
+    },
+    "/api/v1/friends/invites": {
+      "post": {
+        "tags": [
+          "Friends"
+        ],
+        "summary": "Make a code for a friend",
+        "description": "It works once, for 14 days. On a server that lists who may sign up, a code from one of those listed also opens an account. The 20 newest unused codes work; older ones stop.",
+        "operationId": "friendsInvite",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/IdempotencyKey"
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InviteDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        }
+      }
+    },
+    "/api/v1/friends/{id}": {
+      "delete": {
+        "tags": [
+          "Friends"
+        ],
+        "summary": "Stop being friends, for both",
+        "operationId": "friendsRemove",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "The friend's id.",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/IdempotencyKey"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FriendsDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
           },
           "401": {
             "$ref": "#/components/responses/Unauthenticated"
@@ -4756,6 +4913,17 @@
           }
         }
       },
+      "AddFriendRequest": {
+        "type": "object",
+        "required": [
+          "code"
+        ],
+        "properties": {
+          "code": {
+            "type": "string"
+          }
+        }
+      },
       "AdviceAnswerRequest": {
         "type": "object",
         "required": [
@@ -5781,6 +5949,53 @@
           }
         }
       },
+      "FriendDto": {
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "points",
+          "weekPoints",
+          "you"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "points": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "weekPoints": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "you": {
+            "type": "boolean"
+          }
+        }
+      },
+      "FriendsDto": {
+        "type": "object",
+        "required": [
+          "runners",
+          "opensAccounts"
+        ],
+        "properties": {
+          "runners": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/FriendDto"
+            }
+          },
+          "opensAccounts": {
+            "type": "boolean"
+          }
+        }
+      },
       "GarminFitnessAgeDto": {
         "type": "object",
         "required": [
@@ -6270,6 +6485,26 @@
               "string",
               "null"
             ]
+          }
+        }
+      },
+      "InviteDto": {
+        "type": "object",
+        "required": [
+          "code",
+          "expiresAt",
+          "opensAccount"
+        ],
+        "properties": {
+          "code": {
+            "type": "string"
+          },
+          "expiresAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "opensAccount": {
+            "type": "boolean"
           }
         }
       },
@@ -7932,6 +8167,12 @@
           },
           "timezone": {
             "type": "string"
+          },
+          "inviteCode": {
+            "type": [
+              "string",
+              "null"
+            ]
           }
         }
       },
@@ -9366,6 +9607,7 @@
       "TrainingGoal": {
         "type": "string",
         "enum": [
+          "FIRST_FIVE_K",
           "FIVE_K",
           "TEN_K",
           "HALF_MARATHON",

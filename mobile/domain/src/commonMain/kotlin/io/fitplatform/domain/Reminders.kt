@@ -47,6 +47,10 @@ interface ReminderSettings {
     fun easyCardTurned(): LocalDate? = null
     fun turnEasyCard(day: LocalDate?) {}
 
+    /** A new account is still to be asked what it is here for. */
+    fun welcomeDue(): Boolean = false
+    fun setWelcomeDue(due: Boolean) {}
+
     /** The year whose video was opened from Home. */
     fun yearSeen(): Int? = null
     fun seeYear(year: Int?) {}

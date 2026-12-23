@@ -36,6 +36,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -65,6 +66,8 @@ import io.fitplatform.shared.activities.ActivitiesPanes
 import io.fitplatform.shared.activities.ActivityDetailScreen
 import io.fitplatform.shared.auth.LoginScreen
 import io.fitplatform.shared.auth.RegisterScreen
+import io.fitplatform.shared.auth.WelcomeBook
+import io.fitplatform.shared.auth.WelcomeScreen
 import io.fitplatform.shared.calendar.CalendarScreen
 import io.fitplatform.shared.calendar.NewWorkoutScreen
 import io.fitplatform.shared.calendar.PlanDraftScreen
@@ -75,6 +78,7 @@ import io.fitplatform.shared.calendar.RaceScreen
 import io.fitplatform.shared.calendar.WorkoutEditorScreen
 import io.fitplatform.shared.calendar.WorkoutScreen
 import io.fitplatform.shared.calendar.WorkoutStart
+import io.fitplatform.shared.friends.FriendsScreen
 import io.fitplatform.shared.gym.GymEditScreen
 import io.fitplatform.shared.gym.GymScreen
 import io.fitplatform.shared.home.HomeScreen
@@ -138,6 +142,7 @@ import org.koin.compose.viewmodel.koinViewModel
 @Serializable data object TrophiesRoute
 @Serializable data object RankRoute
 @Serializable data object ThenNowRoute
+@Serializable data object FriendsRoute
 @Serializable data object SettingsRoute
 @Serializable data object WatchSetupRoute
 
@@ -170,7 +175,13 @@ fun App() {
                     CircularProgressIndicator()
                 }
                 SessionState.SignedOut -> AuthFlow()
-                is SessionState.SignedIn -> MainShell()
+                is SessionState.SignedIn -> {
+                    val welcome = koinInject<WelcomeBook>()
+                    val due by welcome.due.collectAsStateWithLifecycle()
+                    // Outlives the welcome page, which saves the units on its way out.
+                    val scope = rememberCoroutineScope()
+                    if (due) WelcomeScreen(scope) else MainShell()
+                }
             }
         } }
     }
@@ -196,6 +207,12 @@ private fun MainShell() {
     // Only while the app is in front: the hour, and the weather where the last run was.
     LaunchedEffect(sky, owner) { owner.repeatOnLifecycle(Lifecycle.State.STARTED) { sky.follow() } }
     val nav = rememberNavController()
+    // What a new account came for opens once, over Home.
+    val welcome = koinInject<WelcomeBook>()
+    LaunchedEffect(nav) {
+        val choice = welcome.take() ?: return@LaunchedEffect
+        if (choice.plan) nav.navigate(NewPlanRoute(choice.goal?.name)) else nav.navigate(FriendsRoute)
+    }
     val backStack by nav.currentBackStack.collectAsStateWithLifecycle()
     // The tab of the nearest tab screen in the back stack: a run opened from the plan keeps Plan selected.
     val current = backStack.lastOrNull { it.tab() != null }?.tab() ?: Tab.HOME
@@ -231,7 +248,7 @@ private fun MainShellLayout(nav: NavHostController, current: Tab, onTab: Boolean
                     onWatchYear = { year -> nav.navigate(YearRoute(year)) { launchSingleTop = true } },
                 )
             }
-            composable<ActivitiesRoute> { ActivitiesPanes(onOpenStreets = { nav.navigate(StreetsRoute) { launchSingleTop = true } }, onOpen = { id -> nav.navigate(ActivityDetailRoute(id)) }, onWriteGym = { id -> nav.navigate(GymEditRoute(id)) { launchSingleTop = true } }) }
+            composable<ActivitiesRoute> { ActivitiesPanes(onRecord = { nav.navigate(RecordRoute) { launchSingleTop = true } }, onOpenStreets = { nav.navigate(StreetsRoute) { launchSingleTop = true } }, onOpen = { id -> nav.navigate(ActivityDetailRoute(id)) }, onWriteGym = { id -> nav.navigate(GymEditRoute(id)) { launchSingleTop = true } }) }
             composable<ActivityDetailRoute> { entry ->
                 ActivityDetailScreen(
                     entry.toRoute<ActivityDetailRoute>().id,
@@ -259,6 +276,7 @@ private fun MainShellLayout(nav: NavHostController, current: Tab, onTab: Boolean
                     onOpenActivity = { activityId -> nav.navigate(ActivityDetailRoute(activityId)) },
                     onEdit = { nav.navigate(WorkoutEditorRoute(id = id)) },
                     onSetUpWatch = setUpWatch,
+                    onStart = { nav.navigate(RecordRoute) { launchSingleTop = true } },
                 )
             }
             composable<NewWorkoutRoute> { entry ->
@@ -334,6 +352,7 @@ private fun MainShellLayout(nav: NavHostController, current: Tab, onTab: Boolean
                     onOpenTrophies = { nav.navigate(TrophiesRoute) { launchSingleTop = true } },
                     onOpenStreets = { nav.navigate(StreetsRoute) { launchSingleTop = true } },
                     onOpenRank = { nav.navigate(RankRoute) { launchSingleTop = true } },
+                    onOpenFriends = { nav.navigate(FriendsRoute) { launchSingleTop = true } },
                     onOpenThenNow = { nav.navigate(ThenNowRoute) { launchSingleTop = true } },
                 )
             }
@@ -368,9 +387,11 @@ private fun MainShellLayout(nav: NavHostController, current: Tab, onTab: Boolean
                     onOpenGym = { nav.navigate(GymRoute) { launchSingleTop = true } },
                     onOpenSettings = { nav.navigate(SettingsRoute) { launchSingleTop = true } },
                     onOpenRank = { nav.navigate(RankRoute) { launchSingleTop = true } },
+                    onOpenFriends = { nav.navigate(FriendsRoute) { launchSingleTop = true } },
                 )
             }
             composable<RankRoute> { RankScreen(onBack = { nav.popIfOn(RankRoute::class) }) }
+            composable<FriendsRoute> { FriendsScreen(onBack = { nav.popIfOn(FriendsRoute::class) }) }
             composable<ThenNowRoute> { ThenNowScreen(onBack = { nav.popIfOn(ThenNowRoute::class) }) }
             composable<WatchSetupRoute> { WatchSetupScreen(onBack = { nav.popIfOn(WatchSetupRoute::class) }) }
             composable<LicencesRoute> { LicencesScreen(onBack = { nav.popIfOn(LicencesRoute::class) }) }

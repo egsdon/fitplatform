@@ -1,0 +1,165 @@
+package io.fitplatform.backend.friends
+
+import io.fitplatform.backend.common.ApiException
+import io.fitplatform.backend.common.toOffsetDateTime
+import io.fitplatform.backend.common.userId
+import io.fitplatform.backend.common.uuid
+import io.fitplatform.backend.config.SecurityProperties
+import io.fitplatform.backend.rank.RunnerPoints
+import io.fitplatform.contracts.api.ApiPaths
+import io.fitplatform.contracts.api.error.ErrorCodes
+import io.fitplatform.contracts.api.error.FieldError
+import io.fitplatform.contracts.api.friends.AddFriendRequest
+import io.fitplatform.contracts.api.friends.FriendDto
+import io.fitplatform.contracts.api.friends.FriendsDto
+import io.fitplatform.contracts.api.friends.InviteDto
+import io.fitplatform.contracts.validation.Validation
+import java.security.SecureRandom
+import java.time.Clock
+import java.util.UUID
+import kotlin.time.Duration.Companion.days
+import kotlin.time.Instant
+import kotlin.time.toKotlinInstant
+import org.springframework.http.HttpStatus
+import org.springframework.jdbc.core.simple.JdbcClient
+import org.springframework.security.core.annotation.AuthenticationPrincipal
+import org.springframework.security.oauth2.jwt.Jwt
+import org.springframework.stereotype.Repository
+import org.springframework.stereotype.Service
+import org.springframework.transaction.annotation.Transactional
+import org.springframework.web.bind.annotation.DeleteMapping
+import org.springframework.web.bind.annotation.GetMapping
+import org.springframework.web.bind.annotation.PathVariable
+import org.springframework.web.bind.annotation.PostMapping
+import org.springframework.web.bind.annotation.RequestBody
+import org.springframework.web.bind.annotation.ResponseStatus
+import org.springframework.web.bind.annotation.RestController
+
+@Repository
+class FriendRepository(private val jdbc: JdbcClient) {
+    /** Friends with their names. */
+    fun of(userId: UUID): List<Pair<UUID, String>> = jdbc.sql(
+        "select p.user_id, p.display_name from friendship f join user_profile p on p.user_id = f.friend_id where f.user_id = :u order by p.user_id",
+    ).param("u", userId).query { rs, _ -> rs.uuid("user_id") to rs.getString("display_name") }.list()
+
+    fun name(userId: UUID): String =
+        jdbc.sql("select display_name from user_profile where user_id = :u").param("u", userId).query(String::class.java).single()
+
+    fun join(a: UUID, b: UUID, now: Instant) {
+        jdbc.sql("insert into friendship (user_id, friend_id, since) values (:a, :b, :now), (:b, :a, :now) on conflict do nothing")
+            .param("a", a).param("b", b).param("now", now.toOffsetDateTime()).update()
+    }
+
+    fun part(a: UUID, b: UUID): Boolean =
+        jdbc.sql("delete from friendship where (user_id = :a and friend_id = :b) or (user_id = :b and friend_id = :a)").param("a", a).param("b", b).update() > 0
+
+    /** Keeps the newest codes only: an older one nobody used stops working. */
+    fun saveInvite(code: String, userId: UUID, now: Instant, expiresAt: Instant, keep: Int) {
+        jdbc.sql("insert into invite (code, user_id, created_at, expires_at) values (:c, :u, :now, :ends)")
+            .param("c", code).param("u", userId).param("now", now.toOffsetDateTime()).param("ends", expiresAt.toOffsetDateTime()).update()
+        jdbc.sql(
+            """
+            delete from invite where user_id = :u and used_at is null and (expires_at <= :now or code not in
+              (select code from invite where user_id = :u and used_at is null order by created_at desc, code limit :keep))
+            """,
+        ).param("u", userId).param("now", now.toOffsetDateTime()).param("keep", keep).update()
+    }
+
+    /** Whose code it is, while it can still be used. */
+    fun inviter(code: String, now: Instant): UUID? =
+        jdbc.sql("select user_id from invite where code = :c and used_at is null and expires_at > :now")
+            .param("c", code).param("now", now.toOffsetDateTime()).query { rs, _ -> rs.uuid("user_id") }.optional().orElse(null)
+
+    /** False when someone else was faster. */
+    fun use(code: String, by: UUID, now: Instant): Boolean =
+        jdbc.sql("update invite set used_by = :by, used_at = :now where code = :c and used_at is null and expires_at > :now")
+            .param("c", code).param("by", by).param("now", now.toOffsetDateTime()).update() == 1
+}
+
+/** One-time codes between people: see V32__friends.sql. */
+@Service
+class Invites(private val repo: FriendRepository, private val jdbc: JdbcClient, security: SecurityProperties, private val clock: Clock) {
+    private val random = SecureRandom()
+    private val allowed = security.allowedEmails.map(Validation::normalizeEmail).filter { it.isNotEmpty() }
+
+    /** Whether [userId]'s codes let someone new in: the owner's do, and everyone's on a server open to all. */
+    fun opensAccounts(userId: UUID): Boolean =
+        allowed.isEmpty() || jdbc.sql("select email from user_account where id = :u").param("u", userId).query(String::class.java).optional().orElse(null) in allowed
+
+    @Transactional
+    fun make(userId: UUID): InviteDto {
+        val now = clock.instant().toKotlinInstant()
+        val code = (1..LENGTH).map { LETTERS[random.nextInt(LETTERS.length)] }.joinToString("")
+        repo.saveInvite(code, userId, now, now + LASTS, OPEN)
+        return InviteDto(code.chunked(LENGTH / 2).joinToString("-"), now + LASTS, opensAccounts(userId))
+    }
+
+    /** Whether [code] may open an account here. */
+    fun letsIn(code: String): Boolean = repo.inviter(plain(code), clock.instant().toKotlinInstant())?.let(::opensAccounts) == true
+
+    /** Uses [code] for [userId], who becomes the friend of whoever made it. [field] is where the form asked for it. */
+    @Transactional
+    fun use(code: String, userId: UUID, field: String) {
+        val now = clock.instant().toKotlinInstant()
+        val plain = plain(code)
+        val from = repo.inviter(plain, now) ?: throw invalid(field)
+        if (from == userId) throw ApiException.validation(listOf(FieldError(field, "OWN_CODE", "This is your own code: send it to a friend")))
+        if (!repo.use(plain, userId, now)) throw invalid(field)
+        repo.join(from, userId, now)
+    }
+
+    fun invalid(field: String): ApiException =
+        ApiException.validation(listOf(FieldError(field, "INVITE_INVALID", "This code doesn't work, or was used already")))
+
+    private fun plain(code: String) = code.uppercase().filter { it.isLetterOrDigit() }
+
+    companion object {
+        /** Without those that look alike: 0 and O, 1, I and L. */
+        private const val LETTERS = "ABCDEFGHJKMNPQRSTUVWXYZ23456789"
+        private const val LENGTH = 8
+
+        /** How many unused codes someone can have out at a time. */
+        const val OPEN = 20
+        val LASTS = 14.days
+    }
+}
+
+@Service
+class FriendsService(private val repo: FriendRepository, private val invites: Invites, private val points: RunnerPoints) {
+    fun of(userId: UUID): FriendsDto {
+        val all = listOf(userId to repo.name(userId)) + repo.of(userId)
+        return FriendsDto(
+            all.map { (id, name) ->
+                val p = points.of(id)
+                FriendDto(id.toString(), name, p.month, p.week, you = id == userId)
+            }.sortedWith(compareByDescending<FriendDto> { it.weekPoints }.thenByDescending { it.points }.thenBy { it.name }),
+            invites.opensAccounts(userId),
+        )
+    }
+
+    fun add(userId: UUID, code: String): FriendsDto {
+        invites.use(code, userId, "code")
+        return of(userId)
+    }
+
+    fun remove(userId: UUID, friendId: UUID): FriendsDto {
+        if (!repo.part(userId, friendId)) throw ApiException(HttpStatus.NOT_FOUND, ErrorCodes.NOT_FOUND, "Friend not found")
+        return of(userId)
+    }
+}
+
+@RestController
+class FriendsController(private val friends: FriendsService, private val invites: Invites) {
+    @GetMapping(ApiPaths.FRIENDS)
+    fun all(@AuthenticationPrincipal jwt: Jwt): FriendsDto = friends.of(jwt.userId())
+
+    @PostMapping(ApiPaths.FRIENDS)
+    fun add(@AuthenticationPrincipal jwt: Jwt, @RequestBody request: AddFriendRequest): FriendsDto = friends.add(jwt.userId(), request.code)
+
+    @DeleteMapping(ApiPaths.FRIEND)
+    fun remove(@AuthenticationPrincipal jwt: Jwt, @PathVariable id: UUID): FriendsDto = friends.remove(jwt.userId(), id)
+
+    @PostMapping(ApiPaths.FRIENDS_INVITES)
+    @ResponseStatus(HttpStatus.CREATED)
+    fun invite(@AuthenticationPrincipal jwt: Jwt): InviteDto = invites.make(jwt.userId())
+}

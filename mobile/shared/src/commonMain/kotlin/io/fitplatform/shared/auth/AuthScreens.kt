@@ -54,6 +54,8 @@ import io.fitplatform.shared.resources.auth_show
 import io.fitplatform.shared.resources.register_create
 import io.fitplatform.shared.resources.register_go_sign_in
 import io.fitplatform.shared.resources.register_have_one
+import io.fitplatform.shared.resources.register_invite
+import io.fitplatform.shared.resources.register_invite_hint
 import io.fitplatform.shared.resources.register_name
 import io.fitplatform.shared.resources.register_password_hint
 import io.fitplatform.shared.resources.register_subtitle
@@ -97,6 +99,10 @@ fun RegisterScreen(onBackToLogin: () -> Unit) {
         FitTextField(
             s.email, vm::onEmail, stringResource(Res.string.auth_email), Modifier.testTag(TestTags.REGISTER_EMAIL),
             error = s.fieldErrors["email"], placeholder = stringResource(Res.string.auth_email_hint), keyboardType = KeyboardType.Email, next = true,
+        )
+        FitTextField(
+            s.invite, vm::onInvite, stringResource(Res.string.register_invite), Modifier.testTag(TestTags.REGISTER_INVITE),
+            error = s.fieldErrors["inviteCode"], placeholder = stringResource(Res.string.register_invite_hint), next = true,
         )
         FitPasswordField(
             s.password, vm::onPassword, stringResource(Res.string.auth_password), Modifier.testTag(TestTags.REGISTER_PASSWORD),

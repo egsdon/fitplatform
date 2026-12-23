@@ -77,6 +77,7 @@ import io.fitplatform.shared.resolve
 import io.fitplatform.shared.resources.Res
 import io.fitplatform.shared.resources.action_try_again
 import io.fitplatform.shared.resources.count_weeks
+import io.fitplatform.shared.resources.friends_title
 import io.fitplatform.shared.resources.journey_title
 import io.fitplatform.shared.resources.progress_consistency
 import io.fitplatform.shared.resources.progress_easy_pace
@@ -154,7 +155,7 @@ import org.koin.compose.viewmodel.koinViewModel
 /** The Progress tab: where you ran, how much each week, and what it did to your fitness. */
 @Composable
 fun ProgressScreen(
-    onOpenActivity: (String) -> Unit, onOpenYear: () -> Unit = {}, onOpenJourney: () -> Unit = {}, onOpenTrophies: () -> Unit = {}, onOpenRank: () -> Unit = {}, onOpenThenNow: () -> Unit = {},
+    onOpenActivity: (String) -> Unit, onOpenYear: () -> Unit = {}, onOpenJourney: () -> Unit = {}, onOpenTrophies: () -> Unit = {}, onOpenRank: () -> Unit = {}, onOpenFriends: () -> Unit = {}, onOpenThenNow: () -> Unit = {},
     onOpenStreets: () -> Unit = {},
 ) {
     val vm = koinViewModel<ProgressViewModel>()
@@ -180,7 +181,7 @@ fun ProgressScreen(
         if (s.offline) part(key = "offline") { SmallNote(stringResource(Res.string.progress_offline), Modifier.padding(bottom = 12.dp)) }
         s.error?.takeIf { p != null }?.let { part(key = "error") { MessageBanner(it, Modifier.padding(bottom = 12.dp), isError = true) } }
         when {
-            p != null -> progressParts(p, s, vm, onOpenActivity, onOpenYear, onOpenJourney, onOpenTrophies, onOpenStreets, onOpenRank, onOpenThenNow)
+            p != null -> progressParts(p, s, vm, onOpenActivity, onOpenYear, onOpenJourney, onOpenTrophies, onOpenStreets, onOpenRank, onOpenFriends, onOpenThenNow)
             s.loading -> loadingPart()
             else -> part(key = "failed") {
                 EmptyState(
@@ -293,7 +294,7 @@ private fun LazyListScope.progressParts(
     onOpenJourney: () -> Unit,
     onOpenTrophies: () -> Unit,
     onOpenStreets: () -> Unit,
-    onOpenRank: () -> Unit,
+    onOpenRank: () -> Unit, onOpenFriends: () -> Unit,
     onOpenThenNow: () -> Unit,
 ) {
     val none = p.weeks.none { it.runs > 0 }
@@ -322,6 +323,7 @@ private fun LazyListScope.progressParts(
     }
     s.rank?.let { r ->
         part(key = "rank", top = 16.dp) { RankCard(r, onOpenRank) }
+        part(key = "friends", top = 10.dp) { RowsCard(listOf { FitRow(stringResource(Res.string.friends_title), Modifier.testTag(TestTags.OPEN_FRIENDS), onClick = onOpenFriends) }) }
         part(key = "challenges", top = 30.dp) { ChallengesPart(r.challenges) }
     }
     part(key = "explore", top = 30.dp) {

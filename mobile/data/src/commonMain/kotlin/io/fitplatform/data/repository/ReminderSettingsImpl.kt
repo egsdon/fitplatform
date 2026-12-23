@@ -55,6 +55,10 @@ class ReminderSettingsImpl(private val settings: Settings) : ReminderSettings {
         if (day == null) settings.remove(EASY_CARD) else settings.putInt(EASY_CARD, day.toEpochDays().toInt())
     }
 
+    override fun welcomeDue(): Boolean = settings.getBoolean(WELCOME, false)
+
+    override fun setWelcomeDue(due: Boolean) = settings.putBoolean(WELCOME, due)
+
     override fun yearSeen(): Int? = settings.getIntOrNull(YEAR)
 
     override fun seeYear(year: Int?) {
@@ -70,6 +74,7 @@ class ReminderSettingsImpl(private val settings: Settings) : ReminderSettings {
         const val STYLE = "notify_style"
         const val SEEN = "notify_seen_up_to"
         const val YEAR = "year_seen"
+        const val WELCOME = "welcome_due"
         const val EASY_CARD = "easy_card_turned"
         const val RANK = "rank_seen"
         const val TROPHIES = "trophies_seen"

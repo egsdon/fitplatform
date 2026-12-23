@@ -116,6 +116,12 @@ class Points(runs: List<PointRun>, today: LocalDate) {
 
     fun on(day: LocalDate): Int = (0 until DAYS).sumOf { byDay[day.minus(DatePeriod(days = it))] ?: 0 }
 
+    /** Those of [day]'s week up to it, Monday first. */
+    fun week(day: LocalDate): Int {
+        val monday = Challenges.monday(day)
+        return byDay.entries.sumOf { (on, points) -> if (on in monday..day) points else 0 }
+    }
+
     companion object {
         const val DAYS = 28
 

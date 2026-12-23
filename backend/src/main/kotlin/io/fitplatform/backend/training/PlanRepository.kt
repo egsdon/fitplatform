@@ -140,7 +140,7 @@ class PlanRepository(private val jdbc: JdbcClient) {
             update training_plan set status = 'COMPLETED', paused_on = null, ended_at = :now, updated_at = :now,
               version = version + 1, change_seq = nextval('sync_seq')
             where user_id = :u and end_date < :today
-              and (status = 'ACTIVE' or (status = 'PAUSED' and goal <> 'GENERAL_FITNESS'))
+              and (status = 'ACTIVE' or (status = 'PAUSED' and goal not in ('GENERAL_FITNESS', 'FIRST_FIVE_K')))
             """,
         ).param("u", userId).param("today", today.toJavaLocalDate()).param("now", now.toOffsetDateTime()).update()
     }

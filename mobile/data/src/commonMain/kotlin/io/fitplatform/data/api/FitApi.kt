@@ -11,6 +11,9 @@ import io.fitplatform.contracts.api.activity.NewShoeRequest
 import io.fitplatform.contracts.api.activity.ShoeDto
 import io.fitplatform.contracts.api.activity.ShoesDto
 import io.fitplatform.contracts.api.ApiPaths
+import io.fitplatform.contracts.api.friends.AddFriendRequest
+import io.fitplatform.contracts.api.friends.FriendsDto
+import io.fitplatform.contracts.api.friends.InviteDto
 import io.fitplatform.contracts.api.gym.GymExerciseDto
 import io.fitplatform.contracts.api.gym.GymLogDto
 import io.fitplatform.contracts.api.gym.SaveGymSessionRequest
@@ -297,6 +300,14 @@ class FitApi(engine: HttpClientEngine, config: ApiConfig, private val session: S
     suspend fun townRank(): TownRankDto = client.get(ApiPaths.RANK_TOWN).bodyOrThrow()
 
     suspend fun joinTownRank(on: Boolean): TownRankDto = client.put(ApiPaths.RANK_TOWN) { setBody(TownRankRequest(on)) }.bodyOrThrow()
+
+    suspend fun friends(): FriendsDto = client.get(ApiPaths.FRIENDS).bodyOrThrow()
+
+    suspend fun invite(): InviteDto = client.post(ApiPaths.FRIENDS_INVITES).bodyOrThrow()
+
+    suspend fun addFriend(code: String): FriendsDto = client.post(ApiPaths.FRIENDS) { setBody(AddFriendRequest(code)) }.bodyOrThrow()
+
+    suspend fun removeFriend(id: String): FriendsDto = client.delete(ApiPaths.friend(id)).bodyOrThrow()
 
     suspend fun streetRoutes(meters: Int): StreetRoutesDto = client.get(ApiPaths.STREET_ROUTES) { parameter("meters", meters) }.bodyOrThrow()
 

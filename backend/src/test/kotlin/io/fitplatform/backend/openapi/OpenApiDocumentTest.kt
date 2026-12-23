@@ -6,6 +6,8 @@ import io.fitplatform.contracts.api.account.ChangePasswordRequest
 import io.fitplatform.contracts.api.account.UpdateAccountRequest
 import io.fitplatform.contracts.api.activity.ActivityChangeRequest
 import io.fitplatform.contracts.api.activity.ActivitySummaryDto
+import io.fitplatform.contracts.api.friends.AddFriendRequest
+import io.fitplatform.contracts.api.friends.InviteDto
 import io.fitplatform.contracts.api.gym.GymExerciseDto
 import io.fitplatform.contracts.api.gym.GymSetDto
 import io.fitplatform.contracts.api.gym.SaveGymSessionRequest
@@ -325,6 +327,13 @@ class OpenApiDocumentTest : IntegrationTest() {
         api.call("streetsShare", 200, put(ApiPaths.STREETS_SHARING, StreetSharingRequest(false), token))
         api.call("townRankAll", 200, get(ApiPaths.RANK_TOWN, token))
         api.call("townRankJoin", 200, put(ApiPaths.RANK_TOWN, TownRankRequest(true), token))
+        api.call("friendsAll", 200, get(ApiPaths.FRIENDS, token))
+        val invite = api.call("friendsInvite", 201, postAction(ApiPaths.FRIENDS_INVITES, token)).decode<InviteDto>()
+        api.call("friendsAdd", 400, post(ApiPaths.FRIENDS, AddFriendRequest(invite.code), token))
+        val runner = register(displayName = "Ana")
+        api.call("friendsAdd", 200, post(ApiPaths.FRIENDS, AddFriendRequest(invite.code), runner.accessToken))
+        api.call("friendsRemove", 200, delete(ApiPaths.friend(runner.userId), token))
+        api.call("friendsRemove", 404, delete(ApiPaths.friend(runner.userId), token))
         api.call("mapTile", 404, get("${ApiPaths.MAP}/15/0/0.pbf"))
         api.call("mapLetters", 302, get("${ApiPaths.MAP}/fonts/Noto Sans Regular/0-255.pbf"))
         api.call("streetsRoutes", 200, get(ApiPaths.STREET_ROUTES, token).param("meters", "8000"))

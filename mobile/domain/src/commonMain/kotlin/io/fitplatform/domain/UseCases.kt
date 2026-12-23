@@ -13,10 +13,10 @@ import kotlin.time.Clock
  * reported instantly and offline. The server re-validates authoritatively.
  */
 class RegisterUseCase(private val auth: AuthRepository) {
-    suspend operator fun invoke(email: String, password: String, displayName: String, timezone: String): Outcome<Unit> {
+    suspend operator fun invoke(email: String, password: String, displayName: String, timezone: String, inviteCode: String? = null): Outcome<Unit> {
         val errors = Validation.register(RegisterRequest(email, password, displayName, timezone))
         if (errors.isNotEmpty()) return Outcome.Failure(errors.toValidationError())
-        return auth.register(Validation.normalizeEmail(email), password, displayName.trim(), timezone)
+        return auth.register(Validation.normalizeEmail(email), password, displayName.trim(), timezone, inviteCode?.trim()?.takeIf { it.isNotEmpty() })
     }
 }
 

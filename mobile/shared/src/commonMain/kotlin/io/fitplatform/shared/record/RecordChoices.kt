@@ -214,7 +214,7 @@ internal fun GuideCard(g: Guide, s: RecordState, units: UnitSystem, bpm: Int?, z
         val sport = g.definition.sport
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             Column(Modifier.weight(1f)) {
-                Text(listOf(uiText(WorkoutWords.purpose(step.intent, sport)), left(g, s, units, timer) ?: WorkoutWords.length(step.duration)).joinedBy(", ").resolve(), style = MaterialTheme.typography.titleLarge)
+                Text(listOf(uiText(WorkoutWords.purpose(step, sport)), left(g, s, units, timer) ?: WorkoutWords.length(step.duration)).joinedBy(", ").resolve(), style = MaterialTheme.typography.titleLarge)
                 val target = WorkoutWords.target(step.target, sport, units)?.let { if (step.target is StepTarget.Pace) listOf(it, WorkoutWords.paceUnit(sport, units)).joinedBy(" ") else it }
                 if (target != null) Text(target.resolve().replaceFirstChar(Char::uppercase), style = MaterialTheme.typography.bodyLarge, color = FitColors.Muted)
             }
@@ -229,7 +229,7 @@ internal fun GuideCard(g: Guide, s: RecordState, units: UnitSystem, bpm: Int?, z
             }
         }
         g.next?.let { n ->
-            val then = listOf(uiText(WorkoutWords.purpose(n.intent, sport)), WorkoutWords.length(n.duration)).joinedBy(", ")
+            val then = listOf(uiText(WorkoutWords.purpose(n, sport)), WorkoutWords.length(n.duration)).joinedBy(", ")
             Text(uiText(Res.string.record_then, then).resolve(), style = MaterialTheme.typography.bodyMedium, color = FitColors.Muted)
         }
     }

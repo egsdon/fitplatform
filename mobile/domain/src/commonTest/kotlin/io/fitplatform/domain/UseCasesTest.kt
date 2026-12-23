@@ -19,7 +19,7 @@ class UseCasesTest {
     private class RecordingAuth : AuthRepository {
         val calls = mutableListOf<String>()
         override val session: StateFlow<SessionState> = MutableStateFlow(SessionState.SignedOut)
-        override suspend fun register(email: String, password: String, displayName: String, timezone: String): Outcome<Unit> {
+        override suspend fun register(email: String, password: String, displayName: String, timezone: String, inviteCode: String?): Outcome<Unit> {
             calls += "register:$email:$displayName"
             return Outcome.Success(Unit)
         }

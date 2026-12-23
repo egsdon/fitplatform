@@ -75,6 +75,7 @@ import io.fitplatform.shared.activities.ActivityFormat
 import io.fitplatform.shared.activities.ActivityTile
 import io.fitplatform.shared.joinedBy
 import io.fitplatform.shared.profile.rememberFileSaver
+import io.fitplatform.shared.record.RecordSports
 import io.fitplatform.shared.resolve
 import io.fitplatform.shared.resources.Res
 import io.fitplatform.shared.resources.action_cancel
@@ -85,7 +86,7 @@ import io.fitplatform.shared.resources.calendar_not_saved_title
 import io.fitplatform.shared.resources.date_today
 import io.fitplatform.shared.resources.date_tomorrow
 import io.fitplatform.shared.resources.garmin_send
-import io.fitplatform.shared.resources.home_save_for_watch
+import io.fitplatform.shared.resources.home_start_run
 import io.fitplatform.shared.resources.move_dots
 import io.fitplatform.shared.resources.move_title
 import io.fitplatform.shared.resources.value_spm
@@ -165,7 +166,7 @@ private enum class WorkoutDialog { MOVE, DELETE, PICK_RUN, UNMATCH }
 
 /** A workout: what it asks for, and once a run is matched to it, how that went. */
 @Composable
-fun WorkoutScreen(id: String, onBack: () -> Unit, onOpenActivity: (String) -> Unit, onEdit: () -> Unit, onSetUpWatch: () -> Unit = {}) {
+fun WorkoutScreen(id: String, onBack: () -> Unit, onOpenActivity: (String) -> Unit, onEdit: () -> Unit, onSetUpWatch: () -> Unit = {}, onStart: () -> Unit = {}) {
     val vm = koinViewModel<WorkoutViewModel> { parametersOf(id) }
     val s by vm.state.collectAsStateWithLifecycle()
     val sending = koinViewModel<GarminSendingViewModel>()
@@ -230,7 +231,7 @@ fun WorkoutScreen(id: String, onBack: () -> Unit, onOpenActivity: (String) -> Un
                 )
             }
             w.status == ScheduledWorkoutStatus.COMPLETED -> doneParts(w, s, targets, zone, onOpenActivity) { dialog = it }
-            else -> plannedParts(w, s, zone, onOpenActivity, onEdit, vm, garmin, sending::workout, onSetUpWatch) { dialog = it }
+            else -> plannedParts(w, s, zone, onOpenActivity, onEdit, vm, garmin, sending::workout, onSetUpWatch, onStart) { dialog = it }
         }
     }
 
@@ -319,12 +320,14 @@ private fun LazyListScope.plannedParts(
     garmin: GarminSendingState,
     send: (String, Boolean) -> Unit,
     onSetUpWatch: () -> Unit,
+    onStart: () -> Unit,
     open: (WorkoutDialog) -> Unit,
 ) {
     val canSend = garmin.canSend(w, s.today)
     val sent = canSend && garmin.sent(w)
     val state = TrainingFormat.state(w, s.today)
     val skipped = w.status == ScheduledWorkoutStatus.SKIPPED
+    val startable = !skipped && w.scheduledOn == s.today && w.definition.sport in RecordSports
     part(key = "title") {
         val note = when {
             state == WorkoutState.MISSED -> Res.string.workout_not_done_on_the_day
@@ -335,17 +338,17 @@ private fun LazyListScope.plannedParts(
         if (note != null) Text(stringResource(note), style = MaterialTheme.typography.bodyLarge, color = FitColors.Accent)
         // One of a plan that was sent goes with it, and is taken off with it.
         if (sent) SentToGarmin(garmin, { send(w.id, false) }.takeIf { w.planId?.let(garmin::sent) != true }, onSetUpWatch, Modifier.padding(top = if (note != null) 12.dp else 0.dp))
-        Row(Modifier.fillMaxWidth().padding(top = if (note != null || sent) 12.dp else 0.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        if (startable) FitPrimaryButton(stringResource(Res.string.home_start_run), onStart, Modifier.fillMaxWidth().padding(top = if (note != null || sent) 12.dp else 0.dp).testTag(TestTags.START_WORKOUT))
+        Row(Modifier.fillMaxWidth().padding(top = if (startable) 8.dp else if (note != null || sent) 12.dp else 0.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             if (skipped) {
                 FitPrimaryButton(stringResource(Res.string.workout_plan_again), vm::unskip, Modifier.weight(1f), loading = s.busy)
             } else {
-                when {
-                    sent -> Unit
-                    canSend -> FitPrimaryButton(stringResource(Res.string.garmin_send), { send(w.id, true) }, Modifier.weight(1f).testTag(TestTags.GARMIN_SEND), loading = garmin.busy)
-                    else -> FitPrimaryButton(stringResource(Res.string.home_save_for_watch), vm::saveForWatch, Modifier.weight(1f), enabled = !s.busy, loading = garmin.asking)
+                if (canSend && !sent) {
+                    val name = stringResource(Res.string.garmin_send)
+                    val tagged = Modifier.weight(1f).testTag(TestTags.GARMIN_SEND)
+                    if (startable) FitSecondaryButton(name, { send(w.id, true) }, tagged, loading = garmin.busy) else FitPrimaryButton(name, { send(w.id, true) }, tagged, loading = garmin.busy)
                 }
-                if (w.canMove) FitSecondaryButton(stringResource(Res.string.workout_move), { open(WorkoutDialog.MOVE) }, if (sent) Modifier.weight(1f) else Modifier, enabled = !s.busy)
-                if (sent) FitSecondaryButton(stringResource(Res.string.workout_save_file), vm::saveForWatch, Modifier.weight(1f), enabled = !s.busy)
+                if (w.canMove) FitSecondaryButton(stringResource(Res.string.workout_move), { open(WorkoutDialog.MOVE) }, if (canSend && !sent) Modifier else Modifier.weight(1f), enabled = !s.busy)
             }
         }
     }
@@ -366,7 +369,8 @@ private fun LazyListScope.plannedParts(
     }
     part(key = "steps", top = 28.dp) {
         StepsList(w.definition, s.units, s.zones)
-        if (!w.isStrength) {
+        // Walking and running in turns has nothing to hold, so nothing to explain either.
+        if (!w.isStrength && w.definition.blocks().flatten().none { it.notes == WorkoutStep.WALK }) {
             SmallNote(stringResource(Res.string.workout_estimated_note), Modifier.padding(top = 12.dp))
             w.estimate.gaps.forEach { SmallNote(TrainingFormat.estimateGap(it).resolve(), Modifier.padding(top = 4.dp)) }
         }
@@ -377,6 +381,7 @@ private fun LazyListScope.plannedParts(
                 add { m -> FitSecondaryButton(stringResource(Res.string.workout_edit), onEdit, m.testTag(TestTags.EDIT_WORKOUT), enabled = !s.busy) }
                 add { m -> FitSecondaryButton(stringResource(if (w.isStrength) Res.string.workout_match_an_activity else Res.string.workout_match_a_run), { open(WorkoutDialog.PICK_RUN) }, m, enabled = !s.busy) }
                 add { m -> FitSecondaryButton(stringResource(Res.string.workout_skip_it), vm::skip, m, enabled = !s.busy) }
+                add { m -> FitSecondaryButton(stringResource(Res.string.workout_save_file), vm::saveForWatch, m, enabled = !s.busy) }
             }
             if (w.canDelete) add { m -> FitSecondaryButton(stringResource(Res.string.action_delete), { open(WorkoutDialog.DELETE) }, m, enabled = !s.busy) }
         }
@@ -482,8 +487,8 @@ private fun StepOrRepeat(step: WorkoutStep, sport: Sport, units: UnitSystem, zon
 
 @Composable
 private fun StepRow(step: WorkoutStep.Single, sport: Sport, units: UnitSystem, zones: List<HeartRateZoneDto>, strong: Boolean) {
-    val purpose = stringResource(WorkoutWords.purpose(step.intent, sport))
-    val exercise = step.notes?.takeIf { it.isNotBlank() }
+    val purpose = stringResource(WorkoutWords.purpose(step, sport))
+    val exercise = step.notes?.takeIf { it.isNotBlank() && it != WorkoutStep.WALK }
     if (sport == Sport.STRENGTH && (exercise != null || step.intent == StepIntent.REST)) {
         Row(
             Modifier.fillMaxWidth().padding(vertical = 10.dp).semantics(mergeDescendants = true) { },
@@ -502,7 +507,7 @@ private fun StepRow(step: WorkoutStep.Single, sport: Sport, units: UnitSystem, z
                 Text(WorkoutWords.length(step.duration).resolve(), style = if (step.duration.isShort) MaterialTheme.typography.titleLarge else MaterialTheme.typography.titleMedium)
                 Text(purpose, style = MaterialTheme.typography.bodyMedium, color = FitColors.Muted)
             }
-            Column(horizontalAlignment = Alignment.End) {
+            if (step.notes != WorkoutStep.WALK) Column(horizontalAlignment = Alignment.End) {
                 Text(
                     WorkoutWords.targetOrNone(step, sport, units).resolve().replaceFirstChar { it.uppercase() },
                     style = MaterialTheme.typography.titleMedium,
@@ -512,7 +517,7 @@ private fun StepRow(step: WorkoutStep.Single, sport: Sport, units: UnitSystem, z
                 WorkoutWords.beats(step.target, zones)?.let { Text(it.resolve(), style = MaterialTheme.typography.bodyMedium, color = FitColors.Muted) }
             }
         }
-        step.notes?.takeIf { it.isNotBlank() }?.let { SmallNote(it, Modifier.padding(top = 2.dp)) }
+        exercise?.let { SmallNote(it, Modifier.padding(top = 2.dp)) }
     }
 }
 

@@ -37,6 +37,7 @@ import org.jetbrains.compose.resources.stringResource
 
 /** How high the hill of a goal is, of the marathon's. A picture, not a measure. */
 private fun climb(goal: TrainingGoal) = when (goal) {
+    TrainingGoal.FIRST_FIVE_K -> 0.15f
     TrainingGoal.FIVE_K -> 0.25f
     TrainingGoal.GENERAL_FITNESS -> 0.4f
     TrainingGoal.TEN_K -> 0.5f

@@ -42,6 +42,11 @@ sealed interface WorkoutStep {
     @Serializable
     @SerialName("REPEAT")
     data class Repeat(val count: Int, val steps: List<WorkoutStep>) : WorkoutStep
+
+    companion object {
+        /** The note of a step to walk: apps then say "Walk" for it, whatever its intent. */
+        const val WALK = "Walk"
+    }
 }
 
 @Serializable

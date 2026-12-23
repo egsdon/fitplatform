@@ -277,12 +277,16 @@ fun PlanScreen(id: String, onBack: () -> Unit, onOpenWorkout: (String) -> Unit, 
                         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) { plan.warnings.forEach { MessageBanner(it.message) } }
                     }
                 }
-                if (plan.summary.status == PlanStatus.ACTIVE || plan.summary.status == PlanStatus.DRAFT) {
+                // A first 5K has the same sessions for everyone: no strength, no paces, nothing measured.
+                val first = plan.summary.goal == TrainingGoal.FIRST_FIVE_K
+                if (!first && (plan.summary.status == PlanStatus.ACTIVE || plan.summary.status == PlanStatus.DRAFT)) {
                     part(key = "strength", top = 24.dp) { StrengthDays(s.strengthAsked ?: plan.inputs.strengthPerWeek, vm::setStrength) }
                 }
                 weeksParts(plan, s, all, { all = !all }, opened, { key -> opened = if (key in opened) opened - key else opened + key }, onOpenWorkout)
-                part(key = "inputs", top = 28.dp) { BuiltFrom(plan, s.units) }
-                part(key = "paces", top = 28.dp) { Paces(plan, s.units) }
+                if (!first) {
+                    part(key = "inputs", top = 28.dp) { BuiltFrom(plan, s.units) }
+                    part(key = "paces", top = 28.dp) { Paces(plan, s.units) }
+                }
                 if (plan.summary.status == PlanStatus.ACTIVE || plan.summary.status == PlanStatus.PAUSED) {
                     part(key = "end", top = 24.dp) {
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -442,7 +446,7 @@ private fun PlanDecision(plan: PlanSummary, busy: Boolean, today: LocalDate, onA
             }
             PlanStatus.PAUSED -> {
                 val since = plan.pausedOn?.let { stringResource(Res.string.plan_paused_since, TrainingFormat.date(it).resolve()) } ?: stringResource(Res.string.plan_paused_recently)
-                val then = stringResource(if (plan.goal == TrainingGoal.GENERAL_FITNESS) Res.string.plan_resume_fitness else Res.string.plan_resume_race)
+                val then = stringResource(if (!plan.goal.isRace) Res.string.plan_resume_fitness else Res.string.plan_resume_race)
                 Text("$since $then", style = MaterialTheme.typography.bodyLarge, color = FitColors.Muted)
                 FitPrimaryButton(stringResource(Res.string.plan_resume), onResume, Modifier.fillMaxWidth(), loading = busy)
             }

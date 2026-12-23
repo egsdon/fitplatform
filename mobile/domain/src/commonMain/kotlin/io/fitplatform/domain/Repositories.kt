@@ -6,7 +6,7 @@ import kotlinx.coroutines.flow.StateFlow
 interface AuthRepository {
     val session: StateFlow<SessionState>
 
-    suspend fun register(email: String, password: String, displayName: String, timezone: String): Outcome<Unit>
+    suspend fun register(email: String, password: String, displayName: String, timezone: String, inviteCode: String? = null): Outcome<Unit>
 
     suspend fun login(email: String, password: String): Outcome<Unit>
 

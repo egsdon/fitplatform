@@ -185,7 +185,7 @@ class RecordViewModel(
     }
 }
 
-private val RecordSports = listOf(Sport.RUNNING, Sport.WALKING, Sport.CYCLING)
+internal val RecordSports = listOf(Sport.RUNNING, Sport.WALKING, Sport.CYCLING)
 
 @Composable
 fun RecordScreen(onBack: () -> Unit, onOpenActivity: (String) -> Unit) {

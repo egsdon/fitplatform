@@ -9,9 +9,16 @@ import kotlinx.datetime.LocalDate
 import kotlinx.serialization.Serializable
 import kotlin.time.Instant
 
-/** What a running plan prepares for: a race distance on a race day, or general fitness for a number of weeks. */
+/**
+ * What a running plan prepares for: a race distance on a race day, general fitness for a number of weeks, or a first
+ * 5 km for someone who doesn't run yet, in nine weeks of running and walking.
+ */
 @Serializable
-enum class TrainingGoal { FIVE_K, TEN_K, HALF_MARATHON, MARATHON, GENERAL_FITNESS }
+enum class TrainingGoal {
+    FIRST_FIVE_K, FIVE_K, TEN_K, HALF_MARATHON, MARATHON, GENERAL_FITNESS;
+
+    val isRace: Boolean get() = this != GENERAL_FITNESS && this != FIRST_FIVE_K
+}
 
 /**
  * `DRAFT`: generated, waiting for approval; its workouts are not on the calendar. `ACTIVE`: on the calendar.

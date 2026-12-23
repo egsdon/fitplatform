@@ -22,6 +22,8 @@ enum class PlanGoal(
     val recommendedPeakSeconds: Int?,
     val recommendedLongRunSeconds: Int?,
 ) {
+    /** From not running to 5 km, by running and walking in turns: [FirstFiveK] has its weeks, the limits here are not used. */
+    FIRST_FIVE_K(null, minWeeks = 9, taperWeeks = 0, longRunCapSeconds = 40 * MIN, peakCapSeconds = 2 * HOUR, null, null),
     FIVE_K(5000, minWeeks = 4, taperWeeks = 1, longRunCapSeconds = 90 * MIN, peakCapSeconds = 5 * HOUR, 150 * MIN, 50 * MIN),
     TEN_K(10_000, minWeeks = 5, taperWeeks = 2, longRunCapSeconds = 105 * MIN, peakCapSeconds = 6 * HOUR, 3 * HOUR, 60 * MIN),
     HALF_MARATHON(21_097, minWeeks = 8, taperWeeks = 2, longRunCapSeconds = 130 * MIN, peakCapSeconds = 7 * HOUR, 4 * HOUR, 90 * MIN),

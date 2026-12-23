@@ -525,6 +525,10 @@ Done: **Home, Settings, Profile and My account** (backend and app).
   - Each whole minute of running is a point for 28 days, so the rank says how you run now and drops again without running. Time counts, not pace: an easy run is worth as much as a fast one.
   - **Weekly challenges** (Progress), three from Monday to Sunday, 15 points each: run on so many days; so many minutes in all, or one run that long; and a run early, late or at the weekend. How much they ask for is the usual week of the four before, never more, so they fit a new runner too. From 21 December 2026 on.
   - **Runners in your town:** off until you join. Then those who joined there see each other's name and points, nothing else. Apart from playing for streets, which shows other things.
+- **Friends** (Progress and Me → Friends): this week's points, side by side. A code brings someone in; one made by an email in `ALLOWED_EMAILS` also lets them sign up.
+- **Welcome:** a new account says what it is here for, and lands in the plan builder or on Friends.
+- **First 5K:** a plan from walking to 5 km, 27 sessions, three a week, with no pace or heart rate to hold (`FirstFiveK`).
+- **The phone comes first:** today's workout starts on the phone from Home or its own page. Sending to a watch shows only where one is connected.
   - The page has the points to the next rank, the day it drops if you don't run, the last 12 weeks and every rank. A climb shows as a card on Home until it is seen.
 - **A card for an easy day** (Home): on a day with an easy run, or a day of rest in a plan, one small thing to do, face down until tapped ([EasyCards.kt](../mobile/shared/src/commonMain/kotlin/io/fitplatform/shared/home/EasyCards.kt)). Nothing is counted or asked about afterwards.
 - **Then and now** (Progress): the last four weeks beside the same four 3, 6, 12 or 24 months ago: distance, time, runs, longest run, pace and heart rate. Only spans with a run in them are offered.

@@ -296,6 +296,9 @@ data class PlanFormState(
     /** How long this race and target take by your recent runs; null until the server has said. */
     val length: PlanLengthDto? = null,
 ) {
+    /** The questions this goal has: a first 5K comes with its own number of runs, and without paces. */
+    val steps: List<PlanStep> get() = if (goal == TrainingGoal.FIRST_FIVE_K) listOf(PlanStep.GOAL, PlanStep.WHEN, PlanStep.WEEK) else PlanStep.entries
+
     /** A Sunday with that many whole weeks before it: where the calendar for the race day opens. */
     fun suggestedRaceDay(today: LocalDate): LocalDate {
         val start = startDate ?: today
@@ -412,7 +415,7 @@ class PlanDraftViewModel(
             _state.update { it.copy(errors = it.errors + problems, message = null) }
             return
         }
-        val following = PlanStep.entries.getOrNull(s.step.ordinal + 1)
+        val following = s.steps.getOrNull(s.step.ordinal + 1)
         if (following == null) submit() else _state.update { it.copy(step = following, errors = it.errors - s.step.fields, message = null) }
     }
 
@@ -430,9 +433,9 @@ class PlanDraftViewModel(
     private fun problems(s: PlanFormState): Map<String, UiText> = buildMap {
         val race = TrainingFormat.isRace(s.goal)
         if (race && s.raceDate == null) put("raceDate", uiText(Res.string.plan_choose_race_date))
-        if (!race && s.weeks.trim().toIntOrNull() == null) put("weeks", uiText(Res.string.plan_enter_weeks))
+        if (s.goal == TrainingGoal.GENERAL_FITNESS && s.weeks.trim().toIntOrNull() == null) put("weeks", uiText(Res.string.plan_enter_weeks))
         if (race && s.targetTime.isNotBlank() && TrainingFormat.parseTime(s.targetTime) == null) put("targetTimeSeconds", uiText(Res.string.plan_enter_target_time))
-        if (s.pacesOn) {
+        if (s.pacesOn && s.goal != TrainingGoal.FIRST_FIVE_K) {
             val p = s.paces
             if (p.intervalSecondsPerKm > p.tempoSecondsPerKm || p.tempoSecondsPerKm > p.easySecondsPerKm) put("paces", uiText(Res.string.plan_paces_order))
         }
@@ -453,22 +456,23 @@ class PlanDraftViewModel(
             return
         }
         val race = TrainingFormat.isRace(s.goal)
+        val first = s.goal == TrainingGoal.FIRST_FIVE_K
         _state.update { it.copy(submitting = true, errors = emptyMap(), message = null) }
         viewModelScope.launch {
             val outcome = training.createDraft(
                 PlanDraftInput(
                     goal = s.goal,
                     raceDate = s.raceDate.takeIf { race },
-                    weeks = if (race) null else s.weeks.trim().toInt(),
+                    weeks = if (race || first) null else s.weeks.trim().toInt(),
                     targetTimeSeconds = s.targetTime.takeIf { race && it.isNotBlank() }?.let(TrainingFormat::parseTime),
                     startDate = s.startDate,
-                    runDaysPerWeek = s.runDaysPerWeek,
+                    runDaysPerWeek = if (first) 3 else s.runDaysPerWeek,
                     restDays = s.restDays,
-                    longRunDay = s.longRunDay,
-                    strengthPerWeek = s.strengthPerWeek,
+                    longRunDay = if (first) (7 downTo 1).firstOrNull { it !in s.shownRestDays } ?: 7 else s.longRunDay,
+                    strengthPerWeek = if (first) 0 else s.strengthPerWeek,
                     currentWeeklySeconds = s.weeklyMinutes.trim().toIntOrNull()?.times(60),
                     longestRecentRunSeconds = s.longestMinutes.trim().toIntOrNull()?.times(60),
-                    paces = s.paces.takeIf { s.pacesOn },
+                    paces = s.paces.takeIf { s.pacesOn && !first },
                 ),
             )
             _state.update { st ->

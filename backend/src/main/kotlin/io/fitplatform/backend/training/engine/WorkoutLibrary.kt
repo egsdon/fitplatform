@@ -123,7 +123,7 @@ internal class WorkoutLibrary(private val paces: Paces?, private val goalPaceSec
             PlanGoal.TEN_K -> "10K race"
             PlanGoal.HALF_MARATHON -> "Half marathon"
             PlanGoal.MARATHON -> "Marathon"
-            PlanGoal.GENERAL_FITNESS -> error("not a race")
+            PlanGoal.GENERAL_FITNESS, PlanGoal.FIRST_FIVE_K -> error("not a race")
         }
         // Short races start after a warm-up; for the longer ones the first kilometres are the warm-up.
         return if (meters <= 10_000) run(name, WorkoutStep.Single(StepIntent.WARMUP, StepDuration.Time(RACE_WARMUP), easyTarget), race) else run(name, race)

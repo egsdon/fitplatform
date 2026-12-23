@@ -362,6 +362,7 @@ class OpenApiGenerator(
             "PlanLetter" to "A letter to yourself, closed until race day.",
             "Gym" to "What you lifted in your strength activities, beside the sets your watch counted.",
             "Streets" to "Your town, street by street: which of its streets you ran.",
+            "Friends" to "Your friends by points, and the one-time codes that make friends.",
             "TownRank" to "The ranking of the runners in your town.",
             "Map" to "The map the apps draw, open to anyone.",
             "Shoe" to "Running shoes: how far each has run, and the shoe each run was done in.",

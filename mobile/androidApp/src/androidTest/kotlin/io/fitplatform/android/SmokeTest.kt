@@ -167,6 +167,13 @@ class SmokeTest {
         compose.onNodeWithTag(TestTags.REGISTER_PASSWORD).performTextInput(PASSWORD)
         Espresso.closeSoftKeyboard()
         compose.onNodeWithTag(TestTags.CREATE_ACCOUNT).performScrollTo().performClick()
+        // What it is here for: to compete, which leads to its friends.
+        await(hasTestTag(TestTags.WELCOME_GO), "the welcome page")
+        compose.onNodeWithTag(TestTags.welcome("COMPETE")).performScrollTo().performClick()
+        scrollTo(TestTags.WELCOME_GO)
+        compose.onNodeWithTag(TestTags.WELCOME_GO).performClick()
+        await(hasTestTag(TestTags.FRIENDS_INVITE), "Friends after the welcome page")
+        compose.onNodeWithTag(TestTags.BACK).performClick()
         await(hasTestTag(TestTags.HOME_PROFILE), "Home for the new account")
         openProfile()
         openAccount()

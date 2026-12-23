@@ -1,5 +1,6 @@
 package io.fitplatform.data.di
 
+import io.fitplatform.data.repository.FriendsRepositoryImpl
 import io.fitplatform.data.repository.GymRepositoryImpl
 import io.fitplatform.data.repository.JourneyRepositoryImpl
 import io.fitplatform.data.repository.PhotoRepositoryImpl
@@ -11,6 +12,7 @@ import io.fitplatform.data.repository.StreetsRepositoryImpl
 import io.fitplatform.data.repository.TownRankRepositoryImpl
 import io.fitplatform.data.repository.WeatherRepositoryImpl
 import io.fitplatform.domain.ActivityStoryRepository
+import io.fitplatform.domain.FriendsRepository
 import io.fitplatform.domain.GymRepository
 import io.fitplatform.domain.JourneyRepository
 import io.fitplatform.domain.PhotoRepository
@@ -93,6 +95,7 @@ fun dataModule(config: ApiConfig): Module = module {
     single<WeatherRepository> { WeatherRepositoryImpl(get()) }
     single<StreetsRepository> { StreetsRepositoryImpl(get(), get(), get(), Dispatchers.IO) }
     single<TownRankRepository> { TownRankRepositoryImpl(get()) }
+    single<FriendsRepository> { FriendsRepositoryImpl(get()) }
     single<GymRepository> { GymRepositoryImpl(get(), get(), get(), Dispatchers.IO) }
     single<RecordSettings> { RecordSettingsImpl(get()) }
     single<RecordingStore> { RecordingStoreImpl(get(), get()) }

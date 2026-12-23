@@ -55,6 +55,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.fitplatform.designsystem.FitColors
 import io.fitplatform.contracts.api.profile.UnitSystem
 import io.fitplatform.shared.rank.RankCard
+import io.fitplatform.shared.record.RecordSports
 import io.fitplatform.shared.record.RecordingCard
 import io.fitplatform.shared.record.RunRecorder
 import io.fitplatform.shared.resources.calendar_plan_starts
@@ -63,11 +64,13 @@ import io.fitplatform.shared.resources.garmin_send
 import io.fitplatform.shared.resources.garmin_sent
 import io.fitplatform.shared.resources.home_afternoon
 import io.fitplatform.shared.resources.home_evening
+import io.fitplatform.shared.resources.home_first_run
 import io.fitplatform.shared.resources.home_morning
 import io.fitplatform.shared.resources.home_night
 import io.fitplatform.shared.resources.home_nothing_today_title
 import io.fitplatform.shared.resources.home_outside
 import io.fitplatform.shared.resources.home_rest_day_title
+import io.fitplatform.shared.resources.home_start_run
 import io.fitplatform.shared.resources.profile_title
 import androidx.compose.ui.text.style.TextOverflow
 import io.fitplatform.shared.activities.ActivityTile
@@ -100,7 +103,6 @@ import io.fitplatform.shared.calendar.isStrength
 import io.fitplatform.shared.calendar.workoutLine
 import io.fitplatform.shared.joinedBy
 import io.fitplatform.shared.profile.GarminStatus
-import io.fitplatform.shared.profile.rememberFileSaver
 import io.fitplatform.shared.resolve
 import io.fitplatform.shared.resources.Res
 import io.fitplatform.shared.resources.action_try_again
@@ -114,7 +116,6 @@ import io.fitplatform.shared.resources.home_next_run
 import io.fitplatform.shared.resources.home_no_plan_text
 import io.fitplatform.shared.resources.home_no_plan_title
 import io.fitplatform.shared.resources.home_offline
-import io.fitplatform.shared.resources.home_save_for_watch
 import io.fitplatform.shared.resources.home_tomorrow
 import io.fitplatform.shared.ui.SkyLineText
 import io.fitplatform.shared.ui.SkyTop
@@ -175,9 +176,6 @@ fun HomeScreen(
         journeys.refresh()
         onPauseOrDispose { }
     }
-    // Once downloaded, ask where the watch's file goes; the view model hears back from the saver.
-    val save = rememberFileSaver(onDone = vm::watchFileHandled)
-    LaunchedEffect(s.watchFile) { s.watchFile?.let(save) }
     val zone = remember(profile?.timezone) { zoneOf(profile) }
 
     // An earlier day's run has a card of its own; today's is in the card about today.
@@ -226,7 +224,7 @@ fun HomeScreen(
         adviceParts(adviceState, s.today, s.units, advisor)
         part(key = "today") {
             TodayActions(
-                s, onOpenWorkout, onOpenActivity, onNewPlan, garmin, onSend = { sending.workout(it.id, true) }, onSetUpWatch = onSetUpWatch, onSave = vm::saveForWatch, onRetry = vm::refresh,
+                s, onOpenWorkout, onOpenActivity, onNewPlan, garmin, onSend = { sending.workout(it.id, true) }, onSetUpWatch = onSetUpWatch, onRecord = onRecord, onRetry = vm::refresh,
                 // The suggestion says it already, with something to do about it; and its button is the page's main one.
                 hint = s.recovery?.takeIf { advice == null }?.let { RecoveryFormat.hint(it, s.today) }, quiet = advice != null,
             )
@@ -377,7 +375,7 @@ private fun TodayActions(
     garmin: GarminSendingState,
     onSend: (PlannedWorkout) -> Unit,
     onSetUpWatch: () -> Unit,
-    onSave: (PlannedWorkout) -> Unit,
+    onRecord: () -> Unit,
     onRetry: () -> Unit,
     hint: UiText?,
     quiet: Boolean,
@@ -387,14 +385,21 @@ private fun TodayActions(
     val wide = Modifier.fillMaxWidth()
     when {
         toDo != null -> {
+            // The phone records it; a watch is an extra for who has one connected.
             val canSend = garmin.canSend(toDo, s.today)
+            val record = toDo.definition.sport in RecordSports
+            if (record) {
+                val name = stringResource(Res.string.home_start_run)
+                val tagged = wide.testTag(TestTags.START_WORKOUT)
+                if (quiet) FitSecondaryButton(name, onRecord, tagged) else FitPrimaryButton(name, onRecord, tagged)
+            }
             if (canSend && garmin.sent(toDo)) {
-                if (garmin.blocked) SentToGarmin(garmin, null, onSetUpWatch) else SmallNote(stringResource(Res.string.garmin_sent), Modifier.testTag(TestTags.GARMIN_SENT))
-            } else {
-                val name = stringResource(if (canSend) Res.string.garmin_send else Res.string.home_save_for_watch)
-                val tap = { if (canSend) onSend(toDo) else onSave(toDo) }
-                val loading = s.busy || garmin.busy || garmin.asking
-                if (quiet) FitSecondaryButton(name, tap, wide, loading = loading) else FitPrimaryButton(name, tap, wide, loading = loading)
+                val below = Modifier.padding(top = if (record) 10.dp else 0.dp)
+                if (garmin.blocked) SentToGarmin(garmin, null, onSetUpWatch, below) else SmallNote(stringResource(Res.string.garmin_sent), below.testTag(TestTags.GARMIN_SENT))
+            } else if (canSend) {
+                val name = stringResource(Res.string.garmin_send)
+                if (quiet || record) FitSecondaryButton(name, { onSend(toDo) }, wide.padding(top = if (record) 8.dp else 0.dp), loading = garmin.busy)
+                else FitPrimaryButton(name, { onSend(toDo) }, wide, loading = garmin.busy)
             }
             if (toDo.suggestedActivityId != null) {
                 FitRow(stringResource(Res.string.calendar_run_may_match), Modifier.padding(top = 8.dp), onClick = { onOpenWorkout(toDo.id) })
@@ -403,7 +408,11 @@ private fun TodayActions(
         }
         done != null || s.runs.isNotEmpty() -> Unit
         s.week == null -> FitSecondaryButton(stringResource(Res.string.action_try_again), onRetry, wide)
-        s.currentPlan == null && s.next == null -> FitPrimaryButton(stringResource(Res.string.home_make_plan), onNewPlan, wide)
+        s.currentPlan == null && s.next == null -> {
+            FitPrimaryButton(stringResource(Res.string.home_make_plan), onNewPlan, wide)
+            // Nothing run yet: the other way to begin.
+            if (s.lastRun == null) FitSecondaryButton(stringResource(Res.string.home_first_run), onRecord, wide.padding(top = 8.dp))
+        }
     }
     val main = toDo ?: done
     val alsoWorkouts = s.todayDay?.workouts.orEmpty().filter { it != main }

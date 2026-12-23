@@ -4,6 +4,7 @@ import io.fitplatform.backend.common.ApiException
 import io.fitplatform.backend.common.Uuid7
 import io.fitplatform.backend.common.sha256
 import io.fitplatform.backend.config.SecurityProperties
+import io.fitplatform.backend.friends.Invites
 import io.fitplatform.backend.profile.ProfileRepository
 import io.fitplatform.backend.push.PushDeviceRepository
 import io.fitplatform.contracts.api.account.ChangePasswordRequest
@@ -43,6 +44,7 @@ class AuthService(
     private val passwordEncoder: PasswordEncoder,
     private val jwtEncoder: JwtEncoder,
     private val props: SecurityProperties,
+    private val invites: Invites,
     private val clock: Clock,
 ) {
     private val log = LoggerFactory.getLogger(javaClass)
@@ -59,7 +61,11 @@ class AuthService(
         if (errors.isNotEmpty()) throw ApiException.validation(errors)
         val email = Validation.normalizeEmail(req.email)
         val allowed = props.allowedEmails.map(Validation::normalizeEmail).filter { it.isNotEmpty() }
-        if (allowed.isNotEmpty() && email !in allowed) throw registrationClosed()
+        val code = req.inviteCode?.takeIf { it.isNotBlank() }
+        if (allowed.isNotEmpty() && email !in allowed) {
+            if (code == null) throw registrationClosed()
+            if (!invites.letsIn(code)) throw invites.invalid("inviteCode")
+        }
         if (users.existsByEmail(email)) throw emailTaken()
 
         val userId = Uuid7.next()
@@ -70,6 +76,7 @@ class AuthService(
             throw emailTaken() // lost a race with a concurrent registration
         }
         profiles.insertDefault(userId, req.displayName.trim(), req.timezone, now)
+        if (code != null) invites.use(code, userId, "inviteCode")
         return issueTokens(userId, familyId = Uuid7.next(), now)
     }
 
@@ -164,7 +171,7 @@ class AuthService(
         HttpStatus.FORBIDDEN,
         ErrorCodes.REGISTRATION_CLOSED,
         "Registration closed",
-        fieldErrors = listOf(FieldError("email", ErrorCodes.REGISTRATION_CLOSED, "This server only takes accounts for its owner's email")),
+        fieldErrors = listOf(FieldError("inviteCode", ErrorCodes.REGISTRATION_CLOSED, "You need an invite code to sign up")),
     )
 
     private fun invalidCredentials() = ApiException(

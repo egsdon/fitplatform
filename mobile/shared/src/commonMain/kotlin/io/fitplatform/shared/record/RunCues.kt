@@ -68,7 +68,7 @@ internal object CueWords {
             is StepDuration.LapButton -> null
             else -> WorkoutWords.length(d)
         }
-        return uiText(Res.string.cue_plain, listOfNotNull(uiText(WorkoutWords.purpose(step.intent, sport)), length, target).joinedBy(", "))
+        return uiText(Res.string.cue_plain, listOfNotNull(uiText(WorkoutWords.purpose(step, sport)), length, target).joinedBy(", "))
     }
 
     fun done(cue: RunCue): UiText = listOfNotNull(uiText(Res.string.cue_done), if (cue == RunCue.HYPE) uiText(Res.string.cue_stay_hard) else null).joinedBy(" ")

@@ -162,6 +162,12 @@ final class SmokeUITests: XCTestCase {
         tagged("register-password").tap()
         // Return sends the form, as the keyboard's Go key does.
         app.typeText(password + "\n")
+        // What it is here for: to compete, which leads to its friends.
+        tap(tagged("welcome-COMPETE"), waitingFor: "the welcome page", audit: true)
+        reveal(tagged("welcome-go"), "the button that goes on")
+        tagged("welcome-go").tap()
+        waitFor(tagged("friends-invite"), "Friends after the welcome page", audit: true)
+        tagged("back").tap()
         waitFor(tagged("home-profile"), "Home for the new account")
         openProfile()
         openAccount()

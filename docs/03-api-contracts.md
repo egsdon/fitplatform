@@ -50,6 +50,9 @@ Status: **proposal**, except §3.2 auth and profile (**implemented**, Phase 1), 
 | GET | `/streets/routes?meters=` | Up to three loops of about that length (2 to 30 km) through streets you haven't run, from where your runs usually start. Empty until the town's streets are here |
 | PUT | `/streets/sharing` | `{sharing}`: play for the streets against the others in your town, or stop. While on, `territory.others` lists them with what they hold; they see your name and yours, never near where your runs start or end |
 | GET, PUT | `/rank/town` | The runners of the town where most of your runs start who joined its ranking, most points first; empty until you join. `PUT {joined}` joins or leaves. The others see your name and points, nothing else |
+| GET, POST | `/friends` | You and your friends, most points this week first. `POST {code}` uses a friend's code: you are both on each other's list from then on |
+| DELETE | `/friends/{id}` | Takes you both off each other's list |
+| POST | `/friends/invites` | A code for one friend: 8 letters, once, for 14 days. `opensAccount` says whether it also lets someone sign up |
 | GET | `/map/{z}/{x}/{y}.pbf` | A tile of the map, without a token: the server's own, or `302` to OpenFreeMap's. `503 MAP_UNAVAILABLE` while that can't be asked |
 | GET | `/map/fonts/{font}/{range}.pbf` | The letters for the map's names, the same way |
 | GET | `/streets` | The streets of the town where most of your runs start, which of them you ran, what each run added and how much of the town was run after it, and `territory`: those run in the last 30 days, those run on 3 days or more, and what goes within a week. `status` is `LOOKING` until the town's streets are here, `NO_RUNS` without a run outside |

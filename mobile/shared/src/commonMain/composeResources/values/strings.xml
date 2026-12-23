@@ -65,7 +65,7 @@
     <string name="activities_in_month">%1$s in %2$s</string>
     <string name="activities_none_in_month">No runs yet</string>
     <string name="activities_empty_title">No activities yet</string>
-    <string name="activities_empty_text">Connect your watch in Settings, or import a file there.</string>
+    <string name="activities_empty_text">Record your first run with your phone.</string>
     <string name="import_title">Import activities</string>
     <string name="import_text">A FIT or ZIP file</string>
     <string name="activities_offline">Offline. Showing saved data.</string>
@@ -558,7 +558,7 @@
     <string name="sign_in">Sign in</string>
     <string name="sign_in_go_register">Create an account</string>
     <string name="register_title">Your account</string>
-    <string name="register_subtitle">One for your phone and your watch data.</string>
+    <string name="register_subtitle">Run, score points, beat your friends.</string>
     <string name="register_name">Name</string>
     <!-- %1$d: the fewest characters a password may have -->
     <string name="register_password_hint">At least %1$d characters</string>
@@ -1002,7 +1002,6 @@
     <string name="home_next_run">Next: %1$s, %2$s</string>
     <!-- Before the next workout's name. %1$s a day: "Tomorrow" -->
     <string name="home_tomorrow">%1$s:</string>
-    <string name="home_save_for_watch">Save for watch</string>
     <string name="home_make_plan">Make a plan</string>
     <!-- %1$s a distance without its unit, or a time -->
     <string name="home_to_go">%1$s to go</string>
@@ -1154,6 +1153,7 @@
     <string name="plan_step_of">Step %1$d of %2$d</string>
     <string name="plan_q_goal">What are you training for?</string>
     <string name="plan_q_race">Your race</string>
+    <string name="plan_q_start">When do you start?</string>
     <string name="plan_q_weeks">For how long?</string>
     <string name="plan_q_week">Your week</string>
     <string name="plan_q_paces">Paces or heart rate</string>
@@ -1451,6 +1451,43 @@
     <string name="rank_town_ok">Join</string>
     <string name="rank_town_leave">Leave the ranking</string>
     <string name="rank_town_alone">No one else has joined yet.</string>
+    <string name="register_invite">Invite code</string>
+    <string name="register_invite_hint">From a friend</string>
+    <string name="welcome_title">Welcome, %1$s</string>
+    <string name="welcome_line">What are you here for?</string>
+    <string name="welcome_begin">Start running</string>
+    <string name="welcome_begin_text">from zero to 5K in 9 weeks</string>
+    <string name="welcome_race">Train for a race</string>
+    <string name="welcome_race_text">5K to marathon</string>
+    <string name="welcome_fitter">Get fitter</string>
+    <string name="welcome_fitter_text">no race, you pick the weeks</string>
+    <string name="welcome_compete">Compete</string>
+    <string name="welcome_compete_text">points, ranks and streets</string>
+    <string name="welcome_go">Let's go</string>
+    <string name="goal_first_5k">First 5K</string>
+    <string name="plan_goal_first_text">run and walk, 9 weeks</string>
+    <string name="plan_first_days">Three runs a week, with a day between them where it fits.</string>
+    <string name="step_walk">Walk</string>
+    <string name="home_start_run">Start the run</string>
+    <string name="home_first_run">Record a run</string>
+    <string name="friends_title">Friends</string>
+    <string name="friends_place">Place %1$d of %2$d this week</string>
+    <string name="friends_week">This week's points</string>
+    <string name="friends_note">Friends see each other's name and points.</string>
+    <string name="friends_none_title">No friends here yet</string>
+    <string name="friends_none_text">Send someone a code and race them for points.</string>
+    <string name="friends_invite">Invite a friend</string>
+    <string name="friends_have_code">I have a code</string>
+    <string name="friends_code">Your friend's code</string>
+    <string name="friends_code_text">Works once, for 14 days.</string>
+    <string name="friends_code_known">For someone who already has an account.</string>
+    <string name="friends_send">Send it</string>
+    <string name="friends_share">Run against me on FitPlatform. My code: %1$s</string>
+    <string name="friends_add">Add</string>
+    <string name="friends_remove_title">Remove %1$s?</string>
+    <string name="friends_remove_text">You both leave each other's list.</string>
+    <string name="friends_remove">Remove</string>
+    <string name="settings_watch">Watch</string>
     <string name="progress_explore">Explore</string>
     <string name="progress_so_far">So far</string>
     <!-- This week's challenges; each adds points to the rank. -->

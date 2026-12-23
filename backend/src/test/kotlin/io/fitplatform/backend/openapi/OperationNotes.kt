@@ -473,6 +473,23 @@ val operationNotes: Map<String, OperationNotes> = mapOf(
         summary = "Join your town's ranking, or leave it",
         description = "Off until you join. Others in your town who joined then see your name and your points, nothing else.",
     ),
+    "friendsAll" to OperationNotes(
+        summary = "You and your friends, by this week's points",
+        description = "`points` are those of the last 28 days, as in the town's ranking. `opensAccounts` says whether your codes also let someone sign up.",
+    ),
+    "friendsInvite" to OperationNotes(
+        summary = "Make a code for a friend",
+        description = "It works once, for 14 days. On a server that lists who may sign up, a code from one of those listed also opens an account. " +
+            "The 20 newest unused codes work; older ones stop.",
+    ),
+    "friendsAdd" to OperationNotes(
+        summary = "Use a friend's code",
+        description = "You both then see each other's name and points.",
+    ),
+    "friendsRemove" to OperationNotes(
+        summary = "Stop being friends, for both",
+        params = mapOf("id" to ParamNote("The friend's id.")),
+    ),
     "mapTile" to OperationNotes(
         summary = "A tile of the map",
         description = "Needs no token. In the OpenMapTiles layout: the server's own where it has one, otherwise a `302` to OpenFreeMap's; `503` while that can't be asked.",

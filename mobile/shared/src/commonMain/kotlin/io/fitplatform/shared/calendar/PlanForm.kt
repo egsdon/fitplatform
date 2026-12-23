@@ -87,6 +87,7 @@ import io.fitplatform.shared.resources.count_weeks
 import io.fitplatform.shared.resources.date_today
 import io.fitplatform.shared.resources.editor_fewer
 import io.fitplatform.shared.resources.editor_more
+import io.fitplatform.shared.resources.goal_first_5k
 import io.fitplatform.shared.resources.paces_from_runs
 import io.fitplatform.shared.resources.pick_day
 import io.fitplatform.shared.resources.pick_day_use
@@ -96,6 +97,8 @@ import io.fitplatform.shared.resources.plan_a_race
 import io.fitplatform.shared.resources.plan_a_week
 import io.fitplatform.shared.resources.plan_create_draft
 import io.fitplatform.shared.resources.plan_first_day
+import io.fitplatform.shared.resources.plan_first_days
+import io.fitplatform.shared.resources.plan_goal_first_text
 import io.fitplatform.shared.resources.plan_goal_fitter
 import io.fitplatform.shared.resources.plan_goal_fitter_text
 import io.fitplatform.shared.resources.plan_how_many_weeks
@@ -127,6 +130,7 @@ import io.fitplatform.shared.resources.plan_q_goal
 import io.fitplatform.shared.resources.plan_q_now
 import io.fitplatform.shared.resources.plan_q_paces
 import io.fitplatform.shared.resources.plan_q_race
+import io.fitplatform.shared.resources.plan_q_start
 import io.fitplatform.shared.resources.plan_q_week
 import io.fitplatform.shared.resources.plan_q_weeks
 import io.fitplatform.shared.resources.plan_race_day
@@ -192,11 +196,11 @@ fun PlanDraftScreen(goal: TrainingGoal?, onBack: () -> Unit, onCreated: (String)
     FitPage(
         sky = true,
         top = {
-            val along by animateFloatAsState((s.step.ordinal + 1f) / (PlanStep.entries.size + 1), tween(700), label = "along")
+            val along by animateFloatAsState((s.step.ordinal + 1f) / (s.steps.size + 1), tween(700), label = "along")
             SkyTop(hills = goalHills(s.goal), room = 150.dp, lines = GoalLine, dots = listOf(SkyDot(along, 8.dp, FitColors.Accent), GoalFlag)) {
-                StepBar(s.step)
+                StepBar(s.step, s.steps)
                 AnimatedContent(s.step, transitionSpec = { fadeIn(tween(240)) togetherWith fadeOut(tween(120)) }, label = "question") { step ->
-                    Text(stringResource(question(step, race)), Modifier.padding(top = 18.dp).semantics { heading() }, style = MaterialTheme.typography.headlineMedium)
+                    Text(stringResource(question(step, s.goal)), Modifier.padding(top = 18.dp).semantics { heading() }, style = MaterialTheme.typography.headlineMedium)
                 }
             }
         },
@@ -229,7 +233,7 @@ fun PlanDraftScreen(goal: TrainingGoal?, onBack: () -> Unit, onCreated: (String)
             }
         }
         part(key = "buttons", top = 26.dp) {
-            val last = s.step == PlanStep.entries.last()
+            val last = s.step == s.steps.last()
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 if (s.step != PlanStep.entries.first()) FitSecondaryButton(stringResource(Res.string.action_back), { vm.back() }, enabled = !s.submitting)
                 FitPrimaryButton(
@@ -276,9 +280,9 @@ fun PlanDraftScreen(goal: TrainingGoal?, onBack: () -> Unit, onCreated: (String)
     pace?.let { kind -> PaceSheet(kind, s, { vm.setPace(kind, it) }) { pace = null } }
 }
 
-private fun question(step: PlanStep, race: Boolean): StringResource = when (step) {
+private fun question(step: PlanStep, goal: TrainingGoal): StringResource = when (step) {
     PlanStep.GOAL -> Res.string.plan_q_goal
-    PlanStep.WHEN -> if (race) Res.string.plan_q_race else Res.string.plan_q_weeks
+    PlanStep.WHEN -> if (goal.isRace) Res.string.plan_q_race else if (goal == TrainingGoal.FIRST_FIVE_K) Res.string.plan_q_start else Res.string.plan_q_weeks
     PlanStep.WEEK -> Res.string.plan_q_week
     PlanStep.PACES -> Res.string.plan_q_paces
     PlanStep.NOW -> Res.string.plan_q_now
@@ -286,10 +290,10 @@ private fun question(step: PlanStep, race: Boolean): StringResource = when (step
 
 /** How far along the builder is: a short bar for each question, orange up to this one. */
 @Composable
-private fun StepBar(step: PlanStep) {
-    val words = stringResource(Res.string.plan_step_of, step.ordinal + 1, PlanStep.entries.size)
+private fun StepBar(step: PlanStep, steps: List<PlanStep>) {
+    val words = stringResource(Res.string.plan_step_of, step.ordinal + 1, steps.size)
     Row(Modifier.fillMaxWidth().semantics { contentDescription = words }, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-        PlanStep.entries.forEach { each ->
+        steps.forEach { each ->
             val color by animateColorAsState(if (each.ordinal <= step.ordinal) FitColors.Accent else FitColors.Field, tween(320), label = "step-bar")
             Box(Modifier.weight(1f).height(4.dp).clip(CircleShape).background(color))
         }
@@ -305,8 +309,12 @@ private fun GoalStep(s: PlanFormState, vm: PlanDraftViewModel, errors: Map<Strin
 /** What a plan can be for: a race, or just to get fitter. */
 @Composable
 internal fun GoalTiles(picked: TrainingGoal, units: UnitSystem, onPick: (TrainingGoal) -> Unit) {
+    GoalTile(
+        stringResource(Res.string.goal_first_5k), stringResource(Res.string.plan_goal_first_text), picked == TrainingGoal.FIRST_FIVE_K,
+        Modifier.fillMaxWidth().padding(bottom = 8.dp).testTag(TestTags.planGoal(TrainingGoal.FIRST_FIVE_K.name)),
+    ) { onPick(TrainingGoal.FIRST_FIVE_K) }
     TileGrid(
-        TrainingGoal.entries.filter { it != TrainingGoal.GENERAL_FITNESS }.map { goal ->
+        TrainingGoal.entries.filter { it.isRace }.map { goal ->
             { m: Modifier ->
                 val meters = TrainingFormat.raceMeters(goal) ?: 0
                 val note = if (meters > 10_000) ActivityFormat.distanceRound(meters.toDouble(), units)?.resolve().orEmpty() else stringResource(Res.string.plan_a_race)
@@ -333,7 +341,7 @@ private fun WhenStep(s: PlanFormState, vm: PlanDraftViewModel, today: LocalDate,
             { open(PlanChoice.RACE_DAY) }, Modifier.padding(top = 10.dp), icon = FitIcons.Calendar, error = errors["raceDate"], container = FitColors.Top, unset = s.raceDate == null,
         )
         s.length?.let { SmallNote(lengthWords(it, s.targetTime), Modifier.padding(top = 8.dp, start = 4.dp, bottom = 2.dp)) }
-    } else {
+    } else if (s.goal == TrainingGoal.GENERAL_FITNESS) {
         Row(Modifier.fillMaxWidth().heightIn(min = 62.dp), verticalAlignment = Alignment.CenterVertically) {
             Text(stringResource(Res.string.plan_how_many_weeks), Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
             FitStepper(
@@ -368,6 +376,13 @@ private fun lengthWords(length: PlanLengthDto, target: String): String {
 private fun WeekStep(s: PlanFormState, vm: PlanDraftViewModel, errors: Map<String, String>) {
     val names = (1..7).map { TrainingFormat.dayName(it).resolve() }
     val initials = names.map { it.take(1) }
+    if (s.goal == TrainingGoal.FIRST_FIVE_K) {
+        Label(stringResource(Res.string.plan_rest_days))
+        DayPicker(initials, names, s.shownRestDays, vm::toggleRestDay)
+        errors["restDays"]?.let { FieldError(it) }
+        SmallNote(stringResource(Res.string.plan_first_days), Modifier.padding(top = 14.dp))
+        return
+    }
     Label(stringResource(Res.string.plan_runs_a_week))
     FitSegments((3..6).map { it to "$it" }, s.runDaysPerWeek, { n -> vm.update { it.copy(runDaysPerWeek = n) } }, container = FitColors.Top)
     errors["runDaysPerWeek"]?.let { FieldError(it) }
@@ -479,7 +494,7 @@ private fun Label(text: String, modifier: Modifier = Modifier) =
     Text(text, modifier.padding(start = 4.dp, bottom = 6.dp), style = MaterialTheme.typography.bodyMedium, color = FitColors.Muted)
 
 @Composable
-private fun GoalTile(title: String, note: String, selected: Boolean, modifier: Modifier, onClick: () -> Unit) {
+internal fun GoalTile(title: String, note: String, selected: Boolean, modifier: Modifier, onClick: () -> Unit) {
     val color by animateColorAsState(if (selected) FitColors.White else FitColors.Raised, tween(220), label = "goal")
     Surface(
         onClick = onClick,

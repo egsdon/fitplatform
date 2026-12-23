@@ -36,6 +36,7 @@ import io.fitplatform.shared.resources.estimate_gap_open_ended
 import io.fitplatform.shared.resources.estimate_gap_unknown_intensity
 import io.fitplatform.shared.resources.goal_10k
 import io.fitplatform.shared.resources.goal_5k
+import io.fitplatform.shared.resources.goal_first_5k
 import io.fitplatform.shared.resources.goal_general_fitness
 import io.fitplatform.shared.resources.input_activities
 import io.fitplatform.shared.resources.input_entered
@@ -79,6 +80,7 @@ object TrainingFormat {
 
     fun goal(goal: TrainingGoal): UiText = uiText(
         when (goal) {
+            TrainingGoal.FIRST_FIVE_K -> Res.string.goal_first_5k
             TrainingGoal.FIVE_K -> Res.string.goal_5k
             TrainingGoal.TEN_K -> Res.string.goal_10k
             TrainingGoal.HALF_MARATHON -> Res.string.race_half_marathon
@@ -89,7 +91,7 @@ object TrainingFormat {
 
     fun planTitle(goal: TrainingGoal): UiText = uiText(Res.string.plan_title_for_goal, goal(goal))
 
-    fun isRace(goal: TrainingGoal) = goal != TrainingGoal.GENERAL_FITNESS
+    fun isRace(goal: TrainingGoal) = goal.isRace
 
     /** Race distance in meters, for a race goal. */
     fun raceMeters(goal: TrainingGoal): Int? = when (goal) {
@@ -97,7 +99,7 @@ object TrainingFormat {
         TrainingGoal.TEN_K -> 10_000
         TrainingGoal.HALF_MARATHON -> 21_097
         TrainingGoal.MARATHON -> 42_195
-        TrainingGoal.GENERAL_FITNESS -> null
+        TrainingGoal.GENERAL_FITNESS, TrainingGoal.FIRST_FIVE_K -> null
     }
 
     fun planStatus(status: PlanStatus): UiText = uiText(

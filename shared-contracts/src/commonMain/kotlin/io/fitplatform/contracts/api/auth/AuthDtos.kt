@@ -9,6 +9,8 @@ data class RegisterRequest(
     val displayName: String,
     /** IANA zone of the device at sign-up, e.g. `Europe/Belgrade`. */
     val timezone: String,
+    /** A code from a friend: makes you friends, and lets you in where sign-up is closed. */
+    val inviteCode: String? = null,
 )
 
 @Serializable

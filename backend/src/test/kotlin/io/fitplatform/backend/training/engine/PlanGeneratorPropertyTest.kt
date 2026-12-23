@@ -25,7 +25,7 @@ class PlanGeneratorPropertyTest {
         val random = Random(20261213)
         val valid = generateSequence { randomInputs(random) }.take(CASES).filter { PlanGenerator.validate(it).isEmpty() }.toList()
         assertTrue(valid.size > CASES / 2, "only ${valid.size} of $CASES random inputs were valid")
-        PlanGoal.entries.forEach { goal -> assertTrue(valid.count { it.goal == goal } >= 30, "too few $goal cases") }
+        GOALS.forEach { goal -> assertTrue(valid.count { it.goal == goal } >= 30, "too few $goal cases") }
         valid.map { it to PlanGenerator.generate(it) }
     }
 
@@ -164,7 +164,7 @@ class PlanGeneratorPropertyTest {
     }
 
     private fun randomInputs(r: Random): PlanInputs {
-        val goal = PlanGoal.entries.random(r)
+        val goal = GOALS.random(r)
         val start = LocalDate(2026, 1, 1).plus(r.nextInt(0, 3 * 365), DateTimeUnit.DAY)
         val runDays = r.nextInt(PlanGenerator.MIN_RUN_DAYS, PlanGenerator.MAX_RUN_DAYS + 1)
         val restDays = DayOfWeek.entries.shuffled(r).take(r.nextInt(0, 7 - runDays + 1)).toSet()
@@ -191,3 +191,6 @@ class PlanGeneratorPropertyTest {
         val HARD = setOf(SessionRole.THRESHOLD, SessionRole.INTERVALS)
     }
 }
+
+/** Those with weeks worked out from the runner; [FirstFiveK] has its own. */
+private val GOALS = PlanGoal.entries - PlanGoal.FIRST_FIVE_K

@@ -51,6 +51,14 @@ object ApiPaths {
     /** `GET` the ranking of your town's runners, `PUT` to join or leave it. */
     const val RANK_TOWN = "$BASE/rank/town"
 
+    /** `GET` you and your friends by points, `POST` a friend's code to become friends. */
+    const val FRIENDS = "$BASE/friends"
+    const val FRIEND = "$FRIENDS/{id}"
+    fun friend(id: String) = "$FRIENDS/$id"
+
+    /** `POST` for a code to send to someone. */
+    const val FRIENDS_INVITES = "$FRIENDS/invites"
+
     /** The map's tiles and letters, for anyone: `{z}/{x}/{y}.pbf` and `fonts/{fontstack}/{range}.pbf`. */
     const val MAP = "$BASE/map"
     /** `GET ?meters=8000`: loops through streets not run yet. */

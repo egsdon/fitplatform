@@ -1,5 +1,6 @@
 package io.fitplatform.shared.profile
 
+import androidx.compose.foundation.layout.Column
 import io.fitplatform.designsystem.LocalSky
 import io.fitplatform.shared.activities.ImportViewModel
 import io.fitplatform.shared.activities.rememberFilePicker
@@ -54,6 +55,7 @@ import io.fitplatform.shared.resources.profile_save_changes
 import io.fitplatform.shared.resources.profile_sign_out
 import io.fitplatform.shared.resources.profile_time_zone
 import io.fitplatform.shared.resources.profile_units_and_time
+import io.fitplatform.shared.resources.settings_watch
 import io.fitplatform.shared.resources.units_imperial
 import io.fitplatform.shared.resources.units_metric
 import io.fitplatform.shared.sky.SkyModel
@@ -71,6 +73,8 @@ import org.koin.compose.viewmodel.koinViewModel
 fun SettingsScreen(onBack: () -> Unit, onOpenAccount: () -> Unit, onOpenPlanHistory: () -> Unit, onOpenLicences: () -> Unit, onSetUpWatch: () -> Unit) {
     val vm = koinViewModel<ProfileViewModel>()
     val garmin = koinViewModel<GarminViewModel>()
+    val garminState by garmin.state.collectAsStateWithLifecycle()
+    val connection = garminState.connection
     val intervals = koinViewModel<IntervalsViewModel>()
     val watch by intervals.state.collectAsStateWithLifecycle()
     val imports = koinViewModel<ImportViewModel>()
@@ -141,26 +145,6 @@ fun SettingsScreen(onBack: () -> Unit, onOpenAccount: () -> Unit, onOpenPlanHist
                 }
             }
         }
-        part(key = "garmin", top = 28.dp) { GarminCard(garmin) }
-        part(key = "intervals", top = 10.dp) { WatchSetupRow(watch, onSetUpWatch) }
-        part(key = "import", top = 10.dp) {
-            RowsCard(
-                listOf(
-                    {
-                        FitRow(
-                            stringResource(Res.string.import_title), Modifier.testTag(TestTags.IMPORT),
-                            remark = stringResource(Res.string.import_text), icon = FitIcons.Upload, enabled = !importing.importing, onClick = pickFile,
-                        )
-                    },
-                ),
-            )
-            importing.message?.let {
-                MessageBanner(
-                    it.resolve(), Modifier.padding(top = 10.dp), isError = importing.messageIsError,
-                    dismissLabel = stringResource(Res.string.action_dismiss), onDismiss = if (importing.importing) null else imports::dismissMessage,
-                )
-            }
-        }
         part(key = "reminder", top = 28.dp) { MorningReminderPart() }
         part(key = "sky", top = 10.dp) {
             val sky = koinInject<SkyModel>()
@@ -199,6 +183,36 @@ fun SettingsScreen(onBack: () -> Unit, onOpenAccount: () -> Unit, onOpenPlanHist
                 ),
             )
             errors["timezone"]?.let { FieldError(it.resolve()) }
+        }
+        part(key = "import", top = 28.dp) {
+            RowsCard(
+                listOf(
+                    {
+                        FitRow(
+                            stringResource(Res.string.import_title), Modifier.testTag(TestTags.IMPORT),
+                            remark = stringResource(Res.string.import_text), icon = FitIcons.Upload, enabled = !importing.importing, onClick = pickFile,
+                        )
+                    },
+                ),
+            )
+            importing.message?.let {
+                MessageBanner(
+                    it.resolve(), Modifier.padding(top = 10.dp), isError = importing.messageIsError,
+                    dismissLabel = stringResource(Res.string.action_dismiss), onDismiss = if (importing.importing) null else imports::dismissMessage,
+                )
+            }
+        }
+        // An extra for who has a watch, where the server can speak to it.
+        val hasGarmin = connection?.let { it.configured || it.takesKey } == true
+        val hasSending = watch.status?.available == true
+        if (hasGarmin || hasSending) {
+            part(key = "garmin", top = 28.dp) {
+                SectionTitle(stringResource(Res.string.settings_watch))
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    if (hasGarmin) GarminCard(garmin)
+                    if (hasSending) WatchSetupRow(watch, onSetUpWatch)
+                }
+            }
         }
         part(key = "licences", top = 28.dp) {
             RowsCard(listOf({ FitRow(stringResource(Res.string.licences_title), Modifier.testTag(TestTags.LICENCES), onClick = onOpenLicences) }))

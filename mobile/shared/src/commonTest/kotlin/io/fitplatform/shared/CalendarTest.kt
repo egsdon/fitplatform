@@ -849,6 +849,25 @@ class PlanViewModelsTest {
     }
 
     @Test
+    fun aFirstFiveKAsksOnlyForItsDaysAndSendsNoPaces() = runTest {
+        val training = FakeTraining()
+        val vm = PlanDraftViewModel(training, FakeProfiles(restDays = setOf(1, 7)))
+        vm.startWith(TrainingGoal.FIRST_FIVE_K)
+        assertEquals(PlanStep.WHEN, vm.state.value.step)
+        vm.next()
+        assertEquals(PlanStep.WEEK, vm.state.value.step)
+        assertEquals(PlanStep.WEEK, vm.state.value.steps.last())
+        vm.usePaces(true)
+        vm.submit()
+        val draft = training.drafts.single()
+        assertEquals(TrainingGoal.FIRST_FIVE_K, draft.goal)
+        assertEquals(3, draft.runDaysPerWeek)
+        assertEquals(6, draft.longRunDay, "not on a rest day")
+        assertNull(draft.weeks)
+        assertNull(draft.paces)
+    }
+
+    @Test
     fun theBuilderAsksOneQuestionAtATimeAndChecksEachBeforeMovingOn() = runTest {
         val training = FakeTraining()
         val vm = PlanDraftViewModel(training, FakeProfiles(restDays = setOf(1)))

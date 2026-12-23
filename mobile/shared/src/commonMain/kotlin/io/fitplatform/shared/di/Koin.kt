@@ -3,9 +3,12 @@ package io.fitplatform.shared.di
 import io.fitplatform.shared.activities.ImportViewModel
 import io.fitplatform.shared.activities.MapStyle
 import io.fitplatform.shared.activities.RunPhotos
+import io.fitplatform.shared.auth.WelcomeBook
+import io.fitplatform.shared.auth.WelcomeViewModel
 import io.fitplatform.shared.calendar.AdviceViewModel
 import io.fitplatform.shared.calendar.GarminSendingViewModel
 import io.fitplatform.shared.calendar.RaceViewModel
+import io.fitplatform.shared.friends.FriendsViewModel
 import io.fitplatform.shared.gym.GymDrafts
 import io.fitplatform.shared.gym.GymEditViewModel
 import io.fitplatform.shared.gym.GymViewModel
@@ -71,7 +74,10 @@ val sharedModule = module {
     viewModel { RecordViewModel(get(), get(), get(), get(), getOrNull()) }
     single { YearSeen(get()) }
     viewModelOf(::LoginViewModel)
-    viewModel { RegisterViewModel(get()) }
+    viewModel { RegisterViewModel(get(), get()) }
+    single { WelcomeBook(get()) }
+    viewModelOf(::WelcomeViewModel)
+    viewModelOf(::FriendsViewModel)
     viewModelOf(::ProfileViewModel)
     viewModelOf(::MyAccountViewModel)
     viewModel { PhotoViewModel(get()) }
@@ -98,7 +104,7 @@ val sharedModule = module {
     single(createdAtStart = true) {
         MorningReminders(get(), get(), get(), get(), activities = get(), sky = get()).also { r ->
             val widgets = getOrNull<HomeWidgets>()
-            get<SessionManager>().onSignOut { r.clear(); get<RunRecorder>().leave(); get<RunNews>().forget(); get<GymDrafts>().forget(); get<TrophyBook>().forget(); get<RankBook>().forget(); get<YearSeen>().see(null); get<EasyCardBook>().turn(null); get<SkyModel>().forget(); get<RunPhotos>().forget(); widgets?.update() }
+            get<SessionManager>().onSignOut { r.clear(); get<RunRecorder>().leave(); get<RunNews>().forget(); get<GymDrafts>().forget(); get<TrophyBook>().forget(); get<RankBook>().forget(); get<YearSeen>().see(null); get<EasyCardBook>().turn(null); get<WelcomeBook>().expect(false); get<SkyModel>().forget(); get<RunPhotos>().forget(); widgets?.update() }
         }
     }
     single { RunNews(get(), get(), get(), training = get(), profiles = get(), journeys = get()) }

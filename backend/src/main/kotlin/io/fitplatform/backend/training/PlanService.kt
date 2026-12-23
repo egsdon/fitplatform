@@ -260,7 +260,7 @@ class PlanService(
 
     /**
      * A race plan carries on as it was: the race day does not move, and workouts planned during the pause were missed.
-     * A general-fitness plan moves its weeks that had not started when it was paused to start on the first Monday from
+     * A plan without a race moves its weeks that had not started when it was paused to start on the first Monday from
      * today, so none of them is lost; the days between are a gap with no plan week.
      */
     @Transactional
@@ -268,7 +268,7 @@ class PlanService(
         val time = support.userTime(userId)
         val plan = current(userId, id, time)
         if (plan.status != PlanStatus.PAUSED) throw invalidState("Not paused", "Only a paused plan can be resumed; this plan is ${plan.status}.")
-        if (plan.goal == TrainingGoal.GENERAL_FITNESS) {
+        if (!plan.goal.isRace) {
             val nextWeek = monday(plan.pausedOn!!).plus(7, DateTimeUnit.DAY)
             val restart = monday(time.today.plus(6, DateTimeUnit.DAY))
             val days = nextWeek.daysUntil(restart)

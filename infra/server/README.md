@@ -2,7 +2,7 @@
 
 FitPlatform for one person on a small cloud server: PostgreSQL, the backend, and Caddy in front of it for HTTPS. The smallest Ubuntu server, with 1 GB of memory, is enough. The database and the backend aren't reachable from outside; only Caddy is, on ports 80 and 443.
 
-CI starts this same stack on every change, with the memory limits of a 1 GB server and of a 4 GB one: it checks HTTPS, that only the owner can sign up, and a backup.
+CI starts this same stack on every change, with the memory limits of a 1 GB server and of a 4 GB one: it checks HTTPS, that nobody signs up without a code, and a backup.
 
 ## What you do
 
@@ -36,7 +36,7 @@ At the end it prints the address the apps are built with.
 
 - **Updates:** the same `push.sh` command again, from an up-to-date `main`. It keeps the settings and the data.
 - **Settings:** in `/etc/fitplatform/server.env`, readable only by root. Never put it in the repository or a chat.
-  - `ALLOWED_EMAILS`: the emails that may sign up, comma-separated; only yours by default. Anyone else gets "This server only takes accounts for its owner's email".
+  - `ALLOWED_EMAILS`: the emails that may sign up, comma-separated; only yours by default. Anyone else needs an invite code, made in the app under Friends by one of those emails.
   - The Garmin key has its own command, below.
   - Add the coach's key or the push keys there when you have them (names in [../.env.example](../.env.example)), then run `/opt/fitplatform/infra/server/deploy.sh` on the server.
   - Don't change `JWT_SECRET` (it signs everyone out) or `TOKEN_ENCRYPTION_KEY` (it loses the Garmin connection).

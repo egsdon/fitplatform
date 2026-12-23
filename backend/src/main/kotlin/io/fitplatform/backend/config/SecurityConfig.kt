@@ -42,7 +42,7 @@ data class SecurityProperties(
     val tokenEncryptionKey: String = "",
     /**
      * Who may create an account: these emails only. Empty, anyone may: for development and tests. A server on the
-     * internet that only its owner uses lists the owner's email, so strangers can't sign up and upload.
+     * internet that only its owner uses lists the owner's email, so strangers without an invite code can't sign up and upload.
      */
     val allowedEmails: List<String> = emptyList(),
 )

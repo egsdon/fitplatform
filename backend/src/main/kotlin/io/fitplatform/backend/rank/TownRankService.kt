@@ -56,13 +56,27 @@ class TownRankRepository(private val jdbc: JdbcClient) {
     }.list().flatten()
 }
 
+/** [month] is the last 28 days, what a rank goes by; [week] is since Monday. */
+data class PointsNow(val month: Int, val week: Int)
+
+/** A runner's points now, by their own clock, as their phone counts them. */
+@Service
+class RunnerPoints(private val repo: TownRankRepository, private val profiles: ProfileRepository, private val clock: Clock) {
+    fun of(userId: UUID): PointsNow {
+        val zone = profiles.find(userId)?.timezone?.let { runCatching { TimeZone.of(it) }.getOrNull() } ?: TimeZone.UTC
+        val now = clock.instant().toKotlinInstant()
+        val today = now.toLocalDateTime(zone).date
+        val points = Points(repo.runs(userId, now - Points.LOOKS_BACK_DAYS.days, zone), today)
+        return PointsNow(points.on(today), points.week(today))
+    }
+}
+
 /** The ranking of the runners in one town, by the same points as the rank on the phone. */
 @Service
 class TownRankService(
     private val repo: TownRankRepository,
     private val streets: StreetsService,
-    private val profiles: ProfileRepository,
-    private val clock: Clock,
+    private val points: RunnerPoints,
 ) {
     fun of(userId: UUID): TownRankDto {
         val town = streets.townOf(userId) ?: return TownRankDto(joined = repo.joined(userId))
@@ -70,20 +84,13 @@ class TownRankService(
         val runners = repo.runners().filter { (id, _) -> id == userId || streets.townOf(id)?.id == town.id }
         return TownRankDto(
             town.name, joined = true,
-            runners = runners.map { (id, name) -> TownRunnerDto(name, points(id), you = id == userId) }.sortedWith(compareByDescending<TownRunnerDto> { it.points }.thenBy { it.name }),
+            runners = runners.map { (id, name) -> TownRunnerDto(name, points.of(id).month, you = id == userId) }.sortedWith(compareByDescending<TownRunnerDto> { it.points }.thenBy { it.name }),
         )
     }
 
     fun join(userId: UUID, on: Boolean): TownRankDto {
         repo.join(userId, on)
         return of(userId)
-    }
-
-    private fun points(userId: UUID): Int {
-        val zone = profiles.find(userId)?.timezone?.let { runCatching { TimeZone.of(it) }.getOrNull() } ?: TimeZone.UTC
-        val now = clock.instant().toKotlinInstant()
-        val today = now.toLocalDateTime(zone).date
-        return Points(repo.runs(userId, now - Points.LOOKS_BACK_DAYS.days, zone), today).on(today)
     }
 }
 

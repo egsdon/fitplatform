@@ -37,6 +37,7 @@ import io.fitplatform.designsystem.FitCard
 import io.fitplatform.designsystem.FitColors
 import io.fitplatform.designsystem.FitIcons
 import io.fitplatform.designsystem.FitPage
+import io.fitplatform.designsystem.FitPrimaryButton
 import io.fitplatform.designsystem.FitRow
 import io.fitplatform.designsystem.FitSheet
 import io.fitplatform.designsystem.PagePart
@@ -64,6 +65,7 @@ import io.fitplatform.shared.resources.activities_this_week
 import io.fitplatform.shared.resources.activities_week_ran
 import io.fitplatform.shared.resources.detail_distance
 import io.fitplatform.shared.resources.detail_time
+import io.fitplatform.shared.resources.home_first_run
 import io.fitplatform.shared.resources.tab_activities
 import io.fitplatform.shared.trophies.Trophy
 import io.fitplatform.shared.trophies.TrophyBadge
@@ -88,7 +90,7 @@ import org.koin.compose.viewmodel.koinViewModel
  * [ActivitiesPanes]): the activity that pane shows, if any, is marked.
  */
 @Composable
-fun ActivitiesScreen(onOpen: (String) -> Unit, modifier: Modifier = Modifier, chosen: Chosen? = null) {
+fun ActivitiesScreen(onOpen: (String) -> Unit, modifier: Modifier = Modifier, chosen: Chosen? = null, onRecord: () -> Unit = {}) {
     val vm = koinViewModel<ActivitiesViewModel>()
     val s by vm.state.collectAsStateWithLifecycle()
 
@@ -131,6 +133,7 @@ fun ActivitiesScreen(onOpen: (String) -> Unit, modifier: Modifier = Modifier, ch
                     icon = FitIcons.Activity,
                     title = stringResource(Res.string.activities_empty_title),
                     message = stringResource(Res.string.activities_empty_text),
+                    action = { FitPrimaryButton(stringResource(Res.string.home_first_run), onRecord) },
                 )
             }
             else -> weeks.forEachIndexed { i, (monday, list) ->

@@ -113,7 +113,9 @@ object PlanGenerator {
 
     fun validate(inputs: PlanInputs): List<FieldError> = buildList {
         val goal = inputs.goal
-        if (inputs.runDaysPerWeek !in MIN_RUN_DAYS..MAX_RUN_DAYS) {
+        if (goal == PlanGoal.FIRST_FIVE_K && inputs.runDaysPerWeek != FirstFiveK.RUNS_A_WEEK) {
+            add(FieldError("runDaysPerWeek", "OUT_OF_RANGE", "This plan has ${FirstFiveK.RUNS_A_WEEK} runs a week"))
+        } else if (inputs.runDaysPerWeek !in MIN_RUN_DAYS..MAX_RUN_DAYS) {
             add(FieldError("runDaysPerWeek", "OUT_OF_RANGE", "Run $MIN_RUN_DAYS to $MAX_RUN_DAYS days a week"))
         } else if (7 - inputs.restDays.size < inputs.runDaysPerWeek) {
             add(FieldError("restDays", "TOO_MANY", "${inputs.runDaysPerWeek} runs a week need ${inputs.runDaysPerWeek} days that are not rest days"))
@@ -146,7 +148,7 @@ object PlanGenerator {
             }
         } else {
             val weeks = inputs.weeks
-            if (weeks == null || weeks !in goal.minWeeks..MAX_WEEKS) {
+            if (goal != PlanGoal.FIRST_FIVE_K && (weeks == null || weeks !in goal.minWeeks..MAX_WEEKS)) {
                 add(FieldError("weeks", "OUT_OF_RANGE", "Plan ${goal.minWeeks} to $MAX_WEEKS weeks"))
             }
             if (inputs.targetTimeSeconds != null) add(FieldError("targetTimeSeconds", "NOT_FOR_GOAL", "A target time needs a race"))
@@ -156,7 +158,7 @@ object PlanGenerator {
     fun generate(inputs: PlanInputs): GeneratedPlan {
         val errors = validate(inputs)
         require(errors.isEmpty()) { "Invalid plan inputs: ${errors.joinToString { "${it.field} ${it.code}" }}" }
-        return Builder(inputs).build()
+        return if (inputs.goal == PlanGoal.FIRST_FIVE_K) FirstFiveK.generate(inputs) else Builder(inputs).build()
     }
 
     /** Weeks from the Monday of [start]'s week through the week containing [last]. */
@@ -188,6 +190,7 @@ object PlanGenerator {
     }
 
     private fun goalLabel(goal: PlanGoal) = when (goal) {
+        PlanGoal.FIRST_FIVE_K -> "first 5K"
         PlanGoal.FIVE_K -> "5K"
         PlanGoal.TEN_K -> "10K"
         PlanGoal.HALF_MARATHON -> "half marathon"
@@ -201,7 +204,7 @@ object PlanGenerator {
     private fun gap(a: DayOfWeek, b: DayOfWeek): Int = abs(a.isoDayNumber - b.isoDayNumber).let { min(it, 7 - it) }
 
     /** Picks, one at a time, the candidate furthest from everything already placed; on a tie, the earliest in the week. */
-    private fun spread(candidates: List<DayOfWeek>, placed: List<DayOfWeek>, count: Int): List<DayOfWeek> {
+    internal fun spread(candidates: List<DayOfWeek>, placed: List<DayOfWeek>, count: Int): List<DayOfWeek> {
         val chosen = mutableListOf<DayOfWeek>()
         val anchors = placed.toMutableList()
         repeat(count) {

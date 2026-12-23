@@ -54,6 +54,7 @@ data class RegisterUiState(
     val displayName: String = "",
     val email: String = "",
     val password: String = "",
+    val invite: String = "",
     val timezone: String,
     val fieldErrors: Map<String, String> = emptyMap(),
     val message: String? = null,
@@ -62,6 +63,7 @@ data class RegisterUiState(
 
 class RegisterViewModel(
     private val register: RegisterUseCase,
+    private val welcome: WelcomeBook? = null,
     deviceTimezone: String = TimeZone.currentSystemDefault().id,
 ) : ViewModel() {
     private val _state = MutableStateFlow(RegisterUiState(timezone = deviceTimezone))
@@ -71,6 +73,8 @@ class RegisterViewModel(
     fun onEmail(v: String) = edit("email") { copy(email = v) }
     fun onPassword(v: String) = edit("password") { copy(password = v) }
 
+    fun onInvite(v: String) = edit("inviteCode") { copy(invite = v) }
+
     private fun edit(field: String, f: RegisterUiState.() -> RegisterUiState) =
         _state.update { it.f().copy(fieldErrors = it.fieldErrors - field, message = null) }
 
@@ -79,7 +83,10 @@ class RegisterViewModel(
         if (s.loading) return
         _state.update { it.copy(loading = true, message = null, fieldErrors = emptyMap()) }
         viewModelScope.launch {
-            val result = register(s.email, s.password, s.displayName, s.timezone)
+            // Before the account is there: the app goes on by itself the moment it is.
+            welcome?.expect(true)
+            val result = register(s.email, s.password, s.displayName, s.timezone, s.invite)
+            if (result is Outcome.Failure) welcome?.expect(false)
             _state.update {
                 when (result) {
                     is Outcome.Success -> it.copy(loading = false, password = "")

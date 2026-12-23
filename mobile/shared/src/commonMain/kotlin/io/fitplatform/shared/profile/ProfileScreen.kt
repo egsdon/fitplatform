@@ -37,6 +37,7 @@ import io.fitplatform.shared.calendar.ZonesCard
 import io.fitplatform.shared.gym.GymViewModel
 import io.fitplatform.shared.rank.RankCard
 import io.fitplatform.shared.rank.RankViewModel
+import io.fitplatform.shared.resources.friends_title
 import io.fitplatform.shared.resources.gym_title
 import io.fitplatform.shared.resources.paces_from_runs
 import io.fitplatform.shared.resources.photo_change
@@ -138,7 +139,7 @@ private enum class ProfileChoice { NAME, SEX, BIRTH_DATE, HEIGHT, WEIGHT, MAX_HR
 
 /** You: your picture, your name, your body, the days you rest and the shoes you run in. Nothing changes until Save. */
 @Composable
-fun ProfileScreen(onBack: () -> Unit, onOpenSettings: () -> Unit, onOpenRank: () -> Unit, onOpenGym: () -> Unit) {
+fun ProfileScreen(onBack: () -> Unit, onOpenSettings: () -> Unit, onOpenRank: () -> Unit, onOpenFriends: () -> Unit, onOpenGym: () -> Unit) {
     val gym by koinViewModel<GymViewModel>().state.collectAsStateWithLifecycle()
     val ranks = koinViewModel<RankViewModel>()
     val rank by ranks.now.collectAsStateWithLifecycle()
@@ -205,6 +206,7 @@ fun ProfileScreen(onBack: () -> Unit, onOpenSettings: () -> Unit, onOpenRank: ()
                 )
             }
             rank?.let { part(key = "rank", top = 16.dp) { RankCard(it, onOpenRank) } }
+            part(key = "friends", top = 10.dp) { RowsCard(listOf { FitRow(stringResource(Res.string.friends_title), Modifier.testTag(TestTags.OPEN_FRIENDS), onClick = onOpenFriends) }) }
             part(key = "message") {
                 (p.error ?: s.message?.takeIf { s.messageIsError && !s.dirty })?.let { MessageBanner(it.resolve(), Modifier.padding(top = 14.dp), isError = true, tag = TestTags.MESSAGE) }
             }

@@ -88,7 +88,7 @@ class ViewModelTest {
         var loggedOut = false
         var loginResult: Outcome<Unit> = Outcome.Success(Unit)
         override val session: StateFlow<SessionState> = MutableStateFlow(SessionState.SignedIn("u1"))
-        override suspend fun register(email: String, password: String, displayName: String, timezone: String) = Outcome.Success(Unit)
+        override suspend fun register(email: String, password: String, displayName: String, timezone: String, inviteCode: String?) = Outcome.Success(Unit)
         override suspend fun login(email: String, password: String) = loginResult
         override suspend fun logout() { loggedOut = true }
     }

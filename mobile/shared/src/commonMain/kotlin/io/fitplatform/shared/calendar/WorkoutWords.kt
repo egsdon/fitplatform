@@ -32,6 +32,7 @@ import io.fitplatform.shared.resources.step_run
 import io.fitplatform.shared.resources.step_until_hr_above
 import io.fitplatform.shared.resources.step_until_hr_below
 import io.fitplatform.shared.resources.step_until_lap
+import io.fitplatform.shared.resources.step_walk
 import io.fitplatform.shared.resources.step_warmup
 import io.fitplatform.shared.resources.target_easy
 import io.fitplatform.shared.resources.target_none
@@ -56,6 +57,9 @@ internal object WorkoutWords {
     }
 
     /** "Warm up", "Run", "Jog". */
+    /** What a step says to do: one with the note [WorkoutStep.WALK] is walked. */
+    fun purpose(step: WorkoutStep.Single, sport: Sport): StringResource = if (step.notes == WorkoutStep.WALK) Res.string.step_walk else purpose(step.intent, sport)
+
     fun purpose(intent: StepIntent, sport: Sport): StringResource = when (intent) {
         StepIntent.WARMUP -> Res.string.step_warmup
         StepIntent.ACTIVE -> if (sport == Sport.RUNNING) Res.string.step_run else Res.string.step_go

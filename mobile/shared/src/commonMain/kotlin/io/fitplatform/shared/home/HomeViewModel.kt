@@ -16,14 +16,12 @@ import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Instant
 import io.fitplatform.domain.ProgressRepository
 import io.fitplatform.contracts.api.progress.RecoveryDto
-import io.fitplatform.shared.resources.workout_watch_file_saved
 import io.fitplatform.shared.resources.workout_moved_to
 import io.fitplatform.shared.resources.Res
 import io.fitplatform.shared.calendar.busyDays
 import io.fitplatform.shared.uiText
 import io.fitplatform.shared.UiText
 import io.fitplatform.domain.userMessage
-import io.fitplatform.domain.LocalFile
 import io.fitplatform.domain.ActivitySummary
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -84,8 +82,6 @@ data class HomeState(
     val lastRun: ActivitySummary? = null,
     /** A workout's file for the watch is being fetched, or a workout moved. */
     val busy: Boolean = false,
-    /** A downloaded workout file waiting for the user to pick where it goes. */
-    val watchFile: LocalFile? = null,
     val message: UiText? = null,
     val messageIsError: Boolean = false,
     /** Sleep, HRV and the like, with their weeks, as last fetched or saved; null until then. */
@@ -158,22 +154,6 @@ class HomeViewModel(
         viewModelScope.launch {
             activities.observe().collect { list -> _state.update { s -> s.copy(lastRun = list.firstOrNull { it.polyline != null }) } }
         }
-    }
-
-    /** Downloads the workout for a Garmin watch; the screen then asks where to save it and reports back with [watchFileHandled]. */
-    fun saveForWatch(workout: PlannedWorkout) = work {
-        when (val r = training.watchFile(workout)) {
-            is Outcome.Success -> _state.update { it.copy(watchFile = r.value) }
-            is Outcome.Failure -> say(UiText.Plain(r.error.userMessage()), isError = true)
-        }
-    }
-
-    fun watchFileHandled(saved: Boolean, error: UiText? = null) = _state.update { s ->
-        s.copy(
-            watchFile = null,
-            message = error ?: s.watchFile?.takeIf { saved }?.let { uiText(Res.string.workout_watch_file_saved, it.name) },
-            messageIsError = error != null,
-        )
     }
 
     fun move(workout: PlannedWorkout, to: LocalDate) {

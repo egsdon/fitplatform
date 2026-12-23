@@ -20,6 +20,7 @@ object PlanLength {
     const val WEEKS_PER_POINT = 5.0
 
     fun usual(goal: PlanGoal): Int = when (goal) {
+        PlanGoal.FIRST_FIVE_K -> 9
         PlanGoal.FIVE_K -> 8
         PlanGoal.TEN_K -> 10
         PlanGoal.HALF_MARATHON -> 12

@@ -10,7 +10,6 @@ import io.fitplatform.contracts.api.plan.PlanStatus
 import io.fitplatform.contracts.api.plan.PlanSummaryDto
 import io.fitplatform.contracts.api.plan.ScheduledWorkoutDto
 import io.fitplatform.contracts.api.plan.ScheduledWorkoutStatus
-import io.fitplatform.contracts.api.plan.TrainingGoal
 import io.fitplatform.contracts.api.plan.VolumeDto
 import io.fitplatform.contracts.api.profile.ProfileDto
 import kotlinx.datetime.DateTimeUnit
@@ -93,7 +92,7 @@ fun actualVolume(activities: List<TimedActivity>): VolumeDto {
 fun effectiveStatus(plan: PlanRow, today: LocalDate): PlanStatus = when {
     plan.endDate >= today -> plan.status
     plan.status == PlanStatus.ACTIVE -> PlanStatus.COMPLETED
-    plan.status == PlanStatus.PAUSED && plan.goal != TrainingGoal.GENERAL_FITNESS -> PlanStatus.COMPLETED
+    plan.status == PlanStatus.PAUSED && plan.goal.isRace -> PlanStatus.COMPLETED
     else -> plan.status
 }
 

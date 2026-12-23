@@ -13,6 +13,7 @@ androidx-benchmark = "1.5.0"
 androidx-profileinstaller = "1.4.1"
 androidx-work = "2.12.0"
 firebase-bom = "35.3.0"
+play-billing = "9.2.1"
 androidx-uiautomator = "2.3.0"
 androidx-test-espresso = "3.7.0"
 jb-lifecycle = "2.11.0"
@@ -64,6 +65,7 @@ androidx-test-orchestrator = { module = "androidx.test:orchestrator", version.re
 androidx-benchmark-macro-junit4 = { module = "androidx.benchmark:benchmark-macro-junit4", version.ref = "androidx-benchmark" }
 androidx-profileinstaller = { module = "androidx.profileinstaller:profileinstaller", version.ref = "androidx-profileinstaller" }
 firebase-bom = { module = "com.google.firebase:firebase-bom", version.ref = "firebase-bom" }
+play-billing = { module = "com.android.billingclient:billing", version.ref = "play-billing" }
 firebase-messaging = { module = "com.google.firebase:firebase-messaging" }
 androidx-test-uiautomator = { module = "androidx.test.uiautomator:uiautomator", version.ref = "androidx-uiautomator" }
 androidx-test-espresso-core = { module = "androidx.test.espresso:espresso-core", version.ref = "androidx-test-espresso" }

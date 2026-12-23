@@ -77,6 +77,10 @@
       "description": "A letter to yourself, closed until race day."
     },
     {
+      "name": "Plus",
+      "description": "FitPlatform Plus, the subscription."
+    },
+    {
       "name": "Profile",
       "description": "Your profile: body measurements, heart rate, units and preferences."
     },
@@ -103,6 +107,10 @@
     {
       "name": "Sync",
       "description": "Changes for the app's offline copy."
+    },
+    {
+      "name": "TownPlay",
+      "description": "Games in your town: segments and the treasure run."
     },
     {
       "name": "TownRank",
@@ -365,6 +373,49 @@
         "responses": {
           "204": {
             "description": "No Content"
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        }
+      }
+    },
+    "/api/v1/activities/{id}/ghost": {
+      "get": {
+        "tags": [
+          "Friends"
+        ],
+        "summary": "Your own run to race",
+        "description": "As `friendsGhost`, from door to door. Part of Plus.",
+        "operationId": "friendsOwnGhost",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "The run's id.",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GhostDto"
+                }
+              }
+            }
           },
           "400": {
             "$ref": "#/components/responses/BadRequest"
@@ -1332,6 +1383,108 @@
         }
       }
     },
+    "/api/v1/friends/bets": {
+      "post": {
+        "tags": [
+          "Friends"
+        ],
+        "summary": "Bet a friend that you run a distance first",
+        "description": "All runs since their yes count together, up to the end of `until`. The loser wears a badge for 7 days; both do when neither got there. Part of Plus for who asks.",
+        "operationId": "friendsAskBet",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/IdempotencyKey"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BetRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FriendsDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        }
+      }
+    },
+    "/api/v1/friends/bets/{id}": {
+      "put": {
+        "tags": [
+          "Friends"
+        ],
+        "summary": "Take a bet, or not",
+        "description": "Whoever asked takes it back with no. A bet that was taken stays.",
+        "operationId": "friendsAnswerBet",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "The bet's id.",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/IdempotencyKey"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BetAnswerRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FriendsDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        }
+      }
+    },
     "/api/v1/friends/comments/{id}": {
       "delete": {
         "tags": [
@@ -1570,6 +1723,86 @@
         }
       }
     },
+    "/api/v1/friends/crew/relay": {
+      "post": {
+        "tags": [
+          "Friends"
+        ],
+        "summary": "Start a relay in your crew",
+        "description": "Everyone in the crew runs `legM` once, in a random order. The baton goes on when a run begun after it came holds that distance. Part of Plus for who starts it.",
+        "operationId": "friendsStartRelay",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/IdempotencyKey"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RelayRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FriendsDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "Friends"
+        ],
+        "summary": "End your crew's relay",
+        "description": "Anyone in the crew can.",
+        "operationId": "friendsStopRelay",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/IdempotencyKey"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FriendsDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        }
+      }
+    },
     "/api/v1/friends/invites": {
       "post": {
         "tags": [
@@ -1590,6 +1823,108 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/InviteDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        }
+      }
+    },
+    "/api/v1/friends/live": {
+      "post": {
+        "tags": [
+          "Friends"
+        ],
+        "summary": "Show a run while it goes on",
+        "description": "Sent every half minute: how far and how long, never where. Answers with the cheers after `heard`. `done` ends it; ten minutes without a word do too. Part of Plus.",
+        "operationId": "friendsLive",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/IdempotencyKey"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LiveUpdateRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LiveAnswerDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        }
+      }
+    },
+    "/api/v1/friends/live/{id}/cheers": {
+      "post": {
+        "tags": [
+          "Friends"
+        ],
+        "summary": "Cheer a friend who is out running",
+        "description": "Their phone says it out loud. At most 5 a run.",
+        "operationId": "friendsShout",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "The friend's id, from `live`.",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/IdempotencyKey"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LiveCheerRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FriendsDto"
                 }
               }
             }
@@ -2988,6 +3323,78 @@
         "responses": {
           "204": {
             "description": "No Content"
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        }
+      }
+    },
+    "/api/v1/me/plus": {
+      "get": {
+        "tags": [
+          "Plus"
+        ],
+        "summary": "Whether FitPlatform Plus is unlocked for you",
+        "description": "`free` on a server that doesn't ask for it, and for its owner. `account` goes to the store with a purchase.",
+        "operationId": "plusPlus",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlusDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Plus"
+        ],
+        "summary": "Unlock Plus with a purchase",
+        "description": "Google Play is asked about its token; Apple's signed transaction is checked here. `422` when it isn't yours or is over, `503` when the store can't be asked.",
+        "operationId": "plusBought",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/IdempotencyKey"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PlusPurchaseRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlusDto"
+                }
+              }
+            }
           },
           "400": {
             "$ref": "#/components/responses/BadRequest"
@@ -4883,6 +5290,34 @@
         }
       }
     },
+    "/api/v1/streets/play": {
+      "get": {
+        "tags": [
+          "TownPlay"
+        ],
+        "summary": "The segments and this week's hidden spot in your town",
+        "description": "The others are those who play for the streets too. The circle around the spot gets smaller every day. Part of Plus.",
+        "operationId": "townPlayAll",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TownPlayDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        }
+      }
+    },
     "/api/v1/streets/routes": {
       "get": {
         "tags": [
@@ -4910,6 +5345,98 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/StreetRoutesDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        }
+      }
+    },
+    "/api/v1/streets/segments": {
+      "post": {
+        "tags": [
+          "TownPlay"
+        ],
+        "summary": "Make a part of your run a segment",
+        "description": "300 m to 5 km, at most 5 of your own, for those who play in town. `422` near where the run starts or ends. Part of Plus.",
+        "operationId": "townPlayPick",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/IdempotencyKey"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SegmentRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TownPlayDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        }
+      }
+    },
+    "/api/v1/streets/segments/{id}": {
+      "delete": {
+        "tags": [
+          "TownPlay"
+        ],
+        "summary": "Take your segment away",
+        "description": "Its times go too.",
+        "operationId": "townPlayDrop",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "The segment's id.",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/IdempotencyKey"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TownPlayDto"
                 }
               }
             }
@@ -5797,6 +6324,88 @@
             "format": "int32"
           }
         }
+      },
+      "BetAnswerRequest": {
+        "type": "object",
+        "required": [
+          "yes"
+        ],
+        "properties": {
+          "yes": {
+            "type": "boolean"
+          }
+        }
+      },
+      "BetDto": {
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "meters",
+          "until",
+          "state",
+          "yourM",
+          "theirM"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "meters": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "until": {
+            "type": "string",
+            "format": "date"
+          },
+          "state": {
+            "$ref": "#/components/schemas/BetState"
+          },
+          "yourM": {
+            "type": "number",
+            "format": "double"
+          },
+          "theirM": {
+            "type": "number",
+            "format": "double"
+          }
+        }
+      },
+      "BetRequest": {
+        "type": "object",
+        "required": [
+          "friendId",
+          "meters",
+          "until"
+        ],
+        "properties": {
+          "friendId": {
+            "type": "string"
+          },
+          "meters": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "until": {
+            "type": "string",
+            "format": "date"
+          }
+        }
+      },
+      "BetState": {
+        "type": "string",
+        "enum": [
+          "ASKED",
+          "INVITED",
+          "RUNNING",
+          "WON",
+          "LOST",
+          "BOTH_LOST"
+        ]
       },
       "BodySnapshotDto": {
         "type": "object",
@@ -6758,6 +7367,16 @@
           },
           "you": {
             "type": "boolean"
+          },
+          "badge": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SillyBadge"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         }
       },
@@ -6833,7 +7452,9 @@
           "cheers",
           "crews",
           "battles",
-          "opponents"
+          "opponents",
+          "live",
+          "bets"
         ],
         "properties": {
           "runners": {
@@ -6899,6 +7520,28 @@
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/CrewChoiceDto"
+            }
+          },
+          "live": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/LiveRunDto"
+            }
+          },
+          "relay": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/RelayDto"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "bets": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/BetDto"
             }
           }
         }
@@ -7656,6 +8299,126 @@
           }
         }
       },
+      "LiveAnswerDto": {
+        "type": "object",
+        "required": [
+          "cheers"
+        ],
+        "properties": {
+          "cheers": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/LiveHeardDto"
+            }
+          }
+        }
+      },
+      "LiveCheer": {
+        "type": "string",
+        "enum": [
+          "GO",
+          "STRONG",
+          "FASTER",
+          "COFFEE",
+          "LEGEND",
+          "CHASED"
+        ]
+      },
+      "LiveCheerRequest": {
+        "type": "object",
+        "required": [
+          "cheer"
+        ],
+        "properties": {
+          "cheer": {
+            "$ref": "#/components/schemas/LiveCheer"
+          }
+        }
+      },
+      "LiveHeardDto": {
+        "type": "object",
+        "required": [
+          "n",
+          "name",
+          "cheer"
+        ],
+        "properties": {
+          "n": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "name": {
+            "type": "string"
+          },
+          "cheer": {
+            "$ref": "#/components/schemas/LiveCheer"
+          }
+        }
+      },
+      "LiveRunDto": {
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "distanceM",
+          "seconds",
+          "at",
+          "cheersLeft"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "distanceM": {
+            "type": "number",
+            "format": "double"
+          },
+          "seconds": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "cheersLeft": {
+            "type": "integer",
+            "format": "int32"
+          }
+        }
+      },
+      "LiveUpdateRequest": {
+        "type": "object",
+        "required": [
+          "startedAt",
+          "distanceM",
+          "seconds"
+        ],
+        "properties": {
+          "startedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "distanceM": {
+            "type": "number",
+            "format": "double"
+          },
+          "seconds": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "heard": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "done": {
+            "type": "boolean"
+          }
+        }
+      },
       "LoadPointDto": {
         "type": "object",
         "required": [
@@ -8377,6 +9140,64 @@
             }
           }
         }
+      },
+      "PlusDto": {
+        "type": "object",
+        "required": [
+          "active",
+          "free",
+          "account"
+        ],
+        "properties": {
+          "active": {
+            "type": "boolean"
+          },
+          "free": {
+            "type": "boolean"
+          },
+          "until": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "store": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PlusStore"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "account": {
+            "type": "string"
+          }
+        }
+      },
+      "PlusPurchaseRequest": {
+        "type": "object",
+        "required": [
+          "store",
+          "proof"
+        ],
+        "properties": {
+          "store": {
+            "$ref": "#/components/schemas/PlusStore"
+          },
+          "proof": {
+            "type": "string"
+          }
+        }
+      },
+      "PlusStore": {
+        "type": "string",
+        "enum": [
+          "GOOGLE",
+          "APPLE"
+        ]
       },
       "PredictionDto": {
         "type": "object",
@@ -9127,6 +9948,59 @@
           }
         }
       },
+      "RelayDto": {
+        "type": "object",
+        "required": [
+          "legM",
+          "legs"
+        ],
+        "properties": {
+          "legM": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "legs": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RelayLegDto"
+            }
+          }
+        }
+      },
+      "RelayLegDto": {
+        "type": "object",
+        "required": [
+          "name",
+          "you"
+        ],
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "seconds": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int32"
+          },
+          "you": {
+            "type": "boolean"
+          }
+        }
+      },
+      "RelayRequest": {
+        "type": "object",
+        "required": [
+          "legM"
+        ],
+        "properties": {
+          "legM": {
+            "type": "integer",
+            "format": "int32"
+          }
+        }
+      },
       "RepeatResultDto": {
         "type": "object",
         "required": [
@@ -9495,6 +10369,84 @@
           "SKIPPED"
         ]
       },
+      "SegmentDto": {
+        "type": "object",
+        "required": [
+          "id",
+          "line",
+          "meters",
+          "places",
+          "mine"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "street": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "line": {
+            "type": "string"
+          },
+          "meters": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "places": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SegmentPlaceDto"
+            }
+          },
+          "mine": {
+            "type": "boolean"
+          }
+        }
+      },
+      "SegmentPlaceDto": {
+        "type": "object",
+        "required": [
+          "name",
+          "seconds",
+          "you"
+        ],
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "seconds": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "you": {
+            "type": "boolean"
+          }
+        }
+      },
+      "SegmentRequest": {
+        "type": "object",
+        "required": [
+          "activityId",
+          "fromS",
+          "toS"
+        ],
+        "properties": {
+          "activityId": {
+            "type": "string"
+          },
+          "fromS": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "toS": {
+            "type": "integer",
+            "format": "int32"
+          }
+        }
+      },
       "SetGarminPredictionRequest": {
         "type": "object",
         "required": [
@@ -9621,6 +10573,15 @@
             }
           }
         }
+      },
+      "SillyBadge": {
+        "type": "string",
+        "enum": [
+          "SNAIL",
+          "SLOTH",
+          "SOFA",
+          "TURTLE"
+        ]
       },
       "SnapshotFact": {
         "type": "object",
@@ -10546,6 +11507,40 @@
           }
         }
       },
+      "TownPlayDto": {
+        "type": "object",
+        "required": [
+          "sharing",
+          "segments"
+        ],
+        "properties": {
+          "town": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "sharing": {
+            "type": "boolean"
+          },
+          "segments": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SegmentDto"
+            }
+          },
+          "treasure": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/TreasureDto"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        }
+      },
       "TownRankDto": {
         "type": "object",
         "required": [
@@ -10715,6 +11710,53 @@
           "RECOVERY",
           "RACE"
         ]
+      },
+      "TreasureDto": {
+        "type": "object",
+        "required": [
+          "lat",
+          "lng",
+          "radiusM",
+          "until",
+          "found",
+          "finders",
+          "first",
+          "trophies"
+        ],
+        "properties": {
+          "lat": {
+            "type": "number",
+            "format": "double"
+          },
+          "lng": {
+            "type": "number",
+            "format": "double"
+          },
+          "radiusM": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "until": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "found": {
+            "type": "boolean"
+          },
+          "finders": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "first": {
+            "type": "boolean"
+          },
+          "trophies": {
+            "type": "integer",
+            "format": "int32"
+          }
+        }
       },
       "UnitSystem": {
         "type": "string",

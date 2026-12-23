@@ -53,6 +53,8 @@ data class RankNow(
     val season: Season? = null,
     /** Those before it, the newest first. */
     val past: List<SeasonRank> = emptyList(),
+    /** The highest there ever was, this season's too; the first time it was reached. */
+    val best: SeasonRank? = null,
 ) {
     /** It drops only because the season ends. */
     val dropsWithSeason: Boolean get() = dropsOn != null && dropsOn == season?.next?.start
@@ -90,13 +92,15 @@ object RankMath {
         fun points(day: LocalDate): Int = all.on(day)
         val points = points(today)
         val rank = at(points)
+        val seasons = all.bySeason().mapNotNull { (s, most) -> at(most)?.let { SeasonRank(s, it) } }
         return RankNow(
             points, rank, LADDER.firstOrNull { it.from > points },
             dropsOn = rank?.let { r -> (1..DAYS).map { today.plus(DatePeriod(days = it)) }.first { points(it) < r.from } },
             weeks = (WEEKS - 1 downTo 0).map { w -> today.minus(DatePeriod(days = 7 * w)).let { d -> points(d).let { RankWeek(d, it, at(it)) } } },
             challenges = Challenges.of(counted, Challenges.monday(today)),
             season = Season.of(today),
-            past = all.bySeason().filter { (s, _) -> today !in s }.mapNotNull { (s, most) -> at(most)?.let { SeasonRank(s, it) } },
+            past = seasons.filter { today !in it.season },
+            best = seasons.sortedBy { it.season.start }.maxByOrNull { it.rank.from },
         )
     }
 }

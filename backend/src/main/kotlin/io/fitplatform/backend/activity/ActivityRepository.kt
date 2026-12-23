@@ -377,7 +377,7 @@ class ActivityRepository(private val jdbc: JdbcClient) {
             """,
         ).param("now", now.toOffsetDateTime()).param("id", id).param("u", userId)
             .query { rs, _ -> listOfNotNull(rs.getString("key")) + rs.photos().map { photoKey(userId, it) } }.optional().orElse(null) ?: return null
-        for (table in listOf("activity_lap", "activity_stream", "activity_best_effort", "gym_session", "cheer", "run_comment")) {
+        for (table in listOf("activity_lap", "activity_stream", "activity_best_effort", "gym_session", "cheer", "run_comment", "segment_try", "treasure_find", "town_checked")) {
             jdbc.sql("delete from $table where activity_id = :id").param("id", id).update()
         }
         return keys

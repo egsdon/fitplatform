@@ -271,4 +271,5 @@
     <string name="unit_kilometers_short">km</string>
     <string name="unit_meters_short">m</string>
     <string name="unit_miles_short">mi</string>
+    <string name="unit_km_short">km</string>
 </resources>

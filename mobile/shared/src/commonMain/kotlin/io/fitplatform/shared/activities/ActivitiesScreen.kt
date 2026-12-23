@@ -58,6 +58,8 @@ import io.fitplatform.shared.friends.CommentsSheet
 import io.fitplatform.shared.friends.FriendRunCard
 import io.fitplatform.shared.friends.FriendsUnderRun
 import io.fitplatform.shared.friends.FriendsViewModel
+import io.fitplatform.shared.friends.KeepLooking
+import io.fitplatform.shared.friends.LiveCard
 import io.fitplatform.shared.resolve
 import io.fitplatform.shared.resources.Res
 import io.fitplatform.shared.resources.activities_empty_text
@@ -128,6 +130,7 @@ fun ActivitiesScreen(onOpen: (String) -> Unit, modifier: Modifier = Modifier, ch
     }
 
     var picking by rememberSaveable { mutableStateOf(false) }
+    KeepLooking(friendsVm, always = false)
 
     FitPage(
         modifier = modifier,
@@ -143,6 +146,7 @@ fun ActivitiesScreen(onOpen: (String) -> Unit, modifier: Modifier = Modifier, ch
         messagePart(s.message, s.messageIsError, vm::dismissMessage)
         // Without a connection the line above says it already.
         if (s.message == null) f.error?.let { messagePart(UiText.Plain(it), true, friendsVm::dismissError) }
+        f.friends?.live.orEmpty().forEach { run -> part(key = "live-${run.id}") { LiveCard(run, f.units, f.busy, friendsVm::shout, Modifier.padding(bottom = 14.dp)) } }
         when {
             !s.loaded -> loadingPart()
             weeks.isEmpty() -> part(key = "empty") {

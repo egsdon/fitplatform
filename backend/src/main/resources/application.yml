@@ -92,6 +92,12 @@ fitplatform:
     max-output-tokens: 4000
     weekly-review: true    # on Monday mornings, for everyone with an active plan; nothing runs while no model is set up
     weekly-review-hour: 6  # in each person's own time zone
+  plus:
+    # FitPlatform Plus (docs/06-your-part.md, item 10). false: everyone has everything, and nobody can pay.
+    required: ${PLUS_REQUIRED:false}
+    google-credentials-file: ${PLUS_GOOGLE_CREDENTIALS_FILE:}  # a service account's JSON key that may see the app's subscriptions
+    google-credentials-json: ${PLUS_GOOGLE_CREDENTIALS_JSON:}  # or its contents
+    apple-sandbox: ${PLUS_APPLE_SANDBOX:false}                 # true: purchases of Apple's test accounts count too
   push:
     # Silent pushes that make the apps refresh when an activity arrives or goes (docs/06-your-part.md, item 8).
     # Each platform stays off until its keys are set; while it is off, its phones' push addresses aren't kept.

@@ -1,5 +1,6 @@
 package io.fitplatform.android
 
+import io.fitplatform.shared.plus.PlusShop
 import io.fitplatform.shared.record.Gps
 import io.fitplatform.shared.record.HeartStrap
 import io.fitplatform.shared.record.RunVoice
@@ -31,6 +32,7 @@ class FitApplication : Application() {
                     single<Gps> { AndroidGps(this@FitApplication) }
                     single<RunVoice> { AndroidRunVoice(this@FitApplication) }
                     single<HeartStrap> { AndroidHeartStrap(this@FitApplication) }
+                    single<PlusShop> { PlayShop(this@FitApplication) }
                     single<HomeWidgets> { AndroidHomeWidgets(this@FitApplication) }
                 },
             )

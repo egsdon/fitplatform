@@ -3,6 +3,8 @@ package io.fitplatform.shared
 import androidx.compose.ui.window.ComposeUIViewController
 import io.fitplatform.data.api.ApiConfig
 import io.fitplatform.shared.di.initKoin
+import io.fitplatform.shared.plus.IosShop
+import io.fitplatform.shared.plus.PlusShop
 import io.fitplatform.shared.record.Gps
 import io.fitplatform.shared.record.HeartStrap
 import io.fitplatform.shared.record.IosGps
@@ -24,7 +26,7 @@ private var koinStarted = false
 fun startApp(baseUrl: String, debugLogging: Boolean) {
     if (!koinStarted) {
         initKoin(ApiConfig(baseUrl = baseUrl, logging = debugLogging)) {
-            modules(module { single<Notifier> { IosNotifier() }; single<Gps> { IosGps() }; single<RunVoice> { IosRunVoice() }; single<HeartStrap> { IosHeartStrap() } })
+            modules(module { single<Notifier> { IosNotifier() }; single<Gps> { IosGps() }; single<RunVoice> { IosRunVoice() }; single<HeartStrap> { IosHeartStrap() }; IosShop.kit?.let { kit -> single<PlusShop> { IosShop(kit) } } })
         }
         koinStarted = true
     }

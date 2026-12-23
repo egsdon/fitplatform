@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -31,6 +32,7 @@ import io.fitplatform.designsystem.FitColors
 import io.fitplatform.designsystem.FitIcons
 import io.fitplatform.designsystem.FitRow
 import io.fitplatform.designsystem.FitSecondaryButton
+import io.fitplatform.designsystem.FitSegments
 import io.fitplatform.designsystem.FitSheet
 import io.fitplatform.designsystem.RoundButton
 import io.fitplatform.designsystem.RowsCard
@@ -40,10 +42,13 @@ import io.fitplatform.shared.UiText
 import io.fitplatform.shared.activities.ActivityFormat
 import io.fitplatform.shared.calendar.WorkoutWords
 import io.fitplatform.shared.joinedBy
+import io.fitplatform.shared.plus.PlusBook
 import io.fitplatform.shared.resolve
 import io.fitplatform.shared.resources.Res
 import io.fitplatform.shared.resources.ghost_title
 import io.fitplatform.shared.resources.ghost_waits
+import io.fitplatform.shared.resources.live_row
+import io.fitplatform.shared.resources.live_row_text
 import io.fitplatform.shared.resources.record_cue_buzz
 import io.fitplatform.shared.resources.record_cue_hype
 import io.fitplatform.shared.resources.record_cue_hype_line
@@ -69,6 +74,8 @@ import io.fitplatform.shared.resources.record_then
 import io.fitplatform.shared.resources.record_workout
 import io.fitplatform.shared.resources.record_workout_done
 import io.fitplatform.shared.resources.record_workout_none
+import io.fitplatform.shared.resources.reminder_off
+import io.fitplatform.shared.resources.reminder_on
 import io.fitplatform.shared.resources.value_bpm
 import io.fitplatform.shared.resources.way_back
 import io.fitplatform.shared.resources.way_done
@@ -84,6 +91,7 @@ import io.fitplatform.shared.uiText
 import kotlin.time.Duration.Companion.milliseconds
 import kotlinx.coroutines.delay
 import org.jetbrains.compose.resources.stringResource
+import org.koin.compose.koinInject
 
 private enum class Choice { WORKOUT, CUE, STRAP }
 
@@ -93,6 +101,8 @@ internal fun RecordChoices(vm: RecordViewModel, s: RecordState, units: UnitSyste
     val workouts by vm.workouts.collectAsStateWithLifecycle()
     val cue by vm.cue.collectAsStateWithLifecycle()
     val strap by vm.strap.collectAsStateWithLifecycle()
+    val live by vm.live.collectAsStateWithLifecycle()
+    val plus = koinInject<PlusBook>()
     var open by remember { mutableStateOf<Choice?>(null) }
     var refused by remember { mutableStateOf(false) }
     val bluetooth = rememberStrapAccess { ok ->
@@ -106,7 +116,7 @@ internal fun RecordChoices(vm: RecordViewModel, s: RecordState, units: UnitSyste
             s.way?.let { way ->
                 {
                     FitRow(
-                        s.race?.let { stringResource(Res.string.ghost_title, it.name) } ?: stringResource(Res.string.way_title), Modifier.testTag(TestTags.RECORD_WAY),
+                        s.race?.let { RaceTalk.title(it.name).resolve() } ?: stringResource(Res.string.way_title), Modifier.testTag(TestTags.RECORD_WAY),
                         remark = s.race?.let { stringResource(Res.string.ghost_waits) }, value = ActivityFormat.distanceShort(way.lengthM, units).resolve(),
                         trailing = { RoundButton(FitIcons.Close, stringResource(Res.string.way_remove), vm::dropWay, container = FitColors.Raised) },
                     )
@@ -126,6 +136,15 @@ internal fun RecordChoices(vm: RecordViewModel, s: RecordState, units: UnitSyste
                     else -> stringResource(Res.string.record_strap_waiting)
                 }
                 FitRow(stringResource(Res.string.record_strap), Modifier.testTag(TestTags.RECORD_STRAP), value = value, onClick = bluetooth.ask)
+            },
+            {
+                val onOff = listOf(false to stringResource(Res.string.reminder_off), true to stringResource(Res.string.reminder_on))
+                FitRow(
+                    stringResource(Res.string.live_row), remark = stringResource(Res.string.live_row_text),
+                    trailing = {
+                        FitSegments(onOff, live, { on -> if (on) plus.need { vm.showLive(true) } else vm.showLive(false) }, Modifier.width(112.dp).testTag(TestTags.RECORD_LIVE), container = FitColors.Raised)
+                    },
+                )
             },
         ),
     )
@@ -183,7 +202,7 @@ internal fun RaceCard(r: RaceState) {
     val front = (r.aheadS ?: 0.0) >= 0
     FitCard(Modifier.fillMaxWidth().testTag(TestTags.RECORD_RACE)) {
         Text(RaceTalk.line(r).resolve(), style = MaterialTheme.typography.titleLarge, color = if (front) FitColors.Accent else FitColors.White)
-        if (!r.done && r.aheadS != null) Text(stringResource(Res.string.ghost_title, r.name), style = MaterialTheme.typography.bodyLarge, color = FitColors.Muted)
+        if (!r.done && r.aheadS != null) Text(RaceTalk.title(r.name).resolve(), style = MaterialTheme.typography.bodyLarge, color = FitColors.Muted)
     }
 }
 

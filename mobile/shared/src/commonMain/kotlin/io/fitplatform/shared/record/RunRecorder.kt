@@ -3,6 +3,7 @@ package io.fitplatform.shared.record
 import io.fitplatform.contracts.api.ContractsJson
 import io.fitplatform.contracts.api.activity.Sport
 import io.fitplatform.contracts.api.friends.GhostDto
+import io.fitplatform.contracts.api.friends.LiveHeardDto
 import io.fitplatform.contracts.api.profile.UnitSystem
 import io.fitplatform.contracts.fit.FitWriter
 import io.fitplatform.contracts.fit.Track
@@ -10,6 +11,7 @@ import io.fitplatform.contracts.fit.TrackPoint
 import io.fitplatform.contracts.units.Units
 import io.fitplatform.contracts.workout.WorkoutDefinition
 import io.fitplatform.domain.ActivityRepository
+import io.fitplatform.domain.FriendGamesRepository
 import io.fitplatform.domain.Outcome
 import io.fitplatform.domain.ProfileRepository
 import io.fitplatform.domain.RecordSettings
@@ -84,6 +86,8 @@ data class RecordState(
     val way: WayState? = null,
     /** The friend's run it races, along [way]. */
     val race: RaceState? = null,
+    /** What a friend just shouted. */
+    val cheer: LiveHeardDto? = null,
 ) {
     val active: Boolean get() = phase != RecordPhase.READY
 }
@@ -106,6 +110,7 @@ class RunRecorder(
     private val voice: RunVoice? = null,
     private val strap: HeartStrap? = null,
     private val settings: RecordSettings? = null,
+    private val games: FriendGamesRepository? = null,
 ) {
     private val scope = CoroutineScope(SupervisorJob() + main)
     private val _state = MutableStateFlow(RecordState())
@@ -120,6 +125,7 @@ class RunRecorder(
     private var run: Run? = null
     private var follower: WayFollower? = null
     private var racer: Racer? = null
+    private var live: LiveShow? = null
     private var units = UnitSystem.METRIC
     private var pausedAt = 0L
     private var drawnAt = 0L
@@ -157,7 +163,7 @@ class RunRecorder(
         _state.update { it.copy(way = follower?.state, race = null) }
     }
 
-    /** Race this friend's run, along its way. */
+    /** Race this run, a friend's or your own, along its way. */
     fun race(ghost: GhostDto) {
         if (_state.value.active) return
         followWay(ghost.line)
@@ -196,6 +202,7 @@ class RunRecorder(
         }
         keep(r)
         tick()
+        show(r, goingOn = false)
     }
 
     fun pause() {
@@ -213,6 +220,7 @@ class RunRecorder(
         settings?.strap?.let { strap?.connect(it.id) }
         say()
         tick()
+        run?.let { if (live == null) show(it, goingOn = true) }
     }
 
     /** Ends it and sends it. What it became at the server, or null while it waits on the phone for a connection. */
@@ -288,7 +296,23 @@ class RunRecorder(
         sent
     }
 
+    /** Friends see it, if they may. */
+    private fun show(r: Run, goingOn: Boolean) {
+        val games = games ?: return
+        if (settings?.live != true) return
+        live = LiveShow(games, scope, r.startAt, goingOn, now = { r.tracker.distanceM to (timerMs() / 1000).toInt() }) { shouted ->
+            _state.update { it.copy(cheer = shouted) }
+            scope.launch {
+                delay(SHOUT_SHOWS_MS)
+                _state.update { if (it.cheer == shouted) it.copy(cheer = null) else it }
+            }
+            settings.cue.let { c -> cue(c, 2) { LiveTalk.line(shouted) } }
+        }
+    }
+
     private fun clear() {
+        live?.end()
+        live = null
         run = null
         follower = null
         racer = null
@@ -441,6 +465,7 @@ class RunRecorder(
     }
 
     private companion object {
+        const val SHOUT_SHOWS_MS = 20_000L
         const val TICK_MS = 500L
         const val DRAW_EVERY_MS = 3_000L
         const val FORGOTTEN_MS = 600_000L

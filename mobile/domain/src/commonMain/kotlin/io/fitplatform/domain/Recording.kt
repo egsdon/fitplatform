@@ -36,4 +36,7 @@ data class Strap(val id: String, val name: String)
 interface RecordSettings {
     var cue: RunCue
     var strap: Strap?
+
+    /** Friends see how far a run is while it is recorded, and can cheer. */
+    var live: Boolean
 }

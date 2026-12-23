@@ -546,6 +546,51 @@ val operationNotes: Map<String, OperationNotes> = mapOf(
         summary = "Join a friend's crew, or leave yours",
         description = "Everyone in it sees each other's name and this week's distance. A crew goes when its last runner leaves.",
     ),
+    "friendsOwnGhost" to OperationNotes(
+        summary = "Your own run to race",
+        description = "As `friendsGhost`, from door to door. Part of Plus.",
+        params = mapOf("id" to ParamNote("The run's id.")),
+    ),
+    "friendsLive" to OperationNotes(
+        summary = "Show a run while it goes on",
+        description = "Sent every half minute: how far and how long, never where. Answers with the cheers after `heard`. `done` ends it; ten minutes without a word do too. Part of Plus.",
+    ),
+    "friendsShout" to OperationNotes(
+        summary = "Cheer a friend who is out running",
+        description = "Their phone says it out loud. At most 5 a run.",
+        params = mapOf("id" to ParamNote("The friend's id, from `live`.")),
+    ),
+    "friendsStartRelay" to OperationNotes(
+        summary = "Start a relay in your crew",
+        description = "Everyone in the crew runs `legM` once, in a random order. The baton goes on when a run begun after it came holds that distance. Part of Plus for who starts it.",
+    ),
+    "friendsStopRelay" to OperationNotes(summary = "End your crew's relay", description = "Anyone in the crew can."),
+    "friendsAskBet" to OperationNotes(
+        summary = "Bet a friend that you run a distance first",
+        description = "All runs since their yes count together, up to the end of `until`. The loser wears a badge for 7 days; both do when neither got there. Part of Plus for who asks.",
+    ),
+    "friendsAnswerBet" to OperationNotes(
+        summary = "Take a bet, or not",
+        description = "Whoever asked takes it back with no. A bet that was taken stays.",
+        params = mapOf("id" to ParamNote("The bet's id.")),
+    ),
+    "townPlayAll" to OperationNotes(
+        summary = "The segments and this week's hidden spot in your town",
+        description = "The others are those who play for the streets too. The circle around the spot gets smaller every day. Part of Plus.",
+    ),
+    "townPlayPick" to OperationNotes(
+        summary = "Make a part of your run a segment",
+        description = "300 m to 5 km, at most 5 of your own, for those who play in town. `422` near where the run starts or ends. Part of Plus.",
+    ),
+    "townPlayDrop" to OperationNotes(summary = "Take your segment away", description = "Its times go too.", params = mapOf("id" to ParamNote("The segment's id."))),
+    "plusPlus" to OperationNotes(
+        summary = "Whether FitPlatform Plus is unlocked for you",
+        description = "`free` on a server that doesn't ask for it, and for its owner. `account` goes to the store with a purchase.",
+    ),
+    "plusBought" to OperationNotes(
+        summary = "Unlock Plus with a purchase",
+        description = "Google Play is asked about its token; Apple's signed transaction is checked here. `422` when it isn't yours or is over, `503` when the store can't be asked.",
+    ),
     "mapTile" to OperationNotes(
         summary = "A tile of the map",
         description = "Needs no token. In the OpenMapTiles layout: the server's own where it has one, otherwise a `302` to OpenFreeMap's; `503` while that can't be asked.",

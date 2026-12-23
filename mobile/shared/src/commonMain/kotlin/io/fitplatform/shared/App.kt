@@ -84,6 +84,8 @@ import io.fitplatform.shared.gym.GymEditScreen
 import io.fitplatform.shared.gym.GymScreen
 import io.fitplatform.shared.home.HomeScreen
 import io.fitplatform.shared.journey.JourneyScreen
+import io.fitplatform.shared.plus.PlusBook
+import io.fitplatform.shared.plus.PlusScreen
 import io.fitplatform.shared.profile.AccountScreen
 import io.fitplatform.shared.profile.LicencesScreen
 import io.fitplatform.shared.profile.ProfileScreen
@@ -146,6 +148,7 @@ import org.koin.compose.viewmodel.koinViewModel
 @Serializable data object ThenNowRoute
 @Serializable data object FriendsRoute
 @Serializable data object SettingsRoute
+@Serializable data object PlusRoute
 @Serializable data object WatchSetupRoute
 
 @Serializable data object LicencesRoute
@@ -210,6 +213,16 @@ private fun MainShell() {
     // Only while the app is in front: the hour, and the weather where the last run was.
     LaunchedEffect(sky, owner) { owner.repeatOnLifecycle(Lifecycle.State.STARTED) { sky.follow() } }
     val nav = rememberNavController()
+    // Whatever needs Plus leads to its page.
+    val plus = koinInject<PlusBook>()
+    LaunchedEffect(plus, owner) { owner.repeatOnLifecycle(Lifecycle.State.STARTED) { plus.refresh() } }
+    val plusAsked by plus.asked.collectAsStateWithLifecycle()
+    LaunchedEffect(plusAsked) {
+        if (plusAsked) {
+            plus.shown()
+            nav.navigate(PlusRoute) { launchSingleTop = true }
+        }
+    }
     // What a new account came for opens once, over Home.
     val welcome = koinInject<WelcomeBook>()
     LaunchedEffect(nav) {
@@ -259,6 +272,7 @@ private fun MainShellLayout(nav: NavHostController, current: Tab, onTab: Boolean
                     onBack = { nav.popIfOn(ActivityDetailRoute::class) },
                     onOpenActivity = { other -> nav.navigate(ActivityDetailRoute(other)) },
                     onOpenStreets = { nav.navigate(StreetsRoute) { launchSingleTop = true } },
+                    onRecord = { nav.navigate(RecordRoute) { launchSingleTop = true } },
                     onWriteGym = { nav.navigate(GymEditRoute(entry.toRoute<ActivityDetailRoute>().id)) { launchSingleTop = true } },
                 )
             }
@@ -360,7 +374,7 @@ private fun MainShellLayout(nav: NavHostController, current: Tab, onTab: Boolean
                     onOpenThenNow = { nav.navigate(ThenNowRoute) { launchSingleTop = true } },
                 )
             }
-            composable<StreetsRoute> { StreetsScreen(onBack = { nav.popIfOn(StreetsRoute::class) }, onOpenActivity = { id -> nav.navigate(ActivityDetailRoute(id)) }, onFindRoute = { nav.navigate(StreetRouteRoute) { launchSingleTop = true } }) }
+            composable<StreetsRoute> { StreetsScreen(onBack = { nav.popIfOn(StreetsRoute::class) }, onOpenActivity = { id -> nav.navigate(ActivityDetailRoute(id)) }, onFindRoute = { nav.navigate(StreetRouteRoute) { launchSingleTop = true } }, onRecord = { nav.navigate(RecordRoute) { launchSingleTop = true } }) }
             composable<RecordRoute> {
                 // The finished run takes the page's place: Back from it goes to the tab it was opened from.
                 RecordScreen(onBack = { nav.popIfOn(RecordRoute::class) }, onOpenActivity = { id -> nav.navigate(ActivityDetailRoute(id)) { popUpTo<RecordRoute> { inclusive = true } } })
@@ -382,6 +396,7 @@ private fun MainShellLayout(nav: NavHostController, current: Tab, onTab: Boolean
                     onOpenAccount = { nav.navigate(AccountRoute) { launchSingleTop = true } },
                     onOpenPlanHistory = { nav.navigate(PlanHistoryRoute) { launchSingleTop = true } },
                     onOpenLicences = { nav.navigate(LicencesRoute) { launchSingleTop = true } },
+                    onOpenPlus = { nav.navigate(PlusRoute) { launchSingleTop = true } },
                     onSetUpWatch = setUpWatch,
                 )
             }
@@ -389,11 +404,13 @@ private fun MainShellLayout(nav: NavHostController, current: Tab, onTab: Boolean
                 ProfileScreen(
                     onBack = { nav.popIfOn(ProfileRoute::class) },
                     onOpenGym = { nav.navigate(GymRoute) { launchSingleTop = true } },
+                    onOpenActivity = { id -> nav.navigate(ActivityDetailRoute(id)) },
                     onOpenSettings = { nav.navigate(SettingsRoute) { launchSingleTop = true } },
                     onOpenRank = { nav.navigate(RankRoute) { launchSingleTop = true } },
                     onOpenFriends = { nav.navigate(FriendsRoute) { launchSingleTop = true } },
                 )
             }
+            composable<PlusRoute> { PlusScreen(onBack = { nav.popIfOn(PlusRoute::class) }) }
             composable<RankRoute> { RankScreen(onBack = { nav.popIfOn(RankRoute::class) }) }
             composable<FriendsRoute> { FriendsScreen(onBack = { nav.popIfOn(FriendsRoute::class) }) }
             composable<ThenNowRoute> { ThenNowScreen(onBack = { nav.popIfOn(ThenNowRoute::class) }) }

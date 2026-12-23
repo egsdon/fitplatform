@@ -37,6 +37,7 @@ import io.fitplatform.designsystem.SectionTitle
 import io.fitplatform.designsystem.SkyHills
 import io.fitplatform.designsystem.part
 import io.fitplatform.designsystem.poppingIn
+import io.fitplatform.domain.ActivityRepository
 import io.fitplatform.shared.Dates
 import io.fitplatform.shared.UiText
 import io.fitplatform.shared.joinedBy
@@ -79,7 +80,9 @@ import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
 
-class RankViewModel(private val book: RankBook) : ViewModel() {
+class RankViewModel(private val book: RankBook, activities: ActivityRepository) : ViewModel() {
+    val best: StateFlow<BestEver?> = BestEver.observe(activities).stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+
     /** Null until worked out. */
     val now: StateFlow<RankNow?> = book.observe().stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 

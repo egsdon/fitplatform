@@ -39,6 +39,9 @@ object ApiPaths {
     const val IMPORT_FILE_PART = "file"
     const val ACTIVITY = "$ACTIVITIES/{id}"
     const val ACTIVITY_STREAMS = "$ACTIVITIES/{id}/streams"
+    /** `GET` your own run to race, both ends included. */
+    const val ACTIVITY_GHOST = "$ACTIVITIES/{id}/ghost"
+    fun activityGhost(id: String) = "$ACTIVITIES/$id/ghost"
     /** `PUT` an `ActivityShoeDto`: the shoe the run was done in, or none. */
     /** `POST` a JPEG as [IMPORT_FILE_PART]; at most [ACTIVITY_MAX_PHOTOS]. */
     const val ACTIVITY_PHOTOS = "$ACTIVITIES/{id}/photos"
@@ -52,6 +55,13 @@ object ApiPaths {
     /** `GET` the streets of your town, and those you ran. */
     const val STREETS = "$BASE/streets"
     const val STREETS_SHARING = "$BASE/streets/sharing"
+    const val STREETS_PLAY = "$BASE/streets/play"
+    const val STREET_SEGMENTS = "$BASE/streets/segments"
+    const val STREET_SEGMENT = "$STREET_SEGMENTS/{id}"
+    fun streetSegment(id: String) = "$STREET_SEGMENTS/$id"
+
+    /** `GET` whether Plus is unlocked, `POST` a purchase. */
+    const val ME_PLUS = "$BASE/me/plus"
     /** `GET` the ranking of your town's runners, `PUT` to join or leave it. */
     const val RANK_TOWN = "$BASE/rank/town"
 
@@ -78,6 +88,13 @@ object ApiPaths {
     const val FRIENDS_BATTLES = "$FRIENDS_CREW/battles"
     const val FRIENDS_BATTLE = "$FRIENDS_BATTLES/{id}"
     fun friendsBattle(id: String) = "$FRIENDS_BATTLES/$id"
+    const val FRIENDS_LIVE = "$FRIENDS/live"
+    const val FRIENDS_LIVE_CHEERS = "$FRIENDS_LIVE/{id}/cheers"
+    fun friendsLiveCheers(id: String) = "$FRIENDS_LIVE/$id/cheers"
+    const val FRIENDS_RELAY = "$FRIENDS_CREW/relay"
+    const val FRIENDS_BETS = "$FRIENDS/bets"
+    const val FRIENDS_BET = "$FRIENDS_BETS/{id}"
+    fun friendsBet(id: String) = "$FRIENDS_BETS/$id"
 
     /** The map's tiles and letters, for anyone: `{z}/{x}/{y}.pbf` and `fonts/{fontstack}/{range}.pbf`. */
     const val MAP = "$BASE/map"

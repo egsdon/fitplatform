@@ -49,6 +49,7 @@ class RankTest {
         val r = of(run("2026-12-20", 100), run("2026-09-20", 500), run("2026-09-25", 50), run("2025-05-05", 1))
         assertEquals(LocalDate(2027, 1, 1), r.dropsOn)
         assertTrue(r.dropsWithSeason)
+        assertEquals(RankTier.GOLD, r.best!!.rank.tier)
         assertEquals(listOf(LocalDate(2026, 7, 1) to RankTier.GOLD, LocalDate(2025, 4, 1) to RankTier.BRONZE), r.past.map { it.season.start to it.rank.tier })
         assertEquals(listOf("Jul to Sep", "Apr to Jun 2025"), r.past.map { RankWords.season(it.season, 2026).english() })
         val fresh = RankMath.of(listOf(run("2026-12-20", 100)), LocalDate(2027, 1, 1), TimeZone.UTC)

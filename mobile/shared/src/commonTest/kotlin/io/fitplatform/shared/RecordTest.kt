@@ -3,6 +3,10 @@ package io.fitplatform.shared
 import io.fitplatform.contracts.api.activity.Sport
 import io.fitplatform.contracts.api.coach.HeartRateZoneDto
 import io.fitplatform.contracts.api.friends.GhostDto
+import io.fitplatform.contracts.api.friends.LiveAnswerDto
+import io.fitplatform.contracts.api.friends.LiveCheer
+import io.fitplatform.contracts.api.friends.LiveHeardDto
+import io.fitplatform.contracts.api.friends.LiveUpdateRequest
 import io.fitplatform.contracts.fit.TrackPoint
 import io.fitplatform.contracts.workout.StepDuration
 import io.fitplatform.contracts.workout.StepIntent
@@ -11,6 +15,7 @@ import io.fitplatform.contracts.workout.WorkoutDefinition
 import io.fitplatform.contracts.workout.WorkoutStep
 import io.fitplatform.domain.ActivityRepository
 import io.fitplatform.domain.AppError
+import io.fitplatform.domain.FriendGamesRepository
 import io.fitplatform.domain.ImportSummary
 import io.fitplatform.domain.OpenRecording
 import io.fitplatform.domain.Outcome
@@ -23,6 +28,7 @@ import io.fitplatform.shared.record.Effort
 import io.fitplatform.shared.record.Fix
 import io.fitplatform.shared.record.Gps
 import io.fitplatform.shared.record.HeartStrap
+import io.fitplatform.shared.record.RaceCue
 import io.fitplatform.shared.record.RaceTalk
 import io.fitplatform.shared.record.RecordPhase
 import io.fitplatform.shared.record.RunRecorder
@@ -45,8 +51,10 @@ import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
+import kotlinx.datetime.LocalDate
 
 private const val M = 1 / 111_194.93 // a metre in degrees of latitude
 
@@ -151,11 +159,27 @@ class RunRecorderTest {
     private val settings = object : RecordSettings {
         override var cue = RunCue.HYPE
         override var strap: Strap? = null
+        override var live = false
+    }
+    private var shouted = listOf(LiveHeardDto(1, "Ana", LiveCheer.COFFEE))
+    private val updates = mutableListOf<LiveUpdateRequest>()
+    private var refused = false
+    private val games = object : FriendGamesRepository {
+        override suspend fun live(update: LiveUpdateRequest): Outcome<LiveAnswerDto> {
+            updates += update
+            return if (refused) Outcome.Failure(AppError.Server(402, "Plus")) else Outcome.Success(LiveAnswerDto(shouted.filter { it.n > update.heard }))
+        }
+        override suspend fun ownGhost(activityId: String) = error("unused")
+        override suspend fun shout(liveId: String, cheer: LiveCheer) = error("unused")
+        override suspend fun startRelay(legM: Int) = error("unused")
+        override suspend fun stopRelay() = error("unused")
+        override suspend fun askBet(friendId: String, meters: Int, until: LocalDate) = error("unused")
+        override suspend fun answerBet(id: String, yes: Boolean) = error("unused")
     }
     private val gps = FakeGps()
     private val store = FakeStore()
     private val server = Server()
-    private fun TestScope.recorder(words: (UiText) -> String = { "$it" }) = StandardTestDispatcher(testScheduler).let { RunRecorder(gps, store, server, YearProfiles(), At, it, it, { w -> words(w) }, voice, strap, settings) }
+    private fun TestScope.recorder(words: (UiText) -> String = { "$it" }) = StandardTestDispatcher(testScheduler).let { RunRecorder(gps, store, server, YearProfiles(), At, it, it, { w -> words(w) }, voice, strap, settings, games) }
 
     @Test
     fun a_run_with_a_pause_is_measured_saved_and_sent() = runTest {
@@ -182,6 +206,51 @@ class RunRecorderTest {
         assertTrue(store.files.isEmpty() && store.open == null)
         assertNull(gps.onFix)
         assertNull(gps.held)
+    }
+
+    @Test
+    fun friends_see_a_run_only_when_it_is_shown_and_a_cheer_is_said_once() = runTest {
+        val r = recorder(words = { it.english() })
+        r.start()
+        runCurrent()
+        assertTrue(updates.isEmpty(), "not shown")
+        r.discard()
+        settings.live = true
+        r.start()
+        runCurrent()
+        assertEquals("Ana: Coffee is waiting!", said.last())
+        assertEquals(LiveCheer.COFFEE, r.state.value.cheer?.cheer)
+        gps.run(30)
+        advanceTimeBy(30_001)
+        assertEquals(1L, updates.last().heard)
+        assertEquals(30, updates.last().seconds)
+        assertNull(r.state.value.cheer)
+        assertEquals(1, said.count { "Coffee" in it })
+        r.finish()
+        runCurrent()
+        assertTrue(updates.last().done)
+        val told = updates.size
+        advanceTimeBy(120_000)
+        assertEquals(told, updates.size, "over is over")
+    }
+
+    @Test
+    fun a_run_that_may_not_be_shown_is_not_tried_again() = runTest {
+        settings.live = true
+        refused = true
+        val r = recorder()
+        r.start()
+        runCurrent()
+        advanceTimeBy(120_000)
+        assertEquals(1, updates.size)
+        r.discard()
+    }
+
+    @Test
+    fun your_own_best_has_words_instead_of_a_name() {
+        assertEquals("Racing your best", RaceTalk.title("").english())
+        assertEquals("Your best passed you.", RaceTalk.say(RaceCue.PassedBy, "").english())
+        assertEquals("You passed your best!", RaceTalk.say(RaceCue.Passed, "").english())
     }
 
     @Test

@@ -128,6 +128,8 @@ dependencies {
     implementation(libs.androidx.work.runtime)
     implementation(project.dependencies.platform(libs.firebase.bom))
     implementation(libs.firebase.messaging)
+    // The subscription, in Google Play (PlayShop.kt).
+    implementation(libs.play.billing)
     // Installs the baseline profile on devices where the store doesn't, e.g. a sideloaded APK.
     implementation(libs.androidx.profileinstaller)
     baselineProfile(project(":mobile:baselineprofile"))

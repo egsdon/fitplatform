@@ -226,6 +226,16 @@ class StreetsService(
         return work.dto
     }
 
+    /** The streets of someone's town, once they are here. */
+    class Town(val id: String, val name: String, val lat: Double, val lng: Double, val streets: List<Street>, val map: StreetMap)
+
+    fun playground(userId: UUID): Town? {
+        if (alone(userId).status != StreetsStatus.READY) return null
+        val a = answers[userId] ?: return null
+        val city = cities.find(a.town) ?: return null
+        return Town(city.id, city.name, city.lat, city.lng, a.streets, a.work.map)
+    }
+
     /** Loops of about [meters] from where they usually start, along streets not run yet. */
     fun routes(userId: UUID, meters: Int): StreetRoutesDto {
         if (meters !in StreetRoutesDto.MIN_METERS..StreetRoutesDto.MAX_METERS) {

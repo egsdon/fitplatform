@@ -20,5 +20,8 @@ class SignUpRule(props: SecurityProperties, mailer: Mailer) {
         if (props.openSignUp && !mailer.on) LoggerFactory.getLogger(javaClass).warn("OPEN_SIGN_UP needs the MAIL_ settings; sign-up stays closed")
     }
 
+    /** The owner and whoever they listed by name. */
+    fun lists(email: String): Boolean = email in listed
+
     fun lets(email: String): Boolean = open || email in listed
 }

@@ -47,6 +47,7 @@ internal fun ApiCallException.toAppError(): AppError {
         p?.code == ErrorCodes.EMAIL_CODE_NEEDED -> AppError.EmailCodeNeeded
         p?.code == ErrorCodes.EMAIL_NOT_SENT -> AppError.Server(status, "The email couldn't be sent. Try again in a minute.")
         p?.code == ErrorCodes.EMAIL_NOT_CONFIGURED -> AppError.Server(status, "This server can't send emails yet.")
+        p?.code == ErrorCodes.STORE_UNAVAILABLE -> AppError.Server(status, "The store can't be reached. Try again in a minute.")
         p?.code == ErrorCodes.RATE_LIMITED -> AppError.Server(status, p.detail ?: p.title)
         status == 401 -> AppError.SessionExpired
         status == 404 -> AppError.NotFound

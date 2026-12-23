@@ -90,5 +90,14 @@ object ErrorCodes {
 
     /** Too many requests of this kind for now; `Retry-After` says when to try again. */
     const val RATE_LIMITED = "RATE_LIMITED"
+
+    /** Part of FitPlatform Plus. */
+    const val PLUS_NEEDED = "PLUS_NEEDED"
+
+    /** The store doesn't know this purchase, or it was made for another account. */
+    const val PURCHASE_REFUSED = "PURCHASE_REFUSED"
+
+    /** The store couldn't be asked, or isn't set up here. */
+    const val STORE_UNAVAILABLE = "STORE_UNAVAILABLE"
     const val INTERNAL_ERROR = "INTERNAL_ERROR"
 }

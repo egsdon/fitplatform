@@ -9,12 +9,18 @@ import io.fitplatform.contracts.api.activity.ActivitySummaryDto
 import io.fitplatform.contracts.api.friends.AddFriendRequest
 import io.fitplatform.contracts.api.friends.BattleAnswerRequest
 import io.fitplatform.contracts.api.friends.BattleRequest
+import io.fitplatform.contracts.api.friends.BetAnswerRequest
+import io.fitplatform.contracts.api.friends.BetRequest
 import io.fitplatform.contracts.api.friends.CheerRequest
 import io.fitplatform.contracts.api.friends.CommentRequest
 import io.fitplatform.contracts.api.friends.CrewRequest
 import io.fitplatform.contracts.api.friends.FriendsDto
 import io.fitplatform.contracts.api.friends.InviteDto
+import io.fitplatform.contracts.api.friends.LiveCheer
+import io.fitplatform.contracts.api.friends.LiveCheerRequest
+import io.fitplatform.contracts.api.friends.LiveUpdateRequest
 import io.fitplatform.contracts.api.friends.NewCrewRequest
+import io.fitplatform.contracts.api.friends.RelayRequest
 import io.fitplatform.contracts.api.friends.RivalRequest
 import io.fitplatform.contracts.api.friends.RunSharingRequest
 import io.fitplatform.contracts.api.gym.GymExerciseDto
@@ -30,7 +36,10 @@ import io.fitplatform.contracts.api.plan.BreakReason
 import io.fitplatform.contracts.api.plan.CreatePlanBreakRequest
 import io.fitplatform.contracts.api.plan.PlanBreakDto
 import io.fitplatform.contracts.api.plan.SetPlanStrengthRequest
+import io.fitplatform.contracts.api.plus.PlusPurchaseRequest
+import io.fitplatform.contracts.api.plus.PlusStore
 import io.fitplatform.contracts.api.rank.TownRankRequest
+import io.fitplatform.contracts.api.streets.SegmentRequest
 import io.fitplatform.contracts.api.streets.StreetSharingRequest
 import java.util.UUID
 import io.fitplatform.contracts.api.activity.ActivityShoeDto
@@ -79,10 +88,12 @@ import io.fitplatform.contracts.workout.StepIntent
 import io.fitplatform.contracts.workout.StepTarget
 import io.fitplatform.contracts.workout.WorkoutDefinition
 import io.fitplatform.contracts.workout.WorkoutStep
+import kotlinx.datetime.DatePeriod
 import kotlinx.datetime.DateTimeUnit
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.plus
+import kotlinx.datetime.toLocalDateTime
 import kotlinx.datetime.todayIn
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
@@ -369,6 +380,30 @@ class OpenApiDocumentTest : IntegrationTest() {
         val battle = perform(get(ApiPaths.FRIENDS, runner.accessToken)).decode<FriendsDto>().battles.single()
         api.call("friendsAnswerBattle", 200, put(ApiPaths.friendsBattle(battle.id), BattleAnswerRequest(true), runner.accessToken))
         api.call("friendsAnswerBattle", 404, put(ApiPaths.friendsBattle(battle.id), BattleAnswerRequest(true), runner.accessToken))
+        api.call("friendsOwnGhost", 200, get(ApiPaths.activityGhost(shared.id), token))
+        api.call("friendsOwnGhost", 404, get(ApiPaths.activityGhost(UUID.randomUUID().toString()), token))
+        api.call("friendsLive", 200, post(ApiPaths.FRIENDS_LIVE, LiveUpdateRequest(kotlin.time.Clock.System.now(), 500.0, 150), token))
+        api.call("friendsLive", 400, post(ApiPaths.FRIENDS_LIVE, LiveUpdateRequest(kotlin.time.Clock.System.now(), -1.0, 150), token))
+        api.call("friendsShout", 200, post(ApiPaths.friendsLiveCheers(tokens.userId), LiveCheerRequest(LiveCheer.GO), runner.accessToken))
+        api.call("friendsShout", 404, post(ApiPaths.friendsLiveCheers(runner.userId), LiveCheerRequest(LiveCheer.GO), token))
+        api.call("friendsStartRelay", 409, post(ApiPaths.FRIENDS_RELAY, RelayRequest(5_000), token))
+        perform(put(ApiPaths.FRIENDS_CREW, CrewRequest(theirs.id), token))
+        api.call("friendsStartRelay", 200, post(ApiPaths.FRIENDS_RELAY, RelayRequest(5_000), token))
+        api.call("friendsStartRelay", 400, post(ApiPaths.FRIENDS_RELAY, RelayRequest(5), token))
+        api.call("friendsStopRelay", 200, delete(ApiPaths.FRIENDS_RELAY, token))
+        api.call("friendsStopRelay", 404, delete(ApiPaths.FRIENDS_RELAY, token))
+        val tomorrow = kotlin.time.Clock.System.now().toLocalDateTime(TimeZone.UTC).date.plus(DatePeriod(days = 2))
+        api.call("friendsAskBet", 200, post(ApiPaths.FRIENDS_BETS, BetRequest(runner.userId, 10_000, tomorrow), token))
+        api.call("friendsAskBet", 400, post(ApiPaths.FRIENDS_BETS, BetRequest(runner.userId, 1, tomorrow), token))
+        val bet = perform(get(ApiPaths.FRIENDS, runner.accessToken)).decode<FriendsDto>().bets.single()
+        api.call("friendsAnswerBet", 200, put(ApiPaths.friendsBet(bet.id), BetAnswerRequest(true), runner.accessToken))
+        api.call("friendsAnswerBet", 404, put(ApiPaths.friendsBet(bet.id), BetAnswerRequest(true), runner.accessToken))
+        api.call("townPlayAll", 200, get(ApiPaths.STREETS_PLAY, token))
+        api.call("townPlayPick", 404, post(ApiPaths.STREET_SEGMENTS, SegmentRequest("nothing", 0, 300), token))
+        api.call("townPlayDrop", 404, delete(ApiPaths.streetSegment(UUID.randomUUID().toString()), token))
+        api.call("plusPlus", 200, get(ApiPaths.ME_PLUS, token))
+        api.call("plusBought", 422, post(ApiPaths.ME_PLUS, PlusPurchaseRequest(PlusStore.APPLE, "nothing"), token))
+        api.call("plusBought", 503, post(ApiPaths.ME_PLUS, PlusPurchaseRequest(PlusStore.GOOGLE, "nothing"), token))
         api.call("friendsCrew", 200, put(ApiPaths.FRIENDS_CREW, CrewRequest(null), token))
         api.call("friendsCrew", 404, put(ApiPaths.FRIENDS_CREW, CrewRequest("nothing"), token))
         api.call("friendsRemove", 200, delete(ApiPaths.friend(runner.userId), token))

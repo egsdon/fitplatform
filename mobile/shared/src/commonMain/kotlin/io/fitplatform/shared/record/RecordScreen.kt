@@ -121,6 +121,8 @@ class RecordViewModel(
     val cue: StateFlow<RunCue> = _cue.asStateFlow()
     private val _strap = MutableStateFlow(settings.strap)
     val strap: StateFlow<Strap?> = _strap.asStateFlow()
+    private val _live = MutableStateFlow(settings.live)
+    val live: StateFlow<Boolean> = _live.asStateFlow()
     val heartRate: StateFlow<StrapState> = heart?.state ?: MutableStateFlow(StrapState())
 
     /** Today's planned ones the phone can follow. */
@@ -158,6 +160,12 @@ class RecordViewModel(
         settings.cue = cue
         _cue.value = cue
         recorder.tryOut(cue)
+    }
+
+    /** Whether friends see this run while it is recorded. */
+    fun showLive(on: Boolean) {
+        settings.live = on
+        _live.value = on
     }
 
     fun lookForStraps() { heart?.look() }
@@ -230,6 +238,7 @@ fun RecordScreen(onBack: () -> Unit, onOpenActivity: (String) -> Unit) {
         ) {
             when {
                 s.active || s.saving -> {
+                    s.cheer?.let { Text(LiveTalk.line(it).resolve(), Modifier.testTag(TestTags.LIVE_CHEER), style = MaterialTheme.typography.titleLarge, color = FitColors.Accent) }
                     s.race?.let { RaceCard(it) }
                     s.way?.takeIf { s.race == null || !it.done }?.let { WayCard(it, units) }
                     s.guide?.let { GuideCard(it, s, units, pulse.bpm, zones, vm::timerMs, vm::nextStep) }

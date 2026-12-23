@@ -7,6 +7,7 @@ import io.fitplatform.contracts.api.activity.Sport
 import io.fitplatform.contracts.api.gym.GymSessionDto
 import io.fitplatform.contracts.api.streets.StreetRunDto
 import io.fitplatform.domain.ActivityStoryRepository
+import io.fitplatform.domain.FriendGamesRepository
 import io.fitplatform.domain.GymRepository
 import io.fitplatform.domain.ShoeRepository
 import androidx.lifecycle.ViewModel
@@ -20,11 +21,13 @@ import io.fitplatform.domain.AppError
 import io.fitplatform.domain.Outcome
 import io.fitplatform.domain.ProfileRepository
 import io.fitplatform.domain.StreetsRepository
+import io.fitplatform.domain.TownPlayRepository
 import io.fitplatform.domain.userMessage
 import io.fitplatform.shared.UiText
 import io.fitplatform.shared.film.Duel
 import io.fitplatform.shared.film.Film
 import io.fitplatform.shared.profile.PHOTO_UNREADABLE
+import io.fitplatform.shared.record.RunRecorder
 import io.fitplatform.shared.resources.Res
 import io.fitplatform.shared.resources.activity_deleted
 import io.fitplatform.shared.resources.activity_offline_nothing
@@ -71,7 +74,14 @@ data class ActivityDetailUiState(
     val gym: GymSessionDto? = null,
     /** What it added to the streets run, if anything. */
     val newStreets: StreetRunDto? = null,
+    /** Fetching the run to race; then handed to the recorder: time to go there. */
+    val ghostBusy: Boolean = false,
+    val ghostReady: Boolean = false,
+    val segment: SegmentState = SegmentState(),
 )
+
+/** Sending a picked stretch; [done] once it is a segment. */
+data class SegmentState(val busy: Boolean = false, val error: String? = null, val done: Boolean = false)
 
 /** This run against [other], an earlier or later one on its route; [duel] once both recordings are here. */
 data class DuelState(val other: ActivitySummary, val duel: Duel? = null, val error: UiText? = null)
@@ -89,6 +99,9 @@ class ActivityDetailViewModel(
     private val story: ActivityStoryRepository? = null,
     gym: GymRepository? = null,
     streets: StreetsRepository? = null,
+    private val games: FriendGamesRepository? = null,
+    private val town: TownPlayRepository? = null,
+    private val recorder: RunRecorder? = null,
 ) : ViewModel() {
     private val _state = MutableStateFlow(ActivityDetailUiState())
     val state: StateFlow<ActivityDetailUiState> = _state.asStateFlow()
@@ -224,6 +237,36 @@ class ActivityDetailViewModel(
             _state.update { if (it.duel?.other?.id == other.id) it.copy(duel = DuelState(other, duel, error)) else it }
         }
     }
+
+    /** The next recording races your fastest run on this route: this one, when it is the only one. */
+    fun raceBest() {
+        val games = games ?: return
+        if (_state.value.ghostBusy) return
+        _state.update { it.copy(ghostBusy = true, message = null) }
+        viewModelScope.launch {
+            val r = games.ownGhost(_state.value.race?.runs?.first()?.id ?: id)
+            if (r is Outcome.Success) recorder?.race(r.value)
+            _state.update {
+                if (r is Outcome.Failure) it.copy(ghostBusy = false, message = UiText.Plain(r.error.userMessage()), messageIsError = true)
+                else it.copy(ghostBusy = false, ghostReady = true)
+            }
+        }
+    }
+
+    fun ghostSeen() = _state.update { it.copy(ghostReady = false) }
+
+    fun makeSegment(fromS: Int, toS: Int) {
+        val town = town ?: return
+        if (_state.value.segment.busy) return
+        _state.update { it.copy(segment = SegmentState(busy = true)) }
+        viewModelScope.launch {
+            val r = town.pick(id, fromS, toS)
+            val error = (r as? Outcome.Failure)?.error
+            _state.update { it.copy(segment = SegmentState(error = (error as? AppError.Validation)?.fieldErrors?.values?.firstOrNull() ?: error?.userMessage(), done = error == null)) }
+        }
+    }
+
+    fun segmentSeen() = _state.update { it.copy(segment = SegmentState()) }
 
     fun endRace() = _state.update { it.copy(duel = null) }
 

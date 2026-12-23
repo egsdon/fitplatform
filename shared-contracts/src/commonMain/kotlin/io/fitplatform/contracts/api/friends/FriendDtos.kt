@@ -7,7 +7,7 @@ import kotlinx.serialization.Serializable
 
 /** Someone among friends, yourself included. [points] are those of the last 28 days, [weekPoints] those since Monday. */
 @Serializable
-data class FriendDto(val id: String, val name: String, val points: Int, val weekPoints: Int, val you: Boolean = false)
+data class FriendDto(val id: String, val name: String, val points: Int, val weekPoints: Int, val you: Boolean = false, val badge: SillyBadge? = null)
 
 /** [runners] are you and your friends, most points this week first. */
 @Serializable
@@ -31,6 +31,11 @@ data class FriendsDto(
     val battles: List<CrewBattleDto> = emptyList(),
     /** Friends' crews yours can ask for a battle. */
     val opponents: List<CrewChoiceDto> = emptyList(),
+    /** Friends out running now. */
+    val live: List<LiveRunDto> = emptyList(),
+    val relay: RelayDto? = null,
+    /** Those to answer first, then running, then lately decided. */
+    val bets: List<BetDto> = emptyList(),
 )
 
 /** The friend to beat: both sides' points since Monday, and who was ahead in each of the last [WEEKS] finished weeks. */

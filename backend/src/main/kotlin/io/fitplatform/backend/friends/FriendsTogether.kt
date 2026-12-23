@@ -6,6 +6,7 @@ import io.fitplatform.backend.common.ApiException
 import io.fitplatform.backend.common.instant
 import io.fitplatform.backend.common.toOffsetDateTime
 import io.fitplatform.backend.common.uuid
+import io.fitplatform.backend.plus.PlusService
 import io.fitplatform.backend.rank.RunnerPoints
 import io.fitplatform.contracts.api.activity.StreamMetric
 import io.fitplatform.contracts.api.error.ErrorCodes
@@ -66,7 +67,7 @@ class Rivals(private val jdbc: JdbcClient, private val friends: FriendRepository
 
 /** Friends' last runs, of those who share them, and cheers for them. */
 @Service
-class FriendRuns(private val jdbc: JdbcClient, private val activities: ActivityRepository, private val clock: Clock) {
+class FriendRuns(private val jdbc: JdbcClient, private val activities: ActivityRepository, private val plus: PlusService, private val clock: Clock) {
     private fun from(): Instant = clock.instant().toKotlinInstant() - LOOKS_BACK
 
     fun shares(userId: UUID): Boolean =
@@ -181,8 +182,20 @@ class FriendRuns(private val jdbc: JdbcClient, private val activities: ActivityR
         val (runner, name) = jdbc.sql("select a.user_id, p.display_name $SEEN and p.share_routes and a.id = :a")
             .param("u", userId).param("from", from().toOffsetDateTime()).param("a", activity)
             .query { rs, _ -> rs.uuid("user_id") to rs.getString("display_name") }.optional().orElseThrow { missing("Run") }
+        return ghost(activity, runner, name, whole = false)
+    }
+
+    /** One's own run to race, from door to door. */
+    fun own(userId: UUID, activity: UUID): GhostDto {
+        jdbc.sql("select 1 from activity where id = :a and user_id = :u and sport = 'RUNNING' and deleted_at is null and start_lat is not null").param("a", activity).param("u", userId)
+            .query(Int::class.java).optional().orElseThrow { missing("Run") }
+        plus.need(userId)
+        return ghost(activity, userId, "", whole = true)
+    }
+
+    private fun ghost(activity: UUID, runner: UUID, name: String, whole: Boolean): GhostDto {
         val streams = activities.streams(activity, setOf(StreamMetric.TIME_OFFSET, StreamMetric.LAT, StreamMetric.LNG)).associate { it.metric to it.values }
-        val (points, seconds) = Ghosts.of(runner, streams[StreamMetric.TIME_OFFSET], streams[StreamMetric.LAT], streams[StreamMetric.LNG])
+        val (points, seconds) = Ghosts.of(runner, streams[StreamMetric.TIME_OFFSET], streams[StreamMetric.LAT], streams[StreamMetric.LNG], whole)
             ?: throw ApiException(HttpStatus.UNPROCESSABLE_CONTENT, ErrorCodes.INVALID_STATE, "This run is too short to race")
         return GhostDto(activity.toString(), name, ActivityMetrics.encodePolyline(points), seconds)
     }

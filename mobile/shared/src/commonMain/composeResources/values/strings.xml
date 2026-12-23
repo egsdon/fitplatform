@@ -1637,4 +1637,109 @@
     <string name="then_heart">Average heart rate</string>
     <string name="then_none_title">Nothing to compare yet</string>
     <string name="then_none_text">Runs from three months ago show up here.</string>
+    <!-- Racing one's own best run: stands where a friend's name would, in the middle of a sentence and at its start. -->
+    <string name="ghost_best">your best</string>
+    <string name="ghost_best_first">Your best</string>
+    <string name="ghost_own">Race your best here</string>
+    <!-- Seen by friends while running, and what they shout. -->
+    <string name="live_row">Friends can cheer me on</string>
+    <string name="live_row_text">They see how far you are, not where</string>
+    <string name="live_out">%1$s is out running</string>
+    <string name="live_cheer_for">Cheer for %1$s</string>
+    <string name="live_cheer_text">Their phone says it out loud.</string>
+    <string name="live_none_left">That's enough for one run.</string>
+    <string name="live_go">Go, go, go!</string>
+    <string name="live_strong">You look strong!</string>
+    <string name="live_faster">Faster! I believe in you!</string>
+    <string name="live_coffee">Coffee is waiting!</string>
+    <string name="live_legend">What a legend!</string>
+    <string name="live_chased">Run! Something is chasing you!</string>
+    <!-- The crew's relay. -->
+    <string name="relay_start">Start a relay</string>
+    <string name="relay_text">One after the other, everyone runs one leg.</string>
+    <string name="relay_title">Relay, %1$s each</string>
+    <string name="relay_done">Relay done in %1$s</string>
+    <string name="relay_baton">Has the baton</string>
+    <string name="relay_stop">Stop the relay</string>
+    <string name="relay_stop_text">The legs run so far are lost for everyone.</string>
+    <string name="relay_stop_ok">Stop</string>
+    <!-- A bet between two friends. -->
+    <string name="bet_title">Bets</string>
+    <string name="bet_ask">Bet against them</string>
+    <string name="bet_new">Bet against %1$s</string>
+    <string name="bet_text">First to run it wins. The loser wears a silly badge for a week.</string>
+    <string name="bet_send">Bet</string>
+    <string name="bet_distance">Distance</string>
+    <string name="bet_day">Last day</string>
+    <string name="bet_by">%1$s by %2$s</string>
+    <string name="bet_waiting">Waiting for %1$s</string>
+    <string name="bet_invited">%1$s bets you</string>
+    <string name="bet_won">You beat %1$s to %2$s</string>
+    <string name="bet_lost">%1$s beat you to %2$s</string>
+    <string name="bet_both_lost">Neither you nor %1$s ran %2$s</string>
+    <string name="badge_snail">wears the snail</string>
+    <string name="badge_sloth">wears the sloth</string>
+    <string name="badge_sofa">wears the sofa</string>
+    <string name="badge_turtle">wears the turtle</string>
+    <!-- The games in town. -->
+    <string name="town_treasure">Treasure run</string>
+    <string name="town_treasure_text">Somewhere in this circle. It shrinks every day.</string>
+    <string name="town_treasure_first">You got there first.</string>
+    <string name="town_treasure_found">You found it.</string>
+    <string name="town_treasure_by">Found by %1$s</string>
+    <string name="town_treasure_map">Map of where the treasure is</string>
+    <plurals name="town_treasure_days">
+        <item quantity="one">%1$d day left</item>
+        <item quantity="other">%1$d days left</item>
+    </plurals>
+    <plurals name="town_trophies">
+        <item quantity="one">First once</item>
+        <item quantity="other">First %1$d times</item>
+    </plurals>
+    <string name="town_segments">Segments</string>
+    <string name="town_segments_none">Pick one on the page of any run in town.</string>
+    <string name="town_segment">Segment</string>
+    <string name="town_segment_place">%1$d of %2$d</string>
+    <string name="town_segment_new">Not run yet</string>
+    <string name="town_segment_run">Run it</string>
+    <string name="town_segment_drop">Remove the segment</string>
+    <string name="town_segment_map">Map of the segment</string>
+    <string name="segment_pick">Make a segment</string>
+    <string name="segment_pick_text">Everyone who plays in town gets a place on its list.</string>
+    <string name="segment_from">From</string>
+    <string name="segment_length">Length</string>
+    <!-- All there ever was. -->
+    <string name="best_title">All-time best</string>
+    <string name="best_longest">Longest run</string>
+    <string name="best_week">Biggest week</string>
+    <string name="best_total">All runs together</string>
+    <!-- The subscription. -->
+    <string name="plus_title">FitPlatform Plus</string>
+    <string name="plus_price">%1$s a month</string>
+    <string name="plus_free">Free for now</string>
+    <string name="plus_on">You have it</string>
+    <string name="plus_until">You have it until %1$s</string>
+    <string name="plus_self">Race yourself</string>
+    <string name="plus_self_line">Your best run on a route runs with you</string>
+    <string name="plus_live">Live runs</string>
+    <string name="plus_live_line">Friends cheer and your phone says it out loud</string>
+    <string name="plus_relay">Crew relay</string>
+    <string name="plus_relay_line">One leg each, one time together</string>
+    <string name="plus_segments">Segments</string>
+    <string name="plus_segments_line">The fastest on any road in town</string>
+    <string name="plus_bets">Bets</string>
+    <string name="plus_bets_line">The loser wears a silly badge</string>
+    <string name="plus_treasure">Treasure run</string>
+    <string name="plus_treasure_line">A new hidden spot in town every week</string>
+    <string name="plus_friends_free">Friends join your bets and relays for free.</string>
+    <string name="plus_get">Get Plus for %1$s a month</string>
+    <string name="plus_renews">Renews every month until you cancel in the store.</string>
+    <string name="plus_restore">Restore a purchase</string>
+    <string name="plus_manage">Manage in the store</string>
+    <string name="plus_terms">Terms</string>
+    <string name="plus_privacy">Privacy</string>
+    <string name="plus_not_sold">Not for sale yet.</string>
+    <string name="plus_waiting">The store is still waiting for the payment.</string>
+    <string name="plus_failed">That didn't work. Nothing was paid.</string>
+    <string name="plus_none">No purchase found for this account.</string>
 </resources>

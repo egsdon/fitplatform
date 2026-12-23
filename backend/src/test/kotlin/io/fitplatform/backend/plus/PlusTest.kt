@@ -1,0 +1,184 @@
+package io.fitplatform.backend.plus
+
+import com.sun.net.httpserver.HttpServer
+import io.fitplatform.backend.IntegrationTest
+import io.fitplatform.backend.activity.FitFixtures
+import io.fitplatform.backend.decode
+import io.fitplatform.backend.get
+import io.fitplatform.backend.post
+import io.fitplatform.contracts.api.ApiPaths
+import io.fitplatform.contracts.api.auth.TokenResponse
+import io.fitplatform.contracts.api.error.ErrorCodes
+import io.fitplatform.contracts.api.friends.GhostDto
+import io.fitplatform.contracts.api.friends.LiveUpdateRequest
+import io.fitplatform.contracts.api.plus.PlusDto
+import io.fitplatform.contracts.api.plus.PlusPurchaseRequest
+import io.fitplatform.contracts.api.plus.PlusStore
+import java.net.InetSocketAddress
+import java.nio.file.Files
+import java.nio.file.Path
+import java.security.KeyPairGenerator
+import java.security.KeyStore
+import java.security.PrivateKey
+import java.security.Signature
+import java.security.cert.X509Certificate
+import java.time.Clock
+import java.util.Base64
+import java.util.UUID
+import java.util.concurrent.ConcurrentHashMap
+import java.util.concurrent.TimeUnit
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
+import kotlin.test.assertFalse
+import kotlin.test.assertTrue
+import kotlin.time.Duration.Companion.days
+import kotlin.time.Instant
+import org.springframework.beans.factory.annotation.Autowired
+import org.springframework.jdbc.core.simple.JdbcClient
+import org.springframework.test.context.DynamicPropertyRegistry
+import org.springframework.test.context.DynamicPropertySource
+
+/** Plus on a server that asks for it, against a stand-in for Google Play. */
+class PlusTest : IntegrationTest() {
+    @Autowired private lateinit var jdbc: JdbcClient
+
+    private fun plus(who: TokenResponse) = perform(get(ApiPaths.ME_PLUS, who.accessToken)).decode<PlusDto>()
+    private fun buy(who: TokenResponse, token: String) = perform(post(ApiPaths.ME_PLUS, PlusPurchaseRequest(PlusStore.GOOGLE, token), who.accessToken))
+    private val now get() = kotlin.time.Clock.System.now()
+
+    @Test
+    fun `a purchase unlocks for its own account until it ends, and renews`() {
+        val me = register()
+        val other = register()
+        assertEquals(PlusDto(active = false, account = me.userId), plus(me))
+        val run = importFit(me.accessToken, FitFixtures.activity())
+        assertEquals(ErrorCodes.PLUS_NEEDED, perform(get(ApiPaths.activityGhost(run), me.accessToken)).problem(402).code)
+        val live = LiveUpdateRequest(now, 100.0, 30)
+        perform(post(ApiPaths.FRIENDS_LIVE, live, me.accessToken)).problem(402)
+
+        val token = "bought-${me.userId}"
+        assertEquals(ErrorCodes.PURCHASE_REFUSED, buy(me, token).problem(422).code)
+        sold[token] = Sale(me.userId, now + 30.days)
+        buy(other, token).problem(422)
+        assertFalse(plus(other).active)
+        val bought = buy(me, token).decode<PlusDto>()
+        assertTrue(bought.active && !bought.free && bought.store == PlusStore.GOOGLE)
+        assertTrue(sold.getValue(token).acknowledged)
+        val g = perform(get(ApiPaths.activityGhost(run), me.accessToken)).decode<GhostDto>()
+        assertEquals(1560.0, g.seconds.last().toDouble(), 5.0, "from door to door, the pause left out")
+        assertEquals(200, perform(post(ApiPaths.FRIENDS_LIVE, live, me.accessToken)).response.status)
+
+        // The end came: Google is asked again, once an hour.
+        fun age(until: Instant, checked: Instant) = jdbc.sql("update plus set until = cast(:t as timestamptz), checked_at = cast(:c as timestamptz) where user_id = :u")
+            .param("t", until.toString()).param("c", checked.toString()).param("u", UUID.fromString(me.userId)).update()
+        age(now - 1.days, now - 1.days)
+        assertTrue(plus(me).active, "it was renewed")
+        sold[token] = Sale(me.userId, now - 1.days, "SUBSCRIPTION_STATE_EXPIRED")
+        age(now + 5.days, now - 2.days)
+        assertFalse(plus(me).active, "money back, found out the next day")
+        perform(get(ApiPaths.activityGhost(run), me.accessToken)).problem(402)
+        // Cancelled counts to the end of what was paid; on hold doesn't.
+        sold[token] = Sale(me.userId, now + 3.days, "SUBSCRIPTION_STATE_CANCELED")
+        assertTrue(buy(me, token).decode<PlusDto>().active)
+        sold[token] = Sale(me.userId, now + 3.days, "SUBSCRIPTION_STATE_ON_HOLD")
+        buy(me, token).problem(422)
+        // Nothing Apple signed.
+        perform(post(ApiPaths.ME_PLUS, PlusPurchaseRequest(PlusStore.APPLE, "a.b.c"), me.accessToken)).problem(422)
+    }
+
+    @Test
+    fun `Apple's transactions count when Apple's chain signed them, for the account that paid`() {
+        val account = UUID.randomUUID()
+        val (chain, key) = chain("1.2.840.113635.100.6.11.1", "1.2.840.113635.100.6.2.1")
+        val store = AppStore("io.fitplatform.app", sandbox = false, root = chain.last(), clock = Clock.systemUTC())
+        val until = (now + 30.days).toEpochMilliseconds()
+        fun signed(certs: List<X509Certificate> = chain, by: PrivateKey = key, more: String = "", environment: String = "Production", product: String = PlusDto.PRODUCT, who: UUID = account): String {
+            val b64 = Base64.getUrlEncoder().withoutPadding()
+            val header = """{"alg":"ES256","x5c":[${certs.joinToString(",") { "\"" + Base64.getEncoder().encodeToString(it.encoded) + "\"" }}]}"""
+            val body = """{"originalTransactionId":"200","bundleId":"io.fitplatform.app","productId":"$product","appAccountToken":"$who","expiresDate":$until,"signedDate":${now.toEpochMilliseconds()},"environment":"$environment"$more}"""
+            val input = b64.encodeToString(header.toByteArray()) + "." + b64.encodeToString(body.toByteArray())
+            val signature = Signature.getInstance("SHA256withECDSAinP1363Format").run { initSign(by); update(input.toByteArray()); sign() }
+            return input + "." + b64.encodeToString(signature)
+        }
+        assertEquals(Subscription("200", Instant.fromEpochMilliseconds(until)), store.check(signed(), account))
+        fun refuses(text: String) = assertFailsWith<PurchaseRefused> { store.check(text, account) }
+        refuses(signed(who = UUID.randomUUID()))
+        refuses(signed(product = "other"))
+        refuses(signed(environment = "Sandbox"))
+        refuses(signed(more = ""","revocationDate":1"""))
+        refuses(signed(by = KeyPairGenerator.getInstance("EC").apply { initialize(256) }.generateKeyPair().private))
+        refuses(signed().let { it.substringBeforeLast('.') + "." + "A".repeat(86) })
+        refuses(signed(certs = chain.take(1)))
+        // Someone else's whole chain, and Apple's root over certificates made for something else.
+        val (theirs, theirKey) = chain("1.2.840.113635.100.6.11.1", "1.2.840.113635.100.6.2.1")
+        refuses(signed(theirs, theirKey))
+        refuses(signed(theirs.take(2) + chain.last(), theirKey))
+        val (plain, plainKey) = chain(null, null)
+        assertFailsWith<PurchaseRefused> { AppStore("io.fitplatform.app", false, plain.last(), Clock.systemUTC()).check(signed(plain, plainKey), account) }
+        refuses("nonsense")
+        assertTrue("Apple Root CA - G3" in AppStore.appleRoot().subjectX500Principal.name)
+    }
+
+    /** Leaf, middle and root, made with the JDK's keytool. */
+    private fun chain(leaf: String?, middle: String?): Pair<List<X509Certificate>, PrivateKey> {
+        val file = Files.createTempDirectory("chain").resolve("keys.p12")
+        fun make(name: String, vararg more: String) {
+            val tool = Path.of(System.getProperty("java.home"), "bin", "keytool").toString()
+            val p = ProcessBuilder(listOf(tool, "-genkeypair", "-alias", name, "-dname", "CN=$name", "-keyalg", "EC", "-groupname", "secp256r1", "-validity", "30", "-keystore", file.toString(), "-storepass", "changeit") + more).redirectErrorStream(true).start()
+            val said = p.inputStream.readBytes().decodeToString()
+            check(p.waitFor(30, TimeUnit.SECONDS) && p.exitValue() == 0) { said }
+        }
+        make("root", "-ext", "bc:c")
+        make("middle", "-signer", "root", "-ext", "bc:c", *(if (middle == null) emptyArray() else arrayOf("-ext", "$middle=05:00")))
+        make("leaf", "-signer", "middle", *(if (leaf == null) emptyArray() else arrayOf("-ext", "$leaf=05:00")))
+        val keys = KeyStore.getInstance("PKCS12").apply { Files.newInputStream(file).use { load(it, "changeit".toCharArray()) } }
+        return listOf("leaf", "middle", "root").map { keys.getCertificate(it) as X509Certificate } to keys.getKey("leaf", "changeit".toCharArray()) as PrivateKey
+    }
+
+    private class Sale(val account: String, val until: Instant, val state: String = "SUBSCRIPTION_STATE_ACTIVE") {
+        @Volatile var acknowledged = false
+    }
+
+    companion object {
+        private val sold = ConcurrentHashMap<String, Sale>()
+        private val server: HttpServer by lazy {
+            HttpServer.create(InetSocketAddress("127.0.0.1", 0), 0).apply {
+                createContext("/") { x ->
+                    val path = x.requestURI.path
+                    val base = "/androidpublisher/v3/applications/io.fitplatform.app/purchases"
+                    val (status, body) = when {
+                        path == "/token" -> 200 to """{"access_token":"let-me-in","expires_in":3600}"""
+                        x.requestHeaders.getFirst("Authorization") != "Bearer let-me-in" -> 401 to "{}"
+                        path.startsWith("$base/subscriptionsv2/tokens/") -> sold[path.substringAfterLast('/')]?.let { s ->
+                            200 to """{"subscriptionState":"${s.state}","acknowledgementState":"ACKNOWLEDGEMENT_STATE_${if (s.acknowledged) "ACKNOWLEDGED" else "PENDING"}",
+                                "externalAccountIdentifiers":{"obfuscatedExternalAccountId":"${s.account}"},"lineItems":[{"productId":"plus_monthly","expiryTime":"${s.until}"}]}"""
+                        } ?: (404 to "{}")
+                        path.startsWith("$base/subscriptions/plus_monthly/tokens/") && path.endsWith(":acknowledge") -> {
+                            sold.getValue(path.substringAfterLast('/').removeSuffix(":acknowledge")).acknowledged = true
+                            200 to "{}"
+                        }
+                        else -> 500 to "{}"
+                    }
+                    val bytes = body.toByteArray()
+                    x.sendResponseHeaders(status, bytes.size.toLong())
+                    x.responseBody.use { it.write(bytes) }
+                }
+                start()
+            }
+        }
+
+        @JvmStatic
+        @DynamicPropertySource
+        fun store(registry: DynamicPropertyRegistry) {
+            registry.add("fitplatform.plus.required") { "true" }
+            val url = "http://127.0.0.1:${server.address.port}"
+            registry.add("fitplatform.plus.google-endpoint") { url }
+            registry.add("fitplatform.plus.google-credentials-json") {
+                val key = KeyPairGenerator.getInstance("RSA").apply { initialize(2048) }.generateKeyPair().private
+                val pem = "-----BEGIN PRIVATE KEY-----\\n${Base64.getEncoder().encodeToString(key.encoded)}\\n-----END PRIVATE KEY-----"
+                """{"type":"service_account","project_id":"test","client_email":"plus@example.com","private_key":"$pem","token_uri":"$url/token"}"""
+            }
+        }
+    }
+}

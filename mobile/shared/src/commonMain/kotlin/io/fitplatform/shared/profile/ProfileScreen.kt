@@ -35,6 +35,7 @@ import io.fitplatform.shared.calendar.WorkoutDrafts
 import io.fitplatform.shared.calendar.WorkoutWords
 import io.fitplatform.shared.calendar.ZonesCard
 import io.fitplatform.shared.gym.GymViewModel
+import io.fitplatform.shared.rank.BestEverPart
 import io.fitplatform.shared.rank.RankCard
 import io.fitplatform.shared.rank.RankViewModel
 import io.fitplatform.shared.resources.friends_title
@@ -139,10 +140,11 @@ private enum class ProfileChoice { NAME, SEX, BIRTH_DATE, HEIGHT, WEIGHT, MAX_HR
 
 /** You: your picture, your name, your body, the days you rest and the shoes you run in. Nothing changes until Save. */
 @Composable
-fun ProfileScreen(onBack: () -> Unit, onOpenSettings: () -> Unit, onOpenRank: () -> Unit, onOpenFriends: () -> Unit, onOpenGym: () -> Unit) {
+fun ProfileScreen(onBack: () -> Unit, onOpenSettings: () -> Unit, onOpenRank: () -> Unit, onOpenFriends: () -> Unit, onOpenGym: () -> Unit, onOpenActivity: (String) -> Unit) {
     val gym by koinViewModel<GymViewModel>().state.collectAsStateWithLifecycle()
     val ranks = koinViewModel<RankViewModel>()
     val rank by ranks.now.collectAsStateWithLifecycle()
+    val best by ranks.best.collectAsStateWithLifecycle()
     val vm = koinViewModel<ProfileViewModel>()
     val photos = koinViewModel<PhotoViewModel>()
     val s by vm.state.collectAsStateWithLifecycle()
@@ -207,6 +209,7 @@ fun ProfileScreen(onBack: () -> Unit, onOpenSettings: () -> Unit, onOpenRank: ()
             }
             rank?.let { part(key = "rank", top = 16.dp) { RankCard(it, onOpenRank) } }
             part(key = "friends", top = 10.dp) { RowsCard(listOf { FitRow(stringResource(Res.string.friends_title), Modifier.testTag(TestTags.OPEN_FRIENDS), onClick = onOpenFriends) }) }
+            best?.let { part(key = "best", top = 28.dp) { BestEverPart(it, rank?.best, form.unitSystem, onOpenRank, onOpenActivity) } }
             part(key = "message") {
                 (p.error ?: s.message?.takeIf { s.messageIsError && !s.dirty })?.let { MessageBanner(it.resolve(), Modifier.padding(top = 14.dp), isError = true, tag = TestTags.MESSAGE) }
             }

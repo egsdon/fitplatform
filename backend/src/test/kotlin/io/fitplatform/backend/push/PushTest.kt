@@ -80,7 +80,7 @@ class PushTest : IntegrationTest() {
         val messages = List(2) { assertNotNull(fcmMessages.poll(10, TimeUnit.SECONDS), "FCM message ${it + 1}") }
         assertEquals(1, googleSignIns.size, "Signed in to Google once")
         val signIn = googleSignIns.single()
-        assertEquals(FcmSender.GRANT_TYPE, signIn["grant_type"])
+        assertEquals(GoogleAccess.GRANT_TYPE, signIn["grant_type"])
         val assertion = verifiedClaims(assertNotNull(signIn["assertion"]), "SHA256withRSA", google.public)
         assertEquals("RS256", assertion.header["alg"]?.jsonPrimitive?.content)
         assertEquals(CLIENT_EMAIL, assertion.claims["iss"]?.jsonPrimitive?.content)

@@ -27,6 +27,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
+import io.fitplatform.contracts.api.friends.BetDto
 import io.fitplatform.contracts.api.friends.CrewBattleDto
 import io.fitplatform.contracts.api.friends.CrewBattleState
 import io.fitplatform.contracts.api.friends.CrewDto
@@ -34,6 +35,8 @@ import io.fitplatform.contracts.api.friends.FriendDto
 import io.fitplatform.contracts.api.friends.FriendRunDto
 import io.fitplatform.contracts.api.friends.FriendsDto
 import io.fitplatform.contracts.api.friends.InviteDto
+import io.fitplatform.contracts.api.friends.LiveCheer
+import io.fitplatform.contracts.api.friends.LiveRunDto
 import io.fitplatform.contracts.api.friends.RivalDto
 import io.fitplatform.contracts.api.profile.UnitSystem
 import io.fitplatform.designsystem.EmptyState
@@ -54,6 +57,7 @@ import io.fitplatform.designsystem.SkyHills
 import io.fitplatform.designsystem.SmallNote
 import io.fitplatform.designsystem.part
 import io.fitplatform.domain.AppError
+import io.fitplatform.domain.FriendGamesRepository
 import io.fitplatform.domain.FriendsRepository
 import io.fitplatform.domain.Outcome
 import io.fitplatform.domain.ProfileRepository
@@ -62,6 +66,7 @@ import io.fitplatform.shared.Dates
 import io.fitplatform.shared.UiText
 import io.fitplatform.shared.activities.ActivityFormat
 import io.fitplatform.shared.calendar.ConfirmDialog
+import io.fitplatform.shared.plus.PlusBook
 import io.fitplatform.shared.progress.RecoveryFormat
 import io.fitplatform.shared.rank.RankBadge
 import io.fitplatform.shared.rank.RankMath
@@ -85,6 +90,7 @@ import io.fitplatform.shared.resources.battle_text
 import io.fitplatform.shared.resources.battle_us
 import io.fitplatform.shared.resources.battle_won
 import io.fitplatform.shared.resources.battle_yes
+import io.fitplatform.shared.resources.bet_ask
 import io.fitplatform.shared.resources.crew_done
 import io.fitplatform.shared.resources.crew_go
 import io.fitplatform.shared.resources.crew_join
@@ -100,6 +106,10 @@ import io.fitplatform.shared.resources.crew_text
 import io.fitplatform.shared.resources.crew_title
 import io.fitplatform.shared.resources.friends_share_race
 import io.fitplatform.shared.resources.friends_share_race_text
+import io.fitplatform.shared.resources.relay_start
+import io.fitplatform.shared.resources.relay_stop
+import io.fitplatform.shared.resources.relay_stop_ok
+import io.fitplatform.shared.resources.relay_stop_text
 import io.fitplatform.shared.resources.rival_ahead
 import io.fitplatform.shared.resources.rival_behind
 import io.fitplatform.shared.resources.duel_even
@@ -145,8 +155,10 @@ import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.datetime.LocalDate
 import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
+import org.koin.compose.koinInject
 import org.koin.compose.viewmodel.koinViewModel
 
 data class FriendsState(
@@ -169,7 +181,7 @@ data class FriendsState(
     val raceReady: Boolean = false,
 )
 
-class FriendsViewModel(private val repo: FriendsRepository, profiles: ProfileRepository? = null, news: RivalNews? = null, private val recorder: RunRecorder? = null) : ViewModel() {
+class FriendsViewModel(private val repo: FriendsRepository, profiles: ProfileRepository? = null, news: RivalNews? = null, private val recorder: RunRecorder? = null, private val games: FriendGamesRepository? = null) : ViewModel() {
     private val _state = MutableStateFlow(FriendsState())
     val state: StateFlow<FriendsState> = _state.asStateFlow()
 
@@ -213,6 +225,24 @@ class FriendsViewModel(private val repo: FriendsRepository, profiles: ProfileRep
     fun raceSeen() = _state.update { it.copy(raceReady = false) }
     fun cheer(run: FriendRunDto) = ask({ repo.cheer(run.id, !run.cheered) }) { copy(friends = it) }
     fun crew(id: String?) = ask({ repo.crew(id) }) { copy(friends = it) }
+    fun shout(run: LiveRunDto, cheer: LiveCheer) = play({ shout(run.id, cheer) })
+    fun startRelay(legM: Int) = play({ startRelay(legM) })
+    fun stopRelay() = play({ stopRelay() })
+    fun askBet(friend: FriendDto, meters: Int, until: LocalDate) = play({ askBet(friend.id, meters, until) })
+    fun answerBet(bet: BetDto, yes: Boolean) = play({ answerBet(bet.id, yes) })
+
+    private fun play(call: suspend FriendGamesRepository.() -> Outcome<FriendsDto>) {
+        val games = games ?: return
+        ask({ games.call() }) { copy(friends = it) }
+    }
+
+    /** How far those out running are now; nothing on the page says that it asks. */
+    suspend fun look() {
+        if (_state.value.busy) return
+        val r = repo.get()
+        if (r is Outcome.Success) _state.update { if (it.busy) it else it.copy(friends = r.value) }
+    }
+
     fun naming(open: Boolean) = _state.update { it.copy(naming = open, nameError = null) }
 
     fun startCrew(name: String) {
@@ -275,6 +305,10 @@ fun FriendsScreen(onBack: () -> Unit) {
     var leaving by remember { mutableStateOf(false) }
     var crewName by remember { mutableStateOf("") }
     var asking by remember { mutableStateOf(false) }
+    var betting by remember { mutableStateOf<FriendDto?>(null) }
+    var relay by remember { mutableStateOf<RelayAsk?>(null) }
+    val plus = koinInject<PlusBook>()
+    KeepLooking(vm, always = true)
     LifecycleResumeEffect(Unit) {
         vm.refresh()
         onPauseOrDispose { }
@@ -302,6 +336,7 @@ fun FriendsScreen(onBack: () -> Unit) {
         if (alone) {
             part(key = "alone") { EmptyState(FitIcons.Medal, stringResource(Res.string.friends_none_title), stringResource(Res.string.friends_none_text)) }
         } else {
+            s.friends?.live.orEmpty().forEach { run -> part(key = "live-${run.id}") { LiveCard(run, s.units, s.busy, vm::shout, Modifier.padding(bottom = 14.dp)) } }
             s.friends?.rival?.let { r -> part(key = "duel") { Column(Modifier.padding(bottom = 22.dp)) { DuelCard(r); RivalNoteRow(r.name, Modifier.padding(top = 10.dp)) } } }
             part(key = "week") {
                 SectionTitle(stringResource(Res.string.friends_week))
@@ -313,7 +348,7 @@ fun FriendsScreen(onBack: () -> Unit) {
                                 Text("${placeOf(f, runners)}", Modifier.widthIn(min = 22.dp), style = MaterialTheme.typography.titleMedium, color = FitColors.Muted)
                                 RankBadge(rank?.tier, rank?.division, size = 34.dp)
                                 FitRow(
-                                    f.name, Modifier.weight(1f), value = RecoveryFormat.grouped(f.weekPoints), titleColor = if (f.you) FitColors.Accent else FitColors.White,
+                                    f.name, Modifier.weight(1f), remark = f.badge?.let { "${it.face()} ${stringResource(it.words())}" }, value = RecoveryFormat.grouped(f.weekPoints), titleColor = if (f.you) FitColors.Accent else FitColors.White,
                                     onClick = if (f.you) null else ({ picked = f }),
                                 )
                             }
@@ -322,7 +357,8 @@ fun FriendsScreen(onBack: () -> Unit) {
                     Modifier.testTag(TestTags.FRIENDS),
                 )
             }
-            crewParts(s, vm, onLeave = { leaving = true }, onAsk = { asking = true })
+            betParts(s, vm)
+            crewParts(s, vm, onLeave = { leaving = true }, onAsk = { asking = true }, onRelay = { a -> if (a == RelayAsk.START) plus.need { relay = a } else relay = a })
             sharingPart(s, vm)
         }
         part(key = "invite", top = 22.dp) {
@@ -366,6 +402,15 @@ fun FriendsScreen(onBack: () -> Unit) {
             RowsCard(s.friends?.opponents.orEmpty().map { c -> @Composable { FitRow(c.name, value = pluralStringResource(Res.plurals.crew_runners, c.runners, c.runners), onClick = { vm.askBattle(c.id); sheet.close() }) } })
         }
     }
+    betting?.let { f -> BetSheet(f, s.units, onBet = { meters, until -> vm.askBet(f, meters, until) }) { betting = null } }
+    when (relay) {
+        RelayAsk.START -> RelaySheet(s.units, vm::startRelay) { relay = null }
+        RelayAsk.STOP -> ConfirmDialog(
+            stringResource(Res.string.relay_stop), stringResource(Res.string.relay_stop_text), stringResource(Res.string.relay_stop_ok),
+            onConfirm = vm::stopRelay, onDismiss = { relay = null },
+        )
+        null -> Unit
+    }
     if (leaving) {
         ConfirmDialog(
             stringResource(Res.string.crew_leave), stringResource(Res.string.crew_leave_text), stringResource(Res.string.crew_leave_ok),
@@ -379,6 +424,7 @@ fun FriendsScreen(onBack: () -> Unit) {
                 stringResource(if (rival) Res.string.friends_drop_rival else Res.string.friends_make_rival),
                 { picked = null; vm.rival(f.id.takeIf { !rival }) }, Modifier.fillMaxWidth().testTag(TestTags.MAKE_RIVAL),
             )
+            FitSecondaryButton(stringResource(Res.string.bet_ask), { picked = null; plus.need { betting = f } }, Modifier.fillMaxWidth().padding(top = 8.dp).testTag(TestTags.BET_ASK), container = FitColors.Lifted)
             FitSecondaryButton(stringResource(Res.string.friends_remove), { picked = null; removing = f }, Modifier.fillMaxWidth().padding(top = 8.dp), container = FitColors.Lifted)
         }
     }
@@ -422,7 +468,7 @@ private fun Side(name: String, value: String, color: Color, align: Alignment.Hor
     Text(name, Modifier.widthIn(max = 140.dp), style = MaterialTheme.typography.bodyMedium, color = FitColors.Muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
 }
 
-private fun LazyListScope.crewParts(s: FriendsState, vm: FriendsViewModel, onLeave: () -> Unit, onAsk: () -> Unit) {
+private fun LazyListScope.crewParts(s: FriendsState, vm: FriendsViewModel, onLeave: () -> Unit, onAsk: () -> Unit, onRelay: (RelayAsk) -> Unit) {
     val crew = s.friends?.crew
     part(key = "crew", top = 26.dp) {
         SectionTitle(crew?.name ?: stringResource(Res.string.crew_title))
@@ -449,6 +495,8 @@ private fun LazyListScope.crewParts(s: FriendsState, vm: FriendsViewModel, onLea
                     }
                 }
             }
+            s.friends?.relay?.let { r -> RelayCard(r, s.units, Modifier.padding(top = 8.dp)) { onRelay(RelayAsk.STOP) } }
+            if (s.friends?.relay?.done != false && crew.members.size > 1) FitSecondaryButton(stringResource(Res.string.relay_start), { onRelay(RelayAsk.START) }, Modifier.fillMaxWidth().padding(top = 8.dp).testTag(TestTags.RELAY_START), enabled = !s.busy)
             s.friends?.battles.orEmpty().forEach { b -> Column(Modifier.padding(top = 8.dp)) { BattleCard(b, s.busy) { yes -> vm.answerBattle(b.id, yes) } } }
             if (s.friends?.opponents.orEmpty().isNotEmpty()) FitSecondaryButton(stringResource(Res.string.battle_ask), onAsk, Modifier.fillMaxWidth().padding(top = 8.dp).testTag(TestTags.BATTLE_ASK), enabled = !s.busy)
             FitSecondaryButton(stringResource(Res.string.crew_leave), onLeave, Modifier.fillMaxWidth().padding(top = 8.dp), enabled = !s.busy)

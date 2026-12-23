@@ -1,21 +1,26 @@
 package io.fitplatform.data.di
 
+import io.fitplatform.data.repository.FriendGamesRepositoryImpl
 import io.fitplatform.data.repository.FriendsRepositoryImpl
 import io.fitplatform.data.repository.GymRepositoryImpl
 import io.fitplatform.data.repository.JourneyRepositoryImpl
 import io.fitplatform.data.repository.PhotoRepositoryImpl
+import io.fitplatform.data.repository.PlusRepositoryImpl
 import io.fitplatform.data.repository.RecordSettingsImpl
 import io.fitplatform.data.repository.RecordingStoreImpl
 import io.fitplatform.data.repository.ShoeRepositoryImpl
 import io.fitplatform.data.repository.SkySettingsImpl
 import io.fitplatform.data.repository.StreetsRepositoryImpl
+import io.fitplatform.data.repository.TownPlayRepositoryImpl
 import io.fitplatform.data.repository.TownRankRepositoryImpl
 import io.fitplatform.data.repository.WeatherRepositoryImpl
 import io.fitplatform.domain.ActivityStoryRepository
+import io.fitplatform.domain.FriendGamesRepository
 import io.fitplatform.domain.FriendsRepository
 import io.fitplatform.domain.GymRepository
 import io.fitplatform.domain.JourneyRepository
 import io.fitplatform.domain.PhotoRepository
+import io.fitplatform.domain.PlusRepository
 import io.fitplatform.domain.RecordSettings
 import io.fitplatform.domain.RecordingStore
 import io.fitplatform.domain.ShoeRepository
@@ -52,6 +57,7 @@ import io.fitplatform.domain.RegisterUseCase
 import io.fitplatform.domain.SaveProfileUseCase
 import io.fitplatform.domain.SkySettings
 import io.fitplatform.domain.StreetsRepository
+import io.fitplatform.domain.TownPlayRepository
 import io.fitplatform.domain.TownRankRepository
 import io.fitplatform.domain.TrainingRepository
 import app.cash.sqldelight.db.SqlDriver
@@ -96,6 +102,9 @@ fun dataModule(config: ApiConfig): Module = module {
     single<StreetsRepository> { StreetsRepositoryImpl(get(), get(), get(), Dispatchers.IO) }
     single<TownRankRepository> { TownRankRepositoryImpl(get()) }
     single<FriendsRepository> { FriendsRepositoryImpl(get()) }
+    single<FriendGamesRepository> { FriendGamesRepositoryImpl(get()) }
+    single<TownPlayRepository> { TownPlayRepositoryImpl(get()) }
+    single<PlusRepository> { PlusRepositoryImpl(get()) }
     single<GymRepository> { GymRepositoryImpl(get(), get(), get(), Dispatchers.IO) }
     single<RecordSettings> { RecordSettingsImpl(get()) }
     single<RecordingStore> { RecordingStoreImpl(get(), get()) }

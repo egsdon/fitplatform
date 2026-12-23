@@ -6,6 +6,8 @@ import io.fitplatform.shared.activities.RaceWords
 import io.fitplatform.shared.resources.Res
 import io.fitplatform.shared.resources.ghost_ahead
 import io.fitplatform.shared.resources.ghost_behind
+import io.fitplatform.shared.resources.ghost_best
+import io.fitplatform.shared.resources.ghost_best_first
 import io.fitplatform.shared.resources.ghost_draw
 import io.fitplatform.shared.resources.ghost_even
 import io.fitplatform.shared.resources.ghost_lost
@@ -105,25 +107,31 @@ class Racer(val ghost: GhostDto, private val way: WayFollower) {
 }
 
 internal object RaceTalk {
+    /** The friend, or your own best run, which has no name. */
+    private fun who(name: String, first: Boolean = false): UiText =
+        if (name.isNotEmpty()) UiText.Plain(name) else uiText(if (first) Res.string.ghost_best_first else Res.string.ghost_best)
+
+    fun title(name: String): UiText = uiText(Res.string.ghost_title, who(name))
+
     fun say(cue: RaceCue, name: String): UiText = when (cue) {
-        RaceCue.Go -> uiText(Res.string.ghost_say_go, name)
-        is RaceCue.Ahead -> if (cue.seconds == 0) uiText(Res.string.ghost_say_even, name) else uiText(Res.string.ghost_say_ahead, CueWords.time(cue.seconds), name)
-        is RaceCue.Behind -> uiText(Res.string.ghost_say_behind, CueWords.time(cue.seconds), name)
-        RaceCue.Passed -> uiText(Res.string.ghost_say_passed, name)
-        RaceCue.PassedBy -> uiText(Res.string.ghost_say_passed_by, name)
-        is RaceCue.Won -> if (cue.seconds == 0) uiText(Res.string.ghost_draw, name) else uiText(Res.string.ghost_won, name, CueWords.time(cue.seconds))
-        is RaceCue.Lost -> uiText(Res.string.ghost_lost, name, CueWords.time(cue.seconds))
+        RaceCue.Go -> uiText(Res.string.ghost_say_go, who(name))
+        is RaceCue.Ahead -> if (cue.seconds == 0) uiText(Res.string.ghost_say_even, who(name)) else uiText(Res.string.ghost_say_ahead, CueWords.time(cue.seconds), who(name))
+        is RaceCue.Behind -> uiText(Res.string.ghost_say_behind, CueWords.time(cue.seconds), who(name))
+        RaceCue.Passed -> uiText(Res.string.ghost_say_passed, who(name))
+        RaceCue.PassedBy -> uiText(Res.string.ghost_say_passed_by, who(name, first = true))
+        is RaceCue.Won -> if (cue.seconds == 0) uiText(Res.string.ghost_draw, who(name)) else uiText(Res.string.ghost_won, who(name), CueWords.time(cue.seconds))
+        is RaceCue.Lost -> uiText(Res.string.ghost_lost, who(name, first = true), CueWords.time(cue.seconds))
     }
 
-    /** "12 s ahead of Ana"; at the end, who won. */
+    /** "12 s ahead"; at the end, who won. */
     fun line(s: RaceState): UiText {
         // Gone on with after a break, it is under way before the first position.
-        val ahead = s.aheadS ?: return if (s.fromMs == null) uiText(Res.string.ghost_waits) else uiText(Res.string.ghost_title, s.name)
+        val ahead = s.aheadS ?: return if (s.fromMs == null) uiText(Res.string.ghost_waits) else title(s.name)
         val gap = RaceWords.gap(abs(ahead))
         val even = abs(ahead) < 0.5
         return when {
-            s.done && even -> uiText(Res.string.ghost_draw, s.name)
-            s.done -> uiText(if (ahead > 0) Res.string.ghost_won else Res.string.ghost_lost, s.name, gap)
+            s.done && even -> uiText(Res.string.ghost_draw, who(s.name))
+            s.done -> if (ahead > 0) uiText(Res.string.ghost_won, who(s.name), gap) else uiText(Res.string.ghost_lost, who(s.name, first = true), gap)
             even -> uiText(Res.string.ghost_even)
             else -> uiText(if (ahead > 0) Res.string.ghost_ahead else Res.string.ghost_behind, gap)
         }

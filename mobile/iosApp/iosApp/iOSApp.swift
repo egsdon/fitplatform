@@ -34,6 +34,7 @@ final class AppDelegate: NSObject, UIApplicationDelegate {
         _ application: UIApplication,
         didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]? = nil
     ) -> Bool {
+        IosShop.companion.kit = Store()
         // Before any screen: a push can launch the app in the background, without one.
         MainViewControllerKt.startApp(baseUrl: AppSettings.baseUrl, debugLogging: AppSettings.debugLogging)
         // Background notifications need no permission from the user.

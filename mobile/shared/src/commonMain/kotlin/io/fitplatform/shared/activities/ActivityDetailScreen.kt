@@ -4,7 +4,9 @@ import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.text.style.TextOverflow
+import io.fitplatform.designsystem.FitSecondaryButton
 import io.fitplatform.designsystem.LocalSky
 import io.fitplatform.designsystem.RollingText
 import io.fitplatform.designsystem.SkyHills
@@ -14,8 +16,11 @@ import io.fitplatform.designsystem.StatCards
 import io.fitplatform.domain.ServerClock
 import io.fitplatform.shared.film.Film
 import io.fitplatform.shared.gym.GymLogPart
+import io.fitplatform.shared.plus.PlusBook
 import io.fitplatform.shared.resources.film_replay
+import io.fitplatform.shared.resources.ghost_own
 import io.fitplatform.shared.resources.run_edit
+import io.fitplatform.shared.resources.segment_pick
 import io.fitplatform.shared.resources.share_run
 import io.fitplatform.shared.shoes.ActivityShoe
 import io.fitplatform.contracts.units.Units
@@ -151,7 +156,7 @@ import org.koin.core.parameter.parametersOf
 import kotlin.math.roundToLong
 
 @Composable
-fun ActivityDetailScreen(id: String, onBack: () -> Unit, onOpenActivity: (String) -> Unit = {}, onWriteGym: () -> Unit = {}, onOpenStreets: () -> Unit = {}) {
+fun ActivityDetailScreen(id: String, onBack: () -> Unit, onOpenActivity: (String) -> Unit = {}, onWriteGym: () -> Unit = {}, onOpenStreets: () -> Unit = {}, onRecord: () -> Unit = {}) {
     // Keyed by the activity: beside the list (ActivitiesPanes) one screen shows one activity after another.
     val vm = koinViewModel<ActivityDetailViewModel>(key = "activity-$id") { parametersOf(id) }
     val s by vm.state.collectAsStateWithLifecycle()
@@ -181,6 +186,14 @@ fun ActivityDetailScreen(id: String, onBack: () -> Unit, onOpenActivity: (String
     val climbs = remember(charts) { charts?.series?.firstOrNull { it.metric == ChartMetric.ELEVATION }?.let { climbHills(it.ys) } }
 
     var picking by rememberSaveable { mutableStateOf(false) }
+    var segment by rememberSaveable(id) { mutableStateOf(false) }
+    val plus = koinInject<PlusBook>()
+    LaunchedEffect(s.ghostReady) {
+        if (s.ghostReady) {
+            vm.ghostSeen()
+            onRecord()
+        }
+    }
     val film = remember(charts, summary?.distanceM, summary?.movingS) { if (charts != null && summary != null) Film.of(charts, summary) else null }
 
     val list = rememberLazyListState()
@@ -242,6 +255,10 @@ fun ActivityDetailScreen(id: String, onBack: () -> Unit, onOpenActivity: (String
                     }
                     s.newStreets?.let { new -> part(key = "streets", top = 12.dp) { NewStreets(new, s.units, onOpenStreets) } }
                     s.race?.let { race -> part(key = "route", top = 30.dp) { RouteRaceSection(race, zone, thisYear, onOpenActivity, onRace = if (film == null) null else ({ picking = true })) } }
+                    if (summary.sport == Sport.RUNNING && recorded != null) part(key = "again", top = 14.dp) {
+                        FitPrimaryButton(stringResource(Res.string.ghost_own), { plus.need(vm::raceBest) }, Modifier.fillMaxWidth().testTag(TestTags.GHOST_OWN), loading = s.ghostBusy)
+                        if (charts.distance != null) FitSecondaryButton(stringResource(Res.string.segment_pick), { plus.need { segment = true } }, Modifier.fillMaxWidth().padding(top = 8.dp).testTag(TestTags.SEGMENT_PICK))
+                    }
                     if (detail != null) splits(detail, s.units)
                     if (charts != null) through(charts, null, summary, detail, s.units, onMap = recorded != null && route != null, cursor, onCursor)
                     if (detail != null) {
@@ -271,6 +288,7 @@ fun ActivityDetailScreen(id: String, onBack: () -> Unit, onOpenActivity: (String
             }
         }
     }
+    if (segment && charts != null) SegmentSheet(charts, s.units, s.segment, vm::makeSegment, onMade = { segment = false; vm.segmentSeen(); onOpenStreets() }) { segment = false; vm.segmentSeen() }
     if (editing && summary != null) EditRunSheet(summary, s.story, vm) { editing = false }
     s.race?.takeIf { picking }?.let { race -> RaceAgainstSheet(race, zone, thisYear, onPick = { picking = false; vm.raceAgainst(it) }) { picking = false } }
     s.duel?.let { duel -> if (summary != null) DuelDialog(duel, summary, s.units, zone, thisYear, vm::endRace) }

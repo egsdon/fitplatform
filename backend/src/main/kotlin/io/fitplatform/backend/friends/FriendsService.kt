@@ -12,6 +12,8 @@ import io.fitplatform.contracts.api.error.FieldError
 import io.fitplatform.contracts.api.friends.AddFriendRequest
 import io.fitplatform.contracts.api.friends.BattleAnswerRequest
 import io.fitplatform.contracts.api.friends.BattleRequest
+import io.fitplatform.contracts.api.friends.BetAnswerRequest
+import io.fitplatform.contracts.api.friends.BetRequest
 import io.fitplatform.contracts.api.friends.CheerRequest
 import io.fitplatform.contracts.api.friends.CommentRequest
 import io.fitplatform.contracts.api.friends.CrewRequest
@@ -19,7 +21,11 @@ import io.fitplatform.contracts.api.friends.FriendDto
 import io.fitplatform.contracts.api.friends.FriendsDto
 import io.fitplatform.contracts.api.friends.GhostDto
 import io.fitplatform.contracts.api.friends.InviteDto
+import io.fitplatform.contracts.api.friends.LiveAnswerDto
+import io.fitplatform.contracts.api.friends.LiveCheerRequest
+import io.fitplatform.contracts.api.friends.LiveUpdateRequest
 import io.fitplatform.contracts.api.friends.NewCrewRequest
+import io.fitplatform.contracts.api.friends.RelayRequest
 import io.fitplatform.contracts.api.friends.RivalRequest
 import io.fitplatform.contracts.api.friends.RunSharingRequest
 import java.security.SecureRandom
@@ -141,6 +147,9 @@ class FriendsService(
     private val runs: FriendRuns,
     private val crews: Crews,
     private val battles: Battles,
+    private val live: LiveRuns,
+    private val relays: Relays,
+    private val bets: Bets,
 ) {
     fun of(userId: UUID): FriendsDto {
         val all = listOf(userId to repo.name(userId)) + repo.of(userId)
@@ -148,11 +157,12 @@ class FriendsService(
         return FriendsDto(
             all.map { (id, name) ->
                 val p = points.of(id)
-                FriendDto(id.toString(), name, p.month, p.week, you = id == userId)
+                FriendDto(id.toString(), name, p.month, p.week, you = id == userId, badge = bets.badge(id))
             }.sortedWith(compareByDescending<FriendDto> { it.weekPoints }.thenByDescending { it.points }.thenBy { it.name }),
             invites.opensAccounts(userId),
             rivals.of(userId), runs.shares(userId), runs.of(userId), cheers = runs.cheered(userId), crew = crew, crews = if (crew == null) crews.open(userId) else emptyList(),
             racing = runs.racing(userId), battles = battles.of(userId), opponents = battles.opponents(userId),
+            live = live.of(userId), relay = relays.of(userId), bets = bets.of(userId),
         )
     }
 
@@ -175,6 +185,9 @@ class FriendsController(
     private val runs: FriendRuns,
     private val crews: Crews,
     private val battles: Battles,
+    private val live: LiveRuns,
+    private val relays: Relays,
+    private val bets: Bets,
 ) {
     @GetMapping(ApiPaths.FRIENDS)
     fun all(@AuthenticationPrincipal jwt: Jwt): FriendsDto = friends.of(jwt.userId())
@@ -203,11 +216,32 @@ class FriendsController(
     @GetMapping(ApiPaths.FRIENDS_GHOST)
     fun ghost(@AuthenticationPrincipal jwt: Jwt, @PathVariable id: UUID): GhostDto = runs.ghost(jwt.userId(), id)
 
+    @GetMapping(ApiPaths.ACTIVITY_GHOST)
+    fun ownGhost(@AuthenticationPrincipal jwt: Jwt, @PathVariable id: UUID): GhostDto = runs.own(jwt.userId(), id)
+
     @PostMapping(ApiPaths.FRIENDS_BATTLES)
     fun askBattle(@AuthenticationPrincipal jwt: Jwt, @RequestBody request: BattleRequest): FriendsDto = after(jwt) { battles.ask(it, id(request.crewId, "Crew")) }
 
     @PutMapping(ApiPaths.FRIENDS_BATTLE)
     fun answerBattle(@AuthenticationPrincipal jwt: Jwt, @PathVariable id: UUID, @RequestBody request: BattleAnswerRequest): FriendsDto = after(jwt) { battles.answer(it, id, request.yes) }
+
+    @PostMapping(ApiPaths.FRIENDS_LIVE)
+    fun live(@AuthenticationPrincipal jwt: Jwt, @RequestBody request: LiveUpdateRequest): LiveAnswerDto = live.update(jwt.userId(), request)
+
+    @PostMapping(ApiPaths.FRIENDS_LIVE_CHEERS)
+    fun shout(@AuthenticationPrincipal jwt: Jwt, @PathVariable id: UUID, @RequestBody request: LiveCheerRequest): FriendsDto = after(jwt) { live.cheer(it, id, request.cheer) }
+
+    @PostMapping(ApiPaths.FRIENDS_RELAY)
+    fun startRelay(@AuthenticationPrincipal jwt: Jwt, @RequestBody request: RelayRequest): FriendsDto = after(jwt) { relays.start(it, request.legM) }
+
+    @DeleteMapping(ApiPaths.FRIENDS_RELAY)
+    fun stopRelay(@AuthenticationPrincipal jwt: Jwt): FriendsDto = after(jwt) { relays.stop(it) }
+
+    @PostMapping(ApiPaths.FRIENDS_BETS)
+    fun askBet(@AuthenticationPrincipal jwt: Jwt, @RequestBody request: BetRequest): FriendsDto = after(jwt) { bets.ask(it, id(request.friendId, "Friend"), request.meters, request.until) }
+
+    @PutMapping(ApiPaths.FRIENDS_BET)
+    fun answerBet(@AuthenticationPrincipal jwt: Jwt, @PathVariable id: UUID, @RequestBody request: BetAnswerRequest): FriendsDto = after(jwt) { bets.answer(it, id, request.yes) }
 
     @PostMapping(ApiPaths.FRIENDS_CREW)
     fun startCrew(@AuthenticationPrincipal jwt: Jwt, @RequestBody request: NewCrewRequest): FriendsDto = after(jwt) { crews.start(it, request.name) }

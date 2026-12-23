@@ -14,13 +14,20 @@ import io.fitplatform.contracts.api.ApiPaths
 import io.fitplatform.contracts.api.friends.AddFriendRequest
 import io.fitplatform.contracts.api.friends.BattleAnswerRequest
 import io.fitplatform.contracts.api.friends.BattleRequest
+import io.fitplatform.contracts.api.friends.BetAnswerRequest
+import io.fitplatform.contracts.api.friends.BetRequest
 import io.fitplatform.contracts.api.friends.CheerRequest
 import io.fitplatform.contracts.api.friends.CommentRequest
 import io.fitplatform.contracts.api.friends.CrewRequest
 import io.fitplatform.contracts.api.friends.FriendsDto
 import io.fitplatform.contracts.api.friends.GhostDto
 import io.fitplatform.contracts.api.friends.InviteDto
+import io.fitplatform.contracts.api.friends.LiveAnswerDto
+import io.fitplatform.contracts.api.friends.LiveCheer
+import io.fitplatform.contracts.api.friends.LiveCheerRequest
+import io.fitplatform.contracts.api.friends.LiveUpdateRequest
 import io.fitplatform.contracts.api.friends.NewCrewRequest
+import io.fitplatform.contracts.api.friends.RelayRequest
 import io.fitplatform.contracts.api.friends.RivalRequest
 import io.fitplatform.contracts.api.friends.RunSharingRequest
 import io.fitplatform.contracts.api.gym.GymExerciseDto
@@ -46,6 +53,8 @@ import io.fitplatform.contracts.api.plan.PlanLengthDto
 import io.fitplatform.contracts.api.plan.RunningZonesDto
 import io.fitplatform.contracts.api.plan.SetPlanStrengthRequest
 import io.fitplatform.contracts.api.plan.TrainingGoal
+import io.fitplatform.contracts.api.plus.PlusDto
+import io.fitplatform.contracts.api.plus.PlusPurchaseRequest
 import io.fitplatform.contracts.api.progress.ProgressDto
 import io.fitplatform.contracts.api.ContractsJson
 import io.fitplatform.contracts.api.activity.ActivityDetailDto
@@ -73,8 +82,10 @@ import io.fitplatform.contracts.api.profile.UpdateProfileRequest
 import io.fitplatform.contracts.api.push.PushDeviceDto
 import io.fitplatform.contracts.api.rank.TownRankDto
 import io.fitplatform.contracts.api.rank.TownRankRequest
+import io.fitplatform.contracts.api.streets.SegmentRequest
 import io.fitplatform.contracts.api.streets.StreetRoutesDto
 import io.fitplatform.contracts.api.streets.StreetSharingRequest
+import io.fitplatform.contracts.api.streets.TownPlayDto
 import io.fitplatform.contracts.api.streets.TownStreetsDto
 import io.fitplatform.contracts.api.sync.SyncChangesDto
 import io.fitplatform.data.auth.SessionManager
@@ -346,6 +357,30 @@ class FitApi(engine: HttpClientEngine, config: ApiConfig, private val session: S
     suspend fun startCrew(name: String): FriendsDto = client.post(ApiPaths.FRIENDS_CREW) { setBody(NewCrewRequest(name)) }.bodyOrThrow()
 
     suspend fun crew(id: String?): FriendsDto = client.put(ApiPaths.FRIENDS_CREW) { setBody(CrewRequest(id)) }.bodyOrThrow()
+
+    suspend fun ownGhost(activityId: String): GhostDto = client.get(ApiPaths.activityGhost(activityId)).bodyOrThrow()
+
+    suspend fun live(update: LiveUpdateRequest): LiveAnswerDto = client.post(ApiPaths.FRIENDS_LIVE) { setBody(update) }.bodyOrThrow()
+
+    suspend fun shout(liveId: String, cheer: LiveCheer): FriendsDto = client.post(ApiPaths.friendsLiveCheers(liveId)) { setBody(LiveCheerRequest(cheer)) }.bodyOrThrow()
+
+    suspend fun startRelay(legM: Int): FriendsDto = client.post(ApiPaths.FRIENDS_RELAY) { setBody(RelayRequest(legM)) }.bodyOrThrow()
+
+    suspend fun stopRelay(): FriendsDto = client.delete(ApiPaths.FRIENDS_RELAY).bodyOrThrow()
+
+    suspend fun askBet(bet: BetRequest): FriendsDto = client.post(ApiPaths.FRIENDS_BETS) { setBody(bet) }.bodyOrThrow()
+
+    suspend fun answerBet(id: String, yes: Boolean): FriendsDto = client.put(ApiPaths.friendsBet(id)) { setBody(BetAnswerRequest(yes)) }.bodyOrThrow()
+
+    suspend fun townPlay(): TownPlayDto = client.get(ApiPaths.STREETS_PLAY).bodyOrThrow()
+
+    suspend fun pickSegment(part: SegmentRequest): TownPlayDto = client.post(ApiPaths.STREET_SEGMENTS) { setBody(part) }.bodyOrThrow()
+
+    suspend fun dropSegment(id: String): TownPlayDto = client.delete(ApiPaths.streetSegment(id)).bodyOrThrow()
+
+    suspend fun plus(): PlusDto = client.get(ApiPaths.ME_PLUS).bodyOrThrow()
+
+    suspend fun bought(purchase: PlusPurchaseRequest): PlusDto = client.post(ApiPaths.ME_PLUS) { setBody(purchase) }.bodyOrThrow()
 
     suspend fun streetRoutes(meters: Int): StreetRoutesDto = client.get(ApiPaths.STREET_ROUTES) { parameter("meters", meters) }.bodyOrThrow()
 

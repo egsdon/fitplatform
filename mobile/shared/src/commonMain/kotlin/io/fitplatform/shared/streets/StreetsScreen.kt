@@ -11,6 +11,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
@@ -25,6 +26,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.fitplatform.contracts.api.profile.UnitSystem
+import io.fitplatform.contracts.api.streets.SegmentDto
 import io.fitplatform.contracts.api.streets.StreetRunDto
 import io.fitplatform.contracts.api.streets.StreetsStatus
 import io.fitplatform.contracts.api.streets.TerritoryDto
@@ -53,6 +55,7 @@ import io.fitplatform.shared.activities.ActivityFormat
 import io.fitplatform.shared.activities.FullScreenRouteMap
 import io.fitplatform.shared.activities.RoutePicture
 import io.fitplatform.shared.calendar.ConfirmDialog
+import io.fitplatform.shared.plus.PlusBook
 import io.fitplatform.shared.reminders.StreetNoteRow
 import io.fitplatform.shared.resolve
 import io.fitplatform.shared.resources.Res
@@ -98,6 +101,7 @@ import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toLocalDateTime
 import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
+import org.koin.compose.koinInject
 import org.koin.compose.viewmodel.koinViewModel
 
 /** Which of the town's streets are lit. */
@@ -105,12 +109,24 @@ private enum class Lit { RAN, YOURS, LEFT }
 
 /** Your town: the streets you ran light up on its map, and what each run added. */
 @Composable
-fun StreetsScreen(onBack: () -> Unit, onOpenActivity: (String) -> Unit, onFindRoute: () -> Unit = {}) {
+fun StreetsScreen(onBack: () -> Unit, onOpenActivity: (String) -> Unit, onFindRoute: () -> Unit = {}, onRecord: () -> Unit = {}) {
     val vm = koinViewModel<StreetsViewModel>()
     val s by vm.state.collectAsStateWithLifecycle()
     var lit by rememberSaveable { mutableStateOf(Lit.RAN) }
     var fullScreen by rememberSaveable { mutableStateOf(false) }
     var asking by rememberSaveable { mutableStateOf(false) }
+    val games = koinViewModel<TownPlayViewModel>()
+    val g by games.state.collectAsStateWithLifecycle()
+    var open by remember { mutableStateOf<SegmentDto?>(null) }
+    val plus = koinInject<PlusBook>()
+    // Again once the streets are here, and when one starts to play or stops.
+    LaunchedEffect(s.town?.status, s.town?.territory?.sharing) { if (s.town?.status == StreetsStatus.READY) games.refresh() }
+    LaunchedEffect(g.runReady) {
+        if (g.runReady) {
+            games.runSeen()
+            onRecord()
+        }
+    }
     val town = s.town
     val ready = town?.status == StreetsStatus.READY
     // What is yours lies over what you ran once, so it is brighter; the often run is brightest.
@@ -153,6 +169,7 @@ fun StreetsScreen(onBack: () -> Unit, onOpenActivity: (String) -> Unit, onFindRo
             }
             else -> streetParts(town, s.units, lit, { lit = it }, onOpenActivity, onFindRoute)
         }
+        if (ready && lit == Lit.RAN) townPlayParts(g, s.units, onJoin = { asking = true }, onOpen = { x -> plus.need { open = x } })
         if (ready && lit == Lit.YOURS) town?.territory?.let { t ->
             if (t.toTake.isNotEmpty()) part(key = "to-take", top = 30.dp) {
                 SectionTitle(stringResource(Res.string.streets_take))
@@ -164,6 +181,7 @@ fun StreetsScreen(onBack: () -> Unit, onOpenActivity: (String) -> Unit, onFindRo
             part(key = "others", top = 30.dp) { Others(t, s.units, s.other, vm::pick, s.sharing, s.sharingError, onPlay = { asking = true }, onStop = { vm.share(false) }) }
         }
     }
+    open?.let { x -> SegmentPage(x, s.units, onRun = { games.run(x) }, onDrop = { games.drop(x) }) { open = null } }
     if (asking) {
         ConfirmDialog(
             stringResource(Res.string.streets_play), stringResource(Res.string.streets_play_text), stringResource(Res.string.streets_play_ok),

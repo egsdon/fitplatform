@@ -9,6 +9,7 @@ import io.fitplatform.shared.resources.import_text
 import io.fitplatform.shared.resources.import_title
 import io.fitplatform.shared.resources.licences_title
 import io.fitplatform.shared.resources.plan_history
+import io.fitplatform.shared.resources.plus_title
 import io.fitplatform.shared.resources.profile_units
 import io.fitplatform.shared.resources.reminder_off
 import io.fitplatform.shared.resources.reminder_on
@@ -70,7 +71,7 @@ import org.koin.compose.viewmodel.koinViewModel
 
 /** Settings, opened from Me: your account, what the app is connected to, and how it behaves for you. What is picked is saved right away. */
 @Composable
-fun SettingsScreen(onBack: () -> Unit, onOpenAccount: () -> Unit, onOpenPlanHistory: () -> Unit, onOpenLicences: () -> Unit, onSetUpWatch: () -> Unit) {
+fun SettingsScreen(onBack: () -> Unit, onOpenAccount: () -> Unit, onOpenPlanHistory: () -> Unit, onOpenLicences: () -> Unit, onSetUpWatch: () -> Unit, onOpenPlus: () -> Unit) {
     val vm = koinViewModel<ProfileViewModel>()
     val garmin = koinViewModel<GarminViewModel>()
     val garminState by garmin.state.collectAsStateWithLifecycle()
@@ -132,6 +133,7 @@ fun SettingsScreen(onBack: () -> Unit, onOpenAccount: () -> Unit, onOpenPlanHist
                             remark = stringResource(Res.string.account_row_text), onClick = onOpenAccount, icon = FitIcons.Profile,
                         )
                     },
+                    { FitRow(stringResource(Res.string.plus_title), Modifier.testTag(TestTags.OPEN_PLUS), onClick = onOpenPlus, icon = FitIcons.Medal) },
                     { FitRow(stringResource(Res.string.plan_history), Modifier.testTag(TestTags.PLAN_HISTORY), onClick = onOpenPlanHistory, icon = FitIcons.Calendar) },
                 ),
             )

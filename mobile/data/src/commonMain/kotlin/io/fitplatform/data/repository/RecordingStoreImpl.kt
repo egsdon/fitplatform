@@ -64,7 +64,12 @@ class RecordSettingsImpl(private val settings: Settings) : RecordSettings {
             if (value == null) settings.remove(STRAP_NAME) else settings.putString(STRAP_NAME, value.name)
         }
 
+    override var live: Boolean
+        get() = settings.getBoolean(LIVE, false)
+        set(value) = settings.putBoolean(LIVE, value)
+
     private companion object {
+        const val LIVE = "record_live"
         const val CUE = "record_cue"
         const val STRAP = "record_strap"
         const val STRAP_NAME = "record_strap_name"

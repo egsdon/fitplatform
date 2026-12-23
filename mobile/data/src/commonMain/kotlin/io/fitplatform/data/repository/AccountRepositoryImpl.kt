@@ -28,6 +28,8 @@ class AccountRepositoryImpl(
     private val io: CoroutineDispatcher,
     private val folder: Path = SystemTemporaryDirectory,
     private val clock: Clock = ServerClock,
+    /** Forgets what signing out alone keeps on the phone. */
+    private val forget: (userId: String) -> Unit = {},
 ) : AccountRepository {
     override suspend fun get(): Outcome<Account> = apiCall { api.account() }.map { it.toDomain() }
 
@@ -47,10 +49,12 @@ class AccountRepositoryImpl(
     }
 
     override suspend fun delete(password: String): Outcome<Unit> {
+        val user = session.currentUserId
         val result = apiCall { api.deleteAccount(password) }
         // Not found: the account is already gone (an earlier answer was lost on the way), which is what was asked.
         if (result is Outcome.Success || (result as Outcome.Failure).error == AppError.NotFound) {
             // The server revoked every token with the account: sign out here, which also clears the offline copy.
+            if (user != null) withContext(io) { forget(user) }
             session.signedOut()
             api.resetAuthCache()
             return Outcome.Success(Unit)

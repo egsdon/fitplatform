@@ -129,6 +129,16 @@ object FitIcons {
         }
     }
 
+    /** A ring with a full dot in it, as on every recorder. */
+    val Record: ImageVector by lazy {
+        line("Record") {
+            moveTo(12f, 3f); arcTo(9f, 9f, 0f, true, true, 12f, 21f); arcTo(9f, 9f, 0f, true, true, 12f, 3f); close()
+            // Rings close enough to read as full.
+            moveTo(12f, 9f); arcTo(3f, 3f, 0f, true, true, 12f, 15f); arcTo(3f, 3f, 0f, true, true, 12f, 9f); close()
+            moveTo(12f, 11f); arcTo(1f, 1f, 0f, true, true, 12f, 13f); arcTo(1f, 1f, 0f, true, true, 12f, 11f); close()
+        }
+    }
+
     /** A box with an arrow going up out of it: send this somewhere. */
     val Play: ImageVector by lazy {
         line("Play") { moveTo(8f, 5f); lineTo(19f, 12f); lineTo(8f, 19f); close() }

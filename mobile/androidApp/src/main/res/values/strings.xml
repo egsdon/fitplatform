@@ -3,6 +3,10 @@
     <!-- The notification channel's name in the phone's settings. -->
     <string name="reminder_channel">Reminders</string>
     <string name="runs_channel">New runs</string>
+    <!-- The notification while a run is recorded. -->
+    <string name="record_channel">Recording a run</string>
+    <string name="record_running">Recording</string>
+    <string name="record_paused">Paused</string>
     <!-- The home screen widget: its name and words in the widget list, and its words before it is first drawn. -->
     <string name="widget_label">Today</string>
     <string name="widget_description">Today\'s workout and the week so far.</string>

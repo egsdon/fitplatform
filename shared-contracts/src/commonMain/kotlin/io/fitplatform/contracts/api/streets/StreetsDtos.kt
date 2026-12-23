@@ -30,6 +30,30 @@ data class StreetRoutesDto(val routes: List<StreetRouteDto> = emptyList()) {
     }
 }
 
+/** A street that is yours for [daysLeft] more days, today not counted, unless you run it again. */
+@Serializable
+data class FadingStreetDto(val name: String, val daysLeft: Int)
+
+/**
+ * The streets you keep: one is yours for [DAYS] days after your last run on it. [held] are all of those, [often] the ones
+ * run on [OFTEN] days or more in that time; both encoded polylines. [streets]: how many with a name are mostly yours.
+ */
+@Serializable
+data class TerritoryDto(
+    val heldM: Int = 0,
+    val streets: Int = 0,
+    val held: List<String> = emptyList(),
+    val often: List<String> = emptyList(),
+    /** Yours for at most [SOON] more days, soonest first. */
+    val fading: List<FadingStreetDto> = emptyList(),
+) {
+    companion object {
+        const val DAYS = 30
+        const val OFTEN = 3
+        const val SOON = 7
+    }
+}
+
 /**
  * The streets of the town where you run most, and which of them your runs went along. CALCULATED from the recorded
  * GPS and OpenStreetMap's streets. A street with a name is run once most of it is: [streetsRan] of [streets]. [ran] and [left] are encoded polylines (precision 5).
@@ -46,4 +70,5 @@ data class TownStreetsDto(
     val left: List<String> = emptyList(),
     /** Newest first; only those with something new. */
     val runs: List<StreetRunDto> = emptyList(),
+    val territory: TerritoryDto? = null,
 )

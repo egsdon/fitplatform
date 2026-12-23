@@ -293,4 +293,5 @@ internal fun ImportResultDto.toDomain() = ImportSummary(
     skipped = skipped,
     problems = items.filter { it.status == ImportStatus.FAILED }
         .map { ImportProblem(it.fileName, it.message ?: "The file could not be imported.") },
+    ids = items.mapNotNull { it.activityId },
 )

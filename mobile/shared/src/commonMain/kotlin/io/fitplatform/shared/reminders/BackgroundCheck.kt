@@ -28,6 +28,7 @@ class BackgroundCheck(
     private val news: RunNews,
     private val widgets: HomeWidgets? = null,
     private val forecast: suspend () -> Unit = {},
+    private val recordings: suspend () -> Unit = {},
     private val clock: Clock = ServerClock,
     private val zone: () -> TimeZone = { TimeZone.currentSystemDefault() },
 ) {
@@ -36,6 +37,7 @@ class BackgroundCheck(
     /** True when something new came in. */
     suspend fun run(): Boolean = one.withLock {
         if (!signedIn()) return@withLock false
+        quietly { recordings() }
         val synced = quietly { activities.sync() }
         val monday = TrainingFormat.monday(clock.todayIn(zone()))
         quietly { training.refreshCalendar(monday, monday.plus(DatePeriod(days = 13))) }

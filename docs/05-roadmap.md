@@ -509,6 +509,12 @@ Done: **Home, Settings, Profile and My account** (backend and app).
   - A street counts where a run went along it: within 18 m, in its direction, so crossing it doesn't count. One with a name is done at three quarters of its length. `CALCULATED`.
   - The town is the one nearest to where most of your runs start; it reaches 1.5 to 5 km from its centre, by its size. Its streets come from [OpenStreetMap](https://www.openstreetmap.org/copyright) through an Overpass server, asked once a town, when you open the page, and only with the town's centre. `STREETS_BASE_URL` points to another one.
   - **Find a new route** draws a loop of the length you pick through streets you haven't run, from where your runs usually start. It knows the map, not the traffic. The app hands it to Garmin Connect as a GPX file; from there it goes to the watch.
+  - **Yours:** a street is yours for 30 days after your last run on it, and brighter once you ran it on 3 days in that time. The page lists what goes within a week. Worked out from the runs each time, never stored. Other runners' streets aren't there.
+- **Recording a run with the phone** (the round button on Home): run, walk or ride, with distance, time, pace and the way on a map, also with the screen off. No heart rate and no height: the phone doesn't measure them well enough.
+  - Each position is kept on the phone as it comes, so a recording broken off comes back paused. Positions rougher than 25 m and jumps are left out, and so is the way made during a pause.
+  - The app writes a FIT file and imports it like a watch's, so feed, town, trophies and plan treat it the same. Without a connection it waits on the phone (`recording` in the app's database) and goes later.
+  - When the watch recorded the same run, the watch's is kept, unless the phone's has a note or photos.
+  - Android needs the location permission and shows a notification while recording; iPhone needs location while using the app. Location is asked for only on that page.
 - **Your year is ready:** a card on Home from 28 December to 10 January that plays the year's video, and goes once opened.
 - **Plan weeks on Home:** the days to go and the first week before a plan starts; from Monday to Wednesday the week before: what was planned, what you ran, and one thing for this week.
 - **Gone:** "If you raced today", and the device names and Garmin notes ([04-garmin-integration.md](04-garmin-integration.md) §4.7).

@@ -13,6 +13,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -25,6 +26,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.fitplatform.contracts.api.profile.UnitSystem
 import io.fitplatform.contracts.api.streets.StreetRunDto
 import io.fitplatform.contracts.api.streets.StreetsStatus
+import io.fitplatform.contracts.api.streets.TerritoryDto
 import io.fitplatform.contracts.api.streets.TownStreetsDto
 import io.fitplatform.designsystem.EmptyState
 import io.fitplatform.designsystem.FitColors
@@ -38,6 +40,7 @@ import io.fitplatform.designsystem.RollingText
 import io.fitplatform.designsystem.RoundButton
 import io.fitplatform.designsystem.RowsCard
 import io.fitplatform.designsystem.SectionTitle
+import io.fitplatform.designsystem.SmallNote
 import io.fitplatform.designsystem.StatValue
 import io.fitplatform.designsystem.TopPill
 import io.fitplatform.designsystem.pageTopPadding
@@ -51,7 +54,10 @@ import io.fitplatform.shared.resolve
 import io.fitplatform.shared.resources.Res
 import io.fitplatform.shared.resources.map_open_full_screen
 import io.fitplatform.shared.resources.street_route_find
+import io.fitplatform.shared.resources.streets_days_left
+import io.fitplatform.shared.resources.streets_fading
 import io.fitplatform.shared.resources.streets_finished
+import io.fitplatform.shared.resources.streets_last_day
 import io.fitplatform.shared.resources.streets_left
 import io.fitplatform.shared.resources.streets_line
 import io.fitplatform.shared.resources.streets_line_unnamed
@@ -59,12 +65,16 @@ import io.fitplatform.shared.resources.streets_looking_text
 import io.fitplatform.shared.resources.streets_looking_title
 import io.fitplatform.shared.resources.streets_map_left
 import io.fitplatform.shared.resources.streets_map_ran
+import io.fitplatform.shared.resources.streets_map_yours
 import io.fitplatform.shared.resources.streets_new
 import io.fitplatform.shared.resources.streets_none_text
 import io.fitplatform.shared.resources.streets_none_title
 import io.fitplatform.shared.resources.streets_of_town
 import io.fitplatform.shared.resources.streets_ran
 import io.fitplatform.shared.resources.streets_title
+import io.fitplatform.shared.resources.streets_yours
+import io.fitplatform.shared.resources.streets_yours_line
+import io.fitplatform.shared.resources.streets_yours_rule
 import io.fitplatform.shared.resources.value_percent
 import io.fitplatform.shared.ui.BackButton
 import io.fitplatform.shared.ui.SkyTop
@@ -77,28 +87,33 @@ import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
 
+/** Which of the town's streets are lit. */
+private enum class Lit { RAN, YOURS, LEFT }
+
 /** Your town: the streets you ran light up on its map, and what each run added. */
 @Composable
 fun StreetsScreen(onBack: () -> Unit, onOpenActivity: (String) -> Unit, onFindRoute: () -> Unit = {}) {
     val vm = koinViewModel<StreetsViewModel>()
     val s by vm.state.collectAsStateWithLifecycle()
-    var left by rememberSaveable { mutableStateOf(false) }
+    var lit by rememberSaveable { mutableStateOf(Lit.RAN) }
     var fullScreen by rememberSaveable { mutableStateOf(false) }
     val town = s.town
     val ready = town?.status == StreetsStatus.READY
-    val shown = if (left) s.left else s.ran
+    // What is yours lies over what you ran once, so it is brighter; the often run is brightest.
+    val shown = when (lit) { Lit.RAN -> s.ran; Lit.YOURS -> s.often; Lit.LEFT -> s.left }
+    val under = remember(lit, s.ran, s.held) { if (lit == Lit.YOURS) listOfNotNull(s.ran, s.held) else emptyList() }
     FitPage(
         top = {
             if (!ready || s.bounds == null) SkyTop(room = 120.dp)
             else Box {
                 val size = Modifier.fillMaxWidth().height(heroHeight(0.52f))
                 // Another set of lines is drawn from its start again.
-                key(left) {
+                key(lit) {
                     RoutePicture(
-                        shown, size.testTag(TestTags.STREETS_MAP), bounds = s.bounds, lineWidth = 2.dp, startDot = false,
+                        shown, size.testTag(TestTags.STREETS_MAP), others = under, bounds = s.bounds, lineWidth = 2.dp, startDot = false,
                         padding = PaddingValues(start = 16.dp, end = 16.dp, top = pageTopPadding(), bottom = PanelOverlap + 26.dp),
                         creditBottom = PanelOverlap + 6.dp, onTap = { fullScreen = true },
-                        description = stringResource(if (left) Res.string.streets_map_left else Res.string.streets_map_ran),
+                        description = stringResource(when (lit) { Lit.RAN -> Res.string.streets_map_ran; Lit.YOURS -> Res.string.streets_map_yours; Lit.LEFT -> Res.string.streets_map_left }),
                     )
                 }
                 RoundButton(
@@ -122,35 +137,54 @@ fun StreetsScreen(onBack: () -> Unit, onOpenActivity: (String) -> Unit, onFindRo
             town.status == StreetsStatus.LOOKING -> part(key = "looking") {
                 EmptyState(icon = FitIcons.Activity, title = stringResource(Res.string.streets_looking_title), message = stringResource(Res.string.streets_looking_text))
             }
-            else -> streetParts(town, s.units, left, { left = it }, onOpenActivity, onFindRoute)
+            else -> streetParts(town, s.units, lit, { lit = it }, onOpenActivity, onFindRoute)
         }
     }
     val lines = shown
-    if (fullScreen && town != null && lines != null) {
+    if (fullScreen && town != null && (lines != null || under.isNotEmpty())) {
+        val yours = lit == Lit.YOURS
         FullScreenRouteMap(
-            route = null, marks = emptyList(), cursor = null, title = town.town,
-            stats = listOf(StatValue(stringResource(Res.string.value_percent, StreetsMath.percent(town)), stringResource(Res.string.streets_of_town))),
-            onClose = { fullScreen = false }, others = listOf(lines), bounds = s.bounds, strong = true,
+            route = if (yours) lines else null, startDot = false, marks = emptyList(), cursor = null, title = town.town,
+            stats = town.territory?.takeIf { yours }?.let {
+                listOf(StatValue(ActivityFormat.distanceShort(it.heldM.toDouble(), s.units).resolve(), pluralStringResource(Res.plurals.streets_yours_line, it.streets, it.streets)))
+            } ?: listOf(StatValue(stringResource(Res.string.value_percent, StreetsMath.percent(town)), stringResource(Res.string.streets_of_town))),
+            onClose = { fullScreen = false }, others = if (yours) under else listOfNotNull(lines), bounds = s.bounds, strong = !yours,
         )
     }
 }
 
-private fun LazyListScope.streetParts(t: TownStreetsDto, units: UnitSystem, left: Boolean, onLeft: (Boolean) -> Unit, onOpenActivity: (String) -> Unit, onFindRoute: () -> Unit) {
+private fun LazyListScope.streetParts(t: TownStreetsDto, units: UnitSystem, lit: Lit, onLit: (Lit) -> Unit, onOpenActivity: (String) -> Unit, onFindRoute: () -> Unit) {
+    val yours = t.territory?.takeIf { lit == Lit.YOURS }
     part(key = "share") {
         Column(Modifier.testTag(TestTags.STREETS_SHARE).semantics(mergeDescendants = true) { heading() }) {
-            RollingText(stringResource(Res.string.value_percent, StreetsMath.percent(t)), style = MaterialTheme.typography.displayLarge)
+            val big = if (yours != null) ActivityFormat.distanceShort(yours.heldM.toDouble(), units).resolve() else stringResource(Res.string.value_percent, StreetsMath.percent(t))
+            RollingText(big, style = MaterialTheme.typography.displayLarge)
             val ran = ActivityFormat.distanceNumber(t.ranM.toDouble(), units).resolve()
             val all = ActivityFormat.distanceShort(t.totalM.toDouble(), units).resolve()
             Text(
-                if (t.streets > 0) stringResource(Res.string.streets_line, t.streetsRan, t.streets, ran, all) else stringResource(Res.string.streets_line_unnamed, ran, all),
+                if (yours != null) pluralStringResource(Res.plurals.streets_yours_line, yours.streets, yours.streets)
+                else if (t.streets > 0) stringResource(Res.string.streets_line, t.streetsRan, t.streets, ran, all) else stringResource(Res.string.streets_line_unnamed, ran, all),
                 style = MaterialTheme.typography.bodyLarge, color = FitColors.Muted,
             )
         }
         FitSegments(
-            listOf(false to stringResource(Res.string.streets_ran), true to stringResource(Res.string.streets_left)), left, onLeft,
+            listOfNotNull(Lit.RAN to stringResource(Res.string.streets_ran), (Lit.YOURS to stringResource(Res.string.streets_yours)).takeIf { t.territory != null }, Lit.LEFT to stringResource(Res.string.streets_left)), lit, onLit,
             Modifier.padding(top = 16.dp), container = FitColors.Top,
         )
-        if (t.ranM < t.totalM) FitPrimaryButton(stringResource(Res.string.street_route_find), onFindRoute, Modifier.fillMaxWidth().padding(top = 16.dp).testTag(TestTags.OPEN_STREET_ROUTE))
+        if (yours != null) SmallNote(stringResource(Res.string.streets_yours_rule, TerritoryDto.DAYS), Modifier.padding(top = 14.dp))
+        else if (t.ranM < t.totalM) FitPrimaryButton(stringResource(Res.string.street_route_find), onFindRoute, Modifier.fillMaxWidth().padding(top = 16.dp).testTag(TestTags.OPEN_STREET_ROUTE))
+    }
+    if (yours != null) {
+        if (yours.fading.isNotEmpty()) part(key = "fading", top = 30.dp) {
+            SectionTitle(stringResource(Res.string.streets_fading))
+            RowsCard(
+                yours.fading.take(SHOWN).map { f ->
+                    @Composable { FitRow(f.name, value = if (f.daysLeft == 0) stringResource(Res.string.streets_last_day) else pluralStringResource(Res.plurals.streets_days_left, f.daysLeft, f.daysLeft)) }
+                },
+                Modifier.testTag(TestTags.STREETS_FADING),
+            )
+        }
+        return
     }
     if (t.runs.isNotEmpty()) part(key = "runs", top = 30.dp) {
         SectionTitle(stringResource(Res.string.streets_new))

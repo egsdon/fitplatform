@@ -1,0 +1,19 @@
+-- Version 8 -> 9: runs recorded with the phone. Fresh installs get the same tables from Recording.sq.
+CREATE TABLE recording (
+    id TEXT NOT NULL PRIMARY KEY,
+    user_id TEXT NOT NULL,
+    sport TEXT NOT NULL,
+    started_at INTEGER NOT NULL,
+    timer_ms INTEGER NOT NULL,
+    file BLOB
+);
+
+CREATE TABLE recording_point (
+    recording_id TEXT NOT NULL,
+    elapsed_ms INTEGER NOT NULL,
+    lat REAL NOT NULL,
+    lng REAL NOT NULL,
+    distance_m REAL NOT NULL
+);
+
+CREATE INDEX recording_point_recording ON recording_point (recording_id);

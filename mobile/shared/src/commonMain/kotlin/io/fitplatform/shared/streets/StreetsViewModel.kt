@@ -30,6 +30,9 @@ data class StreetsState(
     /** The streets run, and those left, each as one set of lines; null for none. */
     val ran: RouteGeometry? = null,
     val left: RouteGeometry? = null,
+    /** Those that are yours now, and of them the ones you run often. */
+    val held: RouteGeometry? = null,
+    val often: RouteGeometry? = null,
     /** All of the town, whichever of the two is shown. */
     val bounds: MapBounds? = null,
     val units: UnitSystem = UnitSystem.METRIC,
@@ -51,7 +54,7 @@ class StreetsViewModel(
             streets.observe().filterNotNull().map { t ->
                 val ran = lines(t.ran)
                 val left = lines(t.left)
-                StreetsState(t, ran, left, MapBounds.around(listOfNotNull(ran, left)))
+                StreetsState(t, ran, left, lines(t.territory?.held.orEmpty()), lines(t.territory?.often.orEmpty()), MapBounds.around(listOfNotNull(ran, left)))
             }.flowOn(work).collect { v -> _state.update { v.copy(units = it.units) } }
         }
         viewModelScope.launch {

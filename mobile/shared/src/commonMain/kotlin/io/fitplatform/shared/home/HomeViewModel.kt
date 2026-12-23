@@ -3,6 +3,7 @@ package io.fitplatform.shared.home
 import io.fitplatform.contracts.api.activity.Sport
 import io.fitplatform.contracts.api.progress.ProgressDto
 import io.fitplatform.domain.ServerClock
+import io.fitplatform.shared.record.RunRecorder
 import io.fitplatform.shared.trophies.Trophy
 import io.fitplatform.shared.trophies.TrophyBook
 import io.fitplatform.shared.trophies.TrophyMath
@@ -114,6 +115,7 @@ class HomeViewModel(
     private val news: RunNews? = null,
     trophies: TrophyBook? = null,
     private val yearSeen: YearSeen? = null,
+    private val recorder: RunRecorder? = null,
 ) : ViewModel() {
     val profile: StateFlow<Profile?> = profiles.observe().stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
@@ -200,6 +202,7 @@ class HomeViewModel(
         fetchJob?.cancel()
         fetchJob = viewModelScope.launch { fetchCalendar() }
         if (garminJob?.isActive != true) garminJob = viewModelScope.launch {
+            recorder?.catchUp()
             activities.sync() // the map above shows the last run, also for someone who just signed in
             checkGarmin()
             // Shown here: no note about these runs later.

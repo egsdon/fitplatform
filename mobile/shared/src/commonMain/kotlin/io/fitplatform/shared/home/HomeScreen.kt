@@ -1,8 +1,10 @@
 package io.fitplatform.shared.home
 
+import androidx.compose.foundation.layout.Box
 import androidx.compose.runtime.produceState
 import io.fitplatform.contracts.api.activity.Sport
 import io.fitplatform.contracts.api.plan.ScheduledWorkoutStatus
+import io.fitplatform.designsystem.RoundButton
 import io.fitplatform.designsystem.RowsCard
 import io.fitplatform.designsystem.SkyHills
 import io.fitplatform.designsystem.SkyLine
@@ -53,6 +55,8 @@ import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.fitplatform.designsystem.FitColors
 import io.fitplatform.contracts.api.profile.UnitSystem
+import io.fitplatform.shared.record.RecordingCard
+import io.fitplatform.shared.record.RunRecorder
 import io.fitplatform.shared.resources.calendar_plan_starts
 import io.fitplatform.shared.resources.days_to_go
 import io.fitplatform.shared.resources.garmin_send
@@ -67,6 +71,8 @@ import io.fitplatform.shared.resources.home_rest_day_title
 import io.fitplatform.shared.resources.profile_title
 import androidx.compose.ui.text.style.TextOverflow
 import io.fitplatform.shared.activities.ActivityTile
+import io.fitplatform.shared.resources.record_open
+import io.fitplatform.shared.resources.record_waiting
 import io.fitplatform.shared.sky.BestTime
 import io.fitplatform.shared.sky.SkyModel
 import io.fitplatform.shared.trophies.NewTrophyCard
@@ -143,7 +149,9 @@ fun HomeScreen(
     onOpenJourney: () -> Unit = {},
     onSetUpWatch: () -> Unit = {},
     onWatchYear: (Int) -> Unit = {},
+    onRecord: () -> Unit = {},
 ) {
+    val recording by koinInject<RunRecorder>().state.collectAsStateWithLifecycle()
     val vm = koinViewModel<HomeViewModel>()
     val sending = koinViewModel<GarminSendingViewModel>()
     val garmin by sending.state.collectAsStateWithLifecycle()
@@ -200,11 +208,14 @@ fun HomeScreen(
         },
         bar = {
             Text(now, Modifier.weight(1f).padding(start = 6.dp).testTag(TestTags.SCREEN_TITLE), style = MaterialTheme.typography.titleMedium, color = FitColors.OnSky, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            RoundButton(FitIcons.Record, stringResource(Res.string.record_open), onRecord, Modifier.testTag(TestTags.HOME_RECORD))
             profile?.let { AvatarButton(it.displayName, stringResource(Res.string.profile_title), onOpenProfile, Modifier.testTag(TestTags.HOME_PROFILE)) }
         },
     ) {
         messagePart(s.message, s.messageIsError, vm::dismissMessage)
         garmin.error?.let { messagePart(UiText.Plain(it), true, sending::dismissError, key = "garmin-error") }
+        if (recording.active) part(key = "recording") { Box(Modifier.padding(bottom = 14.dp)) { RecordingCard(recording, s.units, onRecord) } }
+        else if (recording.waiting > 0) part(key = "recording") { SmallNote(pluralStringResource(Res.plurals.record_waiting, recording.waiting, recording.waiting), Modifier.padding(bottom = 14.dp)) }
         if (!s.loaded) {
             loadingPart()
             return@FitPage

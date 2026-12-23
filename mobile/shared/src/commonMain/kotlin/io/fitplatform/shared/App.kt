@@ -81,6 +81,7 @@ import io.fitplatform.shared.profile.SettingsScreen
 import io.fitplatform.shared.profile.WatchSetupScreen
 import io.fitplatform.shared.progress.ProgressScreen
 import io.fitplatform.shared.progress.YearScreen
+import io.fitplatform.shared.record.RecordScreen
 import io.fitplatform.shared.resources.Res
 import io.fitplatform.shared.resources.tab_activities
 import io.fitplatform.shared.resources.tab_home
@@ -124,6 +125,7 @@ import org.koin.compose.viewmodel.koinViewModel
 @Serializable data object GymRoute
 @Serializable data object StreetsRoute
 @Serializable data object StreetRouteRoute
+@Serializable data object RecordRoute
 @Serializable data class GymEditRoute(val id: String)
 @Serializable data object JourneyRoute
 @Serializable data object TrophiesRoute
@@ -214,6 +216,7 @@ private fun MainShellLayout(nav: NavHostController, current: Tab, onTab: Boolean
                     onOpenJourney = { nav.navigate(JourneyRoute) { launchSingleTop = true } },
                     onOpenRace = { id -> nav.navigate(RaceRoute(id)) { launchSingleTop = true } },
                     onSetUpWatch = setUpWatch,
+                    onRecord = { nav.navigate(RecordRoute) { launchSingleTop = true } },
                     onWatchYear = { year -> nav.navigate(YearRoute(year)) { launchSingleTop = true } },
                 )
             }
@@ -323,6 +326,10 @@ private fun MainShellLayout(nav: NavHostController, current: Tab, onTab: Boolean
                 )
             }
             composable<StreetsRoute> { StreetsScreen(onBack = { nav.popIfOn(StreetsRoute::class) }, onOpenActivity = { id -> nav.navigate(ActivityDetailRoute(id)) }, onFindRoute = { nav.navigate(StreetRouteRoute) { launchSingleTop = true } }) }
+            composable<RecordRoute> {
+                // The finished run takes the page's place: Back from it goes Home.
+                RecordScreen(onBack = { nav.popIfOn(RecordRoute::class) }, onOpenActivity = { id -> nav.navigate(ActivityDetailRoute(id)) { popUpTo<RecordRoute> { inclusive = true } } })
+            }
             composable<StreetRouteRoute> { StreetRouteScreen(onBack = { nav.popIfOn(StreetRouteRoute::class) }) }
             composable<GymRoute> {
                 GymScreen(

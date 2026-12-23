@@ -1,6 +1,7 @@
 package io.fitplatform.contracts.api.activity
 
 import io.fitplatform.contracts.api.IsoInstantSerializer
+import io.fitplatform.contracts.fit.isPhone
 import io.fitplatform.contracts.units.Units
 import kotlinx.serialization.Serializable
 import kotlin.time.Instant
@@ -91,6 +92,7 @@ val ActivitySummaryDto.garminAttribution: String? get() = garminAttribution(sour
 
 /** "Garmin Forerunner 965", "Wahoo Fitness": the maker's name in words, then the product, a Garmin one by its name in the shops. */
 fun DeviceDto.displayName(): String {
+    if (isPhone) return "Phone"
     val maker = manufacturer.split('_', ' ').filter { it.isNotBlank() }
         .joinToString(" ") { w -> w.lowercase().replaceFirstChar { it.uppercase() } }
     val model = product?.takeIf { it.isNotBlank() }?.let { if (maker == "Garmin") garminModel(it) else it }

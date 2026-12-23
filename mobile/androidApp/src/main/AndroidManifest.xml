@@ -8,6 +8,14 @@
     <!-- To set the reminders again after the phone restarts: alarms don't survive it. -->
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
 
+    <!-- Recording a run with the phone. Asked for on that page; the service below keeps it going with the screen off. -->
+    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
+    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_LOCATION" />
+    <uses-permission android:name="android.permission.WAKE_LOCK" />
+    <uses-feature android:name="android.hardware.location.gps" android:required="false" />
+
     <application
         android:name=".FitApplication"
         android:allowBackup="false"
@@ -42,6 +50,11 @@
                 <action android:name="android.intent.action.TIME_SET" />
             </intent-filter>
         </receiver>
+        <!-- A run being recorded: see Record.kt. -->
+        <service
+            android:name=".RecordService"
+            android:exported="false"
+            android:foregroundServiceType="location" />
         <!-- The home screen widget: see Widget.kt. -->
         <receiver
             android:name=".TodayWidgetProvider"

@@ -180,10 +180,12 @@ class OfflineTest {
         driver.execute(null, "DROP TABLE cached_photo", 0)
         driver.execute(null, "DROP TABLE cached_activity_photo", 0)
         driver.execute(null, "DROP TABLE cached_journeys", 0)
+        driver.execute(null, "DROP TABLE recording", 0)
+        driver.execute(null, "DROP TABLE recording_point", 0)
         FitDatabase.Schema.migrate(driver, 4, FitDatabase.Schema.version)
         val rows = driver.executeQuery(null, "SELECT count(*) FROM cached_progress", { c -> c.next(); QueryResult.Value(c.getLong(0)) }, 0).value
         assertEquals(0L, rows)
-        assertEquals(8L, FitDatabase.Schema.version)
+        assertEquals(9L, FitDatabase.Schema.version)
         assertNull(FitDatabase(driver).cachedPhotoQueries.selectByUser(userId).executeAsOneOrNull())
     }
 }

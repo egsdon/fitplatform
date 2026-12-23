@@ -307,7 +307,49 @@
     <string name="streets_line">%1$d of %2$d streets, %3$s of %4$s</string>
     <string name="streets_line_unnamed">%1$s of %2$s of streets</string>
     <string name="streets_ran">You ran</string>
-    <string name="streets_left">Left to run</string>
+    <string name="streets_yours">Yours</string>
+    <string name="streets_left">Left</string>
+    <plurals name="streets_yours_line">
+        <item quantity="one">%1$d street is yours</item>
+        <item quantity="other">%1$d streets are yours</item>
+    </plurals>
+    <string name="streets_yours_rule">A street stays yours for %1$d days after you run it.</string>
+    <string name="streets_fading">Run these again soon</string>
+    <string name="streets_last_day">last day</string>
+    <plurals name="streets_days_left">
+        <item quantity="one">%1$d day left</item>
+        <item quantity="other">%1$d days left</item>
+    </plurals>
+    <!-- Recording with the phone. -->
+    <string name="record_open">Record a run</string>
+    <string name="record_run">Run</string>
+    <string name="record_walk">Walk</string>
+    <string name="record_ride">Ride</string>
+    <string name="record_start">Start</string>
+    <string name="record_allow">Allow location</string>
+    <string name="record_refused">Allow precise location for FitPlatform in your phone's settings.</string>
+    <string name="record_finding">Finding you</string>
+    <string name="record_paused">Paused</string>
+    <string name="record_time">time</string>
+    <!-- %1$s is "per km" or "km/h". -->
+    <string name="record_now">now, %1$s</string>
+    <string name="record_average">average, %1$s</string>
+    <string name="record_pause">Pause</string>
+    <string name="record_resume">Resume</string>
+    <string name="record_finish">Finish</string>
+    <string name="record_discard">Discard</string>
+    <string name="record_discard_title">Discard this recording?</string>
+    <string name="record_discard_text">It can't be brought back.</string>
+    <string name="record_kept">Saved on your phone</string>
+    <string name="record_kept_line">It joins your feed once you're online.</string>
+    <string name="record_done">Done</string>
+    <string name="record_card_running">Recording, %1$s</string>
+    <string name="record_card_paused">Paused, %1$s</string>
+    <string name="record_card_line">Finish or go on</string>
+    <plurals name="record_waiting">
+        <item quantity="one">%1$d recording waits for a connection.</item>
+        <item quantity="other">%1$d recordings wait for a connection.</item>
+    </plurals>
     <string name="street_route_find">Find a new route</string>
     <string name="street_route_title">New route</string>
     <string name="street_route_new">%1$s of it new</string>
@@ -323,6 +365,7 @@
     <string name="street_route_file">%1$s new</string>
     <string name="streets_new">New streets</string>
     <string name="streets_map_ran">Map of the streets you ran</string>
+    <string name="streets_map_yours">Map of your streets, the ones you run most brightest</string>
     <string name="streets_map_left">Map of the streets left to run</string>
     <string name="streets_none_title">No town yet</string>
     <string name="streets_none_text">Run outside once to see its streets.</string>

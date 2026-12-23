@@ -63,7 +63,6 @@ import org.maplibre.compose.map.MapState
 import org.maplibre.compose.map.MaplibreMap
 import org.maplibre.compose.map.StyleLoadState
 import org.maplibre.compose.map.rememberMapState
-import org.maplibre.compose.material3.ExpandingAttributionButton
 import org.maplibre.compose.overlay.MapOverlayScope
 import org.maplibre.compose.sources.GeoJsonData
 import org.maplibre.compose.sources.rememberGeoJsonSource
@@ -138,6 +137,8 @@ fun FullScreenRouteMap(
     bounds: MapBounds? = null,
     /** [others] at full strength: streets, not runs over each other. */
     strong: Boolean = false,
+    /** Whether [route] is a run, which starts somewhere; not for a set of streets. */
+    startDot: Boolean = true,
 ) {
     val shown = bounds ?: route?.let { MapBounds(it.south, it.west, it.north, it.east) } ?: MapBounds.around(others) ?: return
     Dialog(onDismissRequest = onClose, properties = fullScreenDialog()) {
@@ -155,10 +156,10 @@ fun FullScreenRouteMap(
             if (status != MapStatus.READY) {
                 RoutePicture(
                     route, Modifier.fillMaxSize(), others = others, bounds = shown, padding = FullScreenEdges,
-                    lineWidth = if (route == null) 3.dp else 5.dp, marks = marks, cursor = { cursor }, streets = false,
+                    lineWidth = if (route == null || !startDot) 3.dp else 5.dp, startDot = startDot, marks = marks, cursor = { cursor }, streets = false,
                 )
             }
-            if (status != MapStatus.FAILED) LiveMap(state, route, marks, cursor)
+            if (status != MapStatus.FAILED) LiveMap(state, route, marks, cursor, startDot)
             Row(
                 Modifier.align(Alignment.TopStart).windowInsetsPadding(WindowInsets.safeDrawing).padding(horizontal = 16.dp, vertical = 10.dp),
                 horizontalArrangement = Arrangement.spacedBy(10.dp),
@@ -171,7 +172,10 @@ fun FullScreenRouteMap(
                 horizontalAlignment = Alignment.End,
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
-                if (status == MapStatus.READY) ZoomButtons(state)
+                if (status == MapStatus.READY) {
+                    ZoomButtons(state)
+                    MapCredit(Modifier.align(Alignment.Start).padding(start = 6.dp))
+                }
                 if (status == MapStatus.FAILED || (status == MapStatus.LOADING && waitedLong)) {
                     TopPill(stringResource(Res.string.map_shape_only), Modifier.align(Alignment.CenterHorizontally))
                 }
@@ -183,6 +187,38 @@ fun FullScreenRouteMap(
             }
         }
     }
+}
+
+/** The map during a run: it follows [here], and [route] grows on it. */
+@Composable
+internal fun LiveRunMap(route: RouteGeometry?, here: Pair<Double, Double>, modifier: Modifier = Modifier) {
+    val lines = remember(route) { listOfNotNull(route).lines() }
+    val state = rememberMapState(
+        baseStyle = remember { BaseStyle.Json(MapStyle.NAMED) },
+        initialCameraPosition = remember { CameraPosition(center = here.position(), zoom = 15.5) },
+    ) {
+        val path = rememberGeoJsonSource(lines)
+        LineLayer(
+            id = "run-casing", source = path, color = const(MapColors.Block), width = const(10.dp),
+            cap = const(LineCap.Round), join = const(LineJoin.Round),
+        )
+        LineLayer(
+            id = "run", source = path, color = const(FitColors.Accent), width = const(5.dp),
+            cap = const(LineCap.Round), join = const(LineJoin.Round),
+        )
+    }
+    LaunchedEffect(here) { state.animateCamera(CameraUpdate(center = here.position())) }
+    val description = stringResource(Res.string.map_of_route)
+    MaplibreMap(
+        modifier = modifier.semantics { contentDescription = description },
+        state = state,
+        cameraConstraints = remember { CameraConstraints { maxZoom = 18.0 } },
+        interactions = MapInteractions.None,
+        overlay = {
+            Dot(here, 22.dp, 4.dp, edge = true)
+            MapCredit(Modifier.align(Alignment.BottomStart).padding(horizontal = 20.dp, vertical = 8.dp))
+        },
+    )
 }
 
 /** Clear of the buttons on top and the numbers below. */
@@ -249,7 +285,7 @@ private fun rememberRouteMapState(route: RouteGeometry?, others: List<RouteGeome
 }
 
 @Composable
-private fun LiveMap(state: MapState, route: RouteGeometry?, marks: List<RouteMark>, cursor: Pair<Double, Double>?) {
+private fun LiveMap(state: MapState, route: RouteGeometry?, marks: List<RouteMark>, cursor: Pair<Double, Double>?, startDot: Boolean) {
     val description = stringResource(Res.string.map_of_route)
     MaplibreMap(
         modifier = Modifier.fillMaxSize().semantics { contentDescription = description },
@@ -258,11 +294,8 @@ private fun LiveMap(state: MapState, route: RouteGeometry?, marks: List<RouteMar
         interactions = MapInteractions.Standard,
         overlay = {
             marks.forEach { KilometreMark(it) }
-            route?.let { Dot(it.start, 16.dp, 2.5.dp, edge = false) }
+            route?.takeIf { startDot }?.let { Dot(it.start, 16.dp, 2.5.dp, edge = false) }
             cursor?.let { Dot(it, 20.dp, 4.dp, edge = true) }
-            Box(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing)) {
-                ExpandingAttributionButton(Modifier.align(Alignment.TopEnd).padding(10.dp))
-            }
         },
     )
 }

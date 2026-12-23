@@ -112,6 +112,8 @@ data class ImportSummary(
     /** Non-FIT files found in a ZIP. */
     val skipped: Int,
     val problems: List<ImportProblem>,
+    /** The activities the files are now, also those that were there already. */
+    val ids: List<String> = emptyList(),
 )
 
 interface ActivityRepository {

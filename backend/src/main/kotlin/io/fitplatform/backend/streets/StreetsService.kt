@@ -10,22 +10,31 @@ import io.fitplatform.backend.common.uuid
 import io.fitplatform.backend.journey.Cities
 import io.fitplatform.backend.journey.City
 import io.fitplatform.backend.journey.decodePolyline
+import io.fitplatform.backend.profile.ProfileRepository
 import io.fitplatform.contracts.api.ApiPaths
 import io.fitplatform.contracts.api.ContractsJson
 import io.fitplatform.contracts.api.activity.StreamMetric
 import io.fitplatform.contracts.api.error.ErrorCodes
+import io.fitplatform.contracts.api.streets.FadingStreetDto
 import io.fitplatform.contracts.api.streets.StreetRouteDto
 import io.fitplatform.contracts.api.streets.StreetRoutesDto
 import io.fitplatform.contracts.api.streets.StreetRunDto
 import io.fitplatform.contracts.api.streets.StreetsStatus
+import io.fitplatform.contracts.api.streets.TerritoryDto
 import io.fitplatform.contracts.api.streets.TownStreetsDto
 import java.time.Clock
+import java.time.DateTimeException
+import java.time.LocalDate
+import java.time.ZoneId
+import java.time.ZoneOffset
+import java.time.temporal.ChronoUnit
 import java.util.UUID
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.atomic.AtomicBoolean
 import kotlin.math.roundToInt
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Instant
+import kotlin.time.toJavaInstant
 import kotlin.time.toKotlinInstant
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.builtins.ListSerializer
@@ -91,21 +100,24 @@ class StreetsService(
     private val source: StreetSource,
     private val props: StreetsProperties,
     private val clock: Clock,
+    private val profiles: ProfileRepository,
 ) {
     private val log = LoggerFactory.getLogger(javaClass)
 
-    private class Answer(val runs: List<Pair<UUID, Long>>, val dto: TownStreetsDto, val finder: RouteFinder, val start: Pair<Double, Double>)
+    private class Answer(val runs: List<Pair<UUID, Long>>, val today: LocalDate, val dto: TownStreetsDto, val finder: RouteFinder, val start: Pair<Double, Double>)
 
     private val looking = AtomicBoolean()
 
-    /** Worked out again only after a run came, changed or went. */
+    /** Worked out again after a run came, changed or went, and each day. */
     private val answers = ConcurrentHashMap<UUID, Answer>()
 
     fun of(userId: UUID): TownStreetsDto {
         val runs = repo.runs(userId)
         if (runs.isEmpty()) return TownStreetsDto(StreetsStatus.NO_RUNS)
         val state = runs.map { it.id to it.change }
-        answers[userId]?.takeIf { it.runs == state }?.let { return it.dto }
+        val zone = zone(userId)
+        val today = LocalDate.ofInstant(clock.instant(), zone)
+        answers[userId]?.takeIf { it.runs == state && it.today == today }?.let { return it.dto }
         val town = town(runs)
         val streets = repo.streets(town.id)
         if (streets == null) {
@@ -115,9 +127,9 @@ class StreetsService(
             }
             return TownStreetsDto(StreetsStatus.LOOKING, town.name)
         }
-        val (dto, ran, map) = work(town, streets, runs)
+        val (dto, ran, map) = work(town, streets, runs, zone, today)
         val finder = RouteFinder(streets) { street, meters -> map.pieceAt(street, meters)?.let { it !in ran } ?: false }
-        answers[userId] = Answer(state, dto, finder, usualStart(mostlyAt(runs)))
+        answers[userId] = Answer(state, today, dto, finder, usualStart(mostlyAt(runs)))
         return dto
     }
 
@@ -131,6 +143,12 @@ class StreetsService(
         return StreetRoutesDto(a.finder.loops(a.start, meters.toDouble()).map { StreetRouteDto(it.meters.roundToInt(), it.newMeters.roundToInt(), ActivityMetrics.encodePolyline(it.points)) })
     }
 
+    private fun zone(userId: UUID): ZoneId = try {
+        profiles.find(userId)?.timezone?.let(ZoneId::of)
+    } catch (_: DateTimeException) {
+        null
+    } ?: ZoneOffset.UTC
+
     /** The middle of where the latest runs started. */
     private fun usualStart(runs: List<StreetRun>): Pair<Double, Double> =
         runs.takeLast(LATEST).let { r -> r.map { it.lat }.sorted()[r.size / 2] to r.map { it.lng }.sorted()[r.size / 2] }
@@ -143,7 +161,7 @@ class StreetsService(
         return cities.nearest(most.map { it.lat }.average(), most.map { it.lng }.average())
     }
 
-    private fun work(town: City, streets: List<Street>, runs: List<StreetRun>): Triple<TownStreetsDto, Set<Int>, StreetMap> {
+    private fun work(town: City, streets: List<Street>, runs: List<StreetRun>, zone: ZoneId, today: LocalDate): Triple<TownStreetsDto, Set<Int>, StreetMap> {
         val map = StreetMap(streets.map { it.points })
         val whole = HashMap<String, Double>()
         map.metersByStreet().forEachIndexed { i, m -> streets[i].name?.let { whole.merge(it, m, Double::plus) } }
@@ -151,11 +169,16 @@ class StreetsService(
         fun finished() = whole.count { (name, m) -> (done[name] ?: 0.0) >= m * MOST }
         val ran = HashSet<Int>()
         val firsts = mutableListOf<StreetRunDto>()
+        // How long ago each piece was run, in days, for those that count.
+        val ago = HashMap<Int, MutableSet<Int>>()
         for (run in runs) {
             val gps = activities.streams(run.id, setOf(StreamMetric.LAT, StreamMetric.LNG)).associateBy { it.metric }
             val lat = gps[StreamMetric.LAT]?.values ?: continue
             val lng = gps[StreamMetric.LNG]?.values ?: continue
-            val new = map.along(lat, lng) - ran
+            val along = map.along(lat, lng)
+            val days = ChronoUnit.DAYS.between(LocalDate.ofInstant(run.startAt.toJavaInstant(), zone), today).toInt().coerceAtLeast(0)
+            if (days < TerritoryDto.DAYS) along.forEach { ago.getOrPut(it) { HashSet() } += days }
+            val new = along - ran
             ran += new
             val before = finished()
             for (piece in new) streets[map.street(piece)].name?.let { done.merge(it, map.length(piece), Double::plus) }
@@ -165,9 +188,26 @@ class StreetsService(
         val dto = TownStreetsDto(
             StreetsStatus.READY, town.name, totalM = map.meters(), ranM = map.meters { it in ran }, streets = whole.size, streetsRan = finished(),
             ran = map.lines { it in ran }.map(ActivityMetrics::encodePolyline), left = map.lines { it !in ran }.map(ActivityMetrics::encodePolyline),
-            runs = firsts.asReversed(),
+            runs = firsts.asReversed(), territory = territory(streets, map, whole, ago),
         )
         return Triple(dto, ran, map)
+    }
+
+    private fun territory(streets: List<Street>, map: StreetMap, whole: Map<String, Double>, ago: Map<Int, Set<Int>>): TerritoryDto {
+        val byName = ago.keys.filter { streets[map.street(it)].name != null }.groupBy { streets[map.street(it)].name!! }
+        // A street goes when too little of it is left: with the piece that takes it below [MOST], oldest first.
+        val left = byName.mapNotNull { (name, pieces) ->
+            var kept = 0.0
+            pieces.map { ago.getValue(it).min() to map.length(it) }.sortedBy { it.first }
+                .firstOrNull { (_, m) -> kept += m; kept >= whole.getValue(name) * MOST }
+                ?.let { (days, _) -> FadingStreetDto(name, TerritoryDto.DAYS - 1 - days) }
+        }
+        return TerritoryDto(
+            heldM = map.meters { it in ago }, streets = left.size,
+            held = map.lines { it in ago }.map(ActivityMetrics::encodePolyline),
+            often = map.lines { (ago[it]?.size ?: 0) >= TerritoryDto.OFTEN }.map(ActivityMetrics::encodePolyline),
+            fading = left.filter { it.daysLeft < TerritoryDto.SOON }.sortedWith(compareBy({ it.daysLeft }, { it.name })),
+        )
     }
 
     /** Looks up the towns someone is waiting for; after a failure, opening the page asks again only once a

@@ -15,8 +15,10 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 import kotlin.time.Clock
+import kotlin.time.Duration.Companion.days
 import kotlin.time.Duration.Companion.hours
 import kotlin.time.Duration.Companion.minutes
+import kotlin.time.toJavaInstant
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.jdbc.core.simple.JdbcClient
 
@@ -69,5 +71,32 @@ class StreetsApiTest : IntegrationTest() {
         assertEquals(s.runs, streets(token).runs)
         perform(delete(ApiPaths.activity(first), token))
         assertEquals(listOf(again), streets(token).runs.map { it.activityId })
+    }
+
+    @Test
+    fun `a street is yours for thirty days, brighter with each day, and says when it goes`() {
+        jdbc.sql("delete from town_streets").update()
+        val token = register().accessToken
+        val now = Clock.System.now()
+        fun runAgo(days: Int) = importFit(token, FitFixtures.activity(FitFixtures.Spec(start = (now - days.days).toJavaInstant())))
+        runAgo(40)
+        streets(token)
+        service.lookUp(Clock.System.now() + 1.minutes)
+        val gone = streets(token).territory!!
+        assertEquals(0 to 0, gone.heldM to gone.streets)
+        assertTrue(gone.held.isEmpty() && streets(token).ran.isNotEmpty())
+
+        runAgo(27)
+        val fading = streets(token).territory!!
+        assertEquals(1, fading.streets)
+        assertEquals(streets(token).ranM, fading.heldM)
+        assertEquals(listOf(2), fading.fading.map { it.daysLeft })
+        assertTrue(fading.often.isEmpty())
+
+        runAgo(5)
+        runAgo(2)
+        val often = streets(token).territory!!
+        assertTrue(often.fading.isEmpty())
+        assertEquals(often.held, often.often)
     }
 }

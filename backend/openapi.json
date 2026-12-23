@@ -5502,6 +5502,22 @@
           "UNKNOWN_INTENSITY"
         ]
       },
+      "FadingStreetDto": {
+        "type": "object",
+        "required": [
+          "name",
+          "daysLeft"
+        ],
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "daysLeft": {
+            "type": "integer",
+            "format": "int32"
+          }
+        }
+      },
       "FieldError": {
         "type": "object",
         "required": [
@@ -8829,6 +8845,44 @@
           }
         }
       },
+      "TerritoryDto": {
+        "type": "object",
+        "required": [
+          "heldM",
+          "streets",
+          "held",
+          "often",
+          "fading"
+        ],
+        "properties": {
+          "heldM": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "streets": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "held": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "often": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "fading": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/FadingStreetDto"
+            }
+          }
+        }
+      },
       "TokenResponse": {
         "type": "object",
         "required": [
@@ -8913,6 +8967,16 @@
             "items": {
               "$ref": "#/components/schemas/StreetRunDto"
             }
+          },
+          "territory": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/TerritoryDto"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         }
       },

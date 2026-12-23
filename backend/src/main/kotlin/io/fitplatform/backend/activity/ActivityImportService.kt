@@ -9,12 +9,14 @@ import io.fitplatform.backend.common.sha256
 import io.fitplatform.backend.profile.ProfileRepository
 import io.fitplatform.backend.storage.BlobStore
 import io.fitplatform.contracts.api.activity.ActivitySource
+import io.fitplatform.contracts.api.activity.DeviceDto
 import io.fitplatform.contracts.api.activity.ImportItemDto
 import io.fitplatform.contracts.api.activity.ImportResultDto
 import io.fitplatform.contracts.api.activity.ImportStatus
 import io.fitplatform.contracts.api.activity.Sport
 import io.fitplatform.contracts.api.activity.StreamMetric
 import io.fitplatform.contracts.api.error.ErrorCodes
+import io.fitplatform.contracts.fit.isPhone
 import io.fitplatform.contracts.units.Units
 import org.slf4j.LoggerFactory
 import org.springframework.context.ApplicationEventPublisher
@@ -44,6 +46,7 @@ class ActivityImportService(
     private val blobs: BlobStore,
     private val clock: Clock,
     private val events: ApplicationEventPublisher,
+    private val service: ActivityService,
 ) {
     private val log = LoggerFactory.getLogger(javaClass)
 
@@ -89,7 +92,13 @@ class ActivityImportService(
             log.warn("FIT parsing failed for an upload of user {}", ctx.userId, e)
             return ImportItemDto(name, ImportStatus.FAILED, message = "The file could not be read.")
         }
-        activities.findActiveIdNear(ctx.userId, parsed.sport, parsed.startAt, SAME_START_TOLERANCE_S)
+        // A watch and the phone along on the same run: the watch's counts, it knows more. Unless there are words or
+        // photos with the phone's: then that one stays.
+        val byPhone = parsed.device?.let { DeviceDto(it.manufacturer, it.product).isPhone } == true
+        val overlapping = parsed.elapsedS?.takeIf { it > 0 }?.let { activities.findOverlapping(ctx.userId, parsed.sport, parsed.startAt, it) }.orEmpty()
+        overlapping.firstOrNull { if (byPhone) true else it.byPhone && it.hasStory }?.let { return duplicate(name, it.id, SAME_TIME) }
+        val replaced = if (byPhone) emptyList() else overlapping.filter { it.byPhone }.map { it.id }
+        activities.findActiveIdNear(ctx.userId, parsed.sport, parsed.startAt, SAME_START_TOLERANCE_S)?.takeIf { it !in replaced }
             ?.let { return duplicate(name, it, "You already have a ${parsed.sport.label()} that started at the same time.") }
 
         val id = Uuid7.next()
@@ -106,6 +115,8 @@ class ActivityImportService(
             blobs.delete(key)
             throw e
         }
+        // Gone before anyone hears of the new one, so a planned workout is free for it.
+        replaced.forEach { service.delete(ctx.userId, it) }
         events.publishEvent(ActivityImported(ctx.userId, id))
         return ImportItemDto(name, ImportStatus.IMPORTED, activityId = id.toString())
     }
@@ -189,6 +200,7 @@ class ActivityImportService(
 
     companion object {
         const val SAME_START_TOLERANCE_S = 60
+        private const val SAME_TIME = "You already have an activity from that time."
         private const val ALREADY_IMPORTED = "You already imported this file."
         private const val MIB = 1024 * 1024
         private const val MAX_FILE_BYTES = 64 * MIB

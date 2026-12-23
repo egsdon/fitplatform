@@ -1,0 +1,26 @@
+package io.fitplatform.domain
+
+import io.fitplatform.contracts.api.activity.Sport
+import io.fitplatform.contracts.fit.TrackPoint
+import kotlin.time.Instant
+
+/** A recording that wasn't finished: the app was closed, or the phone went off. */
+data class OpenRecording(val id: String, val sport: Sport, val startAt: Instant, val timerMs: Long, val points: List<TrackPoint>)
+
+/** Finished, and not at the server yet. */
+class WaitingRecording(val id: String, val file: ByteArray)
+
+/**
+ * What the phone recorded, kept on it point by point until the server has it. Belongs to who is signed in, and stays
+ * when they sign out: it exists nowhere else. These block: call them away from the main thread.
+ */
+interface RecordingStore {
+    fun begin(id: String, sport: Sport, startAt: Instant)
+    fun add(id: String, point: TrackPoint, timerMs: Long)
+    fun open(): OpenRecording?
+    fun finish(id: String, file: ByteArray)
+    fun waiting(): List<WaitingRecording>
+
+    /** Sent, or thrown away. */
+    fun remove(id: String)
+}

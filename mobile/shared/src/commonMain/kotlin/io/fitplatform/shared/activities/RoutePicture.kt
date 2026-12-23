@@ -146,14 +146,17 @@ private fun BoxScope.Picture(
         }
     }
     if (picture != null && creditBottom != null) {
-        Text(
-            MapStyle.CREDIT,
-            Modifier.align(Alignment.BottomStart).padding(start = 22.dp, end = 22.dp, bottom = creditBottom).clearAndSetSemantics { },
-            style = MaterialTheme.typography.labelSmall.copy(fontSize = 11.sp, lineHeight = 14.sp, fontWeight = FontWeight.Normal),
-            color = FitColors.Muted,
-        )
+        MapCredit(Modifier.align(Alignment.BottomStart).padding(start = 22.dp, end = 22.dp, bottom = creditBottom))
     }
 }
+
+/** Whose map it is. */
+@Composable
+internal fun MapCredit(modifier: Modifier = Modifier) = Text(
+    MapStyle.CREDIT, modifier.clearAndSetSemantics { },
+    style = MaterialTheme.typography.labelSmall.copy(fontSize = 11.sp, lineHeight = 14.sp, fontWeight = FontWeight.Normal),
+    color = FitColors.Muted,
+)
 
 /**
  * Drawn once and then moved or faded as one picture: lines of hundreds of points would be drawn anew in each frame while

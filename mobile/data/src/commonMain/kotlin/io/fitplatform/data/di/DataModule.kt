@@ -3,6 +3,7 @@ package io.fitplatform.data.di
 import io.fitplatform.data.repository.GymRepositoryImpl
 import io.fitplatform.data.repository.JourneyRepositoryImpl
 import io.fitplatform.data.repository.PhotoRepositoryImpl
+import io.fitplatform.data.repository.RecordingStoreImpl
 import io.fitplatform.data.repository.ShoeRepositoryImpl
 import io.fitplatform.data.repository.SkySettingsImpl
 import io.fitplatform.data.repository.StreetsRepositoryImpl
@@ -11,6 +12,7 @@ import io.fitplatform.domain.ActivityStoryRepository
 import io.fitplatform.domain.GymRepository
 import io.fitplatform.domain.JourneyRepository
 import io.fitplatform.domain.PhotoRepository
+import io.fitplatform.domain.RecordingStore
 import io.fitplatform.domain.ShoeRepository
 import io.fitplatform.data.repository.ReminderSettingsImpl
 import io.fitplatform.domain.ReminderSettings
@@ -78,7 +80,7 @@ fun dataModule(config: ApiConfig): Module = module {
     single<ProgressRepository> { ProgressRepositoryImpl(get(), get(), get(), Dispatchers.IO) }
     single<JourneyRepository> { JourneyRepositoryImpl(get(), get(), get(), Dispatchers.IO) }
     single<OfflineCopies> { OfflineCopiesImpl(get(), get(), get(), get(), Dispatchers.IO) }
-    single<AccountRepository> { AccountRepositoryImpl(get(), get(), Dispatchers.IO) }
+    single<AccountRepository> { AccountRepositoryImpl(get(), get(), Dispatchers.IO, forget = get<FitDatabase>().recordingQueries.let { q -> { user -> q.deletePointsOf(user); q.deleteOf(user) } }) }
     single<PhotoRepository> { PhotoRepositoryImpl(get(), get(), get(), Dispatchers.IO) }
     single<IntegrationRepository> { IntegrationRepositoryImpl(get()) }
     single<IntervalsRepository> { IntervalsRepositoryImpl(get()).also { get<SessionManager>().onSignOut(it::forget) } }
@@ -87,6 +89,7 @@ fun dataModule(config: ApiConfig): Module = module {
     single<WeatherRepository> { WeatherRepositoryImpl(get()) }
     single<StreetsRepository> { StreetsRepositoryImpl(get(), get(), get(), Dispatchers.IO) }
     single<GymRepository> { GymRepositoryImpl(get(), get(), get(), Dispatchers.IO) }
+    single<RecordingStore> { RecordingStoreImpl(get(), get()) }
     single<ShoeRepository> { ShoeRepositoryImpl(get(), get(), get(), get(), Dispatchers.IO) }
     factory { RegisterUseCase(get()) }
     factory { LoginUseCase(get()) }

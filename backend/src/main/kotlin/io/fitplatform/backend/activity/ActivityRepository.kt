@@ -22,8 +22,10 @@ import io.fitplatform.contracts.api.activity.SourcedValue
 import io.fitplatform.contracts.api.activity.SplitDto
 import io.fitplatform.contracts.api.activity.Sport
 import io.fitplatform.contracts.api.activity.StreamMetric
+import io.fitplatform.contracts.fit.isPhone
 import java.sql.ResultSet
 import java.util.UUID
+import kotlin.time.Duration.Companion.days
 import kotlin.time.Duration.Companion.seconds
 import kotlin.time.Instant
 import kotlinx.serialization.builtins.ListSerializer
@@ -85,6 +87,9 @@ class TimedActivity(val summary: ActivitySummaryDto, val timerS: Double?)
 /** A best effort and the run it is from. */
 class RecentEffort(val type: EffortType, val elapsedS: Double, val activityId: String, val runStartAt: Instant)
 
+/** An activity at the same time as another. [hasStory]: its owner wrote about it or added photos. */
+class Overlap(val id: UUID, val byPhone: Boolean, val hasStory: Boolean)
+
 @Repository
 class ActivityRepository(private val jdbc: JdbcClient) {
 
@@ -94,6 +99,23 @@ class ActivityRepository(private val jdbc: JdbcClient) {
         jdbc.sql("select id from activity where user_id = :u and fit_sha256 = :sha and deleted_at is null")
             .param("u", userId).param("sha", sha)
             .query { rs, _ -> rs.uuid("id") }.optional().orElse(null)
+
+    /** The same sport at the same time, for at least half of the shorter one: two devices along on one outing. */
+    fun findOverlapping(userId: UUID, sport: Sport, startAt: Instant, elapsedS: Double): List<Overlap> =
+        jdbc.sql(
+            """
+            select a.id, a.device_manufacturer, a.device_product,
+                   (a.note is not null or cardinality(a.photos) > 0) as has_story
+            from activity a
+            where a.user_id = :u and a.sport = :sport and a.deleted_at is null and a.elapsed_s > 0
+              and a.start_at between :from and :to
+              and extract(epoch from least(a.start_at + a.elapsed_s * interval '1 second', :to) - greatest(a.start_at, :at))
+                  >= least(a.elapsed_s, :elapsed) / 2
+            """,
+        ).param("u", userId).param("sport", sport.name).param("elapsed", elapsedS)
+            .param("from", (startAt - 1.days).toOffsetDateTime()).param("to", (startAt + elapsedS.seconds).toOffsetDateTime())
+            .param("at", startAt.toOffsetDateTime())
+            .query { rs, _ -> Overlap(rs.uuid("id"), rs.getString("device_manufacturer")?.let { DeviceDto(it, rs.getString("device_product")) }?.isPhone == true, rs.getBoolean("has_story")) }.list()
 
     /** Same sport starting within [tolerance] seconds: the same workout recorded or exported twice. */
     fun findActiveIdNear(userId: UUID, sport: Sport, startAt: Instant, toleranceS: Int): UUID? =

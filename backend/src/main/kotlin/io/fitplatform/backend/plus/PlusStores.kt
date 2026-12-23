@@ -2,7 +2,7 @@ package io.fitplatform.backend.plus
 
 import io.fitplatform.backend.push.FcmSender
 import io.fitplatform.backend.push.GoogleAccess
-import io.fitplatform.contracts.api.plus.PlusDto
+import io.fitplatform.contracts.api.plus.PlusPlan
 import java.io.IOException
 import java.net.URI
 import java.net.URLEncoder
@@ -50,7 +50,7 @@ data class PlusProperties(
 }
 
 /** What a store says about a subscription. [proof] stays the same as it renews. */
-data class Subscription(val proof: String, val until: Instant)
+data class Subscription(val proof: String, val until: Instant, val plan: PlusPlan)
 
 /** It isn't one of ours, isn't this account's, or doesn't count any more. */
 class PurchaseRefused(message: String) : RuntimeException(message)
@@ -75,14 +75,15 @@ class GooglePlay(private val props: PlusProperties, clock: Clock) {
         val said = Json.parseToJsonElement(answer.body()).jsonObject
         if (said.text("subscriptionState") !in COUNTS) throw PurchaseRefused("This subscription is over, or isn't paid yet")
         if (said["externalAccountIdentifiers"]?.jsonObject?.text("obfuscatedExternalAccountId") != account.toString()) throw PurchaseRefused("Bought for another account")
-        val item = said["lineItems"]?.jsonArray?.map { it.jsonObject }?.firstOrNull { it.text("productId") == PlusDto.PRODUCT } ?: throw PurchaseRefused("Not a purchase of Plus")
+        val item = said["lineItems"]?.jsonArray?.map { it.jsonObject }?.firstOrNull { PlusPlan.of(it.text("productId")) != null } ?: throw PurchaseRefused("Not a purchase of Plus")
+        val plan = PlusPlan.of(item.text("productId"))!!
         val until = item.text("expiryTime")?.let(Instant::parse) ?: throw PurchaseRefused("It has no end")
         // Google gives the money back after three days when nobody says the purchase arrived.
         if (said.text("acknowledgementState") == "ACKNOWLEDGEMENT_STATE_PENDING") {
-            val done = ask(HttpRequest.newBuilder(URI.create("$app/subscriptions/${PlusDto.PRODUCT}/tokens/$coded:acknowledge")).header("Content-Type", "application/json").POST(HttpRequest.BodyPublishers.ofString("{}")))
+            val done = ask(HttpRequest.newBuilder(URI.create("$app/subscriptions/${plan.product}/tokens/$coded:acknowledge")).header("Content-Type", "application/json").POST(HttpRequest.BodyPublishers.ofString("{}")))
             if (done.statusCode() !in 200..299) throw StoreUnavailable("Google Play didn't take the acknowledgement: HTTP ${done.statusCode()}")
         }
-        return Subscription(token, until)
+        return Subscription(token, until, plan)
     }
 
     private fun ask(request: HttpRequest.Builder): HttpResponse<String> {
@@ -129,11 +130,12 @@ class AppStore(private val app: String, private val sandbox: Boolean, private va
         }
         val where = said.text("environment")
         if (where != "Production" && !(sandbox && where == "Sandbox")) throw PurchaseRefused("Made in the store's $where")
-        if (said.text("bundleId") != app || said.text("productId") != PlusDto.PRODUCT) throw PurchaseRefused("Not a purchase of Plus")
+        val plan = PlusPlan.of(said.text("productId"))
+        if (said.text("bundleId") != app || plan == null) throw PurchaseRefused("Not a purchase of Plus")
         if (!said.text("appAccountToken").equals(account.toString(), ignoreCase = true)) throw PurchaseRefused("Bought for another account")
         if (said.number("revocationDate") != null) throw PurchaseRefused("Apple gave the money back")
         val until = said.number("expiresDate") ?: throw PurchaseRefused("It has no end")
-        return Subscription(said.text("originalTransactionId") ?: throw PurchaseRefused("It has no id"), Instant.fromEpochMilliseconds(until))
+        return Subscription(said.text("originalTransactionId") ?: throw PurchaseRefused("It has no id"), Instant.fromEpochMilliseconds(until), plan)
     }
 
     /** Leaf, Apple's intermediate and root, each made for this: an ordinary certificate of Apple's isn't enough. */

@@ -1728,7 +1728,12 @@
     <string name="best_total">All runs together</string>
     <!-- The subscription. -->
     <string name="plus_title">FitPlatform Plus</string>
-    <string name="plus_price">%1$s a month</string>
+    <string name="plus_prices">%1$s a month or %2$s a year</string>
+    <string name="plus_a_month">%1$s a month</string>
+    <string name="plus_a_year">%1$s a year</string>
+    <string name="plus_yearly">Yearly</string>
+    <string name="plus_monthly">Monthly</string>
+    <string name="plus_saves">Save %1$d%</string>
     <string name="plus_free">Free for now</string>
     <string name="plus_on">You have it</string>
     <string name="plus_until">You have it until %1$s</string>
@@ -1745,8 +1750,10 @@
     <string name="plus_treasure">Treasure run</string>
     <string name="plus_treasure_line">A new hidden spot in town every week</string>
     <string name="plus_friends_free">Friends join your bets and relays for free.</string>
-    <string name="plus_get">Get Plus for %1$s a month</string>
-    <string name="plus_renews">Renews every month until you cancel in the store.</string>
+    <string name="plus_get">Get Plus</string>
+    <string name="plus_try">Try %1$s free</string>
+    <string name="plus_after_trial">Free until %1$s, then %2$s until you cancel in the store.</string>
+    <string name="plus_renews">%1$s until you cancel in the store.</string>
     <string name="plus_restore">Restore a purchase</string>
     <string name="plus_manage">Manage in the store</string>
     <string name="plus_terms">Terms</string>

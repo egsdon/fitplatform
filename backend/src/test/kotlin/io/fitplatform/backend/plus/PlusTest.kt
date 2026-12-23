@@ -12,6 +12,7 @@ import io.fitplatform.contracts.api.error.ErrorCodes
 import io.fitplatform.contracts.api.friends.GhostDto
 import io.fitplatform.contracts.api.friends.LiveUpdateRequest
 import io.fitplatform.contracts.api.plus.PlusDto
+import io.fitplatform.contracts.api.plus.PlusPlan
 import io.fitplatform.contracts.api.plus.PlusPurchaseRequest
 import io.fitplatform.contracts.api.plus.PlusStore
 import java.net.InetSocketAddress
@@ -83,6 +84,13 @@ class PlusTest : IntegrationTest() {
         assertTrue(buy(me, token).decode<PlusDto>().active)
         sold[token] = Sale(me.userId, now + 3.days, "SUBSCRIPTION_STATE_ON_HOLD")
         buy(me, token).problem(422)
+        // A year, and something else of ours that isn't Plus.
+        sold["$token-year"] = Sale(me.userId, now + 365.days, product = "plus_yearly")
+        assertTrue(buy(me, "$token-year").decode<PlusDto>().until!! > now + 360.days)
+        assertTrue(sold.getValue("$token-year").acknowledged)
+        assertEquals("plus_yearly", jdbc.sql("select product from plus where user_id = :u").param("u", UUID.fromString(me.userId)).query(String::class.java).single())
+        sold["$token-other"] = Sale(me.userId, now + 400.days, product = "other")
+        buy(me, "$token-other").problem(422)
         // Nothing Apple signed.
         perform(post(ApiPaths.ME_PLUS, PlusPurchaseRequest(PlusStore.APPLE, "a.b.c"), me.accessToken)).problem(422)
     }
@@ -93,7 +101,7 @@ class PlusTest : IntegrationTest() {
         val (chain, key) = chain("1.2.840.113635.100.6.11.1", "1.2.840.113635.100.6.2.1")
         val store = AppStore("io.fitplatform.app", sandbox = false, root = chain.last(), clock = Clock.systemUTC())
         val until = (now + 30.days).toEpochMilliseconds()
-        fun signed(certs: List<X509Certificate> = chain, by: PrivateKey = key, more: String = "", environment: String = "Production", product: String = PlusDto.PRODUCT, who: UUID = account): String {
+        fun signed(certs: List<X509Certificate> = chain, by: PrivateKey = key, more: String = "", environment: String = "Production", product: String = PlusPlan.MONTHLY.product, who: UUID = account): String {
             val b64 = Base64.getUrlEncoder().withoutPadding()
             val header = """{"alg":"ES256","x5c":[${certs.joinToString(",") { "\"" + Base64.getEncoder().encodeToString(it.encoded) + "\"" }}]}"""
             val body = """{"originalTransactionId":"200","bundleId":"io.fitplatform.app","productId":"$product","appAccountToken":"$who","expiresDate":$until,"signedDate":${now.toEpochMilliseconds()},"environment":"$environment"$more}"""
@@ -101,7 +109,8 @@ class PlusTest : IntegrationTest() {
             val signature = Signature.getInstance("SHA256withECDSAinP1363Format").run { initSign(by); update(input.toByteArray()); sign() }
             return input + "." + b64.encodeToString(signature)
         }
-        assertEquals(Subscription("200", Instant.fromEpochMilliseconds(until)), store.check(signed(), account))
+        assertEquals(Subscription("200", Instant.fromEpochMilliseconds(until), PlusPlan.MONTHLY), store.check(signed(), account))
+        assertEquals(PlusPlan.YEARLY, store.check(signed(product = "plus_yearly"), account).plan)
         fun refuses(text: String) = assertFailsWith<PurchaseRefused> { store.check(text, account) }
         refuses(signed(who = UUID.randomUUID()))
         refuses(signed(product = "other"))
@@ -136,7 +145,7 @@ class PlusTest : IntegrationTest() {
         return listOf("leaf", "middle", "root").map { keys.getCertificate(it) as X509Certificate } to keys.getKey("leaf", "changeit".toCharArray()) as PrivateKey
     }
 
-    private class Sale(val account: String, val until: Instant, val state: String = "SUBSCRIPTION_STATE_ACTIVE") {
+    private class Sale(val account: String, val until: Instant, val state: String = "SUBSCRIPTION_STATE_ACTIVE", val product: String = "plus_monthly") {
         @Volatile var acknowledged = false
     }
 
@@ -152,10 +161,12 @@ class PlusTest : IntegrationTest() {
                         x.requestHeaders.getFirst("Authorization") != "Bearer let-me-in" -> 401 to "{}"
                         path.startsWith("$base/subscriptionsv2/tokens/") -> sold[path.substringAfterLast('/')]?.let { s ->
                             200 to """{"subscriptionState":"${s.state}","acknowledgementState":"ACKNOWLEDGEMENT_STATE_${if (s.acknowledged) "ACKNOWLEDGED" else "PENDING"}",
-                                "externalAccountIdentifiers":{"obfuscatedExternalAccountId":"${s.account}"},"lineItems":[{"productId":"plus_monthly","expiryTime":"${s.until}"}]}"""
+                                "externalAccountIdentifiers":{"obfuscatedExternalAccountId":"${s.account}"},"lineItems":[{"productId":"${s.product}","expiryTime":"${s.until}"}]}"""
                         } ?: (404 to "{}")
-                        path.startsWith("$base/subscriptions/plus_monthly/tokens/") && path.endsWith(":acknowledge") -> {
-                            sold.getValue(path.substringAfterLast('/').removeSuffix(":acknowledge")).acknowledged = true
+                        path.startsWith("$base/subscriptions/") && path.endsWith(":acknowledge") -> {
+                            val sale = sold.getValue(path.substringAfterLast('/').removeSuffix(":acknowledge"))
+                            check(path.startsWith("$base/subscriptions/${sale.product}/tokens/"))
+                            sale.acknowledged = true
                             200 to "{}"
                         }
                         else -> 500 to "{}"

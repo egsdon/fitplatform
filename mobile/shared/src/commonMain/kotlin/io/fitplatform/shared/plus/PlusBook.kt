@@ -1,6 +1,7 @@
 package io.fitplatform.shared.plus
 
 import io.fitplatform.contracts.api.plus.PlusDto
+import io.fitplatform.contracts.api.plus.PlusPlan
 import io.fitplatform.contracts.api.plus.PlusStore
 import io.fitplatform.domain.AppError
 import io.fitplatform.domain.Outcome
@@ -8,6 +9,10 @@ import io.fitplatform.domain.PlusRepository
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.datetime.DatePeriod
+import kotlinx.datetime.DateTimeUnit
+import kotlinx.datetime.LocalDate
+import kotlinx.datetime.plus
 
 /** How an attempt to buy ended. */
 sealed interface Purchase {
@@ -20,15 +25,44 @@ sealed interface Purchase {
     data object Failed : Purchase
 }
 
+/** Free days, weeks or months before the first payment. */
+data class Trial(val count: Int, val unit: DateTimeUnit.DateBased) {
+    fun endsOn(start: LocalDate): LocalDate = start.plus(count, unit)
+
+    companion object {
+        /** From the way the stores write a length: P1M, P2W, P30D, P4W2D. Null for none, or one it can't read. */
+        fun of(iso: String?): Trial? {
+            val p = iso?.let { runCatching { DatePeriod.parse(it) }.getOrNull() } ?: return null
+            val months = p.years * 12 + p.months
+            return when {
+                months > 0 && p.days == 0 -> Trial(months, DateTimeUnit.MONTH)
+                months > 0 || p.days <= 0 -> null
+                p.days % 7 == 0 -> Trial(p.days / 7, DateTimeUnit.WEEK)
+                else -> Trial(p.days, DateTimeUnit.DAY)
+            }
+        }
+    }
+}
+
+/** What the store asks [plan] for: [price] as it writes it, [amount] as a number, and a [trial] where this person can still have one. */
+data class PlusOffer(val plan: PlusPlan, val price: String, val amount: Double, val trial: Trial? = null)
+
+/** By how many whole percent a year is cheaper than twelve months; null when it isn't, or one of them isn't sold. */
+fun List<PlusOffer>.yearSaves(): Int? {
+    val year = firstOrNull { it.plan == PlusPlan.YEARLY }?.amount ?: return null
+    val months = 12 * (firstOrNull { it.plan == PlusPlan.MONTHLY }?.amount ?: return null)
+    return if (months <= 0) null else ((1 - year / months) * 100).toInt().takeIf { it > 0 }
+}
+
 /** The phone's own store. */
 interface PlusShop {
     val store: PlusStore
 
-    /** Its price a month, as it writes it; null where it doesn't sell Plus. */
-    suspend fun price(): String?
+    /** What it sells to this person; empty where it doesn't sell Plus. */
+    suspend fun offers(): List<PlusOffer>
 
-    /** [account] goes to the store with the purchase. */
-    suspend fun buy(account: String): Purchase
+    /** With the free trial where there is one. [account] goes to the store with the purchase. */
+    suspend fun buy(plan: PlusPlan, account: String): Purchase
 
     /** The proof of a subscription that runs, whichever phone it was bought on; null without one. */
     suspend fun owned(): String?

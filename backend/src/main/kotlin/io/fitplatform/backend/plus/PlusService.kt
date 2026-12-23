@@ -95,7 +95,7 @@ class PlusService(private val jdbc: JdbcClient, private val props: PlusPropertie
             on conflict (user_id) do update set store = excluded.store, product = excluded.product, proof = excluded.proof, until = excluded.until, checked_at = excluded.checked_at
             where excluded.until >= plus.until or plus.store = excluded.store and plus.proof = excluded.proof
             """,
-        ).param("u", userId).param("s", store.name).param("p", PlusDto.PRODUCT).param("proof", s.proof)
+        ).param("u", userId).param("s", store.name).param("p", s.plan.product).param("proof", s.proof)
             .param("until", s.until.toOffsetDateTime()).param("now", now().toOffsetDateTime()).update()
     }
 

@@ -3,6 +3,7 @@ package io.fitplatform.shared
 import io.fitplatform.contracts.api.activity.StreamMetric
 import io.fitplatform.contracts.api.activity.Sport
 import io.fitplatform.contracts.api.plus.PlusDto
+import io.fitplatform.contracts.api.plus.PlusPlan
 import io.fitplatform.contracts.api.plus.PlusStore
 import io.fitplatform.contracts.api.profile.UnitSystem
 import io.fitplatform.domain.ActivityStreams
@@ -12,8 +13,11 @@ import io.fitplatform.domain.PlusRepository
 import io.fitplatform.shared.activities.Charts
 import io.fitplatform.shared.activities.Stretches
 import io.fitplatform.shared.plus.PlusBook
+import io.fitplatform.shared.plus.PlusOffer
 import io.fitplatform.shared.plus.PlusShop
 import io.fitplatform.shared.plus.Purchase
+import io.fitplatform.shared.plus.Trial
+import io.fitplatform.shared.plus.yearSaves
 import io.fitplatform.shared.rank.BestEver
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -21,6 +25,7 @@ import kotlin.test.assertFalse
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlinx.coroutines.test.runTest
+import kotlinx.datetime.DateTimeUnit
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
 
@@ -40,8 +45,8 @@ class PlusTest {
     private val shop = object : PlusShop {
         override val store = PlusStore.GOOGLE
         override val manageUrl = ""
-        override suspend fun price() = "1,99 \u20AC"
-        override suspend fun buy(account: String) = Purchase.Cancelled
+        override suspend fun offers() = emptyList<PlusOffer>()
+        override suspend fun buy(plan: PlusPlan, account: String) = Purchase.Cancelled
         override suspend fun owned() = owns
     }
 
@@ -78,6 +83,26 @@ class PlusTest {
         val book = PlusBook(repo)
         book.refresh()
         assertEquals(AppError.NotFound, book.restore())
+    }
+
+    @Test
+    fun a_free_trial_as_the_stores_write_it() {
+        assertEquals(Trial(1, DateTimeUnit.MONTH), Trial.of("P1M"))
+        assertEquals(Trial(2, DateTimeUnit.WEEK), Trial.of("P2W"))
+        assertEquals(Trial(2, DateTimeUnit.WEEK), Trial.of("P14D"))
+        assertEquals(Trial(30, DateTimeUnit.DAY), Trial.of("P30D"))
+        assertEquals(Trial(30, DateTimeUnit.DAY), Trial.of("P4W2D"))
+        assertEquals(Trial(12, DateTimeUnit.MONTH), Trial.of("P1Y"))
+        listOf(null, "", "P0D", "soon").forEach { assertNull(Trial.of(it), "$it") }
+        assertEquals(LocalDate(2027, 2, 28), Trial(1, DateTimeUnit.MONTH).endsOn(LocalDate(2027, 1, 31)))
+    }
+
+    @Test
+    fun what_a_year_saves() {
+        val month = PlusOffer(PlusPlan.MONTHLY, "$1.99", 1.99)
+        assertEquals(37, listOf(PlusOffer(PlusPlan.YEARLY, "$14.99", 14.99), month).yearSaves())
+        assertNull(listOf(PlusOffer(PlusPlan.YEARLY, "$23.88", 23.88), month).yearSaves())
+        assertNull(listOf(month).yearSaves())
     }
 
     @Test

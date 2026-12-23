@@ -6,6 +6,17 @@ import kotlinx.serialization.Serializable
 
 enum class PlusStore { GOOGLE, APPLE }
 
+/** How it is paid. [product] is the subscription's id in both stores, [price] what they are asked to charge; the app shows the store's own. */
+enum class PlusPlan(val product: String, val price: String) {
+    YEARLY("plus_yearly", "$14.99"),
+    MONTHLY("plus_monthly", "$1.99"),
+    ;
+
+    companion object {
+        fun of(product: String?): PlusPlan? = entries.firstOrNull { it.product == product }
+    }
+}
+
 /**
  * FitPlatform Plus: racing yourself, live runs, relays, bets, segments and the treasure run. Whoever starts something pays;
  * friends join in for free.
@@ -21,15 +32,7 @@ data class PlusDto(
     val store: PlusStore? = null,
     /** Told to the store with a purchase, so that it counts for this account only. */
     val account: String = "",
-) {
-    companion object {
-        /** The subscription's id in both stores. */
-        const val PRODUCT = "plus_monthly"
-
-        /** What the stores are asked to charge a month; the app shows the store's own price where it has one. */
-        const val PRICE = "$1.99"
-    }
-}
+)
 
 /** `POST /me/plus`: Google's purchase token, or Apple's signed transaction. The server asks the store, or checks its signature. */
 @Serializable

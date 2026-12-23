@@ -37,10 +37,11 @@ They are for fun. No money or prize of any value is ever part of them, and you m
 
 ## 7. FitPlatform Plus
 
-Plus is a monthly subscription that unlocks some features. The app shows the price before you buy.
+Plus is a subscription, by the month or by the year, that unlocks some features. The app shows the price before you buy.
 
 - You pay through Google Play or the App Store, under their terms.
-- It renews every month by itself until you cancel, at least a day before it renews, in the store's own subscription settings. What you paid for lasts to its end.
+- It may start with a free trial, once per person. The app shows how long it is and what it costs after. Cancel at least a day before it ends and you pay nothing.
+- It renews every month or year by itself until you cancel, at least a day before it renews, in the store's own subscription settings. What you paid for lasts to its end.
 - Money back goes through the store. Your rights under consumer law stay as they are.
 - Deleting your account or the app doesn't cancel the subscription: do that in the store.
 

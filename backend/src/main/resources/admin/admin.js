@@ -113,7 +113,7 @@ let days = 30;
 function showOverview(o) {
   $('counts').replaceChildren(...tiles([
     [o.accounts, 'accounts'], [o.newThisWeek, 'new this week'], [o.today, 'here today'], [o.activeThisWeek, 'here this week'], [o.outNow, 'out running now'],
-    [o.activities, 'activities'], [o.plusPaid, 'pay for Plus'], [o.plusGiven, 'have Plus as a gift'], [o.shutOut, 'closed accounts'],
+    [o.activities, 'activities'], [o.plusPaid, 'have Plus from a store'], [o.plusGiven, 'have Plus as a gift'], [o.shutOut, 'closed accounts'],
   ]));
   $('switches').replaceChildren(...o.switches.map(s => {
     const [title, text] = SWITCHES[s.name];
@@ -195,7 +195,7 @@ async function loadOverview() {
 let shown = 'ALL';
 let listed = [];
 
-const state = p => [p.owner ? 'Owner' : p.admin ? 'Admin' : null, p.plusPaidUntil ? 'Pays for Plus' : p.plusGiftUntil ? 'Plus' : null].filter(Boolean).join(', ');
+const state = p => [p.owner ? 'Owner' : p.admin ? 'Admin' : null, p.plusPaidUntil ? 'Plus from a store' : p.plusGiftUntil ? 'Plus' : null].filter(Boolean).join(', ');
 
 function personRow(p) {
   return el('button', { className: 'row person', onclick: () => run(() => openPerson(p.id)) },
@@ -262,7 +262,7 @@ async function openPerson(id) {
       el('div', {}, el('h2', { textContent: 'Account' }), el('div', { className: 'card' },
         row('Joined', day(p.joinedAt)), row('Last seen', p.lastSeenAt ? time(p.lastSeenAt) : 'Never'), row('Signed in on', some(d.signIns, 'device', 'devices')),
         row('Agreed to the terms', d.agreedAt ? day(d.agreedAt) : 'Not yet'),
-        p.plusPaidUntil ? row('Pays for Plus until', day(p.plusPaidUntil)) : null, p.plusGiftUntil ? row('Plus gift until', day(p.plusGiftUntil)) : null,
+        p.plusPaidUntil ? row('Plus from a store until', day(p.plusPaidUntil)) : null, p.plusGiftUntil ? row('Plus gift until', day(p.plusGiftUntil)) : null,
         d.invitedBy ? row('Invited by', link(d.invitedBy)) : null)),
       el('div', {}, el('h2', { textContent: 'Use' }), el('div', { className: 'card' },
         row('Recorded in the app', number(d.recorded)), row('Last activity', d.lastActivityAt ? day(d.lastActivityAt) : 'None'), row('Training plan', yes(d.plan)),

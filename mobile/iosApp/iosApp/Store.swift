@@ -15,9 +15,26 @@ final class Store: StoreKitShop {
         }
     }
 
-    func price(product: String, done: @escaping (String?) -> Void) {
+    func offer(product: String, done: @escaping (String?, String?, String?) -> Void) {
         Task { @MainActor in
-            done(try? await Product.products(for: [product]).first?.displayPrice)
+            guard let item = try? await Product.products(for: [product]).first else { return done(nil, nil, nil) }
+            var trial: String?
+            if let plan = item.subscription, let intro = plan.introductoryOffer, intro.paymentMode == .freeTrial, await plan.isEligibleForIntroOffer {
+                trial = Store.length(intro.period, times: intro.periodCount)
+            }
+            done(item.displayPrice, "\(item.price)", trial)
+        }
+    }
+
+    /// "P1M", as Google writes it too.
+    private static func length(_ period: Product.SubscriptionPeriod, times: Int) -> String? {
+        let n = period.value * times
+        switch period.unit {
+        case .day: return "P\(n)D"
+        case .week: return "P\(n * 7)D"
+        case .month: return "P\(n)M"
+        case .year: return "P\(n)Y"
+        @unknown default: return nil
         }
     }
 

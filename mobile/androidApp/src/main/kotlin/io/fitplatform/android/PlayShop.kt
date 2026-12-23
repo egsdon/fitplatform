@@ -11,10 +11,12 @@ import com.android.billingclient.api.PendingPurchasesParams
 import com.android.billingclient.api.ProductDetails
 import com.android.billingclient.api.QueryProductDetailsParams
 import com.android.billingclient.api.QueryPurchasesParams
-import io.fitplatform.contracts.api.plus.PlusDto
+import io.fitplatform.contracts.api.plus.PlusPlan
 import io.fitplatform.contracts.api.plus.PlusStore
+import io.fitplatform.shared.plus.PlusOffer
 import io.fitplatform.shared.plus.PlusShop
 import io.fitplatform.shared.plus.Purchase
+import io.fitplatform.shared.plus.Trial
 import java.lang.ref.WeakReference
 import kotlin.coroutines.resume
 import kotlinx.coroutines.CompletableDeferred
@@ -26,7 +28,7 @@ import com.android.billingclient.api.Purchase as PlayPurchase
 /** Plus in Google Play. The server checks each purchase with Google and tells it that it arrived. */
 class PlayShop(private val app: Application) : PlusShop {
     override val store = PlusStore.GOOGLE
-    override val manageUrl = "https://play.google.com/store/account/subscriptions?sku=${PlusDto.PRODUCT}&package=${app.packageName}"
+    override val manageUrl = "https://play.google.com/store/account/subscriptions?package=${app.packageName}"
 
     /** The purchase whose sheet is open. */
     private var buying: CompletableDeferred<Purchase>? = null
@@ -52,15 +54,19 @@ class PlayShop(private val app: Application) : PlusShop {
         })
     }
 
-    override suspend fun price(): String? = withContext(Dispatchers.Main) {
-        offer()?.second?.pricingPhases?.pricingPhaseList?.lastOrNull()?.formattedPrice
+    override suspend fun offers(): List<PlusOffer> = withContext(Dispatchers.Main) {
+        sold().mapNotNull { s ->
+            // The last phase is the one that goes on.
+            val price = s.offer.pricingPhases.pricingPhaseList.lastOrNull() ?: return@mapNotNull null
+            PlusOffer(s.plan, price.formattedPrice, price.priceAmountMicros / 1_000_000.0, Trial.of(s.offer.trial()))
+        }
     }
 
-    override suspend fun buy(account: String): Purchase = withContext(Dispatchers.Main) {
+    override suspend fun buy(plan: PlusPlan, account: String): Purchase = withContext(Dispatchers.Main) {
         val activity = front.get() ?: return@withContext Purchase.Failed
-        val (product, offer) = offer() ?: return@withContext Purchase.Failed
+        val s = sold().firstOrNull { it.plan == plan } ?: return@withContext Purchase.Failed
         val params = BillingFlowParams.newBuilder()
-            .setProductDetailsParamsList(listOf(BillingFlowParams.ProductDetailsParams.newBuilder().setProductDetails(product).setOfferToken(offer.offerToken).build()))
+            .setProductDetailsParamsList(listOf(BillingFlowParams.ProductDetailsParams.newBuilder().setProductDetails(s.product).setOfferToken(s.offer.offerToken).build()))
             .setObfuscatedAccountId(account)
             .build()
         val answer = CompletableDeferred<Purchase>().also { buying = it }
@@ -77,7 +83,7 @@ class PlayShop(private val app: Application) : PlusShop {
         }
     }
 
-    private fun ours(p: PlayPurchase) = PlusDto.PRODUCT in p.products && p.purchaseState == PlayPurchase.PurchaseState.PURCHASED
+    private fun ours(p: PlayPurchase) = p.products.any { PlusPlan.of(it) != null } && p.purchaseState == PlayPurchase.PurchaseState.PURCHASED
 
     private fun outcome(result: BillingResult, purchases: List<PlayPurchase>?): Purchase = when (result.responseCode) {
         BillingClient.BillingResponseCode.OK -> purchases?.firstOrNull(::ours)?.let { Purchase.Done(it.purchaseToken) } ?: Purchase.Waiting
@@ -85,17 +91,26 @@ class PlayShop(private val app: Application) : PlusShop {
         else -> Purchase.Failed
     }
 
-    /** The subscription and its plan; null where Google Play doesn't sell it, as on a phone without it. */
-    private suspend fun offer(): Pair<ProductDetails, ProductDetails.SubscriptionOfferDetails>? {
-        if (!connected()) return null
+    /** Each subscription and how it is sold to this person; empty where Google Play doesn't sell it, as on a phone without it. */
+    private suspend fun sold(): List<Sold> {
+        if (!connected()) return emptyList()
         val asked = QueryProductDetailsParams.newBuilder()
-            .setProductList(listOf(QueryProductDetailsParams.Product.newBuilder().setProductId(PlusDto.PRODUCT).setProductType(BillingClient.ProductType.SUBS).build()))
+            .setProductList(PlusPlan.entries.map { QueryProductDetailsParams.Product.newBuilder().setProductId(it.product).setProductType(BillingClient.ProductType.SUBS).build() })
             .build()
-        val product = suspendCancellableCoroutine<ProductDetails?> { c ->
-            client.queryProductDetailsAsync(asked) { _, found -> if (c.isActive) c.resume(found.productDetailsList.firstOrNull()) }
-        } ?: return null
-        return product.subscriptionOfferDetails?.firstOrNull()?.let { product to it }
+        val products = suspendCancellableCoroutine<List<ProductDetails>> { c ->
+            client.queryProductDetailsAsync(asked) { _, found -> if (c.isActive) c.resume(found.productDetailsList) }
+        }
+        return products.mapNotNull { p ->
+            // Google lists only what this person may have: the one that starts free, else the plain plan.
+            val offers = p.subscriptionOfferDetails.orEmpty()
+            val offer = offers.firstOrNull { it.trial() != null } ?: offers.firstOrNull { it.offerId == null } ?: return@mapNotNull null
+            Sold(PlusPlan.of(p.productId) ?: return@mapNotNull null, p, offer)
+        }
     }
+
+    private class Sold(val plan: PlusPlan, val product: ProductDetails, val offer: ProductDetails.SubscriptionOfferDetails)
+
+    private fun ProductDetails.SubscriptionOfferDetails.trial(): String? = pricingPhases.pricingPhaseList.firstOrNull()?.takeIf { it.priceAmountMicros == 0L }?.billingPeriod
 
     private suspend fun connected(): Boolean {
         if (client.isReady) return true

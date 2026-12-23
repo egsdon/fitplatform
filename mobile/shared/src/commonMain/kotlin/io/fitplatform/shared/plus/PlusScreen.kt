@@ -1,15 +1,25 @@
 package io.fitplatform.shared.plus
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.ViewModel
@@ -17,6 +27,8 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
 import io.fitplatform.contracts.api.account.Terms
 import io.fitplatform.contracts.api.plus.PlusDto
+import io.fitplatform.contracts.api.plus.PlusPlan
+import io.fitplatform.designsystem.FitColors
 import io.fitplatform.designsystem.FitIcons
 import io.fitplatform.designsystem.FitPage
 import io.fitplatform.designsystem.FitPrimaryButton
@@ -33,6 +45,11 @@ import io.fitplatform.shared.UiText
 import io.fitplatform.shared.legal.rememberServerPages
 import io.fitplatform.shared.resolve
 import io.fitplatform.shared.resources.Res
+import io.fitplatform.shared.resources.count_months
+import io.fitplatform.shared.resources.count_weeks
+import io.fitplatform.shared.resources.plus_a_month
+import io.fitplatform.shared.resources.plus_a_year
+import io.fitplatform.shared.resources.plus_after_trial
 import io.fitplatform.shared.resources.plus_bets
 import io.fitplatform.shared.resources.plus_bets_line
 import io.fitplatform.shared.resources.plus_failed
@@ -42,15 +59,17 @@ import io.fitplatform.shared.resources.plus_get
 import io.fitplatform.shared.resources.plus_live
 import io.fitplatform.shared.resources.plus_live_line
 import io.fitplatform.shared.resources.plus_manage
+import io.fitplatform.shared.resources.plus_monthly
 import io.fitplatform.shared.resources.plus_none
 import io.fitplatform.shared.resources.plus_not_sold
 import io.fitplatform.shared.resources.plus_on
-import io.fitplatform.shared.resources.plus_price
+import io.fitplatform.shared.resources.plus_prices
 import io.fitplatform.shared.resources.plus_privacy
 import io.fitplatform.shared.resources.plus_relay
 import io.fitplatform.shared.resources.plus_relay_line
 import io.fitplatform.shared.resources.plus_renews
 import io.fitplatform.shared.resources.plus_restore
+import io.fitplatform.shared.resources.plus_saves
 import io.fitplatform.shared.resources.plus_segments
 import io.fitplatform.shared.resources.plus_segments_line
 import io.fitplatform.shared.resources.plus_self
@@ -59,31 +78,41 @@ import io.fitplatform.shared.resources.plus_terms
 import io.fitplatform.shared.resources.plus_title
 import io.fitplatform.shared.resources.plus_treasure
 import io.fitplatform.shared.resources.plus_treasure_line
+import io.fitplatform.shared.resources.plus_try
 import io.fitplatform.shared.resources.plus_until
 import io.fitplatform.shared.resources.plus_waiting
+import io.fitplatform.shared.resources.plus_yearly
+import io.fitplatform.shared.resources.trophy_days_count
 import io.fitplatform.shared.ui.BackButton
 import io.fitplatform.shared.ui.SkyLineText
 import io.fitplatform.shared.ui.SkyTitle
 import io.fitplatform.shared.ui.SkyTop
 import io.fitplatform.shared.ui.TestTags
 import io.fitplatform.shared.uiText
+import kotlin.time.Clock
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.datetime.DateTimeUnit
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toLocalDateTime
+import kotlinx.datetime.todayIn
+import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
 
 data class PlusState(
-    /** The store's price; null where it isn't sold. */
-    val price: String? = null,
+    /** What the store sells; empty where it doesn't. */
+    val offers: List<PlusOffer> = emptyList(),
+    val picked: PlusPlan = PlusPlan.YEARLY,
     val looked: Boolean = false,
     val busy: Boolean = false,
     val message: UiText? = null,
-)
+) {
+    val offer: PlusOffer? get() = offers.firstOrNull { it.plan == picked } ?: offers.firstOrNull()
+}
 
 class PlusViewModel(private val book: PlusBook, private val shop: PlusShop? = null) : ViewModel() {
     val plus: StateFlow<PlusDto?> = book.state
@@ -94,13 +123,16 @@ class PlusViewModel(private val book: PlusBook, private val shop: PlusShop? = nu
     init {
         viewModelScope.launch { book.refresh() }
         viewModelScope.launch {
-            val price = shop?.price()
-            _state.update { it.copy(price = price, looked = true) }
+            val offers = shop?.offers().orEmpty().sortedBy { it.plan }
+            _state.update { it.copy(offers = offers, looked = true) }
         }
     }
 
+    fun pick(plan: PlusPlan) = _state.update { it.copy(picked = plan) }
+
     fun buy() = work {
-        when (val p = shop?.buy(book.state.value?.account ?: return@work null)) {
+        val plan = _state.value.offer?.plan ?: return@work null
+        when (val p = shop?.buy(plan, book.state.value?.account ?: return@work null)) {
             is Purchase.Done -> book.bought(p.proof)?.let { UiText.Plain(it.userMessage()) }
             Purchase.Waiting -> uiText(Res.string.plus_waiting)
             Purchase.Failed -> uiText(Res.string.plus_failed)
@@ -141,7 +173,8 @@ fun PlusScreen(onBack: () -> Unit) {
         top = {
             SkyTop(hills = SkyHills.plain(), room = 120.dp) {
                 SkyTitle(stringResource(Res.string.plus_title))
-                val price = stringResource(Res.string.plus_price, s.price ?: PlusDto.PRICE)
+                fun price(plan: PlusPlan) = s.offers.firstOrNull { it.plan == plan }?.price ?: plan.price
+                val price = stringResource(Res.string.plus_prices, price(PlusPlan.MONTHLY), price(PlusPlan.YEARLY))
                 SkyLineText(
                     when {
                         p?.free == true -> stringResource(Res.string.plus_free)
@@ -170,12 +203,28 @@ fun PlusScreen(onBack: () -> Unit) {
         if (p == null) return@FitPage
         part(key = "buy", top = 22.dp) {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                val price = s.price
+                val offer = s.offer
                 when {
                     p.active -> if (p.store != null) vm.manageUrl?.let { url -> FitTextButton(stringResource(Res.string.plus_manage), { open(url) }, Modifier.fillMaxWidth()) }
-                    price != null -> {
-                        FitPrimaryButton(stringResource(Res.string.plus_get, price), vm::buy, Modifier.fillMaxWidth().testTag(TestTags.PLUS_GET), loading = s.busy)
-                        SmallNote(stringResource(Res.string.plus_renews), Modifier.fillMaxWidth(), align = TextAlign.Center)
+                    offer != null -> {
+                        val saves = s.offers.yearSaves()
+                        Column(Modifier.selectableGroup().padding(bottom = 8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            s.offers.forEach { PlanCard(it, it == offer, saves.takeIf { _ -> it.plan == PlusPlan.YEARLY }) { vm.pick(it.plan) } }
+                        }
+                        val trial = offer.trial
+                        FitPrimaryButton(
+                            if (trial == null) stringResource(Res.string.plus_get) else stringResource(Res.string.plus_try, trial.words()),
+                            vm::buy,
+                            Modifier.fillMaxWidth().testTag(TestTags.PLUS_GET),
+                            loading = s.busy,
+                        )
+                        val a = offer.priceWords()
+                        SmallNote(
+                            if (trial == null) stringResource(Res.string.plus_renews, a)
+                            else stringResource(Res.string.plus_after_trial, Dates.dayMonth(trial.endsOn(Clock.System.todayIn(TimeZone.currentSystemDefault()))).resolve(), a),
+                            Modifier.fillMaxWidth(),
+                            align = TextAlign.Center,
+                        )
                         FitTextButton(stringResource(Res.string.plus_restore), vm::restore, Modifier.fillMaxWidth())
                     }
                     s.looked -> SmallNote(stringResource(Res.string.plus_not_sold), Modifier.fillMaxWidth(), align = TextAlign.Center)
@@ -187,5 +236,38 @@ fun PlusScreen(onBack: () -> Unit) {
                 }
             }
         }
+    }
+}
+
+@Composable
+private fun PlusOffer.priceWords(): String = stringResource(if (plan == PlusPlan.YEARLY) Res.string.plus_a_year else Res.string.plus_a_month, price)
+
+/** "1 month". */
+@Composable
+private fun Trial.words(): String = pluralStringResource(
+    when (unit) {
+        DateTimeUnit.MONTH -> Res.plurals.count_months
+        DateTimeUnit.WEEK -> Res.plurals.count_weeks
+        else -> Res.plurals.trophy_days_count
+    },
+    count, count,
+)
+
+/** One way to pay, to pick. */
+@Composable
+private fun PlanCard(offer: PlusOffer, on: Boolean, saves: Int?, onPick: () -> Unit) {
+    val shape = MaterialTheme.shapes.large
+    Row(
+        Modifier.fillMaxWidth().clip(shape).background(FitColors.Raised)
+            .border(2.dp, if (on) FitColors.Accent else Color.Transparent, shape)
+            .selectable(on, role = Role.RadioButton, onClick = onPick)
+            .testTag(TestTags.plusPlan(offer.plan.product)).padding(horizontal = 18.dp, vertical = 16.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Column(Modifier.weight(1f)) {
+            Text(stringResource(if (offer.plan == PlusPlan.YEARLY) Res.string.plus_yearly else Res.string.plus_monthly), style = MaterialTheme.typography.titleMedium)
+            if (saves != null) Text(stringResource(Res.string.plus_saves, saves), style = MaterialTheme.typography.bodySmall, color = FitColors.Accent)
+        }
+        Text(offer.priceWords(), style = MaterialTheme.typography.titleMedium)
     }
 }

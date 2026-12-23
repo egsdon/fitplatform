@@ -168,11 +168,11 @@ class SmokeTest {
         Espresso.closeSoftKeyboard()
         compose.onNodeWithTag(TestTags.CREATE_ACCOUNT).performScrollTo().performClick()
         // What it is here for: to compete, which leads to its friends.
-        await(hasTestTag(TestTags.WELCOME_GO), "the welcome page")
+        await(hasTestTag(TestTags.welcome("COMPETE")), "the welcome page") // its button can be further down
         compose.onNodeWithTag(TestTags.welcome("COMPETE")).performScrollTo().performClick()
         scrollTo(TestTags.WELCOME_GO)
         compose.onNodeWithTag(TestTags.WELCOME_GO).performClick()
-        await(hasTestTag(TestTags.FRIENDS_INVITE), "Friends after the welcome page")
+        waitFor("Friends after the welcome page", TIMEOUT_MS) { runCatching { scrollTo(TestTags.FRIENDS_INVITE) }.isSuccess }
         compose.onNodeWithTag(TestTags.BACK).performClick()
         await(hasTestTag(TestTags.HOME_PROFILE), "Home for the new account")
         openProfile()

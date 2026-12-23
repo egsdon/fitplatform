@@ -112,6 +112,9 @@ final class SmokeUITests: XCTestCase {
         reveal(approve, "the button that approves the plan")
         approve.tap()
         awaitGone(approve, "the plan to be approved")
+        // The plan being built covers the page until it is tapped away.
+        tap(tagged("plan-built"), waitingFor: "the plan built and on the calendar")
+        awaitGone(tagged("plan-built"), "the plan's own page again")
         tap(tagged("back"))
         waitFor(tagged("calendar-week"), "this week on Plan", audit: true)
 

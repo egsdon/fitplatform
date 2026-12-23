@@ -12,6 +12,7 @@ import io.fitplatform.domain.ReminderSettings
 import io.fitplatform.domain.ServerClock
 import io.fitplatform.domain.SkySettings
 import io.fitplatform.domain.TrainingRepository
+import io.fitplatform.shared.Dates
 import io.fitplatform.shared.UiText
 import io.fitplatform.shared.calendar.TrainingFormat
 import io.fitplatform.shared.calendar.WorkoutState
@@ -20,6 +21,8 @@ import io.fitplatform.shared.load
 import io.fitplatform.shared.resources.Res
 import io.fitplatform.shared.resources.notify_evening
 import io.fitplatform.shared.resources.notify_quiet
+import io.fitplatform.shared.resources.plus_trial_cancel
+import io.fitplatform.shared.resources.plus_trial_ends
 import io.fitplatform.shared.resources.reminder_best
 import io.fitplatform.shared.resources.reminder_title
 import io.fitplatform.shared.sky.BestTime
@@ -36,6 +39,7 @@ import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalDateTime
 import kotlinx.datetime.LocalTime
 import kotlinx.datetime.TimeZone
+import kotlinx.datetime.minus
 import kotlinx.datetime.plus
 import kotlinx.datetime.toInstant
 import kotlinx.datetime.toLocalDateTime
@@ -82,16 +86,24 @@ class MorningReminders(
         val news = settings.readNews()
         val weekly = news.weekly && activities != null
         val skipped = news.skipped && activities != null
-        if (!reminder.on && !weekly && !skipped) return@withLock notifier.replace(emptyList())
         val tz = zone()
         val now = clock.now()
+        val trial = listOfNotNull(trialEnd(tz, now))
+        if (!reminder.on && !weekly && !skipped) return@withLock notifier.replace(trial)
         val units = profiles?.observe()?.first()?.unitSystem ?: UnitSystem.METRIC
         val runDays = if (reminder.on) runDays(reminder, news.style, tz, now, units) else emptyList()
         val recap = if (weekly) NewsWords.recap(activities.observe().first(), now, tz, units)?.let {
             Nudge(RECAP_ID + it.monday.toEpochDays().toInt(), it.at, words(it.title), told(it.text, Jokes.week(news.style, it.monday.toEpochDays().toInt())))
         } else null
         val nudges = if (skipped) skipped(activities.observe().first(), news.style, tz, now) else emptyList()
-        notifier.replace((runDays + nudges + listOfNotNull(recap)).sortedBy { it.at })
+        notifier.replace((runDays + nudges + trial + listOfNotNull(recap)).sortedBy { it.at })
+    }
+
+    /** Two days before a free trial turns into a paid one: nobody should pay by forgetting. Always, whatever else is on. */
+    private suspend fun trialEnd(tz: TimeZone, now: Instant): Nudge? {
+        val last = settings.trialEnds()?.toLocalDateTime(tz)?.date ?: return null
+        val at = LocalDateTime(last.minus(DatePeriod(days = TRIAL_NOTICE_DAYS)), LocalTime(TRIAL_HOUR, 0)).toInstant(tz)
+        return if (at <= now) null else Nudge(TRIAL_ID, at, words(uiText(Res.string.plus_trial_ends, Dates.dayMonth(last))), words(uiText(Res.string.plus_trial_cancel)))
     }
 
     /** "10 km. Snack unlocked." */
@@ -160,7 +172,10 @@ class MorningReminders(
         const val RECAP_ID = 1_000_000
         const val EVENING_ID = 2_000_000
         const val QUIET_ID = 3_000_000
+        const val TRIAL_ID = 4_000_000
         const val EVENING_HOUR = 19
+        const val TRIAL_HOUR = 10
+        const val TRIAL_NOTICE_DAYS = 2
 
         /** Days since the last run. Fewer each time: someone who stopped on purpose is left in peace. */
         val QUIET_DAYS = listOf(4, 8, 15)

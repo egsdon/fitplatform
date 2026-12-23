@@ -31,7 +31,7 @@ class ClimbTest {
     }
 
     @Test
-    fun `everyone stands in order, apart, and on the hill`() {
+    fun `everyone stands in order and apart and on the hill`() {
         for (f in listOf(friends(243, "Ana" to 244, "Ben" to 242, "Cleo" to 243, "Dani" to 245, "Eli" to 1, "Finn" to 2), friends(0, "Ana" to 0, "Ben" to 0, "Cleo" to 300), friends(9, "Ana" to 0))) {
             val row = climb(f).climbers
             assertTrue(row.size <= 6)

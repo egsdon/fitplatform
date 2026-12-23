@@ -40,6 +40,7 @@ object TestTags {
     const val CONFIRM_DELETE = "delete-confirm"
     const val CALENDAR_WEEK = "calendar-week"
     const val HOME_CLIMB = "home-climb"
+    const val HOME_TRIAL = "home-trial"
     const val HOME_CHEER = "home-cheer"
     const val HOME_TODAY = "home-today"
     const val HOME_BEST_TIME = "home-best-time"
@@ -269,6 +270,7 @@ object TestTags {
     const val WATCH_OPEN_SETTINGS = "watch-open-settings"
 
     const val PLUS = "plus"
+    const val PLUS_GIVE = "plus-give"
     const val PLUS_GET = "plus-get"
     fun plusPlan(product: String) = "plan-$product"
     const val OPEN_PLUS = "open-plus"

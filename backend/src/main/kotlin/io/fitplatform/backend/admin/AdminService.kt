@@ -12,6 +12,8 @@ import io.fitplatform.backend.identity.Admins
 import io.fitplatform.backend.identity.AuthService
 import io.fitplatform.backend.identity.ShutOut
 import io.fitplatform.backend.identity.SignUpRule
+import io.fitplatform.backend.news.Announcements
+import io.fitplatform.backend.news.Online
 import io.fitplatform.backend.plus.PlusService
 import io.fitplatform.contracts.api.error.ErrorCodes
 import io.fitplatform.contracts.api.error.FieldError
@@ -27,6 +29,7 @@ import org.springframework.security.core.annotation.AuthenticationPrincipal
 import org.springframework.security.oauth2.jwt.Jwt
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
+import org.springframework.web.bind.annotation.DeleteMapping
 import org.springframework.web.bind.annotation.GetMapping
 import org.springframework.web.bind.annotation.PathVariable
 import org.springframework.web.bind.annotation.PostMapping
@@ -46,6 +49,8 @@ class AdminService(
     private val signUp: SignUpRule,
     private val plus: PlusService,
     private val switches: Switches,
+    private val online: Online,
+    private val announcements: Announcements,
     private val clock: Clock,
 ) {
     private data class Account(val id: UUID, val email: String, val name: String)
@@ -76,9 +81,30 @@ class AdminService(
                 AdminSwitchDto(Switch.COMMENTS, switches.of(Switch.COMMENTS) != false),
                 AdminSwitchDto(Switch.PLUS_REQUIRED, plus.required),
             ),
+            message = announcements.current()?.let { AdminMessageDto(it.text, it.until) },
             log = log(),
         )
     }.single()
+
+    fun online(): AdminOnlineDto = AdminOnlineDto(
+        jdbc.sql("select user_id, display_name from user_profile where user_id in (:ids) order by lower(display_name), user_id").param("ids", online.ids() + NOBODY)
+            .query { rs, _ -> AdminNameDto(rs.uuid("user_id").toString(), rs.getString("display_name")) }.list(),
+        jdbc.sql("select count(*) from live_run where updated_at > :lately").param("lately", (now() - LiveRuns.QUIET).toOffsetDateTime()).query(Int::class.java).single(),
+    )
+
+    @Transactional
+    fun tell(admin: UUID, request: AdminMessageRequest) {
+        val text = request.text.trim()
+        if (text.isEmpty() || text.length > AdminMessageRequest.MOST) throw ApiException.validation(listOf(FieldError("text", "LENGTH", "1 to ${AdminMessageRequest.MOST} characters")))
+        if (request.days !in 1..30) throw ApiException.validation(listOf(FieldError("days", "RANGE", "1 to 30 days")))
+        announcements.show(text, request.days)
+        note(account(admin), "MESSAGE", text)
+    }
+
+    @Transactional
+    fun untell(admin: UUID) {
+        if (announcements.end()) note(account(admin), "MESSAGE_END", null)
+    }
 
     /** The newest first, 50 at a time: those older than [before]; only about [about] when it is given. */
     fun log(before: Long? = null, about: String? = null): List<AdminLogDto> = jdbc.sql(
@@ -96,6 +122,7 @@ class AdminService(
             PeopleShown.ACTIVE -> "seen > :week"
             PeopleShown.QUIET -> "(seen is null or seen < :month)"
             PeopleShown.PLUS -> "(plus_gift_until > :now or paid > :now)"
+            PeopleShown.ONLINE -> "id in (:online)"
             PeopleShown.ADMINS -> "(role = 'ADMIN' or email in (:owners))"
             PeopleShown.CLOSED -> "status <> 'ACTIVE'"
         }
@@ -106,7 +133,7 @@ class AdminService(
             PeopleSort.NAME -> "lower(display_name)"
         }
         fun ask(what: String) = jdbc.sql("select $what").param("q", search.trim().lowercase()).param("week", (now() - 7.days).toOffsetDateTime())
-            .param("month", (now() - 30.days).toOffsetDateTime()).param("now", now().toOffsetDateTime()).param("owners", admins.owners + "")
+            .param("month", (now() - 30.days).toOffsetDateTime()).param("now", now().toOffsetDateTime()).param("owners", admins.owners + "").param("online", online.ids() + NOBODY)
         val where = "from ($PEOPLE) x where (strpos(lower(email), :q) > 0 or strpos(lower(display_name), :q) > 0) and $which"
         return AdminPeopleDto(
             ask("count(*) $where").query(Int::class.java).single(),
@@ -123,11 +150,13 @@ class AdminService(
 
     private fun person(rs: ResultSet, @Suppress("UNUSED_PARAMETER") row: Int): AdminPersonDto {
         val owner = admins.lists(rs.getString("email"))
+        val here = online.ids()
         return AdminPersonDto(
             rs.uuid("id").toString(), rs.getString("display_name"), rs.getString("email"), rs.instant("created_at"), rs.instantOrNull("seen"), rs.getInt("activities"),
             shutOut = rs.getString("status") != "ACTIVE", admin = owner || rs.getString("role") == "ADMIN", owner = owner,
             plusGiftUntil = rs.instantOrNull("plus_gift_until")?.takeIf { it > now() },
             plusPaidUntil = rs.instantOrNull("paid")?.takeIf { it > now() },
+            online = rs.uuid("id") in here,
         )
     }
 
@@ -291,6 +320,9 @@ class AdminService(
         const val PAGE = 50
         const val MOST_GIVEN = 3650
 
+        /** So that a list of ids is never empty. */
+        val NOBODY = UUID(0, 0)
+
         const val PEOPLE = """
             select u.id, p.display_name, u.email, u.created_at, u.status, u.role, u.plus_gift_until,
                    (select s.until from plus s where s.user_id = u.id) as paid,
@@ -352,6 +384,21 @@ class AdminController(private val admin: AdminService, private val numbers: Admi
     fun settle(@AuthenticationPrincipal jwt: Jwt, @PathVariable id: UUID, @RequestBody request: AdminReportRequest): List<AdminReportDto> {
         admin.settle(jwt.userId(), id, request.action)
         return admin.reports(settled = false)
+    }
+
+    @GetMapping(AdminPaths.ONLINE)
+    fun online(): AdminOnlineDto = admin.online()
+
+    @PutMapping(AdminPaths.MESSAGE)
+    fun tell(@AuthenticationPrincipal jwt: Jwt, @RequestBody request: AdminMessageRequest): AdminOverviewDto {
+        admin.tell(jwt.userId(), request)
+        return admin.overview()
+    }
+
+    @DeleteMapping(AdminPaths.MESSAGE)
+    fun untell(@AuthenticationPrincipal jwt: Jwt): AdminOverviewDto {
+        admin.untell(jwt.userId())
+        return admin.overview()
     }
 
     @PutMapping(AdminPaths.SWITCHES)

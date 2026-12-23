@@ -32,7 +32,21 @@ data class PlusDto(
     val store: PlusStore? = null,
     /** Told to the store with a purchase, so that it counts for this account only. */
     val account: String = "",
-)
+    /** The free start of a subscription runs, to [until]. */
+    val trial: Boolean = false,
+    /** Who gave it to you, when it is a present from a friend. */
+    val giftFrom: String? = null,
+    /** The friends you can give [GIFT_DAYS] days to now. */
+    val giveTo: List<String> = emptyList(),
+) {
+    companion object {
+        const val GIFT_DAYS = 30
+    }
+}
+
+/** `POST /me/plus/gifts` */
+@Serializable
+data class PlusGiftRequest(val friendId: String)
 
 /** `POST /me/plus`: Google's purchase token, or Apple's signed transaction. The server asks the store, or checks its signature. */
 @Serializable

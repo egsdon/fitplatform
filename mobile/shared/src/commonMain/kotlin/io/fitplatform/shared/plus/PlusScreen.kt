@@ -12,7 +12,11 @@ import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -43,6 +47,7 @@ import io.fitplatform.domain.userMessage
 import io.fitplatform.shared.Dates
 import io.fitplatform.shared.UiText
 import io.fitplatform.shared.legal.rememberServerPages
+import io.fitplatform.shared.reminders.rememberAskToNotify
 import io.fitplatform.shared.resolve
 import io.fitplatform.shared.resources.Res
 import io.fitplatform.shared.resources.count_months
@@ -56,6 +61,7 @@ import io.fitplatform.shared.resources.plus_failed
 import io.fitplatform.shared.resources.plus_free
 import io.fitplatform.shared.resources.plus_friends_free
 import io.fitplatform.shared.resources.plus_get
+import io.fitplatform.shared.resources.plus_gift_until
 import io.fitplatform.shared.resources.plus_live
 import io.fitplatform.shared.resources.plus_live_line
 import io.fitplatform.shared.resources.plus_manage
@@ -78,6 +84,7 @@ import io.fitplatform.shared.resources.plus_terms
 import io.fitplatform.shared.resources.plus_title
 import io.fitplatform.shared.resources.plus_treasure
 import io.fitplatform.shared.resources.plus_treasure_line
+import io.fitplatform.shared.resources.plus_trial_until
 import io.fitplatform.shared.resources.plus_try
 import io.fitplatform.shared.resources.plus_until
 import io.fitplatform.shared.resources.plus_waiting
@@ -168,6 +175,13 @@ fun PlusScreen(onBack: () -> Unit) {
     val page = rememberServerPages()
     fun open(url: String) { runCatching { links.openUri(url) } }
     val p = plus
+    // A trial just began: its reminder needs the phone's leave.
+    val ask = rememberAskToNotify { }
+    var before by remember { mutableStateOf<PlusDto?>(null) }
+    LaunchedEffect(p) {
+        if (before?.active == false && p?.active == true && p.trial) ask()
+        before = p
+    }
     FitPage(
         sky = true,
         top = {
@@ -178,7 +192,7 @@ fun PlusScreen(onBack: () -> Unit) {
                 SkyLineText(
                     when {
                         p?.free == true -> stringResource(Res.string.plus_free)
-                        p?.active == true -> p.until?.let { stringResource(Res.string.plus_until, Dates.dayMonth(it.toLocalDateTime(TimeZone.currentSystemDefault()).date).resolve()) } ?: stringResource(Res.string.plus_on)
+                        p?.active == true -> p.until?.let { stringResource(if (p.trial) Res.string.plus_trial_until else if (p.giftFrom != null) Res.string.plus_gift_until else Res.string.plus_until, Dates.dayMonth(it.toLocalDateTime(TimeZone.currentSystemDefault()).date).resolve(), p.giftFrom.orEmpty()) } ?: stringResource(Res.string.plus_on)
                         else -> price
                     },
                 )

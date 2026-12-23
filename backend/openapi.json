@@ -65,6 +65,10 @@
       "description": "The map the apps draw, open to anyone."
     },
     {
+      "name": "News",
+      "description": "What everyone is told on Home."
+    },
+    {
       "name": "Photo",
       "description": "Your profile picture."
     },
@@ -995,6 +999,85 @@
         }
       }
     },
+    "/api/v1/admin/message": {
+      "put": {
+        "tags": [
+          "Admin"
+        ],
+        "summary": "Show a message on everyone's Home",
+        "description": "For `days`, 1 to 30, in place of the one before.",
+        "operationId": "adminTell",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/IdempotencyKey"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AdminMessageRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminOverviewDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "Admin"
+        ],
+        "summary": "Take the message down",
+        "operationId": "adminUntell",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/IdempotencyKey"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminOverviewDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        }
+      }
+    },
     "/api/v1/admin/numbers": {
       "get": {
         "tags": [
@@ -1029,6 +1112,34 @@
           },
           "400": {
             "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        }
+      }
+    },
+    "/api/v1/admin/online": {
+      "get": {
+        "tags": [
+          "Admin"
+        ],
+        "summary": "Who has the app in front of them now",
+        "description": "Those who asked for the news in the last five minutes. Kept in memory only.",
+        "operationId": "adminOnline",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminOnlineDto"
+                }
+              }
+            }
           },
           "401": {
             "$ref": "#/components/responses/Unauthenticated"
@@ -4009,6 +4120,52 @@
         }
       }
     },
+    "/api/v1/me/plus/gifts": {
+      "post": {
+        "tags": [
+          "Plus"
+        ],
+        "summary": "Give a friend 30 days of Plus",
+        "description": "To one of `giveTo`: someone who pays can give one a month, to friends who never had it. `409` otherwise.",
+        "operationId": "plusGive",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/IdempotencyKey"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PlusGiftRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlusDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        }
+      }
+    },
     "/api/v1/me/profile": {
       "get": {
         "tags": [
@@ -4399,6 +4556,34 @@
           },
           "400": {
             "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        }
+      }
+    },
+    "/api/v1/news": {
+      "get": {
+        "tags": [
+          "News"
+        ],
+        "summary": "The message for everyone, if there is one",
+        "description": "The app asks every two minutes while it is in front, which is also how the admin panel knows who is online.",
+        "operationId": "newsNews",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NewsDto"
+                }
+              }
+            }
           },
           "401": {
             "$ref": "#/components/responses/Unauthenticated"
@@ -6945,6 +7130,37 @@
           }
         }
       },
+      "AdminMessageDto": {
+        "type": "object",
+        "required": [
+          "text",
+          "until"
+        ],
+        "properties": {
+          "text": {
+            "type": "string"
+          },
+          "until": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "AdminMessageRequest": {
+        "type": "object",
+        "required": [
+          "text"
+        ],
+        "properties": {
+          "text": {
+            "type": "string"
+          },
+          "days": {
+            "type": "integer",
+            "format": "int32"
+          }
+        }
+      },
       "AdminNameDto": {
         "type": "object",
         "required": [
@@ -6991,6 +7207,25 @@
             "format": "int32"
           },
           "fromFiles": {
+            "type": "integer",
+            "format": "int32"
+          }
+        }
+      },
+      "AdminOnlineDto": {
+        "type": "object",
+        "required": [
+          "people",
+          "outNow"
+        ],
+        "properties": {
+          "people": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AdminNameDto"
+            }
+          },
+          "outNow": {
             "type": "integer",
             "format": "int32"
           }
@@ -7059,6 +7294,16 @@
               "$ref": "#/components/schemas/AdminSwitchDto"
             }
           },
+          "message": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AdminMessageDto"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "log": {
             "type": "array",
             "items": {
@@ -7111,7 +7356,8 @@
           "activities",
           "shutOut",
           "admin",
-          "owner"
+          "owner",
+          "online"
         ],
         "properties": {
           "id": {
@@ -7160,6 +7406,9 @@
               "null"
             ],
             "format": "date-time"
+          },
+          "online": {
+            "type": "boolean"
           }
         }
       },
@@ -10102,6 +10351,21 @@
           "MANUAL"
         ]
       },
+      "MessageDto": {
+        "type": "object",
+        "required": [
+          "id",
+          "text"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "text": {
+            "type": "string"
+          }
+        }
+      },
       "MetricSource": {
         "type": "string",
         "enum": [
@@ -10169,6 +10433,21 @@
           "startDistanceM": {
             "type": "number",
             "format": "double"
+          }
+        }
+      },
+      "NewsDto": {
+        "type": "object",
+        "properties": {
+          "message": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/MessageDto"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         }
       },
@@ -10260,6 +10539,7 @@
           "ACTIVE",
           "QUIET",
           "PLUS",
+          "ONLINE",
           "ADMINS",
           "CLOSED"
         ]
@@ -10735,7 +11015,9 @@
         "required": [
           "active",
           "free",
-          "account"
+          "account",
+          "trial",
+          "giveTo"
         ],
         "properties": {
           "active": {
@@ -10762,6 +11044,32 @@
             ]
           },
           "account": {
+            "type": "string"
+          },
+          "trial": {
+            "type": "boolean"
+          },
+          "giftFrom": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "giveTo": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      "PlusGiftRequest": {
+        "type": "object",
+        "required": [
+          "friendId"
+        ],
+        "properties": {
+          "friendId": {
             "type": "string"
           }
         }

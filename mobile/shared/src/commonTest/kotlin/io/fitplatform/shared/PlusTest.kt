@@ -2,21 +2,28 @@ package io.fitplatform.shared
 
 import io.fitplatform.contracts.api.activity.StreamMetric
 import io.fitplatform.contracts.api.activity.Sport
+import io.fitplatform.contracts.api.news.MessageDto
+import io.fitplatform.contracts.api.news.NewsDto
 import io.fitplatform.contracts.api.plus.PlusDto
 import io.fitplatform.contracts.api.plus.PlusPlan
 import io.fitplatform.contracts.api.plus.PlusStore
 import io.fitplatform.contracts.api.profile.UnitSystem
 import io.fitplatform.domain.ActivityStreams
 import io.fitplatform.domain.AppError
+import io.fitplatform.domain.MorningReminder
+import io.fitplatform.domain.NewsRepository
 import io.fitplatform.domain.Outcome
 import io.fitplatform.domain.PlusRepository
+import io.fitplatform.domain.ReminderSettings
 import io.fitplatform.shared.activities.Charts
 import io.fitplatform.shared.activities.Stretches
+import io.fitplatform.shared.home.HomeNews
 import io.fitplatform.shared.plus.PlusBook
 import io.fitplatform.shared.plus.PlusOffer
 import io.fitplatform.shared.plus.PlusShop
 import io.fitplatform.shared.plus.Purchase
 import io.fitplatform.shared.plus.Trial
+import io.fitplatform.shared.plus.trialLastDay
 import io.fitplatform.shared.plus.yearSaves
 import io.fitplatform.shared.rank.BestEver
 import kotlin.test.Test
@@ -24,6 +31,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import kotlin.time.Instant
 import kotlinx.coroutines.test.runTest
 import kotlinx.datetime.DateTimeUnit
 import kotlinx.datetime.LocalDate
@@ -41,6 +49,20 @@ class PlusTest {
             return Outcome.Success(server)
         }
     }
+    private class Kept : ReminderSettings {
+        override fun read() = MorningReminder()
+        override fun save(reminder: MorningReminder) = Unit
+        var ends: Instant? = null
+        override fun trialEnds() = ends
+        override fun setTrialEnds(at: Instant?) { ends = at }
+        var gift: String? = null
+        override fun giftSeen() = gift
+        override fun seeGift(gift: String?) { this.gift = gift }
+        var message: String? = null
+        override fun messageSeen() = message
+        override fun seeMessage(id: String?) { message = id }
+    }
+
     private var owns: String? = null
     private val shop = object : PlusShop {
         override val store = PlusStore.GOOGLE
@@ -83,6 +105,55 @@ class PlusTest {
         val book = PlusBook(repo)
         book.refresh()
         assertEquals(AppError.NotFound, book.restore())
+    }
+
+    @Test
+    fun the_end_of_a_trial_is_kept_for_its_reminder_until_it_is_over() = runTest {
+        val kept = Kept()
+        var told = 0
+        val book = PlusBook(repo, shop, kept) { told++ }
+        val end = Instant.parse("2027-01-06T10:00:00Z")
+        server = PlusDto(true, until = end, trial = true)
+        book.refresh()
+        book.refresh()
+        assertEquals(end, kept.ends)
+        assertEquals(1, told)
+        assertNull(server.trialLastDay(Instant.parse("2027-01-04T09:00:00Z"), TimeZone.UTC))
+        assertEquals(LocalDate(2027, 1, 6), server.trialLastDay(Instant.parse("2027-01-04T11:00:00Z"), TimeZone.UTC))
+        server = PlusDto(true, until = Instant.parse("2027-02-06T10:00:00Z"))
+        book.refresh()
+        assertNull(kept.ends)
+        assertEquals(2, told)
+        assertNull(server.trialLastDay(Instant.parse("2027-02-05T11:00:00Z"), TimeZone.UTC))
+    }
+
+    @Test
+    fun a_present_is_told_once() = runTest {
+        val kept = Kept()
+        server = PlusDto(true, until = Instant.parse("2027-01-06T10:00:00Z"), giftFrom = "Ana")
+        val book = PlusBook(repo, shop, kept)
+        book.refresh()
+        assertEquals("Ana", book.gift.value)
+        book.giftSeen()
+        book.refresh()
+        assertNull(book.gift.value)
+    }
+
+    @Test
+    fun a_message_stays_closed_and_a_new_one_shows() = runTest {
+        var now: MessageDto? = MessageDto("1", "Hello")
+        val news = HomeNews(object : NewsRepository { override suspend fun get() = Outcome.Success(NewsDto(now)) }, Kept())
+        news.look()
+        assertEquals("Hello", news.message.value?.text)
+        news.close()
+        news.look()
+        assertNull(news.message.value)
+        now = MessageDto("2", "New")
+        news.look()
+        assertEquals("New", news.message.value?.text)
+        now = null
+        news.look()
+        assertNull(news.message.value)
     }
 
     @Test

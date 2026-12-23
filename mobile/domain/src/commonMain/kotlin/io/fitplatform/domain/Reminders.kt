@@ -70,4 +70,16 @@ interface ReminderSettings {
     /** The year whose video was opened from Home. */
     fun yearSeen(): Int? = null
     fun seeYear(year: Int?) {}
+
+    /** The message for everyone that was closed here last. */
+    fun messageSeen(): String? = null
+    fun seeMessage(id: String?) = Unit
+
+    /** The present of Plus that was seen here. */
+    fun giftSeen(): String? = null
+    fun seeGift(gift: String?) = Unit
+
+    /** When the free trial of Plus ends; null without one. */
+    fun trialEnds(): Instant? = null
+    fun setTrialEnds(at: Instant?) = Unit
 }

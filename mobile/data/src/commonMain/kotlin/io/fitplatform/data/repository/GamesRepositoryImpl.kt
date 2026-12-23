@@ -8,6 +8,7 @@ import io.fitplatform.contracts.api.plus.PlusStore
 import io.fitplatform.contracts.api.streets.SegmentRequest
 import io.fitplatform.data.api.FitApi
 import io.fitplatform.domain.FriendGamesRepository
+import io.fitplatform.domain.NewsRepository
 import io.fitplatform.domain.PlusRepository
 import io.fitplatform.domain.TownPlayRepository
 import kotlinx.datetime.LocalDate
@@ -40,4 +41,10 @@ class PlusRepositoryImpl(private val api: FitApi) : PlusRepository {
     override suspend fun get() = apiCall { api.plus() }
 
     override suspend fun bought(store: PlusStore, proof: String) = apiCall { api.bought(PlusPurchaseRequest(store, proof)) }
+
+    override suspend fun give(friendId: String) = apiCall { api.givePlus(friendId) }
+}
+
+class NewsRepositoryImpl(private val api: FitApi) : NewsRepository {
+    override suspend fun get() = apiCall { api.news() }
 }

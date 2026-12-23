@@ -50,7 +50,7 @@ data class PlusProperties(
 }
 
 /** What a store says about a subscription. [proof] stays the same as it renews. */
-data class Subscription(val proof: String, val until: Instant, val plan: PlusPlan)
+data class Subscription(val proof: String, val until: Instant, val plan: PlusPlan, val trial: Boolean = false)
 
 /** It isn't one of ours, isn't this account's, or doesn't count any more. */
 class PurchaseRefused(message: String) : RuntimeException(message)
@@ -83,7 +83,7 @@ class GooglePlay(private val props: PlusProperties, clock: Clock) {
             val done = ask(HttpRequest.newBuilder(URI.create("$app/subscriptions/${plan.product}/tokens/$coded:acknowledge")).header("Content-Type", "application/json").POST(HttpRequest.BodyPublishers.ofString("{}")))
             if (done.statusCode() !in 200..299) throw StoreUnavailable("Google Play didn't take the acknowledgement: HTTP ${done.statusCode()}")
         }
-        return Subscription(token, until, plan)
+        return Subscription(token, until, plan, trial = item["offerPhase"]?.jsonObject?.containsKey("freeTrial") == true)
     }
 
     private fun ask(request: HttpRequest.Builder): HttpResponse<String> {
@@ -135,7 +135,7 @@ class AppStore(private val app: String, private val sandbox: Boolean, private va
         if (!said.text("appAccountToken").equals(account.toString(), ignoreCase = true)) throw PurchaseRefused("Bought for another account")
         if (said.number("revocationDate") != null) throw PurchaseRefused("Apple gave the money back")
         val until = said.number("expiresDate") ?: throw PurchaseRefused("It has no end")
-        return Subscription(said.text("originalTransactionId") ?: throw PurchaseRefused("It has no id"), Instant.fromEpochMilliseconds(until), plan)
+        return Subscription(said.text("originalTransactionId") ?: throw PurchaseRefused("It has no id"), Instant.fromEpochMilliseconds(until), plan, trial = said.text("offerDiscountType") == "FREE_TRIAL")
     }
 
     /** Leaf, Apple's intermediate and root, each made for this: an ordinary certificate of Apple's isn't enough. */

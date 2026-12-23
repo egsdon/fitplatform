@@ -546,7 +546,9 @@ Done: **Home, Settings, Profile and My account** (backend and app).
 - **Legal** (Settings → Legal): terms, privacy policy, community rules and credits. A new account agrees to the terms and to the use of its health data before anything else.
 - **Report or block** (a friend, a comment, a runner in town): someone blocked and whoever blocked them no longer see each other.
 - **The climb** (Home): you and your friends on a hill by this week's points, and what is missing to the next one; alone, the way to the next rank. A friend out running glows there, and a tap cheers. Today's run is a card below it.
-- **Admin panel** (`/admin` on the server): numbers by day, people and a page for each, crews, reports, switches, the server's health and a log ([03-api-contracts.md](03-api-contracts.md) §3.2).
+- **Plus:** by the month or the year, with two free weeks set in the stores. Two days before a trial ends, the phone reminds and Home has a card. Once a month, someone who pays can give 30 days of it to a friend who never had it.
+- **A message for everyone:** an admin writes it, and it is on Home until closed or taken down. The app asks for it every two minutes while in front, which is also how the panel knows who is online; that is kept in memory only.
+- **Admin panel** (`/admin` on the server): who is online, numbers by day, people and a page for each, crews, reports, switches, the server's health and a log ([03-api-contracts.md](03-api-contracts.md) §3.2).
 - **Gone:** "If you raced today", and the device names and Garmin notes ([04-garmin-integration.md](04-garmin-integration.md) §4.7).
 
 Still to do:

@@ -12,6 +12,7 @@ import io.fitplatform.contracts.api.error.ErrorCodes
 import io.fitplatform.contracts.api.friends.GhostDto
 import io.fitplatform.contracts.api.friends.LiveUpdateRequest
 import io.fitplatform.contracts.api.plus.PlusDto
+import io.fitplatform.contracts.api.plus.PlusGiftRequest
 import io.fitplatform.contracts.api.plus.PlusPlan
 import io.fitplatform.contracts.api.plus.PlusPurchaseRequest
 import io.fitplatform.contracts.api.plus.PlusStore
@@ -96,6 +97,36 @@ class PlusTest : IntegrationTest() {
     }
 
     @Test
+    fun `whoever pays gives a friend who never had it a month, one a month`() {
+        val me = register(displayName = "Giver")
+        val a = register()
+        val b = register()
+        val stranger = register()
+        for (f in listOf(a, b)) for ((x, y) in listOf(me to f, f to me)) {
+            jdbc.sql("insert into friendship (user_id, friend_id, since) values (:x, :y, now())").param("x", UUID.fromString(x.userId)).param("y", UUID.fromString(y.userId)).update()
+        }
+        fun give(to: TokenResponse) = perform(post(ApiPaths.ME_PLUS_GIFTS, PlusGiftRequest(to.userId), me.accessToken))
+        give(a).problem(409)
+        // Not from a free trial.
+        val token = "giver-${me.userId}"
+        sold[token] = Sale(me.userId, now + 14.days, trial = true)
+        assertTrue(buy(me, token).decode<PlusDto>().let { it.trial && it.giveTo.isEmpty() })
+        sold[token] = Sale(me.userId, now + 45.days)
+        assertEquals(setOf(a.userId, b.userId), buy(me, token).decode<PlusDto>().let { assertFalse(it.trial); it.giveTo.toSet() })
+        give(stranger).problem(409)
+        assertEquals(emptyList(), give(a).decode<PlusDto>().giveTo)
+        plus(a).let {
+            assertTrue(it.active && !it.free && it.giveTo.isEmpty())
+            assertEquals("Giver", it.giftFrom)
+            assertTrue(it.until!! > now + 29.days)
+        }
+        give(b).problem(409)
+        // A month later the other one can have it, and the first never again.
+        jdbc.sql("update plus_gift set at = at - interval '31 days' where giver_id = :u").param("u", UUID.fromString(me.userId)).update()
+        assertEquals(listOf(b.userId), plus(me).giveTo)
+    }
+
+    @Test
     fun `Apple's transactions count when Apple's chain signed them, for the account that paid`() {
         val account = UUID.randomUUID()
         val (chain, key) = chain("1.2.840.113635.100.6.11.1", "1.2.840.113635.100.6.2.1")
@@ -111,6 +142,7 @@ class PlusTest : IntegrationTest() {
         }
         assertEquals(Subscription("200", Instant.fromEpochMilliseconds(until), PlusPlan.MONTHLY), store.check(signed(), account))
         assertEquals(PlusPlan.YEARLY, store.check(signed(product = "plus_yearly"), account).plan)
+        assertTrue(store.check(signed(more = ""","offerType":1,"offerDiscountType":"FREE_TRIAL""""), account).trial)
         fun refuses(text: String) = assertFailsWith<PurchaseRefused> { store.check(text, account) }
         refuses(signed(who = UUID.randomUUID()))
         refuses(signed(product = "other"))
@@ -145,7 +177,7 @@ class PlusTest : IntegrationTest() {
         return listOf("leaf", "middle", "root").map { keys.getCertificate(it) as X509Certificate } to keys.getKey("leaf", "changeit".toCharArray()) as PrivateKey
     }
 
-    private class Sale(val account: String, val until: Instant, val state: String = "SUBSCRIPTION_STATE_ACTIVE", val product: String = "plus_monthly") {
+    private class Sale(val account: String, val until: Instant, val state: String = "SUBSCRIPTION_STATE_ACTIVE", val product: String = "plus_monthly", val trial: Boolean = false) {
         @Volatile var acknowledged = false
     }
 
@@ -161,7 +193,7 @@ class PlusTest : IntegrationTest() {
                         x.requestHeaders.getFirst("Authorization") != "Bearer let-me-in" -> 401 to "{}"
                         path.startsWith("$base/subscriptionsv2/tokens/") -> sold[path.substringAfterLast('/')]?.let { s ->
                             200 to """{"subscriptionState":"${s.state}","acknowledgementState":"ACKNOWLEDGEMENT_STATE_${if (s.acknowledged) "ACKNOWLEDGED" else "PENDING"}",
-                                "externalAccountIdentifiers":{"obfuscatedExternalAccountId":"${s.account}"},"lineItems":[{"productId":"${s.product}","expiryTime":"${s.until}"}]}"""
+                                "externalAccountIdentifiers":{"obfuscatedExternalAccountId":"${s.account}"},"lineItems":[{"productId":"${s.product}","offerPhase":{"${if (s.trial) "freeTrial" else "basePrice"}":{}},"expiryTime":"${s.until}"}]}"""
                         } ?: (404 to "{}")
                         path.startsWith("$base/subscriptions/") && path.endsWith(":acknowledge") -> {
                             val sale = sold.getValue(path.substringAfterLast('/').removeSuffix(":acknowledge"))

@@ -42,7 +42,7 @@ function signOut() {
   tokens = null;
   $('panel').hidden = true;
   $('signin').hidden = false;
-  for (const id of ['counts', 'charts', 'used', 'sources', 'switches', 'people-list', 'person', 'crews-list', 'reports-list', 'server', 'log-list']) $(id).replaceChildren();
+  for (const id of ['online', 'message', 'counts', 'charts', 'used', 'sources', 'switches', 'people-list', 'person', 'crews-list', 'reports-list', 'server', 'log-list']) $(id).replaceChildren();
 }
 
 async function run(work) {
@@ -99,6 +99,7 @@ const DID = {
   REPORT_KEEP: 'Report: nothing wrong with', REPORT_REMOVE: 'Report: removed what was reported of', REPORT_REMOVE_AND_SHUT_OUT: 'Report: removed it and closed the account of',
   TURNED_ON: 'Turned on', TURNED_OFF: 'Turned off', EXPORTED: 'Saved the list of people as a file',
   CREW_CLEAR_NAME: 'Cleared the crew name', CREW_CLOSE: 'Closed the crew',
+  MESSAGE: 'Told everyone', MESSAGE_END: 'Took the message down',
 };
 const USED = {
   PLAN: 'Training plan', FRIENDS: 'Friends', CREW: 'Crew', SHARES_RUNS: 'Show friends their runs', TOWN: 'Town ranking',
@@ -112,7 +113,7 @@ let days = 30;
 
 function showOverview(o) {
   $('counts').replaceChildren(...tiles([
-    [o.accounts, 'accounts'], [o.newThisWeek, 'new this week'], [o.today, 'here today'], [o.activeThisWeek, 'here this week'], [o.outNow, 'out running now'],
+    [o.accounts, 'accounts'], [o.newThisWeek, 'new this week'], [o.today, 'here today'], [o.activeThisWeek, 'here this week'],
     [o.activities, 'activities'], [o.plusPaid, 'have Plus from a store'], [o.plusGiven, 'have Plus as a gift'], [o.shutOut, 'closed accounts'],
   ]));
   $('switches').replaceChildren(...o.switches.map(s => {
@@ -125,9 +126,35 @@ function showOverview(o) {
     if (s.on) button.className = 'tag';
     return row(el('div', {}, el('div', { textContent: title }), muted(s.works ? text : CANT[s.name](s.on))), button);
   }));
+  showMessage(o.message);
   $('open-reports').hidden = o.openReports === 0;
   $('open-reports').textContent = o.openReports;
 }
+
+// What everyone sees on Home.
+function showMessage(m) {
+  const text = el('textarea', { id: 'message-text', maxLength: 160, rows: 2, placeholder: 'One short sentence' });
+  text.setAttribute('aria-label', 'Message for everyone');
+  const length = el('select', {}, ...[[1, 'For a day'], [3, 'For 3 days'], [7, 'For a week'], [30, 'For a month']].map(([v, t]) => el('option', { value: v, textContent: t, selected: v === 7 })));
+  length.setAttribute('aria-label', 'For how long');
+  const send = el('button', { textContent: 'Show it', className: 'main', onclick: () => run(async () => {
+    if (!text.value.trim() || !await ask('Show this to everyone?', text.value.trim(), 'Show it')) return;
+    showOverview(await call('PUT', '/admin/message', { text: text.value, days: Number(length.value) }));
+  }) });
+  const down = m && el('button', { textContent: 'Take it down', onclick: () => run(async () => showOverview(await call('DELETE', '/admin/message'))) });
+  $('message').replaceChildren(...(m ? [row(el('div', {}, el('div', { textContent: m.text }), muted(`Until ${time(m.until)}`)), down)] : []), text, el('div', { className: 'tools' }, length, send));
+}
+
+// Who is here now, asked again while the page shows.
+async function loadOnline() {
+  const o = await call('GET', '/admin/online');
+  $('online').replaceChildren(
+    el('div', { className: 'counts' }, ...tiles([[o.people.length, 'online now'], [o.outNow, 'out running now']])),
+    el('div', { className: 'names' }, ...o.people.slice(0, 30).map(p => el('button', { className: 'link', textContent: p.name, onclick: () => run(() => openPerson(p.id)) }))),
+    ...(o.people.length > 30 ? [muted(`and ${number(o.people.length - 30)} more`)] : []),
+  );
+}
+setInterval(() => { if (tokens && !document.hidden && !$('panel').hidden && !$('overview').hidden) loadOnline().catch(() => {}); }, 20000);
 
 const SVG = 'http://www.w3.org/2000/svg';
 function svg(tag, attributes, ...children) {
@@ -180,7 +207,7 @@ function shares(list, whole) {
 
 async function loadOverview() {
   chips('range', [[7, '7 days'], [30, '30 days'], [90, '90 days'], [365, 'A year']], days, n => { days = n; return loadOverview(); });
-  const [o, n] = await Promise.all([call('GET', '/admin/overview'), call('GET', `/admin/numbers?days=${days}`)]);
+  const [o, n] = await Promise.all([call('GET', '/admin/overview'), call('GET', `/admin/numbers?days=${days}`), loadOnline()]);
   showOverview(o);
   const sum = key => n.days.reduce((all, l) => all + l[key], 0);
   const people = chart('People who opened the app', n.days, 'people', 0);
@@ -200,12 +227,12 @@ const state = p => [p.owner ? 'Owner' : p.admin ? 'Admin' : null, p.plusPaidUnti
 function personRow(p) {
   return el('button', { className: 'row person', onclick: () => run(() => openPerson(p.id)) },
     el('div', {}, el('div', { textContent: p.name }), muted(p.email)),
-    el('div', { className: 'end' }, el('div', {}, p.shutOut ? el('span', { className: 'bad', textContent: 'Closed ' }) : null, el('span', { className: 'tag', textContent: state(p) })),
+    el('div', { className: 'end' }, el('div', {}, p.shutOut ? el('span', { className: 'bad', textContent: 'Closed ' }) : null, el('span', { className: 'tag', textContent: [p.online ? 'Online' : null, state(p)].filter(Boolean).join(', ') })),
       muted(`${some(p.activities, 'activity', 'activities')}${p.lastSeenAt ? `, seen ${day(p.lastSeenAt)}` : ''}`)));
 }
 
 async function loadPeople(more = false) {
-  chips('shown', [['ALL', 'Everyone'], ['ACTIVE', 'Here this week'], ['QUIET', 'Quiet for a month'], ['PLUS', 'Plus'], ['ADMINS', 'Admins'], ['CLOSED', 'Closed']], shown, v => { shown = v; return loadPeople(); });
+  chips('shown', [['ALL', 'Everyone'], ['ACTIVE', 'Here this week'], ['QUIET', 'Quiet for a month'], ['ONLINE', 'Online now'], ['PLUS', 'Plus'], ['ADMINS', 'Admins'], ['CLOSED', 'Closed']], shown, v => { shown = v; return loadPeople(); });
   const asked = new URLSearchParams({ q: $('search').value, show: shown, sort: $('sort').value, from: more ? listed.length : 0 });
   const page = await call('GET', `/admin/people?${asked}`);
   listed = more ? [...listed, ...page.people] : page.people;

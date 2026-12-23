@@ -46,6 +46,7 @@ import io.fitplatform.contracts.api.journey.JourneysDto
 import io.fitplatform.contracts.api.journey.NewJourneyRequest
 import io.fitplatform.contracts.api.journey.NewLetterRequest
 import io.fitplatform.contracts.api.journey.PlanLetterDto
+import io.fitplatform.contracts.api.news.NewsDto
 import io.fitplatform.contracts.api.plan.AdviceAnswerRequest
 import io.fitplatform.contracts.api.plan.CreatePlanBreakRequest
 import io.fitplatform.contracts.api.plan.PlanAdviceDto
@@ -55,6 +56,7 @@ import io.fitplatform.contracts.api.plan.RunningZonesDto
 import io.fitplatform.contracts.api.plan.SetPlanStrengthRequest
 import io.fitplatform.contracts.api.plan.TrainingGoal
 import io.fitplatform.contracts.api.plus.PlusDto
+import io.fitplatform.contracts.api.plus.PlusGiftRequest
 import io.fitplatform.contracts.api.plus.PlusPurchaseRequest
 import io.fitplatform.contracts.api.progress.ProgressDto
 import io.fitplatform.contracts.api.ContractsJson
@@ -381,6 +383,10 @@ class FitApi(engine: HttpClientEngine, config: ApiConfig, private val session: S
     suspend fun pickSegment(part: SegmentRequest): TownPlayDto = client.post(ApiPaths.STREET_SEGMENTS) { setBody(part) }.bodyOrThrow()
 
     suspend fun dropSegment(id: String): TownPlayDto = client.delete(ApiPaths.streetSegment(id)).bodyOrThrow()
+
+    suspend fun news(): NewsDto = client.get(ApiPaths.NEWS).bodyOrThrow()
+
+    suspend fun givePlus(friendId: String): PlusDto = client.post(ApiPaths.ME_PLUS_GIFTS) { setBody(PlusGiftRequest(friendId)) }.bodyOrThrow()
 
     suspend fun plus(): PlusDto = client.get(ApiPaths.ME_PLUS).bodyOrThrow()
 

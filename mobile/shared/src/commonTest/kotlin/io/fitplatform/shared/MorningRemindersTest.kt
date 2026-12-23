@@ -35,6 +35,8 @@ class MorningRemindersTest {
         override fun save(reminder: MorningReminder) { r = reminder }
         var news = RunNewsSettings()
         override fun readNews() = news
+        var ends: Instant? = null
+        override fun trialEnds() = ends
     }
 
     private class Phone : Notifier {
@@ -76,6 +78,16 @@ class MorningRemindersTest {
                 "2026-12-17T06:00:00Z Today: Easy run / 5.4 km, about 30 min", "2026-12-21T06:00:00Z Today: Easy run / 5.4 km, about 30 min"),
             phone.scheduled!!.map { "${it.at} ${it.title} / ${it.text}" },
         )
+    }
+
+    @Test
+    fun aTrialIsToldTwoDaysBeforeItEndsWhateverElseIsOff() = runTest {
+        val phone = Phone()
+        val settings = Saved(MorningReminder(on = false)).apply { news = RunNewsSettings(weekly = false, skipped = false); ends = Instant.parse("2026-12-20T18:00:00Z") }
+        reminders(training(), settings, phone).refresh()
+        assertEquals(listOf("2026-12-18T09:00:00Z Your free trial ends 20 Dec"), phone.scheduled!!.map { "${it.at} ${it.title}" })
+        reminders(training(), settings, phone, now = "2026-12-18T10:00:00Z").refresh()
+        assertEquals(emptyList(), phone.scheduled)
     }
 
     @Test

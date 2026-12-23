@@ -13,6 +13,7 @@ import io.fitplatform.shared.gym.GymDrafts
 import io.fitplatform.shared.gym.GymEditViewModel
 import io.fitplatform.shared.gym.GymViewModel
 import io.fitplatform.shared.home.EasyCardBook
+import io.fitplatform.shared.home.HomeNews
 import io.fitplatform.shared.home.YearSeen
 import io.fitplatform.shared.journey.JourneyViewModel
 import io.fitplatform.shared.legal.AgreeViewModel
@@ -92,7 +93,8 @@ val sharedModule = module {
     viewModelOf(::SafetyViewModel)
     viewModelOf(::WelcomeViewModel)
     viewModel { FriendsViewModel(get(), get(), get(), get(), get()) }
-    single { PlusBook(get(), getOrNull()) }
+    single { PlusBook(get(), getOrNull(), get(), onTrial = { get<MorningReminders>().refreshQuietly() }) }
+    single { HomeNews(get(), get()) }
     viewModel { PlusViewModel(get(), getOrNull()) }
     viewModel { TownPlayViewModel(get(), get()) }
     viewModelOf(::ProfileViewModel)

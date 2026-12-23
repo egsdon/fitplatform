@@ -365,6 +365,7 @@ class OpenApiGenerator(
             "Friends" to "Your friends by points, and the one-time codes that make friends.",
             "TownPlay" to "Games in your town: segments and the treasure run.",
             "Plus" to "FitPlatform Plus, the subscription.",
+            "News" to "What everyone is told on Home.",
             "TownRank" to "The ranking of the runners in your town.",
             "Safety" to "Reporting and blocking people.",
             "Admin" to "What the admin panel at /admin uses. For admins only: anyone else gets `403`.",

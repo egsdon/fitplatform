@@ -5,6 +5,7 @@ import io.fitplatform.contracts.api.friends.GhostDto
 import io.fitplatform.contracts.api.friends.LiveAnswerDto
 import io.fitplatform.contracts.api.friends.LiveCheer
 import io.fitplatform.contracts.api.friends.LiveUpdateRequest
+import io.fitplatform.contracts.api.news.NewsDto
 import io.fitplatform.contracts.api.plus.PlusDto
 import io.fitplatform.contracts.api.plus.PlusStore
 import io.fitplatform.contracts.api.streets.TownPlayDto
@@ -38,4 +39,12 @@ interface PlusRepository {
 
     /** Bought in the phone's store: the server checks [proof] with it. */
     suspend fun bought(store: PlusStore, proof: String): Outcome<PlusDto>
+
+    /** A month for one of [PlusDto.giveTo]. */
+    suspend fun give(friendId: String): Outcome<PlusDto> = Outcome.Failure(AppError.NotFound)
+}
+
+/** What everyone is told. Asking says that the app is in front, so nothing in the background asks. */
+interface NewsRepository {
+    suspend fun get(): Outcome<NewsDto>
 }

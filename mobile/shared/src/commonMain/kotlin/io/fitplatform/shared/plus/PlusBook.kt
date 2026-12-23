@@ -6,13 +6,19 @@ import io.fitplatform.contracts.api.plus.PlusStore
 import io.fitplatform.domain.AppError
 import io.fitplatform.domain.Outcome
 import io.fitplatform.domain.PlusRepository
+import io.fitplatform.domain.ReminderSettings
+import io.fitplatform.shared.reminders.MorningReminders
+import kotlin.time.Duration.Companion.days
+import kotlin.time.Instant
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.datetime.DatePeriod
 import kotlinx.datetime.DateTimeUnit
 import kotlinx.datetime.LocalDate
+import kotlinx.datetime.TimeZone
 import kotlinx.datetime.plus
+import kotlinx.datetime.toLocalDateTime
 
 /** How an attempt to buy ended. */
 sealed interface Purchase {
@@ -54,6 +60,10 @@ fun List<PlusOffer>.yearSaves(): Int? {
     return if (months <= 0) null else ((1 - year / months) * 100).toInt().takeIf { it > 0 }
 }
 
+/** The day a free trial ends, once it is close. */
+fun PlusDto.trialLastDay(now: Instant, zone: TimeZone): LocalDate? =
+    until?.takeIf { active && trial && it - now <= MorningReminders.TRIAL_NOTICE_DAYS.days }?.toLocalDateTime(zone)?.date
+
 /** The phone's own store. */
 interface PlusShop {
     val store: PlusStore
@@ -72,13 +82,26 @@ interface PlusShop {
 }
 
 /** Whether Plus is on, and the way to its page from whatever needs it. */
-class PlusBook(private val repo: PlusRepository, private val shop: PlusShop? = null) {
+class PlusBook(
+    private val repo: PlusRepository,
+    private val shop: PlusShop? = null,
+    private val settings: ReminderSettings? = null,
+    /** A trial began, ended or moved: its reminder too. */
+    private val onTrial: suspend () -> Unit = {},
+) {
     private val _state = MutableStateFlow<PlusDto?>(null)
     val state: StateFlow<PlusDto?> = _state.asStateFlow()
     private val _asked = MutableStateFlow(false)
 
     /** Its page should open. */
     val asked: StateFlow<Boolean> = _asked.asStateFlow()
+
+    private val _gift = MutableStateFlow<String?>(null)
+
+    /** Who gave you Plus, until that was seen. */
+    val gift: StateFlow<String?> = _gift.asStateFlow()
+
+    fun open() { _asked.value = true }
 
     /** [then] with Plus, or while nobody knows: the server has the last word. Its page without. */
     fun need(then: () -> Unit) {
@@ -90,7 +113,7 @@ class PlusBook(private val repo: PlusRepository, private val shop: PlusShop? = n
     /** Asks the server; one that ran out may have been renewed, which the store knows first. */
     suspend fun refresh() {
         val now = (repo.get() as? Outcome.Success)?.value ?: return
-        _state.value = now
+        set(now)
         if (!now.active) restore()
     }
 
@@ -101,13 +124,38 @@ class PlusBook(private val repo: PlusRepository, private val shop: PlusShop? = n
     }
 
     suspend fun bought(proof: String): AppError? = when (val r = repo.bought(shop!!.store, proof)) {
-        is Outcome.Success -> null.also { _state.value = r.value }
+        is Outcome.Success -> null.also { set(r.value) }
         is Outcome.Failure -> r.error
     }
+
+    /** A month of Plus for a friend. Null when it worked. */
+    suspend fun give(friendId: String): AppError? = when (val r = repo.give(friendId)) {
+        is Outcome.Success -> null.also { set(r.value) }
+        is Outcome.Failure -> r.error
+    }
+
+    private suspend fun set(plus: PlusDto) {
+        _state.value = plus
+        _gift.value = plus.giftFrom?.takeIf { plus.key() != settings?.giftSeen() }
+        val ends = plus.until?.takeIf { plus.active && plus.trial }
+        if (settings != null && settings.trialEnds() != ends) {
+            settings.setTrialEnds(ends)
+            onTrial()
+        }
+    }
+
+    fun giftSeen() {
+        _state.value?.let { settings?.seeGift(it.key()) }
+        _gift.value = null
+    }
+
+    private fun PlusDto.key() = "$giftFrom|$until"
 
     /** Signed out. */
     fun forget() {
         _state.value = null
+        _gift.value = null
+        settings?.setTrialEnds(null)
         _asked.value = false
     }
 }

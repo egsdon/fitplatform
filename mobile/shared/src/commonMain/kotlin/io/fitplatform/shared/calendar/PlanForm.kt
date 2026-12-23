@@ -200,7 +200,7 @@ fun PlanDraftScreen(goal: TrainingGoal?, onBack: () -> Unit, onCreated: (String)
             SkyTop(hills = goalHills(s.goal), room = 150.dp, lines = GoalLine, dots = listOf(SkyDot(along, 8.dp, FitColors.Accent), GoalFlag)) {
                 StepBar(s.step, s.steps)
                 AnimatedContent(s.step, transitionSpec = { fadeIn(tween(240)) togetherWith fadeOut(tween(120)) }, label = "question") { step ->
-                    Text(stringResource(question(step, s.goal)), Modifier.padding(top = 18.dp).semantics { heading() }, style = MaterialTheme.typography.headlineMedium)
+                    Text(stringResource(question(step, s.goal)), Modifier.padding(top = 8.dp).semantics { heading() }, style = MaterialTheme.typography.headlineMedium)
                 }
             }
         },
@@ -292,7 +292,7 @@ private fun question(step: PlanStep, goal: TrainingGoal): StringResource = when 
 @Composable
 private fun StepBar(step: PlanStep, steps: List<PlanStep>) {
     val words = stringResource(Res.string.plan_step_of, step.ordinal + 1, steps.size)
-    Row(Modifier.fillMaxWidth().semantics { contentDescription = words }, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+    Row(Modifier.fillMaxWidth().semantics { contentDescription = words }.padding(vertical = 10.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
         steps.forEach { each ->
             val color by animateColorAsState(if (each.ordinal <= step.ordinal) FitColors.Accent else FitColors.Field, tween(320), label = "step-bar")
             Box(Modifier.weight(1f).height(4.dp).clip(CircleShape).background(color))

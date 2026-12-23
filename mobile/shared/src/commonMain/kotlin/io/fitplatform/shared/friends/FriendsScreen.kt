@@ -15,6 +15,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -107,6 +108,11 @@ import io.fitplatform.shared.resources.crew_text
 import io.fitplatform.shared.resources.crew_title
 import io.fitplatform.shared.resources.friends_share_race
 import io.fitplatform.shared.resources.friends_share_race_text
+import io.fitplatform.shared.resources.plus_give
+import io.fitplatform.shared.resources.plus_give_ok
+import io.fitplatform.shared.resources.plus_give_text
+import io.fitplatform.shared.resources.plus_give_title
+import io.fitplatform.shared.resources.plus_given
 import io.fitplatform.shared.resources.relay_start
 import io.fitplatform.shared.resources.relay_stop
 import io.fitplatform.shared.resources.relay_stop_ok
@@ -151,6 +157,7 @@ import io.fitplatform.shared.ui.SkyTop
 import io.fitplatform.shared.ui.TestTags
 import io.fitplatform.shared.ui.loadingPart
 import io.fitplatform.shared.ui.messagePart
+import io.fitplatform.shared.uiText
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -313,6 +320,10 @@ fun FriendsScreen(onBack: () -> Unit) {
     var betting by remember { mutableStateOf<FriendDto?>(null) }
     var relay by remember { mutableStateOf<RelayAsk?>(null) }
     val plus = koinInject<PlusBook>()
+    val plusNow by plus.state.collectAsStateWithLifecycle()
+    var giving by remember { mutableStateOf<FriendDto?>(null) }
+    var given by remember { mutableStateOf<Pair<UiText, Boolean>?>(null) }
+    val scope = rememberCoroutineScope()
     KeepLooking(vm, always = true)
     LifecycleResumeEffect(Unit) {
         vm.refresh()
@@ -334,6 +345,7 @@ fun FriendsScreen(onBack: () -> Unit) {
         onRefresh = vm::refresh,
     ) {
         s.error?.let { messagePart(UiText.Plain(it), true, vm::dismissError) }
+        given?.let { (text, wrong) -> messagePart(text, wrong, { given = null }, key = "given") }
         if (s.friends == null) {
             if (s.busy) loadingPart() else part(key = "again") { FitSecondaryButton(stringResource(Res.string.action_try_again), vm::refresh, Modifier.fillMaxWidth()) }
             return@FitPage
@@ -430,11 +442,21 @@ fun FriendsScreen(onBack: () -> Unit) {
                 { picked = null; vm.rival(f.id.takeIf { !rival }) }, Modifier.fillMaxWidth().testTag(TestTags.MAKE_RIVAL),
             )
             FitSecondaryButton(stringResource(Res.string.bet_ask), { picked = null; plus.need { betting = f } }, Modifier.fillMaxWidth().padding(top = 8.dp).testTag(TestTags.BET_ASK), container = FitColors.Lifted)
+            if (f.id in plusNow?.giveTo.orEmpty()) {
+                FitSecondaryButton(stringResource(Res.string.plus_give), { picked = null; giving = f }, Modifier.fillMaxWidth().padding(top = 8.dp).testTag(TestTags.PLUS_GIVE), container = FitColors.Lifted)
+            }
             FitSecondaryButton(stringResource(Res.string.friends_remove), { picked = null; removing = f }, Modifier.fillMaxWidth().padding(top = 8.dp), container = FitColors.Lifted)
             FitTextButton(stringResource(Res.string.safety_open), { picked = null; other = Other(f.id, f.name) }, Modifier.fillMaxWidth().padding(top = 4.dp).testTag(TestTags.SAFETY))
         }
     }
     other?.let { SafetySheet(it, onBlocked = vm::refresh, onDismiss = { other = null }) }
+    giving?.let { f ->
+        ConfirmDialog(
+            stringResource(Res.string.plus_give_title, f.name), stringResource(Res.string.plus_give_text), stringResource(Res.string.plus_give_ok),
+            onConfirm = { scope.launch { given = plus.give(f.id)?.let { UiText.Plain(it.userMessage()) to true } ?: (uiText(Res.string.plus_given, f.name) to false) } },
+            onDismiss = { giving = null },
+        )
+    }
     removing?.let { f ->
         ConfirmDialog(
             stringResource(Res.string.friends_remove_title, f.name), stringResource(Res.string.friends_remove_text), stringResource(Res.string.friends_remove),

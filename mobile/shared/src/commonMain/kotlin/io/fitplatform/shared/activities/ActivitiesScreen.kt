@@ -24,6 +24,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
@@ -50,6 +51,7 @@ import io.fitplatform.designsystem.StatGrid
 import io.fitplatform.designsystem.StatValue
 import io.fitplatform.designsystem.part
 import io.fitplatform.domain.ActivitySummary
+import io.fitplatform.domain.ProfileRepository
 import io.fitplatform.domain.ServerClock
 import io.fitplatform.shared.Dates
 import io.fitplatform.shared.UiText
@@ -60,6 +62,8 @@ import io.fitplatform.shared.friends.FriendsUnderRun
 import io.fitplatform.shared.friends.FriendsViewModel
 import io.fitplatform.shared.friends.KeepLooking
 import io.fitplatform.shared.friends.LiveCard
+import io.fitplatform.shared.profile.Avatar
+import io.fitplatform.shared.profile.PhotoViewModel
 import io.fitplatform.shared.resolve
 import io.fitplatform.shared.resources.Res
 import io.fitplatform.shared.resources.activities_empty_text
@@ -90,6 +94,7 @@ import kotlinx.datetime.minus
 import kotlinx.datetime.plus
 import kotlinx.datetime.toLocalDateTime
 import org.jetbrains.compose.resources.stringResource
+import org.koin.compose.koinInject
 import org.koin.compose.viewmodel.koinViewModel
 
 /**
@@ -102,6 +107,8 @@ fun ActivitiesScreen(onOpen: (String) -> Unit, modifier: Modifier = Modifier, ch
     val s by vm.state.collectAsStateWithLifecycle()
     val friendsVm = koinViewModel<FriendsViewModel>()
     val f by friendsVm.state.collectAsStateWithLifecycle()
+    val me by koinInject<ProfileRepository>().let { repo -> remember(repo) { repo.observe() } }.collectAsStateWithLifecycle(null)
+    val photo by koinViewModel<PhotoViewModel>().state.collectAsStateWithLifecycle()
     /** The run whose comments are open. */
     var talk by rememberSaveable { mutableStateOf<String?>(null) }
 
@@ -165,7 +172,7 @@ fun ActivitiesScreen(onOpen: (String) -> Unit, modifier: Modifier = Modifier, ch
                 }
                 items(list, key = { it.id }, contentType = { if (it.own != null) "card" else "friend" }) { item ->
                     PagePart(Modifier.padding(bottom = 14.dp)) {
-                        item.own?.let { a -> ActivityCard(a, s.units, ActivityFormat.startWords(a.startAt, a.utcOffsetS, zone, today), s.trophies[a.id], chosen, social[a.id], { talk = a.id }) { onOpen(a.id) } }
+                        item.own?.let { a -> ActivityCard(a, me?.displayName.orEmpty(), photo.photo, s.units, ActivityFormat.startWords(a.startAt, a.utcOffsetS, zone, today), s.trophies[a.id], chosen, social[a.id], { talk = a.id }) { onOpen(a.id) } }
                         item.theirs?.let { r ->
                             FriendRunCard(
                                 r, s.units, ActivityFormat.startWords(r.startAt, r.utcOffsetS, zone, today), f.busy,
@@ -233,25 +240,34 @@ private fun WeekTitle(monday: LocalDate, today: LocalDate, list: List<ActivitySu
     SectionTitle(title.resolve(), remark = run?.let { stringResource(Res.string.activities_week_ran, it.resolve()) })
 }
 
-/** One activity in the feed: what it looked like, its name and when, your note, and its numbers. */
+/** Whose it is and when: the top of every card in the feed. */
 @Composable
-internal fun ActivityCard(a: ActivitySummary, units: UnitSystem, over: UiText, trophy: Trophy? = null, chosen: Chosen? = null, friends: CheeredRunDto? = null, onTalk: () -> Unit = {}, onClick: () -> Unit) {
+internal fun FeedWho(name: String, photo: ImageBitmap?, over: UiText, modifier: Modifier = Modifier, end: @Composable () -> Unit = {}) {
+    Row(modifier, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        Avatar(name, photo, 40.dp)
+        Column(Modifier.weight(1f)) {
+            Text(name, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(over.resolve(), style = MaterialTheme.typography.bodySmall, color = FitColors.Muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        }
+        end()
+    }
+}
+
+/** One of your activities in the feed: you and when, its name, your note, its numbers, and what it looked like. */
+@Composable
+internal fun ActivityCard(a: ActivitySummary, me: String, photo: ImageBitmap?, units: UnitSystem, over: UiText, trophy: Trophy? = null, chosen: Chosen? = null, friends: CheeredRunDto? = null, onTalk: () -> Unit = {}, onClick: () -> Unit) {
     val marked = chosen?.let { it.id == a.id }
     FitCard(Modifier.fillMaxWidth().testTag(TestTags.ACTIVITY_CARD).marked(marked), onClick = onClick, padding = PaddingValues(0.dp), color = if (marked == true) FitColors.Raised else FitColors.Top) {
-        RunMedia(a, Modifier.fillMaxWidth().height(if (a.photos.isNotEmpty()) 240.dp else if (a.polyline != null) 180.dp else 110.dp))
-        Column(Modifier.padding(horizontal = 18.dp, vertical = 14.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                Column(Modifier.weight(1f)) {
-                    Text(a.name.ifBlank { ActivityFormat.sportLabel(a.sport).resolve() }, style = MaterialTheme.typography.titleLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    Text(over.resolve(), style = MaterialTheme.typography.bodyMedium, color = FitColors.Muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                }
-                if (trophy != null) TrophyBadge(trophy, size = 44.dp)
-            }
-            a.note?.let { Text(it, Modifier.padding(top = 8.dp), style = MaterialTheme.typography.bodyLarge, maxLines = 3, overflow = TextOverflow.Ellipsis) }
+        Column(Modifier.padding(horizontal = 18.dp, vertical = 16.dp)) {
+            FeedWho(me, photo, over) { if (trophy != null) TrophyBadge(trophy, size = 40.dp) }
+            Text(a.name.ifBlank { ActivityFormat.sportLabel(a.sport).resolve() }, Modifier.padding(top = 12.dp), style = MaterialTheme.typography.titleLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            a.note?.let { Text(it, Modifier.padding(top = 4.dp), style = MaterialTheme.typography.bodyLarge, maxLines = 3, overflow = TextOverflow.Ellipsis) }
             val size = ActivityFormat.size(a, units)?.let { StatValue(it.resolve(), stringResource(if ((a.distanceM ?: 0.0) > 0) Res.string.detail_distance else Res.string.detail_time)) }
             StatGrid((listOfNotNull(size) + mainStats(a, units)).take(3), Modifier.padding(top = 12.dp), style = MaterialTheme.typography.titleLarge)
-            if (friends != null) Column(Modifier.fillMaxWidth().clickable(onClick = onTalk)) { FriendsUnderRun(friends) }
         }
+        // Without a photo or a way there is nothing to see.
+        if (a.photos.isNotEmpty() || a.polyline != null) RunMedia(a, Modifier.fillMaxWidth().height(if (a.photos.isNotEmpty()) 240.dp else 180.dp))
+        if (friends != null) Column(Modifier.fillMaxWidth().clickable(onClick = onTalk).padding(horizontal = 18.dp).padding(bottom = 16.dp)) { FriendsUnderRun(friends) }
     }
 }
 

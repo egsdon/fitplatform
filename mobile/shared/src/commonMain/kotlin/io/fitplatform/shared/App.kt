@@ -82,6 +82,7 @@ import io.fitplatform.shared.calendar.WorkoutStart
 import io.fitplatform.shared.friends.FriendsScreen
 import io.fitplatform.shared.gym.GymEditScreen
 import io.fitplatform.shared.gym.GymScreen
+import io.fitplatform.shared.home.HomeNews
 import io.fitplatform.shared.home.HomeScreen
 import io.fitplatform.shared.journey.JourneyScreen
 import io.fitplatform.shared.legal.AgreeScreen
@@ -231,6 +232,8 @@ private fun MainShell() {
     // Whatever needs Plus leads to its page.
     val plus = koinInject<PlusBook>()
     LaunchedEffect(plus, owner) { owner.repeatOnLifecycle(Lifecycle.State.STARTED) { plus.refresh() } }
+    val news = koinInject<HomeNews>()
+    LaunchedEffect(news, owner) { owner.repeatOnLifecycle(Lifecycle.State.STARTED) { news.follow() } }
     val plusAsked by plus.asked.collectAsStateWithLifecycle()
     LaunchedEffect(plusAsked) {
         if (plusAsked) {

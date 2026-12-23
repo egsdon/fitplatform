@@ -1,6 +1,7 @@
 package io.fitplatform.backend.openapi
 
 import io.fitplatform.backend.admin.AdminCrewRequest
+import io.fitplatform.backend.admin.AdminMessageRequest
 import io.fitplatform.backend.admin.AdminPaths
 import io.fitplatform.backend.admin.AdminPersonRequest
 import io.fitplatform.backend.admin.AdminReportDto
@@ -48,6 +49,7 @@ import io.fitplatform.contracts.api.plan.BreakReason
 import io.fitplatform.contracts.api.plan.CreatePlanBreakRequest
 import io.fitplatform.contracts.api.plan.PlanBreakDto
 import io.fitplatform.contracts.api.plan.SetPlanStrengthRequest
+import io.fitplatform.contracts.api.plus.PlusGiftRequest
 import io.fitplatform.contracts.api.plus.PlusPurchaseRequest
 import io.fitplatform.contracts.api.plus.PlusStore
 import io.fitplatform.contracts.api.rank.TownRankRequest
@@ -423,6 +425,8 @@ class OpenApiDocumentTest : IntegrationTest() {
         api.call("plusPlus", 200, get(ApiPaths.ME_PLUS, token))
         api.call("plusBought", 422, post(ApiPaths.ME_PLUS, PlusPurchaseRequest(PlusStore.APPLE, "nothing"), token))
         api.call("plusBought", 503, post(ApiPaths.ME_PLUS, PlusPurchaseRequest(PlusStore.GOOGLE, "nothing"), token))
+        api.call("plusGive", 409, post(ApiPaths.ME_PLUS_GIFTS, PlusGiftRequest("nobody"), token))
+        api.call("newsNews", 200, get(ApiPaths.NEWS, token))
         api.call("friendsCrew", 200, put(ApiPaths.FRIENDS_CREW, CrewRequest(null), token))
         api.call("friendsCrew", 404, put(ApiPaths.FRIENDS_CREW, CrewRequest("nothing"), token))
         api.call("accountAgree", 200, put(ApiPaths.ME_TERMS, AgreeRequest(Terms.VERSION), token))
@@ -454,6 +458,10 @@ class OpenApiDocumentTest : IntegrationTest() {
         val report = api.call("adminReports", 200, get(AdminPaths.REPORTS, token)).decode<List<AdminReportDto>>().first { it.person == runner.userId }
         api.call("adminSettle", 200, post("${AdminPaths.REPORTS}/${report.id}", AdminReportRequest(ReportAction.KEEP), token))
         api.call("adminSettle", 404, post("${AdminPaths.REPORTS}/${report.id}", AdminReportRequest(ReportAction.KEEP), token))
+        api.call("adminOnline", 200, get(AdminPaths.ONLINE, token))
+        api.call("adminTell", 200, put(AdminPaths.MESSAGE, AdminMessageRequest("Hello"), token))
+        api.call("adminTell", 400, put(AdminPaths.MESSAGE, AdminMessageRequest(" "), token))
+        api.call("adminUntell", 200, delete(AdminPaths.MESSAGE, token))
         api.call("adminTurn", 200, put(AdminPaths.SWITCHES, AdminSwitchRequest(Switch.PLUS_REQUIRED, false), token))
         api.call("adminTurn", 409, put(AdminPaths.SWITCHES, AdminSwitchRequest(Switch.OPEN_SIGN_UP, true), token))
         jdbc.sql("delete from server_switch").update()

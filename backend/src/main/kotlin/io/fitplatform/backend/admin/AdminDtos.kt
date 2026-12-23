@@ -23,6 +23,8 @@ object AdminPaths {
     const val REPORTS = "$BASE/reports"
     const val REPORT = "$REPORTS/{id}"
     const val SWITCHES = "$BASE/switches"
+    const val ONLINE = "$BASE/online"
+    const val MESSAGE = "$BASE/message"
 }
 
 /** Counts only: nobody's routes or health data. */
@@ -42,9 +44,26 @@ data class AdminOverviewDto(
     val plusPaid: Int,
     val plusGiven: Int,
     val switches: List<AdminSwitchDto>,
+    /** On everyone's Home now. */
+    val message: AdminMessageDto? = null,
     /** What admins did last, newest first. */
     val log: List<AdminLogDto>,
 )
+
+@Serializable
+data class AdminMessageDto(val text: String, @Serializable(with = IsoInstantSerializer::class) val until: Instant)
+
+/** `PUT`: replaces the one before. */
+@Serializable
+data class AdminMessageRequest(val text: String, val days: Int = 7) {
+    companion object {
+        const val MOST = 160
+    }
+}
+
+/** Who has the app in front of them now, and how many friends can watch running. */
+@Serializable
+data class AdminOnlineDto(val people: List<AdminNameDto>, val outNow: Int)
 
 /** [works] is false when the server can't do it, such as open sign-up without a mail account. */
 @Serializable
@@ -71,6 +90,8 @@ data class AdminPersonDto(
     @Serializable(with = IsoInstantSerializer::class) val plusGiftUntil: Instant? = null,
     /** Bought in a store. */
     @Serializable(with = IsoInstantSerializer::class) val plusPaidUntil: Instant? = null,
+    /** Has the app in front of them now. */
+    val online: Boolean = false,
 )
 
 enum class PersonAction {
@@ -139,6 +160,7 @@ enum class PeopleShown {
     /** Not in the last 30. */
     QUIET,
     PLUS,
+    ONLINE,
     ADMINS,
     CLOSED,
 }

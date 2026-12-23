@@ -12,9 +12,6 @@ import io.fitplatform.contracts.api.activity.Sport
 import io.fitplatform.contracts.api.friends.LiveRunDto
 import io.fitplatform.contracts.api.plan.ScheduledWorkoutStatus
 import io.fitplatform.designsystem.RowsCard
-import io.fitplatform.designsystem.SkyHills
-import io.fitplatform.designsystem.SkyLine
-import io.fitplatform.designsystem.TrailColor
 import io.fitplatform.domain.ServerClock
 import io.fitplatform.shared.UiText
 import io.fitplatform.shared.calendar.AdviceViewModel
@@ -30,6 +27,8 @@ import io.fitplatform.shared.friends.FriendsViewModel
 import io.fitplatform.shared.friends.KeepLooking
 import io.fitplatform.shared.journey.JourneyCard
 import io.fitplatform.shared.journey.JourneyViewModel
+import io.fitplatform.shared.plus.PlusBook
+import io.fitplatform.shared.plus.trialLastDay
 import io.fitplatform.shared.profile.AvatarButton
 import io.fitplatform.shared.progress.RecoveryFormat
 import androidx.compose.foundation.clickable
@@ -90,6 +89,9 @@ import io.fitplatform.shared.resources.home_nothing_today_title
 import io.fitplatform.shared.resources.home_outside
 import io.fitplatform.shared.resources.home_rest_day_title
 import io.fitplatform.shared.resources.home_start_run
+import io.fitplatform.shared.resources.plus_gift_home
+import io.fitplatform.shared.resources.plus_trial_cancel
+import io.fitplatform.shared.resources.plus_trial_ends
 import io.fitplatform.shared.resources.profile_title
 import androidx.compose.ui.text.style.TextOverflow
 import io.fitplatform.shared.activities.ActivityTile
@@ -190,6 +192,11 @@ fun HomeScreen(
     val together by friends.state.collectAsStateWithLifecycle()
     val rival = together.friends?.rival
     KeepLooking(friends, always = false)
+    val news = koinInject<HomeNews>()
+    val message by news.message.collectAsStateWithLifecycle()
+    val plusBook = koinInject<PlusBook>()
+    val plus by plusBook.state.collectAsStateWithLifecycle()
+    val gift by plusBook.gift.collectAsStateWithLifecycle()
     val rank by vm.rank.collectAsStateWithLifecycle()
     // Until it is known whether there are friends, nothing: the other hill would show for a moment.
     val climb = remember(together.friends, together.error, rank) {
@@ -264,6 +271,16 @@ fun HomeScreen(
         },
     ) {
         messagePart(s.message, s.messageIsError, vm::dismissMessage)
+        message?.let { messagePart(UiText.Plain(it.text), false, news::close, key = "news") }
+        gift?.let { messagePart(uiText(Res.string.plus_gift_home, it), false, plusBook::giftSeen, key = "gift") }
+        plus?.trialLastDay(ServerClock.now(), zone)?.let { day ->
+            part(key = "trial") {
+                FitCard(Modifier.padding(bottom = 14.dp).testTag(TestTags.HOME_TRIAL), onClick = plusBook::open) {
+                    Text(stringResource(Res.string.plus_trial_ends, Dates.dayMonth(day).resolve()), style = MaterialTheme.typography.titleMedium)
+                    Text(stringResource(Res.string.plus_trial_cancel), style = MaterialTheme.typography.bodyMedium, color = FitColors.Muted)
+                }
+            }
+        }
         garmin.error?.let { messagePart(UiText.Plain(it), true, sending::dismissError, key = "garmin-error") }
         if (recording.active) part(key = "recording") { Box(Modifier.padding(bottom = 14.dp)) { RecordingCard(recording, s.units, onRecord) } }
         else if (recording.waiting > 0) part(key = "recording") { SmallNote(pluralStringResource(Res.plurals.record_waiting, recording.waiting, recording.waiting), Modifier.padding(bottom = 14.dp)) }

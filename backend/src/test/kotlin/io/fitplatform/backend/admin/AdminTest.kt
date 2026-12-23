@@ -2,6 +2,7 @@ package io.fitplatform.backend.admin
 
 import io.fitplatform.backend.IntegrationTest
 import io.fitplatform.backend.decode
+import io.fitplatform.backend.delete
 import io.fitplatform.backend.get
 import io.fitplatform.backend.post
 import io.fitplatform.backend.postAction
@@ -11,6 +12,7 @@ import io.fitplatform.contracts.api.auth.LoginRequest
 import io.fitplatform.contracts.api.auth.RefreshRequest
 import io.fitplatform.contracts.api.auth.TokenResponse
 import io.fitplatform.contracts.api.friends.CommentRequest
+import io.fitplatform.contracts.api.news.NewsDto
 import io.fitplatform.contracts.api.plus.PlusDto
 import io.fitplatform.contracts.api.profile.ProfileDto
 import io.fitplatform.contracts.api.safety.ReportReason
@@ -45,7 +47,7 @@ class AdminTest : IntegrationTest() {
     @Test
     fun `nobody else gets in, on any address of it`() {
         val someone = register()
-        for (path in listOf(AdminPaths.OVERVIEW, AdminPaths.PEOPLE, "${AdminPaths.PEOPLE}/${someone.userId}", AdminPaths.NUMBERS, AdminPaths.SERVER, AdminPaths.LOG, AdminPaths.CREWS, AdminPaths.REPORTS, "${AdminPaths.BASE}/anything")) {
+        for (path in listOf(AdminPaths.OVERVIEW, AdminPaths.PEOPLE, "${AdminPaths.PEOPLE}/${someone.userId}", AdminPaths.NUMBERS, AdminPaths.SERVER, AdminPaths.LOG, AdminPaths.CREWS, AdminPaths.REPORTS, AdminPaths.ONLINE, "${AdminPaths.BASE}/anything")) {
             perform(get(path)).problem(401)
             perform(get(path, someone.accessToken)).problem(403)
         }
@@ -81,6 +83,32 @@ class AdminTest : IntegrationTest() {
         act(a, a, PersonAction.SIGN_OUT).problem(409)
         act(owner, a, PersonAction.TAKE_ADMIN)
         perform(get(AdminPaths.OVERVIEW, a.accessToken)).problem(403)
+    }
+
+    @Test
+    fun `whoever has the app open is online, and hears what an admin says`() {
+        val owner = owner()
+        val who = register()
+        fun online() = perform(get(AdminPaths.ONLINE, owner.accessToken)).decode<AdminOnlineDto>().people.map { it.id }
+        fun news() = perform(get(ApiPaths.NEWS, who.accessToken)).decode<NewsDto>().message
+        assertFalse(who.userId in online())
+        assertNull(news())
+        assertTrue(who.userId in online())
+        val shown = perform(get(AdminPaths.PEOPLE, owner.accessToken).param("show", "ONLINE")).decode<AdminPeopleDto>().people
+        assertTrue(shown.single { it.id == who.userId }.online)
+
+        fun tell(text: String, days: Int = 7) = perform(put(AdminPaths.MESSAGE, AdminMessageRequest(text, days), owner.accessToken))
+        tell(" ").problem(400)
+        tell("x".repeat(161)).problem(400)
+        tell("Hello", 31).problem(400)
+        perform(put(AdminPaths.MESSAGE, AdminMessageRequest("Hello"), who.accessToken)).problem(403)
+        tell("Hello")
+        val first = news()!!
+        assertEquals(" New runs! ".trim(), tell(" New runs! ").decode<AdminOverviewDto>().message!!.text)
+        assertEquals("New runs!", news()!!.text)
+        assertTrue(first.id != news()!!.id)
+        assertNull(perform(delete(AdminPaths.MESSAGE, owner.accessToken)).decode<AdminOverviewDto>().message)
+        assertNull(news())
     }
 
     @Test

@@ -68,6 +68,8 @@ object ApiPaths {
 
     /** `GET` whether Plus is unlocked, `POST` a purchase. */
     const val ME_PLUS = "$BASE/me/plus"
+    const val ME_PLUS_GIFTS = "$ME_PLUS/gifts"
+    const val NEWS = "$BASE/news"
     /** `GET` the ranking of your town's runners, `PUT` to join or leave it. */
     const val RANK_TOWN = "$BASE/rank/town"
 

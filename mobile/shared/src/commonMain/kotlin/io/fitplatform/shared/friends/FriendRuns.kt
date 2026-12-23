@@ -1,16 +1,14 @@
 package io.fitplatform.shared.friends
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -42,6 +40,7 @@ import io.fitplatform.designsystem.StatGrid
 import io.fitplatform.designsystem.StatValue
 import io.fitplatform.shared.UiText
 import io.fitplatform.shared.activities.ActivityFormat
+import io.fitplatform.shared.activities.FeedWho
 import io.fitplatform.shared.resolve
 import io.fitplatform.shared.resources.Res
 import io.fitplatform.shared.resources.detail_distance
@@ -64,16 +63,8 @@ import org.jetbrains.compose.resources.stringResource
 /** A friend's run in the feed: who, when, its numbers, and what friends say to it. */
 @Composable
 internal fun FriendRunCard(run: FriendRunDto, units: UnitSystem, over: UiText, busy: Boolean, onCheer: () -> Unit, onSay: () -> Unit, onRace: () -> Unit) {
-    FitCard(Modifier.fillMaxWidth().testTag(TestTags.FRIEND_RUN)) {
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            Box(Modifier.size(44.dp).background(FitColors.Lifted, CircleShape), Alignment.Center) {
-                Text(run.name.trim().take(1).uppercase(), style = MaterialTheme.typography.titleLarge, color = FitColors.Accent)
-            }
-            Column(Modifier.weight(1f)) {
-                Text(run.name, style = MaterialTheme.typography.titleLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                Text(over.resolve(), style = MaterialTheme.typography.bodyMedium, color = FitColors.Muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            }
-        }
+    FitCard(Modifier.fillMaxWidth().testTag(TestTags.FRIEND_RUN), padding = PaddingValues(horizontal = 18.dp, vertical = 16.dp), color = FitColors.Top) {
+        FeedWho(run.name, null, over)
         val meters = run.distanceM?.takeIf { it > 0 }
         val seconds = run.movingS?.takeIf { it > 0 }
         StatGrid(

@@ -613,6 +613,11 @@ val operationNotes: Map<String, OperationNotes> = mapOf(
     "adminReports" to OperationNotes(summary = "Open reports, the oldest first", params = mapOf("settled" to ParamNote("Those already settled instead, the newest first."))),
     "adminSettle" to OperationNotes(summary = "Settle a report", description = "And the others about the same thing.", params = mapOf("id" to ParamNote("The report's id."))),
     "adminTurn" to OperationNotes(summary = "Turn a switch", description = "Counts at once, over the server's own settings. `409` when the server can't do it."),
+    "adminOnline" to OperationNotes(summary = "Who has the app in front of them now", description = "Those who asked for the news in the last five minutes. Kept in memory only."),
+    "adminTell" to OperationNotes(summary = "Show a message on everyone's Home", description = "For `days`, 1 to 30, in place of the one before."),
+    "adminUntell" to OperationNotes(summary = "Take the message down"),
+    "newsNews" to OperationNotes(summary = "The message for everyone, if there is one", description = "The app asks every two minutes while it is in front, which is also how the admin panel knows who is online."),
+    "plusGive" to OperationNotes(summary = "Give a friend 30 days of Plus", description = "To one of `giveTo`: someone who pays can give one a month, to friends who never had it. `409` otherwise."),
     "plusPlus" to OperationNotes(
         summary = "Whether FitPlatform Plus is unlocked for you",
         description = "`free` on a server that doesn't ask for it, and for its owner. `account` goes to the store with a purchase.",

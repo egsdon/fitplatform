@@ -85,7 +85,28 @@ class ReminderSettingsImpl(private val settings: Settings) : ReminderSettings {
         if (year == null) settings.remove(YEAR) else settings.putInt(YEAR, year)
     }
 
+    override fun messageSeen(): String? = settings.getStringOrNull(MESSAGE)
+
+    override fun seeMessage(id: String?) = keep(MESSAGE, id)
+
+    override fun giftSeen(): String? = settings.getStringOrNull(GIFT)
+
+    override fun seeGift(gift: String?) = keep(GIFT, gift)
+
+    override fun trialEnds(): Instant? = settings.getLongOrNull(TRIAL)?.let(Instant::fromEpochMilliseconds)
+
+    override fun setTrialEnds(at: Instant?) {
+        if (at == null) settings.remove(TRIAL) else settings.putLong(TRIAL, at.toEpochMilliseconds())
+    }
+
+    private fun keep(name: String, value: String?) {
+        if (value == null) settings.remove(name) else settings.putString(name, value)
+    }
+
     private companion object {
+        const val MESSAGE = "message_seen"
+        const val GIFT = "plus_gift_seen"
+        const val TRIAL = "plus_trial_ends"
         const val ON = "morning_reminder_on"
         const val MINUTE = "morning_reminder_minute"
         const val AFTER_RUN = "notify_after_run"

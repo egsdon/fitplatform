@@ -1737,6 +1737,16 @@
     <string name="plus_free">Free for now</string>
     <string name="plus_on">You have it</string>
     <string name="plus_until">You have it until %1$s</string>
+    <string name="plus_trial_until">Free until %1$s</string>
+    <string name="plus_gift_until">From %2$s, until %1$s</string>
+    <string name="plus_trial_ends">Your free trial ends %1$s</string>
+    <string name="plus_trial_cancel">If you don't want to pay, cancel in the store the day before at the latest.</string>
+    <string name="plus_gift_home">%1$s gave you a month of Plus!</string>
+    <string name="plus_give">Give a month of Plus</string>
+    <string name="plus_give_title">Give %1$s a month of Plus?</string>
+    <string name="plus_give_text">It's free, and you can give one a month.</string>
+    <string name="plus_give_ok">Give it</string>
+    <string name="plus_given">%1$s has Plus for a month.</string>
     <string name="plus_self">Race yourself</string>
     <string name="plus_self_line">Your best run on a route runs with you</string>
     <string name="plus_live">Live runs</string>

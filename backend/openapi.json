@@ -822,6 +822,223 @@
         }
       }
     },
+    "/api/v1/admin/crews": {
+      "get": {
+        "tags": [
+          "Admin"
+        ],
+        "summary": "Crews with their runners",
+        "operationId": "adminCrews",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/AdminCrewDto"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        }
+      }
+    },
+    "/api/v1/admin/crews/{id}": {
+      "post": {
+        "tags": [
+          "Admin"
+        ],
+        "summary": "Clear a crew's name, or close it",
+        "operationId": "adminChangeCrew",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "The crew's id.",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/IdempotencyKey"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AdminCrewRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/AdminCrewDto"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        }
+      }
+    },
+    "/api/v1/admin/export": {
+      "post": {
+        "tags": [
+          "Admin"
+        ],
+        "summary": "Every account, for a file",
+        "description": "The log says who asked.",
+        "operationId": "adminExport",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/IdempotencyKey"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/AdminPersonDto"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        }
+      }
+    },
+    "/api/v1/admin/log": {
+      "get": {
+        "tags": [
+          "Admin"
+        ],
+        "summary": "What admins did, the newest first",
+        "description": "50 at a time.",
+        "operationId": "adminLog",
+        "parameters": [
+          {
+            "name": "before",
+            "in": "query",
+            "required": false,
+            "description": "Only those with a lower `n`.",
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/AdminLogDto"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        }
+      }
+    },
+    "/api/v1/admin/numbers": {
+      "get": {
+        "tags": [
+          "Admin"
+        ],
+        "summary": "New accounts, people and activities by day",
+        "description": "And what people use. Days are UTC.",
+        "operationId": "adminNumbers",
+        "parameters": [
+          {
+            "name": "days",
+            "in": "query",
+            "required": false,
+            "description": "How many days, 7 to 365.",
+            "schema": {
+              "type": "integer",
+              "format": "int32",
+              "default": 30
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminNumbersDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        }
+      }
+    },
     "/api/v1/admin/overview": {
       "get": {
         "tags": [
@@ -854,8 +1071,8 @@
         "tags": [
           "Admin"
         ],
-        "summary": "Accounts, the newest first",
-        "description": "At most 100, without routes or health data.",
+        "summary": "Accounts, 50 at a time",
+        "description": "Without routes or health data.",
         "operationId": "adminPeople",
         "parameters": [
           {
@@ -867,6 +1084,37 @@
               "type": "string",
               "default": ""
             }
+          },
+          {
+            "name": "show",
+            "in": "query",
+            "required": false,
+            "description": "Whom: `ACTIVE` opened the app in the last 7 days, `QUIET` not in the last 30.",
+            "schema": {
+              "$ref": "#/components/schemas/PeopleShown",
+              "default": "ALL"
+            }
+          },
+          {
+            "name": "sort",
+            "in": "query",
+            "required": false,
+            "description": "The order.",
+            "schema": {
+              "$ref": "#/components/schemas/PeopleSort",
+              "default": "NEWEST"
+            }
+          },
+          {
+            "name": "from",
+            "in": "query",
+            "required": false,
+            "description": "How many to pass over.",
+            "schema": {
+              "type": "integer",
+              "format": "int32",
+              "default": 0
+            }
           }
         ],
         "responses": {
@@ -875,10 +1123,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "array",
-                  "items": {
-                    "$ref": "#/components/schemas/AdminPersonDto"
-                  }
+                  "$ref": "#/components/schemas/AdminPeopleDto"
                 }
               }
             }
@@ -896,12 +1141,53 @@
       }
     },
     "/api/v1/admin/people/{id}": {
+      "get": {
+        "tags": [
+          "Admin"
+        ],
+        "summary": "One account",
+        "description": "Counts, friends, crew, what is linked, reports, and what admins did.",
+        "operationId": "adminPerson",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "The account's id.",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminPersonPageDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        }
+      },
       "post": {
         "tags": [
           "Admin"
         ],
         "summary": "Do something about an account",
-        "description": "The owner's and your own can't be changed. Only the owner changes admins. `DELETE` needs their email in `confirm`.",
+        "description": "The owner's and your own can't be changed. Only the owner changes admins. `DELETE` needs their email in `confirm`; `GIVE_PLUS` lasts `days`.",
         "operationId": "adminChange",
         "parameters": [
           {
@@ -958,6 +1244,18 @@
         ],
         "summary": "Open reports, the oldest first",
         "operationId": "adminReports",
+        "parameters": [
+          {
+            "name": "settled",
+            "in": "query",
+            "required": false,
+            "description": "Those already settled instead, the newest first.",
+            "schema": {
+              "type": "boolean",
+              "default": false
+            }
+          }
+        ],
         "responses": {
           "200": {
             "description": "OK",
@@ -971,6 +1269,9 @@
                 }
               }
             }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
           },
           "401": {
             "$ref": "#/components/responses/Unauthenticated"
@@ -1030,6 +1331,34 @@
           },
           "400": {
             "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        }
+      }
+    },
+    "/api/v1/admin/server": {
+      "get": {
+        "tags": [
+          "Admin"
+        ],
+        "summary": "How the server is doing",
+        "description": "Memory, disk, requests, the slowest addresses, and the last warnings since it started.",
+        "operationId": "adminServer",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminServerDto"
+                }
+              }
+            }
           },
           "401": {
             "$ref": "#/components/responses/Unauthenticated"
@@ -6494,14 +6823,110 @@
           }
         }
       },
+      "AdminAddressDto": {
+        "type": "object",
+        "required": [
+          "address",
+          "times",
+          "averageMs",
+          "mostMs"
+        ],
+        "properties": {
+          "address": {
+            "type": "string"
+          },
+          "times": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "averageMs": {
+            "type": "number",
+            "format": "double"
+          },
+          "mostMs": {
+            "type": "number",
+            "format": "double"
+          }
+        }
+      },
+      "AdminCrewDto": {
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "since",
+          "members"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "since": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "members": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AdminNameDto"
+            }
+          }
+        }
+      },
+      "AdminCrewRequest": {
+        "type": "object",
+        "required": [
+          "action"
+        ],
+        "properties": {
+          "action": {
+            "$ref": "#/components/schemas/CrewAction"
+          }
+        }
+      },
+      "AdminDayDto": {
+        "type": "object",
+        "required": [
+          "day",
+          "joined",
+          "people",
+          "activities"
+        ],
+        "properties": {
+          "day": {
+            "type": "string",
+            "format": "date"
+          },
+          "joined": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "people": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "activities": {
+            "type": "integer",
+            "format": "int32"
+          }
+        }
+      },
       "AdminLogDto": {
         "type": "object",
         "required": [
+          "n",
           "at",
           "admin",
           "action"
         ],
         "properties": {
+          "n": {
+            "type": "integer",
+            "format": "int64"
+          },
           "at": {
             "type": "string",
             "format": "date-time"
@@ -6520,6 +6945,57 @@
           }
         }
       },
+      "AdminNameDto": {
+        "type": "object",
+        "required": [
+          "id",
+          "name"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          }
+        }
+      },
+      "AdminNumbersDto": {
+        "type": "object",
+        "required": [
+          "days",
+          "used",
+          "recorded",
+          "fromGarmin",
+          "fromFiles"
+        ],
+        "properties": {
+          "days": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AdminDayDto"
+            }
+          },
+          "used": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AdminUsedDto"
+            }
+          },
+          "recorded": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "fromGarmin": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "fromFiles": {
+            "type": "integer",
+            "format": "int32"
+          }
+        }
+      },
       "AdminOverviewDto": {
         "type": "object",
         "required": [
@@ -6529,6 +7005,10 @@
           "activities",
           "shutOut",
           "openReports",
+          "today",
+          "outNow",
+          "plusPaid",
+          "plusGiven",
           "switches",
           "log"
         ],
@@ -6557,6 +7037,22 @@
             "type": "integer",
             "format": "int32"
           },
+          "today": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "outNow": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "plusPaid": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "plusGiven": {
+            "type": "integer",
+            "format": "int32"
+          },
           "switches": {
             "type": "array",
             "items": {
@@ -6567,6 +7063,40 @@
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/AdminLogDto"
+            }
+          }
+        }
+      },
+      "AdminPartDto": {
+        "type": "object",
+        "required": [
+          "part",
+          "on"
+        ],
+        "properties": {
+          "part": {
+            "$ref": "#/components/schemas/ServerPart"
+          },
+          "on": {
+            "type": "boolean"
+          }
+        }
+      },
+      "AdminPeopleDto": {
+        "type": "object",
+        "required": [
+          "total",
+          "people"
+        ],
+        "properties": {
+          "total": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "people": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AdminPersonDto"
             }
           }
         }
@@ -6623,6 +7153,124 @@
               "null"
             ],
             "format": "date-time"
+          },
+          "plusPaidUntil": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          }
+        }
+      },
+      "AdminPersonPageDto": {
+        "type": "object",
+        "required": [
+          "person",
+          "activitiesLately",
+          "recorded",
+          "plan",
+          "friends",
+          "invited",
+          "comments",
+          "garmin",
+          "intervals",
+          "phones",
+          "signIns",
+          "blockedBy",
+          "reports",
+          "log"
+        ],
+        "properties": {
+          "person": {
+            "$ref": "#/components/schemas/AdminPersonDto"
+          },
+          "agreedAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "activitiesLately": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "recorded": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "lastActivityAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "plan": {
+            "type": "boolean"
+          },
+          "friends": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AdminNameDto"
+            }
+          },
+          "crew": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "invitedBy": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AdminNameDto"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "invited": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "comments": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "garmin": {
+            "type": "boolean"
+          },
+          "intervals": {
+            "type": "boolean"
+          },
+          "phones": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "signIns": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "blockedBy": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "reports": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AdminReportDto"
+            }
+          },
+          "log": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AdminLogDto"
+            }
           }
         }
       },
@@ -6640,6 +7288,34 @@
               "string",
               "null"
             ]
+          },
+          "days": {
+            "type": "integer",
+            "format": "int32"
+          }
+        }
+      },
+      "AdminProblemDto": {
+        "type": "object",
+        "required": [
+          "at",
+          "error",
+          "where",
+          "text"
+        ],
+        "properties": {
+          "at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "error": {
+            "type": "boolean"
+          },
+          "where": {
+            "type": "string"
+          },
+          "text": {
+            "type": "string"
           }
         }
       },
@@ -6684,6 +7360,25 @@
               "string",
               "null"
             ]
+          },
+          "outcome": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "doneAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "doneBy": {
+            "type": [
+              "string",
+              "null"
+            ]
           }
         }
       },
@@ -6695,6 +7390,79 @@
         "properties": {
           "action": {
             "$ref": "#/components/schemas/ReportAction"
+          }
+        }
+      },
+      "AdminServerDto": {
+        "type": "object",
+        "required": [
+          "upSince",
+          "memoryUsedMb",
+          "memoryMostMb",
+          "diskFreeMb",
+          "diskMb",
+          "databaseMb",
+          "requests",
+          "failed",
+          "averageMs",
+          "slowest",
+          "parts",
+          "problems"
+        ],
+        "properties": {
+          "upSince": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "memoryUsedMb": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "memoryMostMb": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "diskFreeMb": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "diskMb": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "databaseMb": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "requests": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "failed": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "averageMs": {
+            "type": "number",
+            "format": "double"
+          },
+          "slowest": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AdminAddressDto"
+            }
+          },
+          "parts": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AdminPartDto"
+            }
+          },
+          "problems": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AdminProblemDto"
+            }
           }
         }
       },
@@ -6729,6 +7497,22 @@
           },
           "on": {
             "type": "boolean"
+          }
+        }
+      },
+      "AdminUsedDto": {
+        "type": "object",
+        "required": [
+          "what",
+          "people"
+        ],
+        "properties": {
+          "what": {
+            "$ref": "#/components/schemas/Used"
+          },
+          "people": {
+            "type": "integer",
+            "format": "int32"
           }
         }
       },
@@ -7829,6 +8613,13 @@
             "$ref": "#/components/schemas/WorkoutDefinition"
           }
         }
+      },
+      "CrewAction": {
+        "type": "string",
+        "enum": [
+          "CLEAR_NAME",
+          "CLOSE"
+        ]
       },
       "CrewBattleDto": {
         "type": "object",
@@ -9461,6 +10252,26 @@
             "format": "int32"
           }
         }
+      },
+      "PeopleShown": {
+        "type": "string",
+        "enum": [
+          "ALL",
+          "ACTIVE",
+          "QUIET",
+          "PLUS",
+          "ADMINS",
+          "CLOSED"
+        ]
+      },
+      "PeopleSort": {
+        "type": "string",
+        "enum": [
+          "NEWEST",
+          "LAST_SEEN",
+          "ACTIVITIES",
+          "NAME"
+        ]
       },
       "PersonAction": {
         "type": "string",
@@ -11271,6 +12082,16 @@
           }
         }
       },
+      "ServerPart": {
+        "type": "string",
+        "enum": [
+          "MAIL",
+          "ANDROID_PUSH",
+          "IPHONE_PUSH",
+          "GARMIN",
+          "OWN_MAP"
+        ]
+      },
       "SetGarminPredictionRequest": {
         "type": "object",
         "required": [
@@ -12137,7 +12958,9 @@
         "type": "string",
         "enum": [
           "OPEN_SIGN_UP",
-          "PLUS_REQUIRED"
+          "PLUS_REQUIRED",
+          "ALL_INVITE",
+          "COMMENTS"
         ]
       },
       "SyncChangeDto": {
@@ -12696,6 +13519,20 @@
             ]
           }
         }
+      },
+      "Used": {
+        "type": "string",
+        "enum": [
+          "PLAN",
+          "FRIENDS",
+          "CREW",
+          "SHARES_RUNS",
+          "TOWN",
+          "GARMIN",
+          "INTERVALS",
+          "ANDROID_PUSH",
+          "IPHONE_PUSH"
+        ]
       },
       "ValueSource": {
         "type": "string",

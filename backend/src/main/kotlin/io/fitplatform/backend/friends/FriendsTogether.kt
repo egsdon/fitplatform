@@ -2,6 +2,8 @@ package io.fitplatform.backend.friends
 
 import io.fitplatform.backend.activity.ActivityMetrics
 import io.fitplatform.backend.activity.ActivityRepository
+import io.fitplatform.backend.admin.Switch
+import io.fitplatform.backend.admin.Switches
 import io.fitplatform.backend.common.ApiException
 import io.fitplatform.backend.common.instant
 import io.fitplatform.backend.common.toOffsetDateTime
@@ -68,7 +70,7 @@ class Rivals(private val jdbc: JdbcClient, private val friends: FriendRepository
 
 /** Friends' last runs, of those who share them, and cheers for them. */
 @Service
-class FriendRuns(private val jdbc: JdbcClient, private val activities: ActivityRepository, private val plus: PlusService, private val clock: Clock) {
+class FriendRuns(private val jdbc: JdbcClient, private val activities: ActivityRepository, private val plus: PlusService, private val switches: Switches, private val clock: Clock) {
     private fun from(): Instant = clock.instant().toKotlinInstant() - LOOKS_BACK
 
     fun shares(userId: UUID): Boolean =
@@ -162,6 +164,7 @@ class FriendRuns(private val jdbc: JdbcClient, private val activities: ActivityR
     fun say(userId: UUID, activity: UUID, text: String) {
         val own = jdbc.sql("select 1 from activity where id = :a and user_id = :u and deleted_at is null").param("a", activity).param("u", userId).query(Int::class.java).optional().isPresent
         if (!own && !sees(userId, activity)) throw missing("Run")
+        if (switches.of(Switch.COMMENTS) == false) throw ApiException.validation(listOf(FieldError("text", "OFF", "Comments are turned off for now")))
         val plain = text.replace(Regex("[\\s\\p{Cntrl}]+"), " ").trim()
         if (plain.isEmpty()) throw ApiException.validation(listOf(FieldError("text", "REQUIRED", "Write a few words")))
         if (plain.length > RunCommentDto.MAX_LENGTH) throw ApiException.validation(listOf(FieldError("text", "TOO_LONG", "Use at most ${RunCommentDto.MAX_LENGTH} characters")))

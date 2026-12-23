@@ -4,7 +4,8 @@
 body { margin: 0; background: var(--ground); color: var(--text); font: 16px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
 h1 { font-size: 1.75rem; margin: 0 0 .5rem; }
 h2 { font-size: 1.2rem; margin: 0; }
-button, input { font: inherit; color: inherit; }
+h3 { font-size: 1rem; margin: 0; }
+button, input, select { font: inherit; color: inherit; }
 button { background: var(--lifted); border: 0; border-radius: 999px; padding: .5rem 1rem; cursor: pointer; }
 button:hover { background: #322d49; }
 button.main { background: var(--accent); color: #1b1009; font-weight: 600; padding: .75rem; }
@@ -39,6 +40,40 @@ dialog form { display: grid; gap: 1rem; }
 dialog p { margin: 0; color: var(--muted); }
 dialog .actions { justify-content: end; }
 dialog::backdrop { background: rgb(0 0 0 / .6); }
+.small { font-size: .85rem; }
+.wrap { flex-wrap: wrap; }
+.end, .value { text-align: right; }
+.value { white-space: nowrap; font-variant-numeric: tabular-nums; }
+.row > .value { min-width: max-content; }
+#overview > h2, section > h2 { margin-top: .75rem; }
+.columns, .charts { display: grid; gap: 1rem; grid-template-columns: repeat(auto-fit, minmax(17rem, 1fr)); align-items: start; }
+.columns > div { display: grid; gap: .6rem; }
+.chips { display: flex; flex-wrap: wrap; gap: .4rem; }
+.chips button { padding: .35rem .85rem; background: var(--card); color: var(--muted); }
+.chips button[aria-pressed="true"] { background: var(--lifted); color: var(--text); }
+.charts svg { width: 100%; height: 6rem; display: block; touch-action: pan-y; }
+.charts rect { fill: var(--accent); }
+.charts rect.none { fill: var(--lifted); }
+.charts rect.at { fill: var(--text); }
+.share { display: grid; gap: .35rem; }
+.bar { height: .4rem; border-radius: 99px; background: var(--lifted); overflow: hidden; }
+.bar i { display: block; height: 100%; border-radius: 99px; background: var(--accent); }
+.bar i.full { background: var(--bad); }
+.tools { display: flex; flex-wrap: wrap; gap: .6rem; }
+.tools input { flex: 1 1 14rem; margin: 0; }
+select { background: var(--card); border: 1px solid var(--lifted); border-radius: 12px; padding: .7rem .9rem; color: var(--text); }
+label select { display: block; width: 100%; margin-top: .35rem; background: var(--ground); }
+p.muted { margin: 0; }
+.rows { gap: 0; padding-block: .35rem; }
+.rows > * { padding: .7rem 0; }
+.rows > * + * { border-top: 1px solid var(--lifted); }
+button.person { width: 100%; background: none; border-radius: 0; text-align: left; }
+button.person:hover { background: none; color: var(--accent); }
+.names { display: flex; flex-wrap: wrap; gap: .25rem 1rem; }
+button.link { background: none; padding: 0; text-align: left; text-decoration: underline; text-decoration-color: var(--muted); text-underline-offset: .2em; }
+button.link:hover { color: var(--accent); }
+#people-more, #log-more { justify-self: start; }
+#person h1 { margin: 0; }
 @media (max-width: 40rem) {
   header { justify-content: space-between; }
   nav { order: 1; flex-basis: 100%; }

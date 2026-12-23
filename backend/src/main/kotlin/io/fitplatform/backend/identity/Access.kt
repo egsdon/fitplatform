@@ -40,6 +40,9 @@ class ShutOut(private val jdbc: JdbcClient) : OAuth2TokenValidator<Jwt> {
 class Admins(private val jdbc: JdbcClient, props: SecurityProperties) {
     private val listed = props.adminEmails.map(Validation::normalizeEmail).filter { it.isNotEmpty() }
 
+    /** The owner's, from the server's own settings. */
+    val owners: List<String> get() = listed
+
     fun lists(email: String): Boolean = email in listed
 
     fun has(userId: UUID): Boolean = jdbc.sql("select email, role from user_account where id = :u and status = 'ACTIVE'").param("u", userId)

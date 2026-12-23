@@ -6,7 +6,16 @@ import org.springframework.jdbc.core.simple.JdbcClient
 import org.springframework.stereotype.Component
 
 /** What an admin can turn on and off while the server runs. */
-enum class Switch { OPEN_SIGN_UP, PLUS_REQUIRED }
+enum class Switch {
+    OPEN_SIGN_UP,
+    PLUS_REQUIRED,
+
+    /** Everyone's codes let someone new in, not only the owner's. */
+    ALL_INVITE,
+
+    /** Writing under runs. On unless turned off. */
+    COMMENTS,
+}
 
 /** In memory after the first look: one server. */
 @Component

@@ -24,21 +24,52 @@
     <nav>
       <button data-tab="overview">Overview</button>
       <button data-tab="people">People</button>
+      <button data-tab="crews">Crews</button>
       <button data-tab="reports">Reports <span id="open-reports" class="count" hidden></span></button>
+      <button data-tab="server">Server</button>
       <button data-tab="log">Log</button>
     </nav>
     <button id="signout">Sign out</button>
   </header>
   <p class="error" id="error" role="alert"></p>
-  <section id="overview"><div id="counts" class="counts"></div><div id="switches" class="card"></div></section>
-  <section id="people" hidden><input id="search" type="search" placeholder="Name or email" aria-label="Name or email"><div id="people-list" class="list"></div></section>
-  <section id="reports" hidden><div id="reports-list" class="list"></div></section>
-  <section id="log" hidden><div id="log-list" class="card"></div></section>
+  <section id="overview">
+    <div id="counts" class="counts"></div>
+    <div class="row wrap"><h2>Day by day</h2><div id="range" class="chips" role="group" aria-label="How many days"></div></div>
+    <div id="charts" class="charts"></div>
+    <div class="columns">
+      <div><h2>What people use</h2><div id="used" class="card"></div></div>
+      <div><h2>Where activities come from</h2><div id="sources" class="card"></div></div>
+    </div>
+    <h2>Switches</h2>
+    <div id="switches" class="card"></div>
+  </section>
+  <section id="people" hidden>
+    <div class="tools">
+      <input id="search" type="search" placeholder="Name or email" aria-label="Name or email">
+      <select id="sort" aria-label="Order">
+        <option value="NEWEST">Newest first</option>
+        <option value="LAST_SEEN">Last seen</option>
+        <option value="ACTIVITIES">Most activities</option>
+        <option value="NAME">Name</option>
+      </select>
+      <button id="export">Save as file</button>
+    </div>
+    <div id="shown" class="chips" role="group" aria-label="Whom to show"></div>
+    <p id="people-total" class="muted"></p>
+    <div id="people-list" class="card rows"></div>
+    <button id="people-more" hidden>Show more</button>
+  </section>
+  <section id="person" hidden></section>
+  <section id="crews" hidden><div id="crews-list" class="list"></div></section>
+  <section id="reports" hidden><div id="reports-shown" class="chips" role="group" aria-label="Which reports"></div><div id="reports-list" class="list"></div></section>
+  <section id="server" hidden></section>
+  <section id="log" hidden><div id="log-list" class="card rows"></div><button id="log-more" hidden>Show more</button></section>
 </div>
 <dialog id="ask"><form method="dialog">
   <h2 id="ask-title"></h2><p id="ask-text"></p>
   <label id="ask-label">Their email address<input id="ask-input" autocomplete="off"></label>
-  <div class="actions"><button value="no">Cancel</button><button value="yes" class="danger" id="ask-yes"></button></div>
+  <label id="ask-days">For how long<select id="ask-length"><option value="30">A month</option><option value="90">Three months</option><option value="365" selected>A year</option><option value="3650">Ten years</option></select></label>
+  <div class="actions"><button value="no">Cancel</button><button value="yes" id="ask-yes"></button></div>
 </form></dialog>
 </body>
 </html>

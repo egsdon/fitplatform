@@ -1,10 +1,12 @@
 package io.fitplatform.backend.openapi
 
+import io.fitplatform.backend.admin.AdminCrewRequest
 import io.fitplatform.backend.admin.AdminPaths
 import io.fitplatform.backend.admin.AdminPersonRequest
 import io.fitplatform.backend.admin.AdminReportDto
 import io.fitplatform.backend.admin.AdminReportRequest
 import io.fitplatform.backend.admin.AdminSwitchRequest
+import io.fitplatform.backend.admin.CrewAction
 import io.fitplatform.backend.admin.PersonAction
 import io.fitplatform.backend.admin.ReportAction
 import io.fitplatform.backend.admin.Switch
@@ -438,6 +440,17 @@ class OpenApiDocumentTest : IntegrationTest() {
         api.call("adminPeople", 200, get(AdminPaths.PEOPLE, token).param("q", "nobody"))
         api.call("adminChange", 200, post("${AdminPaths.PEOPLE}/$nobody", AdminPersonRequest(PersonAction.SIGN_OUT), token))
         api.call("adminChange", 409, post("${AdminPaths.PEOPLE}/$nobody", AdminPersonRequest(PersonAction.MAKE_ADMIN), token))
+        api.call("adminPerson", 200, get("${AdminPaths.PEOPLE}/${runner.userId}", token))
+        api.call("adminPerson", 404, get("${AdminPaths.PEOPLE}/${UUID.randomUUID()}", token))
+        api.call("adminExport", 200, postAction(AdminPaths.EXPORT, token))
+        api.call("adminNumbers", 200, get(AdminPaths.NUMBERS, token).param("days", "7"))
+        api.call("adminServer", 200, get(AdminPaths.SERVER, token))
+        api.call("adminLog", 200, get(AdminPaths.LOG, token))
+        api.call("adminCrews", 200, get(AdminPaths.CREWS, token))
+        val crew = UUID.randomUUID()
+        jdbc.sql("insert into crew (id, name, created_at) values (:c, 'A crew', now())").param("c", crew).update()
+        api.call("adminChangeCrew", 200, post("${AdminPaths.CREWS}/$crew", AdminCrewRequest(CrewAction.CLOSE), token))
+        api.call("adminChangeCrew", 404, post("${AdminPaths.CREWS}/$crew", AdminCrewRequest(CrewAction.CLOSE), token))
         val report = api.call("adminReports", 200, get(AdminPaths.REPORTS, token)).decode<List<AdminReportDto>>().first { it.person == runner.userId }
         api.call("adminSettle", 200, post("${AdminPaths.REPORTS}/${report.id}", AdminReportRequest(ReportAction.KEEP), token))
         api.call("adminSettle", 404, post("${AdminPaths.REPORTS}/${report.id}", AdminReportRequest(ReportAction.KEEP), token))

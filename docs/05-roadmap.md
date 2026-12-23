@@ -545,7 +545,8 @@ Done: **Home, Settings, Profile and My account** (backend and app).
 - **Plan weeks on Home:** the days to go and the first week before a plan starts; from Monday to Wednesday the week before: what was planned, what you ran, and one thing for this week.
 - **Legal** (Settings → Legal): terms, privacy policy, community rules and credits. A new account agrees to the terms and to the use of its health data before anything else.
 - **Report or block** (a friend, a comment, a runner in town): someone blocked and whoever blocked them no longer see each other.
-- **Admin panel** (`/admin` on the server): people, reports, switches and a log ([03-api-contracts.md](03-api-contracts.md) §3.2).
+- **The climb** (Home): you and your friends on a hill by this week's points, and what is missing to the next one; alone, the way to the next rank. A friend out running glows there, and a tap cheers. Today's run is a card below it.
+- **Admin panel** (`/admin` on the server): numbers by day, people and a page for each, crews, reports, switches, the server's health and a log ([03-api-contracts.md](03-api-contracts.md) §3.2).
 - **Gone:** "If you raced today", and the device names and Garmin notes ([04-garmin-integration.md](04-garmin-integration.md) §4.7).
 
 Still to do:

@@ -78,7 +78,8 @@ class PlusService(private val jdbc: JdbcClient, private val props: PlusPropertie
             save(userId, paid.store, ask(userId, paid.store, paid.proof))
             paid(userId)!!
         } catch (e: PurchaseRefused) {
-            jdbc.sql("update plus set until = least(until, :now), checked_at = :now where user_id = :u").param("now", now().toOffsetDateTime()).param("u", userId).update()
+            // A second ago: the end is over, also for a look in the same tick of the clock.
+            jdbc.sql("update plus set until = least(until, cast(:now as timestamptz) - interval '1 second'), checked_at = :now where user_id = :u").param("now", now().toOffsetDateTime()).param("u", userId).update()
             paid(userId)!!
         } catch (e: StoreUnavailable) {
             log.warn("A subscription couldn't be checked again: {}", e.message)

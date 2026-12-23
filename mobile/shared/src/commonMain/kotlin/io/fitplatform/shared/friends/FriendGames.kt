@@ -129,10 +129,15 @@ internal fun LiveCard(run: LiveRunDto, units: UnitSystem, busy: Boolean, onShout
         }
         if (run.cheersLeft == 0) Text(stringResource(Res.string.live_none_left), Modifier.padding(top = 8.dp), style = MaterialTheme.typography.bodyMedium, color = FitColors.Muted)
     }
-    if (choosing) FitSheet(stringResource(Res.string.live_cheer_for, run.name), { choosing = false }, subtitle = stringResource(Res.string.live_cheer_text)) { sheet ->
+    if (choosing) CheerSheet(run, onShout) { choosing = false }
+}
+
+/** What to shout at them. */
+@Composable
+internal fun CheerSheet(run: LiveRunDto, onShout: (LiveRunDto, LiveCheer) -> Unit, onDismiss: () -> Unit) =
+    FitSheet(stringResource(Res.string.live_cheer_for, run.name), onDismiss, subtitle = stringResource(Res.string.live_cheer_text)) { sheet ->
         RowsCard(LiveCheer.entries.map { c -> @Composable { FitRow(stringResource(LiveTalk.words(c)), onClick = { onShout(run, c); sheet.close() }) } })
     }
-}
 
 internal enum class RelayAsk { START, STOP }
 

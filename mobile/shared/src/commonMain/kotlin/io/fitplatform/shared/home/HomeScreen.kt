@@ -1,8 +1,15 @@
 package io.fitplatform.shared.home
 
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.wrapContentHeight
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
+import androidx.compose.ui.layout.Layout
 import io.fitplatform.contracts.api.activity.Sport
+import io.fitplatform.contracts.api.friends.LiveRunDto
 import io.fitplatform.contracts.api.plan.ScheduledWorkoutStatus
 import io.fitplatform.designsystem.RowsCard
 import io.fitplatform.designsystem.SkyHills
@@ -17,8 +24,10 @@ import io.fitplatform.shared.calendar.RaceCard
 import io.fitplatform.shared.calendar.SentToGarmin
 import io.fitplatform.shared.calendar.adviceParts
 import io.fitplatform.shared.calendar.raceAhead
+import io.fitplatform.shared.friends.CheerSheet
 import io.fitplatform.shared.friends.DuelCard
 import io.fitplatform.shared.friends.FriendsViewModel
+import io.fitplatform.shared.friends.KeepLooking
 import io.fitplatform.shared.journey.JourneyCard
 import io.fitplatform.shared.journey.JourneyViewModel
 import io.fitplatform.shared.profile.AvatarButton
@@ -57,10 +66,18 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.fitplatform.designsystem.FitColors
 import io.fitplatform.contracts.api.profile.UnitSystem
 import io.fitplatform.shared.rank.RankCard
+import io.fitplatform.shared.rank.RankWords
 import io.fitplatform.shared.record.RecordSports
 import io.fitplatform.shared.record.RecordingCard
 import io.fitplatform.shared.record.RunRecorder
 import io.fitplatform.shared.resources.calendar_plan_starts
+import io.fitplatform.shared.resources.climb_catch
+import io.fitplatform.shared.resources.climb_cheer
+import io.fitplatform.shared.resources.climb_days
+import io.fitplatform.shared.resources.climb_enough
+import io.fitplatform.shared.resources.climb_lead
+import io.fitplatform.shared.resources.climb_level
+import io.fitplatform.shared.resources.climb_new_week
 import io.fitplatform.shared.resources.days_to_go
 import io.fitplatform.shared.resources.garmin_send
 import io.fitplatform.shared.resources.garmin_sent
@@ -131,13 +148,14 @@ import kotlinx.coroutines.delay
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.daysUntil
+import kotlinx.datetime.isoDayNumber
 import kotlinx.datetime.toLocalDateTime
 import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.koinInject
 import org.koin.compose.viewmodel.koinViewModel
 
-/** Home: today's workout or run if there is one, how your body is doing, the last run, and how the week stands. */
+/** Home: how you stand against your friends, today's workout or run, how your body is doing, the last run, and how the week stands. */
 @Composable
 fun HomeScreen(
     onOpenSettings: () -> Unit,
@@ -169,7 +187,24 @@ fun HomeScreen(
     val journeys = koinViewModel<JourneyViewModel>()
     val journey by journeys.state.collectAsStateWithLifecycle()
     val friends = koinViewModel<FriendsViewModel>()
-    val rival = friends.state.collectAsStateWithLifecycle().value.friends?.rival
+    val together by friends.state.collectAsStateWithLifecycle()
+    val rival = together.friends?.rival
+    KeepLooking(friends, always = false)
+    val rank by vm.rank.collectAsStateWithLifecycle()
+    // Until it is known whether there are friends, nothing: the other hill would show for a moment.
+    val climb = remember(together.friends, together.error, rank) {
+        val known = together.friends
+        known?.let(Climb::of) ?: if (known != null || together.error != null) rank?.let(Climb::of) else null
+    }
+    val gone = remember { Animatable(0f) }
+    LaunchedEffect(climb?.you) {
+        val to = climb?.you ?: return@LaunchedEffect
+        // Up the hill after a run; on opening the app you are simply there.
+        if (gone.value == 0f) gone.snapTo(to) else gone.animateTo(to, tween(1200, easing = FastOutSlowInEasing))
+    }
+    val out = together.friends?.live.orEmpty().firstOrNull { it.cheersLeft > 0 }
+    var cheering by remember { mutableStateOf<LiveRunDto?>(null) }
+    cheering?.let { run -> CheerSheet(run, friends::shout) { cheering = null } }
     val advisor = koinViewModel<AdviceViewModel>()
     val adviceState by advisor.state.collectAsStateWithLifecycle()
     val advice = adviceState.news.advice
@@ -202,13 +237,23 @@ fun HomeScreen(
     FitPage(
         sky = true,
         top = {
-            SkyTop(Modifier.testTag(TestTags.HOME_TODAY), HomeHills, room = 148.dp, height = heroHeight(0.44f), lines = HomeTrail) {
-                if (today != null) {
-                    val open = today.open
-                    val tap = if (open != null) Modifier.clickable(interactionSource = null, indication = null, role = Role.Button, onClick = open) else Modifier
-                    Column(Modifier.fillMaxWidth().then(tap)) {
-                        Text(today.title, Modifier.semantics { heading() }, style = headlineFor(today.title))
-                        if (today.line != null) SkyLineText(today.line)
+            SkyTop(
+                Modifier.testTag(TestTags.HOME_CLIMB), ClimbHills, room = ClimbRoom, height = heroHeight(0.48f),
+                lines = remember(climb) { climb.lines() }, dots = remember(climb) { climb.dots() }, gone = { gone.value }, ground = { climb?.let { ClimbNames(it, out) { run -> cheering = run } } },
+            ) {
+                if (climb != null) {
+                    val alone = climb.goal is ClimbGoal.ToRank || climb.goal is ClimbGoal.Top
+                    val title = climbTitle(climb.goal)
+                    Column(Modifier.fillMaxWidth().clickable(interactionSource = null, indication = null, role = Role.Button, onClick = if (alone) onOpenRank else onOpenFriends)) {
+                        Text(title, Modifier.semantics { heading() }, style = headlineFor(title))
+                        climbLine(climb.goal, s)?.let { SkyLineText(it) }
+                    }
+                    out?.let { run ->
+                        Text(
+                            stringResource(Res.string.climb_cheer, run.name),
+                            Modifier.testTag(TestTags.HOME_CHEER).clickable(interactionSource = null, indication = null, role = Role.Button) { cheering = run }.heightIn(min = 48.dp).wrapContentHeight(),
+                            style = MaterialTheme.typography.titleMedium, color = FitColors.Accent,
+                        )
                     }
                 }
             }
@@ -229,11 +274,12 @@ fun HomeScreen(
         val week = s.week?.takeIf { w -> s.currentPlan?.let { it.startDate <= w.days.last().date } == true || w.days.any { it.workouts.isNotEmpty() || it.activities.isNotEmpty() } }
         adviceParts(adviceState, s.today, s.units, advisor)
         part(key = "today") {
-            TodayActions(
-                s, onOpenWorkout, onOpenActivity, onNewPlan, garmin, onSend = { sending.workout(it.id, true) }, onSetUpWatch = onSetUpWatch, onRecord = onRecord, onRetry = vm::refresh,
+            if (today != null) TodayCard(today) { TodayActions(
+                s, onOpenWorkout, onNewPlan, garmin, onSend = { sending.workout(it.id, true) }, onSetUpWatch = onSetUpWatch, onRecord = onRecord, onRetry = vm::refresh,
                 // The suggestion says it already, with something to do about it; and its button is the page's main one.
                 hint = s.recovery?.takeIf { advice == null }?.let { RecoveryFormat.hint(it, s.today) }, quiet = advice != null,
-            )
+            ) }
+            AlsoToday(s, onOpenWorkout, onOpenActivity)
         }
         rival?.let { part(key = "duel", top = CARD_GAP) { DuelCard(it, onOpenFriends) } }
         EasyCard.of(s)?.let { card -> part(key = "easy-card", top = CARD_GAP) { EasyDayCard(card, turned == s.today) { easyCards.turn(s.today) } } }
@@ -327,8 +373,52 @@ private fun LastRunCard(run: ActivitySummary, day: LocalDate, today: LocalDate, 
     }
 }
 
-private val HomeHills = SkyHills.plain()
-private val HomeTrail = listOf(SkyLine(TrailColor, dotted = true, below = 9.dp))
+@Composable
+private fun climbTitle(goal: ClimbGoal): String = when (goal) {
+    is ClimbGoal.Catch -> pluralStringResource(Res.plurals.climb_catch, goal.points, RecoveryFormat.grouped(goal.points), goal.name)
+    is ClimbGoal.Lead -> pluralStringResource(Res.plurals.climb_lead, goal.points, RecoveryFormat.grouped(goal.points))
+    is ClimbGoal.Level -> stringResource(Res.string.climb_level, goal.name)
+    ClimbGoal.NewWeek -> stringResource(Res.string.climb_new_week)
+    is ClimbGoal.ToRank -> pluralStringResource(Res.plurals.climb_catch, goal.points, RecoveryFormat.grouped(goal.points), RankWords.name(goal.rank).resolve())
+    is ClimbGoal.Top -> RankWords.name(goal.rank).resolve()
+}
+
+/** Whether today's run is enough, which a point a minute says, and how long the week still goes. */
+@Composable
+private fun climbLine(goal: ClimbGoal, s: HomeState): String? {
+    val gap = when (goal) {
+        is ClimbGoal.Catch -> goal.points + 1
+        is ClimbGoal.ToRank -> goal.points
+        else -> null
+    }
+    val minutes = s.toDo?.takeIf { it.definition.sport == Sport.RUNNING }?.estimate?.durationSeconds?.let { it / 60 } ?: 0
+    val enough = if (gap != null && minutes >= gap) stringResource(Res.string.climb_enough) else null
+    val left = if (goal is ClimbGoal.ToRank || goal is ClimbGoal.Top) null else (8 - s.today.dayOfWeek.isoDayNumber).let { pluralStringResource(Res.plurals.climb_days, it, it) }
+    return listOfNotNull(enough, left).joinToString(" ").ifEmpty { null }
+}
+
+/** Today in letters to read at a glance, and what to do about it. */
+@Composable
+private fun TodayCard(today: OnToday, actions: @Composable () -> Unit) = FitCard(Modifier.testTag(TestTags.HOME_TODAY)) {
+    val open = today.open
+    val tap = if (open != null) Modifier.clickable(role = Role.Button, onClick = open) else Modifier
+    Column(Modifier.fillMaxWidth().then(tap)) {
+        Row(horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+            Text(today.title, Modifier.weight(1f).alignByBaseline().semantics { heading() }, style = MaterialTheme.typography.headlineMedium)
+            if (today.size != null) Text(today.size, Modifier.alignByBaseline(), style = MaterialTheme.typography.headlineMedium, maxLines = 1)
+        }
+        if (today.line != null) Text(today.line, Modifier.padding(top = 2.dp), style = MaterialTheme.typography.bodyLarge, color = FitColors.Muted)
+    }
+    // The space above belongs to what there is to do: none without it.
+    Layout(actions) { measurables, constraints ->
+        val placed = measurables.map { it.measure(constraints.copy(minHeight = 0)) }
+        val high = placed.sumOf { it.height }
+        layout(constraints.maxWidth, if (high == 0) 0 else high + 14.dp.roundToPx()) {
+            var y = 14.dp.roundToPx()
+            placed.forEach { it.place(0, y); y += it.height }
+        }
+    }
+}
 
 /** "Tuesday afternoon, 6°", or without the temperature while it isn't known. */
 internal fun dayPart(today: LocalDate, hour: Int, celsius: Double?, units: UnitSystem): UiText {
@@ -345,7 +435,7 @@ internal fun dayPart(today: LocalDate, hour: Int, celsius: Double?, units: UnitS
 }
 
 /** What today is about: its name, a line about it, and the page it leads to. */
-private class OnToday(val title: String, val line: String?, val open: (() -> Unit)? = null)
+private class OnToday(val title: String, val line: String?, val size: String? = null, val open: (() -> Unit)? = null)
 
 private val HomeState.toDo: PlannedWorkout? get() = todayDay?.workouts.orEmpty().firstOrNull { TrainingFormat.state(it, today) == WorkoutState.PLANNED }
 private val HomeState.done: PlannedWorkout? get() = todayDay?.workouts.orEmpty().firstOrNull { TrainingFormat.state(it, today) == WorkoutState.DONE }
@@ -361,7 +451,10 @@ private fun todayOn(s: HomeState, onOpenWorkout: (String) -> Unit, onOpenActivit
     val next = s.next?.let { nextWords(it, s) }
     val start = s.currentPlan?.startDate?.takeIf { it > s.today }
     return when {
-        toDo != null -> OnToday(toDo.definition.name, WorkoutWords.line(toDo, s.units).resolve().replaceFirstChar { it.uppercase() }) { onOpenWorkout(toDo.id) }
+        toDo != null -> OnToday(
+            toDo.definition.name, WorkoutWords.besideSize(toDo, s.units)?.resolve()?.replaceFirstChar { it.uppercase() },
+            size = WorkoutWords.size(toDo, s.units)?.resolve(),
+        ) { onOpenWorkout(toDo.id) }
         done != null -> OnToday(done.definition.name, workoutLine(done, s.units).resolve()) { onOpenWorkout(done.id) }
         run != null -> OnToday(run.name, ActivityFormat.lineWithSize(run, s.units).resolve()) { onOpenActivity(run.id) }
         start != null -> OnToday(pluralStringResource(Res.plurals.days_to_go, s.today.daysUntil(start), s.today.daysUntil(start)), stringResource(Res.string.calendar_plan_starts, Dates.dayMonthLong(start, s.today.year).resolve()))
@@ -372,12 +465,11 @@ private fun todayOn(s: HomeState, onOpenWorkout: (String) -> Unit, onOpenActivit
     }
 }
 
-/** The one thing to do about today, and whatever else the day holds. */
+/** The one thing to do about today. */
 @Composable
 private fun TodayActions(
     s: HomeState,
     onOpenWorkout: (String) -> Unit,
-    onOpenActivity: (String) -> Unit,
     onNewPlan: () -> Unit,
     garmin: GarminSendingState,
     onSend: (PlannedWorkout) -> Unit,
@@ -398,14 +490,14 @@ private fun TodayActions(
             if (record) {
                 val name = stringResource(Res.string.home_start_run)
                 val tagged = wide.testTag(TestTags.START_WORKOUT)
-                if (quiet) FitSecondaryButton(name, onRecord, tagged) else FitPrimaryButton(name, onRecord, tagged)
+                if (quiet) FitSecondaryButton(name, onRecord, tagged, container = FitColors.Lifted) else FitPrimaryButton(name, onRecord, tagged)
             }
             if (canSend && garmin.sent(toDo)) {
                 val below = Modifier.padding(top = if (record) 10.dp else 0.dp)
                 if (garmin.blocked) SentToGarmin(garmin, null, onSetUpWatch, below) else SmallNote(stringResource(Res.string.garmin_sent), below.testTag(TestTags.GARMIN_SENT))
             } else if (canSend) {
                 val name = stringResource(Res.string.garmin_send)
-                if (quiet || record) FitSecondaryButton(name, { onSend(toDo) }, wide.padding(top = if (record) 8.dp else 0.dp), loading = garmin.busy)
+                if (quiet || record) FitSecondaryButton(name, { onSend(toDo) }, wide.padding(top = if (record) 8.dp else 0.dp), loading = garmin.busy, container = FitColors.Lifted)
                 else FitPrimaryButton(name, { onSend(toDo) }, wide, loading = garmin.busy)
             }
             if (toDo.suggestedActivityId != null) {
@@ -414,14 +506,19 @@ private fun TodayActions(
             hint?.let { SmallNote(it.resolve(), Modifier.padding(top = 12.dp).testTag(TestTags.HOME_HINT)) }
         }
         done != null || s.runs.isNotEmpty() -> Unit
-        s.week == null -> FitSecondaryButton(stringResource(Res.string.action_try_again), onRetry, wide)
+        s.week == null -> FitSecondaryButton(stringResource(Res.string.action_try_again), onRetry, wide, container = FitColors.Lifted)
         s.currentPlan == null && s.next == null -> {
             FitPrimaryButton(stringResource(Res.string.home_make_plan), onNewPlan, wide)
             // Nothing run yet: the other way to begin.
-            if (s.lastRun == null) FitSecondaryButton(stringResource(Res.string.home_first_run), onRecord, wide.padding(top = 8.dp))
+            if (s.lastRun == null) FitSecondaryButton(stringResource(Res.string.home_first_run), onRecord, wide.padding(top = 8.dp), container = FitColors.Lifted)
         }
     }
-    val main = toDo ?: done
+}
+
+/** Whatever else the day holds. */
+@Composable
+private fun AlsoToday(s: HomeState, onOpenWorkout: (String) -> Unit, onOpenActivity: (String) -> Unit) {
+    val main = s.toDo ?: s.done
     val alsoWorkouts = s.todayDay?.workouts.orEmpty().filter { it != main }
     val alsoRuns = if (main == null) s.runs.drop(1) else s.runs
     if (alsoWorkouts.isNotEmpty() || alsoRuns.isNotEmpty()) {
@@ -435,7 +532,7 @@ private fun TodayActions(
                     )
                 }
             } + alsoRuns.map<ActivitySummary, @Composable () -> Unit> { a -> { FitRow(a.name, remark = ActivityFormat.lineWithSize(a, s.units).resolve(), onClick = { onOpenActivity(a.id) }) } },
-            Modifier.padding(top = if (toDo != null) CARD_GAP else 0.dp),
+            Modifier.padding(top = CARD_GAP),
         )
     }
 }

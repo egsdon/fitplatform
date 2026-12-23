@@ -4,11 +4,13 @@ import io.fitplatform.backend.IntegrationTest
 import io.fitplatform.backend.decode
 import io.fitplatform.backend.get
 import io.fitplatform.backend.post
+import io.fitplatform.backend.postAction
 import io.fitplatform.backend.put
 import io.fitplatform.contracts.api.ApiPaths
 import io.fitplatform.contracts.api.auth.LoginRequest
 import io.fitplatform.contracts.api.auth.RefreshRequest
 import io.fitplatform.contracts.api.auth.TokenResponse
+import io.fitplatform.contracts.api.friends.CommentRequest
 import io.fitplatform.contracts.api.plus.PlusDto
 import io.fitplatform.contracts.api.profile.ProfileDto
 import io.fitplatform.contracts.api.safety.ReportReason
@@ -38,12 +40,12 @@ class AdminTest : IntegrationTest() {
     private fun act(admin: TokenResponse, on: TokenResponse, action: PersonAction, confirm: String? = null) =
         perform(post("${AdminPaths.PEOPLE}/${on.userId}", AdminPersonRequest(action, confirm), admin.accessToken))
 
-    private fun find(admin: TokenResponse, email: String) = perform(get(AdminPaths.PEOPLE, admin.accessToken).param("q", email)).decode<List<AdminPersonDto>>().singleOrNull()
+    private fun find(admin: TokenResponse, email: String) = perform(get(AdminPaths.PEOPLE, admin.accessToken).param("q", email)).decode<AdminPeopleDto>().people.singleOrNull()
 
     @Test
     fun `nobody else gets in, on any address of it`() {
         val someone = register()
-        for (path in listOf(AdminPaths.OVERVIEW, AdminPaths.PEOPLE, AdminPaths.REPORTS, "${AdminPaths.BASE}/anything")) {
+        for (path in listOf(AdminPaths.OVERVIEW, AdminPaths.PEOPLE, "${AdminPaths.PEOPLE}/${someone.userId}", AdminPaths.NUMBERS, AdminPaths.SERVER, AdminPaths.LOG, AdminPaths.CREWS, AdminPaths.REPORTS, "${AdminPaths.BASE}/anything")) {
             perform(get(path)).problem(401)
             perform(get(path, someone.accessToken)).problem(403)
         }
@@ -139,6 +141,104 @@ class AdminTest : IntegrationTest() {
         assertTrue(plus())
         // No mail account here, so emails couldn't be confirmed.
         perform(put(AdminPaths.SWITCHES, AdminSwitchRequest(Switch.OPEN_SIGN_UP, true), owner.accessToken)).problem(409)
+    }
+
+    @Test
+    fun `people can be narrowed down and sorted`() {
+        val owner = owner()
+        val mark = "z" + UUID.randomUUID().toString().take(8)
+        val quiet = register(displayName = "$mark B")
+        val runner = register(displayName = "$mark A")
+        importFit(runner.accessToken, io.fitplatform.backend.activity.FitFixtures.activity())
+        jdbc.sql("update refresh_token set created_at = now() - interval '40 days' where user_id = :u").param("u", UUID.fromString(quiet.userId)).update()
+        fun ask(show: PeopleShown, sort: PeopleSort = PeopleSort.NEWEST, from: Int = 0) = perform(
+            get(AdminPaths.PEOPLE, owner.accessToken).param("q", mark).param("show", show.name).param("sort", sort.name).param("from", "$from"),
+        ).decode<AdminPeopleDto>()
+        fun ids(show: PeopleShown, sort: PeopleSort = PeopleSort.NEWEST) = ask(show, sort).people.map { it.id }
+        for (sort in PeopleSort.entries) assertEquals(listOf(runner.userId, quiet.userId), ids(PeopleShown.ALL, sort), "$sort")
+        assertEquals(listOf(runner.userId), ids(PeopleShown.ACTIVE))
+        assertEquals(listOf(quiet.userId), ids(PeopleShown.QUIET))
+        assertEquals(emptyList(), ids(PeopleShown.CLOSED))
+        act(owner, quiet, PersonAction.SHUT_OUT)
+        assertEquals(listOf(quiet.userId), ids(PeopleShown.CLOSED))
+        act(owner, runner, PersonAction.GIVE_PLUS)
+        assertEquals(listOf(runner.userId), ids(PeopleShown.PLUS))
+        assertEquals(emptyList(), ids(PeopleShown.ADMINS))
+        act(owner, runner, PersonAction.MAKE_ADMIN)
+        assertEquals(listOf(runner.userId), ids(PeopleShown.ADMINS))
+        assertEquals(2 to 1, ask(PeopleShown.ALL, from = 1).let { it.total to it.people.size })
+        assertTrue(perform(get(AdminPaths.PEOPLE, owner.accessToken).param("show", "ADMINS").param("q", OWNER)).decode<AdminPeopleDto>().people.single().owner)
+    }
+
+    @Test
+    fun `a person's page has counts, never routes or health`() {
+        val owner = owner()
+        val a = register(displayName = "Ana")
+        val b = register(displayName = "Ben")
+        importFit(a.accessToken, io.fitplatform.backend.activity.FitFixtures.activity())
+        jdbc.sql("insert into friendship (user_id, friend_id, since) values (:a, :b, now()), (:b, :a, now())").param("a", UUID.fromString(a.userId)).param("b", UUID.fromString(b.userId)).update()
+        act(owner, a, PersonAction.SIGN_OUT)
+        val res = perform(get("${AdminPaths.PEOPLE}/${a.userId}", owner.accessToken))
+        val page = res.decode<AdminPersonPageDto>()
+        assertEquals(1, page.person.activities)
+        assertEquals(listOf(AdminNameDto(b.userId, "Ben")), page.friends)
+        assertEquals(0, page.signIns)
+        assertEquals("SIGN_OUT", page.log.single().action)
+        assertFalse(page.garmin || page.intervals || page.plan)
+        for (word in listOf("polyline", "Hr", "weight", "startLat", "sleep")) assertFalse(word in res.response.contentAsString, word)
+        perform(get("${AdminPaths.PEOPLE}/${UUID.randomUUID()}", owner.accessToken)).problem(404)
+        act(owner, a, PersonAction.GIVE_PLUS)
+        perform(post("${AdminPaths.PEOPLE}/${a.userId}", AdminPersonRequest(PersonAction.GIVE_PLUS, days = 0), owner.accessToken)).problem(400)
+    }
+
+    @Test
+    fun `numbers go by day, and the server says how it is`() {
+        val owner = owner()
+        register()
+        val numbers = perform(get(AdminPaths.NUMBERS, owner.accessToken).param("days", "7")).decode<AdminNumbersDto>()
+        assertEquals(7, numbers.days.size)
+        assertTrue(numbers.days.last().joined > 0 && numbers.days.last().people > 0)
+        assertEquals(Used.entries, numbers.used.map { it.what })
+        org.slf4j.LoggerFactory.getLogger("a.b.Thing").warn("It rains")
+        val server = perform(get(AdminPaths.SERVER, owner.accessToken)).decode<AdminServerDto>()
+        assertTrue(server.databaseMb > 0 && server.diskMb > 0, "$server")
+        assertEquals(ServerPart.entries, server.parts.map { it.part })
+        assertEquals("Thing" to "It rains", server.problems.first().let { it.where to it.text })
+        val everyone = perform(postAction(AdminPaths.EXPORT, owner.accessToken)).decode<List<AdminPersonDto>>()
+        assertEquals(perform(get(AdminPaths.OVERVIEW, owner.accessToken)).decode<AdminOverviewDto>().accounts, everyone.size)
+        val log = perform(get(AdminPaths.LOG, owner.accessToken)).decode<List<AdminLogDto>>()
+        assertEquals("EXPORTED", log.first().action)
+        assertTrue(perform(get(AdminPaths.LOG, owner.accessToken).param("before", "${log.first().n}")).decode<List<AdminLogDto>>().none { it.n >= log.first().n })
+    }
+
+    @Test
+    fun `a crew's name goes, and so can the crew`() {
+        val owner = owner()
+        val who = register(displayName = "Ana")
+        val crew = UUID.randomUUID()
+        jdbc.sql("insert into crew (id, name, created_at) values (:c, 'Bad words', now())").param("c", crew).update()
+        jdbc.sql("insert into crew_member (user_id, crew_id, joined_at) values (:u, :c, now())").param("u", UUID.fromString(who.userId)).param("c", crew).update()
+        fun change(action: CrewAction) = perform(post("${AdminPaths.CREWS}/$crew", AdminCrewRequest(action), owner.accessToken)).decode<List<AdminCrewDto>>().firstOrNull { it.id == "$crew" }
+        assertEquals("Crew" to listOf("Ana"), change(CrewAction.CLEAR_NAME)!!.let { c -> c.name to c.members.map { it.name } })
+        assertNull(change(CrewAction.CLOSE))
+    }
+
+    @Test
+    fun `comments can be turned off for everyone`() {
+        val owner = owner()
+        val who = register()
+        val run = importFit(who.accessToken, io.fitplatform.backend.activity.FitFixtures.activity())
+        fun say() = perform(post(ApiPaths.FRIENDS_RUN_COMMENTS.replace("{id}", run), CommentRequest("Hello"), who.accessToken))
+        fun turn(on: Boolean) = perform(put(AdminPaths.SWITCHES, AdminSwitchRequest(Switch.COMMENTS, on), owner.accessToken))
+        try {
+            turn(false)
+            say().problem(400)
+            turn(true)
+            assertEquals(200, say().response.status)
+        } finally {
+            turn(true)
+            jdbc.sql("delete from server_switch").update()
+        }
     }
 
     companion object {

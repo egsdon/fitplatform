@@ -141,17 +141,30 @@ internal object WorkoutWords {
         .takeIf { it.isNotEmpty() }?.let { all -> UiText.Plain(all.joinToString(", ")) }
 
     /** "Long run, 14 km"; a name alone when its size isn't known. */
-    fun nameAndSize(w: PlannedWorkout, units: UnitSystem): UiText {
-        val size = w.estimate.distanceMeters?.takeIf { it > 0 }?.let { ActivityFormat.distanceRound(it.toDouble(), units) } ?: w.estimate.durationSeconds?.let { TrainingFormat.hoursMinutes(it) }
-        return listOfNotNull(UiText.Plain(w.definition.name), size).joinedBy(", ")
+    fun nameAndSize(w: PlannedWorkout, units: UnitSystem): UiText = listOfNotNull(UiText.Plain(w.definition.name), size(w, units)).joinedBy(", ")
+
+    /** "14 km", or "45 min" for one that goes by time. */
+    fun size(w: PlannedWorkout, units: UnitSystem): UiText? = distance(w, units) ?: w.estimate.durationSeconds?.let { TrainingFormat.hoursMinutes(it) }
+
+    private fun distance(w: PlannedWorkout, units: UnitSystem): UiText? = w.estimate.distanceMeters?.takeIf { it > 0 }?.let { ActivityFormat.distanceRound(it.toDouble(), units) }
+
+    /** "4:05 to 4:15 per km, about 41 min": what to do, and how long it takes; without what [size] says already. */
+    fun besideSize(w: PlannedWorkout, units: UnitSystem): UiText? {
+        if (w.definition.sport == Sport.STRENGTH) return exercises(w.definition)
+        val time = w.estimate.durationSeconds?.takeIf { distance(w, units) != null }?.let { uiText(Res.string.calendar_about, TrainingFormat.hoursMinutes(it)) }
+        return listOfNotNull(target(w, units), time).takeIf { it.isNotEmpty() }?.joinedBy(", ")
     }
 
-    /** "4:05 to 4:15 per km, about 41 min": what to do, and how long it takes. */
-    fun line(w: PlannedWorkout, units: UnitSystem): UiText {
+    private fun target(w: PlannedWorkout, units: UnitSystem): UiText? {
         val sport = w.definition.sport
-        if (sport == Sport.STRENGTH) exercises(w.definition)?.let { return it }
-        val main = main(w.definition.steps)
-        val target = main?.let { target(it.target, sport, units) }?.let { if (main.target is StepTarget.Pace) listOf(it, paceUnit(sport, units)).joinedBy(" ") else it }
+        val main = main(w.definition.steps) ?: return null
+        return target(main.target, sport, units)?.let { if (main.target is StepTarget.Pace) listOf(it, paceUnit(sport, units)).joinedBy(" ") else it }
+    }
+
+    /** The same, with the distance when there is nothing else to aim for. */
+    fun line(w: PlannedWorkout, units: UnitSystem): UiText {
+        if (w.definition.sport == Sport.STRENGTH) exercises(w.definition)?.let { return it }
+        val target = target(w, units)
         val e = w.estimate
         return listOfNotNull(
             target,

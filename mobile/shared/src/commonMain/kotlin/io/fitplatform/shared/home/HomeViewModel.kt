@@ -125,6 +125,9 @@ class HomeViewModel(
     /** A higher rank than the last one seen. */
     val climbed: StateFlow<RankNow?> = ranks?.climbed()?.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null) ?: MutableStateFlow(null)
 
+    /** For the hill of someone without friends. */
+    val rank: StateFlow<RankNow?> = ranks?.observe()?.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null) ?: MutableStateFlow(null)
+
     /** The year's video, ready to watch and not opened yet. */
     val yearReady: StateFlow<YearReady?> = yearSeen?.let { seen ->
         combine(activities.observe(Sport.RUNNING), seen.year) { runs, year -> YearReady.of(runs, zone, clock.todayIn(zone))?.takeIf { it.year != year } }.flowOn(Dispatchers.Default)

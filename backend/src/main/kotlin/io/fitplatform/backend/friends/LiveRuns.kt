@@ -71,7 +71,7 @@ class LiveRuns(private val jdbc: JdbcClient, private val plus: PlusService, priv
 
     private fun now() = clock.instant().toKotlinInstant()
 
-    private companion object {
+    companion object {
         /** Without a word for this long, someone is no longer out running: twenty missed updates. */
         val QUIET = 10.minutes
         val FORGOTTEN = (24 * 60).minutes

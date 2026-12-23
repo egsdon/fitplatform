@@ -1,5 +1,7 @@
 package io.fitplatform.backend.friends
 
+import io.fitplatform.backend.admin.Switch
+import io.fitplatform.backend.admin.Switches
 import io.fitplatform.backend.common.ApiException
 import io.fitplatform.backend.common.toOffsetDateTime
 import io.fitplatform.backend.common.userId
@@ -94,12 +96,12 @@ class FriendRepository(private val jdbc: JdbcClient) {
 
 /** One-time codes between people: see V32__friends.sql. */
 @Service
-class Invites(private val repo: FriendRepository, private val blocks: Blocks, private val jdbc: JdbcClient, private val signUp: SignUpRule, private val clock: Clock) {
+class Invites(private val repo: FriendRepository, private val blocks: Blocks, private val jdbc: JdbcClient, private val signUp: SignUpRule, private val switches: Switches, private val clock: Clock) {
     private val random = SecureRandom()
 
-    /** Whether [userId]'s codes let someone new in: the owner's do, and everyone's on a server open to all. */
+    /** Whether [userId]'s codes let someone new in: the owner's do, and everyone's on a server open to all or where an admin turned that on. */
     fun opensAccounts(userId: UUID): Boolean =
-        signUp.open || jdbc.sql("select email from user_account where id = :u").param("u", userId).query(String::class.java).optional().map(signUp::lets).orElse(false)
+        signUp.open || switches.of(Switch.ALL_INVITE) == true || jdbc.sql("select email from user_account where id = :u").param("u", userId).query(String::class.java).optional().map(signUp::lets).orElse(false)
 
     @Transactional
     fun make(userId: UUID): InviteDto {

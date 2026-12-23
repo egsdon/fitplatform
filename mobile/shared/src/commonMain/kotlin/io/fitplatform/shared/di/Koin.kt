@@ -1,5 +1,7 @@
 package io.fitplatform.shared.di
 
+import io.fitplatform.shared.CrashReports
+import io.fitplatform.shared.activities.AddActivityViewModel
 import io.fitplatform.shared.activities.ImportViewModel
 import io.fitplatform.shared.activities.MapStyle
 import io.fitplatform.shared.activities.RunPhotos
@@ -8,7 +10,11 @@ import io.fitplatform.shared.auth.WelcomeViewModel
 import io.fitplatform.shared.calendar.AdviceViewModel
 import io.fitplatform.shared.calendar.GarminSendingViewModel
 import io.fitplatform.shared.calendar.RaceViewModel
+import io.fitplatform.shared.friends.FindPeopleViewModel
 import io.fitplatform.shared.friends.FriendsViewModel
+import io.fitplatform.shared.friends.PeopleListViewModel
+import io.fitplatform.shared.friends.PersonViewModel
+import io.fitplatform.shared.friends.PrivacyViewModel
 import io.fitplatform.shared.gym.GymDrafts
 import io.fitplatform.shared.gym.GymEditViewModel
 import io.fitplatform.shared.gym.GymViewModel
@@ -113,6 +119,12 @@ val sharedModule = module {
     viewModel { JourneyViewModel(get(), get(), get()) }
     viewModel { ActivitiesViewModel(get(), get(), streets = get()) }
     viewModelOf(::ImportViewModel)
+    viewModel { AddActivityViewModel(get(), get()) }
+    viewModelOf(::FindPeopleViewModel)
+    viewModelOf(::PrivacyViewModel)
+    viewModel { (id: String) -> PersonViewModel(id, get(), get()) }
+    viewModel { (id: String, followers: Boolean) -> PeopleListViewModel(id, followers, get()) }
+    single { CrashReports(getOrNull(), get(), get()) }
     viewModel { (id: String) -> ActivityDetailViewModel(id, get(), get(), shoeRepo = get(), story = get(), gym = get(), streets = get(), games = get(), town = get(), recorder = get()) }
     viewModelOf(::ShoesViewModel)
     viewModel { StreetRouteViewModel(get(), get(), get()) }

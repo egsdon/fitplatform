@@ -196,4 +196,11 @@ data class ExportedSocialDto(
     val plus: String? = null,
     /** The birthdays of friends you wished a happy one: name and day. */
     val birthdayWishes: List<String> = emptyList(),
+    val follows: List<String> = emptyList(),
+    val followers: List<String> = emptyList(),
+    /** Who sees your runs: EVERYONE, FOLLOWERS or ME. */
+    val runsSeenBy: String? = null,
+    val findable: Boolean = false,
+    /** When the app stopped by itself, and the kind of error. */
+    val crashes: List<String> = emptyList(),
 )

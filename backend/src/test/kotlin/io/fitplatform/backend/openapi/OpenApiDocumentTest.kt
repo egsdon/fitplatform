@@ -13,13 +13,16 @@ import io.fitplatform.backend.admin.ReportAction
 import io.fitplatform.backend.admin.Switch
 import io.fitplatform.backend.putAction
 import io.fitplatform.backend.testJpeg
+import io.fitplatform.contracts.api.CrashReportRequest
 import io.fitplatform.contracts.api.account.AgreeRequest
 import io.fitplatform.contracts.api.account.ChangePasswordRequest
 import io.fitplatform.contracts.api.account.Terms
 import io.fitplatform.contracts.api.account.UpdateAccountRequest
 import io.fitplatform.contracts.api.activity.ActivityChangeRequest
 import io.fitplatform.contracts.api.activity.ActivitySummaryDto
+import io.fitplatform.contracts.api.activity.NewActivityRequest
 import io.fitplatform.contracts.api.friends.AddFriendRequest
+import io.fitplatform.contracts.api.friends.Audience
 import io.fitplatform.contracts.api.friends.BattleAnswerRequest
 import io.fitplatform.contracts.api.friends.BattleRequest
 import io.fitplatform.contracts.api.friends.BetAnswerRequest
@@ -34,6 +37,7 @@ import io.fitplatform.contracts.api.friends.LiveCheer
 import io.fitplatform.contracts.api.friends.LiveCheerRequest
 import io.fitplatform.contracts.api.friends.LiveUpdateRequest
 import io.fitplatform.contracts.api.friends.NewCrewRequest
+import io.fitplatform.contracts.api.friends.PrivacyDto
 import io.fitplatform.contracts.api.friends.RelayRequest
 import io.fitplatform.contracts.api.friends.RivalRequest
 import io.fitplatform.contracts.api.friends.RunSharingRequest
@@ -106,6 +110,7 @@ import io.fitplatform.contracts.workout.StepIntent
 import io.fitplatform.contracts.workout.StepTarget
 import io.fitplatform.contracts.workout.WorkoutDefinition
 import io.fitplatform.contracts.workout.WorkoutStep
+import kotlin.time.Duration.Companion.days
 import kotlinx.datetime.DatePeriod
 import kotlinx.datetime.DateTimeUnit
 import kotlinx.datetime.LocalDate
@@ -377,6 +382,32 @@ class OpenApiDocumentTest : IntegrationTest() {
         val invite = api.call("friendsInvite", 201, postAction(ApiPaths.FRIENDS_INVITES, token)).decode<InviteDto>()
         api.call("friendsAdd", 400, post(ApiPaths.FRIENDS, AddFriendRequest(invite.code), token))
         val runner = register(displayName = "Ana")
+        val nowhere = "00000000-0000-0000-0000-000000000000"
+        api.call("peopleFind", 200, get(ApiPaths.PEOPLE, token).param("q", "ana"))
+        api.call("peoplePrivacy", 200, get(ApiPaths.PEOPLE_PRIVACY, token))
+        api.call("peopleChangePrivacy", 200, put(ApiPaths.PEOPLE_PRIVACY, PrivacyDto(Audience.FOLLOWERS, true), token))
+        api.call("peopleFollow", 200, putAction(ApiPaths.personFollow(runner.userId), token))
+        api.call("peopleFollow", 404, putAction(ApiPaths.personFollow(nowhere), token))
+        api.call("peopleRequests", 200, get(ApiPaths.PEOPLE_REQUESTS, runner.accessToken))
+        api.call("peopleAccept", 200, putAction(ApiPaths.peopleRequest(tokens.userId), runner.accessToken))
+        api.call("peopleAccept", 404, putAction(ApiPaths.peopleRequest(tokens.userId), runner.accessToken))
+        perform(putAction(ApiPaths.personFollow(tokens.userId), runner.accessToken))
+        api.call("peopleDecline", 200, delete(ApiPaths.peopleRequest(runner.userId), token))
+        api.call("peopleDecline", 404, delete(ApiPaths.peopleRequest(runner.userId), token))
+        api.call("peoplePerson", 200, get(ApiPaths.person(runner.userId), token))
+        api.call("peoplePerson", 404, get(ApiPaths.person(nowhere), token))
+        api.call("peopleFollowers", 200, get(ApiPaths.personFollowers(runner.userId), token))
+        api.call("peopleFollowers", 404, get(ApiPaths.personFollowers(nowhere), token))
+        api.call("peopleFollowing", 200, get(ApiPaths.personFollowing(runner.userId), token))
+        api.call("peopleFollowing", 404, get(ApiPaths.personFollowing(nowhere), token))
+        api.call("peopleRemoveFollower", 200, delete(ApiPaths.personFollower(tokens.userId), runner.accessToken))
+        api.call("peopleUnfollow", 200, delete(ApiPaths.personFollow(runner.userId), token))
+        api.call("peopleUnfollow", 404, delete(ApiPaths.personFollow(nowhere), token))
+        val byHand = NewActivityRequest(Sport.WALKING, kotlin.time.Clock.System.now() - 30.days, 3600, 3000, 4_000.0)
+        api.call("activityAdd", 201, post(ApiPaths.ACTIVITIES, byHand, token))
+        api.call("activityAdd", 409, post(ApiPaths.ACTIVITIES, byHand, token))
+        api.call("activityAdd", 400, post(ApiPaths.ACTIVITIES, byHand.copy(durationS = 0), token))
+        api.call("crashReport", 204, post(ApiPaths.CRASHES, CrashReportRequest("ANDROID", "0.3.0", "Android 14", "Pixel 8", kotlin.time.Clock.System.now(), "IllegalStateException", "at a.b(C.kt:1)"), token))
         api.call("friendsAdd", 200, post(ApiPaths.FRIENDS, AddFriendRequest(invite.code), runner.accessToken))
         api.call("friendsRival", 200, put(ApiPaths.FRIENDS_RIVAL, RivalRequest(runner.userId), token))
         api.call("friendsRival", 404, put(ApiPaths.FRIENDS_RIVAL, RivalRequest("nobody"), token))
@@ -453,6 +484,7 @@ class OpenApiDocumentTest : IntegrationTest() {
         api.call("adminExport", 200, postAction(AdminPaths.EXPORT, token))
         api.call("adminNumbers", 200, get(AdminPaths.NUMBERS, token).param("days", "7"))
         api.call("adminServer", 200, get(AdminPaths.SERVER, token))
+        api.call("adminCrashes", 200, get(AdminPaths.CRASHES, token))
         api.call("adminLog", 200, get(AdminPaths.LOG, token))
         api.call("adminCrews", 200, get(AdminPaths.CREWS, token))
         val crew = UUID.randomUUID()

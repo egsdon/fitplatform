@@ -93,7 +93,7 @@ class Bets(private val jdbc: JdbcClient, private val points: RunnerPoints, priva
     /** When each run ended and how far it was, in order. */
     private fun runs(userId: UUID, from: Instant, until: Instant): List<Pair<Instant, Double>> = jdbc.sql(
         """
-        select start_at, coalesce(elapsed_s, 0) as took, distance_m from activity where user_id = :u and sport = 'RUNNING' and deleted_at is null
+        select start_at, coalesce(elapsed_s, 0) as took, distance_m from activity where user_id = :u and sport = 'RUNNING' and source <> 'MANUAL' and deleted_at is null
         and start_at >= :from and start_at < :until and distance_m is not null and coalesce(avg_speed_mps, 0) <= :fastest
         """,
     ).param("u", userId).param("from", from.toOffsetDateTime()).param("until", until.toOffsetDateTime()).param("fastest", PointRun.FASTEST_MPS)

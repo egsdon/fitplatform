@@ -39,4 +39,7 @@ interface RecordSettings {
 
     /** Friends see how far a run is while it is recorded, and can cheer. */
     var live: Boolean
+
+    /** Standing still stops the time, moving on starts it again. */
+    var autoPause: Boolean
 }

@@ -105,7 +105,7 @@ class TownPlay(
         val runs = jdbc.sql(
             """
             select a.id, a.start_at, c.up_to from activity a left join town_checked c on c.activity_id = a.id
-            where a.user_id = :u and a.sport = 'RUNNING' and a.deleted_at is null and a.start_lat is not null and coalesce(a.avg_speed_mps, 0) <= :fastest
+            where a.user_id = :u and a.sport = 'RUNNING' and a.source <> 'MANUAL' and a.deleted_at is null and a.start_lat is not null and coalesce(a.avg_speed_mps, 0) <= :fastest
             and a.start_at >= :from and (c.up_to is null or c.up_to < :n)
             """,
         ).param("u", userId).param("fastest", PointRun.FASTEST_MPS).param("from", (now() - LOOKS_BACK).toOffsetDateTime()).param("n", newest)

@@ -66,6 +66,8 @@ enum class RecordPhase { READY, RUNNING, PAUSED }
 
 data class RecordState(
     val phase: RecordPhase = RecordPhase.READY,
+    /** Paused by itself, as the phone stands still: it goes on by itself too. */
+    val auto: Boolean = false,
     val sport: Sport = Sport.RUNNING,
     val distanceM: Double = 0.0,
     /** Moving on while [runningSince] is set: see [RunRecorder.timerMs]. */
@@ -128,6 +130,12 @@ class RunRecorder(
     private var live: LiveShow? = null
     private var units = UnitSystem.METRIC
     private var pausedAt = 0L
+
+    /** When the phone last moved, or the time was started, on the GPS's clock. */
+    private var movedAt = 0L
+
+    /** Where it paused by itself. */
+    private var stoodAt: Fix? = null
     private var drawnAt = 0L
     private var said: Pair<String, Boolean>? = null
     private val sending = Mutex()
@@ -193,6 +201,7 @@ class RunRecorder(
         val r = Run(Uuid.random().toString(), s.sport, clock.now(), Tracker(s.sport), now)
         run = r
         drawnAt = 0
+        movedAt = now
         _state.update { it.copy(phase = RecordPhase.RUNNING, distanceM = 0.0, timerMs = 0, runningSince = now, speedMps = null, route = emptyList()) }
         scope.launch(disk) { store.begin(r.id, r.sport, r.startAt) }
         scope.launch {
@@ -205,18 +214,26 @@ class RunRecorder(
         show(r, goingOn = false)
     }
 
+    /** Also makes a pause it took by itself one that waits for Resume. */
     fun pause() {
-        if (_state.value.phase != RecordPhase.RUNNING) return
+        if (_state.value.phase == RecordPhase.PAUSED) _state.update { it.copy(auto = false) } else pause(gps.now(), auto = false)
+    }
+
+    private fun pause(at: Long, auto: Boolean) {
+        val s = _state.value
+        if (s.phase != RecordPhase.RUNNING) return
         run?.tracker?.pause()
-        pausedAt = gps.now()
-        _state.update { it.copy(phase = RecordPhase.PAUSED, timerMs = timerMs(it), runningSince = null, speedMps = null) }
+        pausedAt = at
+        val timer = s.timerMs + (at - (s.runningSince ?: at)).coerceAtLeast(0)
+        _state.update { it.copy(phase = RecordPhase.PAUSED, auto = auto, timerMs = timer, runningSince = null, speedMps = null) }
         draw()
         say()
     }
 
     fun resume() {
         if (_state.value.phase != RecordPhase.PAUSED || !gps.start(::onFix)) return
-        _state.update { it.copy(phase = RecordPhase.RUNNING, runningSince = gps.now()) }
+        movedAt = gps.now()
+        _state.update { it.copy(phase = RecordPhase.RUNNING, auto = false, runningSince = movedAt) }
         settings?.strap?.let { strap?.connect(it.id) }
         say()
         tick()
@@ -334,6 +351,7 @@ class RunRecorder(
             // Older than the start or the last Resume: the phone's memory, not where it is.
             val point = if (fix.atMs >= (_state.value.runningSince ?: 0)) r.tracker.add(fix, elapsed, strap?.state?.value?.bpm) else null
             if (point != null) {
+                movedAt = fix.atMs
                 val timer = timerMs()
                 scope.launch(disk) { store.add(r.id, point, timer) }
             }
@@ -344,11 +362,35 @@ class RunRecorder(
             guide(r)
             if (good) way(fix, r.tracker.speedMps(elapsed))
             race(r)
+            if (good && point == null) stand(fix)
         } else {
             _state.update { it.copy(found = good, here = if (good) fix.lat to fix.lng else it.here) }
+            val stood = stoodAt
+            if (good && stood != null && _state.value.auto && Tracker.meters(stood.lat, stood.lng, fix.lat, fix.lng) >= maxOf(MOVES_ON_M, fix.accuracyM)) {
+                buzz()
+                resume()
+                return
+            }
             // Forgotten on pause, it shouldn't empty the battery. Resume finds the place again.
-            if (phase == RecordPhase.PAUSED && gps.now() - pausedAt > FORGOTTEN_MS) gps.stop()
+            if (phase == RecordPhase.PAUSED && gps.now() - pausedAt > if (_state.value.auto) STANDS_MS else FORGOTTEN_MS) {
+                _state.update { it.copy(auto = false) }
+                gps.stop()
+            }
         }
+    }
+
+    /** Standing still for a while: the time stops where the standing began. Never in a workout or a race, whose time goes on. */
+    private fun stand(fix: Fix) {
+        val s = _state.value
+        if (settings?.autoPause != true || s.phase != RecordPhase.RUNNING || s.guide?.done == false || s.race?.done == false) return
+        if (fix.atMs - movedAt < STILL_MS) return
+        stoodAt = fix
+        pause(movedAt, auto = true)
+        buzz()
+    }
+
+    private fun buzz() {
+        if (settings?.cue != RunCue.OFF) voice?.buzz(1)
     }
 
     private suspend fun loadUnits() {
@@ -469,6 +511,9 @@ class RunRecorder(
         const val TICK_MS = 500L
         const val DRAW_EVERY_MS = 3_000L
         const val FORGOTTEN_MS = 600_000L
+        const val STILL_MS = 10_000L
+        const val STANDS_MS = 1_800_000L
+        const val MOVES_ON_M = 10.0
     }
 }
 

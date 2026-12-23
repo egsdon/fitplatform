@@ -71,7 +71,9 @@ class PointsTest {
     @Test
     fun a_drive_or_a_moment_is_no_run() {
         val at = LocalDateTime(2026, 12, 21, 7, 30)
-        assertEquals(PointRun(at.date, 7, 25), PointRun.of(at, 1_510.0, 2_000.0, 3.0))
+        assertEquals(PointRun(at.date, 7, 25), PointRun.of(at, 1_510.0, 2_000.0, 2.0))
+        // 5:00 a kilometre is worth 1.3 a minute, 3:15 and faster 2; 6:30 and slower, or unknown, 1.
+        assertEquals(listOf(30, 30, 39, 60, 60), listOf(null, 1000.0 / 420, 1000.0 / 300, 1000.0 / 195, 6.0).map { PointRun.worth(30, it) })
         assertEquals(33, PointRun.of(at, null, 2_000.0, null)!!.minutes)
         assertNull(PointRun.of(at, 1_500.0, 1_500.0, 9.0))
         assertNull(PointRun.of(at, 40.0, 50.0, 3.0))

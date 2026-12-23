@@ -1,0 +1,209 @@
+package io.fitplatform.shared.friends
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.LifecycleResumeEffect
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import io.fitplatform.shared.UiText
+import io.fitplatform.shared.ui.messagePart
+import io.fitplatform.shared.resources.crash_send
+import io.fitplatform.shared.resources.crash_send_text
+import io.fitplatform.shared.resources.friends_share_birthday
+import io.fitplatform.shared.resources.friends_share_birthday_text
+import io.fitplatform.shared.resources.friends_share_race
+import io.fitplatform.shared.resources.friends_share_race_text
+import io.fitplatform.shared.resources.people_asked
+import io.fitplatform.shared.resources.people_find
+import io.fitplatform.shared.resources.people_follow
+import io.fitplatform.shared.resources.people_followers
+import io.fitplatform.shared.resources.people_following
+import io.fitplatform.shared.resources.people_follows_you
+import io.fitplatform.shared.resources.people_friends
+import io.fitplatform.shared.resources.people_name
+import io.fitplatform.shared.resources.people_no
+import io.fitplatform.shared.resources.people_nobody
+import io.fitplatform.shared.resources.people_nobody_yet
+import io.fitplatform.shared.resources.people_requests
+import io.fitplatform.shared.resources.people_yes
+import io.fitplatform.shared.resources.privacy_everyone
+import io.fitplatform.shared.resources.privacy_everyone_text
+import io.fitplatform.shared.resources.privacy_findable
+import io.fitplatform.shared.resources.privacy_followers_text
+import io.fitplatform.shared.resources.privacy_me
+import io.fitplatform.shared.resources.privacy_me_text
+import io.fitplatform.shared.resources.privacy_runs
+import io.fitplatform.shared.resources.privacy_title
+import io.fitplatform.shared.ui.BackButton
+import io.fitplatform.shared.ui.SkyTitle
+import io.fitplatform.shared.ui.SkyTop
+import io.fitplatform.shared.ui.TestTags
+import org.jetbrains.compose.resources.stringResource
+import org.koin.compose.viewmodel.koinViewModel
+import io.fitplatform.designsystem.FitColors
+import io.fitplatform.designsystem.FitPage
+import io.fitplatform.designsystem.FitRow
+import io.fitplatform.designsystem.FitSecondaryButton
+import io.fitplatform.designsystem.FitSegments
+import io.fitplatform.designsystem.FitSwitchRow
+import io.fitplatform.designsystem.FitTextField
+import io.fitplatform.shared.ui.PageTitle
+import io.fitplatform.designsystem.RowsCard
+import io.fitplatform.designsystem.SectionTitle
+import io.fitplatform.designsystem.SmallNote
+import io.fitplatform.designsystem.part
+import io.fitplatform.contracts.api.friends.Audience
+import io.fitplatform.contracts.api.friends.FollowState
+import io.fitplatform.contracts.api.friends.PersonRowDto
+import io.fitplatform.shared.ui.loadingPart
+import io.fitplatform.shared.profile.Avatar
+import io.fitplatform.shared.resources.Res
+import org.koin.core.parameter.parametersOf
+
+/** Someone in a list: their page opens with a tap, and a button follows them. */
+@Composable
+internal fun PersonRow(p: PersonRowDto, busy: Boolean, onOpen: (String) -> Unit, onFollow: (String) -> Unit) =
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        Avatar(p.name, null, 40.dp)
+        FitRow(
+            p.name, Modifier.weight(1f).testTag(TestTags.PERSON), titleColor = if (p.you) FitColors.Accent else FitColors.White,
+            remark = when {
+                p.you -> null
+                p.followsYou && p.follow == FollowState.FOLLOWING -> stringResource(Res.string.people_friends)
+                p.followsYou -> stringResource(Res.string.people_follows_you)
+                p.follow == FollowState.FOLLOWING -> stringResource(Res.string.people_following)
+                p.follow == FollowState.ASKED -> stringResource(Res.string.people_asked)
+                else -> null
+            },
+            onClick = { onOpen(p.id) }, trailing = { },
+        )
+        if (!p.you && p.follow == FollowState.NONE) {
+            FitSecondaryButton(stringResource(Res.string.people_follow), { onFollow(p.id) }, Modifier.testTag(TestTags.FOLLOW), enabled = !busy, container = FitColors.Lifted)
+        }
+    }
+
+/** People by name, and those who ask to follow you. */
+@Composable
+fun FindPeopleScreen(onBack: () -> Unit, onOpenPerson: (String) -> Unit) {
+    val vm = koinViewModel<FindPeopleViewModel>()
+    val s by vm.state.collectAsStateWithLifecycle()
+    LifecycleResumeEffect(Unit) {
+        vm.refresh()
+        onPauseOrDispose { }
+    }
+    FitPage(sky = true, top = { SkyTop { SkyTitle(stringResource(Res.string.people_find)) } }, bar = { BackButton(onBack) }) {
+        s.error?.let { messagePart(UiText.Plain(it), true, vm::dismissError) }
+        part(key = "name") { FitTextField(s.name, vm::name, stringResource(Res.string.people_name), Modifier.fillMaxWidth().testTag(TestTags.PEOPLE_NAME)) }
+        if (s.found == null && s.requests.isNotEmpty()) part(key = "requests", top = 24.dp) {
+            SectionTitle(stringResource(Res.string.people_requests))
+            RowsCard(
+                s.requests.map { p ->
+                    @Composable {
+                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            FitRow(p.name, Modifier.weight(1f), onClick = { onOpenPerson(p.id) }, trailing = { })
+                            FitSecondaryButton(stringResource(Res.string.people_no), { vm.answer(p.id, false) }, enabled = !s.busy, container = FitColors.Lifted)
+                            FitSecondaryButton(stringResource(Res.string.people_yes), { vm.answer(p.id, true) }, Modifier.testTag(TestTags.FOLLOWER_YES), enabled = !s.busy, container = FitColors.Lifted)
+                        }
+                    }
+                },
+            )
+        }
+        val found = s.found
+        when {
+            found == null -> s.privacy?.takeIf { !it.findable }?.let {
+                part(key = "findable", top = 24.dp) {
+                    RowsCard(listOf { FitSwitchRow(stringResource(Res.string.privacy_findable), false, { vm.findable() }, Modifier.testTag(TestTags.FINDABLE), enabled = !s.busy) })
+                }
+            }
+            found.isEmpty() -> part(key = "none", top = 24.dp) { SmallNote(stringResource(Res.string.people_nobody), Modifier.fillMaxWidth(), align = TextAlign.Center) }
+            else -> part(key = "found", top = 16.dp) { RowsCard(found.map { p -> @Composable { PersonRow(p, s.busy, onOpenPerson, vm::follow) } }) }
+        }
+    }
+}
+
+/** Who follows someone, or whom they follow. */
+@Composable
+fun PeopleListScreen(id: String, followers: Boolean, onBack: () -> Unit, onOpenPerson: (String) -> Unit) {
+    val vm = koinViewModel<PeopleListViewModel> { parametersOf(id, followers) }
+    val s by vm.state.collectAsStateWithLifecycle()
+    LifecycleResumeEffect(Unit) {
+        vm.refresh()
+        onPauseOrDispose { }
+    }
+    FitPage(
+        sky = true, top = { SkyTop(room = 72.dp) },
+        bar = {
+            BackButton(onBack)
+            PageTitle(stringResource(if (followers) Res.string.people_followers else Res.string.people_following))
+        },
+        refreshing = s.busy && s.people != null, onRefresh = vm::refresh,
+    ) {
+        s.error?.let { messagePart(UiText.Plain(it), true, vm::dismissError) }
+        val people = s.people
+        when {
+            people == null -> if (s.busy) loadingPart()
+            people.isEmpty() -> part(key = "none") { SmallNote(stringResource(Res.string.people_nobody_yet), Modifier.fillMaxWidth(), align = TextAlign.Center) }
+            else -> part(key = "people") { RowsCard(people.map { p -> @Composable { PersonRow(p, s.busy, onOpenPerson, vm::follow) } }) }
+        }
+    }
+}
+
+/** Who sees what of you. What is picked is saved right away. */
+@Composable
+fun PrivacyScreen(onBack: () -> Unit) {
+    val vm = koinViewModel<PrivacyViewModel>()
+    val s by vm.state.collectAsStateWithLifecycle()
+    val friends = koinViewModel<FriendsViewModel>()
+    val f by friends.state.collectAsStateWithLifecycle()
+    LifecycleResumeEffect(Unit) {
+        vm.refresh()
+        friends.refresh()
+        onPauseOrDispose { }
+    }
+    FitPage(sky = true, top = { SkyTop { SkyTitle(stringResource(Res.string.privacy_title)) } }, bar = { BackButton(onBack) }) {
+        s.error?.let { messagePart(UiText.Plain(it), true, vm::dismissError) }
+        val p = s.privacy
+        if (p == null) {
+            if (s.busy) loadingPart()
+        } else {
+            part(key = "runs") {
+                SectionTitle(stringResource(Res.string.privacy_runs))
+                FitSegments(
+                    listOf(Audience.EVERYONE to Res.string.privacy_everyone, Audience.FOLLOWERS to Res.string.people_followers, Audience.ME to Res.string.privacy_me).map { (a, name) -> a to stringResource(name) },
+                    p.runs, { vm.change(p.copy(runs = it)) }, container = FitColors.Raised, tag = { TestTags.PRIVACY + it.name },
+                )
+                SmallNote(
+                    stringResource(
+                        when (p.runs) {
+                            Audience.EVERYONE -> Res.string.privacy_everyone_text
+                            Audience.FOLLOWERS -> Res.string.privacy_followers_text
+                            Audience.ME -> Res.string.privacy_me_text
+                        },
+                    ),
+                    Modifier.padding(top = 10.dp),
+                )
+            }
+            part(key = "more", top = 24.dp) {
+                val racing = f.friends?.racing.takeIf { p.runs != Audience.ME }
+                RowsCard(
+                    listOfNotNull(
+                        { FitSwitchRow(stringResource(Res.string.privacy_findable), p.findable, { vm.change(p.copy(findable = it)) }, Modifier.testTag(TestTags.FINDABLE), enabled = !s.busy) },
+                        racing?.let { on -> { FitSwitchRow(stringResource(Res.string.friends_share_race), on, { friends.shareRuns(true, it) }, Modifier.testTag(TestTags.SHARE_RACE), stringResource(Res.string.friends_share_race_text), enabled = !f.busy) } },
+                        f.friends?.sharesBirthday?.let { on -> { FitSwitchRow(stringResource(Res.string.friends_share_birthday), on, { friends.shareBirthday(it) }, Modifier.testTag(TestTags.SHARE_BIRTHDAY), stringResource(Res.string.friends_share_birthday_text), enabled = !f.busy) } },
+                    ),
+                )
+            }
+        }
+        part(key = "crashes", top = 24.dp) {
+            RowsCard(listOf { FitSwitchRow(stringResource(Res.string.crash_send), s.crashes, vm::sendCrashes, Modifier.testTag(TestTags.CRASHES), stringResource(Res.string.crash_send_text)) })
+        }
+    }
+}

@@ -136,7 +136,7 @@ val operationNotes: Map<String, OperationNotes> = mapOf(
     ),
     "activityImport" to OperationNotes(
         summary = "Import activity files",
-        description = "A `.fit` file or a `.zip` of them, processed before the response. Each file gets its own " +
+        description = "A `.fit` or `.gpx` file, or a `.zip` of them, processed before the response. Each file gets its own " +
             "result; a file you already imported is reported as `DUPLICATE`, not stored twice.",
         params = mapOf("file" to ParamNote("The `.fit` or `.zip` file.")),
     ),
@@ -485,6 +485,38 @@ val operationNotes: Map<String, OperationNotes> = mapOf(
         summary = "Join your town's ranking, or leave it",
         description = "Off until you join. Others in your town who joined then see your name and your points, nothing else.",
     ),
+    "peopleFind" to OperationNotes(
+        summary = "Find people by name",
+        description = "By the start of any word of the name, at least 2 letters, at most 30 people. Only those who let themselves be found, and those you have to do with already.",
+    ),
+    "peoplePrivacy" to OperationNotes(summary = "Who sees your runs, and whether you are found by name"),
+    "peopleChangePrivacy" to OperationNotes(
+        summary = "Change who sees your runs",
+        description = "`EVERYONE` also lets in those who wait for an answer, and following then needs none.",
+    ),
+    "peopleFollow" to OperationNotes(
+        summary = "Follow someone, or ask to",
+        description = "At once for someone whose runs everyone sees, otherwise once they say yes. Two who follow each other are friends.",
+    ),
+    "peopleUnfollow" to OperationNotes(summary = "Stop following someone, or take back the request"),
+    "peopleRequests" to OperationNotes(summary = "Those who ask to follow you"),
+    "peopleAccept" to OperationNotes(summary = "Let someone follow you"),
+    "peopleDecline" to OperationNotes(summary = "Say no to someone who asks to follow you", description = "They aren't told."),
+    "peoplePerson" to OperationNotes(
+        summary = "Someone's page, or your own",
+        description = "The name and the counts are for anyone; the points, the runs and the lists for those the runner lets see them (`open`).",
+    ),
+    "peopleFollowers" to OperationNotes(summary = "Who follows someone"),
+    "peopleFollowing" to OperationNotes(summary = "Whom someone follows"),
+    "peopleRemoveFollower" to OperationNotes(summary = "Take away a follower", description = "They aren't told."),
+    "activityAdd" to OperationNotes(
+        summary = "Add an activity by hand",
+        description = "Its `source` is `MANUAL`: it is in the log and the plan, and counts for no points, streets or games.",
+    ),
+    "crashReport" to OperationNotes(
+        summary = "Say that the app stopped by itself",
+        description = "The kind of error and where in the code, without the error's own words. Kept for 90 days, at most 20 a day.",
+    ),
     "friendsAll" to OperationNotes(
         summary = "You and your friends, by this week's points",
         description = "`points` are those of the last 28 days, as in the town's ranking. `opensAccounts` says whether your codes also let someone sign up.",
@@ -605,6 +637,7 @@ val operationNotes: Map<String, OperationNotes> = mapOf(
     "adminExport" to OperationNotes(summary = "Every account, for a file", description = "The log says who asked."),
     "adminNumbers" to OperationNotes(summary = "New accounts, people and activities by day", description = "And what people use. Days are UTC.", params = mapOf("days" to ParamNote("How many days, 7 to 365."))),
     "adminServer" to OperationNotes(summary = "How the server is doing", description = "Memory, disk, requests, the slowest addresses, and the last warnings since it started."),
+    "adminCrashes" to OperationNotes(summary = "Where the apps stopped by themselves in the last 90 days", description = "Alike ones together, the latest first."),
     "adminLog" to OperationNotes(summary = "What admins did, the newest first", description = "50 at a time.", params = mapOf("before" to ParamNote("Only those with a lower `n`."))),
     "adminCrews" to OperationNotes(summary = "Crews with their runners"),
     "adminChangeCrew" to OperationNotes(summary = "Clear a crew's name, or close it", params = mapOf("id" to ParamNote("The crew's id."))),

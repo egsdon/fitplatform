@@ -80,6 +80,28 @@ object ApiPaths {
 
     /** `POST` for a code to send to someone. */
     const val FRIENDS_INVITES = "$FRIENDS/invites"
+
+    /** `GET ?q=`: people by a part of their name. */
+    const val PEOPLE = "$BASE/people"
+    const val PEOPLE_PRIVACY = "$PEOPLE/privacy"
+
+    /** Those who ask to follow you: `PUT` says yes to one, `DELETE` no. */
+    const val PEOPLE_REQUESTS = "$PEOPLE/requests"
+    const val PEOPLE_REQUEST = "$PEOPLE_REQUESTS/{id}"
+    fun peopleRequest(id: String) = "$PEOPLE_REQUESTS/$id"
+    const val PERSON = "$PEOPLE/{id}"
+    fun person(id: String) = "$PEOPLE/$id"
+    const val PERSON_FOLLOW = "$PERSON/follow"
+    fun personFollow(id: String) = "$PEOPLE/$id/follow"
+
+    /** `DELETE`: they no longer follow you. */
+    const val PERSON_FOLLOWER = "$PERSON/follower"
+    fun personFollower(id: String) = "$PEOPLE/$id/follower"
+    const val PERSON_FOLLOWERS = "$PERSON/followers"
+    fun personFollowers(id: String) = "$PEOPLE/$id/followers"
+    const val PERSON_FOLLOWING = "$PERSON/following"
+    fun personFollowing(id: String) = "$PEOPLE/$id/following"
+    const val CRASHES = "$BASE/crashes"
     const val FRIENDS_RIVAL = "$FRIENDS/rival"
     const val FRIENDS_SHARING = "$FRIENDS/sharing"
     const val FRIENDS_BIRTHDAY = "$FRIENDS/birthday"

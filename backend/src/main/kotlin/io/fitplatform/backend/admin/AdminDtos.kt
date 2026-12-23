@@ -25,6 +25,7 @@ object AdminPaths {
     const val SWITCHES = "$BASE/switches"
     const val ONLINE = "$BASE/online"
     const val MESSAGE = "$BASE/message"
+    const val CRASHES = "$BASE/crashes"
 }
 
 /** Counts only: nobody's routes or health data. */
@@ -253,6 +254,19 @@ data class AdminPartDto(val part: ServerPart, val on: Boolean)
 
 @Serializable
 data class AdminProblemDto(@Serializable(with = IsoInstantSerializer::class) val at: Instant, val error: Boolean, val where: String, val text: String)
+
+/** The app stopped by itself in the same place [times] times, for [people] of them. [version] and [device] are the last one's. */
+@Serializable
+data class AdminCrashDto(
+    val error: String,
+    val stack: String,
+    val platform: String,
+    val times: Int,
+    val people: Int,
+    @Serializable(with = IsoInstantSerializer::class) val last: Instant,
+    val version: String,
+    val device: String,
+)
 
 @Serializable
 data class AdminCrewDto(val id: String, val name: String, @Serializable(with = IsoInstantSerializer::class) val since: Instant, val members: List<AdminNameDto>)

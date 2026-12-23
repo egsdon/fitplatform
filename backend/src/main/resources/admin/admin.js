@@ -342,6 +342,16 @@ async function loadReports() {
   $('reports-list').replaceChildren(...empty(reports.map(r => reportCard(r, loadReports)), settled ? 'None settled yet' : 'No open reports'));
 }
 
+// Crashes
+
+async function loadCrashes() {
+  const crashes = await call('GET', '/admin/crashes');
+  $('crashes-list').replaceChildren(...empty(crashes.map(c => el('div', { className: 'card' },
+    row(el('div', { className: 'bad', textContent: c.error }), `${some(c.times, 'time', 'times')}, ${some(c.people, 'person', 'people')}`),
+    muted(`Last ${time(c.last)}, ${c.platform === 'IOS' ? 'iPhone' : 'Android'} app ${c.version}, ${c.device}`),
+    el('details', {}, el('summary', { textContent: 'Where in the code' }), el('pre', { textContent: c.stack })))), 'No crashes in the last 90 days'));
+}
+
 // Server
 
 async function loadServer() {
@@ -379,7 +389,7 @@ async function loadLog(more = false) {
   $('log-more').hidden = page.length < 50;
 }
 
-const TABS = { overview: loadOverview, people: () => loadPeople(), crews: () => loadCrews(), reports: loadReports, server: loadServer, log: () => loadLog() };
+const TABS = { overview: loadOverview, people: () => loadPeople(), crews: () => loadCrews(), reports: loadReports, crashes: loadCrashes, server: loadServer, log: () => loadLog() };
 
 function show(section, tab = section) {
   for (const b of document.querySelectorAll('nav button')) b.toggleAttribute('aria-current', b.dataset.tab === tab);

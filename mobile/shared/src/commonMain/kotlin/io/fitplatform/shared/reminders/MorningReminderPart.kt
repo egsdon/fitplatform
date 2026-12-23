@@ -138,8 +138,6 @@ private const val SAMPLE = 2
 @Composable
 private fun TimeOfDaySheet(value: Int, onUse: (Int) -> Unit, onDismiss: () -> Unit) {
     var minute by remember { mutableIntStateOf(value) }
-    val hours = remember { (0..23).toList() }
-    val minutes = remember { ((0..55 step 5) + value % 60).distinct().sorted() }
     val shown = clockText(minute)
     FitSheet(
         title = stringResource(Res.string.reminder_time),
@@ -148,13 +146,19 @@ private fun TimeOfDaySheet(value: Int, onUse: (Int) -> Unit, onDismiss: () -> Un
         draggable = false,
         buttons = { sheet -> FitPrimaryButton(stringResource(Res.string.pick_use, shown), { sheet.close { onUse(minute) } }, Modifier.weight(1f).testTag(TestTags.PICK_USE)) },
     ) {
-        FitWheels(
-            listOf(
-                WheelColumn(stringResource(Res.string.wheel_hours), hours.map { "$it".padStart(2, '0') }, minute / 60, null, 56.dp) { minute = hours[it] * 60 + minute % 60 },
-                WheelColumn(stringResource(Res.string.wheel_minutes), minutes.map { "$it".padStart(2, '0') }, minutes.indexOf(minute % 60).coerceAtLeast(0), null, 56.dp) {
-                    minute = minute / 60 * 60 + minutes[it]
-                },
-            ),
-        )
+        ClockWheels(minute) { minute = it }
     }
+}
+
+/** A time of day, in minutes since midnight, to five of them. */
+@Composable
+internal fun ClockWheels(minute: Int, onChange: (Int) -> Unit) {
+    val hours = remember { (0..23).toList() }
+    val minutes = remember { ((0..55 step 5) + minute % 60).distinct().sorted() }
+    FitWheels(
+        listOf(
+            WheelColumn(stringResource(Res.string.wheel_hours), hours.map { "$it".padStart(2, '0') }, minute / 60, null, 56.dp) { onChange(hours[it] * 60 + minute % 60) },
+            WheelColumn(stringResource(Res.string.wheel_minutes), minutes.map { "$it".padStart(2, '0') }, minutes.indexOf(minute % 60).coerceAtLeast(0), null, 56.dp) { onChange(minute / 60 * 60 + minutes[it]) },
+        ),
+    )
 }

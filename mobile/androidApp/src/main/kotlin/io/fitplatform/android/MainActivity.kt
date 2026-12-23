@@ -1,5 +1,7 @@
 package io.fitplatform.android
 
+import io.fitplatform.shared.AndroidCrashes
+import io.fitplatform.shared.CrashFile
 import io.fitplatform.shared.plus.PlusShop
 import io.fitplatform.shared.record.Gps
 import io.fitplatform.shared.record.HeartStrap
@@ -24,10 +26,12 @@ import org.koin.android.ext.koin.androidContext
 class FitApplication : Application() {
     override fun onCreate() {
         super.onCreate()
+        val crashes = AndroidCrashes(this, BuildConfig.VERSION_NAME).also { it.watch() }
         initKoin(ApiConfig(baseUrl = BuildConfig.API_BASE_URL, logging = BuildConfig.DEBUG, version = BuildConfig.VERSION_NAME)) {
             androidContext(this@FitApplication)
             modules(
                 module {
+                    single<CrashFile> { crashes }
                     single<Notifier> { AndroidNotifier(this@FitApplication) }
                     single<Gps> { AndroidGps(this@FitApplication) }
                     single<RunVoice> { AndroidRunVoice(this@FitApplication) }

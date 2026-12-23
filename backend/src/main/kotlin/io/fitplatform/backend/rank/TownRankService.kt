@@ -55,7 +55,7 @@ class TownRankRepository(private val jdbc: JdbcClient) {
     fun runs(userId: UUID, from: Instant, zone: TimeZone): List<PointRun> = jdbc.sql(
         """
         select start_at, utc_offset_s, moving_s, elapsed_s, avg_speed_mps from activity
-        where user_id = :u and sport = 'RUNNING' and deleted_at is null and start_at >= :from
+        where user_id = :u and sport = 'RUNNING' and source <> 'MANUAL' and deleted_at is null and start_at >= :from
         """,
     ).param("u", userId).param("from", from.toOffsetDateTime()).query { rs, _ ->
         val at = (rs.getObject("utc_offset_s") as Int?)?.let { UtcOffset(seconds = it).asTimeZone() } ?: zone

@@ -49,7 +49,6 @@ import io.fitplatform.designsystem.FitPrimaryButton
 import io.fitplatform.designsystem.FitRow
 import io.fitplatform.designsystem.FitSecondaryButton
 import io.fitplatform.designsystem.FitSheet
-import io.fitplatform.designsystem.FitSwitchRow
 import io.fitplatform.designsystem.FitTextButton
 import io.fitplatform.designsystem.FitTextField
 import io.fitplatform.designsystem.RowsCard
@@ -108,15 +107,14 @@ import io.fitplatform.shared.resources.crew_runners
 import io.fitplatform.shared.resources.crew_start
 import io.fitplatform.shared.resources.crew_text
 import io.fitplatform.shared.resources.crew_title
-import io.fitplatform.shared.resources.friends_share_birthday
-import io.fitplatform.shared.resources.friends_share_birthday_text
-import io.fitplatform.shared.resources.friends_share_race
-import io.fitplatform.shared.resources.friends_share_race_text
+import io.fitplatform.shared.resources.people_find
+import io.fitplatform.shared.resources.person_open
 import io.fitplatform.shared.resources.plus_give
 import io.fitplatform.shared.resources.plus_give_ok
 import io.fitplatform.shared.resources.plus_give_text
 import io.fitplatform.shared.resources.plus_give_title
 import io.fitplatform.shared.resources.plus_given
+import io.fitplatform.shared.resources.privacy_title
 import io.fitplatform.shared.resources.relay_start
 import io.fitplatform.shared.resources.relay_stop
 import io.fitplatform.shared.resources.relay_stop_ok
@@ -144,8 +142,6 @@ import io.fitplatform.shared.resources.friends_remove_text
 import io.fitplatform.shared.resources.friends_remove_title
 import io.fitplatform.shared.resources.friends_send
 import io.fitplatform.shared.resources.friends_share
-import io.fitplatform.shared.resources.friends_share_runs
-import io.fitplatform.shared.resources.friends_share_runs_text
 import io.fitplatform.shared.resources.friends_title
 import io.fitplatform.shared.resources.friends_week
 import io.fitplatform.shared.resources.safety_open
@@ -312,7 +308,7 @@ internal fun placeOf(f: FriendDto, all: List<FriendDto>): Int = 1 + all.count { 
 
 /** You and your friends by this week's points, and the codes that bring more of them. */
 @Composable
-fun FriendsScreen(onBack: () -> Unit) {
+fun FriendsScreen(onBack: () -> Unit, onFindPeople: () -> Unit, onOpenPerson: (String) -> Unit, onOpenPrivacy: () -> Unit) {
     val vm = koinViewModel<FriendsViewModel>()
     val s by vm.state.collectAsStateWithLifecycle()
     val share = rememberTextSharer()
@@ -381,11 +377,12 @@ fun FriendsScreen(onBack: () -> Unit) {
             }
             betParts(s, vm)
             crewParts(s, vm, onLeave = { leaving = true }, onAsk = { asking = true }, onRelay = { a -> if (a == RelayAsk.START) plus.need { relay = a } else relay = a })
-            sharingPart(s, vm)
+            part(key = "privacy", top = 26.dp) { RowsCard(listOf { FitRow(stringResource(Res.string.privacy_title), Modifier.testTag(TestTags.OPEN_PRIVACY), onClick = onOpenPrivacy) }) }
         }
         part(key = "invite", top = 22.dp) {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 FitPrimaryButton(stringResource(Res.string.friends_invite), vm::invite, Modifier.fillMaxWidth().testTag(TestTags.FRIENDS_INVITE), enabled = !s.busy)
+                FitSecondaryButton(stringResource(Res.string.people_find), onFindPeople, Modifier.fillMaxWidth().testTag(TestTags.FIND_PEOPLE))
                 FitSecondaryButton(stringResource(Res.string.friends_have_code), { vm.adding(true) }, Modifier.fillMaxWidth().testTag(TestTags.FRIENDS_CODE))
                 SmallNote(stringResource(Res.string.friends_note), Modifier.fillMaxWidth().padding(top = 6.dp), align = TextAlign.Center)
             }
@@ -449,6 +446,7 @@ fun FriendsScreen(onBack: () -> Unit) {
                 stringResource(if (rival) Res.string.friends_drop_rival else Res.string.friends_make_rival),
                 { picked = null; vm.rival(f.id.takeIf { !rival }) }, Modifier.fillMaxWidth().testTag(TestTags.MAKE_RIVAL),
             )
+            FitSecondaryButton(stringResource(Res.string.person_open), { picked = null; onOpenPerson(f.id) }, Modifier.fillMaxWidth().padding(top = 8.dp).testTag(TestTags.OPEN_PERSON), container = FitColors.Lifted)
             FitSecondaryButton(stringResource(Res.string.bet_ask), { picked = null; plus.need { betting = f } }, Modifier.fillMaxWidth().padding(top = 8.dp).testTag(TestTags.BET_ASK), container = FitColors.Lifted)
             if (f.id in plusNow?.giveTo.orEmpty()) {
                 FitSecondaryButton(stringResource(Res.string.plus_give), { picked = null; giving = f }, Modifier.fillMaxWidth().padding(top = 8.dp).testTag(TestTags.PLUS_GIVE), container = FitColors.Lifted)
@@ -539,19 +537,6 @@ private fun LazyListScope.crewParts(s: FriendsState, vm: FriendsViewModel, onLea
         }
         SmallNote(stringResource(Res.string.crew_note), Modifier.padding(top = 10.dp))
         if (crew != null) FitTextButton(stringResource(Res.string.crew_leave), onLeave, Modifier.fillMaxWidth(), enabled = !s.busy)
-    }
-}
-
-private fun LazyListScope.sharingPart(s: FriendsState, vm: FriendsViewModel) {
-    val f = s.friends ?: return
-    part(key = "sharing", top = 26.dp) {
-        RowsCard(
-            listOfNotNull(
-                { FitSwitchRow(stringResource(Res.string.friends_share_runs), f.sharesRuns, { vm.shareRuns(it) }, Modifier.testTag(TestTags.SHARE_RUNS), stringResource(Res.string.friends_share_runs_text), enabled = !s.busy) },
-                if (!f.sharesRuns) null else ({ FitSwitchRow(stringResource(Res.string.friends_share_race), f.racing, { vm.shareRuns(true, it) }, Modifier.testTag(TestTags.SHARE_RACE), stringResource(Res.string.friends_share_race_text), enabled = !s.busy) }),
-                f.sharesBirthday?.let { on -> { FitSwitchRow(stringResource(Res.string.friends_share_birthday), on, { vm.shareBirthday(it) }, Modifier.testTag(TestTags.SHARE_BIRTHDAY), stringResource(Res.string.friends_share_birthday_text), enabled = !s.busy) } },
-            ),
-        )
     }
 }
 

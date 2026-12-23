@@ -67,7 +67,7 @@ class AdminNumbers(
                     Used.PLAN -> "select count(*) from training_plan where status in ('ACTIVE', 'PAUSED')"
                     Used.FRIENDS -> "select count(distinct user_id) from friendship"
                     Used.CREW -> "select count(*) from crew_member"
-                    Used.SHARES_RUNS -> "select count(*) from user_profile where share_runs"
+                    Used.SHARES_RUNS -> "select count(*) from user_profile where runs_for <> 'ME'"
                     Used.TOWN -> "select count(*) from user_profile where share_rank"
                     Used.GARMIN -> "select count(*) from external_integration where status = 'CONNECTED'"
                     Used.INTERVALS -> "select count(*) from intervals_connection where status = 'CONNECTED'"

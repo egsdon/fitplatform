@@ -47,6 +47,7 @@ import io.fitplatform.shared.resources.Res
 import io.fitplatform.shared.resources.ghost_waits
 import io.fitplatform.shared.resources.live_row
 import io.fitplatform.shared.resources.live_row_text
+import io.fitplatform.shared.resources.record_auto
 import io.fitplatform.shared.resources.record_cue_buzz
 import io.fitplatform.shared.resources.record_cue_hype
 import io.fitplatform.shared.resources.record_cue_hype_line
@@ -98,6 +99,7 @@ internal fun RecordChoices(vm: RecordViewModel, s: RecordState, units: UnitSyste
     val cue by vm.cue.collectAsStateWithLifecycle()
     val strap by vm.strap.collectAsStateWithLifecycle()
     val live by vm.live.collectAsStateWithLifecycle()
+    val autoPause by vm.autoPause.collectAsStateWithLifecycle()
     val plus = koinInject<PlusBook>()
     var open by remember { mutableStateOf<Choice?>(null) }
     var refused by remember { mutableStateOf(false) }
@@ -132,6 +134,9 @@ internal fun RecordChoices(vm: RecordViewModel, s: RecordState, units: UnitSyste
                     else -> stringResource(Res.string.record_strap_waiting)
                 }
                 FitRow(stringResource(Res.string.record_strap), Modifier.testTag(TestTags.RECORD_STRAP), value = value, onClick = bluetooth.ask)
+            },
+            {
+                FitSwitchRow(stringResource(Res.string.record_auto), autoPause, vm::pauseByItself, Modifier.testTag(TestTags.RECORD_AUTO))
             },
             {
                 FitSwitchRow(

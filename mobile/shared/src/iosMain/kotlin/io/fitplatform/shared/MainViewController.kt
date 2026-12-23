@@ -26,8 +26,10 @@ private var koinStarted = false
  */
 fun startApp(baseUrl: String, debugLogging: Boolean) {
     if (!koinStarted) {
-        initKoin(ApiConfig(baseUrl = baseUrl, logging = debugLogging, version = NSBundle.mainBundle.objectForInfoDictionaryKey("CFBundleShortVersionString") as? String ?: "")) {
-            modules(module { single<Notifier> { IosNotifier() }; single<Gps> { IosGps() }; single<RunVoice> { IosRunVoice() }; single<HeartStrap> { IosHeartStrap() }; IosShop.kit?.let { kit -> single<PlusShop> { IosShop(kit) } } })
+        val version = NSBundle.mainBundle.objectForInfoDictionaryKey("CFBundleShortVersionString") as? String ?: ""
+        val crashes = IosCrashes(version).also { it.watch() }
+        initKoin(ApiConfig(baseUrl = baseUrl, logging = debugLogging, version = version)) {
+            modules(module { single<CrashFile> { crashes }; single<Notifier> { IosNotifier() }; single<Gps> { IosGps() }; single<RunVoice> { IosRunVoice() }; single<HeartStrap> { IosHeartStrap() }; IosShop.kit?.let { kit -> single<PlusShop> { IosShop(kit) } } })
         }
         koinStarted = true
     }

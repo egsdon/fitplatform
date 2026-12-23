@@ -334,7 +334,7 @@ class AdminService(
 }
 
 @RestController
-class AdminController(private val admin: AdminService, private val numbers: AdminNumbers) {
+class AdminController(private val admin: AdminService, private val numbers: AdminNumbers, private val crashes: Crashes) {
     @GetMapping(AdminPaths.OVERVIEW)
     fun overview(): AdminOverviewDto = admin.overview()
 
@@ -358,6 +358,9 @@ class AdminController(private val admin: AdminService, private val numbers: Admi
 
     @GetMapping(AdminPaths.SERVER)
     fun server(): AdminServerDto = numbers.server()
+
+    @GetMapping(AdminPaths.CRASHES)
+    fun crashes(): List<AdminCrashDto> = crashes.all()
 
     @GetMapping(AdminPaths.LOG)
     fun log(@RequestParam(required = false) before: Long?): List<AdminLogDto> = admin.log(before)

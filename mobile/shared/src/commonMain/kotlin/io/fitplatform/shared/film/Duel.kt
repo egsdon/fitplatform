@@ -17,6 +17,9 @@ class Duel private constructor(val mine: Film, val other: Film, private val mete
     /** The whole kilometres or miles ([unit] metres each), in order. */
     fun splits(unit: Double): List<DuelSplit> = (1..(meters / unit).toInt()).map { n -> DuelSplit(n, gapAt(n * unit / meters) - gapAt((n - 1) * unit / meters)) }
 
+    /** For others to see: without where the runs start and end, as far as anything is left. */
+    fun withoutEnds(): Duel = Duel(mine.withoutEnds() ?: mine, other.withoutEnds() ?: other, meters)
+
     companion object {
         /** Null when either didn't record how far it was. */
         fun of(mine: Film?, other: Film?): Duel? {

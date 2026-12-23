@@ -29,7 +29,7 @@ class ActivityStory(private val activities: ActivityRepository, private val blob
             if ((note?.length ?: 0) > ActivityChangeRequest.MAX_NOTE) add(FieldError("note", "TOO_LONG", "Use at most ${ActivityChangeRequest.MAX_NOTE} characters."))
         }
         if (errors.isNotEmpty()) throw ApiException.validation(errors)
-        return activities.saveStory(userId, id, name, note, now()) ?: throw missing("Activity not found")
+        return activities.saveStory(userId, id, name, note, req.hidden, now()) ?: throw missing("Activity not found")
     }
 
     fun addPhoto(userId: UUID, id: UUID, jpeg: ByteArray): ActivitySummaryDto {

@@ -68,57 +68,64 @@ class Rivals(private val jdbc: JdbcClient, private val friends: FriendRepository
     }
 }
 
-/** Friends' last runs, of those who share them, and cheers for them. */
+/** The last runs of those someone follows, as far as each lets them be seen, and cheers for them. */
 @Service
 class FriendRuns(private val jdbc: JdbcClient, private val activities: ActivityRepository, private val plus: PlusService, private val switches: Switches, private val clock: Clock) {
     private fun from(): Instant = clock.instant().toKotlinInstant() - LOOKS_BACK
 
     fun shares(userId: UUID): Boolean =
-        jdbc.sql("select share_runs from user_profile where user_id = :u").param("u", userId).query(Boolean::class.java).optional().orElse(false)
+        jdbc.sql("select runs_for <> 'ME' from user_profile where user_id = :u").param("u", userId).query(Boolean::class.java).optional().orElse(false)
 
     /** Whether friends can race them too. */
     fun racing(userId: UUID): Boolean =
-        jdbc.sql("select share_runs and share_routes from user_profile where user_id = :u").param("u", userId).query(Boolean::class.java).optional().orElse(false)
+        jdbc.sql("select runs_for <> 'ME' and share_routes from user_profile where user_id = :u").param("u", userId).query(Boolean::class.java).optional().orElse(false)
 
     /** Runs no one sees can't be raced. */
     fun share(userId: UUID, on: Boolean, racing: Boolean?) {
-        jdbc.sql("update user_profile set share_runs = :on, share_routes = :on and coalesce(cast(:racing as boolean), share_routes) where user_id = :u")
+        jdbc.sql("update user_profile set runs_for = case when not :on then 'ME' when runs_for = 'ME' then 'FOLLOWERS' else runs_for end, share_routes = :on and coalesce(cast(:racing as boolean), share_routes) where user_id = :u")
             .param("on", on).param("racing", racing).param("u", userId).update()
     }
 
-    fun of(userId: UUID): List<FriendRunDto> = seen(userId).let { runs ->
+    /** Of everyone [userId] follows. */
+    fun of(userId: UUID): List<FriendRunDto> = seen(userId, runner = null)
+
+    /** Of [runner] alone, whom [userId] may not follow. */
+    fun by(runner: UUID, userId: UUID): List<FriendRunDto> = seen(userId, runner)
+
+    private fun seen(userId: UUID, runner: UUID?): List<FriendRunDto> = read(userId, runner).let { runs ->
         val said = comments(userId, runs.map { it.id })
         runs.map { it.copy(comments = said[it.id].orEmpty()) }
     }
 
-    private fun seen(userId: UUID): List<FriendRunDto> = jdbc.sql(
+    private fun read(userId: UUID, runner: UUID?): List<FriendRunDto> = jdbc.sql(
         """
-        select a.id, p.display_name, a.start_at, a.utc_offset_s, a.distance_m, a.moving_s,
+        select a.id, a.user_id, p.display_name, a.start_at, a.utc_offset_s, a.distance_m, a.moving_s,
                (select count(*) from cheer c where c.activity_id = a.id) as cheers,
                exists (select 1 from cheer c where c.activity_id = a.id and c.user_id = :u) as cheered,
-               p.share_routes and a.start_lat is not null and a.distance_m >= ${GhostDto.LEAST_M} as can_race
-        $SEEN order by a.start_at desc limit :most
+               $RACED and a.start_lat is not null and a.distance_m >= ${GhostDto.LEAST_M} as can_race
+        $SEEN and ${if (runner == null) FOLLOWED else "a.user_id = :runner"} order by a.start_at desc limit :most
         """,
-    ).param("u", userId).param("from", from().toOffsetDateTime()).param("most", MOST).query { rs, _ ->
+    ).param("runner", runner, java.sql.Types.OTHER).param("u", userId).param("from", from().toOffsetDateTime()).param("most", MOST).query { rs, _ ->
         FriendRunDto(
             rs.uuid("id").toString(), rs.getString("display_name"), rs.instant("start_at"), rs.getObject("utc_offset_s") as Int?,
-            rs.getObject("distance_m") as Double?, rs.getObject("moving_s") as Double?, rs.getInt("cheers"), rs.getBoolean("cheered"), canRace = rs.getBoolean("can_race"),
+            rs.getObject("distance_m") as Double?, rs.getObject("moving_s") as Double?, rs.getInt("cheers"), rs.getBoolean("cheered"), canRace = rs.getBoolean("can_race"), by = rs.uuid("user_id").toString(),
         )
     }.list()
 
-    /** What was written under these runs, by the runner, [userId] and their friends: no one reads a stranger. */
+    /** What was written under these runs: under one's own everything, under others' the runner's words, one's own and those of people one follows. */
     private fun comments(userId: UUID, runs: List<String>): Map<String, List<RunCommentDto>> = if (runs.isEmpty()) emptyMap() else jdbc.sql(
         """
         select c.id, c.activity_id, c.user_id, c.text, p.display_name
         from run_comment c join activity a on a.id = c.activity_id join user_profile p on p.user_id = c.user_id
-        where c.activity_id in (:runs) and (c.user_id in (:u, a.user_id) or exists (select 1 from friendship f where f.user_id = :u and f.friend_id = c.user_id))
+        where c.activity_id in (:runs) and (:u = a.user_id or c.user_id in (:u, a.user_id) or exists (select 1 from follow f where f.user_id = :u and f.followed_id = c.user_id and f.accepted))
+          and not exists (select 1 from user_block b where (b.user_id = :u and b.blocked_id = c.user_id) or (b.user_id = c.user_id and b.blocked_id = :u))
         order by c.at, c.id
         """,
     ).param("runs", runs.map(UUID::fromString)).param("u", userId).query { rs, _ ->
         rs.uuid("activity_id").toString() to RunCommentDto(rs.uuid("id").toString(), rs.getString("display_name"), rs.getString("text"), you = rs.uuid("user_id") == userId, by = rs.uuid("user_id").toString())
     }.list().groupBy({ it.first }, { it.second })
 
-    /** The runner's own runs that people who are still friends cheered or wrote about. */
+    /** The runner's own runs that others cheered or wrote about. */
     fun cheered(userId: UUID): List<CheeredRunDto> {
         val runs = jdbc.sql(
             """
@@ -138,7 +145,7 @@ class FriendRuns(private val jdbc: JdbcClient, private val activities: ActivityR
     private fun cheers(userId: UUID): Map<String, List<String>> = jdbc.sql(
         """
         select a.id, p.display_name
-        from activity a join cheer c on c.activity_id = a.id join friendship f on f.user_id = a.user_id and f.friend_id = c.user_id
+        from activity a join cheer c on c.activity_id = a.id
         join user_profile p on p.user_id = c.user_id
         where a.user_id = :u and a.deleted_at is null and a.start_at >= :from order by c.at
         """,
@@ -184,7 +191,7 @@ class FriendRuns(private val jdbc: JdbcClient, private val activities: ActivityR
 
     /** A friend's run to race, when they allow it. */
     fun ghost(userId: UUID, activity: UUID): GhostDto {
-        val (runner, name) = jdbc.sql("select a.user_id, p.display_name $SEEN and p.share_routes and a.id = :a")
+        val (runner, name) = jdbc.sql("select a.user_id, p.display_name $SEEN and $RACED and a.id = :a")
             .param("u", userId).param("from", from().toOffsetDateTime()).param("a", activity)
             .query { rs, _ -> rs.uuid("user_id") to rs.getString("display_name") }.optional().orElseThrow { missing("Run") }
         return ghost(activity, runner, name, whole = false)
@@ -206,16 +213,23 @@ class FriendRuns(private val jdbc: JdbcClient, private val activities: ActivityR
     }
 
     private companion object {
-        val LOOKS_BACK = 14.days
+        val LOOKS_BACK = 28.days
         const val MOST = 20
 
         /** Comments of one runner under one run. */
         const val EACH = 20
 
-        /** The runs :u may see. */
+        const val FOLLOWED = "exists (select 1 from follow f where f.user_id = :u and f.followed_id = a.user_id and f.accepted)"
+
+        /** Racing shows where a run was: for friends alone, whoever sees the run. */
+        const val RACED = "p.share_routes and a.source <> 'MANUAL' and exists (select 1 from friendship r where r.user_id = :u and r.friend_id = a.user_id)"
+
+        /** The runs of others :u may see. */
         const val SEEN = """
-            from activity a join friendship f on f.friend_id = a.user_id and f.user_id = :u join user_profile p on p.user_id = a.user_id
-            where p.share_runs and a.sport = 'RUNNING' and a.deleted_at is null and a.start_at >= :from
+            from activity a join user_profile p on p.user_id = a.user_id
+            where a.user_id <> :u and (p.runs_for = 'EVERYONE' or p.runs_for = 'FOLLOWERS' and $FOLLOWED) and not a.hidden
+              and a.sport = 'RUNNING' and a.deleted_at is null and a.start_at >= :from
+              and not exists (select 1 from user_block b where (b.user_id = :u and b.blocked_id = a.user_id) or (b.user_id = a.user_id and b.blocked_id = :u))
         """
     }
 }
@@ -300,7 +314,7 @@ class Crews(private val jdbc: JdbcClient, private val points: RunnerPoints, priv
         val start = monday.atStartOfDayIn(zone)
         val runs = jdbc.sql(
             """
-            select start_at, distance_m from activity where user_id = :u and sport = 'RUNNING' and deleted_at is null and start_at >= :from and start_at < :until
+            select start_at, distance_m from activity where user_id = :u and sport = 'RUNNING' and source <> 'MANUAL' and deleted_at is null and start_at >= :from and start_at < :until
             and distance_m is not null and coalesce(avg_speed_mps, 0) <= :fastest
             """,
         ).param("u", userId).param("from", monday.minus(DatePeriod(days = WEEKS * 7)).atStartOfDayIn(zone).toOffsetDateTime()).param("until", monday.plus(DatePeriod(days = 7)).atStartOfDayIn(zone).toOffsetDateTime()).param("fastest", PointRun.FASTEST_MPS)

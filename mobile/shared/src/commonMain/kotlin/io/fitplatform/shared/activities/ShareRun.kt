@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -24,6 +25,7 @@ import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -36,18 +38,21 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import io.fitplatform.designsystem.FitSegments
+import io.fitplatform.designsystem.FitSwitchRow
 import io.fitplatform.designsystem.LocalAppearDelay
 import io.fitplatform.designsystem.LocalPageEntrance
 import io.fitplatform.domain.ServerClock
 import io.fitplatform.shared.film.Film
 import io.fitplatform.shared.film.FilmMaking
 import io.fitplatform.shared.film.FilmPlayer
+import io.fitplatform.shared.film.WayEnds
 import io.fitplatform.shared.film.rememberFilmScene
 import io.fitplatform.shared.film.rememberFilmSharer
 import io.fitplatform.shared.film.share
 import io.fitplatform.shared.resources.film_failed
 import io.fitplatform.shared.resources.share_as_film
 import io.fitplatform.shared.resources.share_as_picture
+import io.fitplatform.shared.resources.share_hide
 import io.fitplatform.shared.ui.fullScreenDialog
 import io.fitplatform.contracts.api.activity.garminAttribution
 import io.fitplatform.contracts.api.profile.UnitSystem
@@ -87,8 +92,11 @@ expect fun rememberPictureSharer(onError: (UiText) -> Unit): (picture: ImageBitm
  * one button that sends it. What is on the screen is what is sent: the picture is recorded as it is drawn.
  */
 @Composable
-fun ShareRunDialog(summary: ActivitySummary, route: RouteGeometry?, units: UnitSystem, zone: TimeZone, film: Film? = null, filmFirst: Boolean = false, onClose: () -> Unit) {
+fun ShareRunDialog(summary: ActivitySummary, whole: RouteGeometry?, units: UnitSystem, zone: TimeZone, wholeFilm: Film? = null, filmFirst: Boolean = false, onClose: () -> Unit) {
     var asFilm by remember { mutableStateOf(filmFirst) }
+    var hideEnds by rememberSaveable { mutableStateOf(true) }
+    val route = remember(whole, hideEnds) { if (hideEnds) whole?.let(WayEnds::cut) else whole }
+    val film = remember(wholeFilm, hideEnds) { if (hideEnds) wholeFilm?.withoutEnds() else wholeFilm }
     val scene = if (film != null) rememberFilmScene(film, summary, units, zone) else null
     val shown = scene?.takeIf { asFilm }
     var made by remember { mutableFloatStateOf(0f) }
@@ -130,6 +138,7 @@ fun ShareRunDialog(summary: ActivitySummary, route: RouteGeometry?, units: UnitS
                 if (shown != null && busy) {
                     FilmMaking(made)
                 }
+                if (whole != null && !busy) FitSwitchRow(stringResource(Res.string.share_hide), hideEnds, { hideEnds = it }, Modifier.widthIn(max = 440.dp).padding(bottom = 6.dp).testTag(TestTags.SHARE_HIDE))
                 error?.let { Text(it.resolve(), Modifier.padding(bottom = 12.dp), style = MaterialTheme.typography.bodyMedium, color = FitColors.Muted) }
                 FitPrimaryButton(
                     stringResource(Res.string.share_button),

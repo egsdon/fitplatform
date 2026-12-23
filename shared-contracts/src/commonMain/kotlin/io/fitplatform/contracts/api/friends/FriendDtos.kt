@@ -62,7 +62,7 @@ data class RivalDto(val id: String, val name: String, val points: Int, val yourP
     }
 }
 
-/** A friend's run, never with where it was; only racing it, for those who allow that, shows the way. */
+/** The run of someone you follow, never with where it was; only racing it, for friends who allow that, shows the way. */
 @Serializable
 data class FriendRunDto(
     val id: String,
@@ -73,9 +73,11 @@ data class FriendRunDto(
     val movingS: Double? = null,
     val cheers: Int = 0,
     val cheered: Boolean = false,
-    /** Oldest first: the runner's, yours, and those of your own friends. */
+    /** Oldest first: the runner's, yours, and those of people you follow. */
     val comments: List<RunCommentDto> = emptyList(),
     val canRace: Boolean = false,
+    /** Whose it is. */
+    val by: String = "",
 )
 
 /** A few words under a run. Who wrote them, and whose run it is, can take them away. */

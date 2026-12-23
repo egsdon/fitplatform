@@ -31,6 +31,7 @@ import io.fitplatform.designsystem.FitColors
 import io.fitplatform.designsystem.FitIcons
 import io.fitplatform.designsystem.FitPrimaryButton
 import io.fitplatform.designsystem.FitSheet
+import io.fitplatform.designsystem.FitSwitchRow
 import io.fitplatform.designsystem.FitTextField
 import io.fitplatform.designsystem.MessageBanner
 import io.fitplatform.designsystem.RoundButton
@@ -43,6 +44,7 @@ import io.fitplatform.shared.resources.photo_gallery
 import io.fitplatform.shared.resources.photo_remove
 import io.fitplatform.shared.resources.photo_take
 import io.fitplatform.shared.resources.run_edit
+import io.fitplatform.shared.resources.run_hidden
 import io.fitplatform.shared.resources.run_name
 import io.fitplatform.shared.resources.run_note
 import io.fitplatform.shared.ui.TestTags
@@ -53,13 +55,14 @@ import org.jetbrains.compose.resources.stringResource
 internal fun EditRunSheet(a: ActivitySummary, story: StoryState, vm: ActivityDetailViewModel, onDismiss: () -> Unit) {
     var name by rememberSaveable(a.id) { mutableStateOf(a.name) }
     var note by rememberSaveable(a.id) { mutableStateOf(a.note.orEmpty()) }
+    var hidden by rememberSaveable(a.id) { mutableStateOf(a.hidden) }
     val picker = rememberPhotoPicker(onPicked = vm::addPhoto, onError = vm::photoFailed)
     FitSheet(
         title = stringResource(Res.string.run_edit),
         onDismiss = onDismiss,
         buttons = { sheet ->
             FitPrimaryButton(
-                stringResource(Res.string.account_save), { vm.saveStory(name, note) { sheet.close() } },
+                stringResource(Res.string.account_save), { vm.saveStory(name, note, hidden) { sheet.close() } },
                 Modifier.weight(1f).testTag(TestTags.RUN_SAVE), enabled = name.isNotBlank() && !story.busy,
             )
         },
@@ -85,6 +88,7 @@ internal fun EditRunSheet(a: ActivitySummary, story: StoryState, vm: ActivityDet
         }
         FitTextField(name, { name = it.take(ActivityChangeRequest.MAX_NAME) }, stringResource(Res.string.run_name), Modifier.testTag(TestTags.RUN_NAME))
         FitTextField(note, { note = it.take(ActivityChangeRequest.MAX_NOTE) }, stringResource(Res.string.run_note), Modifier.padding(top = 12.dp).testTag(TestTags.RUN_NOTE), maxLines = 5)
+        FitSwitchRow(stringResource(Res.string.run_hidden), hidden, { hidden = it }, Modifier.padding(top = 8.dp).testTag(TestTags.RUN_HIDDEN))
     }
 }
 

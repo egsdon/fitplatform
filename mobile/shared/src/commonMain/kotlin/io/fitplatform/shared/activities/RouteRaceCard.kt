@@ -9,6 +9,7 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -139,7 +140,9 @@ internal fun DuelDialog(state: DuelState, run: ActivitySummary, units: UnitSyste
     val other = RaceWords.date(day(state.other, zone), thisYear).resolve()
     if (duel != null) {
         val mine = RaceWords.date(day(run, zone), thisYear).resolve()
-        FilmDialog(rememberDuelScene(duel, mine, other, units), "race-${day(run, zone)}", onClose)
+        // Made to be shared: without where the runs start and end.
+        val shown = remember(duel) { duel.withoutEnds() }
+        FilmDialog(rememberDuelScene(shown, mine, other, units), "race-${day(run, zone)}", onClose)
         return
     }
     FitSheet(stringResource(Res.string.route_race), onClose, subtitle = state.error?.resolve() ?: other) {

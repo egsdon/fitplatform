@@ -1,5 +1,6 @@
 package io.fitplatform.data.api
 
+import io.fitplatform.contracts.api.CrashReportRequest
 import io.fitplatform.contracts.api.account.AccountDto
 import io.fitplatform.contracts.api.account.AgreeRequest
 import io.fitplatform.contracts.api.account.ChangePasswordRequest
@@ -7,6 +8,7 @@ import io.fitplatform.contracts.api.account.UpdateAccountRequest
 import io.fitplatform.contracts.api.activity.ActivityChangeRequest
 import io.fitplatform.contracts.api.activity.ActivityShoeDto
 import io.fitplatform.contracts.api.activity.ActivitySummaryDto
+import io.fitplatform.contracts.api.activity.NewActivityRequest
 import io.fitplatform.contracts.api.activity.ShoeChangeRequest
 import io.fitplatform.contracts.api.activity.NewShoeRequest
 import io.fitplatform.contracts.api.activity.ShoeDto
@@ -29,6 +31,9 @@ import io.fitplatform.contracts.api.friends.LiveCheer
 import io.fitplatform.contracts.api.friends.LiveCheerRequest
 import io.fitplatform.contracts.api.friends.LiveUpdateRequest
 import io.fitplatform.contracts.api.friends.NewCrewRequest
+import io.fitplatform.contracts.api.friends.PeopleDto
+import io.fitplatform.contracts.api.friends.PersonDto
+import io.fitplatform.contracts.api.friends.PrivacyDto
 import io.fitplatform.contracts.api.friends.RelayRequest
 import io.fitplatform.contracts.api.friends.RivalRequest
 import io.fitplatform.contracts.api.friends.RunSharingRequest
@@ -337,6 +342,32 @@ class FitApi(engine: HttpClientEngine, config: ApiConfig, private val session: S
     suspend fun townRank(): TownRankDto = client.get(ApiPaths.RANK_TOWN).bodyOrThrow()
 
     suspend fun joinTownRank(on: Boolean): TownRankDto = client.put(ApiPaths.RANK_TOWN) { setBody(TownRankRequest(on)) }.bodyOrThrow()
+
+    suspend fun addActivity(activity: NewActivityRequest): ActivitySummaryDto = client.post(ApiPaths.ACTIVITIES) { setBody(activity) }.bodyOrThrow()
+
+    suspend fun findPeople(name: String): PeopleDto = client.get(ApiPaths.PEOPLE) { parameter("q", name) }.bodyOrThrow()
+
+    suspend fun followRequests(): PeopleDto = client.get(ApiPaths.PEOPLE_REQUESTS).bodyOrThrow()
+
+    suspend fun answerFollower(id: String, yes: Boolean): PeopleDto = ApiPaths.peopleRequest(id).let { if (yes) client.put(it) else client.delete(it) }.bodyOrThrow()
+
+    suspend fun person(id: String): PersonDto = client.get(ApiPaths.person(id)).bodyOrThrow()
+
+    suspend fun follow(id: String, on: Boolean): PersonDto = ApiPaths.personFollow(id).let { if (on) client.put(it) else client.delete(it) }.bodyOrThrow()
+
+    suspend fun removeFollower(id: String): PersonDto = client.delete(ApiPaths.personFollower(id)).bodyOrThrow()
+
+    suspend fun followers(id: String): PeopleDto = client.get(ApiPaths.personFollowers(id)).bodyOrThrow()
+
+    suspend fun following(id: String): PeopleDto = client.get(ApiPaths.personFollowing(id)).bodyOrThrow()
+
+    suspend fun privacy(): PrivacyDto = client.get(ApiPaths.PEOPLE_PRIVACY).bodyOrThrow()
+
+    suspend fun changePrivacy(privacy: PrivacyDto): PrivacyDto = client.put(ApiPaths.PEOPLE_PRIVACY) { setBody(privacy) }.bodyOrThrow()
+
+    suspend fun reportCrash(report: CrashReportRequest) {
+        client.post(ApiPaths.CRASHES) { setBody(report) }.ensureSuccess()
+    }
 
     suspend fun friends(): FriendsDto = client.get(ApiPaths.FRIENDS).bodyOrThrow()
 

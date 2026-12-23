@@ -1,5 +1,6 @@
 package io.fitplatform.contracts.rank
 
+import kotlin.math.roundToInt
 import kotlinx.datetime.DatePeriod
 import kotlinx.datetime.DayOfWeek
 import kotlinx.datetime.LocalDate
@@ -8,17 +9,24 @@ import kotlinx.datetime.isoDayNumber
 import kotlinx.datetime.minus
 import kotlinx.datetime.plus
 
-/** What of a run counts for points: the day and hour it began where it was run, and its whole minutes. */
-data class PointRun(val day: LocalDate, val hour: Int, val minutes: Int) {
+/** What of a run counts for points: the day and hour it began where it was run, its whole minutes, and what those are worth. */
+data class PointRun(val day: LocalDate, val hour: Int, val minutes: Int, val points: Int = minutes) {
     companion object {
         /** World records are run at less, whatever the distance from 5 km on: anything faster was a ride or a drive. */
         const val FASTEST_MPS = 6.7
+
+        /** 6:30 a kilometre: up to here a minute is a point, so that easy runs keep theirs. */
+        const val EASY_MPS = 1000.0 / 390
+        const val MOST_A_MINUTE = 2.0
+
+        /** Faster than [EASY_MPS], a minute is worth as much more as it goes further, up to double at 3:15 a kilometre. */
+        fun worth(minutes: Int, avgSpeedMps: Double?): Int = (minutes * ((avgSpeedMps ?: 0.0) / EASY_MPS).coerceIn(1.0, MOST_A_MINUTE)).roundToInt()
 
         /** Null for one that counts for nothing. */
         fun of(start: LocalDateTime, movingS: Double?, elapsedS: Double?, avgSpeedMps: Double?): PointRun? {
             val minutes = ((movingS ?: elapsedS ?: 0.0) / 60).toInt()
             if (minutes <= 0 || (avgSpeedMps ?: 0.0) > FASTEST_MPS) return null
-            return PointRun(start.date, start.hour, minutes)
+            return PointRun(start.date, start.hour, minutes, worth(minutes, avgSpeedMps))
         }
     }
 }
@@ -95,14 +103,14 @@ object Challenges {
 }
 
 /**
- * A point for each whole minute run and [Challenges.POINTS] for each challenge done, each for [DAYS] days or until its season ends. The phone and
+ * A point or more for each whole minute run, see [PointRun.worth], and [Challenges.POINTS] for each challenge done, each for [DAYS] days or until its season ends. The phone and
  * the server both count here, so that a rank and its place in town always agree.
  */
 class Points(runs: List<PointRun>, today: LocalDate) {
     private val byDay = HashMap<LocalDate, Int>()
 
     init {
-        for (r in runs) add(r.day, r.minutes)
+        for (r in runs) add(r.day, r.points)
         var monday = Challenges.START
         while (monday <= today) {
             for (c in Challenges.of(runs, monday)) c.doneOn?.let { add(it, Challenges.POINTS) }

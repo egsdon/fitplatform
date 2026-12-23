@@ -70,13 +70,19 @@ class FriendRepository(private val jdbc: JdbcClient) {
     fun name(userId: UUID): String =
         jdbc.sql("select display_name from user_profile where user_id = :u").param("u", userId).query(String::class.java).single()
 
+    /** Friends at once: each follows the other. */
     fun join(a: UUID, b: UUID, now: Instant) {
+        jdbc.sql("insert into follow (user_id, followed_id, accepted, since) values (:a, :b, true, :now), (:b, :a, true, :now) on conflict (user_id, followed_id) do update set accepted = true")
+            .param("a", a).param("b", b).param("now", now.toOffsetDateTime()).update()
         jdbc.sql("insert into friendship (user_id, friend_id, since) values (:a, :b, :now), (:b, :a, :now) on conflict do nothing")
             .param("a", a).param("b", b).param("now", now.toOffsetDateTime()).update()
     }
 
-    fun part(a: UUID, b: UUID): Boolean =
-        jdbc.sql("delete from friendship where (user_id = :a and friend_id = :b) or (user_id = :b and friend_id = :a)").param("a", a).param("b", b).update() > 0
+    /** Neither follows the other any more. */
+    fun part(a: UUID, b: UUID): Boolean {
+        jdbc.sql("delete from follow where (user_id = :a and followed_id = :b) or (user_id = :b and followed_id = :a)").param("a", a).param("b", b).update()
+        return jdbc.sql("delete from friendship where (user_id = :a and friend_id = :b) or (user_id = :b and friend_id = :a)").param("a", a).param("b", b).update() > 0
+    }
 
     /** Keeps the newest codes only: an older one nobody used stops working. */
     fun saveInvite(code: String, userId: UUID, now: Instant, expiresAt: Instant, keep: Int) {
@@ -192,6 +198,7 @@ class FriendsService(
         return of(userId)
     }
 
+    @Transactional
     fun remove(userId: UUID, friendId: UUID): FriendsDto {
         if (!repo.part(userId, friendId)) throw ApiException(HttpStatus.NOT_FOUND, ErrorCodes.NOT_FOUND, "Friend not found")
         return of(userId)

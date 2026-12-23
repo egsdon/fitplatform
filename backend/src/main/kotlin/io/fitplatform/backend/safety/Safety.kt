@@ -51,7 +51,7 @@ class SafetyService(private val jdbc: JdbcClient, private val clock: Clock) {
         val other = person(userId, person)
         jdbc.sql("insert into user_block (user_id, blocked_id, at) values (:u, :o, :now) on conflict do nothing")
             .param("u", userId).param("o", other).param("now", now().toOffsetDateTime()).update()
-        for (table in listOf("friendship" to "friend_id", "rival" to "rival_id", "bet" to "friend_id", "birthday_wish" to "from_id")) {
+        for (table in listOf("follow" to "followed_id", "friendship" to "friend_id", "rival" to "rival_id", "bet" to "friend_id", "birthday_wish" to "from_id")) {
             val (name, column) = table
             jdbc.sql("delete from $name where (user_id = :u and $column = :o) or (user_id = :o and $column = :u)").param("u", userId).param("o", other).update()
         }

@@ -16,7 +16,6 @@ import io.fitplatform.contracts.api.activity.ImportStatus
 import io.fitplatform.contracts.api.activity.Sport
 import io.fitplatform.contracts.api.activity.StreamMetric
 import io.fitplatform.contracts.api.error.ErrorCodes
-import io.fitplatform.contracts.fit.isPhone
 import io.fitplatform.contracts.units.Units
 import org.slf4j.LoggerFactory
 import org.springframework.context.ApplicationEventPublisher
@@ -36,7 +35,7 @@ import kotlin.time.toJavaInstant
 import kotlin.time.toKotlinInstant
 
 /**
- * Imports FIT files, one at a time or from a ZIP (a Garmin Connect export part, or files zipped by hand).
+ * Imports FIT and GPX files, one at a time or from a ZIP (a Garmin Connect export part, or files zipped by hand).
  * Each file is checked, parsed and stored on its own, so one bad file never blocks the rest.
  */
 @Service
@@ -67,10 +66,10 @@ class ActivityImportService(
             isZip(bytes) -> skipped = walkZip(bytes, prefix = "", depth = 0, budget = ZipBudget()) { name, entry ->
                 items += importOne(ctx, name, entry)
             }
-            FitActivityParser.looksLikeFit(bytes) -> items += importOne(ctx, fileName, bytes)
-            else -> throw unsupported("Upload a .fit file, or a .zip that contains .fit files.")
+            FitActivityParser.looksLikeFit(bytes) || GpxParser.looksLikeGpx(bytes) -> items += importOne(ctx, fileName, bytes)
+            else -> throw unsupported("Upload a .fit or .gpx file, or a .zip of them.")
         }
-        if (items.isEmpty()) throw unsupported("The ZIP contains no FIT files.")
+        if (items.isEmpty()) throw unsupported("The ZIP contains no FIT or GPX files.")
         return ImportResultDto(
             imported = items.count { it.status == ImportStatus.IMPORTED },
             duplicates = items.count { it.status == ImportStatus.DUPLICATE },
@@ -81,29 +80,31 @@ class ActivityImportService(
     }
 
     private fun importOne(ctx: Context, name: String, bytes: ByteArray): ImportItemDto {
+        val gpx = !FitActivityParser.looksLikeFit(bytes)
+        val source = if (gpx) ActivitySource.MANUAL else ctx.source
         val sha = sha256(bytes)
         activities.findActiveIdBySha(ctx.userId, sha)?.let { return duplicate(name, it, ALREADY_IMPORTED) }
 
         val parsed = try {
-            FitActivityParser.parse(bytes)
+            if (gpx) GpxParser.parse(bytes) else FitActivityParser.parse(bytes)
         } catch (e: FitFileException) {
             return ImportItemDto(name, ImportStatus.FAILED, message = e.message)
         } catch (e: RuntimeException) {
-            log.warn("FIT parsing failed for an upload of user {}", ctx.userId, e)
+            log.warn("Parsing failed for an upload of user {}", ctx.userId, e)
             return ImportItemDto(name, ImportStatus.FAILED, message = "The file could not be read.")
         }
-        // A watch and the phone along on the same run: the watch's counts, it knows more. Unless there are words or
-        // photos with the phone's: then that one stays.
-        val byPhone = parsed.device?.let { DeviceDto(it.manufacturer, it.product).isPhone } == true
+        // A watch and the phone along on the same run: the watch's counts, it knows more; and either more than what was
+        // added by hand. Unless there are words or photos with the other: then that one stays.
+        val recorder = Recorder.of(source, parsed.device?.let { DeviceDto(it.manufacturer, it.product) })
         val overlapping = parsed.elapsedS?.takeIf { it > 0 }?.let { activities.findOverlapping(ctx.userId, parsed.sport, parsed.startAt, it) }.orEmpty()
-        overlapping.firstOrNull { if (byPhone) true else it.byPhone && it.hasStory }?.let { return duplicate(name, it.id, SAME_TIME) }
-        val replaced = if (byPhone) emptyList() else overlapping.filter { it.byPhone }.map { it.id }
+        overlapping.firstOrNull { if (it.recorder < recorder) it.hasStory else recorder != Recorder.WATCH }?.let { return duplicate(name, it.id, SAME_TIME) }
+        val replaced = overlapping.filter { it.recorder < recorder }.map { it.id }
         activities.findActiveIdNear(ctx.userId, parsed.sport, parsed.startAt, SAME_START_TOLERANCE_S)?.takeIf { it !in replaced }
             ?.let { return duplicate(name, it, "You already have a ${parsed.sport.label()} that started at the same time.") }
 
         val id = Uuid7.next()
-        val key = "fit/${ctx.userId}/$id.fit"
-        val activity = build(ctx, id, key, sha, name, parsed)
+        val key = "fit/${ctx.userId}/$id.${if (gpx) "gpx" else "fit"}"
+        val activity = build(ctx, source, id, key, sha, name, parsed)
         blobs.put(key, bytes)
         try {
             activities.insert(activity)
@@ -121,7 +122,7 @@ class ActivityImportService(
         return ImportItemDto(name, ImportStatus.IMPORTED, activityId = id.toString())
     }
 
-    private fun build(ctx: Context, id: UUID, key: String, sha: ByteArray, fileName: String, p: ParsedActivity): NewActivity {
+    private fun build(ctx: Context, source: ActivitySource, id: UUID, key: String, sha: ByteArray, fileName: String, p: ParsedActivity): NewActivity {
         val s = p.samples
         val distance = s[StreamMetric.DISTANCE]
         val moving = ActivityMetrics.movingTimeline(s.time, distance, s[StreamMetric.SPEED])
@@ -134,7 +135,7 @@ class ActivityImportService(
         return NewActivity(
             id = id,
             userId = ctx.userId,
-            source = ctx.source,
+            source = source,
             fitFileKey = key,
             fitSha256 = sha,
             originalFileName = fileName.takeLast(255),
@@ -155,7 +156,7 @@ class ActivityImportService(
 
     private class ZipBudget(var entries: Int = 0, var bytes: Long = 0)
 
-    /** Calls [onFit] for every FIT file, descending into ZIPs inside the ZIP. Returns the count of other files. */
+    /** Calls [onFit] for every FIT or GPX file, descending into ZIPs inside the ZIP. Returns the count of other files. */
     private fun walkZip(
         zip: ByteArray,
         prefix: String,
@@ -179,7 +180,7 @@ class ActivityImportService(
                     when {
                         data.size > MAX_FILE_BYTES -> skipped++
                         isZip(data) && depth < MAX_ZIP_DEPTH -> skipped += walkZip(data, "$name/", depth + 1, budget, onFit)
-                        FitActivityParser.looksLikeFit(data) -> onFit(name, data)
+                        FitActivityParser.looksLikeFit(data) || GpxParser.looksLikeGpx(data) -> onFit(name, data)
                         else -> skipped++
                     }
                 }

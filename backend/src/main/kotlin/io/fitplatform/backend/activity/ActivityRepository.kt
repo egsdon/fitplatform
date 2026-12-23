@@ -88,7 +88,16 @@ class TimedActivity(val summary: ActivitySummaryDto, val timerS: Double?)
 class RecentEffort(val type: EffortType, val elapsedS: Double, val activityId: String, val runStartAt: Instant)
 
 /** An activity at the same time as another. [hasStory]: its owner wrote about it or added photos. */
-class Overlap(val id: UUID, val byPhone: Boolean, val hasStory: Boolean)
+class Overlap(val id: UUID, val recorder: Recorder, val hasStory: Boolean)
+
+/** How an activity came to be, the one that knows least first. */
+enum class Recorder {
+    HAND, PHONE, WATCH;
+
+    companion object {
+        fun of(source: ActivitySource, device: DeviceDto?) = if (source == ActivitySource.MANUAL) HAND else if (device?.isPhone == true) PHONE else WATCH
+    }
+}
 
 @Repository
 class ActivityRepository(private val jdbc: JdbcClient) {
@@ -104,7 +113,7 @@ class ActivityRepository(private val jdbc: JdbcClient) {
     fun findOverlapping(userId: UUID, sport: Sport, startAt: Instant, elapsedS: Double): List<Overlap> =
         jdbc.sql(
             """
-            select a.id, a.device_manufacturer, a.device_product,
+            select a.id, a.source, a.device_manufacturer, a.device_product,
                    (a.note is not null or cardinality(a.photos) > 0) as has_story
             from activity a
             where a.user_id = :u and a.sport = :sport and a.deleted_at is null and a.elapsed_s > 0
@@ -115,7 +124,7 @@ class ActivityRepository(private val jdbc: JdbcClient) {
         ).param("u", userId).param("sport", sport.name).param("elapsed", elapsedS)
             .param("from", (startAt - 1.days).toOffsetDateTime()).param("to", (startAt + elapsedS.seconds).toOffsetDateTime())
             .param("at", startAt.toOffsetDateTime())
-            .query { rs, _ -> Overlap(rs.uuid("id"), rs.getString("device_manufacturer")?.let { DeviceDto(it, rs.getString("device_product")) }?.isPhone == true, rs.getBoolean("has_story")) }.list()
+            .query { rs, _ -> Overlap(rs.uuid("id"), Recorder.of(ActivitySource.valueOf(rs.getString("source")), rs.getString("device_manufacturer")?.let { DeviceDto(it, rs.getString("device_product")) }), rs.getBoolean("has_story")) }.list()
 
     /** Same sport starting within [tolerance] seconds: the same workout recorded or exported twice. */
     fun findActiveIdNear(userId: UUID, sport: Sport, startAt: Instant, toleranceS: Int): UUID? =
@@ -385,8 +394,8 @@ class ActivityRepository(private val jdbc: JdbcClient) {
 
     /** Null when there is no such activity. */
     @Transactional
-    fun saveStory(userId: UUID, id: UUID, name: String, note: String?, now: Instant): ActivitySummaryDto? =
-        changed(userId, id, now, "name = :name, note = cast(:note as text)", mapOf("name" to name, "note" to note))
+    fun saveStory(userId: UUID, id: UUID, name: String, note: String?, hidden: Boolean?, now: Instant): ActivitySummaryDto? =
+        changed(userId, id, now, "name = :name, note = cast(:note as text), hidden = coalesce(cast(:hidden as boolean), hidden)", mapOf("name" to name, "note" to note, "hidden" to hidden))
 
     /** Null when there is no such activity, or it has as many as fit. */
     @Transactional
@@ -522,6 +531,7 @@ class ActivityRepository(private val jdbc: JdbcClient) {
             device = getString("device_manufacturer")?.let { DeviceDto(it, getString("device_product"), getString("device_software")) },
             note = getString("note"),
             photos = photos().map { it.toString() },
+            hidden = getBoolean("hidden"),
         )
     }
 

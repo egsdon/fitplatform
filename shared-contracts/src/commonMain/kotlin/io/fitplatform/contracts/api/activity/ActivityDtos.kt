@@ -9,6 +9,7 @@ import kotlin.time.Instant
 @Serializable
 enum class Sport { RUNNING, CYCLING, SWIMMING, WALKING, HIKING, STRENGTH, MULTISPORT, OTHER }
 
+/** `MANUAL`: typed in, or from a GPX file, which anyone can write. It is in the log but counts for no points, streets or games. */
 @Serializable
 enum class ActivitySource { FIT_UPLOAD, GARMIN, MANUAL }
 
@@ -60,11 +61,25 @@ data class ActivitySummaryDto(
     val note: String? = null,
     /** Your photos of it, oldest first: ids to ask `/activities/{id}/photos/{photo}` for. */
     val photos: List<String> = emptyList(),
+    /** Nobody else sees it, whoever may see the others. */
+    val hidden: Boolean = false,
 )
 
-/** An activity's name and note as they should be; a null or blank note takes it away. */
+/** `POST /activities`: one added by hand. [distanceM] is left out where there is none, as in strength. */
 @Serializable
-data class ActivityChangeRequest(val name: String, val note: String? = null) {
+data class NewActivityRequest(
+    val sport: Sport,
+    @Serializable(with = IsoInstantSerializer::class) val startAt: Instant,
+    val utcOffsetS: Int? = null,
+    val durationS: Int,
+    val distanceM: Double? = null,
+    val name: String? = null,
+    val note: String? = null,
+)
+
+/** An activity's name and note as they should be; a null or blank note takes it away. [hidden] stays as it is when left out. */
+@Serializable
+data class ActivityChangeRequest(val name: String, val note: String? = null, val hidden: Boolean? = null) {
     companion object {
         const val MAX_NAME = 100
         const val MAX_NOTE = 1000

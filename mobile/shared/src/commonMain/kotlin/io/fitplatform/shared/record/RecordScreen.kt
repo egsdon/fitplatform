@@ -44,6 +44,7 @@ import io.fitplatform.designsystem.FitColors
 import io.fitplatform.designsystem.FitPrimaryButton
 import io.fitplatform.designsystem.FitSecondaryButton
 import io.fitplatform.designsystem.FitSegments
+import io.fitplatform.designsystem.FitTextButton
 import io.fitplatform.designsystem.MapColors
 import io.fitplatform.designsystem.SmallNote
 import io.fitplatform.designsystem.StatGrid
@@ -64,7 +65,9 @@ import io.fitplatform.shared.activities.decodePolyline
 import io.fitplatform.shared.calendar.ConfirmDialog
 import io.fitplatform.shared.resolve
 import io.fitplatform.shared.resources.Res
+import io.fitplatform.shared.resources.add_title
 import io.fitplatform.shared.resources.record_allow
+import io.fitplatform.shared.resources.record_auto_paused
 import io.fitplatform.shared.resources.record_average
 import io.fitplatform.shared.resources.record_card_line
 import io.fitplatform.shared.resources.record_card_paused
@@ -86,6 +89,7 @@ import io.fitplatform.shared.resources.record_resume
 import io.fitplatform.shared.resources.record_ride
 import io.fitplatform.shared.resources.record_run
 import io.fitplatform.shared.resources.record_start
+import io.fitplatform.shared.resources.record_stay
 import io.fitplatform.shared.resources.record_time
 import io.fitplatform.shared.resources.record_walk
 import io.fitplatform.shared.ui.BackButton
@@ -123,6 +127,8 @@ class RecordViewModel(
     val strap: StateFlow<Strap?> = _strap.asStateFlow()
     private val _live = MutableStateFlow(settings.live)
     val live: StateFlow<Boolean> = _live.asStateFlow()
+    private val _autoPause = MutableStateFlow(settings.autoPause)
+    val autoPause: StateFlow<Boolean> = _autoPause.asStateFlow()
     val heartRate: StateFlow<StrapState> = heart?.state ?: MutableStateFlow(StrapState())
 
     /** Today's planned ones the phone can follow. */
@@ -168,6 +174,11 @@ class RecordViewModel(
         _live.value = on
     }
 
+    fun pauseByItself(on: Boolean) {
+        settings.autoPause = on
+        _autoPause.value = on
+    }
+
     fun lookForStraps() { heart?.look() }
     fun stopLooking() { heart?.stopLooking() }
 
@@ -196,7 +207,7 @@ class RecordViewModel(
 internal val RecordSports = listOf(Sport.RUNNING, Sport.WALKING, Sport.CYCLING)
 
 @Composable
-fun RecordScreen(onBack: () -> Unit, onOpenActivity: (String) -> Unit) {
+fun RecordScreen(onBack: () -> Unit, onOpenActivity: (String) -> Unit, onAddActivity: () -> Unit) {
     val vm = koinViewModel<RecordViewModel>()
     val s by vm.state.collectAsStateWithLifecycle()
     val units by vm.units.collectAsStateWithLifecycle()
@@ -228,7 +239,7 @@ fun RecordScreen(onBack: () -> Unit, onOpenActivity: (String) -> Unit) {
                 horizontalArrangement = Arrangement.spacedBy(10.dp),
             ) {
                 BackButton(onBack)
-                if (s.phase == RecordPhase.PAUSED) TopPill(stringResource(Res.string.record_paused))
+                if (s.phase == RecordPhase.PAUSED) TopPill(stringResource(if (s.auto) Res.string.record_auto_paused else Res.string.record_paused))
                 else if (!s.found && access.allowed() && !s.saving && finished == null) TopPill(stringResource(Res.string.record_finding))
             }
         }
@@ -254,12 +265,19 @@ fun RecordScreen(onBack: () -> Unit, onOpenActivity: (String) -> Unit) {
                     val sports = RecordSports.map { it.name to stringResource(sportName(it)) }
                     FitSegments(sports, s.sport.name, { n -> vm.pick(Sport.valueOf(n)) }, container = FitColors.Raised)
                     RecordChoices(vm, s, units, pulse)
+                    rememberRecordingRisk()?.let { risk ->
+                        Row(Modifier.testTag(TestTags.RECORD_RISK), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                            Text(stringResource(risk.text), Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
+                            FitSecondaryButton(stringResource(risk.button), risk.open)
+                        }
+                    }
                     if (refused) SmallNote(stringResource(Res.string.record_refused))
                     if (access.allowed()) {
                         FitPrimaryButton(stringResource(Res.string.record_start), vm::start, Modifier.fillMaxWidth().testTag(TestTags.RECORD_START))
                     } else {
                         FitPrimaryButton(stringResource(Res.string.record_allow), access.ask, Modifier.fillMaxWidth().testTag(TestTags.RECORD_ALLOW))
                     }
+                    FitTextButton(stringResource(Res.string.add_title), onAddActivity, Modifier.fillMaxWidth().testTag(TestTags.ADD_ACTIVITY))
                 }
             }
         }
@@ -318,7 +336,8 @@ private fun Buttons(s: RecordState, vm: RecordViewModel, onDiscard: () -> Unit) 
     // Nothing measured, nothing to keep.
     val worth = s.distanceM > 0
     Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-        FitSecondaryButton(stringResource(Res.string.record_resume), vm::resume, Modifier.weight(1f).testTag(TestTags.RECORD_RESUME), enabled = !s.saving)
+        if (s.auto) FitSecondaryButton(stringResource(Res.string.record_stay), vm::pause, Modifier.weight(1f).testTag(TestTags.RECORD_PAUSE), enabled = !s.saving)
+        else FitSecondaryButton(stringResource(Res.string.record_resume), vm::resume, Modifier.weight(1f).testTag(TestTags.RECORD_RESUME), enabled = !s.saving)
         FitPrimaryButton(stringResource(Res.string.record_finish), vm::finish, Modifier.weight(1f).testTag(TestTags.RECORD_FINISH), enabled = worth || s.saving, loading = s.saving)
     }
     if (!s.saving) {

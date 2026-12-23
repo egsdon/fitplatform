@@ -68,8 +68,13 @@ class RecordSettingsImpl(private val settings: Settings) : RecordSettings {
         get() = settings.getBoolean(LIVE, false)
         set(value) = settings.putBoolean(LIVE, value)
 
+    override var autoPause: Boolean
+        get() = settings.getBoolean(AUTO_PAUSE, true)
+        set(value) = settings.putBoolean(AUTO_PAUSE, value)
+
     private companion object {
         const val LIVE = "record_live"
+        const val AUTO_PAUSE = "record_auto_pause"
         const val CUE = "record_cue"
         const val STRAP = "record_strap"
         const val STRAP_NAME = "record_strap_name"

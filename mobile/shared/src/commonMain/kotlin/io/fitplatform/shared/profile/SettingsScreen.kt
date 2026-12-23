@@ -8,11 +8,13 @@ import io.fitplatform.designsystem.SmallNote
 import io.fitplatform.shared.activities.ImportViewModel
 import io.fitplatform.shared.activities.rememberFilePicker
 import io.fitplatform.shared.resources.action_dismiss
+import io.fitplatform.shared.resources.add_title
 import io.fitplatform.shared.resources.import_text
 import io.fitplatform.shared.resources.import_title
 import io.fitplatform.shared.resources.legal_title
 import io.fitplatform.shared.resources.plan_history
 import io.fitplatform.shared.resources.plus_title
+import io.fitplatform.shared.resources.privacy_title
 import io.fitplatform.shared.resources.profile_units
 import io.fitplatform.shared.resources.settings_sky
 import io.fitplatform.shared.resources.settings_title
@@ -76,7 +78,7 @@ data class AppVersion(val name: String)
 
 /** Settings, opened from Me: your account, what the app is connected to, and how it behaves for you. What is picked is saved right away. */
 @Composable
-fun SettingsScreen(onBack: () -> Unit, onOpenAccount: () -> Unit, onOpenPlanHistory: () -> Unit, onOpenLegal: () -> Unit, onSetUpWatch: () -> Unit, onOpenPlus: () -> Unit) {
+fun SettingsScreen(onBack: () -> Unit, onOpenAccount: () -> Unit, onOpenPlanHistory: () -> Unit, onOpenLegal: () -> Unit, onSetUpWatch: () -> Unit, onOpenPlus: () -> Unit, onOpenPrivacy: () -> Unit, onAddActivity: () -> Unit) {
     val vm = koinViewModel<ProfileViewModel>()
     val garmin = koinViewModel<GarminViewModel>()
     val garminState by garmin.state.collectAsStateWithLifecycle()
@@ -138,6 +140,7 @@ fun SettingsScreen(onBack: () -> Unit, onOpenAccount: () -> Unit, onOpenPlanHist
                             remark = stringResource(Res.string.account_row_text), onClick = onOpenAccount, icon = FitIcons.Profile,
                         )
                     },
+                    { FitRow(stringResource(Res.string.privacy_title), Modifier.testTag(TestTags.OPEN_PRIVACY), onClick = onOpenPrivacy, icon = FitIcons.Lock) },
                     { FitRow(stringResource(Res.string.plus_title), Modifier.testTag(TestTags.OPEN_PLUS), onClick = onOpenPlus, icon = FitIcons.Medal) },
                     { FitRow(stringResource(Res.string.plan_history), Modifier.testTag(TestTags.PLAN_HISTORY), onClick = onOpenPlanHistory, icon = FitIcons.Calendar) },
                 ),
@@ -190,6 +193,7 @@ fun SettingsScreen(onBack: () -> Unit, onOpenAccount: () -> Unit, onOpenPlanHist
                             remark = stringResource(Res.string.import_text), icon = FitIcons.Upload, enabled = !importing.importing, onClick = pickFile,
                         )
                     },
+                    { FitRow(stringResource(Res.string.add_title), Modifier.testTag(TestTags.ADD_ACTIVITY), icon = FitIcons.Plus, onClick = onAddActivity) },
                 ),
             )
             importing.message?.let {

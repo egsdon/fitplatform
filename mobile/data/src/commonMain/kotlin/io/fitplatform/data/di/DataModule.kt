@@ -1,10 +1,13 @@
 package io.fitplatform.data.di
 
+import io.fitplatform.data.repository.CrashRepositoryImpl
+import io.fitplatform.data.repository.CrashSettingsImpl
 import io.fitplatform.data.repository.FriendGamesRepositoryImpl
 import io.fitplatform.data.repository.FriendsRepositoryImpl
 import io.fitplatform.data.repository.GymRepositoryImpl
 import io.fitplatform.data.repository.JourneyRepositoryImpl
 import io.fitplatform.data.repository.NewsRepositoryImpl
+import io.fitplatform.data.repository.PeopleRepositoryImpl
 import io.fitplatform.data.repository.PhotoRepositoryImpl
 import io.fitplatform.data.repository.PlusRepositoryImpl
 import io.fitplatform.data.repository.RecordSettingsImpl
@@ -17,11 +20,14 @@ import io.fitplatform.data.repository.TownPlayRepositoryImpl
 import io.fitplatform.data.repository.TownRankRepositoryImpl
 import io.fitplatform.data.repository.WeatherRepositoryImpl
 import io.fitplatform.domain.ActivityStoryRepository
+import io.fitplatform.domain.CrashRepository
+import io.fitplatform.domain.CrashSettings
 import io.fitplatform.domain.FriendGamesRepository
 import io.fitplatform.domain.FriendsRepository
 import io.fitplatform.domain.GymRepository
 import io.fitplatform.domain.JourneyRepository
 import io.fitplatform.domain.NewsRepository
+import io.fitplatform.domain.PeopleRepository
 import io.fitplatform.domain.PhotoRepository
 import io.fitplatform.domain.PlusRepository
 import io.fitplatform.domain.RecordSettings
@@ -107,6 +113,9 @@ fun dataModule(config: ApiConfig): Module = module {
     single<TownRankRepository> { TownRankRepositoryImpl(get()) }
     single<SafetyRepository> { SafetyRepositoryImpl(get()) }
     single<FriendsRepository> { FriendsRepositoryImpl(get()) }
+    single<PeopleRepository> { PeopleRepositoryImpl(get()) }
+    single<CrashRepository> { CrashRepositoryImpl(get()) }
+    single<CrashSettings> { CrashSettingsImpl(get()) }
     single<FriendGamesRepository> { FriendGamesRepositoryImpl(get()) }
     single<TownPlayRepository> { TownPlayRepositoryImpl(get()) }
     single<PlusRepository> { PlusRepositoryImpl(get()) }

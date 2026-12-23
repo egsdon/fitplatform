@@ -25,15 +25,20 @@ import androidx.compose.ui.text.style.TextAlign
 import io.fitplatform.contracts.api.activity.Sport
 import io.fitplatform.contracts.api.plan.PlanPacesDto
 import io.fitplatform.contracts.api.profile.UnitSystem
+import io.fitplatform.data.auth.SessionManager
 import io.fitplatform.designsystem.FitSheet
 import io.fitplatform.designsystem.RoundButton
 import io.fitplatform.designsystem.SmallNote
 import io.fitplatform.designsystem.StatGrid
 import io.fitplatform.designsystem.StatValue
+import io.fitplatform.domain.SessionState
 import io.fitplatform.shared.UiText
 import io.fitplatform.shared.calendar.WorkoutDrafts
 import io.fitplatform.shared.calendar.WorkoutWords
 import io.fitplatform.shared.calendar.ZonesCard
+import io.fitplatform.shared.friends.Counts
+import io.fitplatform.shared.friends.FindPeopleViewModel
+import io.fitplatform.shared.friends.PersonViewModel
 import io.fitplatform.shared.gym.GymViewModel
 import io.fitplatform.shared.rank.BestEverPart
 import io.fitplatform.shared.rank.RankCard
@@ -41,6 +46,8 @@ import io.fitplatform.shared.rank.RankViewModel
 import io.fitplatform.shared.resources.friends_title
 import io.fitplatform.shared.resources.gym_title
 import io.fitplatform.shared.resources.paces_from_runs
+import io.fitplatform.shared.resources.people_asking
+import io.fitplatform.shared.resources.people_find
 import io.fitplatform.shared.resources.photo_change
 import io.fitplatform.shared.resources.photo_gallery
 import io.fitplatform.shared.resources.photo_remove
@@ -133,14 +140,17 @@ import io.fitplatform.shared.ui.TestTags
 import io.fitplatform.shared.ui.loadingPart
 import kotlinx.coroutines.delay
 import kotlinx.datetime.LocalDate
+import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
+import org.koin.compose.koinInject
 import org.koin.compose.viewmodel.koinViewModel
+import org.koin.core.parameter.parametersOf
 
 private enum class ProfileChoice { NAME, SEX, BIRTH_DATE, HEIGHT, WEIGHT, MAX_HR, RESTING_HR }
 
 /** You: your picture, your name, your body, the days you rest and the shoes you run in. Nothing changes until Save. */
 @Composable
-fun ProfileScreen(onBack: () -> Unit, onOpenSettings: () -> Unit, onOpenRank: () -> Unit, onOpenFriends: () -> Unit, onOpenGym: () -> Unit, onOpenActivity: (String) -> Unit) {
+fun ProfileScreen(onBack: () -> Unit, onOpenSettings: () -> Unit, onOpenRank: () -> Unit, onOpenFriends: () -> Unit, onFindPeople: () -> Unit, onOpenPeople: (id: String, followers: Boolean) -> Unit, onOpenGym: () -> Unit, onOpenActivity: (String) -> Unit) {
     val gym by koinViewModel<GymViewModel>().state.collectAsStateWithLifecycle()
     val ranks = koinViewModel<RankViewModel>()
     val rank by ranks.now.collectAsStateWithLifecycle()
@@ -166,6 +176,16 @@ fun ProfileScreen(onBack: () -> Unit, onOpenSettings: () -> Unit, onOpenRank: ()
         }
     }
 
+    val myId = (koinInject<SessionManager>().state.value as? SessionState.SignedIn)?.userId.orEmpty()
+    val meVm = koinViewModel<PersonViewModel>(key = "me") { parametersOf(myId) }
+    val mine by meVm.state.collectAsStateWithLifecycle()
+    val peopleVm = koinViewModel<FindPeopleViewModel>()
+    val people by peopleVm.state.collectAsStateWithLifecycle()
+    LifecycleResumeEffect(Unit) {
+        meVm.refresh()
+        peopleVm.refresh()
+        onPauseOrDispose { }
+    }
     val form = s.form
     Box(Modifier.fillMaxSize()) {
         FitPage(
@@ -207,8 +227,20 @@ fun ProfileScreen(onBack: () -> Unit, onOpenSettings: () -> Unit, onOpenRank: ()
                     style = MaterialTheme.typography.headlineMedium, textAlign = TextAlign.Center,
                 )
             }
+            mine.page?.let { me -> part(key = "counts", top = 10.dp) { Counts(me) { followers -> onOpenPeople(me.person.id, followers) } } }
             rank?.let { part(key = "rank", top = 16.dp) { RankCard(it, onOpenRank) } }
-            part(key = "friends", top = 10.dp) { RowsCard(listOf { FitRow(stringResource(Res.string.friends_title), Modifier.testTag(TestTags.OPEN_FRIENDS), onClick = onOpenFriends) }) }
+            part(key = "friends", top = 10.dp) { RowsCard(
+                listOf(
+                    { FitRow(stringResource(Res.string.friends_title), Modifier.testTag(TestTags.OPEN_FRIENDS), onClick = onOpenFriends) },
+                    {
+                        val asking = people.requests.size
+                        FitRow(
+                            stringResource(Res.string.people_find), Modifier.testTag(TestTags.FIND_PEOPLE), onClick = onFindPeople,
+                            remark = if (asking == 0) null else pluralStringResource(Res.plurals.people_asking, asking, asking),
+                        )
+                    },
+                ),
+            ) }
             best?.let { part(key = "best", top = 28.dp) { BestEverPart(it, rank?.best, form.unitSystem, onOpenRank, onOpenActivity) } }
             part(key = "message") {
                 (p.error ?: s.message?.takeIf { s.messageIsError && !s.dirty })?.let { MessageBanner(it.resolve(), Modifier.padding(top = 14.dp), isError = true, tag = TestTags.MESSAGE) }

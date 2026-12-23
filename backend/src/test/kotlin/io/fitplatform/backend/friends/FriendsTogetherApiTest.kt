@@ -100,8 +100,8 @@ class FriendsTogetherApiTest : IntegrationTest() {
         befriend(me, ana)
         val now = Clock.System.now()
         run(ana, now, 5_000.0)
-        run(ana, now - 20.days, 9_000.0)
-        assertTrue(friends(me).runs.isEmpty(), "off until she turns it on")
+        run(ana, now - 30.days, 9_000.0)
+        assertEquals(1, friends(me).runs.size, "a new account shows followers its runs")
         assertTrue(perform(put(ApiPaths.FRIENDS_SHARING, RunSharingRequest(true), ana.accessToken)).decode<FriendsDto>().sharesRuns)
 
         val seen = friends(me).runs.single()
@@ -180,7 +180,7 @@ class FriendsTogetherApiTest : IntegrationTest() {
         perform(delete(ApiPaths.friendsComment(bens), me.accessToken)).problem(404)
         assertEquals(listOf("Me", "Ana"), perform(delete(ApiPaths.friendsComment(bens), ana.accessToken)).decode<FriendsDto>().cheers.single().comments.map { it.name })
         perform(delete(ApiPaths.friend(me.userId), ana.accessToken))
-        assertEquals(listOf("Ana"), friends(ana).cheers.single().comments.map { it.name })
+        assertEquals(listOf("Me", "Ana"), friends(ana).cheers.single().comments.map { it.name }, "what was said stays until she takes it away")
         say(me, run.id, "Still here?").problem(404)
     }
 

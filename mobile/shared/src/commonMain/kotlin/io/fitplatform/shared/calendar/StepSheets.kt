@@ -179,7 +179,7 @@ private fun distanceWords(meters: Int, units: UnitSystem): UiText =
     }
 
 @Composable
-private fun DistancePicker(meters: Int, sport: Sport, units: UnitSystem, onChange: (Int) -> Unit) {
+internal fun DistancePicker(meters: Int, sport: Sport, units: UnitSystem, onChange: (Int) -> Unit) {
     if (units == UnitSystem.IMPERIAL) {
         // Hundredths of a mile, in steps of five.
         val hundredths = (meters * 100 / Units.METERS_PER_MILE).roundToInt()

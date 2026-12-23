@@ -9,6 +9,7 @@ import io.fitplatform.contracts.api.activity.ActivityPageDto
 import io.fitplatform.contracts.api.activity.ActivityStreamsDto
 import io.fitplatform.contracts.api.activity.ActivitySummaryDto
 import io.fitplatform.contracts.api.activity.ImportResultDto
+import io.fitplatform.contracts.api.activity.NewActivityRequest
 import io.fitplatform.contracts.api.activity.RecordsDto
 import io.fitplatform.contracts.api.activity.Sport
 import io.fitplatform.contracts.api.error.ErrorCodes
@@ -29,6 +30,7 @@ import org.springframework.web.bind.annotation.PutMapping
 import org.springframework.web.bind.annotation.RequestBody
 import org.springframework.web.bind.annotation.RequestParam
 import org.springframework.web.bind.annotation.RequestPart
+import org.springframework.web.bind.annotation.ResponseStatus
 import org.springframework.web.bind.annotation.RestController
 import org.springframework.web.multipart.MultipartFile
 import java.util.UUID
@@ -38,10 +40,11 @@ class ActivityController(
     private val imports: ActivityImportService,
     private val activities: ActivityService,
     private val story: ActivityStory,
+    private val manual: ManualActivities,
 ) {
     private val largeOnes = Semaphore(1, true)
 
-    /** A `.fit` file or a `.zip` of them. Processed before responding; re-uploading the same file is harmless. */
+    /** A `.fit` or `.gpx` file, or a `.zip` of them. Processed before responding; re-uploading the same file is harmless. */
     @PostMapping(ApiPaths.ACTIVITIES_IMPORT, consumes = [MediaType.MULTIPART_FORM_DATA_VALUE])
     fun import(
         @AuthenticationPrincipal jwt: Jwt,
@@ -60,6 +63,11 @@ class ActivityController(
             largeOnes.release()
         }
     }
+
+    /** One added by hand. */
+    @PostMapping(ApiPaths.ACTIVITIES)
+    @ResponseStatus(HttpStatus.CREATED)
+    fun add(@AuthenticationPrincipal jwt: Jwt, @RequestBody req: NewActivityRequest): ActivitySummaryDto = manual.add(jwt.userId(), req)
 
     @GetMapping(ApiPaths.ACTIVITIES)
     fun list(

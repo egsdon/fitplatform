@@ -62,7 +62,8 @@ Names, comments and crew names with a word from `rude-words.txt` are refused.
 | GET | `/activities?sport=&from=&to=&planId=&cursor=` | Summaries for the list (includes `polylineSimplified`) |
 | GET | `/activities/{id}` | Full summary + laps + splits + device + `dataSources` |
 | GET | `/activities/{id}/streams?metrics=HR,SPEED,ALTITUDE,LAT,LNG&maxPoints=1000` | Downsampled (largest-triangle) series for charts and maps |
-| POST | `/activities/import` | `multipart/form-data` FIT file → 202 `{importId}`. Deduplicated by hash and fuzzy match. |
+| POST | `/activities` | One that wasn't recorded, told by hand. Its `source` is `MANUAL`, as with a GPX file: in the log and the plan, without points, streets or games |
+| POST | `/activities/import` | `multipart/form-data` FIT or GPX file → 202 `{importId}`. Deduplicated by hash and fuzzy match. |
 | GET | `/activities/imports/{importId}` | Processing status |
 | PUT | `/activities/{id}` | `{name, note?}`: your title (up to 100 characters) and note (up to 1000). A sync never overwrites them |
 | POST | `/activities/{id}/photos` | A JPEG as multipart `file`, at most 1 MB and 2048 pixels a side; up to six a run |
@@ -73,11 +74,19 @@ Names, comments and crew names with a word from `rude-words.txt` are refused.
 | GET | `/streets/routes?meters=` | Up to three loops of about that length (2 to 30 km) through streets you haven't run, from where your runs usually start. Empty until the town's streets are here |
 | PUT | `/streets/sharing` | `{sharing}`: play for the streets against the others in your town, or stop. While on, `territory.others` lists them with what they hold; they see your name and yours, never near where your runs start or end |
 | GET, PUT | `/rank/town` | The runners of the town where most of your runs start who joined its ranking, most points first; empty until you join. `PUT {joined}` joins or leaves. The others see your name and points, nothing else |
+| GET | `/people?q=` | People by the start of any word of their name, at least 2 letters. Only those who let themselves be found, and those you have to do with |
+| GET, PUT | `/people/privacy` | `{runs, findable}`: who sees your runs (`EVERYONE`, `FOLLOWERS`, `ME`), and whether you are found by name |
+| GET | `/people/requests` | Who asks to follow you. `PUT /people/requests/{id}` lets them, `DELETE` says no; they aren't told |
+| GET | `/people/{id}` | Someone's page: name and counts for anyone; points and runs for those who may see them (`open`) |
+| PUT, DELETE | `/people/{id}/follow` | Follow, at once or by asking, or stop. Two who follow each other are friends |
+| DELETE | `/people/{id}/follower` | Take away a follower |
+| GET | `/people/{id}/followers`, `/people/{id}/following` | Those lists, where the page is open to you |
+| POST | `/crashes` | Where the app stopped by itself, without the error's own words |
 | GET, POST | `/friends` | You and your friends, most points this week first. `POST {code}` uses a friend's code: you are both on each other's list from then on |
 | DELETE | `/friends/{id}` | Takes you both off each other's list |
 | POST | `/friends/invites` | A code for one friend: 8 letters, once, for 14 days. `opensAccount` says whether it also lets someone sign up |
 | PUT | `/friends/rival` | `{id}`: the friend to beat, or null. `GET /friends` then has `rival`: both sides' points this week, and who was ahead in the last 4 weeks |
-| PUT | `/friends/sharing` | `{sharing, racing}`: let friends see your runs of the last 14 days, and race them. Both off at first; the route goes out only for a race |
+| PUT | `/friends/sharing` | `{sharing, racing}`: let followers see your runs of the last 28 days, and friends race them. Racing is off at first; the route goes out only for a race |
 | PUT | `/friends/birthday` | `{sharing}`: let friends know when it is your birthday. Off at first. `GET /friends` then has `birthday` for a friend on their day, by their own clock, and `wishes`, who wished you a happy one |
 | POST | `/friends/{id}/wish` | Wish a friend a happy birthday, once, on the day |
 | GET | `/friends/season` | The season that ended last: you and your friends by the most points each had on a day of it |

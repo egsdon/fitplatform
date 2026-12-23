@@ -1,6 +1,7 @@
 package io.fitplatform.domain
 
 import io.fitplatform.contracts.api.activity.ActivityShoeDto
+import io.fitplatform.contracts.api.activity.NewActivityRequest
 import io.fitplatform.contracts.api.activity.TrainingEffectDto
 import io.fitplatform.contracts.api.activity.ActivitySource
 import io.fitplatform.contracts.api.activity.BestEffortDto
@@ -40,12 +41,17 @@ data class ActivitySummary(
     val note: String? = null,
     /** Your photos of it, by id: [ActivityStoryRepository.photo]. */
     val photos: List<String> = emptyList(),
+    /** Nobody else sees it. */
+    val hidden: Boolean = false,
 )
 
 /** What you add to an activity yourself. Each change shows in [ActivityRepository]'s lists at once. */
 interface ActivityStoryRepository {
-    /** A null or blank [note] takes it away. */
-    suspend fun change(id: String, name: String, note: String?): Outcome<ActivitySummary>
+    /** One that wasn't recorded, as you tell it. */
+    suspend fun add(activity: NewActivityRequest): Outcome<ActivitySummary>
+
+    /** A null or blank [note] takes it away; [hidden] null leaves it as it is. */
+    suspend fun change(id: String, name: String, note: String?, hidden: Boolean? = null): Outcome<ActivitySummary>
 
     suspend fun addPhoto(id: String, jpeg: ByteArray): Outcome<ActivitySummary>
 

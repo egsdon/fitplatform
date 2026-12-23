@@ -78,7 +78,7 @@
     <string name="activities_empty_title">No activities yet</string>
     <string name="activities_empty_text">Record your first run with your phone.</string>
     <string name="import_title">Import activities</string>
-    <string name="import_text">A FIT or ZIP file</string>
+    <string name="import_text">A FIT, GPX or ZIP file</string>
     <string name="activities_offline">Offline. Showing saved data.</string>
     <!-- %1$s: the file name -->
     <string name="activities_importing">Importing %1$s…</string>
@@ -1482,7 +1482,7 @@
         <item quantity="one">%1$d point to %2$s</item>
         <item quantity="other">%1$d points to %2$s</item>
     </plurals>
-    <string name="rank_rule">Each minute you run is a point for %1$d days.</string>
+    <string name="rank_rule">Each minute you run is a point for %1$d days, up to 2 when you run fast.</string>
     <string name="rank_drops">Drops on %1$s if you don't run.</string>
     <string name="season_ends">The season ends on %1$s, then all start fresh.</string>
     <string name="season_past">Past seasons</string>
@@ -1528,7 +1528,7 @@
     <string name="friends_title">Friends</string>
     <string name="friends_place">Place %1$d of %2$d this week</string>
     <string name="friends_week">This week's points</string>
-    <string name="friends_note">Friends see each other's name and points.</string>
+    <string name="friends_note">Friends are two who follow each other.</string>
     <string name="friends_none_title">No friends here yet</string>
     <string name="friends_none_text">Send someone a code and race them for points.</string>
     <string name="friends_invite">Invite a friend</string>
@@ -1565,11 +1565,9 @@
     <string name="friends_cheer">Cheer</string>
     <string name="friends_cheer_count">Cheer %1$d</string>
     <string name="friends_cheered">%1$s cheered</string>
-    <string name="friends_share_runs">Friends see my runs</string>
-    <string name="friends_share_runs_text">Day, distance and time</string>
     <string name="friends_share_birthday">Friends hear about my birthday</string>
     <string name="friends_share_birthday_text">Only the day, never my age</string>
-    <string name="friends_share_race">Friends can race them</string>
+    <string name="friends_share_race">Friends can race my runs</string>
     <string name="friends_share_race_text">They see the way, but not near where it starts or ends</string>
     <string name="friends_say">Comment</string>
     <string name="friends_say_send">Send</string>
@@ -1811,4 +1809,62 @@
     <string name="safety_block_text">You won't see each other any more. They aren't told.</string>
     <string name="safety_unblock">Unblock</string>
     <string name="safety_none">You haven't blocked anyone.</string>
+
+    <!-- People, privacy and adding by hand -->
+    <string name="people_find">Find people</string>
+    <string name="people_name">Name</string>
+    <string name="people_nobody">Nobody found.</string>
+    <string name="people_nobody_yet">Nobody yet.</string>
+    <string name="people_requests">Want to follow you</string>
+    <string name="people_yes">Let in</string>
+    <string name="people_no">No</string>
+    <string name="people_follow">Follow</string>
+    <string name="people_follow_back">Follow back</string>
+    <string name="people_asked">Asked</string>
+    <string name="people_take_back">Take back the request</string>
+    <string name="people_followers">Followers</string>
+    <string name="people_following">Following</string>
+    <string name="people_friends">Friends</string>
+    <string name="people_follows_you">Follows you</string>
+    <string name="people_more">More</string>
+    <string name="person_open">See profile</string>
+    <string name="person_runs">Last 4 weeks</string>
+    <string name="person_no_runs">No runs in the last 4 weeks.</string>
+    <string name="person_closed">Only followers see the runs of %1$s.</string>
+    <string name="person_asks">%1$s wants to follow you.</string>
+    <string name="person_remove">Remove as follower</string>
+    <string name="person_unfollow">Unfollow</string>
+    <string name="person_unfollow_title">Unfollow %1$s?</string>
+    <string name="person_unfollow_text">Bets and races are for friends who follow each other.</string>
+    <string name="privacy_title">Privacy</string>
+    <string name="privacy_runs">Who sees my runs</string>
+    <string name="privacy_everyone">Everyone</string>
+    <string name="privacy_me">Only me</string>
+    <string name="privacy_everyone_text">Anyone can follow you.</string>
+    <string name="privacy_followers_text">You let each follower in.</string>
+    <string name="privacy_me_text">Followers still see your points.</string>
+    <string name="privacy_findable">People can find me by name</string>
+    <string name="crash_send">Send crash reports</string>
+    <string name="crash_send_text">Where the app stopped, nothing about you</string>
+    <string name="add_title">Add by hand</string>
+    <string name="add_gym">Gym</string>
+    <string name="add_day">Day</string>
+    <string name="add_start">Start</string>
+    <string name="add_time">Time</string>
+    <string name="add_distance">Distance</string>
+    <string name="add_save">Add</string>
+    <string name="add_no_points">Points are for recorded runs.</string>
+    <string name="run_hidden">Only I see it</string>
+    <string name="share_hide">Hide where I start</string>
+    <string name="record_auto">Pause when I stand still</string>
+    <string name="record_auto_paused">Paused until you move</string>
+    <string name="record_stay">Stay paused</string>
+    <string name="record_saver">Battery saver can cut your run short.</string>
+    <string name="record_saver_open">Turn off</string>
+    <string name="record_background">Your phone may stop the recording when the screen is off.</string>
+    <string name="record_background_open">Allow</string>
+    <plurals name="people_asking">
+        <item quantity="one">%1$d wants to follow you</item>
+        <item quantity="other">%1$d want to follow you</item>
+    </plurals>
 </resources>

@@ -160,6 +160,7 @@ class RunRecorderTest {
         override var cue = RunCue.HYPE
         override var strap: Strap? = null
         override var live = false
+        override var autoPause = false
     }
     private var shouted = listOf(LiveHeardDto(1, "Ana", LiveCheer.COFFEE))
     private val updates = mutableListOf<LiveUpdateRequest>()
@@ -206,6 +207,47 @@ class RunRecorderTest {
         assertTrue(store.files.isEmpty() && store.open == null)
         assertNull(gps.onFix)
         assertNull(gps.held)
+    }
+
+    @Test
+    fun standing_still_stops_the_time_and_moving_starts_it_again() = runTest {
+        settings.autoPause = true
+        val r = recorder()
+        r.start()
+        gps.run(60)
+        gps.run(9, mps = 0.0)
+        assertEquals(RecordPhase.RUNNING, r.state.value.phase, "a moment is no stop")
+        gps.run(30, mps = 0.0)
+        runCurrent()
+        assertEquals(RecordPhase.PAUSED, r.state.value.phase)
+        assertTrue(r.state.value.auto)
+        assertEquals(60_000, r.timerMs(), "since it stood")
+        assertEquals(listOf(1), buzzes)
+        gps.run(30)
+        runCurrent()
+        assertEquals(RecordPhase.RUNNING, r.state.value.phase)
+        assertFalse(r.state.value.auto)
+        assertTrue(r.timerMs() in 84_000..88_000, "${r.timerMs()}")
+        assertTrue(r.state.value.distanceM in 245.0..260.0, "${r.state.value.distanceM}")
+        // Told to stay paused, it does.
+        gps.run(20, mps = 0.0)
+        assertTrue(r.state.value.auto)
+        r.pause()
+        gps.run(30)
+        assertEquals(RecordPhase.PAUSED, r.state.value.phase)
+        r.discard()
+    }
+
+    @Test
+    fun a_workout_is_never_paused_by_itself() = runTest {
+        settings.autoPause = true
+        val r = recorder()
+        r.follow(WorkoutDefinition(sport = Sport.RUNNING, name = "Easy", steps = listOf(WorkoutStep.Single(StepIntent.ACTIVE, StepDuration.Time(600)))))
+        r.start()
+        gps.run(30)
+        gps.run(60, mps = 0.0)
+        assertEquals(RecordPhase.RUNNING, r.state.value.phase)
+        r.discard()
     }
 
     @Test

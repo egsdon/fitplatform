@@ -148,7 +148,7 @@ class ActivityDetailViewModel(
     }
 
     /** [done] once the server has them. */
-    fun saveStory(name: String, note: String, done: () -> Unit) = change(done) { change(id, name.trim(), note.trim().ifEmpty { null }) }
+    fun saveStory(name: String, note: String, hidden: Boolean, done: () -> Unit) = change(done) { change(id, name.trim(), note.trim().ifEmpty { null }, hidden) }
 
     fun addPhoto(picture: ImageBitmap) = change {
         val jpeg = withContext(work) { runCatching { picture.toSend() }.getOrNull() }

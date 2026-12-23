@@ -117,6 +117,11 @@ class AccountRepository(private val jdbc: JdbcClient) {
             treasuresFound = list("select monday::text from treasure_find where user_id = :u order by monday"),
             plus = list("select store || ' until ' || until from plus where user_id = :u union all select 'a present until ' || until from plus_gift where user_id = :u").joinToString(", ").ifEmpty { null },
             birthdayWishes = list("select p.display_name || ', ' || w.day from birthday_wish w join user_profile p on p.user_id = w.user_id where w.from_id = :u order by w.day"),
+            follows = list("select p.display_name || case when f.accepted then '' else ', asked' end from follow f join user_profile p on p.user_id = f.followed_id where f.user_id = :u order by f.since"),
+            followers = list("select p.display_name || case when f.accepted then '' else ', asks' end from follow f join user_profile p on p.user_id = f.user_id where f.followed_id = :u order by f.since"),
+            runsSeenBy = list("select runs_for from user_profile where user_id = :u").firstOrNull(),
+            findable = list("select user_id::text from user_profile where user_id = :u and findable").isNotEmpty(),
+            crashes = list("select at || ', ' || app_version || ', ' || error from crash_report where user_id = :u order by at"),
         )
     }
 

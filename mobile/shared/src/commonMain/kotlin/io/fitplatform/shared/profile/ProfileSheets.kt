@@ -186,16 +186,21 @@ internal fun BirthDateSheet(date: LocalDate?, onUse: (LocalDate?) -> Unit, onDis
             if (date != null) FitSecondaryButton(stringResource(Res.string.profile_clear), { sheet.close { onUse(null) } }, container = FitColors.Field)
         },
     ) {
-        val days = remember { (1..31).map { "$it" } }
-        val months = Month.entries.map { Dates.shortMonth(it).resolve() }
-        FitWheels(
-            listOf(
-                WheelColumn(stringResource(Res.string.wheel_day), days, born.day - 1, width = 56.dp) { born = dayOf(born.year, born.month.number, it + 1) },
-                WheelColumn(stringResource(Res.string.wheel_month), months, born.month.number - 1, width = 84.dp) { born = dayOf(born.year, it + 1, born.day) },
-                WheelColumn(stringResource(Res.string.wheel_year), years.map { "$it" }, years.indexOf(born.year).coerceAtLeast(0), width = 84.dp) { born = dayOf(years[it], born.month.number, born.day) },
-            ),
-        )
+        DateWheels(born, years) { born = it }
     }
+}
+
+@Composable
+internal fun DateWheels(date: LocalDate, years: List<Int>, onChange: (LocalDate) -> Unit) {
+    val days = remember { (1..31).map { "$it" } }
+    val months = Month.entries.map { Dates.shortMonth(it).resolve() }
+    FitWheels(
+        listOf(
+            WheelColumn(stringResource(Res.string.wheel_day), days, date.day - 1, width = 56.dp) { onChange(dayOf(date.year, date.month.number, it + 1)) },
+            WheelColumn(stringResource(Res.string.wheel_month), months, date.month.number - 1, width = 84.dp) { onChange(dayOf(date.year, it + 1, date.day)) },
+            WheelColumn(stringResource(Res.string.wheel_year), years.map { "$it" }, years.indexOf(date.year).coerceAtLeast(0), width = 84.dp) { onChange(dayOf(years[it], date.month.number, date.day)) },
+        ),
+    )
 }
 
 private val REGIONS = listOf("Europe", "America", "Asia", "Africa", "Australia", "Pacific", "Atlantic", "Indian")

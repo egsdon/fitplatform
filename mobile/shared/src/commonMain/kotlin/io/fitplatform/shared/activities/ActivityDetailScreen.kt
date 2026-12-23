@@ -268,7 +268,7 @@ fun ActivityDetailScreen(id: String, onBack: () -> Unit, onOpenActivity: (String
                         bestParts(detail.bestEfforts)
                         if (detail.laps.size > 1) part(key = "laps", top = 12.dp) { Laps(detail.laps, summary.sport, s.units) }
                     }
-                    if ((summary.distanceM ?: 0.0) > 0) part(key = "sources", top = 18.dp) { SmallNote(stringResource(Res.string.sources_calculated)) }
+                    if ((summary.distanceM ?: 0.0) > 0 && detail != null && detail.laps.isNotEmpty()) part(key = "sources", top = 18.dp) { SmallNote(stringResource(Res.string.sources_calculated)) }
                 }
             }
         }

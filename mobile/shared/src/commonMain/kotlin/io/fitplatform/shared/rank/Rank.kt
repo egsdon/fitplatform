@@ -1,5 +1,6 @@
 package io.fitplatform.shared.rank
 
+import io.fitplatform.contracts.api.activity.ActivitySource
 import io.fitplatform.contracts.api.activity.Sport
 import io.fitplatform.contracts.rank.Challenge
 import io.fitplatform.contracts.rank.Challenges
@@ -87,7 +88,7 @@ object RankMath {
     fun at(points: Int): Rank? = LADDER.lastOrNull { points >= it.from }
 
     fun counted(runs: List<ActivitySummary>, zone: TimeZone): List<PointRun> =
-        runs.filter { it.sport == Sport.RUNNING }.mapNotNull { r -> PointRun.of(ActivityFormat.localStart(r.startAt, r.utcOffsetS, zone), r.movingS, r.elapsedS, r.avgSpeedMps) }
+        runs.filter { it.sport == Sport.RUNNING && it.source != ActivitySource.MANUAL }.mapNotNull { r -> PointRun.of(ActivityFormat.localStart(r.startAt, r.utcOffsetS, zone), r.movingS, r.elapsedS, r.avgSpeedMps) }
 
     fun of(runs: List<ActivitySummary>, today: LocalDate, zone: TimeZone): RankNow {
         val counted = counted(runs, zone)

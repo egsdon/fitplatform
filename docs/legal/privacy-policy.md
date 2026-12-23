@@ -1,6 +1,6 @@
 # Privacy policy
 
-*Version 1, 23 December 2026*
+*Version 2, 23 December 2026*
 
 This FitPlatform server is run by {{name}} ("we"). Contact: {{contact}}
 
@@ -8,7 +8,7 @@ In short:
 
 - We keep what you record and enter, to show it to you and to plan your training.
 - We don't sell it, show no ads, and use no analytics or tracking.
-- Friends and strangers see only what you turn on.
+- Others see only what you let them see.
 - You can export everything, or delete it all, in the app.
 
 ## 1. What we keep
@@ -17,9 +17,10 @@ In short:
 - **Your profile**, if you fill it in: birth date, sex, height, weight, heart rates, units and rest days.
 - **Your activities:** time, distance, the route (GPS), pace, heart rate, cadence, power, height, calories, the device's name, the original file, your notes and your pictures.
 - **Your training:** plans, workouts, strength sets, shoes, journeys and letters to yourself.
-- **Friends:** who your friends are, your crew, cheers, comments, races, bets and relays, segments you made, treasures you found, birthday wishes, and whom you blocked.
+- **Friends:** who follows you and whom you follow, your crew, cheers, comments, races, bets and relays, segments you made, treasures you found, birthday wishes, and whom you blocked.
 - **Reports:** what you report about someone, with their words, for whoever looks after the server.
 - **Plus:** which store you bought it in, the store's number for it, and until when it lasts. Never your card.
+- **Crash reports:** when the app stops by itself, the kind of error, where in the code it was, the app's version, and your phone's model and system, for 90 days. You can turn this off under Privacy in the settings.
 - **For the app to work:** sign-ins (as hashes), your phone's push address, and for 24 hours a fingerprint of each change, so that a bad connection doesn't do it twice.
 
 **Health data.** Heart rate, weight, sleep and the like are health data. We use them only to show and plan your training, only because you agreed to that in the app, and never for advertising. You can take it back at any time by deleting the values or your account.
@@ -30,10 +31,12 @@ In short:
 
 ## 2. What others see
 
-- **Friends:** your name and running points. If you turn it on, also your last runs (day, distance, time); a race against them, with the route cut off near where it starts and ends; and while you run, how far you are, never where. And that it is your birthday, on the day, never the date or your age.
+- **Anyone with an account** who opens your page: your name, and how many follow you and are followed. They find you by your name unless you turn that off.
+- **Followers:** also your points, who follows you and whom you follow, and your runs of the last four weeks (day, distance, time, cheers and comments), never the map. You let each follower in, unless you choose that everyone may see this. You can also keep all runs, or a single one, to yourself.
+- **Friends,** who follow each other: if you turn it on, a race against your runs, with the route cut off near where it starts and ends; while you run, how far you are, never where; and that it is your birthday, on the day, never the date or your age.
 - **Your crew:** your name and distance of the week.
 - **Runners in your town**, only if you join in: your name with your points, the streets you hold and your times on segments. Streets near where your runs start and end are left out.
-- **Whoever looks after the server** sees accounts in the admin panel (name, email, when you joined and were last here, whether the app is open now, how many activities, your friends and crew, what you connected) and what was reported, not your routes or health data.
+- **Whoever looks after the server** sees accounts in the admin panel (name, email, when you joined and were last here, whether the app is open now, how many activities, your friends and crew, what you connected) what was reported and crash reports, not your routes or health data.
 
 ## 3. Who else gets something
 

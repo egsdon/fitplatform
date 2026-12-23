@@ -9,6 +9,7 @@ import io.fitplatform.contracts.api.activity.ActivityStreamsDto
 import io.fitplatform.contracts.api.activity.ActivitySummaryDto
 import io.fitplatform.contracts.api.activity.ImportResultDto
 import io.fitplatform.contracts.api.activity.ImportStatus
+import io.fitplatform.contracts.api.activity.NewActivityRequest
 import io.fitplatform.contracts.api.activity.Sport
 import io.fitplatform.contracts.api.sync.SyncEntityType
 import io.fitplatform.contracts.api.sync.SyncOp
@@ -180,7 +181,9 @@ class ActivityRepositoryImpl(
         return Outcome.Success(ActivityDetailBundle(detail.value.toDomain(), samples?.toDomain()))
     }
 
-    override suspend fun change(id: String, name: String, note: String?) = changed { api.changeActivity(id, ActivityChangeRequest(name, note)) }
+    override suspend fun add(activity: NewActivityRequest) = changed { api.addActivity(activity) }
+
+    override suspend fun change(id: String, name: String, note: String?, hidden: Boolean?) = changed { api.changeActivity(id, ActivityChangeRequest(name, note, hidden)) }
 
     override suspend fun addPhoto(id: String, jpeg: ByteArray) = changed { api.addActivityPhoto(id, jpeg) }
 
@@ -284,6 +287,7 @@ internal fun ActivitySummaryDto.toDomain() = ActivitySummary(
     device = device,
     note = note,
     photos = photos,
+    hidden = hidden,
 )
 
 internal fun ImportResultDto.toDomain() = ImportSummary(

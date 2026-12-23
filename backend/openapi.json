@@ -41,6 +41,10 @@
       "description": "What the AI coach knows about you, each number with where it came from."
     },
     {
+      "name": "Crash",
+      "description": "What the apps say when they stopped by themselves."
+    },
+    {
       "name": "Friends",
       "description": "Your friends by points, and the one-time codes that make friends."
     },
@@ -67,6 +71,10 @@
     {
       "name": "News",
       "description": "What everyone is told on Home."
+    },
+    {
+      "name": "People",
+      "description": "Who follows whom, their pages, finding someone by name, and who sees your runs."
     },
     {
       "name": "Photo",
@@ -212,6 +220,50 @@
             "$ref": "#/components/responses/Problem"
           }
         }
+      },
+      "post": {
+        "tags": [
+          "Activity"
+        ],
+        "summary": "Add an activity by hand",
+        "description": "Its `source` is `MANUAL`: it is in the log and the plan, and counts for no points, streets or games.",
+        "operationId": "activityAdd",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/IdempotencyKey"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NewActivityRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ActivitySummaryDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        }
       }
     },
     "/api/v1/activities/import": {
@@ -220,7 +272,7 @@
           "Activity"
         ],
         "summary": "Import activity files",
-        "description": "A `.fit` file or a `.zip` of them, processed before the response. Each file gets its own result; a file you already imported is reported as `DUPLICATE`, not stored twice.",
+        "description": "A `.fit` or `.gpx` file, or a `.zip` of them, processed before the response. Each file gets its own result; a file you already imported is reported as `DUPLICATE`, not stored twice.",
         "operationId": "activityImport",
         "requestBody": {
           "required": true,
@@ -816,6 +868,37 @@
           },
           "400": {
             "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        }
+      }
+    },
+    "/api/v1/admin/crashes": {
+      "get": {
+        "tags": [
+          "Admin"
+        ],
+        "summary": "Where the apps stopped by themselves in the last 90 days",
+        "description": "Alike ones together, the latest first.",
+        "operationId": "adminCrashes",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/AdminCrashDto"
+                  }
+                }
+              }
+            }
           },
           "401": {
             "$ref": "#/components/responses/Unauthenticated"
@@ -2013,6 +2096,45 @@
                 }
               }
             }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        }
+      }
+    },
+    "/api/v1/crashes": {
+      "post": {
+        "tags": [
+          "Crash"
+        ],
+        "summary": "Say that the app stopped by itself",
+        "description": "The kind of error and where in the code, without the error's own words. Kept for 90 days, at most 20 a day.",
+        "operationId": "crashReport",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/IdempotencyKey"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CrashReportRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
           },
           "401": {
             "$ref": "#/components/responses/Unauthenticated"
@@ -4713,6 +4835,489 @@
         }
       }
     },
+    "/api/v1/people": {
+      "get": {
+        "tags": [
+          "People"
+        ],
+        "summary": "Find people by name",
+        "description": "By the start of any word of the name, at least 2 letters, at most 30 people. Only those who let themselves be found, and those you have to do with already.",
+        "operationId": "peopleFind",
+        "parameters": [
+          {
+            "name": "q",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "default": ""
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PeopleDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        }
+      }
+    },
+    "/api/v1/people/privacy": {
+      "get": {
+        "tags": [
+          "People"
+        ],
+        "summary": "Who sees your runs, and whether you are found by name",
+        "operationId": "peoplePrivacy",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PrivacyDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "People"
+        ],
+        "summary": "Change who sees your runs",
+        "description": "`EVERYONE` also lets in those who wait for an answer, and following then needs none.",
+        "operationId": "peopleChangePrivacy",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/IdempotencyKey"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PrivacyDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PrivacyDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        }
+      }
+    },
+    "/api/v1/people/requests": {
+      "get": {
+        "tags": [
+          "People"
+        ],
+        "summary": "Those who ask to follow you",
+        "operationId": "peopleRequests",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PeopleDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        }
+      }
+    },
+    "/api/v1/people/requests/{id}": {
+      "put": {
+        "tags": [
+          "People"
+        ],
+        "summary": "Let someone follow you",
+        "operationId": "peopleAccept",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/IdempotencyKey"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PeopleDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "People"
+        ],
+        "summary": "Say no to someone who asks to follow you",
+        "description": "They aren't told.",
+        "operationId": "peopleDecline",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/IdempotencyKey"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PeopleDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        }
+      }
+    },
+    "/api/v1/people/{id}": {
+      "get": {
+        "tags": [
+          "People"
+        ],
+        "summary": "Someone's page, or your own",
+        "description": "The name and the counts are for anyone; the points, the runs and the lists for those the runner lets see them (`open`).",
+        "operationId": "peoplePerson",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PersonDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        }
+      }
+    },
+    "/api/v1/people/{id}/follow": {
+      "put": {
+        "tags": [
+          "People"
+        ],
+        "summary": "Follow someone, or ask to",
+        "description": "At once for someone whose runs everyone sees, otherwise once they say yes. Two who follow each other are friends.",
+        "operationId": "peopleFollow",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/IdempotencyKey"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PersonDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "People"
+        ],
+        "summary": "Stop following someone, or take back the request",
+        "operationId": "peopleUnfollow",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/IdempotencyKey"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PersonDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        }
+      }
+    },
+    "/api/v1/people/{id}/follower": {
+      "delete": {
+        "tags": [
+          "People"
+        ],
+        "summary": "Take away a follower",
+        "description": "They aren't told.",
+        "operationId": "peopleRemoveFollower",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/IdempotencyKey"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PersonDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        }
+      }
+    },
+    "/api/v1/people/{id}/followers": {
+      "get": {
+        "tags": [
+          "People"
+        ],
+        "summary": "Who follows someone",
+        "operationId": "peopleFollowers",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PeopleDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        }
+      }
+    },
+    "/api/v1/people/{id}/following": {
+      "get": {
+        "tags": [
+          "People"
+        ],
+        "summary": "Whom someone follows",
+        "operationId": "peopleFollowing",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PeopleDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        }
+      }
+    },
     "/api/v1/plan-advice": {
       "get": {
         "tags": [
@@ -6725,6 +7330,12 @@
               "string",
               "null"
             ]
+          },
+          "hidden": {
+            "type": [
+              "boolean",
+              "null"
+            ]
           }
         }
       },
@@ -6998,7 +7609,8 @@
           "name",
           "startAt",
           "version",
-          "photos"
+          "photos",
+          "hidden"
         ],
         "properties": {
           "id": {
@@ -7113,6 +7725,9 @@
             "items": {
               "type": "string"
             }
+          },
+          "hidden": {
+            "type": "boolean"
           }
         }
       },
@@ -7150,6 +7765,48 @@
           "mostMs": {
             "type": "number",
             "format": "double"
+          }
+        }
+      },
+      "AdminCrashDto": {
+        "type": "object",
+        "required": [
+          "error",
+          "stack",
+          "platform",
+          "times",
+          "people",
+          "last",
+          "version",
+          "device"
+        ],
+        "properties": {
+          "error": {
+            "type": "string"
+          },
+          "stack": {
+            "type": "string"
+          },
+          "platform": {
+            "type": "string"
+          },
+          "times": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "people": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "last": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "version": {
+            "type": "string"
+          },
+          "device": {
+            "type": "string"
           }
         }
       },
@@ -8165,6 +8822,14 @@
           }
         }
       },
+      "Audience": {
+        "type": "string",
+        "enum": [
+          "EVERYONE",
+          "FOLLOWERS",
+          "ME"
+        ]
+      },
       "BattleAnswerRequest": {
         "type": "object",
         "required": [
@@ -8860,6 +9525,42 @@
           }
         }
       },
+      "CrashReportRequest": {
+        "type": "object",
+        "required": [
+          "platform",
+          "appVersion",
+          "system",
+          "device",
+          "at",
+          "error",
+          "stack"
+        ],
+        "properties": {
+          "platform": {
+            "type": "string"
+          },
+          "appVersion": {
+            "type": "string"
+          },
+          "system": {
+            "type": "string"
+          },
+          "device": {
+            "type": "string"
+          },
+          "at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "error": {
+            "type": "string"
+          },
+          "stack": {
+            "type": "string"
+          }
+        }
+      },
       "CreatePlanBreakRequest": {
         "type": "object",
         "required": [
@@ -9264,6 +9965,14 @@
           }
         }
       },
+      "FollowState": {
+        "type": "string",
+        "enum": [
+          "NONE",
+          "ASKED",
+          "FOLLOWING"
+        ]
+      },
       "ForgotPasswordRequest": {
         "type": "object",
         "required": [
@@ -9331,7 +10040,8 @@
           "cheers",
           "cheered",
           "comments",
-          "canRace"
+          "canRace",
+          "by"
         ],
         "properties": {
           "id": {
@@ -9380,6 +10090,9 @@
           },
           "canRace": {
             "type": "boolean"
+          },
+          "by": {
+            "type": "string"
           }
         }
       },
@@ -10539,6 +11252,53 @@
           }
         }
       },
+      "NewActivityRequest": {
+        "type": "object",
+        "required": [
+          "sport",
+          "startAt",
+          "durationS"
+        ],
+        "properties": {
+          "sport": {
+            "$ref": "#/components/schemas/Sport"
+          },
+          "startAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "utcOffsetS": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int32"
+          },
+          "durationS": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "distanceM": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "format": "double"
+          },
+          "name": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "note": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      },
       "NewCrewRequest": {
         "type": "object",
         "required": [
@@ -10683,6 +11443,20 @@
           }
         }
       },
+      "PeopleDto": {
+        "type": "object",
+        "required": [
+          "people"
+        ],
+        "properties": {
+          "people": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PersonRowDto"
+            }
+          }
+        }
+      },
       "PeopleShown": {
         "type": "string",
         "enum": [
@@ -10717,6 +11491,76 @@
           "TAKE_ADMIN",
           "DELETE"
         ]
+      },
+      "PersonDto": {
+        "type": "object",
+        "required": [
+          "person",
+          "asksYou",
+          "followers",
+          "following",
+          "open",
+          "runs"
+        ],
+        "properties": {
+          "person": {
+            "$ref": "#/components/schemas/PersonRowDto"
+          },
+          "asksYou": {
+            "type": "boolean"
+          },
+          "followers": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "following": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "open": {
+            "type": "boolean"
+          },
+          "points": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int32"
+          },
+          "runs": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/FriendRunDto"
+            }
+          }
+        }
+      },
+      "PersonRowDto": {
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "you",
+          "follow",
+          "followsYou"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "you": {
+            "type": "boolean"
+          },
+          "follow": {
+            "$ref": "#/components/schemas/FollowState"
+          },
+          "followsYou": {
+            "type": "boolean"
+          }
+        }
       },
       "PersonalRecordDto": {
         "type": "object",
@@ -11261,6 +12105,21 @@
           "seconds": {
             "type": "integer",
             "format": "int32"
+          }
+        }
+      },
+      "PrivacyDto": {
+        "type": "object",
+        "required": [
+          "runs",
+          "findable"
+        ],
+        "properties": {
+          "runs": {
+            "$ref": "#/components/schemas/Audience"
+          },
+          "findable": {
+            "type": "boolean"
           }
         }
       },

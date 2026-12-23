@@ -21,6 +21,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import io.fitplatform.contracts.api.activity.Sport
@@ -62,9 +63,9 @@ import org.jetbrains.compose.resources.stringResource
 
 /** A friend's run in the feed: who, when, its numbers, and what friends say to it. */
 @Composable
-internal fun FriendRunCard(run: FriendRunDto, units: UnitSystem, over: UiText, busy: Boolean, onCheer: () -> Unit, onSay: () -> Unit, onRace: () -> Unit) {
+internal fun FriendRunCard(run: FriendRunDto, units: UnitSystem, over: UiText, busy: Boolean, onCheer: () -> Unit, onSay: () -> Unit, onRace: () -> Unit, onWho: (() -> Unit)? = null) {
     FitCard(Modifier.fillMaxWidth().testTag(TestTags.FRIEND_RUN), padding = PaddingValues(horizontal = 18.dp, vertical = 16.dp), color = FitColors.Top) {
-        FeedWho(run.name, null, over)
+        FeedWho(run.name, null, over, if (onWho == null) Modifier else Modifier.fillMaxWidth().clickable(role = Role.Button, onClick = onWho).testTag(TestTags.FRIEND_RUN + "-who"))
         val meters = run.distanceM?.takeIf { it > 0 }
         val seconds = run.movingS?.takeIf { it > 0 }
         StatGrid(

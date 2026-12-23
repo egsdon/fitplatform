@@ -4,7 +4,7 @@ import kotlinx.serialization.Serializable
 
 /** The terms of use and the privacy policy the app goes by. A new [VERSION] asks everyone again. */
 object Terms {
-    const val VERSION = 1
+    const val VERSION = 2
 
     /** Pages of the server, open to anyone. */
     const val TERMS = "/legal/terms"

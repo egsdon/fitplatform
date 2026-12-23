@@ -88,7 +88,7 @@ class StreetsRepository(private val jdbc: JdbcClient) {
     fun runs(userId: UUID): List<StreetRun> = jdbc.sql(
         """
         select id, start_at, start_lat, start_lng, change_seq, coalesce(avg_speed_mps, 0) <= ${PointRun.FASTEST_MPS} as on_foot from activity
-        where user_id = :u and sport = 'RUNNING' and deleted_at is null and start_lat is not null and start_lng is not null
+        where user_id = :u and sport = 'RUNNING' and source <> 'MANUAL' and deleted_at is null and start_lat is not null and start_lng is not null
         order by start_at, id
         """,
     ).param("u", userId).query { rs, _ -> StreetRun(rs.uuid("id"), rs.instant("start_at"), rs.getDouble("start_lat"), rs.getDouble("start_lng"), rs.getLong("change_seq"), rs.getBoolean("on_foot")) }.list()

@@ -64,6 +64,7 @@ import io.fitplatform.designsystem.LocalSky
 import io.fitplatform.domain.SessionState
 import io.fitplatform.shared.activities.ActivitiesPanes
 import io.fitplatform.shared.activities.ActivityDetailScreen
+import io.fitplatform.shared.activities.AddActivityScreen
 import io.fitplatform.shared.auth.ForgotScreen
 import io.fitplatform.shared.auth.LoginScreen
 import io.fitplatform.shared.auth.RegisterScreen
@@ -79,7 +80,11 @@ import io.fitplatform.shared.calendar.RaceScreen
 import io.fitplatform.shared.calendar.WorkoutEditorScreen
 import io.fitplatform.shared.calendar.WorkoutScreen
 import io.fitplatform.shared.calendar.WorkoutStart
+import io.fitplatform.shared.friends.FindPeopleScreen
 import io.fitplatform.shared.friends.FriendsScreen
+import io.fitplatform.shared.friends.PeopleListScreen
+import io.fitplatform.shared.friends.PersonScreen
+import io.fitplatform.shared.friends.PrivacyScreen
 import io.fitplatform.shared.gym.GymEditScreen
 import io.fitplatform.shared.gym.GymScreen
 import io.fitplatform.shared.home.HomeNews
@@ -155,6 +160,11 @@ import org.koin.compose.viewmodel.koinViewModel
 @Serializable data class SeasonRoute(/** Its first day. */ val start: String)
 @Serializable data object ThenNowRoute
 @Serializable data object FriendsRoute
+@Serializable data object FindPeopleRoute
+@Serializable data class PersonRoute(val id: String)
+@Serializable data class PeopleListRoute(val id: String, val followers: Boolean)
+@Serializable data object PrivacyRoute
+@Serializable data object AddActivityRoute
 @Serializable data object SettingsRoute
 @Serializable data object PlusRoute
 @Serializable data object WatchSetupRoute
@@ -234,6 +244,8 @@ private fun MainShell() {
     // Whatever needs Plus leads to its page.
     val plus = koinInject<PlusBook>()
     LaunchedEffect(plus, owner) { owner.repeatOnLifecycle(Lifecycle.State.STARTED) { plus.refresh() } }
+    val crashes = koinInject<CrashReports>()
+    LaunchedEffect(crashes) { crashes.send() }
     val news = koinInject<HomeNews>()
     LaunchedEffect(news, owner) { owner.repeatOnLifecycle(Lifecycle.State.STARTED) { news.follow() } }
     val plusAsked by plus.asked.collectAsStateWithLifecycle()
@@ -265,6 +277,10 @@ private fun NavBackStackEntry.tab(): Tab? = Tab.entries.firstOrNull { it != Tab.
 @Composable
 private fun MainShellLayout(nav: NavHostController, current: Tab, onTab: Boolean, wide: Boolean) {
     val setUpWatch: () -> Unit = { nav.navigate(WatchSetupRoute) { launchSingleTop = true } }
+    val openPerson: (String) -> Unit = { id -> nav.navigate(PersonRoute(id)) }
+    val openPrivacy: () -> Unit = { nav.navigate(PrivacyRoute) { launchSingleTop = true } }
+    val findPeople: () -> Unit = { nav.navigate(FindPeopleRoute) { launchSingleTop = true } }
+    val addActivity: () -> Unit = { nav.navigate(AddActivityRoute) { launchSingleTop = true } }
     val content: @Composable (Modifier) -> Unit = { modifier ->
         NavHost(nav, startDestination = HomeRoute, modifier = modifier, enterTransition = { Enter }, exitTransition = { Exit }) {
             composable<HomeRoute> {
@@ -286,7 +302,7 @@ private fun MainShellLayout(nav: NavHostController, current: Tab, onTab: Boolean
                     onWatchYear = { year -> nav.navigate(YearRoute(year)) { launchSingleTop = true } },
                 )
             }
-            composable<ActivitiesRoute> { ActivitiesPanes(onRecord = { nav.navigate(RecordRoute) { launchSingleTop = true } }, onOpenStreets = { nav.navigate(StreetsRoute) { launchSingleTop = true } }, onOpen = { id -> nav.navigate(ActivityDetailRoute(id)) }, onWriteGym = { id -> nav.navigate(GymEditRoute(id)) { launchSingleTop = true } }) }
+            composable<ActivitiesRoute> { ActivitiesPanes(onOpenPerson = openPerson, onRecord = { nav.navigate(RecordRoute) { launchSingleTop = true } }, onOpenStreets = { nav.navigate(StreetsRoute) { launchSingleTop = true } }, onOpen = { id -> nav.navigate(ActivityDetailRoute(id)) }, onWriteGym = { id -> nav.navigate(GymEditRoute(id)) { launchSingleTop = true } }) }
             composable<ActivityDetailRoute> { entry ->
                 ActivityDetailScreen(
                     entry.toRoute<ActivityDetailRoute>().id,
@@ -398,7 +414,7 @@ private fun MainShellLayout(nav: NavHostController, current: Tab, onTab: Boolean
             composable<StreetsRoute> { StreetsScreen(onBack = { nav.popIfOn(StreetsRoute::class) }, onOpenActivity = { id -> nav.navigate(ActivityDetailRoute(id)) }, onFindRoute = { nav.navigate(StreetRouteRoute) { launchSingleTop = true } }, onRecord = { nav.navigate(RecordRoute) { launchSingleTop = true } }) }
             composable<RecordRoute> {
                 // The finished run takes the page's place: Back from it goes to the tab it was opened from.
-                RecordScreen(onBack = { nav.popIfOn(RecordRoute::class) }, onOpenActivity = { id -> nav.navigate(ActivityDetailRoute(id)) { popUpTo<RecordRoute> { inclusive = true } } })
+                RecordScreen(onAddActivity = addActivity, onBack = { nav.popIfOn(RecordRoute::class) }, onOpenActivity = { id -> nav.navigate(ActivityDetailRoute(id)) { popUpTo<RecordRoute> { inclusive = true } } })
             }
             composable<StreetRouteRoute> { StreetRouteScreen(onBack = { nav.popIfOn(StreetRouteRoute::class) }, onRun = { nav.navigate(RecordRoute) { launchSingleTop = true } }) }
             composable<GymRoute> {
@@ -418,6 +434,8 @@ private fun MainShellLayout(nav: NavHostController, current: Tab, onTab: Boolean
                     onOpenPlanHistory = { nav.navigate(PlanHistoryRoute) { launchSingleTop = true } },
                     onOpenLegal = { nav.navigate(LegalRoute) { launchSingleTop = true } },
                     onOpenPlus = { nav.navigate(PlusRoute) { launchSingleTop = true } },
+                    onOpenPrivacy = openPrivacy,
+                    onAddActivity = addActivity,
                     onSetUpWatch = setUpWatch,
                 )
             }
@@ -428,13 +446,29 @@ private fun MainShellLayout(nav: NavHostController, current: Tab, onTab: Boolean
                     onOpenActivity = { id -> nav.navigate(ActivityDetailRoute(id)) },
                     onOpenSettings = { nav.navigate(SettingsRoute) { launchSingleTop = true } },
                     onOpenRank = { nav.navigate(RankRoute) { launchSingleTop = true } },
+                    onFindPeople = findPeople,
+                    onOpenPeople = { id, followers -> nav.navigate(PeopleListRoute(id, followers)) },
                     onOpenFriends = { nav.navigate(FriendsRoute) { launchSingleTop = true } },
                 )
             }
             composable<PlusRoute> { PlusScreen(onBack = { nav.popIfOn(PlusRoute::class) }) }
             composable<RankRoute> { RankScreen(onBack = { nav.popIfOn(RankRoute::class) }, onOpenSeason = { nav.navigate(SeasonRoute("$it")) { launchSingleTop = true } }) }
             composable<SeasonRoute> { entry -> SeasonScreen(LocalDate.parse(entry.toRoute<SeasonRoute>().start), onBack = { nav.popIfOn(SeasonRoute::class) }) }
-            composable<FriendsRoute> { FriendsScreen(onBack = { nav.popIfOn(FriendsRoute::class) }) }
+            composable<FriendsRoute> { FriendsScreen(onBack = { nav.popIfOn(FriendsRoute::class) }, onFindPeople = findPeople, onOpenPerson = openPerson, onOpenPrivacy = openPrivacy) }
+            composable<FindPeopleRoute> { FindPeopleScreen(onBack = { nav.popIfOn(FindPeopleRoute::class) }, onOpenPerson = openPerson) }
+            composable<PersonRoute> { entry ->
+                val id = entry.toRoute<PersonRoute>().id
+                PersonScreen(id, onBack = { nav.popIfOn(PersonRoute::class) }, onOpenList = { nav.navigate(PeopleListRoute(id, it)) }, onRecord = { nav.navigate(RecordRoute) { launchSingleTop = true } })
+            }
+            composable<PeopleListRoute> { entry ->
+                val r = entry.toRoute<PeopleListRoute>()
+                PeopleListScreen(r.id, r.followers, onBack = { nav.popIfOn(PeopleListRoute::class) }, onOpenPerson = openPerson)
+            }
+            composable<PrivacyRoute> { PrivacyScreen(onBack = { nav.popIfOn(PrivacyRoute::class) }) }
+            composable<AddActivityRoute> {
+                // What was added takes the page's place.
+                AddActivityScreen(onBack = { nav.popIfOn(AddActivityRoute::class) }, onAdded = { id -> nav.navigate(ActivityDetailRoute(id)) { popUpTo<AddActivityRoute> { inclusive = true } } })
+            }
             composable<ThenNowRoute> { ThenNowScreen(onBack = { nav.popIfOn(ThenNowRoute::class) }) }
             composable<WatchSetupRoute> { WatchSetupScreen(onBack = { nav.popIfOn(WatchSetupRoute::class) }) }
             composable<LegalRoute> {

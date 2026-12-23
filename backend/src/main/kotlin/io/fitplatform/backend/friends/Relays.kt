@@ -52,7 +52,7 @@ class Relays(private val jdbc: JdbcClient, private val crews: Crews, private val
     private fun ran(userId: UUID, legM: Int, since: Instant): Pair<Int, Instant>? = jdbc.sql(
         """
         select a.start_at, coalesce(a.elapsed_s, 0) as took, e.elapsed_s from activity a join activity_best_effort e on e.activity_id = a.id and e.effort_type = :t
-        where a.user_id = :u and a.sport = 'RUNNING' and a.deleted_at is null and a.start_at >= :since and coalesce(a.avg_speed_mps, 0) <= :fastest
+        where a.user_id = :u and a.sport = 'RUNNING' and a.source <> 'MANUAL' and a.deleted_at is null and a.start_at >= :since and coalesce(a.avg_speed_mps, 0) <= :fastest
         order by a.start_at limit 1
         """,
     ).param("t", TYPES.getValue(legM).name).param("u", userId).param("since", since.toOffsetDateTime()).param("fastest", PointRun.FASTEST_MPS)

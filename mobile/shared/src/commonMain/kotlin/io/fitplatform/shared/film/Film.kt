@@ -24,6 +24,12 @@ class Film private constructor(
 ) {
     val hasHeart: Boolean get() = heart != null
 
+    /** The same run, its way drawn without where it starts and ends; null when nothing of it is left. */
+    fun withoutEnds(): Film? {
+        val shown = WayEnds.shown(points) ?: return null
+        return Film(points.indices.map { points[it.coerceIn(shown)] }, moved, meters, heart, hills, movingS)
+    }
+
     /** Time moving. */
     val seconds: Double get() = movingS
 

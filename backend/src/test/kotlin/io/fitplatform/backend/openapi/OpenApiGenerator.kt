@@ -363,6 +363,8 @@ class OpenApiGenerator(
             "Gym" to "What you lifted in your strength activities, beside the sets your watch counted.",
             "Streets" to "Your town, street by street: which of its streets you ran.",
             "Friends" to "Your friends by points, and the one-time codes that make friends.",
+            "People" to "Who follows whom, their pages, finding someone by name, and who sees your runs.",
+            "Crash" to "What the apps say when they stopped by themselves.",
             "TownPlay" to "Games in your town: segments and the treasure run.",
             "Plus" to "FitPlatform Plus, the subscription.",
             "News" to "What everyone is told on Home.",

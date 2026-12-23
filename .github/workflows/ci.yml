@@ -88,7 +88,7 @@ jobs:
           echo "BACKUP_DIR=$RUNNER_TEMP/backups" >> "$GITHUB_ENV"
       - name: Start the server stack with deploy.sh
         # Some of GitHub's machines run a proxy of their own on 127.0.0.2:443, so not on every address.
-        run: LISTEN_ON=127.0.0.1: DOMAIN=localhost OWNER_EMAIL=owner@example.test infra/server/deploy.sh
+        run: 'LISTEN_ON="127.0.0.1:" DOMAIN=localhost OWNER_EMAIL=owner@example.test infra/server/deploy.sh'
       - name: Wait until it answers over HTTPS
         run: |
           for _ in $(seq 1 90); do

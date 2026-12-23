@@ -23,6 +23,7 @@ import io.fitplatform.shared.record.Effort
 import io.fitplatform.shared.record.Fix
 import io.fitplatform.shared.record.Gps
 import io.fitplatform.shared.record.HeartStrap
+import io.fitplatform.shared.record.RaceTalk
 import io.fitplatform.shared.record.RecordPhase
 import io.fitplatform.shared.record.RunRecorder
 import io.fitplatform.shared.record.RunVoice
@@ -281,6 +282,7 @@ class RunRecorderTest {
         // Broken off and gone on with, she is as far ahead as before.
         val again = recorder { it.english() }
         again.catchUp()
+        assertEquals("Racing Ana", RaceTalk.line(again.state.value.race!!).english())
         again.resume()
         gps.run(2, mps = 2.0)
         assertEquals(r.state.value.race!!.aheadS!!, again.state.value.race!!.aheadS!!, 4.0)

@@ -15,6 +15,7 @@ import io.fitplatform.shared.resources.ghost_say_even
 import io.fitplatform.shared.resources.ghost_say_go
 import io.fitplatform.shared.resources.ghost_say_passed
 import io.fitplatform.shared.resources.ghost_say_passed_by
+import io.fitplatform.shared.resources.ghost_title
 import io.fitplatform.shared.resources.ghost_waits
 import io.fitplatform.shared.resources.ghost_won
 import io.fitplatform.shared.uiText
@@ -116,7 +117,8 @@ internal object RaceTalk {
 
     /** "12 s ahead of Ana"; at the end, who won. */
     fun line(s: RaceState): UiText {
-        val ahead = s.aheadS ?: return uiText(Res.string.ghost_waits)
+        // Gone on with after a break, it is under way before the first position.
+        val ahead = s.aheadS ?: return if (s.fromMs == null) uiText(Res.string.ghost_waits) else uiText(Res.string.ghost_title, s.name)
         val gap = RaceWords.gap(abs(ahead))
         val even = abs(ahead) < 0.5
         return when {

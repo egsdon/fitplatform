@@ -5,7 +5,8 @@ CREATE TABLE recording (
     sport TEXT NOT NULL,
     started_at INTEGER NOT NULL,
     timer_ms INTEGER NOT NULL,
-    file BLOB
+    file BLOB,
+    guide TEXT
 );
 
 CREATE TABLE recording_point (
@@ -13,19 +14,23 @@ CREATE TABLE recording_point (
     elapsed_ms INTEGER NOT NULL,
     lat REAL NOT NULL,
     lng REAL NOT NULL,
-    distance_m REAL NOT NULL
+    distance_m REAL NOT NULL,
+    hr INTEGER
 );
 
 CREATE INDEX recording_point_recording ON recording_point (recording_id);
 
 begin:
-INSERT INTO recording (id, user_id, sport, started_at, timer_ms, file) VALUES (?, ?, ?, ?, 0, NULL);
+INSERT INTO recording (id, user_id, sport, started_at, timer_ms, file, guide) VALUES (?, ?, ?, ?, 0, NULL, NULL);
 
 addPoint:
-INSERT INTO recording_point (recording_id, elapsed_ms, lat, lng, distance_m) VALUES (?, ?, ?, ?, ?);
+INSERT INTO recording_point (recording_id, elapsed_ms, lat, lng, distance_m, hr) VALUES (?, ?, ?, ?, ?, ?);
 
 setTimer:
 UPDATE recording SET timer_ms = ? WHERE id = ?;
+
+setGuide:
+UPDATE recording SET guide = ? WHERE id = ?;
 
 selectOpen:
 SELECT * FROM recording WHERE user_id = ? AND file IS NULL ORDER BY started_at DESC LIMIT 1;

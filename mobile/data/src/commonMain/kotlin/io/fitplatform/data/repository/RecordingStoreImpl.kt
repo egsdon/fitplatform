@@ -1,11 +1,15 @@
 package io.fitplatform.data.repository
 
+import com.russhwolf.settings.Settings
 import io.fitplatform.contracts.api.activity.Sport
 import io.fitplatform.contracts.fit.TrackPoint
 import io.fitplatform.data.auth.SessionManager
 import io.fitplatform.data.db.FitDatabase
 import io.fitplatform.domain.OpenRecording
+import io.fitplatform.domain.RecordSettings
 import io.fitplatform.domain.RecordingStore
+import io.fitplatform.domain.RunCue
+import io.fitplatform.domain.Strap
 import io.fitplatform.domain.WaitingRecording
 import kotlin.time.Instant
 
@@ -17,15 +21,19 @@ class RecordingStoreImpl(private val db: FitDatabase, private val session: Sessi
     }
 
     override fun add(id: String, point: TrackPoint, timerMs: Long) = db.transaction {
-        q.addPoint(id, point.elapsedMs, point.lat, point.lng, point.distanceM)
+        q.addPoint(id, point.elapsedMs, point.lat, point.lng, point.distanceM, point.hr?.toLong())
         q.setTimer(timerMs, id)
+    }
+
+    override fun guide(id: String, guide: String) {
+        q.setGuide(guide, id)
     }
 
     override fun open(): OpenRecording? {
         val row = q.selectOpen(session.currentUserId ?: return null).executeAsOneOrNull() ?: return null
         val sport = Sport.entries.firstOrNull { it.name == row.sport } ?: Sport.OTHER
-        val points = q.points(row.id).executeAsList().map { TrackPoint(it.elapsed_ms, it.lat, it.lng, it.distance_m) }
-        return OpenRecording(row.id, sport, Instant.fromEpochMilliseconds(row.started_at), row.timer_ms, points)
+        val points = q.points(row.id).executeAsList().map { TrackPoint(it.elapsed_ms, it.lat, it.lng, it.distance_m, it.hr?.toInt()) }
+        return OpenRecording(row.id, sport, Instant.fromEpochMilliseconds(row.started_at), row.timer_ms, points, row.guide)
     }
 
     override fun finish(id: String, file: ByteArray) = db.transaction {
@@ -41,5 +49,24 @@ class RecordingStoreImpl(private val db: FitDatabase, private val session: Sessi
     override fun remove(id: String) = db.transaction {
         q.deletePoints(id)
         q.delete(id)
+    }
+}
+
+class RecordSettingsImpl(private val settings: Settings) : RecordSettings {
+    override var cue: RunCue
+        get() = settings.getStringOrNull(CUE).let { saved -> RunCue.entries.firstOrNull { it.name == saved } } ?: RunCue.HYPE
+        set(value) = settings.putString(CUE, value.name)
+
+    override var strap: Strap?
+        get() = settings.getStringOrNull(STRAP)?.let { Strap(it, settings.getString(STRAP_NAME, "")) }
+        set(value) {
+            if (value == null) settings.remove(STRAP) else settings.putString(STRAP, value.id)
+            if (value == null) settings.remove(STRAP_NAME) else settings.putString(STRAP_NAME, value.name)
+        }
+
+    private companion object {
+        const val CUE = "record_cue"
+        const val STRAP = "record_strap"
+        const val STRAP_NAME = "record_strap_name"
     }
 }

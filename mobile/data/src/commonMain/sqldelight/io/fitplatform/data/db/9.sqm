@@ -1,0 +1,3 @@
+-- Version 9 -> 10: heart rate from a strap, and the workout a recording follows.
+ALTER TABLE recording ADD COLUMN guide TEXT;
+ALTER TABLE recording_point ADD COLUMN hr INTEGER;

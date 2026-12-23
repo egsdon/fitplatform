@@ -34,8 +34,11 @@ import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
 import io.fitplatform.contracts.api.activity.Sport
+import io.fitplatform.contracts.api.coach.HeartRateZoneDto
+import io.fitplatform.contracts.api.plan.ScheduledWorkoutStatus
 import io.fitplatform.contracts.api.profile.UnitSystem
 import io.fitplatform.contracts.units.Units
+import io.fitplatform.contracts.workout.WorkoutDefinition
 import io.fitplatform.designsystem.FitCard
 import io.fitplatform.designsystem.FitColors
 import io.fitplatform.designsystem.FitIcons
@@ -47,7 +50,13 @@ import io.fitplatform.designsystem.SmallNote
 import io.fitplatform.designsystem.StatGrid
 import io.fitplatform.designsystem.StatValue
 import io.fitplatform.designsystem.TopPill
+import io.fitplatform.domain.Outcome
 import io.fitplatform.domain.ProfileRepository
+import io.fitplatform.domain.RecordSettings
+import io.fitplatform.domain.RunCue
+import io.fitplatform.domain.ServerClock
+import io.fitplatform.domain.Strap
+import io.fitplatform.domain.TrainingRepository
 import io.fitplatform.shared.UiText
 import io.fitplatform.shared.activities.ActivityFormat
 import io.fitplatform.shared.activities.LiveRunMap
@@ -66,6 +75,7 @@ import io.fitplatform.shared.resources.record_discard_title
 import io.fitplatform.shared.resources.record_done
 import io.fitplatform.shared.resources.record_finding
 import io.fitplatform.shared.resources.record_finish
+import io.fitplatform.shared.resources.record_heart
 import io.fitplatform.shared.resources.record_kept
 import io.fitplatform.shared.resources.record_kept_line
 import io.fitplatform.shared.resources.record_now
@@ -89,6 +99,8 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import kotlinx.datetime.TimeZone
+import kotlinx.datetime.toLocalDateTime
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
 
@@ -98,7 +110,25 @@ sealed interface Finished {
     data object Waiting : Finished
 }
 
-class RecordViewModel(private val recorder: RunRecorder, profiles: ProfileRepository) : ViewModel() {
+class RecordViewModel(
+    private val recorder: RunRecorder,
+    profiles: ProfileRepository,
+    private val training: TrainingRepository,
+    private val settings: RecordSettings,
+    private val heart: HeartStrap?,
+) : ViewModel() {
+    private val _cue = MutableStateFlow(settings.cue)
+    val cue: StateFlow<RunCue> = _cue.asStateFlow()
+    private val _strap = MutableStateFlow(settings.strap)
+    val strap: StateFlow<Strap?> = _strap.asStateFlow()
+    val heartRate: StateFlow<StrapState> = heart?.state ?: MutableStateFlow(StrapState())
+
+    /** Today's planned ones the phone can follow. */
+    private val _workouts = MutableStateFlow<List<WorkoutDefinition>>(emptyList())
+    val workouts: StateFlow<List<WorkoutDefinition>> = _workouts.asStateFlow()
+    private val _zones = MutableStateFlow<List<HeartRateZoneDto>>(emptyList())
+    val zones: StateFlow<List<HeartRateZoneDto>> = _zones.asStateFlow()
+
     val state: StateFlow<RecordState> = recorder.state
     val units: StateFlow<UnitSystem> = profiles.observe().map { it?.unitSystem ?: UnitSystem.METRIC }.stateIn(viewModelScope, SharingStarted.Eagerly, UnitSystem.METRIC)
     private val _finished = MutableStateFlow<Finished?>(null)
@@ -106,12 +136,37 @@ class RecordViewModel(private val recorder: RunRecorder, profiles: ProfileReposi
 
     init {
         viewModelScope.launch { recorder.catchUp() }
+        viewModelScope.launch {
+            val today = ServerClock.now().toLocalDateTime(TimeZone.currentSystemDefault()).date
+            _workouts.value = training.cachedCalendar(today, today)?.weeks.orEmpty().flatMap { it.days }.filter { it.date == today }.flatMap { it.workouts }
+                .filter { it.status == ScheduledWorkoutStatus.PLANNED && it.definition.sport in RecordSports }.map { it.definition }
+            // What is planned today is most likely what they came for.
+            if (recorder.state.value.guide == null) _workouts.value.firstOrNull()?.let(recorder::follow)
+        }
+        viewModelScope.launch { (training.runningZones() as? Outcome.Success)?.let { _zones.value = it.value.heartRate } }
     }
 
     fun timerMs() = recorder.timerMs()
     fun warmUp() = recorder.warmUp()
     fun coolDown() = recorder.coolDown()
     fun pick(sport: Sport) = recorder.pick(sport)
+    fun follow(workout: WorkoutDefinition?) = recorder.follow(workout)
+    fun nextStep() = recorder.nextStep()
+
+    fun choose(cue: RunCue) {
+        settings.cue = cue
+        _cue.value = cue
+        recorder.tryOut(cue)
+    }
+
+    fun lookForStraps() { heart?.look() }
+    fun stopLooking() { heart?.stopLooking() }
+
+    fun use(strap: Strap?) {
+        settings.strap = strap
+        _strap.value = strap
+        if (strap == null) heart?.disconnect() else heart?.connect(strap.id)
+    }
 
     /** Finding the place on the page: also when it is let in later. */
     fun start() {
@@ -139,6 +194,8 @@ fun RecordScreen(onBack: () -> Unit, onOpenActivity: (String) -> Unit) {
     val finished by vm.finished.collectAsStateWithLifecycle()
     var refused by remember { mutableStateOf(false) }
     var throwAway by remember { mutableStateOf(false) }
+    val pulse by vm.heartRate.collectAsStateWithLifecycle()
+    val zones by vm.zones.collectAsStateWithLifecycle()
     val access = rememberLocationAccess { ok ->
         refused = !ok
         if (ok) vm.warmUp()
@@ -172,7 +229,8 @@ fun RecordScreen(onBack: () -> Unit, onOpenActivity: (String) -> Unit) {
         ) {
             when {
                 s.active || s.saving -> {
-                    Numbers(s, units, vm::timerMs)
+                    s.guide?.let { GuideCard(it, s, units, pulse.bpm, zones, vm::timerMs, vm::nextStep) }
+                    Numbers(s, units, pulse.bpm.takeIf { pulse.connected }, vm::timerMs)
                     Buttons(s, vm) { throwAway = true }
                 }
                 finished == Finished.Waiting -> {
@@ -183,6 +241,7 @@ fun RecordScreen(onBack: () -> Unit, onOpenActivity: (String) -> Unit) {
                 else -> {
                     val sports = RecordSports.map { it.name to stringResource(sportName(it)) }
                     FitSegments(sports, s.sport.name, { n -> vm.pick(Sport.valueOf(n)) }, container = FitColors.Raised)
+                    RecordChoices(vm, s, units, pulse)
                     if (refused) SmallNote(stringResource(Res.string.record_refused))
                     if (access.allowed()) {
                         FitPrimaryButton(stringResource(Res.string.record_start), vm::start, Modifier.fillMaxWidth().testTag(TestTags.RECORD_START))
@@ -208,7 +267,7 @@ private fun sportName(sport: Sport) = when (sport) {
 }
 
 @Composable
-private fun Numbers(s: RecordState, units: UnitSystem, timer: () -> Long) {
+private fun Numbers(s: RecordState, units: UnitSystem, bpm: Int?, timer: () -> Long) {
     // The seconds move here only, so the map and the rest don't draw with them.
     var ms by remember { mutableLongStateOf(timer()) }
     LaunchedEffect(s.runningSince, s.timerMs) {
@@ -233,7 +292,7 @@ private fun Numbers(s: RecordState, units: UnitSystem, timer: () -> Long) {
         listOf(
             StatValue(ActivityFormat.duration((ms / 1000).toDouble()).orEmpty(), stringResource(Res.string.record_time)),
             StatValue(speed(s.speedMps), stringResource(Res.string.record_now, unit)),
-            StatValue(speed(average), stringResource(Res.string.record_average, unit)),
+            if (bpm != null) StatValue(bpm.toString(), stringResource(Res.string.record_heart)) else StatValue(speed(average), stringResource(Res.string.record_average, unit)),
         ),
     )
 }

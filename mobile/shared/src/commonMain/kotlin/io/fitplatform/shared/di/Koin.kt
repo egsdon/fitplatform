@@ -1,6 +1,7 @@
 package io.fitplatform.shared.di
 
 import io.fitplatform.shared.activities.ImportViewModel
+import io.fitplatform.shared.activities.MapStyle
 import io.fitplatform.shared.activities.RunPhotos
 import io.fitplatform.shared.calendar.AdviceViewModel
 import io.fitplatform.shared.calendar.GarminSendingViewModel
@@ -61,8 +62,8 @@ import org.koin.dsl.module
 val sharedModule = module {
     viewModelOf(::AppViewModel)
     viewModel { HomeViewModel(get(), get(), get(), get(), offlineCopies = get(), progress = get(), reminders = get(), widgets = getOrNull(), news = get(), trophies = get(), yearSeen = get(), recorder = get()) }
-    single { RunRecorder(get(), get(), get(), get()) }
-    viewModel { RecordViewModel(get(), get()) }
+    single { RunRecorder(get(), get(), get(), get(), voice = getOrNull(), strap = getOrNull(), settings = get()) }
+    viewModel { RecordViewModel(get(), get(), get(), get(), getOrNull()) }
     single { YearSeen(get()) }
     viewModelOf(::LoginViewModel)
     viewModel { RegisterViewModel(get()) }
@@ -123,6 +124,7 @@ val sharedModule = module {
 
 /** Called once per process: from Application.onCreate on Android, from MainViewController on iOS. */
 fun initKoin(config: ApiConfig, platform: KoinAppDeclaration = {}): KoinApplication = startKoin {
+    MapStyle.server = config.baseUrl
     platform()
     modules(platformDataModule(), dataModule(config), sharedModule)
 }

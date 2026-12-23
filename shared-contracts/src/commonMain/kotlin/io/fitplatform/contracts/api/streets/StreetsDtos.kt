@@ -34,6 +34,14 @@ data class StreetRoutesDto(val routes: List<StreetRouteDto> = emptyList()) {
 @Serializable
 data class FadingStreetDto(val name: String, val daysLeft: Int)
 
+/** Another runner in your town, and the streets they hold. */
+@Serializable
+data class StreetOwnerDto(val name: String, val heldM: Int, val held: List<String> = emptyList())
+
+/** `PUT /streets/sharing`: whether you play against the other runners in your town. */
+@Serializable
+data class StreetSharingRequest(val sharing: Boolean)
+
 /**
  * The streets you keep: one is yours for [DAYS] days after your last run on it. [held] are all of those, [often] the ones
  * run on [OFTEN] days or more in that time; both encoded polylines. [streets]: how many with a name are mostly yours.
@@ -46,6 +54,14 @@ data class TerritoryDto(
     val often: List<String> = emptyList(),
     /** Yours for at most [SOON] more days, soonest first. */
     val fading: List<FadingStreetDto> = emptyList(),
+    /**
+     * You play against the others who do: a street belongs to who ran it on the most days, and then to who was there
+     * last. They see your name and the streets you hold, never those near where your runs start or end. Off, you see
+     * no one and no one sees you.
+     */
+    val sharing: Boolean = false,
+    /** The others in your town, most streets first. */
+    val others: List<StreetOwnerDto> = emptyList(),
 ) {
     companion object {
         const val DAYS = 30

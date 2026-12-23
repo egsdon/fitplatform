@@ -1,6 +1,8 @@
 package io.fitplatform.android
 
 import io.fitplatform.shared.record.Gps
+import io.fitplatform.shared.record.HeartStrap
+import io.fitplatform.shared.record.RunVoice
 import io.fitplatform.shared.widget.HomeWidgets
 import io.fitplatform.shared.reminders.Notifier
 import org.koin.dsl.module
@@ -27,6 +29,8 @@ class FitApplication : Application() {
                 module {
                     single<Notifier> { AndroidNotifier(this@FitApplication) }
                     single<Gps> { AndroidGps(this@FitApplication) }
+                    single<RunVoice> { AndroidRunVoice(this@FitApplication) }
+                    single<HeartStrap> { AndroidHeartStrap(this@FitApplication) }
                     single<HomeWidgets> { AndroidHomeWidgets(this@FitApplication) }
                 },
             )

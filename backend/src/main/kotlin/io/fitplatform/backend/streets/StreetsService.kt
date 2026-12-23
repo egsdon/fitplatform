@@ -16,9 +16,11 @@ import io.fitplatform.contracts.api.ContractsJson
 import io.fitplatform.contracts.api.activity.StreamMetric
 import io.fitplatform.contracts.api.error.ErrorCodes
 import io.fitplatform.contracts.api.streets.FadingStreetDto
+import io.fitplatform.contracts.api.streets.StreetOwnerDto
 import io.fitplatform.contracts.api.streets.StreetRouteDto
 import io.fitplatform.contracts.api.streets.StreetRoutesDto
 import io.fitplatform.contracts.api.streets.StreetRunDto
+import io.fitplatform.contracts.api.streets.StreetSharingRequest
 import io.fitplatform.contracts.api.streets.StreetsStatus
 import io.fitplatform.contracts.api.streets.TerritoryDto
 import io.fitplatform.contracts.api.streets.TownStreetsDto
@@ -31,7 +33,10 @@ import java.time.temporal.ChronoUnit
 import java.util.UUID
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.atomic.AtomicBoolean
+import kotlin.math.cos
 import kotlin.math.roundToInt
+import kotlin.math.sin
+import kotlin.random.Random
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Instant
 import kotlin.time.toJavaInstant
@@ -46,13 +51,18 @@ import org.springframework.security.oauth2.jwt.Jwt
 import org.springframework.stereotype.Repository
 import org.springframework.stereotype.Service
 import org.springframework.web.bind.annotation.GetMapping
+import org.springframework.web.bind.annotation.PutMapping
+import org.springframework.web.bind.annotation.RequestBody
 import org.springframework.web.bind.annotation.RequestParam
 import org.springframework.web.bind.annotation.RestController
 
-class StreetRun(val id: UUID, val startAt: Instant, val lat: Double, val lng: Double, val change: Long)
+class StreetRun(val id: UUID, val startAt: Instant, val lat: Double, val lng: Double, val change: Long, /** Too fast for anyone's legs all along: a ride or a drive saved as a run. */ val onFoot: Boolean = true)
 
 @Serializable
 private class SavedStreet(val name: String? = null, val line: String)
+
+/** World records are run at less, whatever the distance from 5 km on. */
+private const val FASTEST_MPS = 6.7
 
 @Repository
 class StreetsRepository(private val jdbc: JdbcClient) {
@@ -61,11 +71,22 @@ class StreetsRepository(private val jdbc: JdbcClient) {
     /** Every run outside, oldest first. */
     fun runs(userId: UUID): List<StreetRun> = jdbc.sql(
         """
-        select id, start_at, start_lat, start_lng, change_seq from activity
+        select id, start_at, start_lat, start_lng, change_seq, coalesce(avg_speed_mps, 0) <= $FASTEST_MPS as on_foot from activity
         where user_id = :u and sport = 'RUNNING' and deleted_at is null and start_lat is not null and start_lng is not null
         order by start_at, id
         """,
-    ).param("u", userId).query { rs, _ -> StreetRun(rs.uuid("id"), rs.instant("start_at"), rs.getDouble("start_lat"), rs.getDouble("start_lng"), rs.getLong("change_seq")) }.list()
+    ).param("u", userId).query { rs, _ -> StreetRun(rs.uuid("id"), rs.instant("start_at"), rs.getDouble("start_lat"), rs.getDouble("start_lng"), rs.getLong("change_seq"), rs.getBoolean("on_foot")) }.list()
+
+    fun shares(userId: UUID): Boolean =
+        jdbc.sql("select share_streets from user_profile where user_id = :u").param("u", userId).query(Boolean::class.java).optional().orElse(false)
+
+    fun share(userId: UUID, on: Boolean) {
+        jdbc.sql("update user_profile set share_streets = :on where user_id = :u").param("on", on).param("u", userId).update()
+    }
+
+    /** Everyone who plays, with their name. */
+    fun sharers(): List<Pair<UUID, String>> =
+        jdbc.sql("select user_id, display_name from user_profile where share_streets order by user_id").query { rs, _ -> rs.uuid("user_id") to rs.getString("display_name") }.list()
 
     /** The town's streets, or null while they aren't here. */
     fun streets(cityId: String): List<Street>? =
@@ -104,7 +125,13 @@ class StreetsService(
 ) {
     private val log = LoggerFactory.getLogger(javaClass)
 
-    private class Answer(val runs: List<Pair<UUID, Long>>, val today: LocalDate, val dto: TownStreetsDto, val finder: RouteFinder, val start: Pair<Double, Double>)
+    private class Answer(
+        val runs: List<Pair<UUID, Long>>, val today: LocalDate, val dto: TownStreetsDto, val finder: RouteFinder, val start: Pair<Double, Double>,
+        val town: String, val streets: List<Street>, val work: Work,
+    )
+
+    /** [ago]: the pieces run lately, each with how many days ago. [hidden]: those near where runs start and end, for no one else to see. */
+    private class Work(val dto: TownStreetsDto, val ran: Set<Int>, val map: StreetMap, val whole: Map<String, Double>, val ago: Map<Int, Set<Int>>, val hidden: Set<Int>)
 
     private val looking = AtomicBoolean()
 
@@ -112,6 +139,50 @@ class StreetsService(
     private val answers = ConcurrentHashMap<UUID, Answer>()
 
     fun of(userId: UUID): TownStreetsDto {
+        val dto = alone(userId)
+        if (dto.status != StreetsStatus.READY || !repo.shares(userId)) return dto
+        return answers[userId]?.let { dto.copy(territory = against(userId, it)) } ?: dto
+    }
+
+    fun share(userId: UUID, on: Boolean): TownStreetsDto {
+        repo.share(userId, on)
+        return of(userId)
+    }
+
+    /** Theirs against everyone else's in the same town who plays too. */
+    private fun against(userId: UUID, mine: Answer): TerritoryDto {
+        val others = repo.sharers().filter { it.first != userId }.mapNotNull { (id, name) ->
+            alone(id)
+            answers[id]?.takeIf { it.town == mine.town }?.let { Triple(id, name, it.work.ago - it.work.hidden) }
+        }
+        // Most days, then the latest, then always the same one, so that everyone is told the same.
+        val order = compareByDescending<Pair<UUID, Set<Int>>> { it.second.size }.thenBy { it.second.min() }.thenBy { it.first }
+        val owner = HashMap<Int, UUID>()
+        for (piece in mine.work.ago.keys + others.flatMap { it.third.keys }) {
+            val here = others.mapNotNull { (id, _, ago) -> ago[piece]?.let { id to it } } + listOfNotNull(mine.work.ago[piece]?.let { userId to it })
+            owner[piece] = here.minWith(order).first
+        }
+        val map = mine.work.map
+        return territory(mine.streets, map, mine.work.whole, mine.work.ago.filterKeys { owner[it] == userId }).copy(
+            sharing = true,
+            others = others.map { (id, name, _) ->
+                StreetOwnerDto(name, map.meters { owner[it] == id }, map.lines { owner[it] == id }.map(ActivityMetrics::encodePolyline))
+            }.sortedByDescending { it.heldM },
+        )
+    }
+
+    /**
+     * How far the middle of what is hidden lies from where a run starts, in degrees of latitude: always the same for
+     * someone, so that it can't be averaged away, and known to no one, so that the middle of the gap isn't their door.
+     */
+    private fun aside(userId: UUID): Pair<Double, Double> {
+        val random = Random(userId.leastSignificantBits)
+        val way = random.nextDouble(2 * Math.PI)
+        val far = random.nextDouble(100.0, 250.0) / 111_320
+        return far * cos(way) to far * sin(way)
+    }
+
+    private fun alone(userId: UUID): TownStreetsDto {
         val runs = repo.runs(userId)
         if (runs.isEmpty()) return TownStreetsDto(StreetsStatus.NO_RUNS)
         val state = runs.map { it.id to it.change }
@@ -127,10 +198,10 @@ class StreetsService(
             }
             return TownStreetsDto(StreetsStatus.LOOKING, town.name)
         }
-        val (dto, ran, map) = work(town, streets, runs, zone, today)
-        val finder = RouteFinder(streets) { street, meters -> map.pieceAt(street, meters)?.let { it !in ran } ?: false }
-        answers[userId] = Answer(state, today, dto, finder, usualStart(mostlyAt(runs)))
-        return dto
+        val work = work(userId, town, streets, runs, zone, today)
+        val finder = RouteFinder(streets) { street, meters -> work.map.pieceAt(street, meters)?.let { it !in work.ran } ?: false }
+        answers[userId] = Answer(state, today, work.dto, finder, usualStart(mostlyAt(runs)), town.id, streets, work)
+        return work.dto
     }
 
     /** Loops of about [meters] from where they usually start, along streets not run yet. */
@@ -161,7 +232,8 @@ class StreetsService(
         return cities.nearest(most.map { it.lat }.average(), most.map { it.lng }.average())
     }
 
-    private fun work(town: City, streets: List<Street>, runs: List<StreetRun>, zone: ZoneId, today: LocalDate): Triple<TownStreetsDto, Set<Int>, StreetMap> {
+    private fun work(userId: UUID, town: City, streets: List<Street>, runs: List<StreetRun>, zone: ZoneId, today: LocalDate): Work {
+        val aside = aside(userId)
         val map = StreetMap(streets.map { it.points })
         val whole = HashMap<String, Double>()
         map.metersByStreet().forEachIndexed { i, m -> streets[i].name?.let { whole.merge(it, m, Double::plus) } }
@@ -171,13 +243,18 @@ class StreetsService(
         val firsts = mutableListOf<StreetRunDto>()
         // How long ago each piece was run, in days, for those that count.
         val ago = HashMap<Int, MutableSet<Int>>()
+        val hidden = HashSet<Int>()
         for (run in runs) {
             val gps = activities.streams(run.id, setOf(StreamMetric.LAT, StreamMetric.LNG)).associateBy { it.metric }
             val lat = gps[StreamMetric.LAT]?.values ?: continue
             val lng = gps[StreamMetric.LNG]?.values ?: continue
             val along = map.along(lat, lng)
             val days = ChronoUnit.DAYS.between(LocalDate.ofInstant(run.startAt.toJavaInstant(), zone), today).toInt().coerceAtLeast(0)
-            if (days < TerritoryDto.DAYS) along.forEach { ago.getOrPut(it) { HashSet() } += days }
+            if (days < TerritoryDto.DAYS && run.onFoot) {
+                along.forEach { ago.getOrPut(it) { HashSet() } += days }
+                val valid = lat.indices.filter { lat[it].isFinite() && lng[it].isFinite() }
+                for (end in setOfNotNull(valid.firstOrNull(), valid.lastOrNull())) hidden += map.around(lat[end] + aside.first, lng[end] + aside.second / cos(Math.toRadians(lat[end])), HIDDEN_M)
+            }
             val new = along - ran
             ran += new
             val before = finished()
@@ -190,7 +267,7 @@ class StreetsService(
             ran = map.lines { it in ran }.map(ActivityMetrics::encodePolyline), left = map.lines { it !in ran }.map(ActivityMetrics::encodePolyline),
             runs = firsts.asReversed(), territory = territory(streets, map, whole, ago),
         )
-        return Triple(dto, ran, map)
+        return Work(dto, ran, map, whole, ago, hidden)
     }
 
     private fun territory(streets: List<Street>, map: StreetMap, whole: Map<String, Double>, ago: Map<Int, Set<Int>>): TerritoryDto {
@@ -233,6 +310,9 @@ class StreetsService(
         const val WORTH_SAYING_M = 50
         const val LATEST = 20
 
+        /** What others don't see around where someone's runs start and end. */
+        const val HIDDEN_M = 400.0
+
         /** How much of a street makes it run: its ends are often cut short. */
         const val MOST = 0.75
         val MAX_WAIT = (24 * 60).minutes
@@ -243,6 +323,9 @@ class StreetsService(
 class StreetsController(private val streets: StreetsService) {
     @GetMapping(ApiPaths.STREETS)
     fun all(@AuthenticationPrincipal jwt: Jwt): TownStreetsDto = streets.of(jwt.userId())
+
+    @PutMapping(ApiPaths.STREETS_SHARING)
+    fun share(@AuthenticationPrincipal jwt: Jwt, @RequestBody request: StreetSharingRequest): TownStreetsDto = streets.share(jwt.userId(), request.sharing)
 
     @GetMapping(ApiPaths.STREET_ROUTES)
     fun routes(@AuthenticationPrincipal jwt: Jwt, @RequestParam meters: Int): StreetRoutesDto = streets.routes(jwt.userId(), meters)

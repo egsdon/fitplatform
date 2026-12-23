@@ -5,9 +5,11 @@ import io.fitplatform.backend.activity.FitFixtures
 import io.fitplatform.backend.decode
 import io.fitplatform.backend.delete
 import io.fitplatform.backend.get
+import io.fitplatform.backend.put
 import io.fitplatform.contracts.api.ApiPaths
 import io.fitplatform.contracts.api.error.ErrorCodes
 import io.fitplatform.contracts.api.streets.StreetRoutesDto
+import io.fitplatform.contracts.api.streets.StreetSharingRequest
 import io.fitplatform.contracts.api.streets.StreetsStatus
 import io.fitplatform.contracts.api.streets.TownStreetsDto
 import java.time.Instant
@@ -98,5 +100,40 @@ class StreetsApiTest : IntegrationTest() {
         val often = streets(token).territory!!
         assertTrue(often.fading.isEmpty())
         assertEquals(often.held, often.often)
+    }
+
+    @Test
+    fun `who plays holds the streets they ran on most days, and never shows where they start or end`() {
+        jdbc.sql("delete from town_streets").update()
+        val a = register(displayName = "Ana").accessToken
+        val b = register(displayName = "Ben").accessToken
+        val c = register(displayName = "Cleo").accessToken
+        val now = Clock.System.now()
+        fun runAgo(token: String, days: Int, meters: Double = 5200.0, mps: Double = 10.0 / 3) =
+            importFit(token, FitFixtures.activity(FitFixtures.Spec(start = (now - days.days).toJavaInstant(), distanceM = meters, speedMps = mps)))
+        fun share(token: String, on: Boolean) = perform(put(ApiPaths.STREETS_SHARING, StreetSharingRequest(on), token)).decode<TownStreetsDto>().territory!!
+        runAgo(a, 9)
+        streets(a)
+        service.lookUp(Clock.System.now() + 1.minutes)
+        val alone = streets(a).territory!!
+        runAgo(b, 3)
+        runAgo(b, 2, meters = 3000.0)
+        runAgo(c, 1)
+        runAgo(b, 1, mps = 9.0) // a drive
+
+        // Off, no one is seen; Cleo never plays.
+        assertTrue(!alone.sharing && alone.others.isEmpty() && alone.heldM > 5_000)
+        assertEquals(emptyList(), share(a, true).others)
+        val ben = share(b, true)
+        val ana = streets(a).territory!!
+        // Ben ran all of it on more days than Ana.
+        assertEquals(listOf("Ana" to 0), ben.others.map { it.name to it.heldM })
+        assertTrue(ben.heldM > 5_000)
+        assertEquals(listOf("Ben"), ana.others.map { it.name })
+        // Near where he starts and ends Ben isn't seen, so there it stays Ana's to her.
+        assertTrue(ana.heldM in 300..2_400, "${ana.heldM}")
+        assertTrue(ana.heldM + ana.others.single().heldM in alone.heldM - 100..alone.heldM + 100, "${ana.heldM} + ${ana.others.single().heldM} of ${alone.heldM}")
+        assertEquals(alone, share(a, false))
+        assertTrue(streets(b).territory!!.others.isEmpty())
     }
 }

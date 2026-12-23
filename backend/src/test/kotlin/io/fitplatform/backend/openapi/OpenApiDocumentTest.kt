@@ -19,6 +19,7 @@ import io.fitplatform.contracts.api.plan.BreakReason
 import io.fitplatform.contracts.api.plan.CreatePlanBreakRequest
 import io.fitplatform.contracts.api.plan.PlanBreakDto
 import io.fitplatform.contracts.api.plan.SetPlanStrengthRequest
+import io.fitplatform.contracts.api.streets.StreetSharingRequest
 import java.util.UUID
 import io.fitplatform.contracts.api.activity.ActivityShoeDto
 import io.fitplatform.contracts.api.activity.ShoeChangeRequest
@@ -320,6 +321,9 @@ class OpenApiDocumentTest : IntegrationTest() {
         api.call("gymSave", 404, put(ApiPaths.activityGym(id), lifted, token))
         api.call("gymAll", 200, get(ApiPaths.GYM, token))
         api.call("streetsAll", 200, get(ApiPaths.STREETS, token))
+        api.call("streetsShare", 200, put(ApiPaths.STREETS_SHARING, StreetSharingRequest(false), token))
+        api.call("mapTile", 404, get("${ApiPaths.MAP}/15/0/0.pbf"))
+        api.call("mapLetters", 302, get("${ApiPaths.MAP}/fonts/Noto Sans Regular/0-255.pbf"))
         api.call("streetsRoutes", 200, get(ApiPaths.STREET_ROUTES, token).param("meters", "8000"))
         api.call("streetsRoutes", 400, get(ApiPaths.STREET_ROUTES, token).param("meters", "1"))
         // Shoes: one added (the default), changed, put on the run and taken off, then deleted.

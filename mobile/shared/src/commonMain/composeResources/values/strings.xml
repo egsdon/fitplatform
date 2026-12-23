@@ -315,6 +315,13 @@
     </plurals>
     <string name="streets_yours_rule">A street stays yours for %1$d days after you run it.</string>
     <string name="streets_fading">Run these again soon</string>
+    <string name="streets_others">Others in town</string>
+    <string name="streets_others_text">A street goes to whoever runs it on the most days.</string>
+    <string name="streets_others_none">No one else plays here yet.</string>
+    <string name="streets_play">Play against others</string>
+    <string name="streets_play_text">Others in your town who play see your name and your streets, but never those near where your runs start or end.</string>
+    <string name="streets_play_ok">Play</string>
+    <string name="streets_stop">Stop playing</string>
     <string name="streets_last_day">last day</string>
     <plurals name="streets_days_left">
         <item quantity="one">%1$d day left</item>
@@ -343,6 +350,69 @@
     <string name="record_kept">Saved on your phone</string>
     <string name="record_kept_line">It joins your feed once you're online.</string>
     <string name="record_done">Done</string>
+    <string name="record_workout">Workout</string>
+    <string name="record_workout_none">None, just go</string>
+    <string name="record_cue_km">Every kilometre</string>
+    <string name="record_cue_mile">Every mile</string>
+    <string name="record_cue_hype">Hype</string>
+    <string name="record_cue_hype_line">Loud. Stay hard.</string>
+    <string name="record_cue_voice">Voice</string>
+    <string name="record_cue_voice_line">Distance and time</string>
+    <string name="record_cue_buzz">Buzz</string>
+    <string name="record_cue_off">Off</string>
+    <string name="record_strap">Heart rate</string>
+    <string name="record_strap_none">Add a strap</string>
+    <string name="record_strap_waiting">Not found yet</string>
+    <string name="record_strap_title">Heart rate strap</string>
+    <string name="record_strap_looking">Put it on. It shows up here.</string>
+    <string name="record_strap_off">Turn on Bluetooth to find it.</string>
+    <string name="record_strap_refused">Allow Bluetooth for FitPlatform in your phone's settings.</string>
+    <string name="record_strap_forget">Forget it</string>
+    <string name="record_heart">bpm</string>
+    <string name="record_next">Next</string>
+    <string name="record_then">Then %1$s</string>
+    <string name="record_left">%1$s left</string>
+    <string name="record_workout_done">Workout done</string>
+    <string name="record_faster">Faster</string>
+    <string name="record_slower">Slower</string>
+    <string name="record_good">Right on</string>
+    <!-- Spoken, not shown. -->
+    <string name="cue_down">%1$s down!</string>
+    <string name="cue_plain">%1$s.</string>
+    <string name="cue_last">Last one, %1$s.</string>
+    <string name="cue_stay_hard">Stay hard!</string>
+    <string-array name="cue_hype">
+        <item>Your legs are lying to you.</item>
+        <item>Nobody is coming to run this for you.</item>
+        <item>The couch wants you back. Tell it no.</item>
+        <item>You wanted this. Now earn it.</item>
+        <item>This is where most people stop. You don't.</item>
+        <item>Tired is just a word. Keep moving.</item>
+        <item>Shoulders down, eyes up, go.</item>
+    </string-array>
+    <string name="cue_pace_km">%1$s per kilometre</string>
+    <string name="cue_pace_mile">%1$s per mile</string>
+    <string name="cue_done">Workout done.</string>
+    <plurals name="cue_kilometres">
+        <item quantity="one">%1$d kilometre</item>
+        <item quantity="other">%1$d kilometres</item>
+    </plurals>
+    <plurals name="cue_miles">
+        <item quantity="one">%1$d mile</item>
+        <item quantity="other">%1$d miles</item>
+    </plurals>
+    <plurals name="cue_metres">
+        <item quantity="one">%1$d metre</item>
+        <item quantity="other">%1$d metres</item>
+    </plurals>
+    <plurals name="cue_minutes">
+        <item quantity="one">%1$d minute</item>
+        <item quantity="other">%1$d minutes</item>
+    </plurals>
+    <plurals name="cue_seconds">
+        <item quantity="one">%1$d second</item>
+        <item quantity="other">%1$d seconds</item>
+    </plurals>
     <string name="record_card_running">Recording, %1$s</string>
     <string name="record_card_paused">Paused, %1$s</string>
     <string name="record_card_line">Finish or go on</string>

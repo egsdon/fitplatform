@@ -139,6 +139,8 @@ fun FullScreenRouteMap(
     strong: Boolean = false,
     /** Whether [route] is a run, which starts somewhere; not for a set of streets. */
     startDot: Boolean = true,
+    /** What other people have, in white. */
+    rivals: RouteGeometry? = null,
 ) {
     val shown = bounds ?: route?.let { MapBounds(it.south, it.west, it.north, it.east) } ?: MapBounds.around(others) ?: return
     Dialog(onDismissRequest = onClose, properties = fullScreenDialog()) {
@@ -152,10 +154,10 @@ fun FullScreenRouteMap(
                     waitedLong = true
                 }
             }
-            val state = rememberRouteMapState(route, others, shown, strong) { status = it }
+            val state = rememberRouteMapState(route, others, rivals, shown, strong) { status = it }
             if (status != MapStatus.READY) {
                 RoutePicture(
-                    route, Modifier.fillMaxSize(), others = others, bounds = shown, padding = FullScreenEdges,
+                    route, Modifier.fillMaxSize(), others = others, rivals = rivals, bounds = shown, padding = FullScreenEdges,
                     lineWidth = if (route == null || !startDot) 3.dp else 5.dp, startDot = startDot, marks = marks, cursor = { cursor }, streets = false,
                 )
             }
@@ -239,8 +241,9 @@ private fun ZoomButtons(state: MapState) {
 private fun List<RouteGeometry>.lines() = GeoJsonData.Features(MultiLineString(flatMap { r -> r.segments.map { seg -> seg.map { it.position() } } }))
 
 @Composable
-private fun rememberRouteMapState(route: RouteGeometry?, others: List<RouteGeometry>, shown: MapBounds, strong: Boolean, onStatus: (MapStatus) -> Unit): MapState {
+private fun rememberRouteMapState(route: RouteGeometry?, others: List<RouteGeometry>, rivals: RouteGeometry?, shown: MapBounds, strong: Boolean, onStatus: (MapStatus) -> Unit): MapState {
     val lines = remember(route) { route?.let { listOf(it).lines() } }
+    val theirs = remember(rivals) { rivals?.let { listOf(it).lines() } }
     val faint = remember(others) { others.takeIf { it.isNotEmpty() }?.lines() }
     val state = rememberMapState(
         baseStyle = remember { BaseStyle.Json(MapStyle.NAMED) },
@@ -253,6 +256,12 @@ private fun rememberRouteMapState(route: RouteGeometry?, others: List<RouteGeome
             // Where many runs went the same way, the lines add up to a stronger orange.
             LineLayer(
                 id = "others", source = rememberGeoJsonSource(faint), color = const(FitColors.Accent), opacity = const(if (strong) 1f else 0.38f),
+                width = const(3.dp), cap = const(LineCap.Round), join = const(LineJoin.Round),
+            )
+        }
+        if (theirs != null) {
+            LineLayer(
+                id = "rivals", source = rememberGeoJsonSource(theirs), color = const(FitColors.White),
                 width = const(3.dp), cap = const(LineCap.Round), join = const(LineJoin.Round),
             )
         }

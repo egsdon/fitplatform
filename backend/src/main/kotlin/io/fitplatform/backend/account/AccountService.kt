@@ -5,6 +5,7 @@ import io.fitplatform.backend.gym.GymRepository
 import io.fitplatform.backend.identity.AuthService
 import io.fitplatform.backend.journey.JourneyRepository
 import io.fitplatform.backend.shoe.ShoeRepository
+import io.fitplatform.backend.streets.StreetsRepository
 import io.fitplatform.backend.training.PlanLetterRepository
 import io.fitplatform.backend.training.advice.PlanAdviceRepository
 import io.fitplatform.contracts.api.account.AccountDto
@@ -161,6 +162,7 @@ class AccountService(
     private val garminPredictions: GarminPredictionRepository,
     private val garminHealth: GarminHealthRepository,
     private val shoes: ShoeRepository,
+    private val streets: StreetsRepository,
     private val gym: GymRepository,
     private val journeys: JourneyRepository,
     private val letters: PlanLetterRepository,
@@ -273,6 +275,7 @@ class AccountService(
                 garminFitness = garminHealth.fitness(userId)?.let { ExportedFitnessDto(it.fitnessAge, it.age, it.weekStartsOn?.name) },
                 journeys = journeys.all(userId),
                 letters = letters.all(userId).mapKeys { it.key.toString() },
+                sharesStreets = streets.shares(userId),
                 garminHrZones = garminHealth.zones(userId)?.let { ExportedHrZonesDto(it.sport, it.method, it.maxHr, it.restingHr, it.thresholdHr, it.floors) },
             )
             put(AccountExportDto.ACCOUNT_FILE, ContractsJson.encodeToString(AccountExportDto.serializer(), document).toByteArray())

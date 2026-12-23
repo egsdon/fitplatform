@@ -47,6 +47,10 @@ object ApiPaths {
     const val ACTIVITY_WATCH_SETS = "$ACTIVITIES/{id}/watch-sets"
     /** `GET` the streets of your town, and those you ran. */
     const val STREETS = "$BASE/streets"
+    const val STREETS_SHARING = "$BASE/streets/sharing"
+
+    /** The map's tiles and letters, for anyone: `{z}/{x}/{y}.pbf` and `fonts/{fontstack}/{range}.pbf`. */
+    const val MAP = "$BASE/map"
     /** `GET ?meters=8000`: loops through streets not run yet. */
     const val STREET_ROUTES = "$BASE/streets/routes"
     /** `GET` every session with a log. */

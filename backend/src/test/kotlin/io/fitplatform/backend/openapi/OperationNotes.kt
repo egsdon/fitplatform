@@ -15,8 +15,10 @@ data class OperationNotes(
     val description: String? = null,
     val params: Map<String, ParamNote> = emptyMap(),
     val responseHeaders: Map<String, String> = emptyMap(),
-    /** The media type of a `200` that is a file, not JSON; the handler writes it to the response itself. */
+    /** The media type of a `200` that is a file, not JSON. */
     val fileResponse: String? = null,
+    /** Where a `302` leads, for an operation that sometimes answers with one instead of the file. */
+    val redirect: String? = null,
 )
 
 data class ParamNote(
@@ -456,6 +458,25 @@ val operationNotes: Map<String, OperationNotes> = mapOf(
         summary = "The streets of your town, and those you ran",
         description = "The town is the one nearest to where most of your runs start. Its streets come from OpenStreetMap, looked up once with " +
             "the town's centre; until they are here `status` is `LOOKING`. A street counts where a run went along it, not across it.",
+    ),
+    "streetsShare" to OperationNotes(
+        summary = "Play for the streets against the others in your town, or stop",
+        description = "Off until turned on. While on, `territory` counts the others who play too: a street belongs to who ran it on the most days " +
+            "of the last 30. They see your name and the streets you hold, never those near where your runs start or end.",
+    ),
+    "mapTile" to OperationNotes(
+        summary = "A tile of the map",
+        description = "Needs no token. In the OpenMapTiles layout: the server's own where it has one, otherwise a `302` to OpenFreeMap's; `503` while that can't be asked.",
+        params = mapOf("z" to ParamNote("Zoom, 0 to 14."), "x" to ParamNote("Column."), "y" to ParamNote("Row, from the north.")),
+        fileResponse = "application/x-protobuf",
+        redirect = "The tile at OpenFreeMap.",
+    ),
+    "mapLetters" to OperationNotes(
+        summary = "Letters for the map's names",
+        description = "Needs no token. The server's own, or a `302` to OpenFreeMap's.",
+        params = mapOf("font" to ParamNote("A font, such as `Noto Sans Regular`."), "range" to ParamNote("Characters, such as `0-255`.")),
+        fileResponse = "application/x-protobuf",
+        redirect = "The letters at OpenFreeMap.",
     ),
     "streetsRoutes" to OperationNotes(
         summary = "Loops through streets you haven't run",

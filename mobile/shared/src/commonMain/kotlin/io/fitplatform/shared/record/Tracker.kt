@@ -31,7 +31,7 @@ class Tracker(private val sport: Sport, points: List<TrackPoint> = emptyList()) 
     }
 
     /** The point it makes, or null when it adds nothing. */
-    fun add(fix: Fix, elapsedMs: Long): TrackPoint? {
+    fun add(fix: Fix, elapsedMs: Long, hr: Int? = null): TrackPoint? {
         if (fix.accuracyM > MAX_ACCURACY_M || elapsedMs <= (all.lastOrNull()?.elapsedMs ?: -1)) return null
         val from = last
         var step = 0.0
@@ -48,7 +48,7 @@ class Tracker(private val sport: Sport, points: List<TrackPoint> = emptyList()) 
         }
         jumps = 0
         last = fix
-        return TrackPoint(elapsedMs, fix.lat, fix.lng, distanceM + step).also { all += it }
+        return TrackPoint(elapsedMs, fix.lat, fix.lng, distanceM + step, hr).also { all += it }
     }
 
     /** Over the last [WINDOW_MS]; null when there is too little to say. */

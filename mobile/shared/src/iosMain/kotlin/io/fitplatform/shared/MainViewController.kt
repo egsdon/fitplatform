@@ -4,7 +4,11 @@ import androidx.compose.ui.window.ComposeUIViewController
 import io.fitplatform.data.api.ApiConfig
 import io.fitplatform.shared.di.initKoin
 import io.fitplatform.shared.record.Gps
+import io.fitplatform.shared.record.HeartStrap
 import io.fitplatform.shared.record.IosGps
+import io.fitplatform.shared.record.IosHeartStrap
+import io.fitplatform.shared.record.IosRunVoice
+import io.fitplatform.shared.record.RunVoice
 import io.fitplatform.shared.reminders.IosNotifier
 import io.fitplatform.shared.reminders.Notifier
 import org.koin.dsl.module
@@ -20,7 +24,7 @@ private var koinStarted = false
 fun startApp(baseUrl: String, debugLogging: Boolean) {
     if (!koinStarted) {
         initKoin(ApiConfig(baseUrl = baseUrl, logging = debugLogging)) {
-            modules(module { single<Notifier> { IosNotifier() }; single<Gps> { IosGps() } })
+            modules(module { single<Notifier> { IosNotifier() }; single<Gps> { IosGps() }; single<RunVoice> { IosRunVoice() }; single<HeartStrap> { IosHeartStrap() } })
         }
         koinStarted = true
     }

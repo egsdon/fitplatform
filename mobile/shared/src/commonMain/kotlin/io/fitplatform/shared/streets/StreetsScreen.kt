@@ -34,6 +34,7 @@ import io.fitplatform.designsystem.FitIcons
 import io.fitplatform.designsystem.FitPage
 import io.fitplatform.designsystem.FitPrimaryButton
 import io.fitplatform.designsystem.FitRow
+import io.fitplatform.designsystem.FitSecondaryButton
 import io.fitplatform.designsystem.FitSegments
 import io.fitplatform.designsystem.PanelOverlap
 import io.fitplatform.designsystem.RollingText
@@ -50,6 +51,7 @@ import io.fitplatform.shared.Dates
 import io.fitplatform.shared.activities.ActivityFormat
 import io.fitplatform.shared.activities.FullScreenRouteMap
 import io.fitplatform.shared.activities.RoutePicture
+import io.fitplatform.shared.calendar.ConfirmDialog
 import io.fitplatform.shared.resolve
 import io.fitplatform.shared.resources.Res
 import io.fitplatform.shared.resources.map_open_full_screen
@@ -70,7 +72,14 @@ import io.fitplatform.shared.resources.streets_new
 import io.fitplatform.shared.resources.streets_none_text
 import io.fitplatform.shared.resources.streets_none_title
 import io.fitplatform.shared.resources.streets_of_town
+import io.fitplatform.shared.resources.streets_others
+import io.fitplatform.shared.resources.streets_others_none
+import io.fitplatform.shared.resources.streets_others_text
+import io.fitplatform.shared.resources.streets_play
+import io.fitplatform.shared.resources.streets_play_ok
+import io.fitplatform.shared.resources.streets_play_text
 import io.fitplatform.shared.resources.streets_ran
+import io.fitplatform.shared.resources.streets_stop
 import io.fitplatform.shared.resources.streets_title
 import io.fitplatform.shared.resources.streets_yours
 import io.fitplatform.shared.resources.streets_yours_line
@@ -97,6 +106,7 @@ fun StreetsScreen(onBack: () -> Unit, onOpenActivity: (String) -> Unit, onFindRo
     val s by vm.state.collectAsStateWithLifecycle()
     var lit by rememberSaveable { mutableStateOf(Lit.RAN) }
     var fullScreen by rememberSaveable { mutableStateOf(false) }
+    var asking by rememberSaveable { mutableStateOf(false) }
     val town = s.town
     val ready = town?.status == StreetsStatus.READY
     // What is yours lies over what you ran once, so it is brighter; the often run is brightest.
@@ -110,7 +120,7 @@ fun StreetsScreen(onBack: () -> Unit, onOpenActivity: (String) -> Unit, onFindRo
                 // Another set of lines is drawn from its start again.
                 key(lit) {
                     RoutePicture(
-                        shown, size.testTag(TestTags.STREETS_MAP), others = under, bounds = s.bounds, lineWidth = 2.dp, startDot = false,
+                        shown, size.testTag(TestTags.STREETS_MAP), others = under, rivals = s.rivals.takeIf { lit == Lit.YOURS }, bounds = s.bounds, lineWidth = 2.dp, startDot = false,
                         padding = PaddingValues(start = 16.dp, end = 16.dp, top = pageTopPadding(), bottom = PanelOverlap + 26.dp),
                         creditBottom = PanelOverlap + 6.dp, onTap = { fullScreen = true },
                         description = stringResource(when (lit) { Lit.RAN -> Res.string.streets_map_ran; Lit.YOURS -> Res.string.streets_map_yours; Lit.LEFT -> Res.string.streets_map_left }),
@@ -139,6 +149,15 @@ fun StreetsScreen(onBack: () -> Unit, onOpenActivity: (String) -> Unit, onFindRo
             }
             else -> streetParts(town, s.units, lit, { lit = it }, onOpenActivity, onFindRoute)
         }
+        if (ready && lit == Lit.YOURS) town?.territory?.let { t ->
+            part(key = "others", top = 30.dp) { Others(t, s.units, s.sharing, s.sharingError, onPlay = { asking = true }, onStop = { vm.share(false) }) }
+        }
+    }
+    if (asking) {
+        ConfirmDialog(
+            stringResource(Res.string.streets_play), stringResource(Res.string.streets_play_text), stringResource(Res.string.streets_play_ok),
+            onConfirm = { vm.share(true) }, onDismiss = { asking = false },
+        )
     }
     val lines = shown
     if (fullScreen && town != null && (lines != null || under.isNotEmpty())) {
@@ -148,7 +167,7 @@ fun StreetsScreen(onBack: () -> Unit, onOpenActivity: (String) -> Unit, onFindRo
             stats = town.territory?.takeIf { yours }?.let {
                 listOf(StatValue(ActivityFormat.distanceShort(it.heldM.toDouble(), s.units).resolve(), pluralStringResource(Res.plurals.streets_yours_line, it.streets, it.streets)))
             } ?: listOf(StatValue(stringResource(Res.string.value_percent, StreetsMath.percent(town)), stringResource(Res.string.streets_of_town))),
-            onClose = { fullScreen = false }, others = if (yours) under else listOfNotNull(lines), bounds = s.bounds, strong = !yours,
+            onClose = { fullScreen = false }, others = if (yours) under else listOfNotNull(lines), bounds = s.bounds, strong = !yours, rivals = s.rivals.takeIf { yours },
         )
     }
 }
@@ -171,7 +190,7 @@ private fun LazyListScope.streetParts(t: TownStreetsDto, units: UnitSystem, lit:
             listOfNotNull(Lit.RAN to stringResource(Res.string.streets_ran), (Lit.YOURS to stringResource(Res.string.streets_yours)).takeIf { t.territory != null }, Lit.LEFT to stringResource(Res.string.streets_left)), lit, onLit,
             Modifier.padding(top = 16.dp), container = FitColors.Top,
         )
-        if (yours != null) SmallNote(stringResource(Res.string.streets_yours_rule, TerritoryDto.DAYS), Modifier.padding(top = 14.dp))
+        if (yours != null) SmallNote(if (yours.sharing) stringResource(Res.string.streets_others_text) else stringResource(Res.string.streets_yours_rule, TerritoryDto.DAYS), Modifier.padding(top = 14.dp))
         else if (t.ranM < t.totalM) FitPrimaryButton(stringResource(Res.string.street_route_find), onFindRoute, Modifier.fillMaxWidth().padding(top = 16.dp).testTag(TestTags.OPEN_STREET_ROUTE))
     }
     if (yours != null) {
@@ -201,6 +220,23 @@ private fun LazyListScope.streetParts(t: TownStreetsDto, units: UnitSystem, lit:
             },
         )
     }
+}
+
+/** The others in town who play too, and what they hold; or the way in. */
+@Composable
+private fun Others(t: TerritoryDto, units: UnitSystem, busy: Boolean, error: String?, onPlay: () -> Unit, onStop: () -> Unit) {
+    SectionTitle(stringResource(Res.string.streets_others))
+    if (t.sharing) {
+        if (t.others.isEmpty()) SmallNote(stringResource(Res.string.streets_others_none))
+        else RowsCard(t.others.map { o -> @Composable { FitRow(o.name, value = ActivityFormat.distanceShort(o.heldM.toDouble(), units).resolve()) } }, Modifier.testTag(TestTags.STREETS_OTHERS))
+    } else {
+        SmallNote(stringResource(Res.string.streets_others_text))
+    }
+    FitSecondaryButton(
+        stringResource(if (t.sharing) Res.string.streets_stop else Res.string.streets_play), if (t.sharing) onStop else onPlay,
+        Modifier.fillMaxWidth().padding(top = 14.dp).testTag(TestTags.STREETS_PLAY), loading = busy,
+    )
+    if (error != null) SmallNote(error, Modifier.padding(top = 10.dp))
 }
 
 /** On a run that was the first along some street. */

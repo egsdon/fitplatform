@@ -1,13 +1,18 @@
 package io.fitplatform.shared.activities
 
+import io.fitplatform.contracts.api.ApiPaths
+
 /**
  * The app's own map: streets, parks and water in the app's dusk colours and nothing else, so the route is what one sees. Drawn
- * from OpenFreeMap's tiles (openfreemap.org): free, no account or key, OpenStreetMap data. The public service promises
- * no uptime, so wherever a map can't load (offline included) the route is drawn on plain ground instead.
+ * from the app's own server (infra/map/build.py), and OpenFreeMap's tiles (openfreemap.org) for countries it doesn't
+ * have: OpenStreetMap data both. Wherever a map can't load (offline included) the route is drawn on plain ground instead.
  */
 internal object MapStyle {
     /** What the map's makers ask to have named beside it. */
     const val CREDIT = "OpenFreeMap © OpenMapTiles Data from OpenStreetMap"
+
+    /** The app's server, which has the map of some countries itself and sends the phone to OpenFreeMap for the rest. Set at start. */
+    var server: String = ""
 
     /** For pictures of the map: no names, and no fonts to fetch for them. */
     val PLAIN: String by lazy { style(names = false) }
@@ -67,7 +72,8 @@ internal object MapStyle {
                 )
             }
         }
-        return """{"version":8,"glyphs":"https://tiles.openfreemap.org/fonts/{fontstack}/{range}.pbf",""" +
-            """"sources":{"map":{"type":"vector","url":"https://tiles.openfreemap.org/planet"}},"layers":[${layers.joinToString(",")}]}"""
+        val map = server.trimEnd('/') + ApiPaths.MAP
+        return """{"version":8,"glyphs":"$map/fonts/{fontstack}/{range}.pbf",""" +
+            """"sources":{"map":{"type":"vector","tiles":["$map/{z}/{x}/{y}.pbf"],"minzoom":0,"maxzoom":14}},"layers":[${layers.joinToString(",")}]}"""
     }
 }

@@ -53,6 +53,10 @@
       "description": "Running to a real city: the road there and the towns along it."
     },
     {
+      "name": "Map",
+      "description": "The map the apps draw, open to anyone."
+    },
+    {
       "name": "Photo",
       "description": "Your profile picture."
     },
@@ -1859,6 +1863,124 @@
           },
           "401": {
             "$ref": "#/components/responses/Unauthenticated"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        }
+      }
+    },
+    "/api/v1/map/fonts/{font}/{range}.pbf": {
+      "get": {
+        "tags": [
+          "Map"
+        ],
+        "summary": "Letters for the map's names",
+        "description": "Needs no token. The server's own, or a `302` to OpenFreeMap's.",
+        "operationId": "mapLetters",
+        "security": [],
+        "parameters": [
+          {
+            "name": "font",
+            "in": "path",
+            "required": true,
+            "description": "A font, such as `Noto Sans Regular`.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "range",
+            "in": "path",
+            "required": true,
+            "description": "Characters, such as `0-255`.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/x-protobuf": {
+                "schema": {
+                  "type": "string",
+                  "contentMediaType": "application/x-protobuf"
+                }
+              }
+            }
+          },
+          "302": {
+            "description": "The letters at OpenFreeMap."
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        }
+      }
+    },
+    "/api/v1/map/{z}/{x}/{y}.pbf": {
+      "get": {
+        "tags": [
+          "Map"
+        ],
+        "summary": "A tile of the map",
+        "description": "Needs no token. In the OpenMapTiles layout: the server's own where it has one, otherwise a `302` to OpenFreeMap's; `503` while that can't be asked.",
+        "operationId": "mapTile",
+        "security": [],
+        "parameters": [
+          {
+            "name": "z",
+            "in": "path",
+            "required": true,
+            "description": "Zoom, 0 to 14.",
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          },
+          {
+            "name": "x",
+            "in": "path",
+            "required": true,
+            "description": "Column.",
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          },
+          {
+            "name": "y",
+            "in": "path",
+            "required": true,
+            "description": "Row, from the north.",
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/x-protobuf": {
+                "schema": {
+                  "type": "string",
+                  "contentMediaType": "application/x-protobuf"
+                }
+              }
+            }
+          },
+          "302": {
+            "description": "The tile at OpenFreeMap."
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
           },
           "default": {
             "$ref": "#/components/responses/Problem"
@@ -4000,6 +4122,52 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/StreetRoutesDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        }
+      }
+    },
+    "/api/v1/streets/sharing": {
+      "put": {
+        "tags": [
+          "Streets"
+        ],
+        "summary": "Play for the streets against the others in your town, or stop",
+        "description": "Off until turned on. While on, `territory` counts the others who play too: a street belongs to who ran it on the most days of the last 30. They see your name and the streets you hold, never those near where your runs start or end.",
+        "operationId": "streetsShare",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/IdempotencyKey"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StreetSharingRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TownStreetsDto"
                 }
               }
             }
@@ -8670,6 +8838,29 @@
           "TEMPERATURE"
         ]
       },
+      "StreetOwnerDto": {
+        "type": "object",
+        "required": [
+          "name",
+          "heldM",
+          "held"
+        ],
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "heldM": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "held": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      },
       "StreetRouteDto": {
         "type": "object",
         "required": [
@@ -8728,6 +8919,17 @@
           "newStreets": {
             "type": "integer",
             "format": "int32"
+          }
+        }
+      },
+      "StreetSharingRequest": {
+        "type": "object",
+        "required": [
+          "sharing"
+        ],
+        "properties": {
+          "sharing": {
+            "type": "boolean"
           }
         }
       },
@@ -8852,7 +9054,9 @@
           "streets",
           "held",
           "often",
-          "fading"
+          "fading",
+          "sharing",
+          "others"
         ],
         "properties": {
           "heldM": {
@@ -8879,6 +9083,15 @@
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/FadingStreetDto"
+            }
+          },
+          "sharing": {
+            "type": "boolean"
+          },
+          "others": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/StreetOwnerDto"
             }
           }
         }

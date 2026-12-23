@@ -42,6 +42,13 @@ class StreetMap(streets: List<List<Pair<Double, Double>>>) {
 
     fun meters(which: (Int) -> Boolean = { true }): Int = pieces.indices.filter(which).sumOf { pieces[it].meters }.roundToInt()
 
+    /** The pieces within [meters] of a place. */
+    fun around(lat: Double, lng: Double, meters: Double): Set<Int> {
+        val px = x(lat to lng)
+        val py = y(lat to lng)
+        return pieces.indices.filterTo(HashSet()) { i -> pieces[i].let { minOf(hypot(it.ax - px, it.ay - py), hypot(it.bx - px, it.by - py)) <= meters } }
+    }
+
     /** The pieces a run went along. Points that aren't numbers, and jumps, break it. */
     fun along(lat: DoubleArray, lng: DoubleArray): Set<Int> {
         val found = HashSet<Int>()

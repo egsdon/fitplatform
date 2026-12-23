@@ -234,7 +234,7 @@ class OpenApiGenerator(
         val status = AnnotatedElementUtils.findMergedAnnotation(handler.method, ResponseStatus::class.java)?.code
         val returned = function.returnType.let {
             if (it.jvmErasure == ResponseEntity::class) it.arguments.single().type!! else it
-        }.takeUnless { it.jvmErasure == Unit::class || it.jvmErasure == Void::class }
+        }.takeUnless { it.jvmErasure == Unit::class || it.jvmErasure == Void::class || note.fileResponse != null }
         val code = status?.value() ?: if (returned == null && note.fileResponse == null) 204 else 200
 
         val json = buildJsonObject {
@@ -273,6 +273,7 @@ class OpenApiGenerator(
                         }
                     }
                 }
+                note.redirect?.let { putJsonObject("302") { put("description", it) } }
                 if (parameters.isNotEmpty() || body != null) putJsonObject("400") { put("\$ref", "#/components/responses/$BAD_REQUEST") }
                 if (secured) putJsonObject("401") { put("\$ref", "#/components/responses/$UNAUTHENTICATED") }
                 putJsonObject("default") { put("\$ref", "#/components/responses/$PROBLEM") }
@@ -361,6 +362,7 @@ class OpenApiGenerator(
             "PlanLetter" to "A letter to yourself, closed until race day.",
             "Gym" to "What you lifted in your strength activities, beside the sets your watch counted.",
             "Streets" to "Your town, street by street: which of its streets you ran.",
+            "Map" to "The map the apps draw, open to anyone.",
             "Shoe" to "Running shoes: how far each has run, and the shoe each run was done in.",
             "Account" to "Your account: phone number, password, export everything stored about you, or delete it all.",
             "Photo" to "Your profile picture.",

@@ -6,9 +6,14 @@ import kotlin.math.min
 import kotlin.math.roundToInt
 import kotlin.math.roundToLong
 import kotlin.time.Instant
+import kotlinx.serialization.Serializable
 
-/** Where someone was [elapsedMs] after the start, and how far they had come. */
-data class TrackPoint(val elapsedMs: Long, val lat: Double, val lng: Double, val distanceM: Double)
+/** Where someone was [elapsedMs] after the start, and how far they had come; [hr] with a heart rate strap. */
+data class TrackPoint(val elapsedMs: Long, val lat: Double, val lng: Double, val distanceM: Double, val hr: Int? = null)
+
+/** A part of it: a step of the workout that was followed, [step] counting from 0 with repeats written out; null after its end. */
+@Serializable
+data class TrackLap(val fromMs: Long, val toMs: Long, val timerMs: Long, val distanceM: Double, val step: Int? = null)
 
 /** An activity recorded by the phone. [timerMs] leaves out the pauses, [elapsedMs] has them. */
 data class Track(
@@ -18,6 +23,7 @@ data class Track(
     val elapsedMs: Long,
     val timerMs: Long,
     val points: List<TrackPoint>,
+    val laps: List<TrackLap> = emptyList(),
 )
 
 /** The maker and product in a file the phone wrote. FIT has one number for every maker without its own. */
@@ -28,7 +34,8 @@ val DeviceDto.isPhone: Boolean get() = manufacturer.equals(PHONE_MAKER, ignoreCa
 
 /**
  * Writes a [Track] as a FIT activity file, the kind a watch makes, so a run recorded with the phone goes the same way
- * as any other. Only what the phone measured is in it: time, place and distance, and the speed that follows from them.
+ * as any other. Only what was measured is in it: time, place, distance and the speed that follows from them, and heart
+ * rate from a strap.
  */
 object FitWriter {
     private const val FIT_EPOCH_S = 631_065_600L
@@ -36,6 +43,9 @@ object FitWriter {
     private const val SPEED_WINDOW_MS = 10_000L
 
     private const val ENUM = 0x00
+    private const val U8 = 0x02
+    private const val NO_U8 = 0xFF
+    private const val NO_U16 = 0xFFFF
     private const val STRING = 0x07
     private const val U16 = 0x84
     private const val S32 = 0x85
@@ -52,7 +62,7 @@ object FitWriter {
         body.define(0, 0, Field(0, 1, ENUM), Field(1, 2, U16), Field(2, 2, U16), Field(4, 4, U32), Field(8, name.size, STRING))
         body.u8(0).u8(4).u16(255).u16(0).u32(start).raw(name)
 
-        body.define(1, 20, Field(253, 4, U32), Field(0, 4, S32), Field(1, 4, S32), Field(5, 4, U32), Field(6, 2, U16))
+        body.define(1, 20, Field(253, 4, U32), Field(0, 4, S32), Field(1, 4, S32), Field(5, 4, U32), Field(6, 2, U16), Field(3, 1, U8))
         var back = 0
         var lastSecond = -1L
         var fastest = 0
@@ -65,17 +75,31 @@ object FitWriter {
             val from = track.points[back]
             val speed = if (p.elapsedMs > from.elapsedMs) ((p.distanceM - from.distanceM) * 1_000_000 / (p.elapsedMs - from.elapsedMs)).roundToInt().coerceIn(0, 65_534) else 0
             if (p.elapsedMs - from.elapsedMs >= SPEED_WINDOW_MS) fastest = maxOf(fastest, speed)
-            body.u8(1).u32(start + second).u32(semicircles(p.lat)).u32(semicircles(p.lng)).u32((p.distanceM * 100).roundToLong()).u16(speed)
+            body.u8(1).u32(start + second).u32(semicircles(p.lat)).u32(semicircles(p.lng)).u32((p.distanceM * 100).roundToLong()).u16(speed).u8(p.hr ?: NO_U8)
+        }
+
+        if (track.laps.isNotEmpty()) {
+            body.define(
+                4, 19, Field(253, 4, U32), Field(2, 4, U32), Field(7, 4, U32), Field(8, 4, U32), Field(9, 4, U32),
+                Field(13, 2, U16), Field(71, 2, U16), Field(15, 1, U8), Field(16, 1, U8), Field(24, 1, ENUM), Field(25, 1, ENUM),
+            )
+            for (lap in track.laps) {
+                val beats = track.points.filter { it.elapsedMs in lap.fromMs..lap.toMs }.mapNotNull { it.hr }
+                body.u8(4).u32(start + (lap.toMs / 1000.0).roundToLong()).u32(start + (lap.fromMs / 1000.0).roundToLong()).u32(lap.toMs - lap.fromMs).u32(lap.timerMs)
+                    .u32((lap.distanceM * 100).roundToLong()).u16(speed(lap.distanceM, lap.timerMs)).u16(lap.step ?: NO_U16)
+                    .u8(average(beats)).u8(beats.maxOrNull() ?: NO_U8).u8(0).u8(sport(track.sport))
+            }
         }
 
         val distance = track.points.lastOrNull()?.distanceM ?: 0.0
-        val average = if (track.timerMs > 0) min(65_534, (distance * 1_000_000 / track.timerMs).roundToInt()) else 0
+        val beats = track.points.mapNotNull { it.hr }
+        val average = speed(distance, track.timerMs)
         body.define(
             2, 18, Field(253, 4, U32), Field(2, 4, U32), Field(7, 4, U32), Field(8, 4, U32), Field(9, 4, U32),
-            Field(14, 2, U16), Field(15, 2, U16), Field(5, 1, ENUM), Field(6, 1, ENUM),
+            Field(14, 2, U16), Field(15, 2, U16), Field(5, 1, ENUM), Field(6, 1, ENUM), Field(16, 1, U8), Field(17, 1, U8),
         )
         body.u8(2).u32(end).u32(start).u32(track.elapsedMs).u32(track.timerMs).u32((distance * 100).roundToLong())
-            .u16(average).u16(maxOf(fastest, average)).u8(sport(track.sport)).u8(0)
+            .u16(average).u16(maxOf(fastest, average)).u8(sport(track.sport)).u8(0).u8(average(beats)).u8(beats.maxOrNull() ?: NO_U8)
 
         body.define(3, 34, Field(253, 4, U32), Field(0, 4, U32), Field(5, 4, U32), Field(1, 2, U16), Field(2, 1, ENUM), Field(3, 1, ENUM), Field(4, 1, ENUM))
         body.u8(3).u32(end).u32(track.timerMs).u32(end + track.utcOffsetS).u16(1).u8(0).u8(26).u8(1)
@@ -85,6 +109,10 @@ object FitWriter {
         val file = Bytes().raw(header.done()).u16(crc(header.done())).raw(data)
         return file.done().let { it + Bytes().u16(crc(it)).done() }
     }
+
+    /** Millimetres a second. */
+    private fun speed(meters: Double, ms: Long): Int = if (ms > 0) min(65_534, (meters * 1_000_000 / ms).roundToInt()) else 0
+    private fun average(beats: List<Int>): Int = if (beats.isEmpty()) NO_U8 else beats.average().roundToInt()
 
     private fun semicircles(degrees: Double): Long = (degrees * SEMICIRCLES_PER_DEGREE).roundToLong()
 

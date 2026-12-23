@@ -1,18 +1,24 @@
 package io.fitplatform.shared.record
 
+import io.fitplatform.contracts.api.ContractsJson
 import io.fitplatform.contracts.api.activity.Sport
 import io.fitplatform.contracts.api.profile.UnitSystem
 import io.fitplatform.contracts.fit.FitWriter
 import io.fitplatform.contracts.fit.Track
 import io.fitplatform.contracts.fit.TrackPoint
+import io.fitplatform.contracts.units.Units
+import io.fitplatform.contracts.workout.WorkoutDefinition
 import io.fitplatform.domain.ActivityRepository
 import io.fitplatform.domain.Outcome
 import io.fitplatform.domain.ProfileRepository
+import io.fitplatform.domain.RecordSettings
 import io.fitplatform.domain.RecordingStore
+import io.fitplatform.domain.RunCue
 import io.fitplatform.domain.ServerClock
 import io.fitplatform.shared.UiText
 import io.fitplatform.shared.activities.ActivityFormat
 import io.fitplatform.shared.load
+import kotlin.math.roundToInt
 import kotlin.time.Clock
 import kotlin.time.Instant
 import kotlin.uuid.ExperimentalUuidApi
@@ -21,8 +27,10 @@ import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.IO
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.async
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -34,6 +42,7 @@ import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.offsetAt
+import kotlinx.serialization.SerializationException
 
 /** The phone's GPS. Everything is called, and calls back, on the main thread. */
 interface Gps {
@@ -67,6 +76,8 @@ data class RecordState(
     /** Finished ones the server doesn't have yet. */
     val waiting: Int = 0,
     val saving: Boolean = false,
+    /** The workout it follows; before the start, the one picked. */
+    val guide: Guide? = null,
 ) {
     val active: Boolean get() = phase != RecordPhase.READY
 }
@@ -86,12 +97,19 @@ class RunRecorder(
     /** One at a time, in order. */
     private val disk: CoroutineDispatcher = Dispatchers.IO.limitedParallelism(1),
     private val words: suspend (UiText) -> String = { it.load() },
+    private val voice: RunVoice? = null,
+    private val strap: HeartStrap? = null,
+    private val settings: RecordSettings? = null,
 ) {
     private val scope = CoroutineScope(SupervisorJob() + main)
     private val _state = MutableStateFlow(RecordState())
     val state: StateFlow<RecordState> = _state.asStateFlow()
 
-    private class Run(val id: String, val sport: Sport, val startAt: Instant, val tracker: Tracker, /** When it started, on the GPS's clock. */ var origin: Long)
+    private class Run(val id: String, val sport: Sport, val startAt: Instant, val tracker: Tracker, /** When it started, on the GPS's clock. */ var origin: Long) {
+        /** The kilometres or miles said so far, and when the last one was, on the run's clock; unknown after a break. */
+        var marks = 0
+        var markedAt: Long? = 0
+    }
 
     private var run: Run? = null
     private var units = UnitSystem.METRIC
@@ -99,11 +117,13 @@ class RunRecorder(
     private var drawnAt = 0L
     private var said: Pair<String, Boolean>? = null
     private val sending = Mutex()
+    private var ticking: Job? = null
 
     fun timerMs(s: RecordState = _state.value): Long = s.timerMs + (s.runningSince?.let { (gps.now() - it).coerceAtLeast(0) } ?: 0)
 
-    /** The page is open: look for the phone's place before the start, so the first metres count. */
+    /** The page is open: look for the phone's place, and the strap, before the start, so the first metres count. */
     fun warmUp() {
+        settings?.strap?.let { strap?.connect(it.id) }
         if (_state.value.phase == RecordPhase.READY) gps.start(::onFix)
     }
 
@@ -111,11 +131,30 @@ class RunRecorder(
     fun coolDown() {
         if (_state.value.phase == RecordPhase.READY) {
             gps.stop()
+            strap?.disconnect()
             _state.update { it.copy(found = false, here = null) }
         }
     }
 
-    fun pick(sport: Sport) = _state.update { if (it.active) it else it.copy(sport = sport) }
+    fun pick(sport: Sport) = _state.update { if (it.active) it else it.copy(sport = sport, guide = it.guide?.takeIf { g -> g.definition.sport == sport }) }
+
+    /** Follow this workout; null for none. */
+    fun follow(workout: WorkoutDefinition?) = _state.update { if (it.active) it else it.copy(guide = workout?.let(::Guide), sport = workout?.sport ?: it.sport) }
+
+    /** On to the workout's next step. */
+    fun nextStep() {
+        val g = _state.value.guide ?: return
+        val r = run ?: return
+        if (_state.value.phase == RecordPhase.RUNNING) moveTo(r, g.next(timerMs(), gps.now() - r.origin, r.tracker.distanceM))
+    }
+
+    /** How the choice for each kilometre sounds. */
+    fun tryOut(cue: RunCue) {
+        scope.launch {
+            loadUnits()
+            cue(cue, 2) { CueWords.mark(1, null, units, cue) }
+        }
+    }
 
     fun start() {
         val s = _state.value
@@ -127,9 +166,12 @@ class RunRecorder(
         _state.update { it.copy(phase = RecordPhase.RUNNING, distanceM = 0.0, timerMs = 0, runningSince = now, speedMps = null, route = emptyList()) }
         scope.launch(disk) { store.begin(r.id, r.sport, r.startAt) }
         scope.launch {
-            units = profiles.observe().firstOrNull()?.unitSystem ?: units
+            loadUnits()
             say()
+            _state.value.guide?.let { sayStep(it) }
         }
+        _state.value.guide?.let { keep(r, it) }
+        tick()
     }
 
     fun pause() {
@@ -144,7 +186,9 @@ class RunRecorder(
     fun resume() {
         if (_state.value.phase != RecordPhase.PAUSED || !gps.start(::onFix)) return
         _state.update { it.copy(phase = RecordPhase.RUNNING, runningSince = gps.now()) }
+        settings?.strap?.let { strap?.connect(it.id) }
         say()
+        tick()
     }
 
     /** Ends it and sends it. What it became at the server, or null while it waits on the phone for a connection. */
@@ -159,7 +203,7 @@ class RunRecorder(
         // The end is the last pause, not when Finish was tapped; never before the last point or the time run.
         val elapsed = maxOf(pausedAt - r.origin, points.lastOrNull()?.elapsedMs ?: 0, s.timerMs)
         _state.update { it.copy(saving = true) }
-        val track = Track(r.sport, r.startAt, TimeZone.currentSystemDefault().offsetAt(r.startAt).totalSeconds, elapsed, s.timerMs, points)
+        val track = Track(r.sport, r.startAt, TimeZone.currentSystemDefault().offsetAt(r.startAt).totalSeconds, elapsed, s.timerMs, points, s.guide?.lapsUntil(s.timerMs, elapsed, r.tracker.distanceM).orEmpty())
         withContext(disk) { store.finish(r.id, FitWriter.write(track)) }
         clear()
         _state.update { it.copy(saving = true) }
@@ -185,7 +229,9 @@ class RunRecorder(
                 val elapsed = maxOf((clock.now() - open.startAt).inWholeMilliseconds, open.points.lastOrNull()?.elapsedMs ?: 0)
                 run = Run(open.id, open.sport, open.startAt, Tracker(open.sport, open.points), gps.now() - elapsed)
                 pausedAt = gps.now() - elapsed + maxOf(open.points.lastOrNull()?.elapsedMs ?: 0, open.timerMs)
-                _state.update { it.copy(phase = RecordPhase.PAUSED, sport = open.sport, distanceM = run!!.tracker.distanceM, timerMs = open.timerMs, runningSince = null) }
+                _state.update { it.copy(phase = RecordPhase.PAUSED, sport = open.sport, distanceM = run!!.tracker.distanceM, timerMs = open.timerMs, runningSince = null, guide = open.guide?.let(::guideOf)) }
+                loadUnits()
+                run?.let { it.marks = marks(it); it.markedAt = null }
                 draw()
             }
         }
@@ -217,8 +263,11 @@ class RunRecorder(
     private fun clear() {
         run = null
         said = null
+        ticking?.cancel()
         gps.stop()
         gps.release()
+        strap?.disconnect()
+        voice?.quiet()
         _state.update { RecordState(sport = it.sport, waiting = it.waiting) }
     }
 
@@ -229,7 +278,7 @@ class RunRecorder(
         if (r != null && phase == RecordPhase.RUNNING) {
             val elapsed = fix.atMs - r.origin
             // Older than the start or the last Resume: the phone's memory, not where it is.
-            val point = if (fix.atMs >= (_state.value.runningSince ?: 0)) r.tracker.add(fix, elapsed) else null
+            val point = if (fix.atMs >= (_state.value.runningSince ?: 0)) r.tracker.add(fix, elapsed, strap?.state?.value?.bpm) else null
             if (point != null) {
                 val timer = timerMs()
                 scope.launch(disk) { store.add(r.id, point, timer) }
@@ -237,10 +286,79 @@ class RunRecorder(
             _state.update { it.copy(distanceM = r.tracker.distanceM, speedMps = r.tracker.speedMps(elapsed), found = good, here = if (good) fix.lat to fix.lng else it.here) }
             if (gps.now() - drawnAt >= DRAW_EVERY_MS) draw()
             say()
+            mark(r)
+            guide(r)
         } else {
             _state.update { it.copy(found = good, here = if (good) fix.lat to fix.lng else it.here) }
             // Forgotten on pause, it shouldn't empty the battery. Resume finds the place again.
             if (phase == RecordPhase.PAUSED && gps.now() - pausedAt > FORGOTTEN_MS) gps.stop()
+        }
+    }
+
+    private suspend fun loadUnits() {
+        units = profiles.observe().firstOrNull()?.unitSystem ?: units
+    }
+
+    private fun marks(r: Run): Int = (r.tracker.distanceM / (if (units == UnitSystem.IMPERIAL) Units.METERS_PER_MILE else Units.METERS_PER_KM)).toInt()
+
+    /** Another kilometre or mile is done; riding, every fifth. */
+    private fun mark(r: Run) {
+        val n = marks(r)
+        if (n <= r.marks) return
+        val now = timerMs()
+        val split = r.markedAt?.takeIf { n == r.marks + 1 }?.let { ((now - it) / 1000.0).roundToInt() }
+        r.marks = n
+        r.markedAt = now
+        val cue = settings?.cue ?: return
+        if (r.sport != Sport.CYCLING) cue(cue, 2) { CueWords.mark(n, split, units, cue) } else if (n % 5 == 0) cue(cue, 2) { CueWords.mark(n, null, units, cue) }
+    }
+
+    private fun cue(cue: RunCue, buzzes: Int, text: () -> UiText) {
+        val voice = voice ?: return
+        if (cue == RunCue.OFF) return
+        voice.buzz(buzzes)
+        if (cue != RunCue.BUZZ) scope.launch { voice.say(words(text()), hype = cue == RunCue.HYPE) }
+    }
+
+    private fun guide(r: Run) {
+        val s = _state.value
+        val g = s.guide ?: return
+        if (s.phase != RecordPhase.RUNNING || g.done) return
+        val moved = g.at(timerMs(s), gps.now() - r.origin, r.tracker.distanceM, strap?.state?.value?.bpm)
+        if (moved.step != g.step) moveTo(r, moved)
+    }
+
+    private fun moveTo(r: Run, g: Guide) {
+        _state.update { it.copy(guide = g) }
+        keep(r, g)
+        sayStep(g)
+    }
+
+    private fun sayStep(g: Guide) {
+        val cue = settings?.cue ?: return
+        val step = g.now
+        cue(cue, 3) { if (step != null) CueWords.step(step, g.definition.sport, units) else CueWords.done(cue) }
+    }
+
+    private fun keep(r: Run, g: Guide) {
+        scope.launch(disk) { store.guide(r.id, ContractsJson.encodeToString(Guide.serializer(), g)) }
+    }
+
+    private fun guideOf(json: String): Guide? = try {
+        ContractsJson.decodeFromString(Guide.serializer(), json)
+    } catch (_: SerializationException) {
+        null
+    }
+
+    /** Steps by time end on time, also under a bridge, where no position comes. */
+    private fun tick() {
+        ticking?.cancel()
+        if (_state.value.guide == null) return
+        ticking = scope.launch {
+            while (_state.value.phase == RecordPhase.RUNNING && _state.value.guide?.done == false) {
+                delay(TICK_MS)
+                run?.let(::guide)
+            }
         }
     }
 
@@ -262,6 +380,7 @@ class RunRecorder(
     }
 
     private companion object {
+        const val TICK_MS = 500L
         const val DRAW_EVERY_MS = 3_000L
         const val FORGOTTEN_MS = 600_000L
     }

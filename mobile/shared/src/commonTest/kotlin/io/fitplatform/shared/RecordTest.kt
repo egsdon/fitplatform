@@ -1,19 +1,34 @@
 package io.fitplatform.shared
 
 import io.fitplatform.contracts.api.activity.Sport
+import io.fitplatform.contracts.api.coach.HeartRateZoneDto
 import io.fitplatform.contracts.fit.TrackPoint
+import io.fitplatform.contracts.workout.StepDuration
+import io.fitplatform.contracts.workout.StepIntent
+import io.fitplatform.contracts.workout.StepTarget
+import io.fitplatform.contracts.workout.WorkoutDefinition
+import io.fitplatform.contracts.workout.WorkoutStep
 import io.fitplatform.domain.ActivityRepository
 import io.fitplatform.domain.AppError
 import io.fitplatform.domain.ImportSummary
 import io.fitplatform.domain.OpenRecording
 import io.fitplatform.domain.Outcome
+import io.fitplatform.domain.RecordSettings
 import io.fitplatform.domain.RecordingStore
+import io.fitplatform.domain.RunCue
+import io.fitplatform.domain.Strap
 import io.fitplatform.domain.WaitingRecording
+import io.fitplatform.shared.record.Effort
 import io.fitplatform.shared.record.Fix
 import io.fitplatform.shared.record.Gps
+import io.fitplatform.shared.record.HeartStrap
 import io.fitplatform.shared.record.RecordPhase
 import io.fitplatform.shared.record.RunRecorder
+import io.fitplatform.shared.record.RunVoice
+import io.fitplatform.shared.record.StrapState
 import io.fitplatform.shared.record.Tracker
+import io.fitplatform.shared.record.effort
+import io.fitplatform.shared.record.heartRateIn
 import kotlin.math.abs
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -24,6 +39,7 @@ import kotlin.test.assertTrue
 import kotlin.time.Clock
 import kotlin.time.Instant
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runCurrent
@@ -99,6 +115,7 @@ class RunRecorderTest {
         val files = linkedMapOf<String, ByteArray>()
         override fun begin(id: String, sport: Sport, startAt: Instant) { open = OpenRecording(id, sport, startAt, 0, emptyList()) }
         override fun add(id: String, point: TrackPoint, timerMs: Long) { open = open!!.let { it.copy(timerMs = timerMs, points = it.points + point) } }
+        override fun guide(id: String, guide: String) { open = open!!.copy(guide = guide) }
         override fun open() = open
         override fun finish(id: String, file: ByteArray) { files[id] = file; open = null }
         override fun waiting() = files.map { WaitingRecording(it.key, it.value) }
@@ -113,10 +130,29 @@ class RunRecorderTest {
 
     private object At : Clock { override fun now() = Instant.parse("2026-12-23T07:00:00Z") }
 
+    private val said = mutableListOf<String>()
+    private val buzzes = mutableListOf<Int>()
+    private val voice = object : RunVoice {
+        override fun say(text: String, hype: Boolean) { said += text }
+        override fun buzz(times: Int) { buzzes += times }
+        override fun quiet() = Unit
+    }
+    private val pulse = MutableStateFlow(StrapState())
+    private val strap = object : HeartStrap {
+        override val state = pulse
+        override fun look() = Unit
+        override fun stopLooking() = Unit
+        override fun connect(id: String) = Unit
+        override fun disconnect() = Unit
+    }
+    private val settings = object : RecordSettings {
+        override var cue = RunCue.HYPE
+        override var strap: Strap? = null
+    }
     private val gps = FakeGps()
     private val store = FakeStore()
     private val server = Server()
-    private fun TestScope.recorder() = StandardTestDispatcher(testScheduler).let { RunRecorder(gps, store, server, YearProfiles(), At, it, it) { w -> "$w" } }
+    private fun TestScope.recorder() = StandardTestDispatcher(testScheduler).let { RunRecorder(gps, store, server, YearProfiles(), At, it, it, { w -> "$w" }, voice, strap, settings) }
 
     @Test
     fun a_run_with_a_pause_is_measured_saved_and_sent() = runTest {
@@ -203,5 +239,77 @@ class RunRecorderTest {
         assertNotNull(store.open)
         assertNull(gps.held)
         assertEquals(RecordPhase.READY, r.state.value.phase)
+    }
+
+    @Test
+    fun every_kilometre_buzzes_and_speaks_once_with_its_time() = runTest {
+        val r = recorder()
+        r.start()
+        gps.run(700)
+        runCurrent()
+        assertEquals(listOf(2, 2), buzzes)
+        assertEquals(2, said.size)
+        assertTrue("OneOf" !in said[0] && "OneOf" in said[1], "the first is only the shout")
+        settings.cue = RunCue.OFF
+        gps.run(400)
+        runCurrent()
+        assertEquals(2, said.size)
+    }
+
+    @Test
+    fun a_workout_is_followed_step_by_step_and_its_steps_are_the_laps() = runTest {
+        pulse.value = StrapState(connected = true, bpm = 150)
+        val r = recorder()
+        r.follow(
+            WorkoutDefinition(
+                sport = Sport.RUNNING, name = "Intervals",
+                steps = listOf(
+                    WorkoutStep.Single(StepIntent.WARMUP, StepDuration.Time(60)),
+                    WorkoutStep.Repeat(2, listOf(WorkoutStep.Single(StepIntent.ACTIVE, StepDuration.Distance(300)), WorkoutStep.Single(StepIntent.RECOVERY, StepDuration.LapButton))),
+                ),
+            ),
+        )
+        r.start()
+        gps.run(59)
+        assertEquals(0, r.state.value.guide?.step)
+        gps.run(1)
+        assertEquals(1, r.state.value.guide?.step)
+        gps.run(101)
+        assertEquals(2, r.state.value.guide?.step)
+        gps.run(200)
+        assertEquals(2, r.state.value.guide?.step, "until Next is tapped")
+        r.nextStep()
+        assertEquals(3, r.state.value.guide?.step)
+        runCurrent()
+        // Broken off here, it goes on in the same step.
+        assertTrue(store.open!!.guide!!.contains("\"step\":3"))
+        val laps = r.state.value.guide!!.lapsUntil(r.timerMs(), 400_000, r.state.value.distanceM)
+        assertEquals(listOf<Int?>(0, 1, 2), laps.map { it.step })
+        assertEquals(60_000, laps[0].timerMs)
+        assertEquals(300.0, laps[1].distanceM, 6.0)
+        assertEquals(150, store.open!!.points.last().hr)
+        assertEquals(4, buzzes.count { it == 3 })
+        r.finish()
+    }
+
+    @Test
+    fun effort_says_which_way_to_go() {
+        val pace = StepTarget.Pace(260, 5)
+        assertEquals(Effort.GOOD, effort(pace, 1000 / 262.0, null, emptyList()))
+        assertEquals(Effort.FASTER, effort(pace, 1000 / 290.0, null, emptyList()))
+        assertEquals(Effort.SLOWER, effort(pace, 1000 / 240.0, null, emptyList()))
+        assertNull(effort(pace, null, null, emptyList()))
+        assertEquals(Effort.SLOWER, effort(StepTarget.HeartRateZone(2), 3.0, 160, listOf(HeartRateZoneDto(2, 120, 140))))
+        assertNull(effort(StepTarget.HeartRateZone(2), 3.0, null, listOf(HeartRateZoneDto(2, 120, 140))))
+    }
+
+    @Test
+    fun a_straps_message_is_read_as_bluetooth_lays_it_down() {
+        assertEquals(142, heartRateIn(byteArrayOf(0x00, 142.toByte())))
+        assertEquals(142, heartRateIn(byteArrayOf(0x16, 142.toByte(), 0x10, 0x03)))
+        assertEquals(200, heartRateIn(byteArrayOf(0x01, 200.toByte(), 0)))
+        assertNull(heartRateIn(byteArrayOf(0x04, 142.toByte())), "off the skin")
+        assertNull(heartRateIn(byteArrayOf(0x00, 0)))
+        assertNull(heartRateIn(byteArrayOf()))
     }
 }

@@ -86,6 +86,8 @@ data class AccountExportDto(
     val journeys: List<JourneyDto> = emptyList(),
     /** Letters to yourself on race day, by plan, with their words, opened or not. */
     val letters: Map<String, LetterDto> = emptyMap(),
+    /** Whether other runners in your town see the streets you hold. */
+    val sharesStreets: Boolean = false,
 ) {
     companion object {
         const val FORMAT = 1

@@ -5,7 +5,7 @@ import io.fitplatform.contracts.fit.TrackPoint
 import kotlin.time.Instant
 
 /** A recording that wasn't finished: the app was closed, or the phone went off. */
-data class OpenRecording(val id: String, val sport: Sport, val startAt: Instant, val timerMs: Long, val points: List<TrackPoint>)
+data class OpenRecording(val id: String, val sport: Sport, val startAt: Instant, val timerMs: Long, val points: List<TrackPoint>, /** How far the workout it follows had come, as the recorder wrote it. */ val guide: String? = null)
 
 /** Finished, and not at the server yet. */
 class WaitingRecording(val id: String, val file: ByteArray)
@@ -17,10 +17,23 @@ class WaitingRecording(val id: String, val file: ByteArray)
 interface RecordingStore {
     fun begin(id: String, sport: Sport, startAt: Instant)
     fun add(id: String, point: TrackPoint, timerMs: Long)
+    fun guide(id: String, guide: String) = Unit
     fun open(): OpenRecording?
     fun finish(id: String, file: ByteArray)
     fun waiting(): List<WaitingRecording>
 
     /** Sent, or thrown away. */
     fun remove(id: String)
+}
+
+/** What a run being recorded says on its way. */
+enum class RunCue { HYPE, VOICE, BUZZ, OFF }
+
+/** A heart rate strap, as the phone knows it. */
+data class Strap(val id: String, val name: String)
+
+/** Choices of the recording page, kept on the phone. */
+interface RecordSettings {
+    var cue: RunCue
+    var strap: Strap?
 }

@@ -37,6 +37,7 @@ class StreetsTest {
         var routes: Outcome<StreetRoutesDto> = Outcome.Success(StreetRoutesDto())
         val lengths = mutableListOf<Int>()
         override suspend fun routes(meters: Int) = routes.also { lengths += meters }
+        override suspend fun share(on: Boolean): Outcome<TownStreetsDto> = refresh()
         override suspend fun refresh(): Outcome<TownStreetsDto> {
             asked++
             (answer as? Outcome.Success)?.let { saved.value = it.value }

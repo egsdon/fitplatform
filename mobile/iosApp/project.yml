@@ -28,6 +28,7 @@ targets:
         # Said by iOS when it asks, the first time a profile picture is taken.
         NSCameraUsageDescription: To take your profile picture.
         NSLocationWhenInUseUsageDescription: To record your runs.
+        NSBluetoothAlwaysUsageDescription: To read your heart rate strap.
         # The browser coming back from Garmin's sign-in: fitplatform://integrations/garmin?result=…
         CFBundleURLTypes:
           - CFBundleURLName: io.fitplatform.app
@@ -38,8 +39,8 @@ targets:
         UIUserInterfaceStyle: Dark
         # Silent pushes wake the app to refresh (docs/06-your-part.md, "Optional"). Background refresh (fetch) checks
         # for new runs now and then without push: it needs no entitlement, so free Apple IDs have it too.
-        # location: a run being recorded goes on with the screen off.
-        UIBackgroundModes: [remote-notification, fetch, location]
+        # location, audio, bluetooth-central: a run being recorded goes on with the screen off, speaks, and hears the strap.
+        UIBackgroundModes: [remote-notification, fetch, location, audio, bluetooth-central]
         BGTaskSchedulerPermittedIdentifiers: [io.fitplatform.check]
         CADisableMinimumFrameDurationOnPhone: true
         UISupportedInterfaceOrientations:

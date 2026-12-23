@@ -33,10 +33,15 @@ data class StreetsState(
     /** Those that are yours now, and of them the ones you run often. */
     val held: RouteGeometry? = null,
     val often: RouteGeometry? = null,
+    /** What the others in town hold. */
+    val rivals: RouteGeometry? = null,
     /** All of the town, whichever of the two is shown. */
     val bounds: MapBounds? = null,
     val units: UnitSystem = UnitSystem.METRIC,
     val error: String? = null,
+    /** Asking the server to play, or to stop. */
+    val sharing: Boolean = false,
+    val sharingError: String? = null,
 )
 
 /** Your town, street by street: the saved copy at once, then the server's; asked again while the streets are looked up. */
@@ -54,8 +59,8 @@ class StreetsViewModel(
             streets.observe().filterNotNull().map { t ->
                 val ran = lines(t.ran)
                 val left = lines(t.left)
-                StreetsState(t, ran, left, lines(t.territory?.held.orEmpty()), lines(t.territory?.often.orEmpty()), MapBounds.around(listOfNotNull(ran, left)))
-            }.flowOn(work).collect { v -> _state.update { v.copy(units = it.units) } }
+                StreetsState(t, ran, left, lines(t.territory?.held.orEmpty()), lines(t.territory?.often.orEmpty()), lines(t.territory?.others.orEmpty().flatMap { it.held }), MapBounds.around(listOfNotNull(ran, left)))
+            }.flowOn(work).collect { v -> _state.update { v.copy(units = it.units, sharing = it.sharing) } }
         }
         viewModelScope.launch {
             repeat(ASKED) {
@@ -65,6 +70,15 @@ class StreetsViewModel(
                 }
                 delay(AGAIN_MS)
             }
+        }
+    }
+
+    fun share(on: Boolean) {
+        if (_state.value.sharing) return
+        _state.update { it.copy(sharing = true, sharingError = null) }
+        viewModelScope.launch {
+            val r = streets.share(on)
+            _state.update { it.copy(sharing = false, sharingError = (r as? Outcome.Failure)?.error?.userMessage()) }
         }
     }
 

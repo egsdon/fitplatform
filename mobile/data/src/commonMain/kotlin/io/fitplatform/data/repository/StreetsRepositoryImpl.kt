@@ -27,9 +27,12 @@ class StreetsRepositoryImpl(
 
     override fun observe(): Flow<TownStreetsDto?> = changes.map { cached() }.flowOn(io)
 
-    override suspend fun refresh(): Outcome<TownStreetsDto> {
+    override suspend fun refresh() = keep { api.streets() }
+    override suspend fun share(on: Boolean) = keep { api.shareStreets(on) }
+
+    private suspend fun keep(ask: suspend () -> TownStreetsDto): Outcome<TownStreetsDto> {
         val user = session.currentUserId
-        val result = apiCall { api.streets() }
+        val result = apiCall { ask() }
         if (result is Outcome.Success && user != null) {
             withContext(io) { settings.putString(key(user), ContractsJson.encodeToString(TownStreetsDto.serializer(), result.value)) }
             changes.update { it + 1 }

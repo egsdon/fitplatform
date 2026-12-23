@@ -1332,6 +1332,52 @@
         }
       }
     },
+    "/api/v1/friends/comments/{id}": {
+      "delete": {
+        "tags": [
+          "Friends"
+        ],
+        "summary": "Take a comment away",
+        "description": "Your own, or anyone's under your own run.",
+        "operationId": "friendsUnsay",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "The comment's id.",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/IdempotencyKey"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FriendsDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        }
+      }
+    },
     "/api/v1/friends/crew": {
       "put": {
         "tags": [
@@ -1395,6 +1441,108 @@
             "application/json": {
               "schema": {
                 "$ref": "#/components/schemas/NewCrewRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FriendsDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        }
+      }
+    },
+    "/api/v1/friends/crew/battles": {
+      "post": {
+        "tags": [
+          "Friends"
+        ],
+        "summary": "Ask a friend's crew for a battle",
+        "description": "Once they say yes, the next whole week decides: the crew that runs more of its own goal wins. An ask ends after 7 days.",
+        "operationId": "friendsAskBattle",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/IdempotencyKey"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BattleRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FriendsDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        }
+      }
+    },
+    "/api/v1/friends/crew/battles/{id}": {
+      "put": {
+        "tags": [
+          "Friends"
+        ],
+        "summary": "Say yes or no to a battle",
+        "description": "Anyone in the crew can. The crew that asked takes it back with no. `409` when one of the two has a battle that week.",
+        "operationId": "friendsAnswerBattle",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "The battle's id.",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/IdempotencyKey"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BattleAnswerRequest"
               }
             }
           }
@@ -1559,13 +1707,112 @@
         }
       }
     },
+    "/api/v1/friends/runs/{id}/comments": {
+      "post": {
+        "tags": [
+          "Friends"
+        ],
+        "summary": "Write a few words under a run",
+        "description": "Under a friend's shared run, or your own. At most 140 characters. Only the runner, you and your own friends are shown to you.",
+        "operationId": "friendsSay",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "The run's id.",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/IdempotencyKey"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CommentRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FriendsDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        }
+      }
+    },
+    "/api/v1/friends/runs/{id}/ghost": {
+      "get": {
+        "tags": [
+          "Friends"
+        ],
+        "summary": "A friend's run to race",
+        "description": "The way and when they were where, for runs with `canRace`. Both ends are left out, so that no one's door shows. `422` when too little is left.",
+        "operationId": "friendsGhost",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "The run's id, from `runs`.",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GhostDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        }
+      }
+    },
     "/api/v1/friends/sharing": {
       "put": {
         "tags": [
           "Friends"
         ],
         "summary": "Let friends see your runs, or stop",
-        "description": "Off until you turn it on. They see the day, distance and time of the last 14 days' runs, never the route.",
+        "description": "Off until you turn it on. They see the day, distance and time of the last 14 days' runs. With `racing` they can also race them, which shows the way, but never near where a run starts or ends.",
         "operationId": "friendsShare",
         "parameters": [
           {
@@ -5501,6 +5748,28 @@
           }
         }
       },
+      "BattleAnswerRequest": {
+        "type": "object",
+        "required": [
+          "yes"
+        ],
+        "properties": {
+          "yes": {
+            "type": "boolean"
+          }
+        }
+      },
+      "BattleRequest": {
+        "type": "object",
+        "required": [
+          "crewId"
+        ],
+        "properties": {
+          "crewId": {
+            "type": "string"
+          }
+        }
+      },
       "BestEffortDto": {
         "type": "object",
         "required": [
@@ -5715,7 +5984,8 @@
         "required": [
           "id",
           "startAt",
-          "names"
+          "names",
+          "comments"
         ],
         "properties": {
           "id": {
@@ -5743,6 +6013,12 @@
             "type": "array",
             "items": {
               "type": "string"
+            }
+          },
+          "comments": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RunCommentDto"
             }
           }
         }
@@ -5891,6 +6167,17 @@
           },
           "modelConnected": {
             "type": "boolean"
+          }
+        }
+      },
+      "CommentRequest": {
+        "type": "object",
+        "required": [
+          "text"
+        ],
+        "properties": {
+          "text": {
+            "type": "string"
           }
         }
       },
@@ -6170,6 +6457,52 @@
           }
         }
       },
+      "CrewBattleDto": {
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "state",
+          "share",
+          "otherShare"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "state": {
+            "$ref": "#/components/schemas/CrewBattleState"
+          },
+          "monday": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date"
+          },
+          "share": {
+            "type": "number",
+            "format": "double"
+          },
+          "otherShare": {
+            "type": "number",
+            "format": "double"
+          }
+        }
+      },
+      "CrewBattleState": {
+        "type": "string",
+        "enum": [
+          "ASKED",
+          "INVITED",
+          "COMING",
+          "RUNNING",
+          "DONE"
+        ]
+      },
       "CrewChoiceDto": {
         "type": "object",
         "required": [
@@ -6435,7 +6768,9 @@
           "name",
           "startAt",
           "cheers",
-          "cheered"
+          "cheered",
+          "comments",
+          "canRace"
         ],
         "properties": {
           "id": {
@@ -6475,6 +6810,15 @@
           },
           "cheered": {
             "type": "boolean"
+          },
+          "comments": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RunCommentDto"
+            }
+          },
+          "canRace": {
+            "type": "boolean"
           }
         }
       },
@@ -6485,8 +6829,11 @@
           "opensAccounts",
           "sharesRuns",
           "runs",
+          "racing",
           "cheers",
-          "crews"
+          "crews",
+          "battles",
+          "opponents"
         ],
         "properties": {
           "runners": {
@@ -6517,6 +6864,9 @@
               "$ref": "#/components/schemas/FriendRunDto"
             }
           },
+          "racing": {
+            "type": "boolean"
+          },
           "cheers": {
             "type": "array",
             "items": {
@@ -6534,6 +6884,18 @@
             ]
           },
           "crews": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CrewChoiceDto"
+            }
+          },
+          "battles": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CrewBattleDto"
+            }
+          },
+          "opponents": {
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/CrewChoiceDto"
@@ -6650,6 +7012,33 @@
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/Vo2maxPointDto"
+            }
+          }
+        }
+      },
+      "GhostDto": {
+        "type": "object",
+        "required": [
+          "runId",
+          "name",
+          "line",
+          "seconds"
+        ],
+        "properties": {
+          "runId": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "line": {
+            "type": "string"
+          },
+          "seconds": {
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "format": "int32"
             }
           }
         }
@@ -8845,6 +9234,29 @@
           }
         }
       },
+      "RunCommentDto": {
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "text",
+          "you"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "text": {
+            "type": "string"
+          },
+          "you": {
+            "type": "boolean"
+          }
+        }
+      },
       "RunSharingRequest": {
         "type": "object",
         "required": [
@@ -8853,6 +9265,12 @@
         "properties": {
           "sharing": {
             "type": "boolean"
+          },
+          "racing": {
+            "type": [
+              "boolean",
+              "null"
+            ]
           }
         }
       },
@@ -9902,6 +10320,26 @@
           }
         }
       },
+      "StreetToTakeDto": {
+        "type": "object",
+        "required": [
+          "name",
+          "owner",
+          "days"
+        ],
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "owner": {
+            "type": "string"
+          },
+          "days": {
+            "type": "integer",
+            "format": "int32"
+          }
+        }
+      },
       "StreetsStatus": {
         "type": "string",
         "enum": [
@@ -10025,7 +10463,9 @@
           "often",
           "fading",
           "sharing",
-          "others"
+          "others",
+          "names",
+          "toTake"
         ],
         "properties": {
           "heldM": {
@@ -10061,6 +10501,18 @@
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/StreetOwnerDto"
+            }
+          },
+          "names": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "toTake": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/StreetToTakeDto"
             }
           }
         }

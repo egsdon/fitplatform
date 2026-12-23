@@ -95,7 +95,7 @@ object Challenges {
 }
 
 /**
- * A point for each whole minute run and [Challenges.POINTS] for each challenge done, each for [DAYS] days. The phone and
+ * A point for each whole minute run and [Challenges.POINTS] for each challenge done, each for [DAYS] days or until its season ends. The phone and
  * the server both count here, so that a rank and its place in town always agree.
  */
 class Points(runs: List<PointRun>, today: LocalDate) {
@@ -114,7 +114,14 @@ class Points(runs: List<PointRun>, today: LocalDate) {
         byDay[day] = (byDay[day] ?: 0) + points
     }
 
-    fun on(day: LocalDate): Int = (0 until DAYS).sumOf { byDay[day.minus(DatePeriod(days = it))] ?: 0 }
+    /** Those of the last [DAYS] days, of [day]'s own [Season] only. */
+    fun on(day: LocalDate): Int {
+        val start = Season.of(day).start
+        return (0 until DAYS).map { day.minus(DatePeriod(days = it)) }.sumOf { if (it < start) 0 else byDay[it] ?: 0 }
+    }
+
+    /** The most there were on any day of each season with a run, the newest first. */
+    fun bySeason(): List<Pair<Season, Int>> = byDay.keys.groupBy(Season::of).map { (season, days) -> season to days.maxOf(::on) }.sortedByDescending { it.first.start }
 
     /** Those of [day]'s week up to it, Monday first. */
     fun week(day: LocalDate): Int {

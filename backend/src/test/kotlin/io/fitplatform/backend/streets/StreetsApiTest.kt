@@ -131,6 +131,10 @@ class StreetsApiTest : IntegrationTest() {
         assertEquals(listOf("Ana" to 0), ben.others.map { it.name to it.heldM })
         assertTrue(ben.heldM > 5_000)
         assertEquals(listOf("Ben"), ana.others.map { it.name })
+        // One more run draws her level, and being there last takes it.
+        assertEquals(1, ben.names.size)
+        assertEquals(emptyList(), ana.names)
+        assertEquals(Triple(ben.names.single(), "Ben", 1), ana.toTake.single().let { Triple(it.name, it.owner, it.days) })
         // Near where he starts and ends Ben isn't seen, so there it stays Ana's to her.
         assertTrue(ana.heldM in 300..2_400, "${ana.heldM}")
         assertTrue(ana.heldM + ana.others.single().heldM in alone.heldM - 100..alone.heldM + 100, "${ana.heldM} + ${ana.others.single().heldM} of ${alone.heldM}")

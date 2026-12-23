@@ -27,6 +27,8 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
+import io.fitplatform.contracts.api.friends.CrewBattleDto
+import io.fitplatform.contracts.api.friends.CrewBattleState
 import io.fitplatform.contracts.api.friends.CrewDto
 import io.fitplatform.contracts.api.friends.FriendDto
 import io.fitplatform.contracts.api.friends.FriendRunDto
@@ -37,7 +39,6 @@ import io.fitplatform.contracts.api.profile.UnitSystem
 import io.fitplatform.designsystem.EmptyState
 import io.fitplatform.designsystem.FitBar
 import io.fitplatform.designsystem.FitCard
-import io.fitplatform.designsystem.FitChip
 import io.fitplatform.designsystem.FitColors
 import io.fitplatform.designsystem.FitIcons
 import io.fitplatform.designsystem.FitPage
@@ -56,19 +57,34 @@ import io.fitplatform.domain.AppError
 import io.fitplatform.domain.FriendsRepository
 import io.fitplatform.domain.Outcome
 import io.fitplatform.domain.ProfileRepository
-import io.fitplatform.domain.ServerClock
 import io.fitplatform.domain.userMessage
+import io.fitplatform.shared.Dates
 import io.fitplatform.shared.UiText
 import io.fitplatform.shared.activities.ActivityFormat
 import io.fitplatform.shared.calendar.ConfirmDialog
 import io.fitplatform.shared.progress.RecoveryFormat
 import io.fitplatform.shared.rank.RankBadge
 import io.fitplatform.shared.rank.RankMath
+import io.fitplatform.shared.record.RunRecorder
 import io.fitplatform.shared.reminders.RivalNews
 import io.fitplatform.shared.reminders.RivalNoteRow
 import io.fitplatform.shared.resolve
 import io.fitplatform.shared.resources.Res
 import io.fitplatform.shared.resources.action_try_again
+import io.fitplatform.shared.resources.battle_against
+import io.fitplatform.shared.resources.battle_ask
+import io.fitplatform.shared.resources.battle_asked
+import io.fitplatform.shared.resources.battle_draw
+import io.fitplatform.shared.resources.battle_from
+import io.fitplatform.shared.resources.battle_invited
+import io.fitplatform.shared.resources.battle_lost
+import io.fitplatform.shared.resources.battle_no
+import io.fitplatform.shared.resources.battle_rule
+import io.fitplatform.shared.resources.battle_take_back
+import io.fitplatform.shared.resources.battle_text
+import io.fitplatform.shared.resources.battle_us
+import io.fitplatform.shared.resources.battle_won
+import io.fitplatform.shared.resources.battle_yes
 import io.fitplatform.shared.resources.crew_done
 import io.fitplatform.shared.resources.crew_go
 import io.fitplatform.shared.resources.crew_join
@@ -78,9 +94,12 @@ import io.fitplatform.shared.resources.crew_leave_text
 import io.fitplatform.shared.resources.crew_name
 import io.fitplatform.shared.resources.crew_note
 import io.fitplatform.shared.resources.crew_of
+import io.fitplatform.shared.resources.crew_runners
 import io.fitplatform.shared.resources.crew_start
 import io.fitplatform.shared.resources.crew_text
 import io.fitplatform.shared.resources.crew_title
+import io.fitplatform.shared.resources.friends_share_race
+import io.fitplatform.shared.resources.friends_share_race_text
 import io.fitplatform.shared.resources.rival_ahead
 import io.fitplatform.shared.resources.rival_behind
 import io.fitplatform.shared.resources.duel_even
@@ -88,9 +107,6 @@ import io.fitplatform.shared.resources.duel_title
 import io.fitplatform.shared.resources.duel_weeks
 import io.fitplatform.shared.resources.duel_you
 import io.fitplatform.shared.resources.friends_add
-import io.fitplatform.shared.resources.friends_cheer
-import io.fitplatform.shared.resources.friends_cheer_count
-import io.fitplatform.shared.resources.friends_cheered
 import io.fitplatform.shared.resources.friends_code
 import io.fitplatform.shared.resources.friends_code_known
 import io.fitplatform.shared.resources.friends_code_text
@@ -105,7 +121,6 @@ import io.fitplatform.shared.resources.friends_place
 import io.fitplatform.shared.resources.friends_remove
 import io.fitplatform.shared.resources.friends_remove_text
 import io.fitplatform.shared.resources.friends_remove_title
-import io.fitplatform.shared.resources.friends_runs
 import io.fitplatform.shared.resources.friends_send
 import io.fitplatform.shared.resources.friends_share
 import io.fitplatform.shared.resources.friends_share_runs
@@ -114,6 +129,7 @@ import io.fitplatform.shared.resources.friends_title
 import io.fitplatform.shared.resources.friends_week
 import io.fitplatform.shared.resources.reminder_off
 import io.fitplatform.shared.resources.reminder_on
+import io.fitplatform.shared.resources.value_percent
 import io.fitplatform.shared.ui.BackButton
 import io.fitplatform.shared.ui.SkyLineText
 import io.fitplatform.shared.ui.SkyTitle
@@ -129,9 +145,7 @@ import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
-import kotlinx.datetime.LocalDate
-import kotlinx.datetime.TimeZone
-import kotlinx.datetime.toLocalDateTime
+import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
 
@@ -149,9 +163,13 @@ data class FriendsState(
     /** Whether a new crew is being named, and why its name didn't work. */
     val naming: Boolean = false,
     val nameError: String? = null,
+    /** What is written under a run didn't work. */
+    val sayError: String? = null,
+    /** A run to race was handed to the recorder: time to go there. */
+    val raceReady: Boolean = false,
 )
 
-class FriendsViewModel(private val repo: FriendsRepository, profiles: ProfileRepository? = null, news: RivalNews? = null) : ViewModel() {
+class FriendsViewModel(private val repo: FriendsRepository, profiles: ProfileRepository? = null, news: RivalNews? = null, private val recorder: RunRecorder? = null) : ViewModel() {
     private val _state = MutableStateFlow(FriendsState())
     val state: StateFlow<FriendsState> = _state.asStateFlow()
 
@@ -168,7 +186,31 @@ class FriendsViewModel(private val repo: FriendsRepository, profiles: ProfileRep
     fun code(v: String) = _state.update { it.copy(code = v, codeError = null) }
     fun remove(id: String) = ask({ repo.remove(id) }) { copy(friends = it) }
     fun rival(id: String?) = ask({ repo.rival(id) }) { copy(friends = it) }
-    fun shareRuns(on: Boolean) = ask({ repo.shareRuns(on) }) { copy(friends = it) }
+    fun shareRuns(on: Boolean, racing: Boolean? = null) = ask({ repo.shareRuns(on, racing) }) { copy(friends = it) }
+    fun askBattle(crew: String) = ask({ repo.askBattle(crew) }) { copy(friends = it) }
+    fun answerBattle(id: String, yes: Boolean) = ask({ repo.answerBattle(id, yes) }) { copy(friends = it) }
+    fun unsay(comment: String) = ask({ repo.unsay(comment) }) { copy(friends = it) }
+    fun saying() = _state.update { it.copy(sayError = null) }
+
+    /** Writes [text] under a run; [done] once it is there. */
+    fun say(runId: String, text: String, done: () -> Unit) {
+        if (_state.value.busy || text.isBlank()) return
+        _state.update { it.copy(busy = true, sayError = null) }
+        viewModelScope.launch {
+            val r = repo.say(runId, text.trim())
+            _state.update { s ->
+                when (r) {
+                    is Outcome.Success -> s.copy(busy = false, friends = r.value)
+                    is Outcome.Failure -> s.copy(busy = false, sayError = (r.error as? AppError.Validation)?.fieldErrors?.get("text") ?: r.error.userMessage())
+                }
+            }
+            if (r is Outcome.Success) done()
+        }
+    }
+
+    /** The next recording races this run. */
+    fun race(run: FriendRunDto) = ask({ repo.ghost(run.id) }) { recorder?.race(it); copy(raceReady = true) }
+    fun raceSeen() = _state.update { it.copy(raceReady = false) }
     fun cheer(run: FriendRunDto) = ask({ repo.cheer(run.id, !run.cheered) }) { copy(friends = it) }
     fun crew(id: String?) = ask({ repo.crew(id) }) { copy(friends = it) }
     fun naming(open: Boolean) = _state.update { it.copy(naming = open, nameError = null) }
@@ -232,7 +274,7 @@ fun FriendsScreen(onBack: () -> Unit) {
     var picked by remember { mutableStateOf<FriendDto?>(null) }
     var leaving by remember { mutableStateOf(false) }
     var crewName by remember { mutableStateOf("") }
-    val today = ServerClock.now().toLocalDateTime(TimeZone.currentSystemDefault()).date
+    var asking by remember { mutableStateOf(false) }
     LifecycleResumeEffect(Unit) {
         vm.refresh()
         onPauseOrDispose { }
@@ -280,8 +322,8 @@ fun FriendsScreen(onBack: () -> Unit) {
                     Modifier.testTag(TestTags.FRIENDS),
                 )
             }
-            crewParts(s, vm, onLeave = { leaving = true })
-            runsParts(s, vm, today)
+            crewParts(s, vm, onLeave = { leaving = true }, onAsk = { asking = true })
+            sharingPart(s, vm)
         }
         part(key = "invite", top = 22.dp) {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -319,6 +361,11 @@ fun FriendsScreen(onBack: () -> Unit) {
             FitTextField(crewName, { crewName = it.take(CrewDto.MAX_NAME) }, stringResource(Res.string.crew_name), Modifier.testTag(TestTags.CREW_NAME), error = s.nameError, container = FitColors.Field)
         }
     }
+    if (asking) {
+        FitSheet(stringResource(Res.string.battle_ask), onDismiss = { asking = false }, subtitle = stringResource(Res.string.battle_text)) { sheet ->
+            RowsCard(s.friends?.opponents.orEmpty().map { c -> @Composable { FitRow(c.name, value = pluralStringResource(Res.plurals.crew_runners, c.runners, c.runners), onClick = { vm.askBattle(c.id); sheet.close() }) } })
+        }
+    }
     if (leaving) {
         ConfirmDialog(
             stringResource(Res.string.crew_leave), stringResource(Res.string.crew_leave_text), stringResource(Res.string.crew_leave_ok),
@@ -351,8 +398,8 @@ internal fun DuelCard(r: RivalDto, onClick: (() -> Unit)? = null) {
     val content: @Composable ColumnScope.() -> Unit = {
         Text(stringResource(Res.string.duel_title, r.name), style = MaterialTheme.typography.titleLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
         Row(Modifier.fillMaxWidth().padding(top = 10.dp), horizontalArrangement = Arrangement.SpaceBetween) {
-            Side(stringResource(Res.string.duel_you), r.yourPoints, FitColors.Accent, Alignment.Start)
-            Side(r.name, r.points, FitColors.White, Alignment.End)
+            Side(stringResource(Res.string.duel_you), RecoveryFormat.grouped(r.yourPoints), FitColors.Accent, Alignment.Start)
+            Side(r.name, RecoveryFormat.grouped(r.points), FitColors.White, Alignment.End)
         }
         // Your share of all the points of both, from the left.
         FitBar(if (all == 0) 0.5f else r.yourPoints.toFloat() / all, Modifier.padding(top = 12.dp), color = FitColors.Accent)
@@ -370,12 +417,12 @@ internal fun DuelCard(r: RivalDto, onClick: (() -> Unit)? = null) {
 }
 
 @Composable
-private fun Side(name: String, points: Int, color: Color, align: Alignment.Horizontal) = Column(horizontalAlignment = align) {
-    Text(RecoveryFormat.grouped(points), style = MaterialTheme.typography.displayMedium, color = color)
+private fun Side(name: String, value: String, color: Color, align: Alignment.Horizontal) = Column(horizontalAlignment = align) {
+    Text(value, style = MaterialTheme.typography.displayMedium, color = color)
     Text(name, Modifier.widthIn(max = 140.dp), style = MaterialTheme.typography.bodyMedium, color = FitColors.Muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
 }
 
-private fun LazyListScope.crewParts(s: FriendsState, vm: FriendsViewModel, onLeave: () -> Unit) {
+private fun LazyListScope.crewParts(s: FriendsState, vm: FriendsViewModel, onLeave: () -> Unit, onAsk: () -> Unit) {
     val crew = s.friends?.crew
     part(key = "crew", top = 26.dp) {
         SectionTitle(crew?.name ?: stringResource(Res.string.crew_title))
@@ -402,49 +449,69 @@ private fun LazyListScope.crewParts(s: FriendsState, vm: FriendsViewModel, onLea
                     }
                 }
             }
+            s.friends?.battles.orEmpty().forEach { b -> Column(Modifier.padding(top = 8.dp)) { BattleCard(b, s.busy) { yes -> vm.answerBattle(b.id, yes) } } }
+            if (s.friends?.opponents.orEmpty().isNotEmpty()) FitSecondaryButton(stringResource(Res.string.battle_ask), onAsk, Modifier.fillMaxWidth().padding(top = 8.dp).testTag(TestTags.BATTLE_ASK), enabled = !s.busy)
             FitSecondaryButton(stringResource(Res.string.crew_leave), onLeave, Modifier.fillMaxWidth().padding(top = 8.dp), enabled = !s.busy)
         }
         SmallNote(stringResource(Res.string.crew_note), Modifier.padding(top = 10.dp))
     }
 }
 
-private fun LazyListScope.runsParts(s: FriendsState, vm: FriendsViewModel, today: LocalDate) {
+private fun LazyListScope.sharingPart(s: FriendsState, vm: FriendsViewModel) {
     val f = s.friends ?: return
-    val zone = TimeZone.currentSystemDefault()
-    part(key = "runs", top = 26.dp) {
-        SectionTitle(stringResource(Res.string.friends_runs))
-        f.cheers.take(3).forEach { c ->
-            val size = c.distanceM?.let { ActivityFormat.distanceShort(it, s.units).resolve() }
-            if (size != null) Text(
-                stringResource(Res.string.friends_cheered, c.names.joinToString(), size), Modifier.padding(start = 4.dp, bottom = 8.dp),
-                style = MaterialTheme.typography.bodyMedium, color = FitColors.Accent,
-            )
-        }
+    part(key = "sharing", top = 26.dp) {
+        val onOff = listOf(false to stringResource(Res.string.reminder_off), true to stringResource(Res.string.reminder_on))
         RowsCard(
-            f.runs.map { run ->
-                @Composable {
-                    val size = ActivityFormat.inTime(run.distanceM?.let { ActivityFormat.distanceShort(it, s.units) }, run.movingS).resolve()
+            listOfNotNull(
+                {
                     FitRow(
-                        run.name, remark = listOf(size, ActivityFormat.startWords(run.startAt, run.utcOffsetS, zone, today).resolve()).filter { it.isNotEmpty() }.joinToString("\n"),
+                        stringResource(Res.string.friends_share_runs), remark = stringResource(Res.string.friends_share_runs_text),
                         trailing = {
-                            FitChip(
-                                if (run.cheers == 0) stringResource(Res.string.friends_cheer) else stringResource(Res.string.friends_cheer_count, run.cheers),
-                                run.cheered, { vm.cheer(run) }, Modifier.testTag(TestTags.CHEER), enabled = !s.busy,
-                            )
+                            FitSegments(onOff, f.sharesRuns, { on -> if (on != f.sharesRuns) vm.shareRuns(on) }, Modifier.width(112.dp).testTag(TestTags.SHARE_RUNS), container = FitColors.Raised)
                         },
                     )
-                }
-            } + listOf<@Composable () -> Unit> {
-                FitRow(
-                    stringResource(Res.string.friends_share_runs), remark = stringResource(Res.string.friends_share_runs_text),
-                    trailing = {
-                        FitSegments(
-                            listOf(false to stringResource(Res.string.reminder_off), true to stringResource(Res.string.reminder_on)),
-                            f.sharesRuns, { on -> if (on != f.sharesRuns) vm.shareRuns(on) }, Modifier.width(112.dp).testTag(TestTags.SHARE_RUNS), container = FitColors.Raised,
-                        )
-                    },
-                )
-            },
+                },
+                if (!f.sharesRuns) null else ({
+                    FitRow(
+                        stringResource(Res.string.friends_share_race), remark = stringResource(Res.string.friends_share_race_text),
+                        trailing = {
+                            FitSegments(onOff, f.racing, { on -> if (on != f.racing) vm.shareRuns(true, on) }, Modifier.width(112.dp).testTag(TestTags.SHARE_RACE), container = FitColors.Raised)
+                        },
+                    )
+                }),
+            ),
         )
+    }
+}
+
+/** Your crew against others: what is asked, on, coming, or just over. */
+@Composable
+private fun BattleCard(b: CrewBattleDto, busy: Boolean, onAnswer: (Boolean) -> Unit) = FitCard(Modifier.fillMaxWidth().testTag(TestTags.BATTLE)) {
+    val lead = b.percent - b.otherPercent
+    Text(
+        when (b.state) {
+            CrewBattleState.ASKED -> stringResource(Res.string.battle_asked, b.name)
+            CrewBattleState.INVITED -> stringResource(Res.string.battle_invited, b.name)
+            CrewBattleState.COMING, CrewBattleState.RUNNING -> stringResource(Res.string.battle_against, b.name)
+            CrewBattleState.DONE -> stringResource(if (lead > 0) Res.string.battle_won else if (lead < 0) Res.string.battle_lost else Res.string.battle_draw, b.name)
+        },
+        style = MaterialTheme.typography.titleLarge, color = if (b.state == CrewBattleState.DONE && lead > 0) FitColors.Accent else FitColors.White,
+    )
+    when (b.state) {
+        CrewBattleState.INVITED -> Row(Modifier.padding(top = 14.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            FitSecondaryButton(stringResource(Res.string.battle_no), { onAnswer(false) }, Modifier.weight(1f), enabled = !busy, container = FitColors.Lifted)
+            FitPrimaryButton(stringResource(Res.string.battle_yes), { onAnswer(true) }, Modifier.weight(1f).testTag(TestTags.BATTLE + "-yes"), enabled = !busy)
+        }
+        CrewBattleState.ASKED -> FitSecondaryButton(stringResource(Res.string.battle_take_back), { onAnswer(false) }, Modifier.fillMaxWidth().padding(top = 14.dp), enabled = !busy, container = FitColors.Lifted)
+        CrewBattleState.COMING -> b.monday?.let { Text(stringResource(Res.string.battle_from, Dates.dayMonth(it).resolve()), Modifier.padding(top = 4.dp), color = FitColors.Muted) }
+        CrewBattleState.RUNNING, CrewBattleState.DONE -> {
+            Row(Modifier.fillMaxWidth().padding(top = 10.dp), horizontalArrangement = Arrangement.SpaceBetween) {
+                Side(stringResource(Res.string.battle_us), stringResource(Res.string.value_percent, "${b.percent}"), FitColors.Accent, Alignment.Start)
+                Side(b.name, stringResource(Res.string.value_percent, "${b.otherPercent}"), FitColors.White, Alignment.End)
+            }
+            val all = b.share + b.otherShare
+            FitBar(if (all == 0.0) 0.5f else (b.share / all).toFloat(), Modifier.padding(top = 12.dp), color = FitColors.Accent)
+            if (b.state == CrewBattleState.RUNNING) Text(stringResource(Res.string.battle_rule), Modifier.padding(top = 12.dp), style = MaterialTheme.typography.bodyMedium, color = FitColors.Muted)
+        }
     }
 }

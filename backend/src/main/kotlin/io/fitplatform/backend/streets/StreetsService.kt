@@ -21,6 +21,7 @@ import io.fitplatform.contracts.api.streets.StreetRouteDto
 import io.fitplatform.contracts.api.streets.StreetRoutesDto
 import io.fitplatform.contracts.api.streets.StreetRunDto
 import io.fitplatform.contracts.api.streets.StreetSharingRequest
+import io.fitplatform.contracts.api.streets.StreetToTakeDto
 import io.fitplatform.contracts.api.streets.StreetsStatus
 import io.fitplatform.contracts.api.streets.TerritoryDto
 import io.fitplatform.contracts.api.streets.TownStreetsDto
@@ -61,6 +62,22 @@ class StreetRun(val id: UUID, val startAt: Instant, val lat: Double, val lng: Do
 
 @Serializable
 private class SavedStreet(val name: String? = null, val line: String)
+
+/** What others never see: the way near where someone's runs start and end. */
+object Doorstep {
+    const val HIDDEN_M = 400.0
+
+    /**
+     * The middle of what is hidden, a way off from [lat], [lng]: always the same way for someone, so that it can't be
+     * averaged away, and known to no one, so that the middle of the gap isn't their door.
+     */
+    fun around(userId: UUID, lat: Double, lng: Double): Pair<Double, Double> {
+        val random = Random(userId.leastSignificantBits)
+        val way = random.nextDouble(2 * Math.PI)
+        val far = random.nextDouble(100.0, 250.0) / 111_320
+        return lat + far * cos(way) to lng + far * sin(way) / cos(Math.toRadians(lat))
+    }
+}
 
 @Repository
 class StreetsRepository(private val jdbc: JdbcClient) {
@@ -161,23 +178,30 @@ class StreetsService(
             owner[piece] = here.minWith(order).first
         }
         val map = mine.work.map
-        return territory(mine.streets, map, mine.work.whole, mine.work.ago.filterKeys { owner[it] == userId }).copy(
+        val held = mine.work.ago.filterKeys { owner[it] == userId }
+        val days = others.associate { (id, _, ago) -> id to ago }
+        // How many more days take each piece: one is enough where they are level, for being there last.
+        fun missing(piece: Int): Int = when (val o = owner[piece]) {
+            userId -> 0
+            null -> 1
+            else -> (days.getValue(o).getValue(piece).size - (mine.work.ago[piece]?.size ?: 0)).coerceAtLeast(1)
+        }
+        val names = others.associate { (id, name, _) -> id to name } + (userId to "")
+        val toTake = map.all.filter { mine.streets[map.street(it)].name != null }.groupBy { mine.streets[map.street(it)].name!! }.mapNotNull { (street, pieces) ->
+            val first = pieces.filter { it in owner }.groupBy { owner.getValue(it) }.mapValues { (_, p) -> p.sumOf(map::length) }.maxByOrNull { it.value }?.key
+            if (first == null || first == userId) return@mapNotNull null
+            var got = 0.0
+            val enough = pieces.sortedBy(::missing).first { got += map.length(it); got > mine.work.whole.getValue(street) / 2 }
+            StreetToTakeDto(street, names.getValue(first), missing(enough).coerceAtLeast(1))
+        }
+        return territory(mine.streets, map, mine.work.whole, held).copy(
             sharing = true,
+            names = named(mine.streets, map, mine.work.whole, held).map { it.name }.sorted(),
+            toTake = toTake.sortedWith(compareBy({ it.days }, { it.name })),
             others = others.map { (id, name, _) ->
                 StreetOwnerDto(name, map.meters { owner[it] == id }, map.lines { owner[it] == id }.map(ActivityMetrics::encodePolyline))
             }.sortedByDescending { it.heldM },
         )
-    }
-
-    /**
-     * How far the middle of what is hidden lies from where a run starts, in degrees of latitude: always the same for
-     * someone, so that it can't be averaged away, and known to no one, so that the middle of the gap isn't their door.
-     */
-    private fun aside(userId: UUID): Pair<Double, Double> {
-        val random = Random(userId.leastSignificantBits)
-        val way = random.nextDouble(2 * Math.PI)
-        val far = random.nextDouble(100.0, 250.0) / 111_320
-        return far * cos(way) to far * sin(way)
     }
 
     private fun alone(userId: UUID): TownStreetsDto {
@@ -234,7 +258,6 @@ class StreetsService(
     }
 
     private fun work(userId: UUID, town: City, streets: List<Street>, runs: List<StreetRun>, zone: ZoneId, today: LocalDate): Work {
-        val aside = aside(userId)
         val map = StreetMap(streets.map { it.points })
         val whole = HashMap<String, Double>()
         map.metersByStreet().forEachIndexed { i, m -> streets[i].name?.let { whole.merge(it, m, Double::plus) } }
@@ -254,7 +277,7 @@ class StreetsService(
             if (days < TerritoryDto.DAYS && run.onFoot) {
                 along.forEach { ago.getOrPut(it) { HashSet() } += days }
                 val valid = lat.indices.filter { lat[it].isFinite() && lng[it].isFinite() }
-                for (end in setOfNotNull(valid.firstOrNull(), valid.lastOrNull())) hidden += map.around(lat[end] + aside.first, lng[end] + aside.second / cos(Math.toRadians(lat[end])), HIDDEN_M)
+                for (end in setOfNotNull(valid.firstOrNull(), valid.lastOrNull())) Doorstep.around(userId, lat[end], lng[end]).let { (la, ln) -> hidden += map.around(la, ln, Doorstep.HIDDEN_M) }
             }
             val new = along - ran
             ran += new
@@ -271,15 +294,20 @@ class StreetsService(
         return Work(dto, ran, map, whole, ago, hidden)
     }
 
-    private fun territory(streets: List<Street>, map: StreetMap, whole: Map<String, Double>, ago: Map<Int, Set<Int>>): TerritoryDto {
+    /** The streets most of which is held, and for how much longer. */
+    private fun named(streets: List<Street>, map: StreetMap, whole: Map<String, Double>, ago: Map<Int, Set<Int>>): List<FadingStreetDto> {
         val byName = ago.keys.filter { streets[map.street(it)].name != null }.groupBy { streets[map.street(it)].name!! }
         // A street goes when too little of it is left: with the piece that takes it below [MOST], oldest first.
-        val left = byName.mapNotNull { (name, pieces) ->
+        return byName.mapNotNull { (name, pieces) ->
             var kept = 0.0
             pieces.map { ago.getValue(it).min() to map.length(it) }.sortedBy { it.first }
                 .firstOrNull { (_, m) -> kept += m; kept >= whole.getValue(name) * MOST }
                 ?.let { (days, _) -> FadingStreetDto(name, TerritoryDto.DAYS - 1 - days) }
         }
+    }
+
+    private fun territory(streets: List<Street>, map: StreetMap, whole: Map<String, Double>, ago: Map<Int, Set<Int>>): TerritoryDto {
+        val left = named(streets, map, whole, ago)
         return TerritoryDto(
             heldM = map.meters { it in ago }, streets = left.size,
             held = map.lines { it in ago }.map(ActivityMetrics::encodePolyline),
@@ -310,9 +338,6 @@ class StreetsService(
         /** Less is a corner, not a new street. */
         const val WORTH_SAYING_M = 50
         const val LATEST = 20
-
-        /** What others don't see around where someone's runs start and end. */
-        const val HIDDEN_M = 400.0
 
         /** How much of a street makes it run: its ends are often cut short. */
         const val MOST = 0.75

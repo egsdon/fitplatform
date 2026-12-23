@@ -244,6 +244,15 @@
     <string name="notify_weekly_text">Last week in one line</string>
     <string name="notify_rival">Your rival</string>
     <string name="notify_rival_text">When they pass you</string>
+    <string name="notify_streets">Your streets</string>
+    <string name="notify_streets_text">When someone takes one</string>
+    <string name="notify_streets_name">Tell me when one is taken</string>
+    <string name="notify_street_taken">%1$s took %2$s</string>
+    <string name="notify_streets_taken">%1$d of your streets were taken</string>
+    <plurals name="notify_street_back">
+        <item quantity="one">%1$d run takes it back.</item>
+        <item quantity="other">%1$d runs take it back.</item>
+    </plurals>
     <string name="notify_rival_name">Tell me when %1$s passes me</string>
     <string name="notify_rival_passed">%1$s passed you</string>
     <string name="notify_rival_first">%1$s ran first this week</string>
@@ -326,6 +335,11 @@
     <string name="streets_others">Others in town</string>
     <string name="streets_others_text">A street goes to whoever runs it on the most days.</string>
     <string name="streets_others_none">No one else plays here yet.</string>
+    <string name="streets_take">Take these</string>
+    <plurals name="streets_take_runs">
+        <item quantity="one">%1$d run</item>
+        <item quantity="other">%1$d runs</item>
+    </plurals>
     <string name="streets_play">Play against others</string>
     <string name="streets_play_text">Others in your town who play see your name and your streets, but never those near where your runs start or end.</string>
     <string name="streets_play_ok">Play</string>
@@ -954,7 +968,7 @@
     <string name="activities_this_week">This week</string>
     <string name="activities_last_week">Last week</string>
     <!-- %1$s: the distance run in a week -->
-    <string name="activities_week_ran">%1$s run</string>
+    <string name="activities_week_ran">You ran %1$s</string>
 
     <!-- An activity -->
     <string name="detail_time">time</string>
@@ -1454,6 +1468,8 @@
     </plurals>
     <string name="rank_rule">Each minute you run is a point for %1$d days.</string>
     <string name="rank_drops">Drops on %1$s if you don't run.</string>
+    <string name="season_ends">The season ends on %1$s, then all start fresh.</string>
+    <string name="season_past">Past seasons</string>
     <string name="rank_weeks">Last %1$d weeks</string>
     <string name="rank_today">Today</string>
     <string name="rank_week">%1$s: %2$s, %3$s</string>
@@ -1522,12 +1538,53 @@
     <string name="crew_of">%1$s of %2$s this week</string>
     <string name="crew_done">Done. %1$s this week</string>
     <string name="crew_note">A crew sees each other's name and distance.</string>
-    <string name="friends_runs">Friends' runs</string>
     <string name="friends_cheer">Cheer</string>
     <string name="friends_cheer_count">Cheer %1$d</string>
-    <string name="friends_cheered">%1$s cheered your run of %2$s</string>
+    <string name="friends_cheered">%1$s cheered</string>
     <string name="friends_share_runs">Friends see my runs</string>
-    <string name="friends_share_runs_text">Day, distance and time, never the map</string>
+    <string name="friends_share_runs_text">Day, distance and time</string>
+    <string name="friends_share_race">Friends can race them</string>
+    <string name="friends_share_race_text">They see the way, but not near where it starts or ends</string>
+    <string name="friends_say">Comment</string>
+    <string name="friends_say_send">Send</string>
+    <string name="friends_unsay">Remove the comment</string>
+    <string name="friends_comments">Comments</string>
+    <!-- "Ana: Nice one" -->
+    <string name="friends_said">%1$s: %2$s</string>
+    <string name="friends_said_all">All %1$d comments</string>
+    <string name="friends_race">Race</string>
+    <string name="ghost_title">Racing %1$s</string>
+    <string name="ghost_waits">Begins where you reach the route</string>
+    <string name="ghost_ahead">%1$s ahead</string>
+    <string name="ghost_behind">%1$s behind</string>
+    <string name="ghost_even">Side by side</string>
+    <string name="ghost_won">You beat %1$s by %2$s</string>
+    <string name="ghost_lost">%1$s won by %2$s</string>
+    <string name="ghost_draw">A draw with %1$s</string>
+    <string name="ghost_say_go">Racing %1$s. Go!</string>
+    <string name="ghost_say_ahead">%1$s ahead of %2$s.</string>
+    <string name="ghost_say_behind">%1$s behind %2$s.</string>
+    <string name="ghost_say_even">Side by side with %1$s.</string>
+    <string name="ghost_say_passed">You passed %1$s!</string>
+    <string name="ghost_say_passed_by">%1$s passed you.</string>
+    <plurals name="crew_runners">
+        <item quantity="one">%1$d runner</item>
+        <item quantity="other">%1$d runners</item>
+    </plurals>
+    <string name="battle_ask">Battle a crew</string>
+    <string name="battle_text">One week from Monday: the crew that runs more of its own goal wins.</string>
+    <string name="battle_against">Against %1$s</string>
+    <string name="battle_from">From %1$s</string>
+    <string name="battle_invited">%1$s want a battle</string>
+    <string name="battle_asked">Waiting for %1$s</string>
+    <string name="battle_take_back">Take it back</string>
+    <string name="battle_yes">Accept</string>
+    <string name="battle_no">Not now</string>
+    <string name="battle_us">Your crew</string>
+    <string name="battle_rule">Share of each crew's own goal</string>
+    <string name="battle_won">You beat %1$s</string>
+    <string name="battle_lost">%1$s won</string>
+    <string name="battle_draw">A draw with %1$s</string>
     <string name="settings_watch">Watch</string>
     <string name="progress_explore">Explore</string>
     <string name="progress_so_far">So far</string>

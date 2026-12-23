@@ -508,11 +508,35 @@ val operationNotes: Map<String, OperationNotes> = mapOf(
     ),
     "friendsShare" to OperationNotes(
         summary = "Let friends see your runs, or stop",
-        description = "Off until you turn it on. They see the day, distance and time of the last 14 days' runs, never the route.",
+        description = "Off until you turn it on. They see the day, distance and time of the last 14 days' runs. With `racing` they can also race them, which shows the way, but never near where a run starts or ends.",
     ),
     "friendsCheer" to OperationNotes(
         summary = "Cheer a friend's run, or take it back",
         params = mapOf("id" to ParamNote("The run's id, from `runs`.")),
+    ),
+    "friendsSay" to OperationNotes(
+        summary = "Write a few words under a run",
+        description = "Under a friend's shared run, or your own. At most 140 characters. Only the runner, you and your own friends are shown to you.",
+        params = mapOf("id" to ParamNote("The run's id.")),
+    ),
+    "friendsUnsay" to OperationNotes(
+        summary = "Take a comment away",
+        description = "Your own, or anyone's under your own run.",
+        params = mapOf("id" to ParamNote("The comment's id.")),
+    ),
+    "friendsGhost" to OperationNotes(
+        summary = "A friend's run to race",
+        description = "The way and when they were where, for runs with `canRace`. Both ends are left out, so that no one's door shows. `422` when too little is left.",
+        params = mapOf("id" to ParamNote("The run's id, from `runs`.")),
+    ),
+    "friendsAskBattle" to OperationNotes(
+        summary = "Ask a friend's crew for a battle",
+        description = "Once they say yes, the next whole week decides: the crew that runs more of its own goal wins. An ask ends after 7 days.",
+    ),
+    "friendsAnswerBattle" to OperationNotes(
+        summary = "Say yes or no to a battle",
+        description = "Anyone in the crew can. The crew that asked takes it back with no. `409` when one of the two has a battle that week.",
+        params = mapOf("id" to ParamNote("The battle's id.")),
     ),
     "friendsStartCrew" to OperationNotes(
         summary = "Start a crew",

@@ -24,6 +24,7 @@ import io.fitplatform.shared.rank.TownRankViewModel
 import io.fitplatform.shared.record.RecordViewModel
 import io.fitplatform.shared.record.RunRecorder
 import io.fitplatform.shared.reminders.RivalNews
+import io.fitplatform.shared.reminders.StreetNews
 import io.fitplatform.shared.sky.SkyModel
 import io.fitplatform.shared.streets.StreetRouteViewModel
 import io.fitplatform.shared.streets.StreetsViewModel
@@ -81,7 +82,7 @@ val sharedModule = module {
     viewModel { (email: String) -> ForgotViewModel(ResetPasswordUseCase(get()), email) }
     single { WelcomeBook(get()) }
     viewModelOf(::WelcomeViewModel)
-    viewModel { FriendsViewModel(get(), get(), get()) }
+    viewModel { FriendsViewModel(get(), get(), get(), get()) }
     viewModelOf(::ProfileViewModel)
     viewModelOf(::MyAccountViewModel)
     viewModel { PhotoViewModel(get()) }
@@ -97,7 +98,7 @@ val sharedModule = module {
     viewModel { (id: String) -> ActivityDetailViewModel(id, get(), get(), shoeRepo = get(), story = get(), gym = get(), streets = get()) }
     viewModelOf(::ShoesViewModel)
     viewModel { StreetRouteViewModel(get(), get(), get()) }
-    viewModel { StreetsViewModel(get(), get()) }
+    viewModel { StreetsViewModel(get(), get(), news = get()) }
     single { GymDrafts() }
     viewModel { GymViewModel(get(), get(), get()) }
     viewModel { (id: String) -> GymEditViewModel(id, get(), get(), get(), get()) }
@@ -108,11 +109,12 @@ val sharedModule = module {
     single(createdAtStart = true) {
         MorningReminders(get(), get(), get(), get(), activities = get(), sky = get()).also { r ->
             val widgets = getOrNull<HomeWidgets>()
-            get<SessionManager>().onSignOut { r.clear(); get<RunRecorder>().leave(); get<RunNews>().forget(); get<RivalNews>().forget(); get<GymDrafts>().forget(); get<TrophyBook>().forget(); get<RankBook>().forget(); get<YearSeen>().see(null); get<EasyCardBook>().turn(null); get<WelcomeBook>().expect(false); get<SkyModel>().forget(); get<RunPhotos>().forget(); widgets?.update() }
+            get<SessionManager>().onSignOut { r.clear(); get<RunRecorder>().leave(); get<RunNews>().forget(); get<RivalNews>().forget(); get<StreetNews>().forget(); get<GymDrafts>().forget(); get<TrophyBook>().forget(); get<RankBook>().forget(); get<YearSeen>().see(null); get<EasyCardBook>().turn(null); get<WelcomeBook>().expect(false); get<SkyModel>().forget(); get<RunPhotos>().forget(); widgets?.update() }
         }
     }
     single { RunNews(get(), get(), get(), training = get(), profiles = get(), journeys = get()) }
     single { RivalNews(get(), get(), get()) }
+    single { StreetNews(get(), get(), get()) }
     single { TrophyBook(get(), get(), get(), streets = get()) }
     single { RankBook(get(), get()) }
     viewModelOf(::RankViewModel)
@@ -122,7 +124,7 @@ val sharedModule = module {
     // Android's worker and iOS's background refresh run it, and a push where there is one.
     single {
         val session = get<SessionManager>()
-        BackgroundCheck({ session.state.value is SessionState.SignedIn }, get(), get(), get(), get(), rival = get(), widgets = getOrNull(), forecast = { get<SkyModel>().updateForecast() }, recordings = { get<RunRecorder>().catchUp() })
+        BackgroundCheck({ session.state.value is SessionState.SignedIn }, get(), get(), get(), get(), rival = get(), streets = get(), widgets = getOrNull(), forecast = { get<SkyModel>().updateForecast() }, recordings = { get<RunRecorder>().catchUp() })
     }
     single { SkyModel(get(), get(), get(), onForecast = { get<MorningReminders>().refreshQuietly() }) }
     single { RunPhotos(get()) }

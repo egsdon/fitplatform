@@ -2,6 +2,7 @@ package io.fitplatform.shared.record
 
 import io.fitplatform.contracts.api.ContractsJson
 import io.fitplatform.contracts.api.activity.Sport
+import io.fitplatform.contracts.api.friends.GhostDto
 import io.fitplatform.contracts.api.profile.UnitSystem
 import io.fitplatform.contracts.fit.FitWriter
 import io.fitplatform.contracts.fit.Track
@@ -81,6 +82,8 @@ data class RecordState(
     val guide: Guide? = null,
     /** The route it follows, and how it stands with it. */
     val way: WayState? = null,
+    /** The friend's run it races, along [way]. */
+    val race: RaceState? = null,
 ) {
     val active: Boolean get() = phase != RecordPhase.READY
 }
@@ -116,6 +119,7 @@ class RunRecorder(
 
     private var run: Run? = null
     private var follower: WayFollower? = null
+    private var racer: Racer? = null
     private var units = UnitSystem.METRIC
     private var pausedAt = 0L
     private var drawnAt = 0L
@@ -149,7 +153,16 @@ class RunRecorder(
     fun followWay(line: String?) {
         if (_state.value.active) return
         follower = line?.let(WayFollower::of)
-        _state.update { it.copy(way = follower?.state) }
+        racer = null
+        _state.update { it.copy(way = follower?.state, race = null) }
+    }
+
+    /** Race this friend's run, along its way. */
+    fun race(ghost: GhostDto) {
+        if (_state.value.active) return
+        followWay(ghost.line)
+        racer = follower?.takeIf { it.fits(ghost.seconds) }?.let { Racer(ghost, it) }
+        _state.update { it.copy(race = racer?.state, sport = Sport.RUNNING, guide = null) }
     }
 
     /** On to the workout's next step. */
@@ -241,8 +254,10 @@ class RunRecorder(
                 run = Run(open.id, open.sport, open.startAt, Tracker(open.sport, open.points), gps.now() - elapsed)
                 val followed = open.guide?.let(::followedOf)
                 follower = followed?.way?.let(WayFollower::of)
+                racer = followed?.ghost?.let { g -> follower?.takeIf { it.fits(g.seconds) }?.let { Racer(g, it) } }
+                followed?.raceFromMs?.let { racer?.goOn(it, followed.raceFromS) }
                 pausedAt = gps.now() - elapsed + maxOf(open.points.lastOrNull()?.elapsedMs ?: 0, open.timerMs)
-                _state.update { it.copy(phase = RecordPhase.PAUSED, sport = open.sport, distanceM = run!!.tracker.distanceM, timerMs = open.timerMs, runningSince = null, guide = followed?.guide, way = follower?.state) }
+                _state.update { it.copy(phase = RecordPhase.PAUSED, sport = open.sport, distanceM = run!!.tracker.distanceM, timerMs = open.timerMs, runningSince = null, guide = followed?.guide, way = follower?.state, race = racer?.state) }
                 loadUnits()
                 run?.let { it.marks = marks(it); it.markedAt = null }
                 draw()
@@ -276,6 +291,7 @@ class RunRecorder(
     private fun clear() {
         run = null
         follower = null
+        racer = null
         said = null
         ticking?.cancel()
         gps.stop()
@@ -303,6 +319,7 @@ class RunRecorder(
             mark(r)
             guide(r)
             if (good) way(fix, r.tracker.speedMps(elapsed))
+            race(r)
         } else {
             _state.update { it.copy(found = good, here = if (good) fix.lat to fix.lng else it.here) }
             // Forgotten on pause, it shouldn't empty the battery. Resume finds the place again.
@@ -341,9 +358,24 @@ class RunRecorder(
         val cues = f.move(fix.lat, fix.lng, speedMps)
         _state.update { it.copy(way = f.state) }
         val voice = voice ?: return
-        for (cue in cues) {
+        // How the race ended says it already.
+        for (cue in if (racer == null) cues else cues - WayCue.Done) {
             voice.buzz(if (cue is WayCue.Now && cue.turn == Turn.LEFT) 1 else 2)
             scope.launch { voice.say(words(WayWords.say(cue, units)), hype = false) }
+        }
+    }
+
+    private fun race(r: Run) {
+        val racer = racer ?: return
+        val cues = racer.move(timerMs())
+        _state.update { it.copy(race = racer.state) }
+        if (RaceCue.Go in cues) keep(r)
+        val voice = voice ?: return
+        for (cue in cues) {
+            voice.buzz(2)
+            // Only what is worth shouting about.
+            val loud = settings?.cue == RunCue.HYPE && (cue == RaceCue.Go || cue == RaceCue.Passed || cue is RaceCue.Won)
+            scope.launch { voice.say(words(RaceTalk.say(cue, racer.ghost.name)), hype = loud) }
         }
     }
 
@@ -369,7 +401,7 @@ class RunRecorder(
 
     /** What it follows, for a recording that is broken off. */
     private fun keep(r: Run) {
-        val followed = Followed(_state.value.guide, follower?.state?.line)
+        val followed = Followed(_state.value.guide, follower?.state?.line, racer?.ghost, racer?.state?.fromMs, racer?.state?.fromS ?: 0.0)
         if (followed.guide != null || followed.way != null) scope.launch(disk) { store.guide(r.id, ContractsJson.encodeToString(Followed.serializer(), followed)) }
     }
 
@@ -416,6 +448,6 @@ class RunRecorder(
 }
 
 @Serializable
-private data class Followed(val guide: Guide? = null, val way: String? = null)
+private data class Followed(val guide: Guide? = null, val way: String? = null, val ghost: GhostDto? = null, val raceFromMs: Long? = null, val raceFromS: Double = 0.0)
 
 private fun TrackPoint.place() = lat to lng

@@ -21,6 +21,8 @@ data class RunNewsSettings(
     val skipped: Boolean = false,
     /** When your rival gets ahead of you this week. */
     val rival: Boolean = false,
+    /** When someone in town takes one of your streets. */
+    val streets: Boolean = false,
     /** Of all of them, the morning's too. */
     val style: NoteStyle = NoteStyle.PLAIN,
 )
@@ -48,6 +50,10 @@ interface ReminderSettings {
     /** How the week against the rival stood when last looked at, in the app or for a note. */
     fun rivalSeen(): String? = null
     fun seeRival(standing: String?) {}
+
+    /** The streets that were yours when last looked at, and when that was; null before the first look. */
+    fun streetsSeen(): String? = null
+    fun seeStreets(standing: String?) {}
 
     /** The day whose easy-day card was turned over. */
     fun easyCardTurned(): LocalDate? = null

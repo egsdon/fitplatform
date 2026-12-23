@@ -67,6 +67,17 @@ object ApiPaths {
     const val FRIENDS_CREW = "$FRIENDS/crew"
     const val FRIENDS_CHEER = "$FRIENDS/runs/{id}/cheer"
     fun friendsCheer(id: String) = "$FRIENDS/runs/$id/cheer"
+    const val FRIENDS_RUN_COMMENTS = "$FRIENDS/runs/{id}/comments"
+    fun friendsRunComments(id: String) = "$FRIENDS/runs/$id/comments"
+    const val FRIENDS_COMMENT = "$FRIENDS/comments/{id}"
+    fun friendsComment(id: String) = "$FRIENDS/comments/$id"
+
+    /** `GET` a friend's run to race. */
+    const val FRIENDS_GHOST = "$FRIENDS/runs/{id}/ghost"
+    fun friendsGhost(id: String) = "$FRIENDS/runs/$id/ghost"
+    const val FRIENDS_BATTLES = "$FRIENDS_CREW/battles"
+    const val FRIENDS_BATTLE = "$FRIENDS_BATTLES/{id}"
+    fun friendsBattle(id: String) = "$FRIENDS_BATTLES/$id"
 
     /** The map's tiles and letters, for anyone: `{z}/{x}/{y}.pbf` and `fonts/{fontstack}/{range}.pbf`. */
     const val MAP = "$BASE/map"

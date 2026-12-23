@@ -5,20 +5,30 @@ import io.fitplatform.backend.activity.FitFixtures
 import io.fitplatform.backend.decode
 import io.fitplatform.backend.delete
 import io.fitplatform.backend.get
+import io.fitplatform.backend.journey.decodePolyline
 import io.fitplatform.backend.post
 import io.fitplatform.backend.postAction
 import io.fitplatform.backend.put
 import io.fitplatform.contracts.api.ApiPaths
 import io.fitplatform.contracts.api.auth.TokenResponse
 import io.fitplatform.contracts.api.friends.AddFriendRequest
+import io.fitplatform.contracts.api.friends.BattleAnswerRequest
+import io.fitplatform.contracts.api.friends.BattleRequest
 import io.fitplatform.contracts.api.friends.CheerRequest
+import io.fitplatform.contracts.api.friends.CommentRequest
+import io.fitplatform.contracts.api.friends.CrewBattleState
 import io.fitplatform.contracts.api.friends.CrewDto
 import io.fitplatform.contracts.api.friends.CrewRequest
 import io.fitplatform.contracts.api.friends.FriendsDto
+import io.fitplatform.contracts.api.friends.GhostDto
 import io.fitplatform.contracts.api.friends.InviteDto
 import io.fitplatform.contracts.api.friends.NewCrewRequest
 import io.fitplatform.contracts.api.friends.RivalRequest
 import io.fitplatform.contracts.api.friends.RunSharingRequest
+import io.fitplatform.contracts.rank.Challenges
+import java.util.UUID
+import kotlin.math.cos
+import kotlin.math.hypot
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -27,10 +37,22 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlin.time.Clock
 import kotlin.time.Duration.Companion.days
+import kotlin.time.Duration.Companion.hours
 import kotlin.time.Instant
 import kotlin.time.toJavaInstant
+import kotlinx.datetime.DatePeriod
+import kotlinx.datetime.DayOfWeek
+import kotlinx.datetime.TimeZone
+import kotlinx.datetime.atStartOfDayIn
+import kotlinx.datetime.minus
+import kotlinx.datetime.toJavaLocalDate
+import kotlinx.datetime.toLocalDateTime
+import org.springframework.beans.factory.annotation.Autowired
+import org.springframework.jdbc.core.simple.JdbcClient
 
 class FriendsTogetherApiTest : IntegrationTest() {
+    @Autowired private lateinit var jdbc: JdbcClient
+
     private fun friends(who: TokenResponse) = perform(get(ApiPaths.FRIENDS, who.accessToken)).decode<FriendsDto>()
     private fun befriend(a: TokenResponse, b: TokenResponse) {
         val code = perform(postAction(ApiPaths.FRIENDS_INVITES, a.accessToken)).decode<InviteDto>().code
@@ -129,5 +151,118 @@ class FriendsTogetherApiTest : IntegrationTest() {
         assertEquals(listOf(crew.id), friends(me).crews.map { it.id }, "still there with Ana in it")
         crew(ana, null)
         assertTrue(friends(me).crews.isEmpty())
+    }
+
+    private fun say(who: TokenResponse, run: String, text: String) = perform(post(ApiPaths.friendsRunComments(run), CommentRequest(text), who.accessToken))
+    private fun share(who: TokenResponse, racing: Boolean?) = perform(put(ApiPaths.FRIENDS_SHARING, RunSharingRequest(true, racing), who.accessToken)).decode<FriendsDto>()
+
+    @Test
+    fun `comments are read by friends only, and the runner can take any away`() {
+        val ana = register(displayName = "Ana")
+        val me = register(displayName = "Me")
+        val ben = register(displayName = "Ben")
+        befriend(ana, me)
+        befriend(ana, ben)
+        run(ana, Clock.System.now(), 5_000.0)
+        share(ana, null)
+        val run = friends(me).runs.single()
+        assertFalse(run.canRace)
+        say(register(displayName = "Stranger"), run.id, "Hi").problem(404)
+        assertEquals("text", say(me, run.id, " \n ").problem(400).fieldErrors.single().field)
+        assertEquals("text", say(me, run.id, "x".repeat(141)).problem(400).fieldErrors.single().field)
+        assertEquals("Wow, fast", say(me, run.id, " Wow,\n fast ").decode<FriendsDto>().runs.single().comments.single().text)
+        say(ben, run.id, "Next time")
+        say(ana, run.id, "Thanks")
+        assertEquals(listOf("Me", "Ben", "Ana"), friends(ana).cheers.single().comments.map { it.name })
+        assertEquals(listOf("Me" to true, "Ana" to false), friends(me).runs.single().comments.map { it.name to it.you }, "Ben is a stranger to me")
+
+        val bens = friends(ana).cheers.single().comments[1].id
+        perform(delete(ApiPaths.friendsComment(bens), me.accessToken)).problem(404)
+        assertEquals(listOf("Me", "Ana"), perform(delete(ApiPaths.friendsComment(bens), ana.accessToken)).decode<FriendsDto>().cheers.single().comments.map { it.name })
+        perform(delete(ApiPaths.friend(me.userId), ana.accessToken))
+        assertEquals(listOf("Ana"), friends(ana).cheers.single().comments.map { it.name })
+        say(me, run.id, "Still here?").problem(404)
+    }
+
+    @Test
+    fun `a run can be raced once its runner allows it, without where it starts and ends`() {
+        val ana = register(displayName = "Ana")
+        val me = register(displayName = "Me")
+        befriend(ana, me)
+        run(ana, Clock.System.now(), 5_200.0)
+        run(ana, Clock.System.now() - 1.days, 1_500.0)
+        assertFalse(share(ana, null).racing)
+        val id = friends(me).runs.first().id
+        fun ghost(who: TokenResponse) = perform(get(ApiPaths.friendsGhost(id), who.accessToken))
+        ghost(me).problem(404)
+        assertTrue(share(ana, true).racing)
+        assertTrue(share(ana, null).racing, "left out, it stays")
+        assertEquals(listOf(true, false), friends(me).runs.map { it.canRace })
+        val g = ghost(me).decode<GhostDto>()
+        val way = decodePolyline(g.line)
+        assertEquals("Ana" to way.size, g.name to g.seconds.size)
+        assertEquals(0, g.seconds.first())
+        assertEquals(g.seconds, g.seconds.sorted())
+        // At least 150 m are missing at each end; what is left is as fast as she ran it.
+        val meters = way.zipWithNext { a, b -> hypot((b.first - a.first) * 111_195, (b.second - a.second) * 111_195 * cos(Math.toRadians(a.first))) }.sum()
+        assertTrue(meters in 3_800.0..4_800.0, "$meters")
+        assertEquals(10.0 / 3, meters / g.seconds.last(), 0.1)
+        ghost(register(displayName = "Stranger")).problem(404)
+
+        assertFalse(perform(put(ApiPaths.FRIENDS_SHARING, RunSharingRequest(false), ana.accessToken)).decode<FriendsDto>().racing)
+        assertFalse(share(ana, null).racing, "hidden once, racing has to be allowed again")
+    }
+
+    @Test
+    fun `two crews agree on a battle and the next week decides it`() {
+        val me = register(displayName = "Me")
+        val ana = register(displayName = "Ana")
+        val cleo = register(displayName = "Cleo")
+        befriend(me, ana)
+        befriend(cleo, ana)
+        fun start(who: TokenResponse, name: String) = perform(post(ApiPaths.FRIENDS_CREW, NewCrewRequest(name), who.accessToken)).decode<FriendsDto>().crew!!.id
+        fun ask(who: TokenResponse, crew: String) = perform(post(ApiPaths.FRIENDS_BATTLES, BattleRequest(crew), who.accessToken))
+        fun answer(who: TokenResponse, id: String, yes: Boolean) = perform(put(ApiPaths.friendsBattle(id), BattleAnswerRequest(yes), who.accessToken))
+        val hers = start(ana, "Birds")
+        ask(me, hers).problem(404)
+        val mine = start(me, "Owls")
+        val cleos = start(cleo, "Cats")
+        assertEquals(listOf("Birds"), friends(me).opponents.map { it.name }, "Cleo is no friend of mine")
+        ask(me, cleos).problem(404)
+
+        val asked = ask(me, hers).decode<FriendsDto>()
+        assertEquals("Birds" to CrewBattleState.ASKED, asked.battles.single().let { it.name to it.state })
+        assertTrue(asked.opponents.isEmpty())
+        val invited = friends(ana).battles.single()
+        assertEquals("Owls" to CrewBattleState.INVITED, invited.name to invited.state)
+        answer(me, invited.id, true).problem(404)
+        assertTrue(answer(me, invited.id, false).decode<FriendsDto>().battles.isEmpty())
+
+        ask(me, hers)
+        ask(cleo, hers)
+        // Asked back is a yes.
+        val coming = ask(ana, mine).decode<FriendsDto>().battles
+        assertEquals(listOf("Cats" to CrewBattleState.INVITED, "Owls" to CrewBattleState.COMING), coming.map { it.name to it.state })
+        assertEquals(DayOfWeek.MONDAY, coming.last().monday!!.dayOfWeek)
+        assertEquals(409, answer(ana, coming.first().id, true).response.status)
+
+        // As if it had been last week: she ran twice her goal, I half of mine.
+        val monday = Challenges.monday(Clock.System.now().toLocalDateTime(TimeZone.UTC).date)
+        fun moveTo(weeks: Int) = jdbc.sql("update crew_battle set monday = :m, share = null, other_share = null where id = :id")
+            .param("m", monday.minus(DatePeriod(days = 7 * weeks)).toJavaLocalDate()).param("id", UUID.fromString(coming.last().id)).update()
+        val noon = monday.minus(DatePeriod(days = 5)).atStartOfDayIn(TimeZone.UTC) + 12.hours
+        run(ana, noon, 12_000.0)
+        run(me, noon, 3_000.0)
+        moveTo(1)
+        val done = friends(me).battles.single()
+        assertEquals(CrewBattleState.DONE, done.state)
+        assertEquals(0.5, done.share, 0.02)
+        assertEquals(2.0, done.otherShare, 0.03)
+        assertEquals(listOf("Birds"), friends(me).opponents.map { it.name }, "again next week?")
+        moveTo(0)
+        assertEquals(CrewBattleState.RUNNING to 0.0, friends(me).battles.single().let { it.state to it.share })
+        // A crew that is gone takes its battles along.
+        crew(ana, null)
+        assertTrue(friends(me).battles.isEmpty())
     }
 }

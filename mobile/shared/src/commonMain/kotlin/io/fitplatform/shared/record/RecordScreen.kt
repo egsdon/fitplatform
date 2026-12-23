@@ -141,7 +141,7 @@ class RecordViewModel(
             _workouts.value = training.cachedCalendar(today, today)?.weeks.orEmpty().flatMap { it.days }.filter { it.date == today }.flatMap { it.workouts }
                 .filter { it.status == ScheduledWorkoutStatus.PLANNED && it.definition.sport in RecordSports }.map { it.definition }
             // What is planned today is most likely what they came for.
-            if (recorder.state.value.guide == null) _workouts.value.firstOrNull()?.let(recorder::follow)
+            if (recorder.state.value.let { it.guide == null && it.race == null }) _workouts.value.firstOrNull()?.let(recorder::follow)
         }
         viewModelScope.launch { (training.runningZones() as? Outcome.Success)?.let { _zones.value = it.value.heartRate } }
     }
@@ -213,7 +213,7 @@ fun RecordScreen(onBack: () -> Unit, onOpenActivity: (String) -> Unit) {
     Column(Modifier.fillMaxSize().background(FitColors.Ground)) {
         Box(Modifier.weight(1f).fillMaxWidth().background(MapColors.Block)) {
             val here = s.here
-            if (here != null) LiveRunMap(remember(s.route) { RouteGeometry.of(s.route) }, here, Modifier.fillMaxSize(), way = remember(s.way?.line) { s.way?.let { RouteGeometry.of(decodePolyline(it.line)) } })
+            if (here != null) LiveRunMap(remember(s.route) { RouteGeometry.of(s.route) }, here, Modifier.fillMaxSize(), way = remember(s.way?.line) { s.way?.let { RouteGeometry.of(decodePolyline(it.line)) } }, other = s.race?.at?.takeIf { s.race?.done == false })
             Row(
                 Modifier.align(Alignment.TopStart).windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal))
                     .padding(horizontal = 16.dp, vertical = 10.dp),
@@ -230,7 +230,8 @@ fun RecordScreen(onBack: () -> Unit, onOpenActivity: (String) -> Unit) {
         ) {
             when {
                 s.active || s.saving -> {
-                    s.way?.let { WayCard(it, units) }
+                    s.race?.let { RaceCard(it) }
+                    s.way?.takeIf { s.race == null || !it.done }?.let { WayCard(it, units) }
                     s.guide?.let { GuideCard(it, s, units, pulse.bpm, zones, vm::timerMs, vm::nextStep) }
                     Numbers(s, units, pulse.bpm.takeIf { pulse.connected }, vm::timerMs)
                     Buttons(s, vm) { throwAway = true }

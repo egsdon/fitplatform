@@ -24,6 +24,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
+import io.fitplatform.contracts.rank.Season
 import io.fitplatform.designsystem.FitBar
 import io.fitplatform.designsystem.FitBarChart
 import io.fitplatform.designsystem.FitCard
@@ -42,6 +43,7 @@ import io.fitplatform.shared.joinedBy
 import io.fitplatform.shared.progress.RecoveryFormat
 import io.fitplatform.shared.resolve
 import io.fitplatform.shared.resources.Res
+import io.fitplatform.shared.resources.range_to
 import io.fitplatform.shared.resources.rank_bronze
 import io.fitplatform.shared.resources.rank_diamond
 import io.fitplatform.shared.resources.rank_drops
@@ -59,6 +61,8 @@ import io.fitplatform.shared.resources.rank_to_next
 import io.fitplatform.shared.resources.rank_today
 import io.fitplatform.shared.resources.rank_week
 import io.fitplatform.shared.resources.rank_weeks
+import io.fitplatform.shared.resources.season_ends
+import io.fitplatform.shared.resources.season_past
 import io.fitplatform.shared.trophies.burst
 import io.fitplatform.shared.ui.BackButton
 import io.fitplatform.shared.ui.SkyLineText
@@ -93,6 +97,12 @@ internal object RankWords {
             RankTier.LEGEND -> Res.string.rank_legend
         },
     )
+
+    /** "Jul to Sep", with the year when it isn't [thisYear]. */
+    fun season(s: Season, thisYear: Int?): UiText {
+        val months = uiText(Res.string.range_to, Dates.shortMonth(s.start.month), Dates.shortMonth(s.last.month))
+        return if (s.start.year == thisYear) months else listOf(months, UiText.Plain("${s.start.year}")).joinedBy(" ")
+    }
 
     /** "Gold II". */
     fun name(rank: Rank?): UiText {
@@ -137,8 +147,9 @@ fun RankScreen(onBack: () -> Unit) {
                     Text(pluralStringResource(Res.plurals.rank_to_next, left, left, RankWords.name(next).resolve()), style = MaterialTheme.typography.titleLarge)
                     FitBar(r.share, Modifier.padding(top = 12.dp), color = next.tier.color())
                 }
-                r.dropsOn?.let { Text(stringResource(Res.string.rank_drops, Dates.dayMonth(it).resolve()), Modifier.padding(top = 12.dp), style = MaterialTheme.typography.bodyLarge, color = FitColors.Muted) }
-                Text(rule, Modifier.padding(top = if (r.dropsOn == null) 12.dp else 0.dp), style = MaterialTheme.typography.bodyLarge, color = FitColors.Muted)
+                r.dropsOn?.takeIf { !r.dropsWithSeason }?.let { Text(stringResource(Res.string.rank_drops, Dates.dayMonth(it).resolve()), Modifier.padding(top = 12.dp), style = MaterialTheme.typography.bodyLarge, color = FitColors.Muted) }
+                Text(rule, Modifier.padding(top = if (r.dropsOn == null || r.dropsWithSeason) 12.dp else 0.dp), style = MaterialTheme.typography.bodyLarge, color = FitColors.Muted)
+                r.season?.let { Text(stringResource(Res.string.season_ends, Dates.dayMonth(it.last).resolve()), style = MaterialTheme.typography.bodyLarge, color = FitColors.Muted) }
             }
         }
         // Without a run outside there is no town to be ranked in.
@@ -155,6 +166,20 @@ fun RankScreen(onBack: () -> Unit) {
                 xLabels = listOf(0, r.weeks.lastIndex / 2).associateWith { Dates.dayMonth(r.weeks[it].on).resolve() } + (r.weeks.lastIndex to stringResource(Res.string.rank_today)),
             )
             Text(weekLine(r.weeks[at], at == r.weeks.lastIndex), Modifier.padding(top = 10.dp), style = MaterialTheme.typography.bodyMedium, color = FitColors.Muted)
+        }
+        if (r.past.isNotEmpty()) part(key = "seasons", top = 30.dp) {
+            SectionTitle(stringResource(Res.string.season_past))
+            RowsCard(
+                r.past.map { p ->
+                    @Composable {
+                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+                            RankBadge(p.rank.tier, p.rank.division, size = 34.dp)
+                            FitRow(RankWords.name(p.rank).resolve(), Modifier.weight(1f), value = RankWords.season(p.season, r.season?.start?.year).resolve())
+                        }
+                    }
+                },
+                Modifier.testTag(TestTags.SEASONS),
+            )
         }
         part(key = "ladder", top = 30.dp) {
             SectionTitle(stringResource(Res.string.rank_ladder), remark = stringResource(Res.string.rank_points_label))

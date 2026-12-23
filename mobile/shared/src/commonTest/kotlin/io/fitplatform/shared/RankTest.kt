@@ -10,6 +10,7 @@ import io.fitplatform.shared.progress.YearPoster
 import io.fitplatform.shared.rank.Rank
 import io.fitplatform.shared.rank.RankMath
 import io.fitplatform.shared.rank.RankTier
+import io.fitplatform.shared.rank.RankWords
 import io.fitplatform.shared.rank.TownRankMath
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -41,6 +42,18 @@ class RankTest {
         assertEquals(12, r.weeks.size)
         assertEquals(190, r.weeks.last().points)
         assertEquals(500 + 100, r.weeks[10].points)
+    }
+
+    @Test
+    fun a_season_ends_the_rank_and_keeps_its_best() {
+        val r = of(run("2026-12-20", 100), run("2026-09-20", 500), run("2026-09-25", 50), run("2025-05-05", 1))
+        assertEquals(LocalDate(2027, 1, 1), r.dropsOn)
+        assertTrue(r.dropsWithSeason)
+        assertEquals(listOf(LocalDate(2026, 7, 1) to RankTier.GOLD, LocalDate(2025, 4, 1) to RankTier.BRONZE), r.past.map { it.season.start to it.rank.tier })
+        assertEquals(listOf("Jul to Sep", "Apr to Jun 2025"), r.past.map { RankWords.season(it.season, 2026).english() })
+        val fresh = RankMath.of(listOf(run("2026-12-20", 100)), LocalDate(2027, 1, 1), TimeZone.UTC)
+        assertNull(fresh.rank)
+        assertEquals(LocalDate(2026, 10, 1), fresh.past.single().season.start)
     }
 
     @Test

@@ -2,6 +2,7 @@ package io.fitplatform.shared
 
 import io.fitplatform.contracts.api.activity.Sport
 import io.fitplatform.contracts.api.coach.HeartRateZoneDto
+import io.fitplatform.contracts.api.friends.GhostDto
 import io.fitplatform.contracts.fit.TrackPoint
 import io.fitplatform.contracts.workout.StepDuration
 import io.fitplatform.contracts.workout.StepIntent
@@ -30,6 +31,7 @@ import io.fitplatform.shared.record.Tracker
 import io.fitplatform.shared.record.effort
 import io.fitplatform.shared.record.heartRateIn
 import kotlin.math.abs
+import kotlin.math.roundToInt
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -152,7 +154,7 @@ class RunRecorderTest {
     private val gps = FakeGps()
     private val store = FakeStore()
     private val server = Server()
-    private fun TestScope.recorder() = StandardTestDispatcher(testScheduler).let { RunRecorder(gps, store, server, YearProfiles(), At, it, it, { w -> "$w" }, voice, strap, settings) }
+    private fun TestScope.recorder(words: (UiText) -> String = { "$it" }) = StandardTestDispatcher(testScheduler).let { RunRecorder(gps, store, server, YearProfiles(), At, it, it, { w -> words(w) }, voice, strap, settings) }
 
     @Test
     fun a_run_with_a_pause_is_measured_saved_and_sent() = runTest {
@@ -228,6 +230,76 @@ class RunRecorderTest {
         again.catchUp()
         assertEquals(line, again.state.value.way?.line)
         assertNull(again.state.value.guide)
+    }
+
+    /** 1.2 km north from 110 m after the start, which Ana ran at 3 m/s; every 100 m a point. */
+    private fun ana(mps: Double = 3.0): GhostDto {
+        val points = (0..12).map { 44.8 + (110 + it * 100) * M to 20.45 }
+        return GhostDto("run", "Ana", encode(points), points.indices.map { (it * 100 / mps).toInt() })
+    }
+
+    private fun encode(points: List<Pair<Double, Double>>): String = buildString {
+        var a = 0
+        var b = 0
+        fun put(v: Int) {
+            var x = if (v < 0) (v shl 1).inv() else v shl 1
+            while (x >= 0x20) { append(((x and 0x1f or 0x20) + 63).toChar()); x = x shr 5 }
+            append((x + 63).toChar())
+        }
+        for ((lat, lng) in points) {
+            val y = (lat * 1e5).roundToInt()
+            val x = (lng * 1e5).roundToInt()
+            put(y - a); put(x - b)
+            a = y; b = x
+        }
+    }
+
+    @Test
+    fun a_friend_is_raced_from_where_the_route_begins_and_pauses_count_for_no_one() = runTest {
+        settings.cue = RunCue.OFF
+        val r = recorder { it.english() }
+        r.race(ana())
+        assertEquals("Ana", r.state.value.race?.name)
+        r.start()
+        gps.run(20)
+        assertNull(r.state.value.race?.aheadS, "80 m on the way there")
+        gps.run(20)
+        runCurrent()
+        assertTrue(abs(r.state.value.race!!.aheadS!!) < 1.5, "${r.state.value.race}")
+        // Faster, then a pause, then slower than she was.
+        gps.run(60, mps = 4.0)
+        r.pause()
+        gps.run(100, mps = 0.0)
+        r.resume()
+        val lead = r.state.value.race!!.aheadS!!
+        assertEquals(20.0, lead, 3.0)
+        gps.run(120, mps = 2.0)
+        runCurrent()
+        assertTrue(r.state.value.race!!.aheadS!! < -10, "${r.state.value.race}")
+        assertNotNull(r.state.value.race!!.at)
+
+        // Broken off and gone on with, she is as far ahead as before.
+        val again = recorder { it.english() }
+        again.catchUp()
+        again.resume()
+        gps.run(2, mps = 2.0)
+        assertEquals(r.state.value.race!!.aheadS!!, again.state.value.race!!.aheadS!!, 4.0)
+        gps.run(400)
+        runCurrent()
+        assertTrue(again.state.value.race!!.done)
+        assertEquals("Racing Ana. Go!", said.first())
+        assertTrue("Ana passed you." in said && said.any { it.endsWith("behind Ana.") } && said.last().startsWith("Ana won by"), "$said")
+        assertTrue(said.none { "route" in it }, "$said")
+    }
+
+    @Test
+    fun a_race_is_dropped_with_its_route() = runTest {
+        val r = recorder()
+        r.race(ana())
+        r.followWay(null)
+        assertNull(r.state.value.race)
+        r.race(ana().copy(seconds = listOf(0, 1)))
+        assertNull(r.state.value.race, "times that don't fit the way")
     }
 
     @Test

@@ -24,6 +24,7 @@ class ReminderSettingsImpl(private val settings: Settings) : ReminderSettings {
         weekly = settings.getBoolean(WEEKLY, false),
         skipped = settings.getBoolean(SKIPPED, false),
         rival = settings.getBoolean(RIVAL, false),
+        streets = settings.getBoolean(STREETS, false),
         style = settings.getStringOrNull(STYLE)?.let { saved -> NoteStyle.entries.firstOrNull { it.name == saved } } ?: NoteStyle.FUNNY,
     )
 
@@ -32,6 +33,7 @@ class ReminderSettingsImpl(private val settings: Settings) : ReminderSettings {
         settings.putBoolean(WEEKLY, news.weekly)
         settings.putBoolean(SKIPPED, news.skipped)
         settings.putBoolean(RIVAL, news.rival)
+        settings.putBoolean(STREETS, news.streets)
         settings.putString(STYLE, news.style.name)
     }
 
@@ -55,6 +57,12 @@ class ReminderSettingsImpl(private val settings: Settings) : ReminderSettings {
 
     override fun seeRival(standing: String?) {
         if (standing == null) settings.remove(RIVAL_SEEN) else settings.putString(RIVAL_SEEN, standing)
+    }
+
+    override fun streetsSeen(): String? = settings.getStringOrNull(STREETS_SEEN)
+
+    override fun seeStreets(standing: String?) {
+        if (standing == null) settings.remove(STREETS_SEEN) else settings.putString(STREETS_SEEN, standing)
     }
 
     override fun easyCardTurned(): LocalDate? = settings.getIntOrNull(EASY_CARD)?.let { LocalDate.fromEpochDays(it) }
@@ -81,6 +89,8 @@ class ReminderSettingsImpl(private val settings: Settings) : ReminderSettings {
         const val SKIPPED = "notify_skipped"
         const val RIVAL = "notify_rival"
         const val RIVAL_SEEN = "rival_seen"
+        const val STREETS = "notify_streets"
+        const val STREETS_SEEN = "streets_seen"
         const val STYLE = "notify_style"
         const val SEEN = "notify_seen_up_to"
         const val YEAR = "year_seen"

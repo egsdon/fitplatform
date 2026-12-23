@@ -1,14 +1,19 @@
 package io.fitplatform.shared
 
+import io.fitplatform.contracts.api.activity.Sport
 import io.fitplatform.contracts.api.friends.CrewDto
 import io.fitplatform.contracts.api.friends.FriendDto
+import io.fitplatform.contracts.api.friends.FriendRunDto
 import io.fitplatform.contracts.api.friends.FriendsDto
+import io.fitplatform.contracts.api.friends.GhostDto
 import io.fitplatform.contracts.api.friends.InviteDto
+import io.fitplatform.domain.ActivitySummary
 import io.fitplatform.domain.AppError
 import io.fitplatform.domain.FriendsRepository
 import io.fitplatform.domain.MorningReminder
 import io.fitplatform.domain.Outcome
 import io.fitplatform.domain.ReminderSettings
+import io.fitplatform.shared.activities.Feed
 import io.fitplatform.shared.auth.WelcomeBook
 import io.fitplatform.shared.auth.WelcomeChoice
 import io.fitplatform.shared.friends.FriendsViewModel
@@ -20,12 +25,14 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import kotlin.time.Instant
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
+import kotlinx.datetime.TimeZone
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class FriendsTest {
@@ -46,7 +53,13 @@ class FriendsTest {
         override suspend fun add(code: String) = added
         override suspend fun remove(id: String) = get()
         override suspend fun rival(id: String?) = get()
-        override suspend fun shareRuns(on: Boolean) = get()
+        override suspend fun shareRuns(on: Boolean, racing: Boolean?) = get()
+        override suspend fun say(runId: String, text: String): Outcome<FriendsDto> =
+            if (text == "Nice one") get() else Outcome.Failure(AppError.Validation(mapOf("text" to "Write a few words")))
+        override suspend fun unsay(commentId: String) = get()
+        override suspend fun ghost(runId: String): Outcome<GhostDto> = Outcome.Failure(AppError.Network)
+        override suspend fun askBattle(crewId: String) = get()
+        override suspend fun answerBattle(id: String, yes: Boolean) = get()
         override suspend fun cheer(runId: String, on: Boolean) = get()
         override suspend fun crew(id: String?) = get()
         override suspend fun startCrew(name: String): Outcome<FriendsDto> =
@@ -75,6 +88,35 @@ class FriendsTest {
         vm.add()
         assertFalse(vm.state.value.adding)
         assertEquals(2, vm.state.value.friends?.runners?.size)
+    }
+
+    @Test
+    fun wordsUnderARunStayInTheFieldUntilTheyAreThere() = runTest {
+        val vm = FriendsViewModel(Fake())
+        var sent = 0
+        vm.say("run", "?") { sent++ }
+        assertEquals("Write a few words" to 0, vm.state.value.sayError to sent)
+        vm.say("run", " Nice one ") { sent++ }
+        assertEquals(null to 1, vm.state.value.sayError to sent)
+        vm.race(FriendRunDto("run", "Ana", Instant.parse("2026-12-23T07:00:00Z")))
+        assertFalse(vm.state.value.raceReady, "nothing to race without a connection")
+    }
+
+    @Test
+    fun theFeedHasEveryonesRunsByWeek() {
+        fun own(day: String) = ActivitySummary(
+            id = day, sport = Sport.RUNNING, subSport = null, name = "Run", startAt = Instant.parse("${day}T07:00:00Z"), utcOffsetS = 0,
+            elapsedS = 1800.0, movingS = 1800.0, distanceM = 5000.0, avgSpeedMps = null, avgHr = null, totalAscentM = null, trainingLoad = null, polyline = null,
+        )
+        fun theirs(day: String) = FriendRunDto("ana $day", "Ana", Instant.parse("${day}T18:00:00Z"), 0, 6000.0, 2000.0)
+        val mine = listOf(own("2026-12-22"), own("2026-12-16"), own("2026-12-09"))
+        val anas = listOf(theirs("2026-12-22"), theirs("2026-12-21"), theirs("2026-12-11"))
+        val all = Feed.weeks(mine, more = false, anas, TimeZone.UTC)
+        assertEquals(listOf("2026-12-21", "2026-12-14", "2026-12-07"), all.map { "${it.first}" })
+        assertEquals(listOf("ana 2026-12-22", "2026-12-22", "ana 2026-12-21"), all.first().second.map { it.id })
+        // The last week may lack some of yours: it waits, and hers of it too.
+        assertEquals(listOf(3, 1), Feed.weeks(mine, more = true, anas, TimeZone.UTC).map { it.second.size })
+        assertEquals(3, Feed.weeks(emptyList(), more = false, anas, TimeZone.UTC).sumOf { it.second.size })
     }
 
     @Test

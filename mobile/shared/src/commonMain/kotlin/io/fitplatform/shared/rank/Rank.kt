@@ -5,6 +5,7 @@ import io.fitplatform.contracts.rank.Challenge
 import io.fitplatform.contracts.rank.Challenges
 import io.fitplatform.contracts.rank.PointRun
 import io.fitplatform.contracts.rank.Points
+import io.fitplatform.contracts.rank.Season
 import io.fitplatform.domain.ActivityRepository
 import io.fitplatform.domain.ActivitySummary
 import io.fitplatform.domain.ReminderSettings
@@ -31,6 +32,9 @@ enum class RankTier { BRONZE, SILVER, GOLD, PLATINUM, DIAMOND, LEGEND }
 /** A step of the ladder, from [from] points. [division] counts down, 3 to 1, as games do; the top has none. */
 data class Rank(val tier: RankTier, val division: Int?, val from: Int)
 
+/** The best rank of a season that is over. */
+data class SeasonRank(val season: Season, val rank: Rank)
+
 /** The points and rank on a day. */
 data class RankWeek(val on: LocalDate, val points: Int, val rank: Rank?)
 
@@ -46,7 +50,13 @@ data class RankNow(
     val weeks: List<RankWeek>,
     /** This week's. */
     val challenges: List<Challenge> = emptyList(),
+    val season: Season? = null,
+    /** Those before it, the newest first. */
+    val past: List<SeasonRank> = emptyList(),
 ) {
+    /** It drops only because the season ends. */
+    val dropsWithSeason: Boolean get() = dropsOn != null && dropsOn == season?.next?.start
+
     /** From this step to the next, 0 to 1. */
     val share: Float get() {
         val to = next?.from ?: return 1f
@@ -57,7 +67,7 @@ data class RankNow(
 
 /**
  * The rank, by [Points]: each run and each challenge done counts for [DAYS] days. Nothing older says how you run now,
- * so it falls again without running. Time, not pace or distance, so an easy run is worth as much as a fast one.
+ * so it falls again without running. Each [Season] starts from nothing; the best rank of the last ones stays. Time, not pace or distance, so an easy run is worth as much as a fast one.
  */
 object RankMath {
     const val DAYS = Points.DAYS
@@ -85,6 +95,8 @@ object RankMath {
             dropsOn = rank?.let { r -> (1..DAYS).map { today.plus(DatePeriod(days = it)) }.first { points(it) < r.from } },
             weeks = (WEEKS - 1 downTo 0).map { w -> today.minus(DatePeriod(days = 7 * w)).let { d -> points(d).let { RankWeek(d, it, at(it)) } } },
             challenges = Challenges.of(counted, Challenges.monday(today)),
+            season = Season.of(today),
+            past = all.bySeason().filter { (s, _) -> today !in s }.mapNotNull { (s, most) -> at(most)?.let { SeasonRank(s, it) } },
         )
     }
 }

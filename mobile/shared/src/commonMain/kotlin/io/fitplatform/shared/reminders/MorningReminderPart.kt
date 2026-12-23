@@ -28,6 +28,7 @@ import io.fitplatform.designsystem.SectionTitle
 import io.fitplatform.designsystem.SmallNote
 import io.fitplatform.designsystem.WheelColumn
 import io.fitplatform.domain.NoteStyle
+import io.fitplatform.domain.RunNewsSettings
 import io.fitplatform.shared.resolve
 import io.fitplatform.shared.resources.Res
 import io.fitplatform.shared.resources.notify_rival
@@ -35,6 +36,9 @@ import io.fitplatform.shared.resources.notify_rival_name
 import io.fitplatform.shared.resources.notify_rival_text
 import io.fitplatform.shared.resources.notify_skipped
 import io.fitplatform.shared.resources.notify_skipped_text
+import io.fitplatform.shared.resources.notify_streets
+import io.fitplatform.shared.resources.notify_streets_name
+import io.fitplatform.shared.resources.notify_streets_text
 import io.fitplatform.shared.resources.notify_style_funny
 import io.fitplatform.shared.resources.notify_style_plain
 import io.fitplatform.shared.resources.notify_style_plain_text
@@ -139,6 +143,18 @@ internal fun MorningReminderPart(vm: ReminderViewModel = koinViewModel()) {
                         },
                     )
                 },
+                {
+                    FitRow(
+                        stringResource(Res.string.notify_streets),
+                        remark = stringResource(Res.string.notify_streets_text),
+                        trailing = {
+                            FitSegments(
+                                onOff, news.streets, { on -> toggle(on, { vm.setStreets(true) }, { vm.setStreets(false) }) },
+                                Modifier.width(SWITCH_WIDTH).testTag(TestTags.NOTIFY_STREETS), container = FitColors.Raised,
+                            )
+                        },
+                    )
+                },
             ),
         )
         val styles = listOf(
@@ -156,22 +172,31 @@ internal fun MorningReminderPart(vm: ReminderViewModel = koinViewModel()) {
     if (picking) TimeOfDaySheet(r.minuteOfDay, vm::setTime) { picking = false }
 }
 
-/** The rival's note on its own, beside the week against them. */
+/** Switches the note about the rival on or off, beside the week against them. */
 @Composable
-internal fun RivalNoteRow(name: String, modifier: Modifier = Modifier, vm: ReminderViewModel = koinViewModel()) {
+internal fun RivalNoteRow(name: String, modifier: Modifier = Modifier, vm: ReminderViewModel = koinViewModel()) =
+    NoteRow(stringResource(Res.string.notify_rival_name, name), { it.rival }, vm::setRival, TestTags.NOTIFY_RIVAL, modifier, vm)
+
+/** Switches the note about a street taken on or off, beside those who can take them. */
+@Composable
+internal fun StreetNoteRow(modifier: Modifier = Modifier, vm: ReminderViewModel = koinViewModel()) =
+    NoteRow(stringResource(Res.string.notify_streets_name), { it.streets }, vm::setStreets, TestTags.NOTIFY_STREETS, modifier, vm)
+
+@Composable
+private fun NoteRow(title: String, on: (RunNewsSettings) -> Boolean, set: (Boolean) -> Unit, tag: String, modifier: Modifier, vm: ReminderViewModel) {
     val news by vm.news.collectAsStateWithLifecycle()
     var denied by remember { mutableStateOf(false) }
-    val ask = rememberAskToNotify { allowed -> denied = !allowed; if (allowed) vm.setRival(true) }
+    val ask = rememberAskToNotify { allowed -> denied = !allowed; if (allowed) set(true) }
     RowsCard(
         listOf({
             FitRow(
-                stringResource(Res.string.notify_rival_name, name),
+                title,
                 remark = if (denied) stringResource(Res.string.reminder_denied) else null,
                 trailing = {
                     FitSegments(
                         listOf(false to stringResource(Res.string.reminder_off), true to stringResource(Res.string.reminder_on)),
-                        news.rival, { on -> if (on) ask() else { denied = false; vm.setRival(false) } },
-                        Modifier.width(SWITCH_WIDTH).testTag(TestTags.NOTIFY_RIVAL), container = FitColors.Raised,
+                        on(news), { turn -> if (turn) ask() else { denied = false; set(false) } },
+                        Modifier.width(SWITCH_WIDTH).testTag(tag), container = FitColors.Raised,
                     )
                 },
             )

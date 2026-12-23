@@ -193,7 +193,7 @@ fun FullScreenRouteMap(
 
 /** The map during a run: it follows [here], and [route] grows on it, over the [way] to follow. */
 @Composable
-internal fun LiveRunMap(route: RouteGeometry?, here: Pair<Double, Double>, modifier: Modifier = Modifier, way: RouteGeometry? = null) {
+internal fun LiveRunMap(route: RouteGeometry?, here: Pair<Double, Double>, modifier: Modifier = Modifier, way: RouteGeometry? = null, /** Who is raced. */ other: Pair<Double, Double>? = null) {
     val ahead = remember(way) { listOfNotNull(way).lines() }
     val lines = remember(route) { listOfNotNull(route).lines() }
     val state = rememberMapState(
@@ -223,6 +223,7 @@ internal fun LiveRunMap(route: RouteGeometry?, here: Pair<Double, Double>, modif
         cameraConstraints = remember { CameraConstraints { maxZoom = 18.0 } },
         interactions = MapInteractions.None,
         overlay = {
+            if (other != null) Dot(other, 20.dp, 4.dp, edge = false)
             Dot(here, 22.dp, 4.dp, edge = true)
             MapCredit(Modifier.align(Alignment.BottomStart).padding(horizontal = 20.dp, vertical = 8.dp))
         },

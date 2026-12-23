@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyListScope
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -52,6 +53,7 @@ import io.fitplatform.shared.activities.ActivityFormat
 import io.fitplatform.shared.activities.FullScreenRouteMap
 import io.fitplatform.shared.activities.RoutePicture
 import io.fitplatform.shared.calendar.ConfirmDialog
+import io.fitplatform.shared.reminders.StreetNoteRow
 import io.fitplatform.shared.resolve
 import io.fitplatform.shared.resources.Res
 import io.fitplatform.shared.resources.map_open_full_screen
@@ -80,6 +82,8 @@ import io.fitplatform.shared.resources.streets_play_ok
 import io.fitplatform.shared.resources.streets_play_text
 import io.fitplatform.shared.resources.streets_ran
 import io.fitplatform.shared.resources.streets_stop
+import io.fitplatform.shared.resources.streets_take
+import io.fitplatform.shared.resources.streets_take_runs
 import io.fitplatform.shared.resources.streets_title
 import io.fitplatform.shared.resources.streets_yours
 import io.fitplatform.shared.resources.streets_yours_line
@@ -150,7 +154,14 @@ fun StreetsScreen(onBack: () -> Unit, onOpenActivity: (String) -> Unit, onFindRo
             else -> streetParts(town, s.units, lit, { lit = it }, onOpenActivity, onFindRoute)
         }
         if (ready && lit == Lit.YOURS) town?.territory?.let { t ->
-            part(key = "others", top = 30.dp) { Others(t, s.units, s.sharing, s.sharingError, onPlay = { asking = true }, onStop = { vm.share(false) }) }
+            if (t.toTake.isNotEmpty()) part(key = "to-take", top = 30.dp) {
+                SectionTitle(stringResource(Res.string.streets_take))
+                RowsCard(
+                    t.toTake.take(TAKEN_SHOWN).map { x -> @Composable { FitRow(x.name, remark = x.owner, value = pluralStringResource(Res.plurals.streets_take_runs, x.days, x.days)) } },
+                    Modifier.testTag(TestTags.STREETS_TAKE),
+                )
+            }
+            part(key = "others", top = 30.dp) { Others(t, s.units, s.other, vm::pick, s.sharing, s.sharingError, onPlay = { asking = true }, onStop = { vm.share(false) }) }
         }
     }
     if (asking) {
@@ -224,11 +235,22 @@ private fun LazyListScope.streetParts(t: TownStreetsDto, units: UnitSystem, lit:
 
 /** The others in town who play too, and what they hold; or the way in. */
 @Composable
-private fun Others(t: TerritoryDto, units: UnitSystem, busy: Boolean, error: String?, onPlay: () -> Unit, onStop: () -> Unit) {
+private fun Others(t: TerritoryDto, units: UnitSystem, picked: Int?, onPick: (Int) -> Unit, busy: Boolean, error: String?, onPlay: () -> Unit, onStop: () -> Unit) {
     SectionTitle(stringResource(Res.string.streets_others))
     if (t.sharing) {
         if (t.others.isEmpty()) SmallNote(stringResource(Res.string.streets_others_none))
-        else RowsCard(t.others.map { o -> @Composable { FitRow(o.name, value = ActivityFormat.distanceShort(o.heldM.toDouble(), units).resolve()) } }, Modifier.testTag(TestTags.STREETS_OTHERS))
+        else RowsCard(
+            t.others.mapIndexed { i, o ->
+                @Composable {
+                    FitRow(
+                        o.name, value = ActivityFormat.distanceShort(o.heldM.toDouble(), units).resolve(), titleColor = if (i == picked) FitColors.Accent else FitColors.White,
+                        onClick = { onPick(i) }, trailing = { if (i == picked) Icon(FitIcons.Check, null, tint = FitColors.Accent) },
+                    )
+                }
+            },
+            Modifier.testTag(TestTags.STREETS_OTHERS),
+        )
+        StreetNoteRow(Modifier.padding(top = 10.dp))
     } else {
         SmallNote(stringResource(Res.string.streets_others_text))
     }
@@ -253,3 +275,4 @@ private fun streetsFinished(run: StreetRunDto): String? = if (run.newStreets > 0
 private fun newMeters(run: StreetRunDto, units: UnitSystem): String = "+" + ActivityFormat.distanceShort(run.newM.toDouble(), units).resolve()
 
 private const val SHOWN = 20
+private const val TAKEN_SHOWN = 10

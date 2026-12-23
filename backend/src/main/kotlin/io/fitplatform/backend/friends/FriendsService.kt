@@ -10,10 +10,14 @@ import io.fitplatform.contracts.api.ApiPaths
 import io.fitplatform.contracts.api.error.ErrorCodes
 import io.fitplatform.contracts.api.error.FieldError
 import io.fitplatform.contracts.api.friends.AddFriendRequest
+import io.fitplatform.contracts.api.friends.BattleAnswerRequest
+import io.fitplatform.contracts.api.friends.BattleRequest
 import io.fitplatform.contracts.api.friends.CheerRequest
+import io.fitplatform.contracts.api.friends.CommentRequest
 import io.fitplatform.contracts.api.friends.CrewRequest
 import io.fitplatform.contracts.api.friends.FriendDto
 import io.fitplatform.contracts.api.friends.FriendsDto
+import io.fitplatform.contracts.api.friends.GhostDto
 import io.fitplatform.contracts.api.friends.InviteDto
 import io.fitplatform.contracts.api.friends.NewCrewRequest
 import io.fitplatform.contracts.api.friends.RivalRequest
@@ -136,6 +140,7 @@ class FriendsService(
     private val rivals: Rivals,
     private val runs: FriendRuns,
     private val crews: Crews,
+    private val battles: Battles,
 ) {
     fun of(userId: UUID): FriendsDto {
         val all = listOf(userId to repo.name(userId)) + repo.of(userId)
@@ -146,7 +151,8 @@ class FriendsService(
                 FriendDto(id.toString(), name, p.month, p.week, you = id == userId)
             }.sortedWith(compareByDescending<FriendDto> { it.weekPoints }.thenByDescending { it.points }.thenBy { it.name }),
             invites.opensAccounts(userId),
-            rivals.of(userId), runs.shares(userId), runs.of(userId), runs.cheered(userId), crew, if (crew == null) crews.open(userId) else emptyList(),
+            rivals.of(userId), runs.shares(userId), runs.of(userId), cheers = runs.cheered(userId), crew = crew, crews = if (crew == null) crews.open(userId) else emptyList(),
+            racing = runs.racing(userId), battles = battles.of(userId), opponents = battles.opponents(userId),
         )
     }
 
@@ -168,6 +174,7 @@ class FriendsController(
     private val rivals: Rivals,
     private val runs: FriendRuns,
     private val crews: Crews,
+    private val battles: Battles,
 ) {
     @GetMapping(ApiPaths.FRIENDS)
     fun all(@AuthenticationPrincipal jwt: Jwt): FriendsDto = friends.of(jwt.userId())
@@ -182,10 +189,25 @@ class FriendsController(
     fun rival(@AuthenticationPrincipal jwt: Jwt, @RequestBody request: RivalRequest): FriendsDto = after(jwt) { rivals.pick(it, request.id?.let { id -> id(id, "Friend") }) }
 
     @PutMapping(ApiPaths.FRIENDS_SHARING)
-    fun share(@AuthenticationPrincipal jwt: Jwt, @RequestBody request: RunSharingRequest): FriendsDto = after(jwt) { runs.share(it, request.sharing) }
+    fun share(@AuthenticationPrincipal jwt: Jwt, @RequestBody request: RunSharingRequest): FriendsDto = after(jwt) { runs.share(it, request.sharing, request.racing) }
 
     @PutMapping(ApiPaths.FRIENDS_CHEER)
     fun cheer(@AuthenticationPrincipal jwt: Jwt, @PathVariable id: UUID, @RequestBody request: CheerRequest): FriendsDto = after(jwt) { runs.cheer(it, id, request.on) }
+
+    @PostMapping(ApiPaths.FRIENDS_RUN_COMMENTS)
+    fun say(@AuthenticationPrincipal jwt: Jwt, @PathVariable id: UUID, @RequestBody request: CommentRequest): FriendsDto = after(jwt) { runs.say(it, id, request.text) }
+
+    @DeleteMapping(ApiPaths.FRIENDS_COMMENT)
+    fun unsay(@AuthenticationPrincipal jwt: Jwt, @PathVariable id: UUID): FriendsDto = after(jwt) { runs.unsay(it, id) }
+
+    @GetMapping(ApiPaths.FRIENDS_GHOST)
+    fun ghost(@AuthenticationPrincipal jwt: Jwt, @PathVariable id: UUID): GhostDto = runs.ghost(jwt.userId(), id)
+
+    @PostMapping(ApiPaths.FRIENDS_BATTLES)
+    fun askBattle(@AuthenticationPrincipal jwt: Jwt, @RequestBody request: BattleRequest): FriendsDto = after(jwt) { battles.ask(it, id(request.crewId, "Crew")) }
+
+    @PutMapping(ApiPaths.FRIENDS_BATTLE)
+    fun answerBattle(@AuthenticationPrincipal jwt: Jwt, @PathVariable id: UUID, @RequestBody request: BattleAnswerRequest): FriendsDto = after(jwt) { battles.answer(it, id, request.yes) }
 
     @PostMapping(ApiPaths.FRIENDS_CREW)
     fun startCrew(@AuthenticationPrincipal jwt: Jwt, @RequestBody request: NewCrewRequest): FriendsDto = after(jwt) { crews.start(it, request.name) }

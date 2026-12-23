@@ -30,6 +30,8 @@ class StreetMap(streets: List<List<Pair<Double, Double>>>) {
         }
     }
 
+    val all: IntRange get() = pieces.indices
+
     /** The index of the street a piece belongs to. */
     fun street(piece: Int): Int = pieces[piece].street
 

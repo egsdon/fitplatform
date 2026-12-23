@@ -12,9 +12,13 @@ import io.fitplatform.contracts.api.activity.ShoeDto
 import io.fitplatform.contracts.api.activity.ShoesDto
 import io.fitplatform.contracts.api.ApiPaths
 import io.fitplatform.contracts.api.friends.AddFriendRequest
+import io.fitplatform.contracts.api.friends.BattleAnswerRequest
+import io.fitplatform.contracts.api.friends.BattleRequest
 import io.fitplatform.contracts.api.friends.CheerRequest
+import io.fitplatform.contracts.api.friends.CommentRequest
 import io.fitplatform.contracts.api.friends.CrewRequest
 import io.fitplatform.contracts.api.friends.FriendsDto
+import io.fitplatform.contracts.api.friends.GhostDto
 import io.fitplatform.contracts.api.friends.InviteDto
 import io.fitplatform.contracts.api.friends.NewCrewRequest
 import io.fitplatform.contracts.api.friends.RivalRequest
@@ -325,7 +329,17 @@ class FitApi(engine: HttpClientEngine, config: ApiConfig, private val session: S
 
     suspend fun rival(id: String?): FriendsDto = client.put(ApiPaths.FRIENDS_RIVAL) { setBody(RivalRequest(id)) }.bodyOrThrow()
 
-    suspend fun shareRuns(on: Boolean): FriendsDto = client.put(ApiPaths.FRIENDS_SHARING) { setBody(RunSharingRequest(on)) }.bodyOrThrow()
+    suspend fun shareRuns(on: Boolean, racing: Boolean?): FriendsDto = client.put(ApiPaths.FRIENDS_SHARING) { setBody(RunSharingRequest(on, racing)) }.bodyOrThrow()
+
+    suspend fun sayUnderRun(runId: String, text: String): FriendsDto = client.post(ApiPaths.friendsRunComments(runId)) { setBody(CommentRequest(text)) }.bodyOrThrow()
+
+    suspend fun removeComment(id: String): FriendsDto = client.delete(ApiPaths.friendsComment(id)).bodyOrThrow()
+
+    suspend fun ghost(runId: String): GhostDto = client.get(ApiPaths.friendsGhost(runId)).bodyOrThrow()
+
+    suspend fun askBattle(crewId: String): FriendsDto = client.post(ApiPaths.FRIENDS_BATTLES) { setBody(BattleRequest(crewId)) }.bodyOrThrow()
+
+    suspend fun answerBattle(id: String, yes: Boolean): FriendsDto = client.put(ApiPaths.friendsBattle(id)) { setBody(BattleAnswerRequest(yes)) }.bodyOrThrow()
 
     suspend fun cheer(runId: String, on: Boolean): FriendsDto = client.put(ApiPaths.friendsCheer(runId)) { setBody(CheerRequest(on)) }.bodyOrThrow()
 

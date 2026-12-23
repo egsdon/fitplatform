@@ -42,6 +42,8 @@ import io.fitplatform.shared.calendar.WorkoutWords
 import io.fitplatform.shared.joinedBy
 import io.fitplatform.shared.resolve
 import io.fitplatform.shared.resources.Res
+import io.fitplatform.shared.resources.ghost_title
+import io.fitplatform.shared.resources.ghost_waits
 import io.fitplatform.shared.resources.record_cue_buzz
 import io.fitplatform.shared.resources.record_cue_hype
 import io.fitplatform.shared.resources.record_cue_hype_line
@@ -104,7 +106,8 @@ internal fun RecordChoices(vm: RecordViewModel, s: RecordState, units: UnitSyste
             s.way?.let { way ->
                 {
                     FitRow(
-                        stringResource(Res.string.way_title), Modifier.testTag(TestTags.RECORD_WAY), value = ActivityFormat.distanceShort(way.lengthM, units).resolve(),
+                        s.race?.let { stringResource(Res.string.ghost_title, it.name) } ?: stringResource(Res.string.way_title), Modifier.testTag(TestTags.RECORD_WAY),
+                        remark = s.race?.let { stringResource(Res.string.ghost_waits) }, value = ActivityFormat.distanceShort(way.lengthM, units).resolve(),
                         trailing = { RoundButton(FitIcons.Close, stringResource(Res.string.way_remove), vm::dropWay, container = FitColors.Raised) },
                     )
                 }
@@ -172,6 +175,16 @@ private fun cueLine(cue: RunCue) = when (cue) {
     RunCue.HYPE -> Res.string.record_cue_hype_line
     RunCue.VOICE -> Res.string.record_cue_voice_line
     else -> null
+}
+
+/** How far ahead of the friend you are, or behind. */
+@Composable
+internal fun RaceCard(r: RaceState) {
+    val front = (r.aheadS ?: 0.0) >= 0
+    FitCard(Modifier.fillMaxWidth().testTag(TestTags.RECORD_RACE)) {
+        Text(RaceTalk.line(r).resolve(), style = MaterialTheme.typography.titleLarge, color = if (front) FitColors.Accent else FitColors.White)
+        if (!r.done && r.aheadS != null) Text(stringResource(Res.string.ghost_title, r.name), style = MaterialTheme.typography.bodyLarge, color = FitColors.Muted)
+    }
 }
 
 /** The next turn and how far to it, and what is left of the route. */

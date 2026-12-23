@@ -56,6 +56,13 @@ Section 3 says exactly what the model receives.
 
 Activities that arrive from Garmin are treated like imported ones. On a server set up with its owner's Garmin Personal API key, that key is kept encrypted (AES-256) until they disconnect, and used only to read their own data: the original file of each activity in their Garmin account, Garmin's number for it, and its daily health numbers.
 
+**Friends, if you add any.** They see your name and your running points. Each of these is off until you turn it on:
+- your runs of the last 14 days: day, distance and time;
+- racing them: friends you share with also get the route, with both ends cut off, and your times along it;
+- playing for streets, and the ranking in your town: runners there who joined see your name, and the streets you hold or your points.
+
+Comments and cheers are seen by the runner and by the friends who see that run. A crew sees its members' names and distances of the week; a crew it battles sees only its name and how far it is to its goal.
+
 **Push addresses.** So the app can refresh by itself when an activity arrives or is deleted, we keep the push address that Google (on Android) or Apple (on iOS) gave the app on your phone, which of the two it is, and when it was registered and last seen. The pushes say only "refresh": nothing shows on your phone.
 
 **Technical records.**
@@ -70,8 +77,8 @@ Activities that arrive from Garmin are treated like imported ones. On a server s
 Your sign-in is kept in the phone's protected storage: the Android Keystore, or the iOS Keychain. Signing out clears the copy.
 
 **What we don't collect.**
-- No location in the background: positions come only from files you import.
-- No contacts, photos or microphone.
+- No location except while you record an activity, also with the screen off, or look for a route.
+- No contacts or microphone, and only the photos you add yourself.
 - No advertising identifiers.
 - No analytics or crash-reporting tools.
 

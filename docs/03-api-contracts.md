@@ -56,8 +56,11 @@ Status: **proposal**, except §3.2 auth and profile (**implemented**, Phase 1), 
 | DELETE | `/friends/{id}` | Takes you both off each other's list |
 | POST | `/friends/invites` | A code for one friend: 8 letters, once, for 14 days. `opensAccount` says whether it also lets someone sign up |
 | PUT | `/friends/rival` | `{id}`: the friend to beat, or null. `GET /friends` then has `rival`: both sides' points this week, and who was ahead in the last 4 weeks |
-| PUT | `/friends/sharing` | `{sharing}`: let friends see your runs of the last 14 days, or stop. Off at first; never the route |
+| PUT | `/friends/sharing` | `{sharing, racing}`: let friends see your runs of the last 14 days, and race them. Both off at first; the route goes out only for a race |
 | PUT | `/friends/runs/{id}/cheer` | `{on}`: cheer a friend's run, or take it back |
+| POST | `/friends/runs/{id}/comments` | `{text}`: up to 140 characters under a friend's run or your own. `DELETE /friends/comments/{id}` takes away your own, or any under your run |
+| GET | `/friends/runs/{id}/ghost` | A friend's run to race: the way with both ends cut off, and the seconds at each of its points without the pauses |
+| POST | `/friends/crew/battles` | `{crewId}`: ask another crew for a battle, over the next whole week. `PUT /friends/crew/battles/{id}` `{yes}` accepts, refuses or takes back |
 | POST, PUT | `/friends/crew` | `POST {name}` starts a crew, `PUT {id}` joins a friend's, `{id: null}` leaves. Up to 8 runners, one distance to run together each week |
 | GET | `/map/{z}/{x}/{y}.pbf` | A tile of the map, without a token: the server's own, or `302` to OpenFreeMap's. `503 MAP_UNAVAILABLE` while that can't be asked |
 | GET | `/map/fonts/{font}/{range}.pbf` | The letters for the map's names, the same way |

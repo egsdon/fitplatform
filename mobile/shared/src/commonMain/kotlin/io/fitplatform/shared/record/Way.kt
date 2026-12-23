@@ -77,6 +77,30 @@ class WayFollower(line: String) {
     private var soon = 0
     private var now = 0
 
+    /** What a list with one value for each point of the route is [along] it. */
+    internal fun valueAt(along: Double, values: List<Int>): Double {
+        val i = (1 until at.size).firstOrNull { at[it] >= along } ?: at.lastIndex
+        val t = if (at[i] == at[i - 1]) 0.0 else ((along - at[i - 1]) / (at[i] - at[i - 1])).coerceIn(0.0, 1.0)
+        return values[i - 1] + (values[i] - values[i - 1]) * t
+    }
+
+    /** Where the route is [along] it. */
+    internal fun placeAt(along: Double): Pair<Double, Double> = between((1 until at.size).firstOrNull { at[it] >= along } ?: at.lastIndex) { i -> (along - at[i - 1]) to (at[i] - at[i - 1]) }
+
+    /** Where such a list, which only grows, reaches [value]. */
+    internal fun placeOf(value: Double, values: List<Int>): Pair<Double, Double> =
+        between((1 until values.size).firstOrNull { values[it] >= value } ?: values.lastIndex) { i -> (value - values[i - 1]) to (values[i] - values[i - 1]).toDouble() }
+
+    private fun between(i: Int, share: (Int) -> Pair<Double, Double>): Pair<Double, Double> {
+        val (part, all) = share(i)
+        val t = if (all <= 0.0) 0.0 else (part / all).coerceIn(0.0, 1.0)
+        val (a, b) = points[i - 1] to points[i]
+        return a.first + (b.first - a.first) * t to a.second + (b.second - a.second) * t
+    }
+
+    /** Whether [values] has one for each point. */
+    internal fun fits(values: List<Int>): Boolean = values.size == points.size
+
     /** Moves on to this position and gives what to say. */
     fun move(lat: Double, lng: Double, speedMps: Double?): List<WayCue> {
         val s = state
@@ -191,7 +215,7 @@ class WayFollower(line: String) {
         private const val FAR_M = 45.0
         private const val BACK_M = 40.0
         private const val AHEAD_M = 120.0
-        private const val END_M = 15.0
+        internal const val END_M = 15.0
         private const val PASSED_M = 5.0
         private const val NOW_M = 15.0
         private const val SOON_M = 50.0

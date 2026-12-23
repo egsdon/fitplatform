@@ -18,7 +18,7 @@ import kotlinx.datetime.todayIn
 /**
  * What the phone does now and then without the app open: Android every half hour or so, iOS when it allows. Pulls
  * new runs and this fortnight's calendar from the server (which looks at Garmin itself), then sets the reminders
- * again, draws the widget and tells about a new run or a rival in front. No push service needed; a push, where there is one, runs it too.
+ * again, draws the widget and tells about a new run a rival in front, or a street taken. No push service needed; a push, where there is one, runs it too.
  */
 class BackgroundCheck(
     private val signedIn: () -> Boolean,
@@ -30,6 +30,7 @@ class BackgroundCheck(
     private val widgets: HomeWidgets? = null,
     private val forecast: suspend () -> Unit = {},
     private val recordings: suspend () -> Unit = {},
+    private val streets: StreetNews? = null,
     private val clock: Clock = ServerClock,
     private val zone: () -> TimeZone = { TimeZone.currentSystemDefault() },
 ) {
@@ -47,6 +48,7 @@ class BackgroundCheck(
         quietly { widgets?.update() }
         quietly { news.tell() }
         quietly { rival?.tell() }
+        quietly { streets?.tell() }
         (synced as? Outcome.Success)?.value?.let { it > 0 } == true
     }
 

@@ -221,6 +221,7 @@ The connection tables follow the sketch above, with these changes:
 - **`V32__friends.sql`** keeps invite codes (`invite`: who made it, until when, who used it) and friends (`friendship`, one row each way), and lets a plan have the goal of a first 5K.
 - **`V33__rivals_crews_cheers.sql`** keeps the friend someone wants to beat (`rival`), crews and who is in them (`crew`, `crew_member`), cheers for runs (`cheer`) and whether friends see your runs (`share_runs`, off at first). Scores and goals are worked out from the runs each time.
 - **`V34__email_code.sql`** keeps the codes sent by email (`email_code`): a hash, by address and purpose, gone after a day.
+- **`V35__comments_ghosts_battles.sql`** keeps comments under runs (`run_comment`), whether friends can race your runs (`share_routes`, off at first) and battles between two crews (`crew_battle`), with the result once the week is over.
 
 ## 2.4 Mobile cache (SQLDelight)
 

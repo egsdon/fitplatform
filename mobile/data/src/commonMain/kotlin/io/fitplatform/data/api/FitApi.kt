@@ -1,6 +1,7 @@
 package io.fitplatform.data.api
 
 import io.fitplatform.contracts.api.account.AccountDto
+import io.fitplatform.contracts.api.account.AgreeRequest
 import io.fitplatform.contracts.api.account.ChangePasswordRequest
 import io.fitplatform.contracts.api.account.UpdateAccountRequest
 import io.fitplatform.contracts.api.activity.ActivityChangeRequest
@@ -82,6 +83,9 @@ import io.fitplatform.contracts.api.profile.UpdateProfileRequest
 import io.fitplatform.contracts.api.push.PushDeviceDto
 import io.fitplatform.contracts.api.rank.TownRankDto
 import io.fitplatform.contracts.api.rank.TownRankRequest
+import io.fitplatform.contracts.api.safety.BlockRequest
+import io.fitplatform.contracts.api.safety.BlockedDto
+import io.fitplatform.contracts.api.safety.ReportRequest
 import io.fitplatform.contracts.api.streets.SegmentRequest
 import io.fitplatform.contracts.api.streets.StreetRoutesDto
 import io.fitplatform.contracts.api.streets.StreetSharingRequest
@@ -431,6 +435,18 @@ class FitApi(engine: HttpClientEngine, config: ApiConfig, private val session: S
     suspend fun account(): AccountDto = client.get(ApiPaths.ME_ACCOUNT).bodyOrThrow()
 
     suspend fun updateAccount(req: UpdateAccountRequest): AccountDto = client.put(ApiPaths.ME_ACCOUNT) { setBody(req) }.bodyOrThrow()
+
+    suspend fun agree(version: Int): AccountDto = client.put(ApiPaths.ME_TERMS) { setBody(AgreeRequest(version)) }.bodyOrThrow()
+
+    suspend fun blocked(): List<BlockedDto> = client.get(ApiPaths.SAFETY_BLOCKS).bodyOrThrow()
+
+    suspend fun block(person: String): List<BlockedDto> = client.post(ApiPaths.SAFETY_BLOCKS) { setBody(BlockRequest(person)) }.bodyOrThrow()
+
+    suspend fun unblock(person: String): List<BlockedDto> = client.delete(ApiPaths.safetyBlock(person)).bodyOrThrow()
+
+    suspend fun report(req: ReportRequest) {
+        client.post(ApiPaths.SAFETY_REPORTS) { setBody(req) }.ensureSuccess()
+    }
 
     /** Your profile picture, unless it is still the one with [tag]. */
     suspend fun photo(tag: String?): PhotoAnswer {

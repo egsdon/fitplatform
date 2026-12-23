@@ -84,10 +84,14 @@ import io.fitplatform.shared.gym.GymEditScreen
 import io.fitplatform.shared.gym.GymScreen
 import io.fitplatform.shared.home.HomeScreen
 import io.fitplatform.shared.journey.JourneyScreen
+import io.fitplatform.shared.legal.AgreeScreen
+import io.fitplatform.shared.legal.CreditsScreen
+import io.fitplatform.shared.legal.LegalScreen
+import io.fitplatform.shared.legal.SoftwareScreen
+import io.fitplatform.shared.legal.TermsBook
 import io.fitplatform.shared.plus.PlusBook
 import io.fitplatform.shared.plus.PlusScreen
 import io.fitplatform.shared.profile.AccountScreen
-import io.fitplatform.shared.profile.LicencesScreen
 import io.fitplatform.shared.profile.ProfileScreen
 import io.fitplatform.shared.profile.SettingsScreen
 import io.fitplatform.shared.profile.WatchSetupScreen
@@ -102,6 +106,7 @@ import io.fitplatform.shared.resources.tab_home
 import io.fitplatform.shared.resources.tab_plan
 import io.fitplatform.shared.resources.tab_progress
 import io.fitplatform.shared.resources.tab_record
+import io.fitplatform.shared.safety.BlockedScreen
 import io.fitplatform.shared.sky.SkyModel
 import io.fitplatform.shared.streets.StreetRouteScreen
 import io.fitplatform.shared.streets.StreetsScreen
@@ -151,7 +156,10 @@ import org.koin.compose.viewmodel.koinViewModel
 @Serializable data object PlusRoute
 @Serializable data object WatchSetupRoute
 
-@Serializable data object LicencesRoute
+@Serializable data object LegalRoute
+@Serializable data object BlockedRoute
+@Serializable data object CreditsRoute
+@Serializable data object SoftwareRoute
 @Serializable data object ProfileRoute
 @Serializable data object AccountRoute
 
@@ -185,7 +193,14 @@ fun App() {
                     val due by welcome.due.collectAsStateWithLifecycle()
                     // Outlives the welcome page, which saves the units on its way out.
                     val scope = rememberCoroutineScope()
-                    if (due) WelcomeScreen(scope) else MainShell()
+                    val terms = koinInject<TermsBook>()
+                    val agree by terms.due.collectAsStateWithLifecycle()
+                    LaunchedEffect(terms, due) { terms.check(new = due) }
+                    when {
+                        agree -> AgreeScreen()
+                        due -> WelcomeScreen(scope)
+                        else -> MainShell()
+                    }
                 }
             }
         } }
@@ -395,7 +410,7 @@ private fun MainShellLayout(nav: NavHostController, current: Tab, onTab: Boolean
                     onBack = { nav.popIfOn(SettingsRoute::class) },
                     onOpenAccount = { nav.navigate(AccountRoute) { launchSingleTop = true } },
                     onOpenPlanHistory = { nav.navigate(PlanHistoryRoute) { launchSingleTop = true } },
-                    onOpenLicences = { nav.navigate(LicencesRoute) { launchSingleTop = true } },
+                    onOpenLegal = { nav.navigate(LegalRoute) { launchSingleTop = true } },
                     onOpenPlus = { nav.navigate(PlusRoute) { launchSingleTop = true } },
                     onSetUpWatch = setUpWatch,
                 )
@@ -415,7 +430,16 @@ private fun MainShellLayout(nav: NavHostController, current: Tab, onTab: Boolean
             composable<FriendsRoute> { FriendsScreen(onBack = { nav.popIfOn(FriendsRoute::class) }) }
             composable<ThenNowRoute> { ThenNowScreen(onBack = { nav.popIfOn(ThenNowRoute::class) }) }
             composable<WatchSetupRoute> { WatchSetupScreen(onBack = { nav.popIfOn(WatchSetupRoute::class) }) }
-            composable<LicencesRoute> { LicencesScreen(onBack = { nav.popIfOn(LicencesRoute::class) }) }
+            composable<LegalRoute> {
+                LegalScreen(
+                    onBack = { nav.popIfOn(LegalRoute::class) },
+                    onOpenCredits = { nav.navigate(CreditsRoute) { launchSingleTop = true } },
+                    onOpenBlocked = { nav.navigate(BlockedRoute) { launchSingleTop = true } },
+                )
+            }
+            composable<BlockedRoute> { BlockedScreen(onBack = { nav.popIfOn(BlockedRoute::class) }) }
+            composable<CreditsRoute> { CreditsScreen(onBack = { nav.popIfOn(CreditsRoute::class) }, onOpenSoftware = { nav.navigate(SoftwareRoute) { launchSingleTop = true } }) }
+            composable<SoftwareRoute> { SoftwareScreen(onBack = { nav.popIfOn(SoftwareRoute::class) }) }
             composable<AccountRoute> { AccountScreen(onBack = { nav.popIfOn(AccountRoute::class) }) }
         }
     }

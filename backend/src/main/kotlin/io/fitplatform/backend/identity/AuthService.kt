@@ -8,6 +8,7 @@ import io.fitplatform.backend.friends.Invites
 import io.fitplatform.backend.mail.Mailer
 import io.fitplatform.backend.profile.ProfileRepository
 import io.fitplatform.backend.push.PushDeviceRepository
+import io.fitplatform.backend.safety.Decent
 import io.fitplatform.contracts.api.account.ChangePasswordRequest
 import io.fitplatform.contracts.api.auth.ForgotPasswordRequest
 import io.fitplatform.contracts.api.auth.LoginRequest
@@ -54,6 +55,7 @@ class AuthService(
     private val codes: EmailCodes,
     private val tx: TransactionTemplate,
     private val clock: Clock,
+    private val guesses: Guesses,
 ) {
     private val log = LoggerFactory.getLogger(javaClass)
     private val random = SecureRandom()
@@ -70,6 +72,7 @@ class AuthService(
     fun register(req: RegisterRequest): TokenResponse {
         val errors = Validation.register(req)
         if (errors.isNotEmpty()) throw ApiException.validation(errors)
+        Decent.check(req.displayName, "displayName")
         val email = Validation.normalizeEmail(req.email)
         val code = req.inviteCode?.takeIf { it.isNotBlank() }
         if (!signUp.lets(email)) {
@@ -114,9 +117,15 @@ class AuthService(
     fun login(req: LoginRequest): TokenResponse {
         val errors = Validation.login(req)
         if (errors.isNotEmpty()) throw ApiException.validation(errors)
-        val user = users.findByEmail(Validation.normalizeEmail(req.email))
+        val email = Validation.normalizeEmail(req.email)
+        if (!guesses.mayTry(email)) throw ApiException(HttpStatus.TOO_MANY_REQUESTS, ErrorCodes.RATE_LIMITED, "Too many tries", "Too many tries. Wait ten minutes.")
+        val user = users.findByEmail(email)
         val passwordOk = passwordEncoder.matches(req.password, user?.passwordHash ?: dummyHash)
-        if (user == null || !passwordOk || user.status != "ACTIVE") throw invalidCredentials()
+        if (user == null || !passwordOk || user.status != "ACTIVE") {
+            guesses.wrong(email)
+            throw invalidCredentials()
+        }
+        guesses.right(email)
         return issueTokens(user.id, familyId = Uuid7.next(), now())
     }
 
@@ -166,17 +175,20 @@ class AuthService(
             log.warn("Refresh token reuse for user {}; revoked {} tokens in family {}", row.userId, revoked, row.familyId)
             throw invalidRefresh()
         }
-        if (row.expiresAt <= now) throw invalidRefresh()
+        if (row.expiresAt <= now || users.findById(row.userId)?.status != "ACTIVE") throw invalidRefresh()
         return issueTokens(row.userId, row.familyId, now)
     }
 
-    @Transactional(propagation = Propagation.REQUIRED)
     /** Also stops pushes to [pushToken], if it is this account's: the phone signing out. */
+    @Transactional(propagation = Propagation.REQUIRED)
     fun logout(refreshToken: String, pushToken: String? = null) {
         val row = refreshTokens.findByHash(hash(refreshToken)) ?: return
         refreshTokens.revokeFamily(row.familyId, now())
         if (pushToken != null) pushDevices.remove(row.userId, pushToken)
     }
+
+    /** Ends every sign-in, on all devices. */
+    fun signOutEverywhere(userId: UUID): Int = refreshTokens.revokeOthers(userId, null, now())
 
     /** Every sign-in ends with the old password, but the one [ChangePasswordRequest.refreshToken] belongs to. */
     @Transactional

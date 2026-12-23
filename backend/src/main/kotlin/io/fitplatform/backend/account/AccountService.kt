@@ -9,6 +9,7 @@ import io.fitplatform.backend.streets.StreetsRepository
 import io.fitplatform.backend.training.PlanLetterRepository
 import io.fitplatform.backend.training.advice.PlanAdviceRepository
 import io.fitplatform.contracts.api.account.AccountDto
+import io.fitplatform.contracts.api.account.AgreeRequest
 import io.fitplatform.contracts.api.account.ChangePasswordRequest
 import io.fitplatform.contracts.api.account.ExportedFitnessDto
 import io.fitplatform.contracts.api.account.ExportedHrZonesDto
@@ -38,11 +39,14 @@ import io.fitplatform.contracts.api.account.ExportedAccountDto
 import io.fitplatform.contracts.api.account.ExportedActivityDto
 import io.fitplatform.contracts.api.account.ExportedActivityFilesDto
 import io.fitplatform.contracts.api.account.ExportedModelCallDto
+import io.fitplatform.contracts.api.account.ExportedSocialDto
 import io.fitplatform.contracts.api.account.ExportedVo2maxDto
+import io.fitplatform.contracts.api.account.Terms
 import io.fitplatform.contracts.api.account.UpdateAccountRequest
 import io.fitplatform.contracts.api.activity.StreamMetric
 import io.fitplatform.contracts.api.activity.garminAttribution
 import io.fitplatform.contracts.api.error.ErrorCodes
+import io.fitplatform.contracts.api.error.FieldError
 import io.fitplatform.contracts.validation.Validation
 import jakarta.servlet.http.HttpServletResponse
 import java.io.OutputStream
@@ -74,7 +78,7 @@ import org.springframework.web.bind.annotation.RequestBody
 import org.springframework.web.bind.annotation.ResponseStatus
 import org.springframework.web.bind.annotation.RestController
 
-class AccountRow(val id: UUID, val email: String, val passwordHash: String, val createdAt: Instant, val phone: String?, val photoKey: String?)
+class AccountRow(val id: UUID, val email: String, val passwordHash: String, val createdAt: Instant, val phone: String?, val photoKey: String?, val termsVersion: Int)
 
 /** An activity in the export: its files are named by date and id, never by the uploaded name. */
 class ActivityFile(val id: UUID, val startAt: Instant, val name: String, val fileKey: String?, val originalFileName: String?)
@@ -82,9 +86,9 @@ class ActivityFile(val id: UUID, val startAt: Instant, val name: String, val fil
 @Repository
 class AccountRepository(private val jdbc: JdbcClient) {
     fun find(userId: UUID): AccountRow? =
-        jdbc.sql("select id, email, password_hash, created_at, phone, photo_key from user_account where id = :u")
+        jdbc.sql("select id, email, password_hash, created_at, phone, photo_key, terms_version from user_account where id = :u")
             .param("u", userId)
-            .query { rs, _ -> AccountRow(rs.uuid("id"), rs.getString("email"), rs.getString("password_hash"), rs.instant("created_at"), rs.getString("phone"), rs.getString("photo_key")) }
+            .query { rs, _ -> AccountRow(rs.uuid("id"), rs.getString("email"), rs.getString("password_hash"), rs.instant("created_at"), rs.getString("phone"), rs.getString("photo_key"), rs.getInt("terms_version")) }
             .optional().orElse(null)
 
     /** False when the picture is not [before] any more, or the account is gone. */
@@ -95,6 +99,25 @@ class AccountRepository(private val jdbc: JdbcClient) {
     fun savePhone(userId: UUID, phone: String?, now: Instant) {
         jdbc.sql("update user_account set phone = :p, updated_at = :now where id = :u")
             .param("p", phone).param("now", now.toOffsetDateTime()).param("u", userId).update()
+    }
+
+    fun agree(userId: UUID, version: Int, now: Instant) {
+        jdbc.sql("update user_account set terms_version = :v, terms_at = :now where id = :u and terms_version < :v").param("v", version).param("now", now.toOffsetDateTime()).param("u", userId).update()
+    }
+
+    /** What someone did with others: their own words and choices, not theirs. */
+    fun social(userId: UUID): ExportedSocialDto {
+        fun list(sql: String) = jdbc.sql(sql).param("u", userId).query(String::class.java).list().filterNotNull()
+        return ExportedSocialDto(
+            friends = list("select p.display_name from friendship f join user_profile p on p.user_id = f.friend_id where f.user_id = :u order by f.since"),
+            crew = list("select c.name from crew c join crew_member m on m.crew_id = c.id where m.user_id = :u").firstOrNull(),
+            comments = list("select text from run_comment where user_id = :u order by at"),
+            blocked = list("select p.display_name from user_block b join user_profile p on p.user_id = b.blocked_id where b.user_id = :u order by b.at"),
+            segments = list("select coalesce(street, 'A stretch of road') || ', ' || meters || ' m' from segment where user_id = :u order by n"),
+            bets = list("select meters || ' m by ' || until || ' against ' || p.display_name from bet b join user_profile p on p.user_id = case when b.user_id = :u then b.friend_id else b.user_id end where :u in (b.user_id, b.friend_id) order by asked_at"),
+            treasuresFound = list("select monday::text from treasure_find where user_id = :u order by monday"),
+            plus = list("select store || ' until ' || until from plus where user_id = :u").firstOrNull(),
+        )
     }
 
     fun activities(userId: UUID): List<ActivityFile> =
@@ -173,13 +196,19 @@ class AccountService(
 ) {
     private val log = LoggerFactory.getLogger(javaClass)
 
-    fun get(userId: UUID): AccountDto = requireAccount(userId).let { AccountDto(it.email, it.phone, it.createdAt) }
+    fun get(userId: UUID): AccountDto = requireAccount(userId).let { AccountDto(it.email, it.phone, it.createdAt, it.termsVersion) }
 
     fun update(userId: UUID, req: UpdateAccountRequest): AccountDto {
         requireAccount(userId)
         val phone = req.phone?.trim()?.ifEmpty { null }
         phone?.let(Validation::phone)?.takeIf { it.isNotEmpty() }?.let { throw ApiException.validation(it) }
         accounts.savePhone(userId, phone, clock.instant().toKotlinInstant())
+        return get(userId)
+    }
+
+    fun agree(userId: UUID, version: Int): AccountDto {
+        if (version !in 1..Terms.VERSION) throw ApiException.validation(listOf(FieldError("version", "UNKNOWN", "There is no such version")))
+        accounts.agree(userId, version, clock.instant().toKotlinInstant())
         return get(userId)
     }
 
@@ -190,6 +219,11 @@ class AccountService(
             // 403, not 401: the session is fine, and a 401 would make the app refresh its tokens for nothing.
             throw ApiException(HttpStatus.FORBIDDEN, ErrorCodes.INVALID_CREDENTIALS, "That password isn't right")
         }
+        remove(userId)
+    }
+
+    /** Deletes the account and all its data. Whoever calls this has made sure that it is meant. */
+    fun remove(userId: UUID) {
         val keys = accounts.delete(userId) ?: throw notFound()
         var failed = 0
         keys.forEach { key ->
@@ -276,6 +310,7 @@ class AccountService(
                 journeys = journeys.all(userId),
                 letters = letters.all(userId).mapKeys { it.key.toString() },
                 sharesStreets = streets.shares(userId),
+                social = accounts.social(userId),
                 garminHrZones = garminHealth.zones(userId)?.let { ExportedHrZonesDto(it.sport, it.method, it.maxHr, it.restingHr, it.thresholdHr, it.floors) },
             )
             put(AccountExportDto.ACCOUNT_FILE, ContractsJson.encodeToString(AccountExportDto.serializer(), document).toByteArray())
@@ -295,7 +330,8 @@ class AccountService(
                            other services, such as Garmin, the VO2max Garmin sent, Garmin's predicted
                            race times as you set them, and Garmin's sleep, HRV, resting heart rate, Body
                            Battery, weight and heart rate zones; the cities you ran to, and your letters
-                           to race day, with their words even before they open.
+                           to race day, with their words even before they open; your friends' names, your
+                           comments, bets, segments, treasures and your Plus subscription.
             photo.jpg      Your profile picture, if you have one.
             activities/    For each activity: <date>_<id>.json, the activity as its page shows it (summary,
                            laps, splits, best efforts, your note) and every recorded sample; your photos of it;
@@ -323,6 +359,9 @@ class AccountController(private val accounts: AccountService, private val auth: 
 
     @PutMapping(ApiPaths.ME_ACCOUNT)
     fun update(@AuthenticationPrincipal jwt: Jwt, @RequestBody req: UpdateAccountRequest): AccountDto = accounts.update(jwt.userId(), req)
+
+    @PutMapping(ApiPaths.ME_TERMS)
+    fun agree(@AuthenticationPrincipal jwt: Jwt, @RequestBody req: AgreeRequest): AccountDto = accounts.agree(jwt.userId(), req.version)
 
     /** Changes the password and signs the other devices out. */
     @PostMapping(ApiPaths.ME_PASSWORD)

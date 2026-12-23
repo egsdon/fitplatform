@@ -44,6 +44,8 @@ fitplatform:
     # Emails that may create an account, separated by commas. Empty: anyone may (fine on your own computer).
     # On a server on the internet, list your own, so no one else can sign up.
     allowed-emails: ${ALLOWED_EMAILS:}
+    # Emails that may use the admin panel (/admin), separated by commas. The ones above, unless set.
+    admin-emails: ${ADMIN_EMAILS:${ALLOWED_EMAILS:}}
     # true: anyone may, once the mail settings below work, as every new account then confirms its email first.
     open-sign-up: ${OPEN_SIGN_UP:false}
   mail:
@@ -55,6 +57,11 @@ fitplatform:
     password: ${MAIL_PASSWORD:}
     from: ${MAIL_FROM:}        # the user when empty
     starttls: ${MAIL_STARTTLS:true}
+  legal:
+    # Who runs this server, for the terms and the privacy policy (docs/legal). Needed before the app goes into a store.
+    name: ${LEGAL_NAME:}
+    contact: ${LEGAL_CONTACT:}   # an email address
+    country: ${LEGAL_COUNTRY:}
   garmin:
     # Garmin (docs/06-your-part.md, items 1 and 2). Empty: connecting answers 503 GARMIN_NOT_CONFIGURED.
     # Either the owner's Personal API key, with their email alone in allowed-emails: their activities then arrive by

@@ -9,7 +9,10 @@ import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.testTag
@@ -59,6 +62,8 @@ import io.fitplatform.shared.resources.town_treasure_found
 import io.fitplatform.shared.resources.town_treasure_map
 import io.fitplatform.shared.resources.town_treasure_text
 import io.fitplatform.shared.resources.town_trophies
+import io.fitplatform.shared.safety.Other
+import io.fitplatform.shared.safety.SafetySheet
 import io.fitplatform.shared.ui.TestTags
 import kotlin.math.PI
 import kotlin.math.cos
@@ -152,7 +157,8 @@ private fun TreasurePart(t: TreasureDto) {
 
 /** One segment: where it goes, everyone's best time on it, and the way there. */
 @Composable
-internal fun SegmentPage(x: SegmentDto, units: UnitSystem, onRun: () -> Unit, onDrop: () -> Unit, onDismiss: () -> Unit) {
+internal fun SegmentPage(x: SegmentDto, units: UnitSystem, onRun: () -> Unit, onDrop: () -> Unit, onBlocked: () -> Unit, onDismiss: () -> Unit) {
+    var other by remember { mutableStateOf<Other?>(null) }
     FitSheet(
         x.street ?: stringResource(Res.string.town_segment), onDismiss, subtitle = ActivityFormat.distanceShort(x.meters.toDouble(), units).resolve(),
         buttons = { sheet -> FitPrimaryButton(stringResource(Res.string.town_segment_run), { sheet.close(onRun) }, Modifier.weight(1f)) },
@@ -164,12 +170,13 @@ internal fun SegmentPage(x: SegmentDto, units: UnitSystem, onRun: () -> Unit, on
         )
         if (x.places.isNotEmpty()) RowsCard(
             x.places.mapIndexed { i, p ->
-                @Composable { FitRow("${i + 1}. ${p.name}", value = ActivityFormat.duration(p.seconds.toDouble()), titleColor = if (p.you) FitColors.Accent else FitColors.White) }
+                @Composable { FitRow("${i + 1}. ${p.name}", value = ActivityFormat.duration(p.seconds.toDouble()), titleColor = if (p.you) FitColors.Accent else FitColors.White, onClick = if (p.you || p.id.isEmpty()) null else ({ other = Other(p.id, p.name) })) }
             },
             Modifier.padding(top = 12.dp),
         )
         if (x.mine) FitSecondaryButton(stringResource(Res.string.town_segment_drop), { sheet.close(onDrop) }, Modifier.fillMaxWidth().padding(top = 12.dp), container = FitColors.Lifted)
     }
+    other?.let { SafetySheet(it, onBlocked = { onDismiss(); onBlocked() }, onDismiss = { other = null }) }
 }
 
 internal object Circle {

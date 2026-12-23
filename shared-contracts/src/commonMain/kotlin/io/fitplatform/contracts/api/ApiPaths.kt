@@ -22,6 +22,12 @@ object ApiPaths {
     const val PHOTO_MAX_SIDE = 2048
     /** `POST` a `ChangePasswordRequest`. */
     const val ME_PASSWORD = "$BASE/me/password"
+    const val ME_TERMS = "$BASE/me/terms"
+    /** Reports go to the server's admins; blocks hide two people from each other. */
+    const val SAFETY_REPORTS = "$BASE/safety/reports"
+    const val SAFETY_BLOCKS = "$BASE/safety/blocks"
+    const val SAFETY_BLOCK = "$SAFETY_BLOCKS/{id}"
+    fun safetyBlock(id: String) = "$SAFETY_BLOCKS/$id"
     /** A ZIP of everything stored about you: see `AccountExportDto`. */
     const val ME_EXPORT = "$BASE/me/export"
     /** Deletes the account and everything in it, files included. Asks for the password again. */

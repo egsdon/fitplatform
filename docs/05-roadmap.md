@@ -543,6 +543,9 @@ Done: **Home, Settings, Profile and My account** (backend and app).
 - **A poster of your year** (Progress → Your year): the shape of every run outdoors in rows, the longest in white, shared as a picture of 1200 × 1800. Shapes only: it shows no place.
 - **Your year is ready:** a card on Home from 28 December to 10 January that plays the year's video, and goes once opened.
 - **Plan weeks on Home:** the days to go and the first week before a plan starts; from Monday to Wednesday the week before: what was planned, what you ran, and one thing for this week.
+- **Legal** (Settings → Legal): terms, privacy policy, community rules and credits. A new account agrees to the terms and to the use of its health data before anything else.
+- **Report or block** (a friend, a comment, a runner in town): someone blocked and whoever blocked them no longer see each other.
+- **Admin panel** (`/admin` on the server): people, reports, switches and a log ([03-api-contracts.md](03-api-contracts.md) §3.2).
 - **Gone:** "If you raced today", and the device names and Garmin notes ([04-garmin-integration.md](04-garmin-integration.md) §4.7).
 
 Still to do:
@@ -550,7 +553,7 @@ Still to do:
 - Accessibility: a pass by hand with TalkBack and VoiceOver.
 - Languages: the server's text (its errors and notes, plan workouts' names) and workouts' steps as text (see [01-architecture.md](01-architecture.md) §1.6).
 - Store listings' screenshots, TestFlight + Play internal testing (need the accounts: [06-your-part.md](06-your-part.md), item 3).
-- Privacy policy and terms: drafted in [legal/](legal/README.md); yours to complete and publish ([06-your-part.md](06-your-part.md), item 7).
+- Terms and privacy policy: shown by the server; your name, contact and country are missing ([06-your-part.md](06-your-part.md), item 10).
 
 ## Rough sequencing
 

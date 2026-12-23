@@ -13,6 +13,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -64,6 +65,8 @@ import io.fitplatform.shared.resources.rank_week
 import io.fitplatform.shared.resources.rank_weeks
 import io.fitplatform.shared.resources.season_ends
 import io.fitplatform.shared.resources.season_past
+import io.fitplatform.shared.safety.Other
+import io.fitplatform.shared.safety.SafetySheet
 import io.fitplatform.shared.trophies.burst
 import io.fitplatform.shared.ui.BackButton
 import io.fitplatform.shared.ui.SkyLineText
@@ -120,6 +123,8 @@ fun RankScreen(onBack: () -> Unit) {
     val vm = koinViewModel<RankViewModel>()
     val now by vm.now.collectAsStateWithLifecycle()
     val towns = koinViewModel<TownRankViewModel>()
+    var other by remember { mutableStateOf<Other?>(null) }
+    other?.let { SafetySheet(it, onBlocked = towns::look, onDismiss = { other = null }) }
     val town by towns.state.collectAsStateWithLifecycle()
     var picked by rememberSaveable { mutableStateOf<Int?>(null) }
     LaunchedEffect(now) { now?.let(vm::seen) }
@@ -156,7 +161,7 @@ fun RankScreen(onBack: () -> Unit) {
             }
         }
         // Without a run outside there is no town to be ranked in.
-        town.rank?.town?.let { name -> part(key = "town", top = 30.dp) { TownRankPart(name, town, r.points, towns::join) } }
+        town.rank?.town?.let { name -> part(key = "town", top = 30.dp) { TownRankPart(name, town, r.points, towns::join, onOther = { other = it }) } }
         part(key = "weeks", top = 30.dp) {
             val at = (picked ?: r.weeks.lastIndex).coerceIn(r.weeks.indices)
             SectionTitle(stringResource(Res.string.rank_weeks, RankMath.WEEKS))

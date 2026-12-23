@@ -1,5 +1,7 @@
 package io.fitplatform.backend.plus
 
+import io.fitplatform.backend.admin.Switch
+import io.fitplatform.backend.admin.Switches
 import io.fitplatform.backend.common.ApiException
 import io.fitplatform.backend.common.instant
 import io.fitplatform.backend.common.toOffsetDateTime
@@ -29,7 +31,7 @@ import org.springframework.web.bind.annotation.RestController
 
 /** Who has Plus: everyone while it isn't asked for, the server's owner, and whoever a store says paid. */
 @Service
-class PlusService(private val jdbc: JdbcClient, private val props: PlusProperties, private val signUp: SignUpRule, private val google: GooglePlay, private val clock: Clock) {
+class PlusService(private val jdbc: JdbcClient, private val props: PlusProperties, private val signUp: SignUpRule, private val google: GooglePlay, private val switches: Switches, private val clock: Clock) {
     private val log = LoggerFactory.getLogger(javaClass)
     private val apple = AppStore(props.app, props.appleSandbox, AppStore.appleRoot(), clock)
 
@@ -100,7 +102,11 @@ class PlusService(private val jdbc: JdbcClient, private val props: PlusPropertie
         .query { rs, _ -> Paid(PlusStore.valueOf(rs.getString("store")), rs.getString("proof"), rs.instant("until"), rs.instant("checked_at")) }.optional().orElse(null)
 
     private fun gift(userId: UUID): Boolean =
-        !props.required || jdbc.sql("select email from user_account where id = :u").param("u", userId).query(String::class.java).optional().map(signUp::lists).orElse(false)
+        !required || jdbc.sql("select email, plus_gift_until > :now as given from user_account where id = :u").param("now", now().toOffsetDateTime()).param("u", userId)
+            .query { rs, _ -> rs.getBoolean("given") || signUp.lists(rs.getString("email")) }.optional().orElse(false)
+
+    /** Whether Plus is asked for at all. */
+    val required: Boolean get() = switches.of(Switch.PLUS_REQUIRED) ?: props.required
 
     private fun now() = clock.instant().toKotlinInstant()
 

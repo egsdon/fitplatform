@@ -181,7 +181,7 @@ fun StreetsScreen(onBack: () -> Unit, onOpenActivity: (String) -> Unit, onFindRo
             part(key = "others", top = 30.dp) { Others(t, s.units, s.other, vm::pick, s.sharing, s.sharingError, onPlay = { asking = true }, onStop = { vm.share(false) }) }
         }
     }
-    open?.let { x -> SegmentPage(x, s.units, onRun = { games.run(x) }, onDrop = { games.drop(x) }) { open = null } }
+    open?.let { x -> SegmentPage(x, s.units, onRun = { games.run(x) }, onDrop = { games.drop(x) }, onBlocked = games::refresh) { open = null } }
     if (asking) {
         ConfirmDialog(
             stringResource(Res.string.streets_play), stringResource(Res.string.streets_play_text), stringResource(Res.string.streets_play_ok),

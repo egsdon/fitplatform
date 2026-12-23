@@ -1,85 +1,67 @@
-# FitPlatform terms of use
+# Terms of use
 
-*Draft, not yet in force. Last updated: [date of publication].*
+*Version 1, 23 December 2026*
 
-These terms are between you and [your name or company] ("we"), who run FitPlatform. By creating an account you agree to them. Our [privacy policy](privacy-policy.md) says how we handle your data.
+These terms are between you and {{name}} ("we"), who run this FitPlatform server. By agreeing in the app you accept them. The [privacy policy](/legal/privacy) says what happens with your data.
 
-## 1. The service
+## 1. What it is
 
-FitPlatform lets you:
-- import and look at your workouts;
-- follow training plans;
-- track your progress;
-- ask an AI coach to review your training.
-
-Features may change as the app develops. [The service is free of charge. / Describe any paid plan.]
+FitPlatform records and imports your workouts, makes training plans, and lets you compete with friends and with others in your town. Features can change as the app grows.
 
 ## 2. Not medical advice
 
-FitPlatform's plans, estimates and coach proposals are general training guidance, not medical advice.
+Plans, paces, ranks and estimates are general training guidance. Some values are calculated, not measured, and they can be wrong.
 
-Some values are **calculated**, not measured, and the app labels them so:
-- training load;
-- VO2max estimates;
-- race predictions;
-- heart-rate zones without a measured maximum.
+Talk to a doctor before you start or change your training, above all with a health condition, when pregnant, or after an injury. Stop and get help if you feel pain, dizziness or shortness of breath. You train at your own risk.
 
-They can be wrong.
+## 3. Outside
 
-The AI coach is a language model. Its proposals are checked against training rules, but they can still be unsuitable for you, and nothing changes in your plan until you apply them.
+You are responsible for your own safety on the road. Watch the traffic, follow the law, and stay off private and closed ground. A route, a segment or a treasure is never a reason to go somewhere unsafe: the app doesn't know roadworks, weather or closed paths. Keep the sound low enough to hear what is around you.
 
-Talk to a doctor before starting or changing an exercise programme, especially if you have a health condition, are pregnant, or are returning from injury. Stop and get help if you feel pain, dizziness or shortness of breath. You train at your own risk.
+## 4. Your account
 
-## 3. Your account
+- You are at least 16 years old.
+- Your email address is your own, and your password stays with you.
+- Tell us if someone else used your account: {{contact}}.
+- You can delete it at any time: Settings → My account → Delete account. Everything in it is deleted with it.
 
-- You must be at least [16] years old.
-- Give a working email address.
-- Keep your password to yourself. You're responsible for what happens under your account.
-- Tell us at [email address] if you think someone else has used it.
+## 5. What you write and share
 
-You can delete your account at any time from Profile → Delete account. This deletes your data as the privacy policy describes.
+Your runs, pictures, plans and comments stay yours. You allow us to store them and to show them to the people you share them with, only to run the app for you. Add only what you have the right to use.
 
-## 4. Your data stays yours
+The [community rules](/legal/rules) are part of these terms. We can remove what breaks them, and close the account of whoever keeps doing it.
 
-The activities, profile and plans you add are yours. You give us permission to store and process them only to run the service for you, as the privacy policy describes. You can export them at any time.
+## 6. Bets, relays and trophies
 
-Only import files you have the right to use: your own activities.
+They are for fun. No money or prize of any value is ever part of them, and you may not add one.
 
-## 5. Connected services
+## 7. FitPlatform Plus
 
-If you connect Garmin, Garmin's own terms also apply to your Garmin account. Data from Garmin devices is shown with Garmin's attribution. We're not responsible for Garmin's service being available. Garmin can change what it allows apps to do.
+Plus is a monthly subscription that unlocks some features. The app shows the price before you buy.
 
-## 6. Acceptable use
+- You pay through Google Play or the App Store, under their terms.
+- It renews every month by itself until you cancel, at least a day before it renews, in the store's own subscription settings. What you paid for lasts to its end.
+- Money back goes through the store. Your rights under consumer law stay as they are.
+- Deleting your account or the app doesn't cancel the subscription: do that in the store.
 
-Don't:
-- try to reach other people's data;
-- overload or attack the service;
-- reverse-engineer it to get around its limits;
-- use it to break the law.
+## 8. Other services
 
-We may suspend accounts that do, after telling you why where we can.
+If you connect Garmin or intervals.icu, their own terms count for your account there. FitPlatform isn't made or approved by Garmin, Apple, Google or any other company named in it. Their names belong to them.
 
-## 7. Availability and changes
+## 9. Fair use
 
-We work to keep FitPlatform running and your data safe, but we can't promise it will always be available or free of errors. Keep your own copies of anything important: the export is there for that.
+Don't try to reach other people's data, overload the service, cheat the rankings with runs you didn't run, or break the law with it.
 
-We may change or end the service. If we end it, we'll give you [30] days' notice to export your data.
+## 10. What we promise, and what we can't
 
-## 8. Liability
+We work to keep the app running and your data safe, but we can't promise that it is always there or free of errors. Keep your own copy of what matters to you: Settings → My account → Export.
 
-[Adapt to your jurisdiction. Consumer law often doesn't allow excluding liability for death or personal injury caused by negligence, or for fraud.]
+As far as the law allows, the app comes as it is, and we aren't liable for indirect losses or for injuries from training you choose to do. Nothing here limits liability that the law doesn't let us limit.
 
-To the extent the law allows:
-- FitPlatform is provided as it is;
-- we aren't liable for indirect losses, or for injuries from training you choose to do;
-- our total liability is limited to [the amount you paid us in the last 12 months, or a fixed amount].
+If we end the service, we tell you at least 30 days before, so that you can take your data with you.
 
-## 9. Changes to these terms
+## 11. Changes and law
 
-We'll tell you in the app before significant changes take effect. If you don't agree, you can export your data and delete your account.
+When these terms change in a way that matters, the app asks you again. The law of {{country}} applies, and you keep the rights the consumer law of your own country gives you.
 
-## 10. Law
-
-These terms are governed by the law of [country]. Disputes go to the courts of [place], unless the consumer law of your country gives you the right to use your local courts.
-
-Contact: [email address].
+Contact: {{contact}}

@@ -38,6 +38,7 @@ import io.fitplatform.shared.resources.rank_town_leave
 import io.fitplatform.shared.resources.rank_town_ok
 import io.fitplatform.shared.resources.rank_town_seen
 import io.fitplatform.shared.resources.rank_town_text
+import io.fitplatform.shared.safety.Other
 import io.fitplatform.shared.ui.TestTags
 import io.fitplatform.domain.userMessage
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -55,6 +56,10 @@ class TownRankViewModel(private val ranks: TownRankRepository) : ViewModel() {
     val state: StateFlow<TownRankState> = _state.asStateFlow()
 
     init {
+        look()
+    }
+
+    fun look() {
         viewModelScope.launch { (ranks.get() as? Outcome.Success)?.let { r -> _state.update { it.copy(rank = r.value) } } }
     }
 
@@ -83,7 +88,7 @@ internal object TownRankMath {
 
 /** The runners in town by points, or the way in. */
 @Composable
-internal fun TownRankPart(town: String, s: TownRankState, points: Int, onJoin: (Boolean) -> Unit) {
+internal fun TownRankPart(town: String, s: TownRankState, points: Int, onJoin: (Boolean) -> Unit, onOther: (Other) -> Unit) {
     var asking by remember { mutableStateOf(false) }
     val t = s.rank ?: return
     SectionTitle(stringResource(Res.string.rank_town, town))
@@ -96,7 +101,7 @@ internal fun TownRankPart(town: String, s: TownRankState, points: Int, onJoin: (
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                         Text("${p.place}", Modifier.widthIn(min = 22.dp), style = MaterialTheme.typography.titleMedium, color = FitColors.Muted)
                         RankBadge(rank?.tier, rank?.division, size = 34.dp)
-                        FitRow(p.runner.name, Modifier.weight(1f), value = RecoveryFormat.grouped(p.runner.points), titleColor = if (p.runner.you) FitColors.Accent else FitColors.White)
+                        FitRow(p.runner.name, Modifier.weight(1f), value = RecoveryFormat.grouped(p.runner.points), titleColor = if (p.runner.you) FitColors.Accent else FitColors.White, onClick = if (p.runner.you || p.runner.id.isEmpty()) null else ({ onOther(Other(p.runner.id, p.runner.name)) }))
                     }
                 }
             },

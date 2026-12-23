@@ -15,6 +15,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
+import io.fitplatform.contracts.api.account.Terms
 import io.fitplatform.contracts.api.plus.PlusDto
 import io.fitplatform.designsystem.FitIcons
 import io.fitplatform.designsystem.FitPage
@@ -29,6 +30,7 @@ import io.fitplatform.domain.AppError
 import io.fitplatform.domain.userMessage
 import io.fitplatform.shared.Dates
 import io.fitplatform.shared.UiText
+import io.fitplatform.shared.legal.rememberServerPages
 import io.fitplatform.shared.resolve
 import io.fitplatform.shared.resources.Res
 import io.fitplatform.shared.resources.plus_bets
@@ -131,6 +133,7 @@ fun PlusScreen(onBack: () -> Unit) {
     val plus by vm.plus.collectAsStateWithLifecycle()
     val s by vm.state.collectAsStateWithLifecycle()
     val links = LocalUriHandler.current
+    val page = rememberServerPages()
     fun open(url: String) { runCatching { links.openUri(url) } }
     val p = plus
     FitPage(
@@ -179,14 +182,10 @@ fun PlusScreen(onBack: () -> Unit) {
                 }
                 s.message?.let { SmallNote(it.resolve(), Modifier.fillMaxWidth(), align = TextAlign.Center) }
                 if (!p.free) Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center) {
-                    FitTextButton(stringResource(Res.string.plus_terms), { open(TERMS) })
-                    FitTextButton(stringResource(Res.string.plus_privacy), { open(PRIVACY) })
+                    FitTextButton(stringResource(Res.string.plus_terms), { page(Terms.TERMS) })
+                    FitTextButton(stringResource(Res.string.plus_privacy), { page(Terms.PRIVACY) })
                 }
             }
         }
     }
 }
-
-private const val LEGAL = "https://github.com/egsdon/fitplatform/blob/main/docs/legal"
-private const val TERMS = "$LEGAL/terms.md"
-private const val PRIVACY = "$LEGAL/privacy-policy.md"

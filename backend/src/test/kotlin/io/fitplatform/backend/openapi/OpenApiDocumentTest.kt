@@ -1,8 +1,18 @@
 package io.fitplatform.backend.openapi
 
+import io.fitplatform.backend.admin.AdminPaths
+import io.fitplatform.backend.admin.AdminPersonRequest
+import io.fitplatform.backend.admin.AdminReportDto
+import io.fitplatform.backend.admin.AdminReportRequest
+import io.fitplatform.backend.admin.AdminSwitchRequest
+import io.fitplatform.backend.admin.PersonAction
+import io.fitplatform.backend.admin.ReportAction
+import io.fitplatform.backend.admin.Switch
 import io.fitplatform.backend.putAction
 import io.fitplatform.backend.testJpeg
+import io.fitplatform.contracts.api.account.AgreeRequest
 import io.fitplatform.contracts.api.account.ChangePasswordRequest
+import io.fitplatform.contracts.api.account.Terms
 import io.fitplatform.contracts.api.account.UpdateAccountRequest
 import io.fitplatform.contracts.api.activity.ActivityChangeRequest
 import io.fitplatform.contracts.api.activity.ActivitySummaryDto
@@ -39,6 +49,9 @@ import io.fitplatform.contracts.api.plan.SetPlanStrengthRequest
 import io.fitplatform.contracts.api.plus.PlusPurchaseRequest
 import io.fitplatform.contracts.api.plus.PlusStore
 import io.fitplatform.contracts.api.rank.TownRankRequest
+import io.fitplatform.contracts.api.safety.BlockRequest
+import io.fitplatform.contracts.api.safety.ReportReason
+import io.fitplatform.contracts.api.safety.ReportRequest
 import io.fitplatform.contracts.api.streets.SegmentRequest
 import io.fitplatform.contracts.api.streets.StreetSharingRequest
 import java.util.UUID
@@ -107,6 +120,7 @@ import org.junit.jupiter.api.Test
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.beans.factory.annotation.Qualifier
 import org.springframework.http.server.PathContainer
+import org.springframework.jdbc.core.simple.JdbcClient
 import org.springframework.mock.web.MockMultipartFile
 import org.springframework.test.web.servlet.MvcResult
 import org.springframework.test.web.servlet.RequestBuilder
@@ -135,6 +149,9 @@ class OpenApiDocumentTest : IntegrationTest() {
 
     @Autowired
     private lateinit var coachModel: ScriptedCoachModel
+
+    @Autowired
+    private lateinit var jdbc: JdbcClient
 
     private val document: JsonObject by lazy { OpenApiGenerator(mappings).generate() }
 
@@ -406,6 +423,28 @@ class OpenApiDocumentTest : IntegrationTest() {
         api.call("plusBought", 503, post(ApiPaths.ME_PLUS, PlusPurchaseRequest(PlusStore.GOOGLE, "nothing"), token))
         api.call("friendsCrew", 200, put(ApiPaths.FRIENDS_CREW, CrewRequest(null), token))
         api.call("friendsCrew", 404, put(ApiPaths.FRIENDS_CREW, CrewRequest("nothing"), token))
+        api.call("accountAgree", 200, put(ApiPaths.ME_TERMS, AgreeRequest(Terms.VERSION), token))
+        api.call("accountAgree", 400, put(ApiPaths.ME_TERMS, AgreeRequest(0), token))
+        api.call("safetyReport", 204, post(ApiPaths.SAFETY_REPORTS, ReportRequest(runner.userId, reason = ReportReason.SPAM), token))
+        api.call("safetyReport", 404, post(ApiPaths.SAFETY_REPORTS, ReportRequest("nobody", reason = ReportReason.SPAM), token))
+        val nobody = register(displayName = "Nobody").userId
+        api.call("safetyBlock", 200, post(ApiPaths.SAFETY_BLOCKS, BlockRequest(nobody), token))
+        api.call("safetyBlock", 404, post(ApiPaths.SAFETY_BLOCKS, BlockRequest("nobody"), token))
+        api.call("safetyBlocked", 200, get(ApiPaths.SAFETY_BLOCKS, token))
+        api.call("safetyUnblock", 200, delete(ApiPaths.safetyBlock(nobody), token))
+        api.call("adminOverview", 403, get(AdminPaths.OVERVIEW, token))
+        jdbc.sql("update user_account set role = 'ADMIN' where id = :u").param("u", UUID.fromString(tokens.userId)).update()
+        api.call("adminOverview", 200, get(AdminPaths.OVERVIEW, token))
+        api.call("adminPeople", 200, get(AdminPaths.PEOPLE, token).param("q", "nobody"))
+        api.call("adminChange", 200, post("${AdminPaths.PEOPLE}/$nobody", AdminPersonRequest(PersonAction.SIGN_OUT), token))
+        api.call("adminChange", 409, post("${AdminPaths.PEOPLE}/$nobody", AdminPersonRequest(PersonAction.MAKE_ADMIN), token))
+        val report = api.call("adminReports", 200, get(AdminPaths.REPORTS, token)).decode<List<AdminReportDto>>().first { it.person == runner.userId }
+        api.call("adminSettle", 200, post("${AdminPaths.REPORTS}/${report.id}", AdminReportRequest(ReportAction.KEEP), token))
+        api.call("adminSettle", 404, post("${AdminPaths.REPORTS}/${report.id}", AdminReportRequest(ReportAction.KEEP), token))
+        api.call("adminTurn", 200, put(AdminPaths.SWITCHES, AdminSwitchRequest(Switch.PLUS_REQUIRED, false), token))
+        api.call("adminTurn", 409, put(AdminPaths.SWITCHES, AdminSwitchRequest(Switch.OPEN_SIGN_UP, true), token))
+        jdbc.sql("delete from server_switch").update()
+        jdbc.sql("update user_account set role = 'USER' where id = :u").param("u", UUID.fromString(tokens.userId)).update()
         api.call("friendsRemove", 200, delete(ApiPaths.friend(runner.userId), token))
         api.call("friendsRemove", 404, delete(ApiPaths.friend(runner.userId), token))
         api.call("mapTile", 404, get("${ApiPaths.MAP}/15/0/0.pbf"))

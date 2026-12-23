@@ -25,7 +25,7 @@ internal fun MacrobenchmarkScope.signInIfNeeded() {
 
 /** The activity list, a run's page with its map and charts, and every other tab. */
 internal fun MacrobenchmarkScope.everyTab() {
-    tab("Activities")
+    tab("Feed")
     if (device.wait(Until.hasObject(By.res("activity-card")), TIMEOUT)) {
         device.findObject(By.res("activity-card")).click()
         device.wait(Until.gone(By.res("activity-card")), TIMEOUT)
@@ -56,7 +56,8 @@ internal fun MacrobenchmarkScope.pagesBehind() {
     if (visit("start-intervals", "save-workout")) device.pressBack()
     tab("Home")
     device.findObject(By.res("home-profile"))?.click()
-    if (visit("open-settings", "living-sky")) device.pressBack()
+    visit("open-settings", "living-sky")
+    if (visit("open-friends", "back")) device.pressBack()
     // Down each of these pages: the road to a city and the trophies behind Progress, the race behind Home.
     tab("Progress")
     flingDown()

@@ -46,6 +46,10 @@ dependencies {
     }
     implementation(libs.aws.url.connection.client)
     runtimeOnly("org.postgresql:postgresql")
+    // Newer than Spring Boot 4.2.0 brings: 11.0.27 has GHSA-hjgg-fgrg-v37h. Goes with the next Spring Boot.
+    constraints {
+        for (part in listOf("core", "el", "websocket")) implementation("org.apache.tomcat.embed:tomcat-embed-$part:11.0.30")
+    }
 
     testImplementation(platform(libs.spring.boot.dependencies))
     testImplementation("org.springframework.boot:spring-boot-starter-test")
@@ -59,6 +63,15 @@ dependencies {
 
 // The API's OpenAPI document, generated from the code by OpenApiDocumentTest and committed.
 val openApiFile: String = layout.projectDirectory.file("openapi.json").asFile.path
+
+// The pages the server shows under /legal are the ones in docs/legal.
+tasks.processResources {
+    from(rootProject.layout.projectDirectory.dir("docs/legal")) {
+        include("*.md")
+        exclude("README.md")
+        into("legal")
+    }
+}
 
 tasks.test {
     useJUnitPlatform()

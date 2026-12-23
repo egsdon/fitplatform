@@ -366,6 +366,8 @@ class OpenApiGenerator(
             "TownPlay" to "Games in your town: segments and the treasure run.",
             "Plus" to "FitPlatform Plus, the subscription.",
             "TownRank" to "The ranking of the runners in your town.",
+            "Safety" to "Reporting and blocking people.",
+            "Admin" to "What the admin panel at /admin uses. For admins only: anyone else gets `403`.",
             "Map" to "The map the apps draw, open to anyone.",
             "Shoe" to "Running shoes: how far each has run, and the shoe each run was done in.",
             "Account" to "Your account: phone number, password, export everything stored about you, or delete it all.",

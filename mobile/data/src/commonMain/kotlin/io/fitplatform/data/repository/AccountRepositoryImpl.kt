@@ -35,10 +35,12 @@ class AccountRepositoryImpl(
 
     override suspend fun setPhone(phone: String?): Outcome<Account> = apiCall { api.updateAccount(UpdateAccountRequest(phone)) }.map { it.toDomain() }
 
+    override suspend fun agree(version: Int): Outcome<Account> = apiCall { api.agree(version) }.map { it.toDomain() }
+
     override suspend fun changePassword(current: String, new: String): Outcome<Unit> =
         apiCall { api.changePassword(ChangePasswordRequest(current, new, session.tokens()?.refreshToken)) }
 
-    private fun AccountDto.toDomain() = Account(email, phone, createdAt)
+    private fun AccountDto.toDomain() = Account(email, phone, createdAt, termsVersion)
 
     override suspend fun export(): Outcome<LocalFile> = withContext(io) {
         val name = "fitplatform-export-${clock.todayIn(TimeZone.currentSystemDefault())}.zip"

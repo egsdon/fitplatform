@@ -28,6 +28,8 @@ data class AccountDto(
     val email: String,
     val phone: String? = null,
     @Serializable(with = IsoInstantSerializer::class) val createdAt: Instant,
+    /** The [Terms] you agreed to last; 0 for none. */
+    val termsVersion: Int = 0,
 )
 
 /** What can be changed of the account itself. A null or blank [phone] takes it away. */
@@ -88,6 +90,7 @@ data class AccountExportDto(
     val letters: Map<String, LetterDto> = emptyMap(),
     /** Whether other runners in your town see the streets you hold. */
     val sharesStreets: Boolean = false,
+    val social: ExportedSocialDto = ExportedSocialDto(),
 ) {
     companion object {
         const val FORMAT = 1
@@ -177,4 +180,18 @@ data class ExportedModelCallDto(
     val outcome: String,
     val request: JsonElement,
     val response: String? = null,
+)
+
+/** What you did with others: friends by name, your own words, and what you started. */
+@Serializable
+data class ExportedSocialDto(
+    val friends: List<String> = emptyList(),
+    val crew: String? = null,
+    val comments: List<String> = emptyList(),
+    val blocked: List<String> = emptyList(),
+    val segments: List<String> = emptyList(),
+    val bets: List<String> = emptyList(),
+    /** The Mondays of the weeks. */
+    val treasuresFound: List<String> = emptyList(),
+    val plus: String? = null,
 )

@@ -25,18 +25,14 @@
     <string name="home_night">%1$s night</string>
     <string name="home_outside">%1$s, %2$s°</string>
     <string name="settings_sky">Living sky</string>
-    <string name="licences_title">Licences</string>
+    <string name="licences_title">Credits</string>
     <string name="licences_data">Data</string>
-    <string name="licences_software">Software</string>
     <string name="licence_weather">Weather data by Open-Meteo.com</string>
     <string name="licence_weather_text">CC BY 4.0. Rounded for the app.</string>
     <string name="licence_streets">© OpenStreetMap contributors</string>
     <string name="licence_streets_text">Map data, ODbL</string>
     <string name="licence_tiles">© OpenMapTiles, OpenFreeMap</string>
     <string name="licence_tiles_text">Map style and tiles</string>
-    <string name="licence_font">Outfit</string>
-    <string name="licence_font_text">Typeface, SIL Open Font License 1.1</string>
-    <string name="licence_apache">Apache License 2.0</string>
     <string name="home_offline">Offline. Showing saved data.</string>
     <!-- Beats per minute, after a heart rate -->
     <string name="unit_bpm">bpm</string>
@@ -1742,4 +1738,30 @@
     <string name="plus_waiting">The store is still waiting for the payment.</string>
     <string name="plus_failed">That didn't work. Nothing was paid.</string>
     <string name="plus_none">No purchase found for this account.</string>
+
+    <!-- Legal: Settings, and the page before the first use -->
+    <string name="legal_title">Legal</string>
+    <string name="legal_terms">Terms of use</string>
+    <string name="legal_privacy">Privacy policy</string>
+    <string name="legal_rules">Community rules</string>
+    <string name="legal_blocked">Blocked people</string>
+    <string name="legal_software">Open-source software</string>
+    <string name="legal_health">FitPlatform isn't medical advice. Ask a doctor before you start or change your training.</string>
+    <string name="agree_title">Before you run</string>
+    <string name="agree_terms">I'm 16 or older and agree to the terms and the community rules</string>
+    <string name="agree_health">FitPlatform may use my health data, like heart rate, to show and plan my training</string>
+    <string name="agree_go">Agree and continue</string>
+    <string name="safety_open">Report or block</string>
+    <string name="safety_what">What's wrong?</string>
+    <string name="safety_rude">Rude or hateful</string>
+    <string name="safety_spam">Spam</string>
+    <string name="safety_fake">Fake runs or person</string>
+    <string name="safety_other">Something else</string>
+    <string name="safety_thanks">Thanks, we'll look at it.</string>
+    <string name="safety_block">Block %1$s</string>
+    <string name="safety_block_ok">Block</string>
+    <string name="safety_block_title">Block %1$s?</string>
+    <string name="safety_block_text">You won't see each other any more. They aren't told.</string>
+    <string name="safety_unblock">Unblock</string>
+    <string name="safety_none">You haven't blocked anyone.</string>
 </resources>

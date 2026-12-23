@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>FitPlatform admin</title>
+<link rel="stylesheet" href="/admin/admin.css">
+<script src="/admin/admin.js" defer></script>
+</head>
+<body>
+<main id="signin">
+  <form id="signin-form">
+    <h1>Admin</h1>
+    <label>Email<input id="email" type="email" autocomplete="username" required></label>
+    <label>Password<input id="password" type="password" autocomplete="current-password" required></label>
+    <button class="main">Sign in</button>
+    <p class="error" id="signin-error" role="alert"></p>
+  </form>
+</main>
+<div id="panel" hidden>
+  <header>
+    <strong>FitPlatform</strong>
+    <nav>
+      <button data-tab="overview">Overview</button>
+      <button data-tab="people">People</button>
+      <button data-tab="reports">Reports <span id="open-reports" class="count" hidden></span></button>
+      <button data-tab="log">Log</button>
+    </nav>
+    <button id="signout">Sign out</button>
+  </header>
+  <p class="error" id="error" role="alert"></p>
+  <section id="overview"><div id="counts" class="counts"></div><div id="switches" class="card"></div></section>
+  <section id="people" hidden><input id="search" type="search" placeholder="Name or email" aria-label="Name or email"><div id="people-list" class="list"></div></section>
+  <section id="reports" hidden><div id="reports-list" class="list"></div></section>
+  <section id="log" hidden><div id="log-list" class="card"></div></section>
+</div>
+<dialog id="ask"><form method="dialog">
+  <h2 id="ask-title"></h2><p id="ask-text"></p>
+  <label id="ask-label">Their email address<input id="ask-input" autocomplete="off"></label>
+  <div class="actions"><button value="no">Cancel</button><button value="yes" class="danger" id="ask-yes"></button></div>
+</form></dialog>
+</body>
+</html>

@@ -50,6 +50,7 @@ import io.fitplatform.designsystem.FitRow
 import io.fitplatform.designsystem.FitSecondaryButton
 import io.fitplatform.designsystem.FitSegments
 import io.fitplatform.designsystem.FitSheet
+import io.fitplatform.designsystem.FitTextButton
 import io.fitplatform.designsystem.FitTextField
 import io.fitplatform.designsystem.RowsCard
 import io.fitplatform.designsystem.SectionTitle
@@ -139,7 +140,10 @@ import io.fitplatform.shared.resources.friends_title
 import io.fitplatform.shared.resources.friends_week
 import io.fitplatform.shared.resources.reminder_off
 import io.fitplatform.shared.resources.reminder_on
+import io.fitplatform.shared.resources.safety_open
 import io.fitplatform.shared.resources.value_percent
+import io.fitplatform.shared.safety.Other
+import io.fitplatform.shared.safety.SafetySheet
 import io.fitplatform.shared.ui.BackButton
 import io.fitplatform.shared.ui.SkyLineText
 import io.fitplatform.shared.ui.SkyTitle
@@ -303,6 +307,7 @@ fun FriendsScreen(onBack: () -> Unit) {
     var removing by remember { mutableStateOf<FriendDto?>(null) }
     var picked by remember { mutableStateOf<FriendDto?>(null) }
     var leaving by remember { mutableStateOf(false) }
+    var other by remember { mutableStateOf<Other?>(null) }
     var crewName by remember { mutableStateOf("") }
     var asking by remember { mutableStateOf(false) }
     var betting by remember { mutableStateOf<FriendDto?>(null) }
@@ -426,8 +431,10 @@ fun FriendsScreen(onBack: () -> Unit) {
             )
             FitSecondaryButton(stringResource(Res.string.bet_ask), { picked = null; plus.need { betting = f } }, Modifier.fillMaxWidth().padding(top = 8.dp).testTag(TestTags.BET_ASK), container = FitColors.Lifted)
             FitSecondaryButton(stringResource(Res.string.friends_remove), { picked = null; removing = f }, Modifier.fillMaxWidth().padding(top = 8.dp), container = FitColors.Lifted)
+            FitTextButton(stringResource(Res.string.safety_open), { picked = null; other = Other(f.id, f.name) }, Modifier.fillMaxWidth().padding(top = 4.dp).testTag(TestTags.SAFETY))
         }
     }
+    other?.let { SafetySheet(it, onBlocked = vm::refresh, onDismiss = { other = null }) }
     removing?.let { f ->
         ConfirmDialog(
             stringResource(Res.string.friends_remove_title, f.name), stringResource(Res.string.friends_remove_text), stringResource(Res.string.friends_remove),

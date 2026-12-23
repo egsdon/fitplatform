@@ -3,7 +3,9 @@ package io.fitplatform.backend.journey
 import io.fitplatform.contracts.api.journey.CityDto
 import java.text.Normalizer
 import java.util.Locale
+import java.util.concurrent.ConcurrentHashMap
 import java.util.zip.GZIPInputStream
+import kotlin.math.abs
 import kotlin.math.asin
 import kotlin.math.cos
 import kotlin.math.sin
@@ -25,11 +27,18 @@ internal fun metersBetween(lat1: Double, lng1: Double, lat2: Double, lng2: Doubl
 
 /**
  * The world's places with 5000 people or more, largest first: GeoNames' cities5000 (geonames.org, CC BY 4.0), without
- * parts of cities and abandoned ones. Read from the file each time, which takes a moment, rather than kept in memory.
+ * parts of cities and abandoned ones. Read from the file rather than kept in memory, but for where each is and those
+ * that were asked for: a ranking asks for the town of every runner.
  */
 @Component
 class Cities {
-    fun find(id: String): City? = read { all -> all.firstOrNull { it.first.id == id }?.first }
+    private val known = ConcurrentHashMap<String, City>()
+
+    /** The latitude and longitude of each, in the file's order. */
+    private val places: DoubleArray by lazy { read { all -> all.flatMap { (c, _) -> sequenceOf(c.lat, c.lng) }.toList().toDoubleArray() } }
+    private val nearest = ConcurrentHashMap<Int, City>()
+
+    fun find(id: String): City? = known[id] ?: read { all -> all.firstOrNull { it.first.id == id }?.first }?.also { known[id] = it }
 
     /** Whose name starts with [text], in any spelling: "vlore" finds Vlorë. Largest first. */
     fun named(text: String, limit: Int): List<City> {
@@ -38,7 +47,20 @@ class Cities {
         return read { all -> all.filter { (c, other) -> fold(c.name).startsWith(wanted) || fold(other).startsWith(wanted) }.take(limit).map { it.first }.toList() }
     }
 
-    fun nearest(lat: Double, lng: Double): City = read { all -> all.minBy { (c, _) -> metersBetween(lat, lng, c.lat, c.lng) }.first }
+    fun nearest(lat: Double, lng: Double): City {
+        var best = 0
+        var away = Double.MAX_VALUE
+        for (i in 0 until places.size / 2) {
+            // Further north or south alone than the best so far: no need to measure it.
+            if (abs(places[2 * i] - lat) * METERS_PER_DEGREE > away) continue
+            val m = metersBetween(lat, lng, places[2 * i], places[2 * i + 1])
+            if (m < away) {
+                best = i
+                away = m
+            }
+        }
+        return nearest.getOrPut(best) { read { all -> all.elementAt(best).first } }
+    }
 
     /** The nearest capitals at least [beyond] metres away. */
     fun capitals(lat: Double, lng: Double, beyond: Double, limit: Int): List<City> = read { all ->
@@ -64,5 +86,8 @@ class Cities {
 
     private companion object {
         val MARKS = Regex("\\p{M}+")
+
+        /** A little less than there are, so that nothing near is passed over. */
+        const val METERS_PER_DEGREE = 111_000.0
     }
 }

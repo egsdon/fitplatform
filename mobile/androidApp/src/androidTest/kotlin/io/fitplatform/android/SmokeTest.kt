@@ -167,6 +167,7 @@ class SmokeTest {
         compose.onNodeWithTag(TestTags.REGISTER_PASSWORD).performTextInput(PASSWORD)
         Espresso.closeSoftKeyboard()
         compose.onNodeWithTag(TestTags.CREATE_ACCOUNT).performScrollTo().performClick()
+        agree()
         // What it is here for: to compete, which leads to its friends.
         await(hasTestTag(TestTags.welcome("COMPETE")), "the welcome page") // its button can be further down
         compose.onNodeWithTag(TestTags.welcome("COMPETE")).performScrollTo().performClick()
@@ -228,6 +229,15 @@ class SmokeTest {
 
     private fun waitUntilListHolds(tag: String, what: String) =
         waitFor(what, TIMEOUT_MS) { runCatching { scrollTo(tag) }.isSuccess }
+
+    /** A new account says yes to the terms, and to the use of health data. */
+    private fun agree() {
+        await(hasTestTag(TestTags.AGREE_TERMS), "the terms")
+        compose.onNodeWithTag(TestTags.AGREE_TERMS).performScrollTo().performClick()
+        compose.onNodeWithTag(TestTags.AGREE_HEALTH).performScrollTo().performClick()
+        scrollTo(TestTags.AGREE_GO)
+        compose.onNodeWithTag(TestTags.AGREE_GO).performClick()
+    }
 
     private fun signIn() {
         await(hasTestTag(TestTags.EMAIL), "the sign-in screen")

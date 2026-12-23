@@ -10,6 +10,7 @@ import io.fitplatform.backend.common.uuid
 import io.fitplatform.backend.friends.FriendRepository
 import io.fitplatform.backend.journey.decodePolyline
 import io.fitplatform.backend.plus.PlusService
+import io.fitplatform.backend.safety.Blocks
 import io.fitplatform.contracts.api.ApiPaths
 import io.fitplatform.contracts.api.activity.StreamMetric
 import io.fitplatform.contracts.api.error.ErrorCodes
@@ -63,6 +64,7 @@ class TownPlay(
     private val sharing: StreetsRepository,
     private val activities: ActivityRepository,
     private val friends: FriendRepository,
+    private val blocks: Blocks,
     private val plus: PlusService,
     private val clock: Clock,
 ) {
@@ -75,7 +77,8 @@ class TownPlay(
         plus.need(userId)
         val monday = monday(now())
         val hidden = hidden(town, monday)
-        val others = if (!shares) emptyList() else sharing.sharers().filter { (id, _) -> id != userId && plus.has(id) && streets.townOf(id)?.id == town.id }
+        val unseen = blocks.hidden(userId)
+        val others = if (!shares) emptyList() else sharing.sharers().filter { (id, _) -> id != userId && id !in unseen && plus.has(id) && streets.townOf(id)?.id == town.id }
         val players = (listOf(userId to friends.name(userId)) + others).toMap()
         val segments = segments(town.id)
         for (player in players.keys) look(player, town.id, segments)
@@ -91,7 +94,7 @@ class TownPlay(
         ).param("players", players.keys).query { rs, _ -> Triple(rs.uuid("segment_id"), rs.uuid("user_id"), rs.getInt("seconds")) }.list().groupBy { it.first }
         // Those most of the players ran first, then the newest.
         return segments.sortedWith(compareByDescending<Segment> { best[it.id]?.size ?: 0 }.thenByDescending { it.n }).take(SHOWN).map { s ->
-            val places = best[s.id].orEmpty().sortedWith(compareBy({ it.third }, { it.second })).map { (_, who, seconds) -> SegmentPlaceDto(players.getValue(who), seconds, you = who == userId) }
+            val places = best[s.id].orEmpty().sortedWith(compareBy({ it.third }, { it.second })).map { (_, who, seconds) -> SegmentPlaceDto(players.getValue(who), seconds, you = who == userId, id = who.toString()) }
             SegmentDto(s.id.toString(), s.street, s.line, s.meters, places, mine = s.userId == userId)
         }
     }

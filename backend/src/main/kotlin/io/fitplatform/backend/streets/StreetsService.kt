@@ -11,6 +11,7 @@ import io.fitplatform.backend.journey.Cities
 import io.fitplatform.backend.journey.City
 import io.fitplatform.backend.journey.decodePolyline
 import io.fitplatform.backend.profile.ProfileRepository
+import io.fitplatform.backend.safety.Blocks
 import io.fitplatform.contracts.api.ApiPaths
 import io.fitplatform.contracts.api.ContractsJson
 import io.fitplatform.contracts.api.activity.StreamMetric
@@ -103,6 +104,10 @@ class StreetsRepository(private val jdbc: JdbcClient) {
     fun sharers(): List<Pair<UUID, String>> =
         jdbc.sql("select user_id, display_name from user_profile where share_streets order by user_id").query { rs, _ -> rs.uuid("user_id") to rs.getString("display_name") }.list()
 
+    /** When the town's streets came, or null while they aren't here. */
+    fun since(cityId: String): Instant? =
+        jdbc.sql("select fetched_at from town_streets where city_id = :c and streets is not null").param("c", cityId).query { rs, _ -> rs.instant("fetched_at") }.optional().orElse(null)
+
     /** The town's streets, or null while they aren't here. */
     fun streets(cityId: String): List<Street>? =
         jdbc.sql("select streets from town_streets where city_id = :c and streets is not null").param("c", cityId)
@@ -137,13 +142,22 @@ class StreetsService(
     private val props: StreetsProperties,
     private val clock: Clock,
     private val profiles: ProfileRepository,
+    private val blocks: Blocks,
 ) {
     private val log = LoggerFactory.getLogger(javaClass)
 
     private class Answer(
-        val runs: List<Pair<UUID, Long>>, val today: LocalDate, val dto: TownStreetsDto, val finder: RouteFinder, val start: Pair<Double, Double>,
-        val town: String, val streets: List<Street>, val work: Work,
-    )
+        val runs: List<Pair<UUID, Long>>, val today: LocalDate, val dto: TownStreetsDto, val start: Pair<Double, Double>,
+        val town: String, val plan: Plan, val work: Work,
+    ) {
+        /** Only for those who ask for a route: it takes as much room as the map. */
+        val finder by lazy { RouteFinder(plan.streets) { street, meters -> plan.map.pieceAt(street, meters)?.let { it !in work.ran } ?: false } }
+    }
+
+    /** A town's streets, the same for all its runners. */
+    private class Plan(val since: Instant, val streets: List<Street>) {
+        val map = StreetMap(streets.map { it.points })
+    }
 
     /** [ago]: the pieces run lately, each with how many days ago. [hidden]: those near where runs start and end, for no one else to see. */
     private class Work(val dto: TownStreetsDto, val ran: Set<Int>, val map: StreetMap, val whole: Map<String, Double>, val ago: Map<Int, Set<Int>>, val hidden: Set<Int>)
@@ -186,17 +200,19 @@ class StreetsService(
             null -> 1
             else -> (days.getValue(o).getValue(piece).size - (mine.work.ago[piece]?.size ?: 0)).coerceAtLeast(1)
         }
-        val names = others.associate { (id, name, _) -> id to name } + (userId to "")
-        val toTake = map.all.filter { mine.streets[map.street(it)].name != null }.groupBy { mine.streets[map.street(it)].name!! }.mapNotNull { (street, pieces) ->
+        // Who holds a street stays true; a name they shouldn't see is left out.
+        val hidden = blocks.hidden(userId)
+        val names = others.associate { (id, name, _) -> id to if (id in hidden) "Someone" else name } + (userId to "")
+        val toTake = map.all.filter { mine.plan.streets[map.street(it)].name != null }.groupBy { mine.plan.streets[map.street(it)].name!! }.mapNotNull { (street, pieces) ->
             val first = pieces.filter { it in owner }.groupBy { owner.getValue(it) }.mapValues { (_, p) -> p.sumOf(map::length) }.maxByOrNull { it.value }?.key
             if (first == null || first == userId) return@mapNotNull null
             var got = 0.0
             val enough = pieces.sortedBy(::missing).first { got += map.length(it); got > mine.work.whole.getValue(street) / 2 }
             StreetToTakeDto(street, names.getValue(first), missing(enough).coerceAtLeast(1))
         }
-        return territory(mine.streets, map, mine.work.whole, held).copy(
+        return territory(mine.plan.streets, map, mine.work.whole, held).copy(
             sharing = true,
-            names = named(mine.streets, map, mine.work.whole, held).map { it.name }.sorted(),
+            names = named(mine.plan.streets, map, mine.work.whole, held).map { it.name }.sorted(),
             toTake = toTake.sortedWith(compareBy({ it.days }, { it.name })),
             others = others.map { (id, name, _) ->
                 StreetOwnerDto(name, map.meters { owner[it] == id }, map.lines { owner[it] == id }.map(ActivityMetrics::encodePolyline))
@@ -212,17 +228,18 @@ class StreetsService(
         val today = LocalDate.ofInstant(clock.instant(), zone)
         answers[userId]?.takeIf { it.runs == state && it.today == today }?.let { return it.dto }
         val town = town(runs)
-        val streets = repo.streets(town.id)
-        if (streets == null) {
+        val plan = plan(town.id)
+        if (plan == null) {
             repo.want(town.id, now())
             if (props.whenOpened && looking.compareAndSet(false, true)) {
                 Thread.ofVirtual().start { try { lookUp() } finally { looking.set(false) } }
             }
             return TownStreetsDto(StreetsStatus.LOOKING, town.name)
         }
-        val work = work(userId, town, streets, runs, zone, today)
-        val finder = RouteFinder(streets) { street, meters -> work.map.pieceAt(street, meters)?.let { it !in work.ran } ?: false }
-        answers[userId] = Answer(state, today, work.dto, finder, usualStart(mostlyAt(runs)), town.id, streets, work)
+        val work = work(userId, town, plan, runs, zone, today)
+        // Those who haven't been here since are worked out when they are.
+        answers.values.removeIf { it.today < today.minusDays(1) }
+        answers[userId] = Answer(state, today, work.dto, usualStart(mostlyAt(runs)), town.id, plan, work)
         return work.dto
     }
 
@@ -233,7 +250,7 @@ class StreetsService(
         if (alone(userId).status != StreetsStatus.READY) return null
         val a = answers[userId] ?: return null
         val city = cities.find(a.town) ?: return null
-        return Town(city.id, city.name, city.lat, city.lng, a.streets, a.work.map)
+        return Town(city.id, city.name, city.lat, city.lng, a.plan.streets, a.work.map)
     }
 
     /** Loops of about [meters] from where they usually start, along streets not run yet. */
@@ -256,6 +273,13 @@ class StreetsService(
     private fun usualStart(runs: List<StreetRun>): Pair<Double, Double> =
         runs.takeLast(LATEST).let { r -> r.map { it.lat }.sorted()[r.size / 2] to r.map { it.lng }.sorted()[r.size / 2] }
 
+    private val plans = ConcurrentHashMap<String, Plan>()
+
+    private fun plan(cityId: String): Plan? {
+        val since = repo.since(cityId) ?: return null
+        return plans.compute(cityId) { _, old -> old?.takeIf { it.since == since } ?: repo.streets(cityId)?.let { Plan(since, it) } }
+    }
+
     private fun mostlyAt(runs: List<StreetRun>): List<StreetRun> = runs.groupBy { (it.lat * 10).roundToInt() to (it.lng * 10).roundToInt() }.values.maxBy { it.size }
 
     /** The town where most of their runs start; null without a run outside. */
@@ -267,8 +291,9 @@ class StreetsService(
         return cities.nearest(most.map { it.lat }.average(), most.map { it.lng }.average())
     }
 
-    private fun work(userId: UUID, town: City, streets: List<Street>, runs: List<StreetRun>, zone: ZoneId, today: LocalDate): Work {
-        val map = StreetMap(streets.map { it.points })
+    private fun work(userId: UUID, town: City, plan: Plan, runs: List<StreetRun>, zone: ZoneId, today: LocalDate): Work {
+        val map = plan.map
+        val streets = plan.streets
         val whole = HashMap<String, Double>()
         map.metersByStreet().forEachIndexed { i, m -> streets[i].name?.let { whole.merge(it, m, Double::plus) } }
         val done = HashMap<String, Double>()

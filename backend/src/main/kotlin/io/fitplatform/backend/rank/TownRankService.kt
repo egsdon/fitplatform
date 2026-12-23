@@ -5,6 +5,7 @@ import io.fitplatform.backend.common.toOffsetDateTime
 import io.fitplatform.backend.common.userId
 import io.fitplatform.backend.common.uuid
 import io.fitplatform.backend.profile.ProfileRepository
+import io.fitplatform.backend.safety.Blocks
 import io.fitplatform.backend.streets.StreetsService
 import io.fitplatform.contracts.api.ApiPaths
 import io.fitplatform.contracts.api.rank.TownRankDto
@@ -90,14 +91,16 @@ class TownRankService(
     private val repo: TownRankRepository,
     private val streets: StreetsService,
     private val points: RunnerPoints,
+    private val blocks: Blocks,
 ) {
     fun of(userId: UUID): TownRankDto {
         val town = streets.townOf(userId) ?: return TownRankDto(joined = repo.joined(userId))
         if (!repo.joined(userId)) return TownRankDto(town.name)
-        val runners = repo.runners().filter { (id, _) -> id == userId || streets.townOf(id)?.id == town.id }
+        val hidden = blocks.hidden(userId)
+        val runners = repo.runners().filter { (id, _) -> id == userId || id !in hidden && streets.townOf(id)?.id == town.id }
         return TownRankDto(
             town.name, joined = true,
-            runners = runners.map { (id, name) -> TownRunnerDto(name, points.of(id).month, you = id == userId) }.sortedWith(compareByDescending<TownRunnerDto> { it.points }.thenBy { it.name }),
+            runners = runners.map { (id, name) -> TownRunnerDto(name, points.of(id).month, you = id == userId, id = id.toString()) }.sortedWith(compareByDescending<TownRunnerDto> { it.points }.thenBy { it.name }),
         )
     }
 

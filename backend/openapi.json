@@ -25,6 +25,10 @@
       "description": "Imported activities: list, detail, time series, records."
     },
     {
+      "name": "Admin",
+      "description": "What the admin panel at /admin uses. For admins only: anyone else gets `403`."
+    },
+    {
       "name": "Auth",
       "description": "Accounts, sign-in and tokens."
     },
@@ -91,6 +95,10 @@
     {
       "name": "PushDevice",
       "description": "Phones that receive silent pushes, which make the app refresh."
+    },
+    {
+      "name": "Safety",
+      "description": "Reporting and blocking people."
     },
     {
       "name": "ScheduledWorkout",
@@ -798,6 +806,270 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/WatchSetsDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        }
+      }
+    },
+    "/api/v1/admin/overview": {
+      "get": {
+        "tags": [
+          "Admin"
+        ],
+        "summary": "Counts, switches and what admins did last",
+        "operationId": "adminOverview",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminOverviewDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        }
+      }
+    },
+    "/api/v1/admin/people": {
+      "get": {
+        "tags": [
+          "Admin"
+        ],
+        "summary": "Accounts, the newest first",
+        "description": "At most 100, without routes or health data.",
+        "operationId": "adminPeople",
+        "parameters": [
+          {
+            "name": "q",
+            "in": "query",
+            "required": false,
+            "description": "A part of the name or the email.",
+            "schema": {
+              "type": "string",
+              "default": ""
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/AdminPersonDto"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        }
+      }
+    },
+    "/api/v1/admin/people/{id}": {
+      "post": {
+        "tags": [
+          "Admin"
+        ],
+        "summary": "Do something about an account",
+        "description": "The owner's and your own can't be changed. Only the owner changes admins. `DELETE` needs their email in `confirm`.",
+        "operationId": "adminChange",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "The account's id.",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/IdempotencyKey"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AdminPersonRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminOverviewDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        }
+      }
+    },
+    "/api/v1/admin/reports": {
+      "get": {
+        "tags": [
+          "Admin"
+        ],
+        "summary": "Open reports, the oldest first",
+        "operationId": "adminReports",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/AdminReportDto"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        }
+      }
+    },
+    "/api/v1/admin/reports/{id}": {
+      "post": {
+        "tags": [
+          "Admin"
+        ],
+        "summary": "Settle a report",
+        "description": "And the others about the same thing.",
+        "operationId": "adminSettle",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "The report's id.",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/IdempotencyKey"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AdminReportRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/AdminReportDto"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        }
+      }
+    },
+    "/api/v1/admin/switches": {
+      "put": {
+        "tags": [
+          "Admin"
+        ],
+        "summary": "Turn a switch",
+        "description": "Counts at once, over the server's own settings. `409` when the server can't do it.",
+        "operationId": "adminTurn",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/IdempotencyKey"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AdminSwitchRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminOverviewDto"
                 }
               }
             }
@@ -3762,6 +4034,52 @@
         }
       }
     },
+    "/api/v1/me/terms": {
+      "put": {
+        "tags": [
+          "Account"
+        ],
+        "summary": "Agree to the terms",
+        "description": "And to the app using the health data you give it. The version you agreed to is in `GET /me/account`.",
+        "operationId": "accountAgree",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/IdempotencyKey"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AgreeRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AccountDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        }
+      }
+    },
     "/api/v1/plan-advice": {
       "get": {
         "tags": [
@@ -4652,6 +4970,171 @@
                 }
               }
             }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        }
+      }
+    },
+    "/api/v1/safety/blocks": {
+      "get": {
+        "tags": [
+          "Safety"
+        ],
+        "summary": "Whom you blocked",
+        "operationId": "safetyBlocked",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/BlockedDto"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Safety"
+        ],
+        "summary": "Block someone",
+        "description": "You stop being friends, neither sees the other anywhere, and their comments under your runs go. They aren't told.",
+        "operationId": "safetyBlock",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/IdempotencyKey"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BlockRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/BlockedDto"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        }
+      }
+    },
+    "/api/v1/safety/blocks/{id}": {
+      "delete": {
+        "tags": [
+          "Safety"
+        ],
+        "summary": "Take a block back",
+        "description": "It doesn't make you friends again.",
+        "operationId": "safetyUnblock",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "Their id.",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/IdempotencyKey"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/BlockedDto"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        }
+      }
+    },
+    "/api/v1/safety/reports": {
+      "post": {
+        "tags": [
+          "Safety"
+        ],
+        "summary": "Report someone, or their comment",
+        "description": "The server's admins see it. At most 20 a day.",
+        "operationId": "safetyReport",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/IdempotencyKey"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReportRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "No Content"
           },
           "400": {
             "$ref": "#/components/responses/BadRequest"
@@ -5572,7 +6055,8 @@
         "type": "object",
         "required": [
           "email",
-          "createdAt"
+          "createdAt",
+          "termsVersion"
         ],
         "properties": {
           "email": {
@@ -5587,6 +6071,10 @@
           "createdAt": {
             "type": "string",
             "format": "date-time"
+          },
+          "termsVersion": {
+            "type": "integer",
+            "format": "int32"
           }
         }
       },
@@ -6006,6 +6494,244 @@
           }
         }
       },
+      "AdminLogDto": {
+        "type": "object",
+        "required": [
+          "at",
+          "admin",
+          "action"
+        ],
+        "properties": {
+          "at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "admin": {
+            "type": "string"
+          },
+          "action": {
+            "type": "string"
+          },
+          "about": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      },
+      "AdminOverviewDto": {
+        "type": "object",
+        "required": [
+          "accounts",
+          "newThisWeek",
+          "activeThisWeek",
+          "activities",
+          "shutOut",
+          "openReports",
+          "switches",
+          "log"
+        ],
+        "properties": {
+          "accounts": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "newThisWeek": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "activeThisWeek": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "activities": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "shutOut": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "openReports": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "switches": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AdminSwitchDto"
+            }
+          },
+          "log": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AdminLogDto"
+            }
+          }
+        }
+      },
+      "AdminPersonDto": {
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "email",
+          "joinedAt",
+          "activities",
+          "shutOut",
+          "admin",
+          "owner"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "email": {
+            "type": "string"
+          },
+          "joinedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "lastSeenAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "activities": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "shutOut": {
+            "type": "boolean"
+          },
+          "admin": {
+            "type": "boolean"
+          },
+          "owner": {
+            "type": "boolean"
+          },
+          "plusGiftUntil": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          }
+        }
+      },
+      "AdminPersonRequest": {
+        "type": "object",
+        "required": [
+          "action"
+        ],
+        "properties": {
+          "action": {
+            "$ref": "#/components/schemas/PersonAction"
+          },
+          "confirm": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      },
+      "AdminReportDto": {
+        "type": "object",
+        "required": [
+          "id",
+          "at",
+          "reason",
+          "person",
+          "email",
+          "name"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "reason": {
+            "type": "string"
+          },
+          "person": {
+            "type": "string"
+          },
+          "email": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "words": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "by": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      },
+      "AdminReportRequest": {
+        "type": "object",
+        "required": [
+          "action"
+        ],
+        "properties": {
+          "action": {
+            "$ref": "#/components/schemas/ReportAction"
+          }
+        }
+      },
+      "AdminSwitchDto": {
+        "type": "object",
+        "required": [
+          "name",
+          "on",
+          "works"
+        ],
+        "properties": {
+          "name": {
+            "$ref": "#/components/schemas/Switch"
+          },
+          "on": {
+            "type": "boolean"
+          },
+          "works": {
+            "type": "boolean"
+          }
+        }
+      },
+      "AdminSwitchRequest": {
+        "type": "object",
+        "required": [
+          "name",
+          "on"
+        ],
+        "properties": {
+          "name": {
+            "$ref": "#/components/schemas/Switch"
+          },
+          "on": {
+            "type": "boolean"
+          }
+        }
+      },
       "AdviceAnswerRequest": {
         "type": "object",
         "required": [
@@ -6157,6 +6883,18 @@
           },
           "lowHrv": {
             "type": "boolean"
+          }
+        }
+      },
+      "AgreeRequest": {
+        "type": "object",
+        "required": [
+          "version"
+        ],
+        "properties": {
+          "version": {
+            "type": "integer",
+            "format": "int32"
           }
         }
       },
@@ -6406,6 +7144,32 @@
           "LOST",
           "BOTH_LOST"
         ]
+      },
+      "BlockRequest": {
+        "type": "object",
+        "required": [
+          "person"
+        ],
+        "properties": {
+          "person": {
+            "type": "string"
+          }
+        }
+      },
+      "BlockedDto": {
+        "type": "object",
+        "required": [
+          "id",
+          "name"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          }
+        }
       },
       "BodySnapshotDto": {
         "type": "object",
@@ -8698,6 +9462,20 @@
           }
         }
       },
+      "PersonAction": {
+        "type": "string",
+        "enum": [
+          "SHUT_OUT",
+          "LET_IN",
+          "SIGN_OUT",
+          "GIVE_PLUS",
+          "TAKE_PLUS",
+          "CLEAR_NAME",
+          "MAKE_ADMIN",
+          "TAKE_ADMIN",
+          "DELETE"
+        ]
+      },
       "PersonalRecordDto": {
         "type": "object",
         "required": [
@@ -10023,6 +10801,44 @@
           }
         }
       },
+      "ReportAction": {
+        "type": "string",
+        "enum": [
+          "KEEP",
+          "REMOVE",
+          "REMOVE_AND_SHUT_OUT"
+        ]
+      },
+      "ReportReason": {
+        "type": "string",
+        "enum": [
+          "RUDE",
+          "SPAM",
+          "FAKE",
+          "OTHER"
+        ]
+      },
+      "ReportRequest": {
+        "type": "object",
+        "required": [
+          "person",
+          "reason"
+        ],
+        "properties": {
+          "person": {
+            "type": "string"
+          },
+          "comment": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "reason": {
+            "$ref": "#/components/schemas/ReportReason"
+          }
+        }
+      },
       "ResetPasswordRequest": {
         "type": "object",
         "required": [
@@ -10114,7 +10930,8 @@
           "id",
           "name",
           "text",
-          "you"
+          "you",
+          "by"
         ],
         "properties": {
           "id": {
@@ -10128,6 +10945,9 @@
           },
           "you": {
             "type": "boolean"
+          },
+          "by": {
+            "type": "string"
           }
         }
       },
@@ -10411,7 +11231,8 @@
         "required": [
           "name",
           "seconds",
-          "you"
+          "you",
+          "id"
         ],
         "properties": {
           "name": {
@@ -10423,6 +11244,9 @@
           },
           "you": {
             "type": "boolean"
+          },
+          "id": {
+            "type": "string"
           }
         }
       },
@@ -11309,6 +12133,13 @@
           "READY"
         ]
       },
+      "Switch": {
+        "type": "string",
+        "enum": [
+          "OPEN_SIGN_UP",
+          "PLUS_REQUIRED"
+        ]
+      },
       "SyncChangeDto": {
         "type": "object",
         "required": [
@@ -11581,7 +12412,8 @@
         "required": [
           "name",
           "points",
-          "you"
+          "you",
+          "id"
         ],
         "properties": {
           "name": {
@@ -11593,6 +12425,9 @@
           },
           "you": {
             "type": "boolean"
+          },
+          "id": {
+            "type": "string"
           }
         }
       },

@@ -5,7 +5,7 @@ import kotlin.time.Instant
 import kotlinx.serialization.Serializable
 
 @Serializable
-data class SegmentPlaceDto(val name: String, val seconds: Int, val you: Boolean = false)
+data class SegmentPlaceDto(val name: String, val seconds: Int, val you: Boolean = false, val id: String = "")
 
 /** A stretch of road and the best time of each runner who plays in town, fastest first. [line] is an encoded polyline. */
 @Serializable

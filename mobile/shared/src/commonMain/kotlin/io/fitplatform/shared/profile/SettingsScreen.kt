@@ -7,7 +7,7 @@ import io.fitplatform.shared.activities.rememberFilePicker
 import io.fitplatform.shared.resources.action_dismiss
 import io.fitplatform.shared.resources.import_text
 import io.fitplatform.shared.resources.import_title
-import io.fitplatform.shared.resources.licences_title
+import io.fitplatform.shared.resources.legal_title
 import io.fitplatform.shared.resources.plan_history
 import io.fitplatform.shared.resources.plus_title
 import io.fitplatform.shared.resources.profile_units
@@ -71,7 +71,7 @@ import org.koin.compose.viewmodel.koinViewModel
 
 /** Settings, opened from Me: your account, what the app is connected to, and how it behaves for you. What is picked is saved right away. */
 @Composable
-fun SettingsScreen(onBack: () -> Unit, onOpenAccount: () -> Unit, onOpenPlanHistory: () -> Unit, onOpenLicences: () -> Unit, onSetUpWatch: () -> Unit, onOpenPlus: () -> Unit) {
+fun SettingsScreen(onBack: () -> Unit, onOpenAccount: () -> Unit, onOpenPlanHistory: () -> Unit, onOpenLegal: () -> Unit, onSetUpWatch: () -> Unit, onOpenPlus: () -> Unit) {
     val vm = koinViewModel<ProfileViewModel>()
     val garmin = koinViewModel<GarminViewModel>()
     val garminState by garmin.state.collectAsStateWithLifecycle()
@@ -216,8 +216,8 @@ fun SettingsScreen(onBack: () -> Unit, onOpenAccount: () -> Unit, onOpenPlanHist
                 }
             }
         }
-        part(key = "licences", top = 28.dp) {
-            RowsCard(listOf({ FitRow(stringResource(Res.string.licences_title), Modifier.testTag(TestTags.LICENCES), onClick = onOpenLicences) }))
+        part(key = "legal", top = 28.dp) {
+            RowsCard(listOf({ FitRow(stringResource(Res.string.legal_title), Modifier.testTag(TestTags.LEGAL), onClick = onOpenLegal) }))
         }
     }
 

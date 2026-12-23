@@ -112,6 +112,7 @@ class ViewModelTest {
         var passwordResult: Outcome<Unit> = Outcome.Success(Unit)
         val passwords = mutableListOf<Pair<String, String>>()
         override suspend fun get() = Outcome.Success(account)
+        override suspend fun agree(version: Int) = Outcome.Success(account.copy(termsVersion = version).also { account = it })
         override suspend fun setPhone(phone: String?) = Outcome.Success(account.copy(phone = phone).also { account = it })
         override suspend fun changePassword(current: String, new: String): Outcome<Unit> {
             passwords += current to new

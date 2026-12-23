@@ -8,6 +8,7 @@ import io.fitplatform.backend.common.toOffsetDateTime
 import io.fitplatform.backend.common.uuid
 import io.fitplatform.backend.plus.PlusService
 import io.fitplatform.backend.rank.RunnerPoints
+import io.fitplatform.backend.safety.Decent
 import io.fitplatform.contracts.api.activity.StreamMetric
 import io.fitplatform.contracts.api.error.ErrorCodes
 import io.fitplatform.contracts.api.error.FieldError
@@ -112,7 +113,7 @@ class FriendRuns(private val jdbc: JdbcClient, private val activities: ActivityR
         order by c.at, c.id
         """,
     ).param("runs", runs.map(UUID::fromString)).param("u", userId).query { rs, _ ->
-        rs.uuid("activity_id").toString() to RunCommentDto(rs.uuid("id").toString(), rs.getString("display_name"), rs.getString("text"), you = rs.uuid("user_id") == userId)
+        rs.uuid("activity_id").toString() to RunCommentDto(rs.uuid("id").toString(), rs.getString("display_name"), rs.getString("text"), you = rs.uuid("user_id") == userId, by = rs.uuid("user_id").toString())
     }.list().groupBy({ it.first }, { it.second })
 
     /** The runner's own runs that people who are still friends cheered or wrote about. */
@@ -164,6 +165,7 @@ class FriendRuns(private val jdbc: JdbcClient, private val activities: ActivityR
         val plain = text.replace(Regex("[\\s\\p{Cntrl}]+"), " ").trim()
         if (plain.isEmpty()) throw ApiException.validation(listOf(FieldError("text", "REQUIRED", "Write a few words")))
         if (plain.length > RunCommentDto.MAX_LENGTH) throw ApiException.validation(listOf(FieldError("text", "TOO_LONG", "Use at most ${RunCommentDto.MAX_LENGTH} characters")))
+        Decent.check(plain, "text")
         val said = jdbc.sql("select count(*) from run_comment where activity_id = :a and user_id = :u").param("a", activity).param("u", userId).query(Int::class.java).single()
         if (said >= EACH) throw ApiException.validation(listOf(FieldError("text", "TOO_MANY", "That's enough under one run")))
         jdbc.sql("insert into run_comment (id, activity_id, user_id, text, at) values (:c, :a, :u, :t, :now)")
@@ -248,6 +250,7 @@ class Crews(private val jdbc: JdbcClient, private val points: RunnerPoints, priv
         val plain = name.trim()
         if (plain.isEmpty()) throw ApiException.validation(listOf(FieldError("name", "REQUIRED", "Give it a name")))
         if (plain.length > CrewDto.MAX_NAME) throw ApiException.validation(listOf(FieldError("name", "TOO_LONG", "Use at most ${CrewDto.MAX_NAME} characters")))
+        Decent.check(plain, "name")
         leave(userId)
         val id = UUID.randomUUID()
         jdbc.sql("insert into crew (id, name, created_at) values (:c, :n, :now)").param("c", id).param("n", plain).param("now", now()).update()

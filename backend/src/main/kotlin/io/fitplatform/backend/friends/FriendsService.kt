@@ -6,6 +6,7 @@ import io.fitplatform.backend.common.userId
 import io.fitplatform.backend.common.uuid
 import io.fitplatform.backend.identity.SignUpRule
 import io.fitplatform.backend.rank.RunnerPoints
+import io.fitplatform.backend.safety.Blocks
 import io.fitplatform.contracts.api.ApiPaths
 import io.fitplatform.contracts.api.error.ErrorCodes
 import io.fitplatform.contracts.api.error.FieldError
@@ -93,7 +94,7 @@ class FriendRepository(private val jdbc: JdbcClient) {
 
 /** One-time codes between people: see V32__friends.sql. */
 @Service
-class Invites(private val repo: FriendRepository, private val jdbc: JdbcClient, private val signUp: SignUpRule, private val clock: Clock) {
+class Invites(private val repo: FriendRepository, private val blocks: Blocks, private val jdbc: JdbcClient, private val signUp: SignUpRule, private val clock: Clock) {
     private val random = SecureRandom()
 
     /** Whether [userId]'s codes let someone new in: the owner's do, and everyone's on a server open to all. */
@@ -118,7 +119,7 @@ class Invites(private val repo: FriendRepository, private val jdbc: JdbcClient, 
         val plain = plain(code)
         val from = repo.inviter(plain, now) ?: throw invalid(field)
         if (from == userId) throw ApiException.validation(listOf(FieldError(field, "OWN_CODE", "This is your own code: send it to a friend")))
-        if (!repo.use(plain, userId, now)) throw invalid(field)
+        if (from in blocks.hidden(userId) || !repo.use(plain, userId, now)) throw invalid(field)
         repo.join(from, userId, now)
     }
 

@@ -1,6 +1,7 @@
 package io.fitplatform.shared.friends
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -16,6 +17,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -53,6 +55,9 @@ import io.fitplatform.shared.resources.friends_said_all
 import io.fitplatform.shared.resources.friends_say
 import io.fitplatform.shared.resources.friends_say_send
 import io.fitplatform.shared.resources.friends_unsay
+import io.fitplatform.shared.resources.safety_open
+import io.fitplatform.shared.safety.Other
+import io.fitplatform.shared.safety.SafetySheet
 import io.fitplatform.shared.ui.TestTags
 import org.jetbrains.compose.resources.stringResource
 
@@ -116,6 +121,7 @@ private fun LastWords(comments: List<RunCommentDto>) {
 @Composable
 internal fun CommentsSheet(runId: String, title: String, comments: List<RunCommentDto>, own: Boolean, s: FriendsState, vm: FriendsViewModel, onDismiss: () -> Unit) {
     var text by rememberSaveable(runId) { mutableStateOf("") }
+    var other by remember { mutableStateOf<Other?>(null) }
     DisposableEffect(runId) { onDispose { vm.saying() } }
     FitSheet(
         title, onDismiss,
@@ -124,7 +130,9 @@ internal fun CommentsSheet(runId: String, title: String, comments: List<RunComme
         Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
             comments.forEach { c ->
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    Column(Modifier.weight(1f)) {
+                    // Someone else's words can be reported.
+                    val about = if (c.you || c.by.isEmpty()) null else Other(c.by, c.name, c.id)
+                    Column(Modifier.weight(1f).then(if (about == null) Modifier else Modifier.clickable(onClickLabel = stringResource(Res.string.safety_open)) { other = about })) {
                         Text(c.name, style = MaterialTheme.typography.bodyMedium, color = if (c.you) FitColors.Accent else FitColors.Muted)
                         Text(c.text, style = MaterialTheme.typography.bodyLarge)
                     }
@@ -137,6 +145,7 @@ internal fun CommentsSheet(runId: String, title: String, comments: List<RunComme
             )
         }
     }
+    other?.let { SafetySheet(it, onBlocked = { onDismiss(); vm.refresh() }, onDismiss = { other = null }) }
 }
 
 private const val SHOWN = 2

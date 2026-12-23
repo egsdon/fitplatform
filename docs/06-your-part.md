@@ -129,6 +129,16 @@ The app talks to your own server: the backend and its database. The server also 
   Leave the last line out to keep it to invited people.
 - **Ready on our side:** the codes, the pages in the app, and limits on how many go out.
 
+## 10. Before the app goes into a store
+
+Nothing here is needed for you and your friends.
+
+- **Who you are, for the terms:** `LEGAL_NAME`, `LEGAL_CONTACT` (an email address people can write to) and `LEGAL_COUNTRY` in the server's settings. A lawyer should read the pages in [legal/](legal/README.md) once.
+- **Store accounts:** Google Play Console (USD 25, once) and the Apple Developer Program (USD 99 a year).
+- **FitPlatform Plus:** it can't take money until a monthly subscription named `plus_monthly` exists in both stores and the server can check a purchase (the `PLUS_` settings in [application.yml](../backend/src/main/resources/application.yml)). Then switch on "Plus costs money" in the admin panel. Until then everyone has every feature.
+- **Before Plus costs money:** Open-Meteo's free weather is for non-commercial use, so a [paid plan](https://open-meteo.com/en/pricing). The public servers for routes between cities (OSRM) and for a town's streets (Overpass) aren't meant for a paid app either: your own, set with `ROADS_BASE_URL` and `STREETS_BASE_URL`.
+- **Admins:** `ADMIN_EMAILS` in the server's settings; without it, the emails in `ALLOWED_EMAILS`. The panel is at `/admin` on your server's address.
+
 ## Optional
 
 - **The AI coach:** a weekly review of your training. Choose Claude (Anthropic) or OpenAI, and create an API key with a spending limit. A review is one or two model calls. It isn't in the app any more: you said you don't need it. Its server part is still there, switched off, so this is only for if you change your mind.
@@ -144,10 +154,9 @@ The following are not needed for an app only you use:
 - a Google Play account;
 - store listings and screenshots;
 - testers;
-- terms of use;
 - a cloud storage bucket.
 
-The drafts in [legal/](legal/README.md) and [store/](store/listing.md) stay, in case you change your mind. The privacy policy is still needed if you apply for Starter (item 2c).
+The drafts in [store/](store/listing.md) stay, in case you change your mind. The privacy policy is still needed if you apply for Starter (item 2c).
 
 ## Checks on your devices
 

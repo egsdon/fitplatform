@@ -63,6 +63,10 @@ interface ReminderSettings {
     fun welcomeDue(): Boolean = false
     fun setWelcomeDue(due: Boolean) {}
 
+    /** The version of the terms whoever is signed in agreed to, as far as this phone knows. */
+    fun termsAgreed(): Int = 0
+    fun setTermsAgreed(version: Int) {}
+
     /** The year whose video was opened from Home. */
     fun yearSeen(): Int? = null
     fun seeYear(year: Int?) {}

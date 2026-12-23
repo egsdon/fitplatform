@@ -15,6 +15,8 @@ import io.fitplatform.shared.gym.GymViewModel
 import io.fitplatform.shared.home.EasyCardBook
 import io.fitplatform.shared.home.YearSeen
 import io.fitplatform.shared.journey.JourneyViewModel
+import io.fitplatform.shared.legal.AgreeViewModel
+import io.fitplatform.shared.legal.TermsBook
 import io.fitplatform.shared.plus.PlusBook
 import io.fitplatform.shared.plus.PlusViewModel
 import io.fitplatform.shared.profile.MyAccountViewModel
@@ -27,6 +29,7 @@ import io.fitplatform.shared.record.RecordViewModel
 import io.fitplatform.shared.record.RunRecorder
 import io.fitplatform.shared.reminders.RivalNews
 import io.fitplatform.shared.reminders.StreetNews
+import io.fitplatform.shared.safety.SafetyViewModel
 import io.fitplatform.shared.sky.SkyModel
 import io.fitplatform.shared.streets.StreetRouteViewModel
 import io.fitplatform.shared.streets.StreetsViewModel
@@ -84,6 +87,9 @@ val sharedModule = module {
     viewModel { RegisterViewModel(get(), get()) }
     viewModel { (email: String) -> ForgotViewModel(ResetPasswordUseCase(get()), email) }
     single { WelcomeBook(get()) }
+    single { TermsBook(get(), get()) }
+    viewModelOf(::AgreeViewModel)
+    viewModelOf(::SafetyViewModel)
     viewModelOf(::WelcomeViewModel)
     viewModel { FriendsViewModel(get(), get(), get(), get(), get()) }
     single { PlusBook(get(), getOrNull()) }
@@ -115,7 +121,7 @@ val sharedModule = module {
     single(createdAtStart = true) {
         MorningReminders(get(), get(), get(), get(), activities = get(), sky = get()).also { r ->
             val widgets = getOrNull<HomeWidgets>()
-            get<SessionManager>().onSignOut { r.clear(); get<RunRecorder>().leave(); get<RunNews>().forget(); get<RivalNews>().forget(); get<PlusBook>().forget(); get<StreetNews>().forget(); get<GymDrafts>().forget(); get<TrophyBook>().forget(); get<RankBook>().forget(); get<YearSeen>().see(null); get<EasyCardBook>().turn(null); get<WelcomeBook>().expect(false); get<SkyModel>().forget(); get<RunPhotos>().forget(); widgets?.update() }
+            get<SessionManager>().onSignOut { r.clear(); get<RunRecorder>().leave(); get<RunNews>().forget(); get<RivalNews>().forget(); get<PlusBook>().forget(); get<StreetNews>().forget(); get<GymDrafts>().forget(); get<TrophyBook>().forget(); get<RankBook>().forget(); get<YearSeen>().see(null); get<EasyCardBook>().turn(null); get<WelcomeBook>().expect(false); get<TermsBook>().forget(); get<SkyModel>().forget(); get<RunPhotos>().forget(); widgets?.update() }
         }
     }
     single { RunNews(get(), get(), get(), training = get(), profiles = get(), journeys = get()) }

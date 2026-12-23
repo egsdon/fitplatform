@@ -1,7 +1,9 @@
 package io.fitplatform.backend.uitest
 
+import io.fitplatform.backend.account.AccountService
 import io.fitplatform.backend.coach.ScriptedCoachModel
 import io.fitplatform.backend.streets.FakeStreets
+import io.fitplatform.contracts.api.account.Terms
 import io.fitplatform.contracts.api.coach.CoachAnswer
 import io.fitplatform.backend.FakeSmtp
 import io.fitplatform.backend.FitPlatformApplication
@@ -90,6 +92,8 @@ fun main() {
     val register = if (first.statusCode() == 403) register(FakeSmtp.code(UiTestAccount.EMAIL)) else first
     check(register.statusCode() == 201) { "Registering the test account failed: ${register.statusCode()} ${register.body()}" }
     val userId = UUID.fromString(ContractsJson.decodeFromString(TokenResponse.serializer(), register.body()).userId)
+    // As someone who has used the app for a while; new accounts are asked.
+    context.getBean(AccountService::class.java).agree(userId, Terms.VERSION)
     // Two days ago, so the list shows it as a recent run whatever day the tests run.
     val run = FitFixtures.intervalRun(start = Instant.now().minus(2, ChronoUnit.DAYS).truncatedTo(ChronoUnit.HOURS))
     val imported = context.getBean(ActivityImportService::class.java).import(userId, "interval-run.fit", run)

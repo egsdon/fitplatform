@@ -32,6 +32,21 @@ Status: **proposal**, except §3.2 auth and profile (**implemented**, Phase 1), 
 | POST | `/me/password` | `{currentPassword, newPassword, refreshToken?}` → `204`; the other devices are signed out. `403 INVALID_CREDENTIALS` for a wrong current password. Ignores `Idempotency-Key`, like `/me/delete` |
 | POST | `/me/delete` | `{password}` → `204`: deletes the account; every table cascades from it, then its stored files are removed. `403 INVALID_CREDENTIALS` for a wrong password (403, not 401, so the app doesn't refresh tokens for nothing); `404` if already deleted, which the app treats as done. Ignores `Idempotency-Key`, so no fingerprint of a request with a password is stored. **Not built yet:** once Garmin is connected (Phase 3), deletion must also deregister the user from Garmin |
 
+| PUT | `/me/terms` | `{version}`: agrees to the terms. `AccountDto.termsVersion` says to which; the app asks again when `Terms.VERSION` is higher |
+
+### Safety
+
+| Method | Path | Notes |
+|---|---|---|
+| POST | `/safety/reports` | Reports a person, or one of their comments; at most 20 a day |
+| GET, POST, DELETE | `/safety/blocks[/{id}]` | Those you blocked. Neither sees the other any more, anywhere |
+
+Names, comments and crew names with a word from `rude-words.txt` are refused.
+
+### Admin
+
+`/admin/**` under the API answers `403` to anyone who isn't an admin: an email in `ADMIN_EMAILS` (`ALLOWED_EMAILS` when unset), or someone one of those made admin. It is asked in the database at each request, so taking the role away works at once. The panel is a page of the server, `/admin`: numbers, people (close, sign out, gift Plus, clear a name, delete), reports, two switches (open sign-up, Plus costs money) and a log of what admins did.
+
 ## 3.3 Activities
 
 **Implemented (Phase 2, backend):** import, list, detail, streams, delete and `GET /me/records`, as described in "As built" below the table. `/sync/changes` is built too (see §3.4).

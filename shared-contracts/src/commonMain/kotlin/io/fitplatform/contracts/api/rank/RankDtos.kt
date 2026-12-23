@@ -4,7 +4,7 @@ import kotlinx.serialization.Serializable
 
 /** A runner in the town's ranking. */
 @Serializable
-data class TownRunnerDto(val name: String, val points: Int, val you: Boolean = false)
+data class TownRunnerDto(val name: String, val points: Int, val you: Boolean = false, val id: String = "")
 
 /**
  * The runners of the town where most of your runs start, most points first. [runners] is empty until you join: only those

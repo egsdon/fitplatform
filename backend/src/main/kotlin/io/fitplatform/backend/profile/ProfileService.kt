@@ -1,6 +1,7 @@
 package io.fitplatform.backend.profile
 
 import io.fitplatform.backend.common.ApiException
+import io.fitplatform.backend.safety.Decent
 import io.fitplatform.contracts.api.error.ErrorCodes
 import io.fitplatform.contracts.api.profile.ProfileDto
 import io.fitplatform.contracts.api.profile.UpdateProfileRequest
@@ -31,6 +32,7 @@ class ProfileService(private val profiles: ProfileRepository, private val clock:
 
         val current = profiles.find(userId, forUpdate = true) ?: throw notFound()
         if (current.version != expectedVersion) throw conflict(current.version)
+        if (req.displayName != current.displayName) Decent.check(req.displayName, "displayName")
 
         val ok = profiles.update(
             userId,

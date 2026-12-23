@@ -1,0 +1,20 @@
+# Not allowed in names, crew names and comments (Safety.kt). Lower case, one a line; plurals are found too.
+asshole
+bastard
+bitch
+cunt
+dickhead
+fag
+faggot
+motherfucker
+nigga
+nigger
+paki
+rapist
+retard
+slut
+spic
+tranny
+twat
+wanker
+whore

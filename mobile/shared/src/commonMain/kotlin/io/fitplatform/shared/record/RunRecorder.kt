@@ -42,6 +42,7 @@ import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.offsetAt
+import kotlinx.serialization.Serializable
 import kotlinx.serialization.SerializationException
 
 /** The phone's GPS. Everything is called, and calls back, on the main thread. */
@@ -78,6 +79,8 @@ data class RecordState(
     val saving: Boolean = false,
     /** The workout it follows; before the start, the one picked. */
     val guide: Guide? = null,
+    /** The route it follows, and how it stands with it. */
+    val way: WayState? = null,
 ) {
     val active: Boolean get() = phase != RecordPhase.READY
 }
@@ -112,6 +115,7 @@ class RunRecorder(
     }
 
     private var run: Run? = null
+    private var follower: WayFollower? = null
     private var units = UnitSystem.METRIC
     private var pausedAt = 0L
     private var drawnAt = 0L
@@ -140,6 +144,13 @@ class RunRecorder(
 
     /** Follow this workout; null for none. */
     fun follow(workout: WorkoutDefinition?) = _state.update { if (it.active) it else it.copy(guide = workout?.let(::Guide), sport = workout?.sport ?: it.sport) }
+
+    /** Follow this route, an encoded polyline; null for none. */
+    fun followWay(line: String?) {
+        if (_state.value.active) return
+        follower = line?.let(WayFollower::of)
+        _state.update { it.copy(way = follower?.state) }
+    }
 
     /** On to the workout's next step. */
     fun nextStep() {
@@ -170,7 +181,7 @@ class RunRecorder(
             say()
             _state.value.guide?.let { sayStep(it) }
         }
-        _state.value.guide?.let { keep(r, it) }
+        keep(r)
         tick()
     }
 
@@ -228,8 +239,10 @@ class RunRecorder(
                 // The time since it broke off passed too, whatever the phone did.
                 val elapsed = maxOf((clock.now() - open.startAt).inWholeMilliseconds, open.points.lastOrNull()?.elapsedMs ?: 0)
                 run = Run(open.id, open.sport, open.startAt, Tracker(open.sport, open.points), gps.now() - elapsed)
+                val followed = open.guide?.let(::followedOf)
+                follower = followed?.way?.let(WayFollower::of)
                 pausedAt = gps.now() - elapsed + maxOf(open.points.lastOrNull()?.elapsedMs ?: 0, open.timerMs)
-                _state.update { it.copy(phase = RecordPhase.PAUSED, sport = open.sport, distanceM = run!!.tracker.distanceM, timerMs = open.timerMs, runningSince = null, guide = open.guide?.let(::guideOf)) }
+                _state.update { it.copy(phase = RecordPhase.PAUSED, sport = open.sport, distanceM = run!!.tracker.distanceM, timerMs = open.timerMs, runningSince = null, guide = followed?.guide, way = follower?.state) }
                 loadUnits()
                 run?.let { it.marks = marks(it); it.markedAt = null }
                 draw()
@@ -262,6 +275,7 @@ class RunRecorder(
 
     private fun clear() {
         run = null
+        follower = null
         said = null
         ticking?.cancel()
         gps.stop()
@@ -288,6 +302,7 @@ class RunRecorder(
             say()
             mark(r)
             guide(r)
+            if (good) way(fix, r.tracker.speedMps(elapsed))
         } else {
             _state.update { it.copy(found = good, here = if (good) fix.lat to fix.lng else it.here) }
             // Forgotten on pause, it shouldn't empty the battery. Resume finds the place again.
@@ -320,6 +335,18 @@ class RunRecorder(
         if (cue != RunCue.BUZZ) scope.launch { voice.say(words(text()), hype = cue == RunCue.HYPE) }
     }
 
+    /** A route was picked to be led along it: turns are said whatever a kilometre says, and never shouted. */
+    private fun way(fix: Fix, speedMps: Double?) {
+        val f = follower ?: return
+        val cues = f.move(fix.lat, fix.lng, speedMps)
+        _state.update { it.copy(way = f.state) }
+        val voice = voice ?: return
+        for (cue in cues) {
+            voice.buzz(if (cue is WayCue.Now && cue.turn == Turn.LEFT) 1 else 2)
+            scope.launch { voice.say(words(WayWords.say(cue, units)), hype = false) }
+        }
+    }
+
     private fun guide(r: Run) {
         val s = _state.value
         val g = s.guide ?: return
@@ -330,7 +357,7 @@ class RunRecorder(
 
     private fun moveTo(r: Run, g: Guide) {
         _state.update { it.copy(guide = g) }
-        keep(r, g)
+        keep(r)
         sayStep(g)
     }
 
@@ -340,12 +367,14 @@ class RunRecorder(
         cue(cue, 3) { if (step != null) CueWords.step(step, g.definition.sport, units) else CueWords.done(cue) }
     }
 
-    private fun keep(r: Run, g: Guide) {
-        scope.launch(disk) { store.guide(r.id, ContractsJson.encodeToString(Guide.serializer(), g)) }
+    /** What it follows, for a recording that is broken off. */
+    private fun keep(r: Run) {
+        val followed = Followed(_state.value.guide, follower?.state?.line)
+        if (followed.guide != null || followed.way != null) scope.launch(disk) { store.guide(r.id, ContractsJson.encodeToString(Followed.serializer(), followed)) }
     }
 
-    private fun guideOf(json: String): Guide? = try {
-        ContractsJson.decodeFromString(Guide.serializer(), json)
+    private fun followedOf(json: String): Followed? = try {
+        ContractsJson.decodeFromString(Followed.serializer(), json)
     } catch (_: SerializationException) {
         null
     }
@@ -385,5 +414,8 @@ class RunRecorder(
         const val FORGOTTEN_MS = 600_000L
     }
 }
+
+@Serializable
+private data class Followed(val guide: Guide? = null, val way: String? = null)
 
 private fun TrackPoint.place() = lat to lng

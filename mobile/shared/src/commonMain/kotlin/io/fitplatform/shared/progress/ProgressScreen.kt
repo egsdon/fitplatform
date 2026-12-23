@@ -71,6 +71,7 @@ import io.fitplatform.shared.activities.ActivityFormat
 import io.fitplatform.shared.calendar.TrainingFormat
 import io.fitplatform.shared.calendar.WorkoutDrafts
 import io.fitplatform.shared.calendar.WorkoutWords
+import io.fitplatform.shared.rank.RankCard
 import io.fitplatform.shared.resolve
 import io.fitplatform.shared.resources.Res
 import io.fitplatform.shared.resources.action_try_again
@@ -125,6 +126,7 @@ import io.fitplatform.shared.resources.progress_your_longest
 import io.fitplatform.shared.resources.runs_count
 import io.fitplatform.shared.resources.streets_title
 import io.fitplatform.shared.resources.tab_progress
+import io.fitplatform.shared.resources.then_title
 import io.fitplatform.shared.resources.trophies_count
 import io.fitplatform.shared.resources.trophies_title
 import io.fitplatform.shared.resources.vo2max_add_you
@@ -150,7 +152,7 @@ import org.koin.compose.viewmodel.koinViewModel
 /** The Progress tab: where you ran, how much each week, and what it did to your fitness. */
 @Composable
 fun ProgressScreen(
-    onOpenActivity: (String) -> Unit, onOpenYear: () -> Unit = {}, onOpenJourney: () -> Unit = {}, onOpenTrophies: () -> Unit = {}, onOpenGym: () -> Unit = {},
+    onOpenActivity: (String) -> Unit, onOpenYear: () -> Unit = {}, onOpenJourney: () -> Unit = {}, onOpenTrophies: () -> Unit = {}, onOpenGym: () -> Unit = {}, onOpenRank: () -> Unit = {}, onOpenThenNow: () -> Unit = {},
     onOpenStreets: () -> Unit = {},
 ) {
     val vm = koinViewModel<ProgressViewModel>()
@@ -176,7 +178,7 @@ fun ProgressScreen(
         if (s.offline) part(key = "offline") { SmallNote(stringResource(Res.string.progress_offline), Modifier.padding(bottom = 12.dp)) }
         s.error?.takeIf { p != null }?.let { part(key = "error") { MessageBanner(it, Modifier.padding(bottom = 12.dp), isError = true) } }
         when {
-            p != null -> progressParts(p, s, vm, onOpenActivity, onOpenYear, onOpenJourney, onOpenTrophies, onOpenGym, onOpenStreets)
+            p != null -> progressParts(p, s, vm, onOpenActivity, onOpenYear, onOpenJourney, onOpenTrophies, onOpenGym, onOpenStreets, onOpenRank, onOpenThenNow)
             s.loading -> loadingPart()
             else -> part(key = "failed") {
                 EmptyState(
@@ -290,6 +292,8 @@ private fun LazyListScope.progressParts(
     onOpenTrophies: () -> Unit,
     onOpenGym: () -> Unit,
     onOpenStreets: () -> Unit,
+    onOpenRank: () -> Unit,
+    onOpenThenNow: () -> Unit,
 ) {
     val none = p.weeks.none { it.runs > 0 }
     part(key = "total") {
@@ -303,6 +307,7 @@ private fun LazyListScope.progressParts(
     val meters = s.thisYear
     val trophies = s.trophies
     val age = p.garminFitnessAge
+    s.rank?.let { part(key = "rank", top = 16.dp) { RankCard(it, onOpenRank) } }
     if (meters != null || trophies != null || age != null) {
         part(key = "year", top = 16.dp) {
             RowsCard(
@@ -324,6 +329,7 @@ private fun LazyListScope.progressParts(
                             )
                         }
                     },
+                    meters?.let { { FitRow(stringResource(Res.string.then_title), Modifier.testTag(TestTags.OPEN_THEN), onClick = onOpenThenNow) } },
                     { FitRow(stringResource(Res.string.journey_title), Modifier.testTag(TestTags.OPEN_JOURNEY), onClick = onOpenJourney) },
                     { FitRow(stringResource(Res.string.streets_title), Modifier.testTag(TestTags.OPEN_STREETS), onClick = onOpenStreets) },
                     { FitRow(stringResource(Res.string.gym_title), Modifier.testTag(TestTags.OPEN_GYM), onClick = onOpenGym) },

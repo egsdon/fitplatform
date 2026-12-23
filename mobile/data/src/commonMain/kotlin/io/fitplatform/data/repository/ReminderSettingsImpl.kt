@@ -44,6 +44,10 @@ class ReminderSettingsImpl(private val settings: Settings) : ReminderSettings {
         if (names.isEmpty()) settings.remove(TROPHIES) else settings.putString(TROPHIES, names.sorted().joinToString(","))
     }
 
+    override fun rankSeen(): Int = settings.getInt(RANK, 0)
+
+    override fun seeRank(steps: Int) = settings.putInt(RANK, steps)
+
     override fun yearSeen(): Int? = settings.getIntOrNull(YEAR)
 
     override fun seeYear(year: Int?) {
@@ -59,6 +63,7 @@ class ReminderSettingsImpl(private val settings: Settings) : ReminderSettings {
         const val STYLE = "notify_style"
         const val SEEN = "notify_seen_up_to"
         const val YEAR = "year_seen"
+        const val RANK = "rank_seen"
         const val TROPHIES = "trophies_seen"
     }
 }

@@ -41,7 +41,6 @@ import io.fitplatform.contracts.units.Units
 import io.fitplatform.contracts.workout.WorkoutDefinition
 import io.fitplatform.designsystem.FitCard
 import io.fitplatform.designsystem.FitColors
-import io.fitplatform.designsystem.FitIcons
 import io.fitplatform.designsystem.FitPrimaryButton
 import io.fitplatform.designsystem.FitSecondaryButton
 import io.fitplatform.designsystem.FitSegments
@@ -61,6 +60,7 @@ import io.fitplatform.shared.UiText
 import io.fitplatform.shared.activities.ActivityFormat
 import io.fitplatform.shared.activities.LiveRunMap
 import io.fitplatform.shared.activities.RouteGeometry
+import io.fitplatform.shared.activities.decodePolyline
 import io.fitplatform.shared.calendar.ConfirmDialog
 import io.fitplatform.shared.resolve
 import io.fitplatform.shared.resources.Res
@@ -152,6 +152,7 @@ class RecordViewModel(
     fun pick(sport: Sport) = recorder.pick(sport)
     fun follow(workout: WorkoutDefinition?) = recorder.follow(workout)
     fun nextStep() = recorder.nextStep()
+    fun dropWay() = recorder.followWay(null)
 
     fun choose(cue: RunCue) {
         settings.cue = cue
@@ -212,7 +213,7 @@ fun RecordScreen(onBack: () -> Unit, onOpenActivity: (String) -> Unit) {
     Column(Modifier.fillMaxSize().background(FitColors.Ground)) {
         Box(Modifier.weight(1f).fillMaxWidth().background(MapColors.Block)) {
             val here = s.here
-            if (here != null) LiveRunMap(remember(s.route) { RouteGeometry.of(s.route) }, here, Modifier.fillMaxSize())
+            if (here != null) LiveRunMap(remember(s.route) { RouteGeometry.of(s.route) }, here, Modifier.fillMaxSize(), way = remember(s.way?.line) { s.way?.let { RouteGeometry.of(decodePolyline(it.line)) } })
             Row(
                 Modifier.align(Alignment.TopStart).windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal))
                     .padding(horizontal = 16.dp, vertical = 10.dp),
@@ -229,6 +230,7 @@ fun RecordScreen(onBack: () -> Unit, onOpenActivity: (String) -> Unit) {
         ) {
             when {
                 s.active || s.saving -> {
+                    s.way?.let { WayCard(it, units) }
                     s.guide?.let { GuideCard(it, s, units, pulse.bpm, zones, vm::timerMs, vm::nextStep) }
                     Numbers(s, units, pulse.bpm.takeIf { pulse.connected }, vm::timerMs)
                     Buttons(s, vm) { throwAway = true }

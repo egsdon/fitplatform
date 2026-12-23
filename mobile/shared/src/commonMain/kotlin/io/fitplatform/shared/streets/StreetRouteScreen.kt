@@ -56,6 +56,7 @@ import io.fitplatform.shared.resources.street_route_long
 import io.fitplatform.shared.resources.street_route_map
 import io.fitplatform.shared.resources.street_route_new
 import io.fitplatform.shared.resources.street_route_none
+import io.fitplatform.shared.resources.street_route_run
 import io.fitplatform.shared.resources.street_route_send
 import io.fitplatform.shared.resources.street_route_title
 import io.fitplatform.shared.ui.BackButton
@@ -67,10 +68,10 @@ import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
 
-/** A loop through new streets: how long, where it goes, and on to the watch through Garmin Connect. */
+/** A loop through new streets: how long, where it goes, and off along it, with the phone or a watch. */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-fun StreetRouteScreen(onBack: () -> Unit) {
+fun StreetRouteScreen(onBack: () -> Unit, onRun: () -> Unit) {
     val vm = koinViewModel<StreetRouteViewModel>()
     val s by vm.state.collectAsStateWithLifecycle()
     var fullScreen by rememberSaveable { mutableStateOf(false) }
@@ -122,7 +123,8 @@ fun StreetRouteScreen(onBack: () -> Unit) {
                         style = MaterialTheme.typography.bodyLarge, color = FitColors.Muted,
                     )
                 }
-                FitPrimaryButton(
+                FitPrimaryButton(stringResource(Res.string.street_route_run), { vm.run(); onRun() }, Modifier.fillMaxWidth().padding(top = 18.dp).testTag(TestTags.STREET_ROUTE_RUN))
+                FitSecondaryButton(
                     stringResource(Res.string.street_route_send),
                     {
                         sharing = true
@@ -131,7 +133,7 @@ fun StreetRouteScreen(onBack: () -> Unit) {
                             sharing = false
                         }
                     },
-                    Modifier.fillMaxWidth().padding(top = 18.dp).testTag(TestTags.STREET_ROUTE_SEND), loading = sharing,
+                    Modifier.fillMaxWidth().padding(top = 10.dp).testTag(TestTags.STREET_ROUTE_SEND), loading = sharing,
                 )
                 if (s.routes.size > 1) FitSecondaryButton(stringResource(Res.string.street_route_another), vm::another, Modifier.fillMaxWidth().padding(top = 10.dp).testTag(TestTags.STREET_ROUTE_ANOTHER))
                 SmallNote(stringResource(if (failed) Res.string.street_route_failed else Res.string.street_route_check), Modifier.padding(top = 12.dp))

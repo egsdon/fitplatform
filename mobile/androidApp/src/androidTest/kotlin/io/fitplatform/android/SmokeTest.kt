@@ -151,7 +151,7 @@ class SmokeTest {
         // Sign out, sign back in: the weight is still there.
         signOut()
         signIn()
-        await(hasTestTag(TestTags.tab("Me")), "Home after signing in again")
+        await(hasTestTag(TestTags.HOME_PROFILE), "Home after signing in again")
         openProfile()
         scrollTo(TestTags.WEIGHT)
         await(hasTestTag(TestTags.WEIGHT) and hasText(weight, substring = true), "the saved weight after signing in again")
@@ -167,7 +167,7 @@ class SmokeTest {
         compose.onNodeWithTag(TestTags.REGISTER_PASSWORD).performTextInput(PASSWORD)
         Espresso.closeSoftKeyboard()
         compose.onNodeWithTag(TestTags.CREATE_ACCOUNT).performScrollTo().performClick()
-        await(hasTestTag(TestTags.tab("Me")), "Home for the new account")
+        await(hasTestTag(TestTags.HOME_PROFILE), "Home for the new account")
         openProfile()
         openAccount()
         // Export asks first: a stray tap starts nothing.
@@ -195,7 +195,9 @@ class SmokeTest {
     private val weightWheel = hasContentDescription("Weight") and SemanticsMatcher.keyIsDefined(SemanticsActions.SetProgress)
 
     private fun openProfile() {
-        compose.onNodeWithTag(TestTags.tab("Me")).performClick()
+        compose.onNodeWithTag(TestTags.tab("Home")).performClick()
+        await(hasTestTag(TestTags.HOME_PROFILE), "your picture on Home")
+        compose.onNodeWithTag(TestTags.HOME_PROFILE).performClick()
         // The page is a list: its parts are there once it has the profile and is scrolled to them.
         waitUntilListHolds(TestTags.WEIGHT, "the profile")
         audit.check("the profile")

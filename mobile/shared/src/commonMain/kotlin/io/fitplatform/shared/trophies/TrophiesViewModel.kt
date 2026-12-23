@@ -27,6 +27,7 @@ class TrophiesViewModel(private val book: TrophyBook, profiles: ProfileRepositor
     init {
         val seenBefore = book.seen.value
         viewModelScope.launch { profiles.observe().filterNotNull().collect { p -> _state.update { it.copy(units = p.unitSystem) } } }
+        viewModelScope.launch { book.refreshTown() }
         viewModelScope.launch {
             book.observe().collect { list ->
                 _state.update { it.copy(trophies = list, fresh = TrophyMath.unseen(list, seenBefore).map { t -> t.kind }.toSet()) }

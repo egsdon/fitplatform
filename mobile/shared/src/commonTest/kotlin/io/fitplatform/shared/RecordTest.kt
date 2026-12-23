@@ -213,6 +213,24 @@ class RunRecorderTest {
     }
 
     @Test
+    fun a_route_is_said_and_comes_back_after_a_break() = runTest {
+        // 300 m north, then east: the phone runs straight on north.
+        val line = "__mpGocy{B{O??wV"
+        val r = recorder()
+        r.followWay(line)
+        r.start()
+        gps.run(120)
+        runCurrent()
+        assertTrue(store.open!!.guide!!.contains("way"))
+        assertNotNull(r.state.value.way)
+        assertEquals(3, said.size, "the turn, twice, then off the route: $said")
+        val again = recorder()
+        again.catchUp()
+        assertEquals(line, again.state.value.way?.line)
+        assertNull(again.state.value.guide)
+    }
+
+    @Test
     fun not_allowed_nothing_starts_and_discarded_nothing_stays() = runTest {
         gps.allowed = false
         val r = recorder()

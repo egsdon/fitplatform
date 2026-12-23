@@ -51,7 +51,7 @@ Status: **proposal**, except §3.2 auth and profile (**implemented**, Phase 1), 
 | PUT | `/streets/sharing` | `{sharing}`: play for the streets against the others in your town, or stop. While on, `territory.others` lists them with what they hold; they see your name and yours, never near where your runs start or end |
 | GET | `/map/{z}/{x}/{y}.pbf` | A tile of the map, without a token: the server's own, or `302` to OpenFreeMap's. `503 MAP_UNAVAILABLE` while that can't be asked |
 | GET | `/map/fonts/{font}/{range}.pbf` | The letters for the map's names, the same way |
-| GET | `/streets` | The streets of the town where most of your runs start, which of them you ran, what each run added, and `territory`: those run in the last 30 days, those run on 3 days or more, and what goes within a week. `status` is `LOOKING` until the town's streets are here, `NO_RUNS` without a run outside |
+| GET | `/streets` | The streets of the town where most of your runs start, which of them you ran, what each run added and how much of the town was run after it, and `territory`: those run in the last 30 days, those run on 3 days or more, and what goes within a week. `status` is `LOOKING` until the town's streets are here, `NO_RUNS` without a run outside |
 | GET | `/gym` | Every strength session with a log |
 | GET | `/cities?q=` | Cities whose name starts with `q`; without it, the nearest capitals |
 | GET, POST | `/plans/{id}/letter` | A letter to yourself on race day, written once. Its text is held back until that day |

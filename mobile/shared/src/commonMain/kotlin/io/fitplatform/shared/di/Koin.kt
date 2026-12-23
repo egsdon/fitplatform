@@ -13,6 +13,9 @@ import io.fitplatform.shared.home.YearSeen
 import io.fitplatform.shared.journey.JourneyViewModel
 import io.fitplatform.shared.profile.MyAccountViewModel
 import io.fitplatform.shared.profile.PhotoViewModel
+import io.fitplatform.shared.progress.ThenNowViewModel
+import io.fitplatform.shared.rank.RankBook
+import io.fitplatform.shared.rank.RankViewModel
 import io.fitplatform.shared.record.RecordViewModel
 import io.fitplatform.shared.record.RunRecorder
 import io.fitplatform.shared.sky.SkyModel
@@ -61,7 +64,7 @@ import org.koin.dsl.module
 
 val sharedModule = module {
     viewModelOf(::AppViewModel)
-    viewModel { HomeViewModel(get(), get(), get(), get(), offlineCopies = get(), progress = get(), reminders = get(), widgets = getOrNull(), news = get(), trophies = get(), yearSeen = get(), recorder = get()) }
+    viewModel { HomeViewModel(get(), get(), get(), get(), offlineCopies = get(), progress = get(), reminders = get(), widgets = getOrNull(), news = get(), trophies = get(), yearSeen = get(), recorder = get(), ranks = get()) }
     single { RunRecorder(get(), get(), get(), get(), voice = getOrNull(), strap = getOrNull(), settings = get()) }
     viewModel { RecordViewModel(get(), get(), get(), get(), getOrNull()) }
     single { YearSeen(get()) }
@@ -73,15 +76,15 @@ val sharedModule = module {
     viewModelOf(::GarminViewModel)
     viewModelOf(::IntervalsViewModel)
     viewModelOf(::GarminSendingViewModel)
-    viewModel { ProgressViewModel(get(), get(), get(), trophies = get()) }
+    viewModel { ProgressViewModel(get(), get(), get(), trophies = get(), ranks = get()) }
     viewModel { TrophiesViewModel(get(), get()) }
-    viewModel { YearViewModel(get(), get()) }
+    viewModel { YearViewModel(get(), get(), streets = get()) }
     viewModel { JourneyViewModel(get(), get(), get()) }
-    viewModel { ActivitiesViewModel(get(), get()) }
+    viewModel { ActivitiesViewModel(get(), get(), streets = get()) }
     viewModelOf(::ImportViewModel)
     viewModel { (id: String) -> ActivityDetailViewModel(id, get(), get(), shoeRepo = get(), story = get(), gym = get(), streets = get()) }
     viewModelOf(::ShoesViewModel)
-    viewModel { StreetRouteViewModel(get(), get()) }
+    viewModel { StreetRouteViewModel(get(), get(), get()) }
     viewModel { StreetsViewModel(get(), get()) }
     single { GymDrafts() }
     viewModel { GymViewModel(get(), get(), get()) }
@@ -93,11 +96,14 @@ val sharedModule = module {
     single(createdAtStart = true) {
         MorningReminders(get(), get(), get(), get(), activities = get(), sky = get()).also { r ->
             val widgets = getOrNull<HomeWidgets>()
-            get<SessionManager>().onSignOut { r.clear(); get<RunRecorder>().leave(); get<RunNews>().forget(); get<GymDrafts>().forget(); get<TrophyBook>().forget(); get<YearSeen>().see(null); get<SkyModel>().forget(); get<RunPhotos>().forget(); widgets?.update() }
+            get<SessionManager>().onSignOut { r.clear(); get<RunRecorder>().leave(); get<RunNews>().forget(); get<GymDrafts>().forget(); get<TrophyBook>().forget(); get<RankBook>().forget(); get<YearSeen>().see(null); get<SkyModel>().forget(); get<RunPhotos>().forget(); widgets?.update() }
         }
     }
     single { RunNews(get(), get(), get(), training = get(), profiles = get(), journeys = get()) }
-    single { TrophyBook(get(), get(), get()) }
+    single { TrophyBook(get(), get(), get(), streets = get()) }
+    single { RankBook(get(), get()) }
+    viewModelOf(::RankViewModel)
+    viewModel { ThenNowViewModel(get(), get()) }
     // Android's worker and iOS's background refresh run it, and a push where there is one.
     single {
         val session = get<SessionManager>()

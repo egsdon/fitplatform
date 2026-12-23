@@ -1,6 +1,8 @@
 package io.fitplatform.shared.trophies
 
 import io.fitplatform.contracts.api.activity.Sport
+import io.fitplatform.contracts.api.streets.StreetRunDto
+import io.fitplatform.contracts.api.streets.TownStreetsDto
 import io.fitplatform.domain.ActivitySummary
 import io.fitplatform.contracts.api.profile.UnitSystem
 import io.fitplatform.domain.Place
@@ -19,6 +21,7 @@ import kotlinx.datetime.TimeZone
 import kotlinx.datetime.daysUntil
 import kotlinx.datetime.number
 import kotlinx.datetime.plus
+import kotlinx.datetime.toLocalDateTime
 
 /** What can be earned, from runs alone. The order is the order on the page among those not earned yet. */
 enum class TrophyKind {
@@ -28,6 +31,15 @@ enum class TrophyKind {
     WEEKEND, DOUBLE, DAYS_7, WEEKS_12, WEEKS_52, MONTHS_12,
     RUNS_10, RUNS_100, RUNS_500, MONTH_100, MONTH_200, YEAR_1000, TOTAL_5000,
     COMEBACK, PLACES_5,
+    NEW_5K, STREETS_50, TOWN_10, TOWN_50, TOWN_95;
+
+    /** For a part of the town: how much of it, 0 to 1. */
+    val ofTown: Double? get() = when (this) {
+        TOWN_10 -> 0.10
+        TOWN_50 -> 0.50
+        TOWN_95 -> 0.95
+        else -> null
+    }
 }
 
 /**
@@ -47,7 +59,8 @@ data class Trophy(val kind: TrophyKind, val on: LocalDate? = null, val runId: St
 
 /** Trophies worked out on the phone from the runs saved on it: facts about those runs, nothing estimated. */
 object TrophyMath {
-    fun all(runs: List<ActivitySummary>, zone: TimeZone, units: UnitSystem): List<Trophy> {
+    /** [town]: its streets as last fetched, for the trophies about them; null when never. */
+    fun all(runs: List<ActivitySummary>, zone: TimeZone, units: UnitSystem, town: TownStreetsDto? = null): List<Trophy> {
         val sorted = runs.filter { it.sport == Sport.RUNNING }.sortedBy { it.startAt }
             .map { Run(it, ActivityFormat.localStart(it.startAt, it.utcOffsetS, zone)) }
         val unit = if (units == UnitSystem.IMPERIAL) METERS_PER_MILE else 1000.0
@@ -85,6 +98,11 @@ object TrophyMath {
             total(TrophyKind.RUNS_100, sorted, 100.0) { 1.0 },
             total(TrophyKind.RUNS_500, sorted, 500.0) { 1.0 },
             places(sorted),
+            street(TrophyKind.NEW_5K, town, zone, 5_000.0, town?.runs?.maxOfOrNull { it.newM }) { it.newM },
+            street(TrophyKind.STREETS_50, town, zone, 50.0, town?.streetsRan) { it.streetsRan },
+            street(TrophyKind.TOWN_10, town, zone, 0.10 * (town?.totalM ?: 0), town?.ranM) { it.ranM },
+            street(TrophyKind.TOWN_50, town, zone, 0.50 * (town?.totalM ?: 0), town?.ranM) { it.ranM },
+            street(TrophyKind.TOWN_95, town, zone, 0.95 * (town?.totalM ?: 0), town?.ranM) { it.ranM },
         ).sortedBy { it.kind }
     }
 
@@ -182,6 +200,12 @@ object TrophyMath {
     private fun Place.kmTo(other: Place): Double {
         val east = (abs(longitude - other.longitude).let { minOf(it, 360 - it) }) * cos((latitude + other.latitude) / 2 * PI / 180)
         return 111.2 * hypot(latitude - other.latitude, east)
+    }
+
+    /** The first run in town after which [value] was at least [goal]; [best] is where it stands. */
+    private fun street(kind: TrophyKind, town: TownStreetsDto?, zone: TimeZone, goal: Double, best: Int?, value: (StreetRunDto) -> Int?): Trophy {
+        val made = if (goal <= 0) null else town?.runs?.sortedBy { it.startAt }?.firstOrNull { (value(it) ?: 0) >= goal }
+        return if (made != null) Trophy(kind, made.startAt.toLocalDateTime(zone).date, made.activityId) else Trophy(kind, best = (best ?: 0).toDouble(), goal = goal)
     }
 
     /** As high as Mount Everest, in metres. */

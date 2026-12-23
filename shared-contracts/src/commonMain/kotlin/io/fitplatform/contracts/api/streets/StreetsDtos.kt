@@ -15,7 +15,15 @@ enum class StreetsStatus {
 
 /** A run, the metres of street it was the first to go along, and the streets it finished. */
 @Serializable
-data class StreetRunDto(val activityId: String, @Serializable(with = IsoInstantSerializer::class) val startAt: Instant, val newM: Int, val newStreets: Int = 0)
+data class StreetRunDto(
+    val activityId: String,
+    @Serializable(with = IsoInstantSerializer::class) val startAt: Instant,
+    val newM: Int,
+    val newStreets: Int = 0,
+    /** How much of the town was run once this run was done: metres, and whole streets. */
+    val ranM: Int? = null,
+    val streetsRan: Int? = null,
+)
 
 /** A loop from where you usually start: [meters] long, [newM] of it along streets not run yet. [line] is an encoded polyline. */
 @Serializable

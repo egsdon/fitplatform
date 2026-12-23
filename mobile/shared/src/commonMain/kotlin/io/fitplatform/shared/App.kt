@@ -3,6 +3,7 @@ package io.fitplatform.shared
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Row
@@ -11,9 +12,13 @@ import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.systemBars
+import androidx.compose.foundation.layout.wrapContentSize
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -80,14 +85,16 @@ import io.fitplatform.shared.profile.ProfileScreen
 import io.fitplatform.shared.profile.SettingsScreen
 import io.fitplatform.shared.profile.WatchSetupScreen
 import io.fitplatform.shared.progress.ProgressScreen
+import io.fitplatform.shared.progress.ThenNowScreen
 import io.fitplatform.shared.progress.YearScreen
+import io.fitplatform.shared.rank.RankScreen
 import io.fitplatform.shared.record.RecordScreen
 import io.fitplatform.shared.resources.Res
 import io.fitplatform.shared.resources.tab_activities
 import io.fitplatform.shared.resources.tab_home
 import io.fitplatform.shared.resources.tab_plan
 import io.fitplatform.shared.resources.tab_progress
-import io.fitplatform.shared.resources.tab_me
+import io.fitplatform.shared.resources.tab_record
 import io.fitplatform.shared.sky.SkyModel
 import io.fitplatform.shared.streets.StreetRouteScreen
 import io.fitplatform.shared.streets.StreetsScreen
@@ -129,6 +136,8 @@ import org.koin.compose.viewmodel.koinViewModel
 @Serializable data class GymEditRoute(val id: String)
 @Serializable data object JourneyRoute
 @Serializable data object TrophiesRoute
+@Serializable data object RankRoute
+@Serializable data object ThenNowRoute
 @Serializable data object SettingsRoute
 @Serializable data object WatchSetupRoute
 
@@ -140,9 +149,10 @@ import org.koin.compose.viewmodel.koinViewModel
 private enum class Tab(val route: Any, val routeClass: KClass<*>, val key: String, val title: StringResource, val icon: ImageVector) {
     HOME(HomeRoute, HomeRoute::class, "Home", Res.string.tab_home, FitIcons.Home),
     ACTIVITIES(ActivitiesRoute, ActivitiesRoute::class, "Activities", Res.string.tab_activities, FitIcons.Activity),
+    /** Not a page with tabs: it opens over the one you are on. */
+    RECORD(RecordRoute, RecordRoute::class, "Record", Res.string.tab_record, FitIcons.Record),
     PLAN(CalendarRoute, CalendarRoute::class, "Plan", Res.string.tab_plan, FitIcons.Calendar),
     PROGRESS(ProgressRoute, ProgressRoute::class, "Progress", Res.string.tab_progress, FitIcons.Progress),
-    ME(ProfileRoute, ProfileRoute::class, "Me", Res.string.tab_me, FitIcons.Profile),
 }
 
 /** Root composable shared by Android and iOS. */
@@ -197,7 +207,7 @@ private fun MainShell() {
     }
 }
 
-private fun NavBackStackEntry.tab(): Tab? = Tab.entries.firstOrNull { destination.hasRoute(it.routeClass) }
+private fun NavBackStackEntry.tab(): Tab? = Tab.entries.firstOrNull { it != Tab.RECORD && destination.hasRoute(it.routeClass) }
 
 @Composable
 private fun MainShellLayout(nav: NavHostController, current: Tab, onTab: Boolean, wide: Boolean) {
@@ -207,7 +217,8 @@ private fun MainShellLayout(nav: NavHostController, current: Tab, onTab: Boolean
             composable<HomeRoute> {
                 HomeScreen(
                     onOpenSettings = { nav.navigate(SettingsRoute) { launchSingleTop = true } },
-                    onOpenProfile = { nav.selectTab(Tab.ME, current = Tab.HOME) },
+                    onOpenProfile = { nav.navigate(ProfileRoute) { launchSingleTop = true } },
+                    onOpenRank = { nav.navigate(RankRoute) { launchSingleTop = true } },
                     onOpenPlanTab = { nav.selectTab(Tab.PLAN, current = Tab.HOME) },
                     onOpenWorkout = { id -> nav.navigate(WorkoutRoute(id)) },
                     onOpenActivity = { id -> nav.navigate(ActivityDetailRoute(id)) },
@@ -323,14 +334,16 @@ private fun MainShellLayout(nav: NavHostController, current: Tab, onTab: Boolean
                     onOpenTrophies = { nav.navigate(TrophiesRoute) { launchSingleTop = true } },
                     onOpenStreets = { nav.navigate(StreetsRoute) { launchSingleTop = true } },
                     onOpenGym = { nav.navigate(GymRoute) { launchSingleTop = true } },
+                    onOpenRank = { nav.navigate(RankRoute) { launchSingleTop = true } },
+                    onOpenThenNow = { nav.navigate(ThenNowRoute) { launchSingleTop = true } },
                 )
             }
             composable<StreetsRoute> { StreetsScreen(onBack = { nav.popIfOn(StreetsRoute::class) }, onOpenActivity = { id -> nav.navigate(ActivityDetailRoute(id)) }, onFindRoute = { nav.navigate(StreetRouteRoute) { launchSingleTop = true } }) }
             composable<RecordRoute> {
-                // The finished run takes the page's place: Back from it goes Home.
+                // The finished run takes the page's place: Back from it goes to the tab it was opened from.
                 RecordScreen(onBack = { nav.popIfOn(RecordRoute::class) }, onOpenActivity = { id -> nav.navigate(ActivityDetailRoute(id)) { popUpTo<RecordRoute> { inclusive = true } } })
             }
-            composable<StreetRouteRoute> { StreetRouteScreen(onBack = { nav.popIfOn(StreetRouteRoute::class) }) }
+            composable<StreetRouteRoute> { StreetRouteScreen(onBack = { nav.popIfOn(StreetRouteRoute::class) }, onRun = { nav.navigate(RecordRoute) { launchSingleTop = true } }) }
             composable<GymRoute> {
                 GymScreen(
                     onBack = { nav.popIfOn(GymRoute::class) }, onOpenActivity = { id -> nav.navigate(ActivityDetailRoute(id)) },
@@ -350,7 +363,15 @@ private fun MainShellLayout(nav: NavHostController, current: Tab, onTab: Boolean
                     onSetUpWatch = setUpWatch,
                 )
             }
-            composable<ProfileRoute> { ProfileScreen(onOpenSettings = { nav.navigate(SettingsRoute) { launchSingleTop = true } }) }
+            composable<ProfileRoute> {
+                ProfileScreen(
+                    onBack = { nav.popIfOn(ProfileRoute::class) },
+                    onOpenSettings = { nav.navigate(SettingsRoute) { launchSingleTop = true } },
+                    onOpenRank = { nav.navigate(RankRoute) { launchSingleTop = true } },
+                )
+            }
+            composable<RankRoute> { RankScreen(onBack = { nav.popIfOn(RankRoute::class) }) }
+            composable<ThenNowRoute> { ThenNowScreen(onBack = { nav.popIfOn(ThenNowRoute::class) }) }
             composable<WatchSetupRoute> { WatchSetupScreen(onBack = { nav.popIfOn(WatchSetupRoute::class) }) }
             composable<LicencesRoute> { LicencesScreen(onBack = { nav.popIfOn(LicencesRoute::class) }) }
             composable<AccountRoute> { AccountScreen(onBack = { nav.popIfOn(AccountRoute::class) }) }
@@ -368,7 +389,7 @@ private fun MainShellLayout(nav: NavHostController, current: Tab, onTab: Boolean
                         modifier = Modifier.testTag(TestTags.tab(tab.key)),
                         selected = tab == current,
                         onClick = { nav.selectTab(tab, current) },
-                        icon = { Icon(tab.icon, contentDescription = null) },
+                        icon = { TabIcon(tab) },
                         label = { Text(stringResource(tab.title)) },
                         colors = NavigationRailItemDefaults.colors(
                             selectedIconColor = FitColors.Accent,
@@ -392,7 +413,7 @@ private fun MainShellLayout(nav: NavHostController, current: Tab, onTab: Boolean
                                 modifier = Modifier.testTag(TestTags.tab(tab.key)),
                                 selected = tab == current,
                                 onClick = { nav.selectTab(tab, current) },
-                                icon = { Icon(tab.icon, contentDescription = null) },
+                                icon = { TabIcon(tab) },
                                 label = { TabLabel(tab) },
                                 colors = NavigationBarItemDefaults.colors(
                                     selectedIconColor = FitColors.Accent,
@@ -413,6 +434,17 @@ private fun MainShellLayout(nav: NavHostController, current: Tab, onTab: Boolean
             // consumeWindowInsets stops the bottom bar height from being counted twice.
             content(Modifier.padding(padding).consumeWindowInsets(padding).imePadding())
         }
+    }
+}
+
+/** Record stands out from the pages beside it: it is something to do. */
+@Composable
+private fun TabIcon(tab: Tab) {
+    if (tab == Tab.RECORD) {
+        // Larger than the icons beside it, but it takes their room, so the labels stay on one line.
+        Box(Modifier.size(24.dp).wrapContentSize(unbounded = true).offset(y = (-5).dp).size(38.dp).background(FitColors.Accent, CircleShape), contentAlignment = Alignment.Center) { Icon(tab.icon, contentDescription = null, tint = FitColors.OnAccent) }
+    } else {
+        Icon(tab.icon, contentDescription = null)
     }
 }
 
@@ -443,6 +475,10 @@ private fun NavHostController.popIfOn(route: KClass<*>) {
 
 /** Switches tabs keeping each tab's back stack; tapping the current tab again returns to its first screen. */
 private fun NavHostController.selectTab(tab: Tab, current: Tab) {
+    if (tab == Tab.RECORD) {
+        navigate(RecordRoute) { launchSingleTop = true }
+        return
+    }
     if (tab == current) {
         popBackStack(tab.route, inclusive = false)
         return

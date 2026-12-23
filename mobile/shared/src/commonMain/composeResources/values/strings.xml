@@ -12,6 +12,7 @@
     <string name="tab_home">Home</string>
     <string name="tab_me">Me</string>
     <string name="tab_plan">Plan</string>
+    <string name="tab_record">Record</string>
 
     <!-- Home -->
     <string name="home_no_plan_title">No plan yet</string>
@@ -217,6 +218,10 @@
     <string name="year_best_month">Best month</string>
     <string name="year_trophies">Trophies</string>
     <string name="year_watch">Watch your %1$s</string>
+    <string name="year_poster">Make a poster</string>
+    <!-- %1$s is a year; %1$s below a distance. -->
+    <string name="poster_picture">Poster of every run in %1$s</string>
+    <string name="poster_longest">Longest %1$s</string>
     <string name="year_map">Map of your runs in %1$s</string>
     <string name="year_map_all">Map of all your runs</string>
     <string name="year_none_title">No runs yet</string>
@@ -328,7 +333,6 @@
         <item quantity="other">%1$d days left</item>
     </plurals>
     <!-- Recording with the phone. -->
-    <string name="record_open">Record a run</string>
     <string name="record_run">Run</string>
     <string name="record_walk">Walk</string>
     <string name="record_ride">Ride</string>
@@ -405,6 +409,10 @@
         <item quantity="one">%1$d metre</item>
         <item quantity="other">%1$d metres</item>
     </plurals>
+    <plurals name="cue_feet">
+        <item quantity="one">%1$d foot</item>
+        <item quantity="other">%1$d feet</item>
+    </plurals>
     <plurals name="cue_minutes">
         <item quantity="one">%1$d minute</item>
         <item quantity="other">%1$d minutes</item>
@@ -413,6 +421,25 @@
         <item quantity="one">%1$d second</item>
         <item quantity="other">%1$d seconds</item>
     </plurals>
+    <string name="way_say_soon_left">In %1$s, left.</string>
+    <string name="way_say_soon_right">In %1$s, right.</string>
+    <string name="way_say_soon_back">In %1$s, turn around.</string>
+    <string name="way_say_left">Left.</string>
+    <string name="way_say_right">Right.</string>
+    <string name="way_say_back">Turn around.</string>
+    <string name="way_say_off">You are off the route.</string>
+    <string name="way_say_on">Back on the route.</string>
+    <string name="way_say_done">That was the route.</string>
+    <!-- Shown while a recording follows a route. -->
+    <string name="way_title">Route</string>
+    <string name="way_remove">Run without the route</string>
+    <string name="way_left">Left in %1$s</string>
+    <string name="way_right">Right in %1$s</string>
+    <string name="way_back">Turn around in %1$s</string>
+    <string name="way_straight">Straight on</string>
+    <string name="way_off">Off the route</string>
+    <string name="way_done">Route done</string>
+    <string name="way_find">Go to the white line</string>
     <string name="record_card_running">Recording, %1$s</string>
     <string name="record_card_paused">Paused, %1$s</string>
     <string name="record_card_line">Finish or go on</string>
@@ -427,6 +454,7 @@
     <string name="street_route_long">long</string>
     <string name="street_route_map">Map of the route</string>
     <string name="street_route_send">Open in Garmin Connect</string>
+    <string name="street_route_run">Run it now</string>
     <string name="street_route_another">Another route</string>
     <string name="street_route_check">Look it over first: nobody checked the traffic.</string>
     <string name="street_route_none">No loop that long here. Try a shorter one.</string>
@@ -1258,6 +1286,14 @@
     <string name="trophy_total_text">%1$s, all runs together</string>
     <string name="trophy_comeback">Comeback</string>
     <string name="trophy_comeback_text">A run after a month without one</string>
+    <string name="trophy_town_10">Local</string>
+    <string name="trophy_town_50">Half the town</string>
+    <string name="trophy_town_95">Every corner</string>
+    <string name="trophy_town_text">Run %1$s of your town's streets</string>
+    <string name="trophy_streets_50">50 streets</string>
+    <string name="trophy_streets_50_text">Run 50 streets of your town from end to end</string>
+    <string name="trophy_new_5k">Pathfinder</string>
+    <string name="trophy_new_5k_text">%1$s of new streets in one run</string>
     <string name="trophy_places">Explorer</string>
     <string name="trophy_places_text">Runs in 5 places, 25 km apart</string>
     <string name="trophy_earned_on">Earned on %1$s</string>
@@ -1384,4 +1420,44 @@
     <string name="licence_cities_text">Cities, CC BY 4.0</string>
     <string name="licence_roads">OSRM</string>
     <string name="licence_roads_text">Roads between cities, from OpenStreetMap</string>
+    <string name="rank_new">New rank</string>
+    <string name="rank_none">No rank yet</string>
+    <string name="rank_bronze">Bronze</string>
+    <string name="rank_silver">Silver</string>
+    <string name="rank_gold">Gold</string>
+    <string name="rank_platinum">Platinum</string>
+    <string name="rank_diamond">Diamond</string>
+    <string name="rank_legend">Legend</string>
+    <plurals name="rank_points">
+        <item quantity="one">%1$s point</item>
+        <item quantity="other">%1$s points</item>
+    </plurals>
+    <!-- "32 points to Gold I". -->
+    <plurals name="rank_to_next">
+        <item quantity="one">%1$d point to %2$s</item>
+        <item quantity="other">%1$d points to %2$s</item>
+    </plurals>
+    <string name="rank_rule">Each minute you run is a point for %1$d days.</string>
+    <string name="rank_drops">Drops on %1$s if you don't run.</string>
+    <string name="rank_weeks">Last %1$d weeks</string>
+    <string name="rank_today">Today</string>
+    <string name="rank_week">%1$s: %2$s, %3$s</string>
+    <string name="rank_ladder">All ranks</string>
+    <string name="rank_points_label">points</string>
+    <!-- The last four weeks beside the same ones some time ago. -->
+    <string name="then_title">Then and now</string>
+    <string name="then_line">your last four weeks beside earlier ones</string>
+    <string name="then_now">Now</string>
+    <string name="then_three_months">3 months ago</string>
+    <string name="then_six_months">6 months ago</string>
+    <string name="then_year">A year ago</string>
+    <string name="then_two_years">2 years ago</string>
+    <string name="then_distance">Distance</string>
+    <string name="then_time">Time</string>
+    <string name="then_runs">Runs</string>
+    <string name="then_longest">Longest run</string>
+    <string name="then_pace">Average pace</string>
+    <string name="then_heart">Average heart rate</string>
+    <string name="then_none_title">Nothing to compare yet</string>
+    <string name="then_none_text">Runs from three months ago show up here.</string>
 </resources>

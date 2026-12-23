@@ -12,6 +12,7 @@ import io.fitplatform.domain.StreetsRepository
 import io.fitplatform.domain.userMessage
 import io.fitplatform.shared.activities.RouteGeometry
 import io.fitplatform.shared.activities.decodePolyline
+import io.fitplatform.shared.record.RunRecorder
 import kotlin.math.roundToInt
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -37,7 +38,7 @@ data class StreetRouteState(
 }
 
 /** A loop through streets you haven't run, as long as you like. */
-class StreetRouteViewModel(private val streets: StreetsRepository, private val profiles: ProfileRepository) : ViewModel() {
+class StreetRouteViewModel(private val streets: StreetsRepository, private val profiles: ProfileRepository, private val recorder: RunRecorder? = null) : ViewModel() {
     private val _state = MutableStateFlow(StreetRouteState())
     val state: StateFlow<StreetRouteState> = _state.asStateFlow()
     private var looking: Job? = null
@@ -66,6 +67,9 @@ class StreetRouteViewModel(private val streets: StreetsRepository, private val p
     }
 
     fun another() = _state.value.let { s -> if (s.routes.size > 1) show((s.shown + 1) % s.routes.size) }
+
+    /** The next recording follows the route shown. */
+    fun run() { _state.value.now?.let { recorder?.followWay(it.line) } }
 
     private fun show(index: Int) = _state.update { s -> s.copy(shown = index, route = s.routes.getOrNull(index)?.let { RouteGeometry.of(decodePolyline(it.line)) }) }
 }

@@ -38,6 +38,10 @@ interface ReminderSettings {
     fun trophiesSeen(): Set<String> = emptySet()
     fun seeTrophies(names: Set<String>) {}
 
+    /** How many steps up the ladder of ranks were seen; 0 for none. */
+    fun rankSeen(): Int = 0
+    fun seeRank(steps: Int) {}
+
     /** The year whose video was opened from Home. */
     fun yearSeen(): Int? = null
     fun seeYear(year: Int?) {}

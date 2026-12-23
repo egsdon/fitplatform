@@ -40,7 +40,7 @@ internal fun MacrobenchmarkScope.everyTab() {
     }
     flingDown()
 
-    for (name in listOf("Plan", "Progress", "Me", "Home")) {
+    for (name in listOf("Plan", "Progress", "Home")) {
         tab(name)
         device.waitForIdle()
         flingDown()
@@ -54,13 +54,15 @@ internal fun MacrobenchmarkScope.pagesBehind() {
     visit("workout-card", "edit-workout")
     device.findObject(By.res("add-workout"))?.click()
     if (visit("start-intervals", "save-workout")) device.pressBack()
-    tab("Me")
-    visit("open-settings", "living-sky")
+    tab("Home")
+    device.findObject(By.res("home-profile"))?.click()
+    if (visit("open-settings", "living-sky")) device.pressBack()
     // Down each of these pages: the road to a city and the trophies behind Progress, the race behind Home.
     tab("Progress")
     flingDown()
     visit("open-journey", "journey-top")
     visit("open-trophies", "trophies-count")
+    visit("open-rank", "rank-next")
     visit("open-streets", "streets-map")
     visit("open-gym", "gym-lifts")
     // The year, and its film: drawn a frame at a time, so its code should be ready.

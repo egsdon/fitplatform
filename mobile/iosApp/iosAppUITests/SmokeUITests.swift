@@ -147,7 +147,7 @@ final class SmokeUITests: XCTestCase {
         // Sign out, sign back in: the weight is still there.
         signOut()
         signIn()
-        waitFor(tagged("tab-Me"), "Home after signing in again")
+        waitFor(tagged("home-profile"), "Home after signing in again")
         openProfile()
         XCTAssertTrue(shows(weight), "Expected the saved weight \(weight) after signing in again")
 
@@ -162,7 +162,7 @@ final class SmokeUITests: XCTestCase {
         tagged("register-password").tap()
         // Return sends the form, as the keyboard's Go key does.
         app.typeText(password + "\n")
-        waitFor(tagged("tab-Me"), "Home for the new account")
+        waitFor(tagged("home-profile"), "Home for the new account")
         openProfile()
         openAccount()
         let delete = tagged("delete-account")
@@ -193,9 +193,10 @@ final class SmokeUITests: XCTestCase {
         app.typeText(password + "\n")
     }
 
-    /// The Me tab, then down to the rows of the page.
+    /// From your picture on Home, then down to the rows of the page.
     private func openProfile() {
-        openTab("tab-Me")
+        openTab("tab-Home")
+        tap(tagged("home-profile"))
         reveal(tagged("profile-weight"), "the profile")
         audit("the profile")
     }

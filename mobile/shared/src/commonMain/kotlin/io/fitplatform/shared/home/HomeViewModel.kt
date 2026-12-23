@@ -3,6 +3,8 @@ package io.fitplatform.shared.home
 import io.fitplatform.contracts.api.activity.Sport
 import io.fitplatform.contracts.api.progress.ProgressDto
 import io.fitplatform.domain.ServerClock
+import io.fitplatform.shared.rank.RankBook
+import io.fitplatform.shared.rank.RankNow
 import io.fitplatform.shared.record.RunRecorder
 import io.fitplatform.shared.trophies.Trophy
 import io.fitplatform.shared.trophies.TrophyBook
@@ -116,12 +118,16 @@ class HomeViewModel(
     trophies: TrophyBook? = null,
     private val yearSeen: YearSeen? = null,
     private val recorder: RunRecorder? = null,
+    ranks: RankBook? = null,
 ) : ViewModel() {
     val profile: StateFlow<Profile?> = profiles.observe().stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
     /** Trophies earned and not seen on their page yet, newest first. */
     val newTrophies: StateFlow<List<Trophy>> = trophies?.let { book -> combine(book.observe(), book.seen) { all, seen -> TrophyMath.unseen(all, seen) } }
         ?.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList()) ?: MutableStateFlow(emptyList())
+
+    /** A higher rank than the last one seen. */
+    val climbed: StateFlow<RankNow?> = ranks?.climbed()?.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null) ?: MutableStateFlow(null)
 
     /** The year's video, ready to watch and not opened yet. */
     val yearReady: StateFlow<YearReady?> = yearSeen?.let { seen ->

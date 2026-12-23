@@ -5,6 +5,8 @@ import io.fitplatform.domain.ActivityRepository
 import io.fitplatform.domain.Profile
 import io.fitplatform.domain.ServerClock
 import io.fitplatform.shared.activities.RouteGeometry
+import io.fitplatform.shared.rank.RankBook
+import io.fitplatform.shared.rank.RankNow
 import io.fitplatform.shared.trophies.TrophyBook
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.flowOn
@@ -54,6 +56,7 @@ data class ProgressState(
     val thisYear: Double? = null,
     /** Trophies earned, and how many there are; null until worked out. */
     val trophies: Pair<Int, Int>? = null,
+    val rank: RankNow? = null,
 )
 
 /** The routes that start within 8 km of the place most of them start at: one map can show those. */
@@ -76,6 +79,7 @@ class ProgressViewModel(
     profiles: ProfileRepository,
     activities: ActivityRepository? = null,
     trophies: TrophyBook? = null,
+    ranks: RankBook? = null,
 ) : ViewModel() {
     private val _state = MutableStateFlow(ProgressState())
     val state: StateFlow<ProgressState> = _state.asStateFlow()
@@ -96,6 +100,7 @@ class ProgressViewModel(
         if (trophies != null) {
             viewModelScope.launch { trophies.observe().collect { all -> _state.update { it.copy(trophies = all.count { t -> t.earned } to all.size) } } }
         }
+        if (ranks != null) viewModelScope.launch { ranks.observe().collect { r -> _state.update { it.copy(rank = r) } } }
         refresh()
     }
 

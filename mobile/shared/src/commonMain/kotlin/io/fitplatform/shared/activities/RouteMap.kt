@@ -191,14 +191,20 @@ fun FullScreenRouteMap(
     }
 }
 
-/** The map during a run: it follows [here], and [route] grows on it. */
+/** The map during a run: it follows [here], and [route] grows on it, over the [way] to follow. */
 @Composable
-internal fun LiveRunMap(route: RouteGeometry?, here: Pair<Double, Double>, modifier: Modifier = Modifier) {
+internal fun LiveRunMap(route: RouteGeometry?, here: Pair<Double, Double>, modifier: Modifier = Modifier, way: RouteGeometry? = null) {
+    val ahead = remember(way) { listOfNotNull(way).lines() }
     val lines = remember(route) { listOfNotNull(route).lines() }
     val state = rememberMapState(
         baseStyle = remember { BaseStyle.Json(MapStyle.NAMED) },
         initialCameraPosition = remember { CameraPosition(center = here.position(), zoom = 15.5) },
     ) {
+        val wayPath = rememberGeoJsonSource(ahead)
+        LineLayer(
+            id = "way", source = wayPath, color = const(FitColors.White), width = const(4.dp), opacity = const(0.8f),
+            cap = const(LineCap.Round), join = const(LineJoin.Round),
+        )
         val path = rememberGeoJsonSource(lines)
         LineLayer(
             id = "run-casing", source = path, color = const(MapColors.Block), width = const(10.dp),

@@ -45,6 +45,8 @@ import io.fitplatform.shared.resources.trophy_month
 import io.fitplatform.shared.resources.trophy_month_text
 import io.fitplatform.shared.resources.trophy_months_12
 import io.fitplatform.shared.resources.trophy_months_12_text
+import io.fitplatform.shared.resources.trophy_new_5k
+import io.fitplatform.shared.resources.trophy_new_5k_text
 import io.fitplatform.shared.resources.trophy_new_year
 import io.fitplatform.shared.resources.trophy_new_year_text
 import io.fitplatform.shared.resources.trophy_night_owl
@@ -57,12 +59,18 @@ import io.fitplatform.shared.resources.trophy_runs_10_text
 import io.fitplatform.shared.resources.trophy_runs_500
 import io.fitplatform.shared.resources.trophy_runs_500_text
 import io.fitplatform.shared.resources.trophy_runs_text
+import io.fitplatform.shared.resources.trophy_streets_50
+import io.fitplatform.shared.resources.trophy_streets_50_text
 import io.fitplatform.shared.resources.trophy_ten_k
 import io.fitplatform.shared.resources.trophy_ten_k_text
 import io.fitplatform.shared.resources.trophy_thirty_k
 import io.fitplatform.shared.resources.trophy_thirty_k_text
 import io.fitplatform.shared.resources.trophy_total
 import io.fitplatform.shared.resources.trophy_total_text
+import io.fitplatform.shared.resources.trophy_town_10
+import io.fitplatform.shared.resources.trophy_town_50
+import io.fitplatform.shared.resources.trophy_town_95
+import io.fitplatform.shared.resources.trophy_town_text
 import io.fitplatform.shared.resources.trophy_two_hours
 import io.fitplatform.shared.resources.trophy_two_hours_text
 import io.fitplatform.shared.resources.trophy_valentine
@@ -113,6 +121,11 @@ object TrophyWords {
         TrophyKind.TOTAL_5000 -> uiText(Res.string.trophy_total, YearFormat.distance(5000 * perUnit(units), units))
         TrophyKind.COMEBACK -> uiText(Res.string.trophy_comeback)
         TrophyKind.PLACES_5 -> uiText(Res.string.trophy_places)
+        TrophyKind.NEW_5K -> uiText(Res.string.trophy_new_5k)
+        TrophyKind.STREETS_50 -> uiText(Res.string.trophy_streets_50)
+        TrophyKind.TOWN_10 -> uiText(Res.string.trophy_town_10)
+        TrophyKind.TOWN_50 -> uiText(Res.string.trophy_town_50)
+        TrophyKind.TOWN_95 -> uiText(Res.string.trophy_town_95)
     }
 
     /** What earns it. */
@@ -149,6 +162,9 @@ object TrophyWords {
         TrophyKind.TOTAL_5000 -> uiText(Res.string.trophy_total_text, YearFormat.distance(5000 * perUnit(units), units))
         TrophyKind.COMEBACK -> uiText(Res.string.trophy_comeback_text)
         TrophyKind.PLACES_5 -> uiText(Res.string.trophy_places_text)
+        TrophyKind.NEW_5K -> uiText(Res.string.trophy_new_5k_text, ActivityFormat.distanceRound(5_000.0, units)!!)
+        TrophyKind.STREETS_50 -> uiText(Res.string.trophy_streets_50_text)
+        TrophyKind.TOWN_10, TrophyKind.TOWN_50, TrophyKind.TOWN_95 -> uiText(Res.string.trophy_town_text, percent(kind.ofTown!!))
     }
 
     /** Under its badge: the day it was earned, or the best so far; what earns it where there is no "so far". */
@@ -156,7 +172,7 @@ object TrophyWords {
         t.on?.let { return if (it.year == thisYear) Dates.dayMonth(it) else Dates.dayMonthYear(it) }
         if (t.best <= 0.0) return text(t.kind, units)
         val best: UiText = when (t.kind) {
-            TrophyKind.FIVE_K, TrophyKind.TEN_K, TrophyKind.HALF, TrophyKind.THIRTY_K, TrophyKind.MARATHON, TrophyKind.MONTH_100, TrophyKind.MONTH_200, TrophyKind.YEAR_1000 ->
+            TrophyKind.NEW_5K, TrophyKind.FIVE_K, TrophyKind.TEN_K, TrophyKind.HALF, TrophyKind.THIRTY_K, TrophyKind.MARATHON, TrophyKind.MONTH_100, TrophyKind.MONTH_200, TrophyKind.YEAR_1000 ->
                 ActivityFormat.distanceRound(t.best, units) ?: return text(t.kind, units)
             TrophyKind.TWO_HOURS -> TrainingFormat.hoursMinutes(t.best.roundToInt())
             TrophyKind.CLIMB -> ActivityFormat.elevation(t.best, units)!!
@@ -165,13 +181,16 @@ object TrophyWords {
             TrophyKind.MONTHS_12 -> uiText(Res.string.trophies_count, t.best.roundToInt(), t.goal.roundToInt())
             // These only grow: how far, not the best.
             TrophyKind.RUNS_10, TrophyKind.RUNS_100, TrophyKind.RUNS_500 -> return UiText.Counted(Res.plurals.runs_count, t.best.roundToInt())
-            TrophyKind.PLACES_5 -> return uiText(Res.string.trophies_count, t.best.roundToInt(), t.goal.roundToInt())
+            TrophyKind.TOWN_10, TrophyKind.TOWN_50, TrophyKind.TOWN_95 -> return UiText.Plain(percent(t.best / t.goal * t.kind.ofTown!!))
+            TrophyKind.PLACES_5, TrophyKind.STREETS_50 -> return uiText(Res.string.trophies_count, t.best.roundToInt(), t.goal.roundToInt())
             TrophyKind.EVEREST -> return ActivityFormat.elevation(t.best, units)!!
             TrophyKind.TOTAL_5000 -> return YearFormat.distance(t.best, units)
             else -> return text(t.kind, units)
         }
         return uiText(Res.string.trophy_best, best)
     }
+
+    private fun percent(share: Double) = "${(share * 100).toInt()}%"
 
     private fun perUnit(units: UnitSystem) = if (units == UnitSystem.IMPERIAL) Units.METERS_PER_MILE else Units.METERS_PER_KM
 }

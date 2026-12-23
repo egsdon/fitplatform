@@ -119,6 +119,28 @@ object FitIcons {
         }
     }
 
+    /** The way goes right; mirrored, left. */
+    val TurnRight: ImageVector by lazy {
+        line("TurnRight") {
+            moveTo(6f, 20f); verticalLineTo(13f); arcTo(4f, 4f, 0f, false, true, 10f, 9f); horizontalLineTo(19f)
+            moveTo(14.5f, 4.5f); lineTo(19f, 9f); lineTo(14.5f, 13.5f)
+        }
+    }
+
+    val TurnBack: ImageVector by lazy {
+        line("TurnBack") {
+            moveTo(17f, 20f); verticalLineTo(9f); arcTo(4.5f, 4.5f, 0f, false, false, 8f, 9f); verticalLineTo(18f)
+            moveTo(4f, 14f); lineTo(8f, 18f); lineTo(12f, 14f)
+        }
+    }
+
+    val Straight: ImageVector by lazy {
+        line("Straight") {
+            moveTo(12f, 20f); verticalLineTo(4.5f)
+            moveTo(6.5f, 10f); lineTo(12f, 4.5f); lineTo(17.5f, 10f)
+        }
+    }
+
     /** Four corners pointing out: open full screen. */
     val Expand: ImageVector by lazy {
         line("Expand") {

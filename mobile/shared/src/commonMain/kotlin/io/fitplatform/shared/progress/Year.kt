@@ -82,12 +82,15 @@ internal object YearMath {
     }
 
     /** The routes run outdoors in [year] (every year for null), newest first, at most [most]. */
-    fun routes(runs: List<ActivitySummary>, year: Int?, zone: TimeZone, most: Int = MOST_ROUTES): List<RouteGeometry> =
+    fun routes(runs: List<ActivitySummary>, year: Int?, zone: TimeZone, most: Int = MOST_ROUTES): List<RouteGeometry> = withRoutes(runs, year, zone, most).map { it.second }
+
+    /** The same with their runs. */
+    fun withRoutes(runs: List<ActivitySummary>, year: Int?, zone: TimeZone, most: Int = MOST_ROUTES): List<Pair<ActivitySummary, RouteGeometry>> =
         runs.asSequence()
             .filter { it.sport == Sport.RUNNING }
             .filter { year == null || dayOf(it, zone).year == year }
             .sortedByDescending { it.startAt }
-            .mapNotNull(::route)
+            .mapNotNull { run -> route(run)?.let { run to it } }
             .take(most)
             .toList()
 

@@ -5,6 +5,7 @@ import io.fitplatform.contracts.api.profile.UnitSystem
 import io.fitplatform.domain.ActivityRepository
 import io.fitplatform.domain.ProfileRepository
 import io.fitplatform.domain.ReminderSettings
+import io.fitplatform.domain.StreetsRepository
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -12,6 +13,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
@@ -23,6 +25,7 @@ class TrophyBook(
     private val profiles: ProfileRepository,
     private val settings: ReminderSettings,
     private val zone: () -> TimeZone = { TimeZone.currentSystemDefault() },
+    private val streets: StreetsRepository? = null,
 ) {
     private val _seen = MutableStateFlow(settings.trophiesSeen())
 
@@ -33,7 +36,11 @@ class TrophyBook(
     fun observe(): Flow<List<Trophy>> = combine(
         activities.observe(Sport.RUNNING),
         profiles.observe().map { it?.unitSystem ?: UnitSystem.METRIC }.distinctUntilChanged(),
-    ) { runs, units -> TrophyMath.all(runs, zone(), units) }.flowOn(Dispatchers.Default)
+        streets?.observe() ?: flowOf(null),
+    ) { runs, units, town -> TrophyMath.all(runs, zone(), units, town) }.flowOn(Dispatchers.Default)
+
+    /** The town as it is now: a run may have added streets since it was last fetched. */
+    suspend fun refreshTown() { streets?.refresh() }
 
     /** The page showed [trophies]: those earned are no longer new. */
     fun see(trophies: List<Trophy>) {

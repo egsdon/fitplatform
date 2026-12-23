@@ -4,6 +4,8 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.size
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -16,6 +18,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -25,13 +28,16 @@ import io.fitplatform.contracts.units.Units
 import io.fitplatform.contracts.workout.StepTarget
 import io.fitplatform.designsystem.FitCard
 import io.fitplatform.designsystem.FitColors
+import io.fitplatform.designsystem.FitIcons
 import io.fitplatform.designsystem.FitRow
 import io.fitplatform.designsystem.FitSecondaryButton
 import io.fitplatform.designsystem.FitSheet
+import io.fitplatform.designsystem.RoundButton
 import io.fitplatform.designsystem.RowsCard
 import io.fitplatform.designsystem.SmallNote
 import io.fitplatform.domain.RunCue
 import io.fitplatform.shared.UiText
+import io.fitplatform.shared.activities.ActivityFormat
 import io.fitplatform.shared.calendar.WorkoutWords
 import io.fitplatform.shared.joinedBy
 import io.fitplatform.shared.resolve
@@ -62,6 +68,15 @@ import io.fitplatform.shared.resources.record_workout
 import io.fitplatform.shared.resources.record_workout_done
 import io.fitplatform.shared.resources.record_workout_none
 import io.fitplatform.shared.resources.value_bpm
+import io.fitplatform.shared.resources.way_back
+import io.fitplatform.shared.resources.way_done
+import io.fitplatform.shared.resources.way_find
+import io.fitplatform.shared.resources.way_left
+import io.fitplatform.shared.resources.way_off
+import io.fitplatform.shared.resources.way_remove
+import io.fitplatform.shared.resources.way_right
+import io.fitplatform.shared.resources.way_straight
+import io.fitplatform.shared.resources.way_title
 import io.fitplatform.shared.ui.TestTags
 import io.fitplatform.shared.uiText
 import kotlin.time.Duration.Companion.milliseconds
@@ -86,6 +101,14 @@ internal fun RecordChoices(vm: RecordViewModel, s: RecordState, units: UnitSyste
     val each = stringResource(if (units == UnitSystem.IMPERIAL) Res.string.record_cue_mile else Res.string.record_cue_km)
     RowsCard(
         listOfNotNull(
+            s.way?.let { way ->
+                {
+                    FitRow(
+                        stringResource(Res.string.way_title), Modifier.testTag(TestTags.RECORD_WAY), value = ActivityFormat.distanceShort(way.lengthM, units).resolve(),
+                        trailing = { RoundButton(FitIcons.Close, stringResource(Res.string.way_remove), vm::dropWay, container = FitColors.Raised) },
+                    )
+                }
+            },
             if (fits.isEmpty()) null else {
                 { FitRow(stringResource(Res.string.record_workout), Modifier.testTag(TestTags.RECORD_WORKOUT), value = s.guide?.definition?.name ?: stringResource(Res.string.record_workout_none), onClick = { open = Choice.WORKOUT }) }
             },
@@ -149,6 +172,34 @@ private fun cueLine(cue: RunCue) = when (cue) {
     RunCue.HYPE -> Res.string.record_cue_hype_line
     RunCue.VOICE -> Res.string.record_cue_voice_line
     else -> null
+}
+
+/** The next turn and how far to it, and what is left of the route. */
+@Composable
+internal fun WayCard(w: WayState, units: UnitSystem) {
+    val next = w.next
+    val to = w.toNextM
+    val title = when {
+        w.done -> uiText(Res.string.way_done)
+        w.off -> uiText(Res.string.way_off)
+        w.alongM == null -> uiText(Res.string.way_find)
+        next == null || to == null -> uiText(Res.string.way_straight)
+        else -> uiText(when (next.turn) { Turn.LEFT -> Res.string.way_left; Turn.RIGHT -> Res.string.way_right; Turn.BACK -> Res.string.way_back }, WayWords.far(to, units))
+    }
+    FitCard(Modifier.fillMaxWidth().testTag(TestTags.RECORD_WAY)) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+            if (w.alongM != null && !w.off && !w.done) {
+                Icon(
+                    when (next?.turn) { null -> FitIcons.Straight; Turn.BACK -> FitIcons.TurnBack; else -> FitIcons.TurnRight }, null,
+                    Modifier.size(36.dp).graphicsLayer { scaleX = if (next?.turn == Turn.LEFT) -1f else 1f }, tint = FitColors.Accent,
+                )
+            }
+            Column(Modifier.weight(1f)) {
+                Text(title.resolve(), style = MaterialTheme.typography.titleLarge, color = if (w.off) FitColors.Accent else FitColors.White)
+                if (w.alongM != null && !w.done) Text(uiText(Res.string.record_left, WayWords.far(w.leftM, units)).resolve(), style = MaterialTheme.typography.bodyLarge, color = FitColors.Muted)
+            }
+        }
+    }
 }
 
 /** The step one is in: what is left of it, how it goes against its target, and what comes then. */

@@ -469,8 +469,9 @@ Done: **sleep, HRV, Body Battery, weight and heart rate zones from Garmin** (bac
   - As a page comes up its cards rise into place one after another; then bars grow, line charts are drawn from the left, a run's route draws itself from start to finish, the days of the week grow in and large numbers roll up figure by figure (and roll again where they change).
   - Only as the page first comes up: what is scrolled to, or found again on coming back to a tab, is just there. The picture to share never moves, so it is never sent half drawn.
   - Tappable cards sink a touch under the finger. On Android "Remove animations" turns all of it off.
-- **Trophies:** 32 badges earned with your own runs, worked out on the phone from the runs it has ([Trophies.kt](../mobile/shared/src/commonMain/kotlin/io/fitplatform/shared/trophies/Trophies.kt)).
+- **Trophies:** 37 badges earned with your own runs, worked out on the phone from the runs it has ([Trophies.kt](../mobile/shared/src/commonMain/kotlin/io/fitplatform/shared/trophies/Trophies.kt)).
   - Distances from 5K to the marathon, two hours, 500 m of climb in one run and Everest's height in all; the time of day; days of the year (New Year, Valentine, midsummer, Halloween, Christmas, a Friday the 13th); habits (a weekend, two runs in a day, 7 days, 12 and 52 weeks, every month of a year, a comeback after a month off, five places 25 km apart); and totals (10, 100 and 500 runs, 100 and 200 km a month, 1000 a year, 5000 in all; miles for those who use them).
+  - Five for your town: 5 km of new streets in one run, 50 whole streets, and 10, 50 and 95% of its streets. They follow the town where most of your runs start.
   - Only runs count, and only what the run recorded: no guessing. Distances allow 0.5% for GPS, so a 10K that the watch makes 9.96 km still counts.
   - Each badge is a small picture drawn by the app ([TrophyArt.kt](../mobile/shared/src/commonMain/kotlin/io/fitplatform/shared/trophies/TrophyArt.kt)): in colour once earned, grey with an orange edge for how far along before. A tap opens it large, with what earns it, the date and the run.
   - A trophy earned since the page was last open shows as a card on Home, and the note after a run names it ("Trophy: Half marathon"). What is seen is kept on the phone, and forgotten on signing out.
@@ -486,7 +487,7 @@ Done: **sleep, HRV, Body Battery, weight and heart rate zones from Garmin** (bac
 
 Done: **Home, Settings, Profile and My account** (backend and app).
 - **Home** (was Today): today's workout or run on top, only when there is one, then a card each for sleep, HRV, Body Battery, resting heart rate, stress, steps, intensity minutes and VO2max; a tap shows its weeks. Garmin's Personal API has no training readiness or training status, so neither is shown.
-- **Me** is a tab with your profile; the icon on its top right opens **Settings**: your account, Garmin, intervals.icu, importing files (moved from Activities), notifications and units.
+- **Tabs:** Home, Feed, Record, Plan and Progress. Record, in the middle, opens over the tab you are on. **Me** opens from your picture on Home; the icon on its top right opens **Settings**: your account, Garmin, intervals.icu, importing files (moved from Activities), notifications and units.
 - **Me:** changes wait for Save. Heart rates that come from Garmin can't be changed. Your picture is from the gallery or camera, placed in its circle by dragging and pinching. The app crops it and sends a 640 px JPEG without the photo's place or date; it is kept on the phone for offline. Body, heart rate, rest days and shoes are here too.
 - **Your Garmin key in the app:** Settings → Garmin Connect takes a new key when the old one ends. The server tries it before the one in its own settings.
 - **My account:** email, phone number (optional, only shown back to you) and changing the password, which signs the other devices out.
@@ -511,14 +512,20 @@ Done: **Home, Settings, Profile and My account** (backend and app).
   - **Find a new route** draws a loop of the length you pick through streets you haven't run, from where your runs usually start. It knows the map, not the traffic. The app hands it to Garmin Connect as a GPX file; from there it goes to the watch.
   - **Yours:** a street is yours for 30 days after your last run on it, and brighter once you ran it on 3 days in that time. The page lists what goes within a week. Worked out from the runs each time, never stored.
   - **Others in town:** off until you tap Play against others. A street then belongs to who ran it on the most days of the last 30; on a tie, to who was there last. Only runs count, and none faster than 6.7 m/s on average. Others see your name and the streets you hold, never those within 400 m of a point near each start and end; that point is 100 to 250 m off, so the middle of the gap isn't your door.
-- **Recording a run with the phone** (the round button on Home): run, walk or ride, with distance, time, pace and the way on a map, also with the screen off. No height: the phone doesn't measure it well enough.
+- **Recording a run with the phone** (the middle tab): run, walk or ride, with distance, time, pace and the way on a map, also with the screen off. No height: the phone doesn't measure it well enough.
   - **Every kilometre or mile** it buzzes and shouts (Hype), says distance and time (Voice), only buzzes, or stays quiet; every fifth on a ride. The voice is the phone's own.
   - **A planned workout** can be followed: today's is picked by itself. Each step shows what is left and whether to go faster or slower, and is told by voice. The steps become the laps, so the run is compared with its plan like a watch's.
   - **Heart rate** comes from any Bluetooth strap that uses the standard heart rate service. It goes into the run and holds heart rate targets.
+  - **Along a new route:** "Run it now" on the new route's page draws the route in white, and the phone says each turn about 50 m before and again at it, when you leave the route and when you are back ([Way.kt](../mobile/shared/src/commonMain/kotlin/io/fitplatform/shared/record/Way.kt)). A bend that isn't sharp isn't called a turn.
   - Each position is kept on the phone as it comes, so a recording broken off comes back paused. Positions rougher than 25 m and jumps are left out, and so is the way made during a pause.
   - The app writes a FIT file and imports it like a watch's, so feed, town, trophies and plan treat it the same. Without a connection it waits on the phone (`recording` in the app's database) and goes later.
   - When the watch recorded the same run, the watch's is kept, unless the phone's has a note or photos.
   - Android needs the location permission and shows a notification while recording; iPhone needs location while using the app. Location is asked for only on that page.
+- **Rank** (Progress, Me): Bronze to Diamond in three divisions each, then Legend ([Rank.kt](../mobile/shared/src/commonMain/kotlin/io/fitplatform/shared/rank/Rank.kt)).
+  - Each whole minute of running is a point for 28 days, so the rank says how you run now and drops again without running. Time counts, not pace: an easy run is worth as much as a fast one.
+  - The page has the points to the next rank, the day it drops if you don't run, the last 12 weeks and every rank. A climb shows as a card on Home until it is seen.
+- **Then and now** (Progress): the last four weeks beside the same four 3, 6, 12 or 24 months ago: distance, time, runs, longest run, pace and heart rate. Only spans with a run in them are offered.
+- **A poster of your year** (Progress → Your year): the shape of every run outdoors in rows, the longest in white, shared as a picture of 1200 × 1800. Shapes only: it shows no place.
 - **Your year is ready:** a card on Home from 28 December to 10 January that plays the year's video, and goes once opened.
 - **Plan weeks on Home:** the days to go and the first week before a plan starts; from Monday to Wednesday the week before: what was planned, what you ran, and one thing for this week.
 - **Gone:** "If you raced today", and the device names and Garmin notes ([04-garmin-integration.md](04-garmin-integration.md) §4.7).

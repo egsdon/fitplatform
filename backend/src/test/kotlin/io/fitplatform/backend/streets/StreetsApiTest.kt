@@ -62,6 +62,7 @@ class StreetsApiTest : IntegrationTest() {
         assertEquals(22 to 1, s.streets to s.streetsRan)
         assertEquals(1, s.runs.single().newStreets)
         assertEquals(listOf(first to s.ranM), s.runs.map { it.activityId to it.newM })
+        assertEquals(s.ranM to 1, s.runs.single().let { it.ranM to it.streetsRan })
 
         // A loop through the others.
         val loops = perform(get(ApiPaths.STREET_ROUTES, token).param("meters", "8000")).decode<StreetRoutesDto>().routes

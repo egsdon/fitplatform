@@ -34,6 +34,8 @@ import io.fitplatform.shared.UiText
 import io.fitplatform.shared.calendar.WorkoutDrafts
 import io.fitplatform.shared.calendar.WorkoutWords
 import io.fitplatform.shared.calendar.ZonesCard
+import io.fitplatform.shared.rank.RankCard
+import io.fitplatform.shared.rank.RankViewModel
 import io.fitplatform.shared.resources.paces_from_runs
 import io.fitplatform.shared.resources.photo_change
 import io.fitplatform.shared.resources.photo_gallery
@@ -120,6 +122,7 @@ import io.fitplatform.shared.resources.profile_source_estimated
 import io.fitplatform.shared.resources.profile_source_measured
 import io.fitplatform.shared.resources.profile_source_not_set
 import io.fitplatform.shared.resources.profile_weight
+import io.fitplatform.shared.ui.BackButton
 import io.fitplatform.shared.ui.PageTitle
 import io.fitplatform.shared.ui.SkyTop
 import io.fitplatform.shared.ui.TestTags
@@ -133,7 +136,9 @@ private enum class ProfileChoice { NAME, SEX, BIRTH_DATE, HEIGHT, WEIGHT, MAX_HR
 
 /** You: your picture, your name, your body, the days you rest and the shoes you run in. Nothing changes until Save. */
 @Composable
-fun ProfileScreen(onOpenSettings: () -> Unit) {
+fun ProfileScreen(onBack: () -> Unit, onOpenSettings: () -> Unit, onOpenRank: () -> Unit) {
+    val ranks = koinViewModel<RankViewModel>()
+    val rank by ranks.now.collectAsStateWithLifecycle()
     val vm = koinViewModel<ProfileViewModel>()
     val photos = koinViewModel<PhotoViewModel>()
     val s by vm.state.collectAsStateWithLifecycle()
@@ -164,6 +169,7 @@ fun ProfileScreen(onOpenSettings: () -> Unit) {
                 SkyTop(room = 178.dp, ground = { if (form != null) Picture(form.displayName, p, Modifier.align(Alignment.BottomCenter)) { changePhoto = true } })
             },
             bar = {
+                BackButton(onBack)
                 PageTitle(stringResource(Res.string.tab_me))
                 RoundButton(FitIcons.Settings, stringResource(Res.string.settings_title), onOpenSettings, Modifier.testTag(TestTags.OPEN_SETTINGS))
             },
@@ -195,6 +201,7 @@ fun ProfileScreen(onOpenSettings: () -> Unit) {
                     style = MaterialTheme.typography.headlineMedium, textAlign = TextAlign.Center,
                 )
             }
+            rank?.let { part(key = "rank", top = 16.dp) { RankCard(it, onOpenRank) } }
             part(key = "message") {
                 (p.error ?: s.message?.takeIf { s.messageIsError && !s.dirty })?.let { MessageBanner(it.resolve(), Modifier.padding(top = 14.dp), isError = true, tag = TestTags.MESSAGE) }
             }

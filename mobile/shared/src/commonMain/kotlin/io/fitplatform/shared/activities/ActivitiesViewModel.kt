@@ -9,6 +9,7 @@ import io.fitplatform.domain.ActivitySummary
 import io.fitplatform.domain.AppError
 import io.fitplatform.domain.Outcome
 import io.fitplatform.domain.ProfileRepository
+import io.fitplatform.domain.StreetsRepository
 import io.fitplatform.domain.userMessage
 import io.fitplatform.domain.ServerClock
 import io.fitplatform.shared.UiText
@@ -27,6 +28,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
@@ -57,6 +59,7 @@ class ActivitiesViewModel(
     private val activities: ActivityRepository,
     profiles: ProfileRepository,
     private val work: CoroutineDispatcher = Dispatchers.Default,
+    streets: StreetsRepository? = null,
 ) : ViewModel() {
     private val _state = MutableStateFlow(ActivitiesUiState())
     val state: StateFlow<ActivitiesUiState> = _state.asStateFlow()
@@ -92,9 +95,9 @@ class ActivitiesViewModel(
 
     init {
         viewModelScope.launch {
-            combine(activities.observe(), profiles.observe()) { all, p ->
+            combine(activities.observe(), profiles.observe(), streets?.observe() ?: flowOf(null)) { all, p, town ->
                 val zone = p?.timezone?.let { runCatching { TimeZone.of(it) }.getOrNull() } ?: TimeZone.currentSystemDefault()
-                val earned = TrophyMath.all(all, zone, p?.unitSystem ?: UnitSystem.METRIC)
+                val earned = TrophyMath.all(all, zone, p?.unitSystem ?: UnitSystem.METRIC, town)
                 val since = ServerClock.now() - 32.days
                 earned.mapNotNull { it.runId }.toSet().associateWith { TrophyMath.earnedBy(earned, it).first() } to all.filter { it.startAt >= since }
             }.flowOn(work).distinctUntilChanged().collect { (t, recent) -> _state.update { it.copy(trophies = t, recent = recent) } }

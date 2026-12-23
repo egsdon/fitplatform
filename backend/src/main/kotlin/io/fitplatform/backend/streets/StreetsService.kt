@@ -260,7 +260,7 @@ class StreetsService(
             val before = finished()
             for (piece in new) streets[map.street(piece)].name?.let { done.merge(it, map.length(piece), Double::plus) }
             val meters = map.meters { it in new }
-            if (meters >= WORTH_SAYING_M) firsts += StreetRunDto(run.id.toString(), run.startAt, meters, finished() - before)
+            if (meters >= WORTH_SAYING_M) firsts += finished().let { StreetRunDto(run.id.toString(), run.startAt, meters, it - before, map.meters { piece -> piece in ran }, it) }
         }
         val dto = TownStreetsDto(
             StreetsStatus.READY, town.name, totalM = map.meters(), ranM = map.meters { it in ran }, streets = whole.size, streetsRan = finished(),

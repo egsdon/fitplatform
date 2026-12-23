@@ -8919,6 +8919,20 @@
           "newStreets": {
             "type": "integer",
             "format": "int32"
+          },
+          "ranM": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int32"
+          },
+          "streetsRan": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int32"
           }
         }
       },

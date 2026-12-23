@@ -2,6 +2,9 @@ package io.fitplatform.shared
 
 import io.fitplatform.contracts.api.activity.Sport
 import io.fitplatform.contracts.api.profile.UnitSystem
+import io.fitplatform.contracts.api.streets.StreetRunDto
+import io.fitplatform.contracts.api.streets.StreetsStatus
+import io.fitplatform.contracts.api.streets.TownStreetsDto
 import io.fitplatform.domain.ActivitySummary
 import io.fitplatform.shared.trophies.Trophy
 import io.fitplatform.shared.trophies.TrophyKind
@@ -133,6 +136,21 @@ class TrophiesTest {
         assertEquals(listOf(TrophyKind.HALF, TrophyKind.CLIMB, TrophyKind.COMEBACK, TrophyKind.FIVE_K, TrophyKind.TEN_K), TrophyMath.unseen(t, emptySet()).map { it.kind })
         assertEquals(listOf(TrophyKind.TEN_K), TrophyMath.unseen(t, setOf("HALF", "CLIMB", "COMEBACK", "FIVE_K")).map { it.kind })
         assertEquals(listOf(TrophyKind.HALF, TrophyKind.CLIMB, TrophyKind.COMEBACK), TrophyMath.earnedBy(t, "half").map { it.kind }, "the longest distance first")
+    }
+
+    @Test
+    fun streets_earn_theirs_with_the_run_that_made_it() {
+        fun street(id: String, day: String, newM: Int, ranM: Int, streets: Int) = StreetRunDto(id, kotlin.time.Instant.parse("${day}T07:00:00Z"), newM, 0, ranM, streets)
+        val town = TownStreetsDto(
+            StreetsStatus.READY, "Town", totalM = 100_000, ranM = 30_000, streets = 300, streetsRan = 40,
+            runs = listOf(street("c", "2026-07-03", 21_000, 30_000, 40), street("b", "2026-07-02", 5_200, 9_200, 12), street("a", "2026-07-01", 4_000, 4_000, 6)),
+        )
+        val t = TrophyMath.all(emptyList(), utc, UnitSystem.METRIC, town)
+        assertEquals("b" to LocalDate(2026, 7, 2), t.of(TrophyKind.NEW_5K).let { it.runId to it.on })
+        assertEquals("c", t.of(TrophyKind.TOWN_10).runId)
+        assertEquals("30%", TrophyWords.under(t.of(TrophyKind.TOWN_50), UnitSystem.METRIC, 2026).english())
+        assertEquals("40 of 50", TrophyWords.under(t.of(TrophyKind.STREETS_50), UnitSystem.METRIC, 2026).english())
+        assertFalse(TrophyMath.all(emptyList(), utc, UnitSystem.METRIC).of(TrophyKind.TOWN_10).earned)
     }
 
     private fun all(vararg runs: ActivitySummary, units: UnitSystem = UnitSystem.METRIC) = TrophyMath.all(runs.toList(), utc, units)

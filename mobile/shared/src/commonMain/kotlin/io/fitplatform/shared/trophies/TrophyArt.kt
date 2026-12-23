@@ -321,6 +321,55 @@ internal object TrophyArt {
             path(Red) { moveTo(50f, 82f); curveTo(40f, 64f, 30f, 58f, 30f, 44f); curveTo(30f, 18f, 70f, 18f, 70f, 44f); curveTo(70f, 58f, 60f, 64f, 50f, 82f); close() }
             circle(50f, 44f, 8.5f, Cream)
         }
+        // A new way through the grid of streets.
+        TrophyKind.NEW_5K -> BadgeArt(BadgeShape.ROUND, Navy) {
+            grid(Blue)
+            line(26f, 78f, 26f, 58f, 6f, Orange)
+            line(26f, 58f, 50f, 58f, 6f, Orange)
+            line(50f, 58f, 50f, 34f, 6f, Orange)
+            line(50f, 34f, 74f, 34f, 6f, Orange)
+            circle(26f, 78f, 5.5f, Cream)
+            shape(Gold, 70f, 23f, 86f, 34f, 70f, 45f)
+        }
+        // A street sign.
+        TrophyKind.STREETS_50 -> BadgeArt(BadgeShape.FIVE, Leaf, BadgeMark("50", 43f, 25f, Cream)) {
+            line(50f, 60f, 50f, 100f, 6f, Brown)
+            box(17f, 26f, 66f, 34f, Cream, 6f)
+            box(20.5f, 29.5f, 59f, 27f, Blue, 4f)
+        }
+        TrophyKind.TOWN_10 -> BadgeArt(BadgeShape.SIX, Color(0xFFFFB57A)) {
+            house(50f, 82f, 1.5f, Cream, Red)
+        }
+        TrophyKind.TOWN_50 -> BadgeArt(BadgeShape.SIX, Teal) {
+            circle(72f, 27f, 9f, Gold)
+            house(30f, 82f, 1f, Cream, Orange)
+            house(68f, 82f, 1.15f, Color(0xFFFFD9A8), Red)
+            box(0f, 82f, 100f, 18f, DeepTeal, 0f)
+        }
+        // The town at night, every window lit.
+        TrophyKind.TOWN_95 -> BadgeArt(BadgeShape.SIX, Plum) {
+            star(26f, 27f, 8f, Gold)
+            circle(74f, 24f, 2f, Cream)
+            box(16f, 50f, 20f, 40f, Blue, 2f)
+            box(39f, 32f, 22f, 58f, Berry, 2f)
+            box(64f, 44f, 20f, 46f, Teal, 2f)
+            for (y in 0..2) listOf(20f, 28f).forEach { box(it, 56f + y * 9f, 4.5f, 5f, Gold, 0.5f) }
+            for (y in 0..4) listOf(43.5f, 52f).forEach { box(it, 38f + y * 9f, 4.5f, 5f, Gold, 0.5f) }
+            for (y in 0..3) listOf(68f, 76f).forEach { box(it, 50f + y * 9f, 4.5f, 5f, Gold, 0.5f) }
+            box(0f, 84f, 100f, 16f, Ink, 0f)
+        }
+    }
+
+    private fun Brush100.grid(color: Color) = listOf(26f, 50f, 74f).forEach {
+        line(it, 0f, it, 100f, 2.6f, color)
+        line(0f, it + 8f, 100f, it + 8f, 2.6f, color)
+    }
+
+    /** Standing on [y], [s] times as large as a small one. */
+    private fun Brush100.house(x: Float, y: Float, s: Float, wall: Color, roof: Color) {
+        box(x - 14f * s, y - 20f * s, 28f * s, 20f * s, wall, 1f)
+        shape(roof, x - 19f * s, y - 19f * s, x, y - 37f * s, x + 19f * s, y - 19f * s)
+        box(x - 4f * s, y - 12f * s, 8f * s, 12f * s, Brown, 1f)
     }
 
     private fun Brush100.bars(color: Color, last: Color) = listOf(9f, 13f, 11f, 18f, 26f).forEachIndexed { i, h ->

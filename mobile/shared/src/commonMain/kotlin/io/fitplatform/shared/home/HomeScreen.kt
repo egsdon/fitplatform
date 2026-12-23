@@ -4,7 +4,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.runtime.produceState
 import io.fitplatform.contracts.api.activity.Sport
 import io.fitplatform.contracts.api.plan.ScheduledWorkoutStatus
-import io.fitplatform.designsystem.RoundButton
 import io.fitplatform.designsystem.RowsCard
 import io.fitplatform.designsystem.SkyHills
 import io.fitplatform.designsystem.SkyLine
@@ -55,6 +54,7 @@ import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.fitplatform.designsystem.FitColors
 import io.fitplatform.contracts.api.profile.UnitSystem
+import io.fitplatform.shared.rank.RankCard
 import io.fitplatform.shared.record.RecordingCard
 import io.fitplatform.shared.record.RunRecorder
 import io.fitplatform.shared.resources.calendar_plan_starts
@@ -71,7 +71,6 @@ import io.fitplatform.shared.resources.home_rest_day_title
 import io.fitplatform.shared.resources.profile_title
 import androidx.compose.ui.text.style.TextOverflow
 import io.fitplatform.shared.activities.ActivityTile
-import io.fitplatform.shared.resources.record_open
 import io.fitplatform.shared.resources.record_waiting
 import io.fitplatform.shared.sky.BestTime
 import io.fitplatform.shared.sky.SkyModel
@@ -150,6 +149,7 @@ fun HomeScreen(
     onSetUpWatch: () -> Unit = {},
     onWatchYear: (Int) -> Unit = {},
     onRecord: () -> Unit = {},
+    onOpenRank: () -> Unit = {},
 ) {
     val recording by koinInject<RunRecorder>().state.collectAsStateWithLifecycle()
     val vm = koinViewModel<HomeViewModel>()
@@ -157,6 +157,7 @@ fun HomeScreen(
     val garmin by sending.state.collectAsStateWithLifecycle()
     val profile by vm.profile.collectAsStateWithLifecycle()
     val s by vm.state.collectAsStateWithLifecycle()
+    val climbed by vm.climbed.collectAsStateWithLifecycle()
     val newTrophies by vm.newTrophies.collectAsStateWithLifecycle()
     val yearReady by vm.yearReady.collectAsStateWithLifecycle()
     val journeys = koinViewModel<JourneyViewModel>()
@@ -208,7 +209,6 @@ fun HomeScreen(
         },
         bar = {
             Text(now, Modifier.weight(1f).padding(start = 6.dp).testTag(TestTags.SCREEN_TITLE), style = MaterialTheme.typography.titleMedium, color = FitColors.OnSky, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            RoundButton(FitIcons.Record, stringResource(Res.string.record_open), onRecord, Modifier.testTag(TestTags.HOME_RECORD))
             profile?.let { AvatarButton(it.displayName, stringResource(Res.string.profile_title), onOpenProfile, Modifier.testTag(TestTags.HOME_PROFILE)) }
         },
     ) {
@@ -245,6 +245,7 @@ fun HomeScreen(
         if (progress != null && cards.isNotEmpty()) {
             part(key = "insights", top = CARD_GAP) { InsightGrid(progress, cards) }
         }
+        climbed?.let { part(key = "rank", top = CARD_GAP) { RankCard(it, onOpenRank, fresh = true) } }
         if (newTrophies.isNotEmpty()) {
             part(key = "trophy", top = CARD_GAP) { NewTrophyCard(newTrophies, s.units, onOpenTrophies) }
         }

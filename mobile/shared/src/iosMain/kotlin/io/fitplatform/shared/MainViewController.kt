@@ -14,6 +14,7 @@ import io.fitplatform.shared.record.RunVoice
 import io.fitplatform.shared.reminders.IosNotifier
 import io.fitplatform.shared.reminders.Notifier
 import org.koin.dsl.module
+import platform.Foundation.NSBundle
 import platform.UIKit.UIViewController
 
 private var koinStarted = false
@@ -25,7 +26,7 @@ private var koinStarted = false
  */
 fun startApp(baseUrl: String, debugLogging: Boolean) {
     if (!koinStarted) {
-        initKoin(ApiConfig(baseUrl = baseUrl, logging = debugLogging)) {
+        initKoin(ApiConfig(baseUrl = baseUrl, logging = debugLogging, version = NSBundle.mainBundle.objectForInfoDictionaryKey("CFBundleShortVersionString") as? String ?: "")) {
             modules(module { single<Notifier> { IosNotifier() }; single<Gps> { IosGps() }; single<RunVoice> { IosRunVoice() }; single<HeartStrap> { IosHeartStrap() }; IosShop.kit?.let { kit -> single<PlusShop> { IosShop(kit) } } })
         }
         koinStarted = true

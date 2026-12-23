@@ -17,7 +17,7 @@ In short:
 - **Your profile**, if you fill it in: birth date, sex, height, weight, heart rates, units and rest days.
 - **Your activities:** time, distance, the route (GPS), pace, heart rate, cadence, power, height, calories, the device's name, the original file, your notes and your pictures.
 - **Your training:** plans, workouts, strength sets, shoes, journeys and letters to yourself.
-- **Friends:** who your friends are, your crew, cheers, comments, races, bets and relays, segments you made, treasures you found, and whom you blocked.
+- **Friends:** who your friends are, your crew, cheers, comments, races, bets and relays, segments you made, treasures you found, birthday wishes, and whom you blocked.
 - **Reports:** what you report about someone, with their words, for whoever looks after the server.
 - **Plus:** which store you bought it in, the store's number for it, and until when it lasts. Never your card.
 - **For the app to work:** sign-ins (as hashes), your phone's push address, and for 24 hours a fingerprint of each change, so that a bad connection doesn't do it twice.
@@ -30,7 +30,7 @@ In short:
 
 ## 2. What others see
 
-- **Friends:** your name and running points. If you turn it on, also your last runs (day, distance, time); a race against them, with the route cut off near where it starts and ends; and while you run, how far you are, never where.
+- **Friends:** your name and running points. If you turn it on, also your last runs (day, distance, time); a race against them, with the route cut off near where it starts and ends; and while you run, how far you are, never where. And that it is your birthday, on the day, never the date or your age.
 - **Your crew:** your name and distance of the week.
 - **Runners in your town**, only if you join in: your name with your points, the streets you hold and your times on segments. Streets near where your runs start and end are left out.
 - **Whoever looks after the server** sees accounts in the admin panel (name, email, when you joined and were last here, whether the app is open now, how many activities, your friends and crew, what you connected) and what was reported, not your routes or health data.

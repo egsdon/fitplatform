@@ -17,6 +17,7 @@ import io.fitplatform.contracts.api.friends.BattleAnswerRequest
 import io.fitplatform.contracts.api.friends.BattleRequest
 import io.fitplatform.contracts.api.friends.BetAnswerRequest
 import io.fitplatform.contracts.api.friends.BetRequest
+import io.fitplatform.contracts.api.friends.BirthdaySharingRequest
 import io.fitplatform.contracts.api.friends.CheerRequest
 import io.fitplatform.contracts.api.friends.CommentRequest
 import io.fitplatform.contracts.api.friends.CrewRequest
@@ -31,6 +32,7 @@ import io.fitplatform.contracts.api.friends.NewCrewRequest
 import io.fitplatform.contracts.api.friends.RelayRequest
 import io.fitplatform.contracts.api.friends.RivalRequest
 import io.fitplatform.contracts.api.friends.RunSharingRequest
+import io.fitplatform.contracts.api.friends.SeasonEndDto
 import io.fitplatform.contracts.api.gym.GymExerciseDto
 import io.fitplatform.contracts.api.gym.GymLogDto
 import io.fitplatform.contracts.api.gym.SaveGymSessionRequest
@@ -157,7 +159,7 @@ sealed interface PhotoAnswer {
     class New(val tag: String, val jpeg: ByteArray) : PhotoAnswer
 }
 
-data class ApiConfig(val baseUrl: String, val logging: Boolean = false)
+data class ApiConfig(val baseUrl: String, val logging: Boolean = false, /** The app's own, "0.3.0". */ val version: String = "")
 
 private const val UPLOAD_TIMEOUT_MS = 5 * 60_000L
 private const val GARMIN_TIMEOUT_MS = 60_000L
@@ -345,6 +347,12 @@ class FitApi(engine: HttpClientEngine, config: ApiConfig, private val session: S
     suspend fun removeFriend(id: String): FriendsDto = client.delete(ApiPaths.friend(id)).bodyOrThrow()
 
     suspend fun rival(id: String?): FriendsDto = client.put(ApiPaths.FRIENDS_RIVAL) { setBody(RivalRequest(id)) }.bodyOrThrow()
+
+    suspend fun shareBirthday(on: Boolean): FriendsDto = client.put(ApiPaths.FRIENDS_BIRTHDAY) { setBody(BirthdaySharingRequest(on)) }.bodyOrThrow()
+
+    suspend fun wish(friendId: String): FriendsDto = client.post(ApiPaths.friendsWish(friendId)).bodyOrThrow()
+
+    suspend fun season(): SeasonEndDto = client.get(ApiPaths.FRIENDS_SEASON).bodyOrThrow()
 
     suspend fun shareRuns(on: Boolean, racing: Boolean?): FriendsDto = client.put(ApiPaths.FRIENDS_SHARING) { setBody(RunSharingRequest(on, racing)) }.bodyOrThrow()
 

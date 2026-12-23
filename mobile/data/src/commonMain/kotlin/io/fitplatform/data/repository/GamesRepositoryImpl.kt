@@ -24,6 +24,12 @@ class FriendGamesRepositoryImpl(private val api: FitApi) : FriendGamesRepository
 
     override suspend fun stopRelay() = apiCall { api.stopRelay() }
 
+    override suspend fun shareBirthday(on: Boolean) = apiCall { api.shareBirthday(on) }
+
+    override suspend fun wish(friendId: String) = apiCall { api.wish(friendId) }
+
+    override suspend fun season() = apiCall { api.season() }
+
     override suspend fun askBet(friendId: String, meters: Int, until: LocalDate) = apiCall { api.askBet(BetRequest(friendId, meters, until)) }
 
     override suspend fun answerBet(id: String, yes: Boolean) = apiCall { api.answerBet(id, yes) }

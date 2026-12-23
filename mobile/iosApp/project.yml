@@ -25,6 +25,7 @@ targets:
       path: iosApp/Info.plist
       properties:
         CFBundleDisplayName: FitPlatform
+        CFBundleShortVersionString: $(MARKETING_VERSION)
         # Said by iOS when it asks, the first time a profile picture is taken.
         NSCameraUsageDescription: To take your profile picture.
         NSLocationWhenInUseUsageDescription: To record your runs.

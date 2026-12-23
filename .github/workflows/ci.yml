@@ -82,6 +82,9 @@ jobs:
         run: |
           echo "ENV_FILE=$RUNNER_TEMP/server.env" >> "$GITHUB_ENV"
           echo "BACKUP_DIR=$RUNNER_TEMP/backups" >> "$GITHUB_ENV"
+      # Failed twice with "address already in use" on GitHub's machine: this names what has it.
+      - name: Who has the web ports
+        run: sudo ss -ltnup '( sport = :80 or sport = :443 )'
       - name: Start the server stack with deploy.sh
         run: DOMAIN=localhost OWNER_EMAIL=owner@example.test infra/server/deploy.sh
       - name: Wait until it answers over HTTPS

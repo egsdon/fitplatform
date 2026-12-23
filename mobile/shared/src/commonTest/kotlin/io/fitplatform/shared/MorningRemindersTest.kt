@@ -81,6 +81,22 @@ class MorningRemindersTest {
     }
 
     @Test
+    fun theSeasonsEndIsToldOnTheFirstMorningOfTheNext() = runTest {
+        val phone = Phone()
+        val settings = Saved(MorningReminder(on = false)).apply { news = RunNewsSettings(rival = true) }
+        val runs = FakeActivities(aRun("r", "2026-12-20T07:00:00Z"))
+        suspend fun plannedAt(now: String) = MorningReminders(FakeTraining(), settings, phone, activities = runs, clock = at(now), zone = { zone }, words = { it.english() }).refresh()
+            .let { phone.scheduled!!.map { n -> "${n.at} ${n.title} / ${n.text}" } }
+        val told = listOf("2027-01-01T09:00:00Z The season is over / You finished as Bronze III.")
+        assertEquals(emptyList(), plannedAt("2026-12-20T07:30:00Z"))
+        assertEquals(told, plannedAt("2026-12-29T07:30:00Z"))
+        assertEquals(told, plannedAt("2027-01-01T06:00:00Z"), "still there on the morning itself")
+        assertEquals(emptyList(), plannedAt("2027-01-01T10:00:00Z"))
+        settings.news = RunNewsSettings()
+        assertEquals(emptyList(), plannedAt("2026-12-29T07:30:00Z"), "nobody who turned everything off is told")
+    }
+
+    @Test
     fun aTrialIsToldTwoDaysBeforeItEndsWhateverElseIsOff() = runTest {
         val phone = Phone()
         val settings = Saved(MorningReminder(on = false)).apply { news = RunNewsSettings(weekly = false, skipped = false); ends = Instant.parse("2026-12-20T18:00:00Z") }

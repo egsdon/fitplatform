@@ -31,6 +31,7 @@ class BackgroundCheck(
     private val forecast: suspend () -> Unit = {},
     private val recordings: suspend () -> Unit = {},
     private val streets: StreetNews? = null,
+    private val birthdays: BirthdayNews? = null,
     private val clock: Clock = ServerClock,
     private val zone: () -> TimeZone = { TimeZone.currentSystemDefault() },
 ) {
@@ -49,6 +50,7 @@ class BackgroundCheck(
         quietly { news.tell() }
         quietly { rival?.tell() }
         quietly { streets?.tell() }
+        quietly { birthdays?.tell() }
         (synced as? Outcome.Success)?.value?.let { it > 0 } == true
     }
 

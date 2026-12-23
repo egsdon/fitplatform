@@ -38,6 +38,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
@@ -69,6 +70,9 @@ val PageBarHeight: Dp = 68.dp
 
 /** Whether the page is being scrolled: what is costly and can wait, such as drawing a map, waits until it rests. */
 val LocalPageMoving = staticCompositionLocalOf<() -> Boolean> { { false } }
+
+/** Where a title in the page's top says itself, for the bar to show once it has scrolled away. */
+val LocalPageTitle = compositionLocalOf<MutableState<String?>?> { null }
 
 /** What a round button in the page's bar stands on: see-through over a sky. */
 internal val LocalBarButton = compositionLocalOf { Color.Unspecified }
@@ -111,6 +115,7 @@ fun FitPage(
             settled = true
         }
     }
+    val ownTitle = rememberSaveable { mutableStateOf<String?>(null) }
     val entrance = remember(state) { PageEntrance({ !settled }) }
     Box(modifier.fillMaxSize().background(FitColors.Ground)) {
         val list: @Composable () -> Unit = {
@@ -118,7 +123,7 @@ fun FitPage(
                 LazyColumn(Modifier.fillMaxSize(), state, contentPadding = PaddingValues(bottom = 28.dp)) {
                     item(key = "page-top", contentType = "page-top") {
                         Box(Modifier.fillMaxWidth().background(if (sky) FitColors.Ground else FitColors.Top)) {
-                            CompositionLocalProvider(LocalAppearDelay provides remember { if (entrance.moving) 0 else null }) { top() }
+                            CompositionLocalProvider(LocalAppearDelay provides remember { if (entrance.moving) 0 else null }, LocalPageTitle provides ownTitle) { top() }
                             if (!sky) PanelTop(handle, Modifier.align(Alignment.BottomCenter))
                         }
                     }
@@ -141,7 +146,7 @@ fun FitPage(
             horizontalArrangement = Arrangement.spacedBy(10.dp),
         ) {
             CompositionLocalProvider(LocalBarButton provides if (sky) FitColors.Ground.copy(alpha = 0.34f) else FitColors.Lifted) {
-                if (scrolledTitle == null) bar() else ScrolledBar(scrolledTitle, scrolled, bar)
+                (scrolledTitle ?: ownTitle.value).let { title -> if (title == null) bar() else ScrolledBar(title, scrolled, bar) }
             }
         }
     }

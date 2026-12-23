@@ -43,6 +43,7 @@ import io.fitplatform.designsystem.StatValue
 import io.fitplatform.designsystem.TopPill
 import io.fitplatform.designsystem.pageTopPadding
 import io.fitplatform.designsystem.part
+import io.fitplatform.domain.ServerClock
 import io.fitplatform.shared.Dates
 import io.fitplatform.shared.UiText
 import io.fitplatform.shared.activities.ActivityFormat
@@ -88,6 +89,7 @@ import io.fitplatform.shared.ui.loadingPart
 import io.fitplatform.shared.uiText
 import kotlin.math.roundToInt
 import kotlinx.datetime.TimeZone
+import kotlinx.datetime.todayIn
 import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
@@ -198,7 +200,7 @@ private fun LazyListScope.yearParts(r: YearRunning, s: YearState, vm: YearViewMo
     part(key = "periods", top = 30.dp) { Periods(r, s, vm) }
     r.longest?.let { run ->
         part(key = "longest", top = 22.dp) {
-            val day = Dates.dayMonthYear(ActivityFormat.localStart(run.startAt, run.utcOffsetS, TimeZone.currentSystemDefault()).date)
+            val day = Dates.dayMonthIn(ActivityFormat.localStart(run.startAt, run.utcOffsetS, TimeZone.currentSystemDefault()).date, ServerClock.todayIn(TimeZone.currentSystemDefault()).year)
             RowsCard(
                 listOf {
                     FitRow(

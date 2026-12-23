@@ -54,12 +54,13 @@ class RivalNews(
 
     private fun standing(r: RivalDto) = week(r) + if (r.points > r.yourPoints) BEHIND else IN_FRONT
 
-    private companion object {
+    internal companion object {
+        /** The hours of the day in which something may be told. */
         val AWAKE = 7..21
-        const val ID = 7_412
+        private const val ID = 7_412
 
         /** Level counts as not behind. */
-        const val IN_FRONT = "front"
-        const val BEHIND = "behind"
+        private const val IN_FRONT = "front"
+        private const val BEHIND = "behind"
     }
 }

@@ -5,6 +5,8 @@ import io.fitplatform.contracts.api.progress.ProgressDto
 import io.fitplatform.domain.ServerClock
 import io.fitplatform.shared.rank.RankBook
 import io.fitplatform.shared.rank.RankNow
+import io.fitplatform.shared.rank.SeasonBook
+import io.fitplatform.shared.rank.SeasonOver
 import io.fitplatform.shared.record.RunRecorder
 import io.fitplatform.shared.trophies.Trophy
 import io.fitplatform.shared.trophies.TrophyBook
@@ -115,6 +117,7 @@ class HomeViewModel(
     private val yearSeen: YearSeen? = null,
     private val recorder: RunRecorder? = null,
     ranks: RankBook? = null,
+    seasons: SeasonBook? = null,
 ) : ViewModel() {
     val profile: StateFlow<Profile?> = profiles.observe().stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
@@ -124,6 +127,9 @@ class HomeViewModel(
 
     /** A higher rank than the last one seen. */
     val climbed: StateFlow<RankNow?> = ranks?.climbed()?.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null) ?: MutableStateFlow(null)
+
+    /** The season that just ended, until its page was opened. */
+    val seasonOver: StateFlow<SeasonOver?> = seasons?.news()?.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null) ?: MutableStateFlow(null)
 
     /** For the hill of someone without friends. */
     val rank: StateFlow<RankNow?> = ranks?.observe()?.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null) ?: MutableStateFlow(null)

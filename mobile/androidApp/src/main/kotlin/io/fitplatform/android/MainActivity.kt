@@ -24,7 +24,7 @@ import org.koin.android.ext.koin.androidContext
 class FitApplication : Application() {
     override fun onCreate() {
         super.onCreate()
-        initKoin(ApiConfig(baseUrl = BuildConfig.API_BASE_URL, logging = BuildConfig.DEBUG)) {
+        initKoin(ApiConfig(baseUrl = BuildConfig.API_BASE_URL, logging = BuildConfig.DEBUG, version = BuildConfig.VERSION_NAME)) {
             androidContext(this@FitApplication)
             modules(
                 module {

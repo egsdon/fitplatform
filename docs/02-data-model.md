@@ -225,6 +225,7 @@ The connection tables follow the sketch above, with these changes:
 - **`V36`** (live runs, relays, bets, segments, the treasure run, Plus) keeps who is out running now and the cheers sent to them, a crew's relay, a bet between two friends, segments and each run's time on them, the week's hidden spot of a town and who found it, and what someone paid for or was given.
 - **`V37__terms_safety_admin.sql`** adds to `user_account` which terms were agreed to and when, the role (`USER` or `ADMIN`) and Plus as a gift; and keeps who blocked whom (`user_block`), what was reported (`report`), the admin's switches (`server_switch`) and what admins did (`admin_log`).
 - **`V38__news_gifts.sql`** marks a subscription's free trial on `plus`, and keeps presents of Plus between friends (`plus_gift`, once for each person) and the message for everyone (`announcement`).
+- **`V39__birthdays.sql`** adds whether friends hear about your birthday (`user_profile.share_birthday`, off at first), and keeps who wished whom a happy one (`birthday_wish`, once for each birthday).
 
 ## 2.4 Mobile cache (SQLDelight)
 

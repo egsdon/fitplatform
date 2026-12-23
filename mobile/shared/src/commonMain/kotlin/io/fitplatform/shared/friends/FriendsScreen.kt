@@ -6,7 +6,6 @@ import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.material3.MaterialTheme
@@ -49,8 +48,8 @@ import io.fitplatform.designsystem.FitPage
 import io.fitplatform.designsystem.FitPrimaryButton
 import io.fitplatform.designsystem.FitRow
 import io.fitplatform.designsystem.FitSecondaryButton
-import io.fitplatform.designsystem.FitSegments
 import io.fitplatform.designsystem.FitSheet
+import io.fitplatform.designsystem.FitSwitchRow
 import io.fitplatform.designsystem.FitTextButton
 import io.fitplatform.designsystem.FitTextField
 import io.fitplatform.designsystem.RowsCard
@@ -73,6 +72,7 @@ import io.fitplatform.shared.progress.RecoveryFormat
 import io.fitplatform.shared.rank.RankBadge
 import io.fitplatform.shared.rank.RankMath
 import io.fitplatform.shared.record.RunRecorder
+import io.fitplatform.shared.reminders.BirthdayNews
 import io.fitplatform.shared.reminders.RivalNews
 import io.fitplatform.shared.reminders.RivalNoteRow
 import io.fitplatform.shared.resolve
@@ -93,6 +93,8 @@ import io.fitplatform.shared.resources.battle_us
 import io.fitplatform.shared.resources.battle_won
 import io.fitplatform.shared.resources.battle_yes
 import io.fitplatform.shared.resources.bet_ask
+import io.fitplatform.shared.resources.birthday_today
+import io.fitplatform.shared.resources.birthday_wish
 import io.fitplatform.shared.resources.crew_done
 import io.fitplatform.shared.resources.crew_go
 import io.fitplatform.shared.resources.crew_join
@@ -106,6 +108,8 @@ import io.fitplatform.shared.resources.crew_runners
 import io.fitplatform.shared.resources.crew_start
 import io.fitplatform.shared.resources.crew_text
 import io.fitplatform.shared.resources.crew_title
+import io.fitplatform.shared.resources.friends_share_birthday
+import io.fitplatform.shared.resources.friends_share_birthday_text
 import io.fitplatform.shared.resources.friends_share_race
 import io.fitplatform.shared.resources.friends_share_race_text
 import io.fitplatform.shared.resources.plus_give
@@ -144,8 +148,6 @@ import io.fitplatform.shared.resources.friends_share_runs
 import io.fitplatform.shared.resources.friends_share_runs_text
 import io.fitplatform.shared.resources.friends_title
 import io.fitplatform.shared.resources.friends_week
-import io.fitplatform.shared.resources.reminder_off
-import io.fitplatform.shared.resources.reminder_on
 import io.fitplatform.shared.resources.safety_open
 import io.fitplatform.shared.resources.value_percent
 import io.fitplatform.shared.safety.Other
@@ -192,13 +194,14 @@ data class FriendsState(
     val raceReady: Boolean = false,
 )
 
-class FriendsViewModel(private val repo: FriendsRepository, profiles: ProfileRepository? = null, news: RivalNews? = null, private val recorder: RunRecorder? = null, private val games: FriendGamesRepository? = null) : ViewModel() {
+class FriendsViewModel(private val repo: FriendsRepository, profiles: ProfileRepository? = null, news: RivalNews? = null, private val recorder: RunRecorder? = null, private val games: FriendGamesRepository? = null, birthdays: BirthdayNews? = null) : ViewModel() {
     private val _state = MutableStateFlow(FriendsState())
     val state: StateFlow<FriendsState> = _state.asStateFlow()
 
     init {
         // Seen here, so no note about it later.
         if (news != null) viewModelScope.launch { _state.map { it.friends }.filterNotNull().distinctUntilChanged().collect { news.seenInApp(it.rival) } }
+        if (birthdays != null) viewModelScope.launch { _state.map { it.friends }.filterNotNull().distinctUntilChanged().collect { birthdays.seenInApp(it) } }
         if (profiles != null) viewModelScope.launch { profiles.observe().collect { p -> if (p != null) _state.update { it.copy(units = p.unitSystem) } } }
     }
 
@@ -239,6 +242,8 @@ class FriendsViewModel(private val repo: FriendsRepository, profiles: ProfileRep
     fun shout(run: LiveRunDto, cheer: LiveCheer) = play({ shout(run.id, cheer) })
     fun startRelay(legM: Int) = play({ startRelay(legM) })
     fun stopRelay() = play({ stopRelay() })
+    fun shareBirthday(on: Boolean) = play({ shareBirthday(on) })
+    fun wish(friend: FriendDto) = play({ wish(friend.id) })
     fun askBet(friend: FriendDto, meters: Int, until: LocalDate) = play({ askBet(friend.id, meters, until) })
     fun answerBet(bet: BetDto, yes: Boolean) = play({ answerBet(bet.id, yes) })
 
@@ -365,7 +370,7 @@ fun FriendsScreen(onBack: () -> Unit) {
                                 Text("${placeOf(f, runners)}", Modifier.widthIn(min = 22.dp), style = MaterialTheme.typography.titleMedium, color = FitColors.Muted)
                                 RankBadge(rank?.tier, rank?.division, size = 34.dp)
                                 FitRow(
-                                    f.name, Modifier.weight(1f), remark = f.badge?.let { "${it.face()} ${stringResource(it.words())}" }, value = RecoveryFormat.grouped(f.weekPoints), titleColor = if (f.you) FitColors.Accent else FitColors.White,
+                                    f.name, Modifier.weight(1f), remark = if (f.birthday) stringResource(Res.string.birthday_today) else f.badge?.let { "${it.face()} ${stringResource(it.words())}" }, value = RecoveryFormat.grouped(f.weekPoints), titleColor = if (f.you) FitColors.Accent else FitColors.White,
                                     onClick = if (f.you) null else ({ picked = f }),
                                 )
                             }
@@ -437,6 +442,9 @@ fun FriendsScreen(onBack: () -> Unit) {
     picked?.let { f ->
         val rival = s.friends?.rival?.id == f.id
         FitSheet(f.name, onDismiss = { picked = null }) {
+            if (f.birthday && !f.wished) {
+                FitSecondaryButton(stringResource(Res.string.birthday_wish), { picked = null; vm.wish(f) }, Modifier.fillMaxWidth().padding(bottom = 8.dp), container = FitColors.Lifted)
+            }
             FitPrimaryButton(
                 stringResource(if (rival) Res.string.friends_drop_rival else Res.string.friends_make_rival),
                 { picked = null; vm.rival(f.id.takeIf { !rival }) }, Modifier.fillMaxWidth().testTag(TestTags.MAKE_RIVAL),
@@ -528,34 +536,20 @@ private fun LazyListScope.crewParts(s: FriendsState, vm: FriendsViewModel, onLea
             if (s.friends?.relay?.done != false && crew.members.size > 1) FitSecondaryButton(stringResource(Res.string.relay_start), { onRelay(RelayAsk.START) }, Modifier.fillMaxWidth().padding(top = 8.dp).testTag(TestTags.RELAY_START), enabled = !s.busy)
             s.friends?.battles.orEmpty().forEach { b -> Column(Modifier.padding(top = 8.dp)) { BattleCard(b, s.busy) { yes -> vm.answerBattle(b.id, yes) } } }
             if (s.friends?.opponents.orEmpty().isNotEmpty()) FitSecondaryButton(stringResource(Res.string.battle_ask), onAsk, Modifier.fillMaxWidth().padding(top = 8.dp).testTag(TestTags.BATTLE_ASK), enabled = !s.busy)
-            FitSecondaryButton(stringResource(Res.string.crew_leave), onLeave, Modifier.fillMaxWidth().padding(top = 8.dp), enabled = !s.busy)
         }
         SmallNote(stringResource(Res.string.crew_note), Modifier.padding(top = 10.dp))
+        if (crew != null) FitTextButton(stringResource(Res.string.crew_leave), onLeave, Modifier.fillMaxWidth(), enabled = !s.busy)
     }
 }
 
 private fun LazyListScope.sharingPart(s: FriendsState, vm: FriendsViewModel) {
     val f = s.friends ?: return
     part(key = "sharing", top = 26.dp) {
-        val onOff = listOf(false to stringResource(Res.string.reminder_off), true to stringResource(Res.string.reminder_on))
         RowsCard(
             listOfNotNull(
-                {
-                    FitRow(
-                        stringResource(Res.string.friends_share_runs), remark = stringResource(Res.string.friends_share_runs_text),
-                        trailing = {
-                            FitSegments(onOff, f.sharesRuns, { on -> if (on != f.sharesRuns) vm.shareRuns(on) }, Modifier.width(112.dp).testTag(TestTags.SHARE_RUNS), container = FitColors.Raised)
-                        },
-                    )
-                },
-                if (!f.sharesRuns) null else ({
-                    FitRow(
-                        stringResource(Res.string.friends_share_race), remark = stringResource(Res.string.friends_share_race_text),
-                        trailing = {
-                            FitSegments(onOff, f.racing, { on -> if (on != f.racing) vm.shareRuns(true, on) }, Modifier.width(112.dp).testTag(TestTags.SHARE_RACE), container = FitColors.Raised)
-                        },
-                    )
-                }),
+                { FitSwitchRow(stringResource(Res.string.friends_share_runs), f.sharesRuns, { vm.shareRuns(it) }, Modifier.testTag(TestTags.SHARE_RUNS), stringResource(Res.string.friends_share_runs_text), enabled = !s.busy) },
+                if (!f.sharesRuns) null else ({ FitSwitchRow(stringResource(Res.string.friends_share_race), f.racing, { vm.shareRuns(true, it) }, Modifier.testTag(TestTags.SHARE_RACE), stringResource(Res.string.friends_share_race_text), enabled = !s.busy) }),
+                f.sharesBirthday?.let { on -> { FitSwitchRow(stringResource(Res.string.friends_share_birthday), on, { vm.shareBirthday(it) }, Modifier.testTag(TestTags.SHARE_BIRTHDAY), stringResource(Res.string.friends_share_birthday_text), enabled = !s.busy) } },
             ),
         )
     }

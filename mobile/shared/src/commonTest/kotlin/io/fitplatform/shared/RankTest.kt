@@ -3,7 +3,10 @@ package io.fitplatform.shared
 import io.fitplatform.contracts.api.activity.Sport
 import io.fitplatform.contracts.api.rank.TownRankDto
 import io.fitplatform.contracts.api.rank.TownRunnerDto
+import io.fitplatform.contracts.rank.Season
 import io.fitplatform.domain.ActivitySummary
+import io.fitplatform.domain.MorningReminder
+import io.fitplatform.domain.ReminderSettings
 import io.fitplatform.shared.progress.Ago
 import io.fitplatform.shared.progress.ThenNowMath
 import io.fitplatform.shared.progress.YearPoster
@@ -11,12 +14,16 @@ import io.fitplatform.shared.rank.Rank
 import io.fitplatform.shared.rank.RankMath
 import io.fitplatform.shared.rank.RankTier
 import io.fitplatform.shared.rank.RankWords
+import io.fitplatform.shared.rank.SeasonBook
 import io.fitplatform.shared.rank.TownRankMath
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import kotlin.time.Clock
 import kotlin.time.Instant
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.test.runTest
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
 
@@ -42,6 +49,32 @@ class RankTest {
         assertEquals(12, r.weeks.size)
         assertEquals(190, r.weeks.last().points)
         assertEquals(500 + 100, r.weeks[10].points)
+    }
+
+    @Test
+    fun a_season_that_ended_is_news_until_its_page_was_opened() = runTest {
+        var saved: LocalDate? = null
+        val settings = object : ReminderSettings {
+            override fun read() = MorningReminder()
+            override fun save(reminder: MorningReminder) = Unit
+            override fun seasonSeen() = saved
+            override fun seeSeason(start: LocalDate?) { saved = start }
+        }
+        var day = "2027-01-01"
+        val repo = FakeActivities(run("2026-12-20", 100, km = 15.0), run("2026-10-02", 200, km = 30.0), run("2027-01-01", 60), run("2026-09-25", 900))
+        fun book() = SeasonBook(repo, settings, clock = object : Clock { override fun now() = Instant.parse("${day}T12:00:00Z") }, zone = { TimeZone.UTC })
+        val over = book().news().first()!!
+        assertEquals(LocalDate(2026, 10, 1), over.season.start)
+        assertEquals(2 to 45_000.0, over.runs to over.meters)
+        assertEquals(Rank(RankTier.SILVER, 3, 180), over.rank)
+        day = "2027-01-22"
+        assertNull(book().news().first(), "three weeks on it is old")
+        day = "2027-01-05"
+        // An older season's page doesn't close this one's card.
+        book().see(Season(LocalDate(2026, 7, 1)))
+        assertEquals(over, book().news().first())
+        book().see(over.season)
+        assertNull(book().news().first())
     }
 
     @Test

@@ -510,6 +510,9 @@ val operationNotes: Map<String, OperationNotes> = mapOf(
         summary = "Let friends see your runs, or stop",
         description = "Off until you turn it on. They see the day, distance and time of the last 14 days' runs. With `racing` they can also race them, which shows the way, but never near where a run starts or ends.",
     ),
+    "friendsShareBirthday" to OperationNotes(summary = "Let friends know about your birthday, or stop", description = "Off at first. They hear that it is today, never the date or your age."),
+    "friendsWish" to OperationNotes(summary = "Wish a friend a happy birthday", description = "Once, on the day. `404` when it isn't their birthday, or they don't share it."),
+    "friendsSeason" to OperationNotes(summary = "How you and your friends did in the season that ended last", description = "By the most points each had on a day of it."),
     "friendsCheer" to OperationNotes(
         summary = "Cheer a friend's run, or take it back",
         params = mapOf("id" to ParamNote("The run's id, from `runs`.")),

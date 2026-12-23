@@ -79,6 +79,7 @@ import kotlin.math.roundToInt
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.datetime.LocalDate
 import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
@@ -119,7 +120,7 @@ internal object RankWords {
 
 /** The rank, what is missing to the next, how it went, and the whole ladder. */
 @Composable
-fun RankScreen(onBack: () -> Unit) {
+fun RankScreen(onBack: () -> Unit, onOpenSeason: (LocalDate) -> Unit) {
     val vm = koinViewModel<RankViewModel>()
     val now by vm.now.collectAsStateWithLifecycle()
     val towns = koinViewModel<TownRankViewModel>()
@@ -182,7 +183,7 @@ fun RankScreen(onBack: () -> Unit) {
                     @Composable {
                         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
                             RankBadge(p.rank.tier, p.rank.division, size = 34.dp)
-                            FitRow(RankWords.name(p.rank).resolve(), Modifier.weight(1f), value = RankWords.season(p.season, r.season?.start?.year).resolve())
+                            FitRow(RankWords.name(p.rank).resolve(), Modifier.weight(1f), value = RankWords.season(p.season, r.season?.start?.year).resolve(), onClick = { onOpenSeason(p.season.start) })
                         }
                     }
                 },

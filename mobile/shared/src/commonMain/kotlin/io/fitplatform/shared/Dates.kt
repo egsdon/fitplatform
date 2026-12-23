@@ -119,6 +119,9 @@ object Dates {
     /** "1 Dec". */
     fun dayMonth(date: LocalDate): UiText = uiText(Res.string.date_day_month, date.day, shortMonth(date.month))
 
+    /** "13 Dec", with the year when it isn't [thisYear]. */
+    fun dayMonthIn(date: LocalDate, thisYear: Int): UiText = if (date.year == thisYear) dayMonth(date) else dayMonthYear(date)
+
     /** "13 Dec 2026". */
     fun dayMonthYear(date: LocalDate): UiText = uiText(Res.string.date_day_month_year, date.day, shortMonth(date.month), date.year)
 

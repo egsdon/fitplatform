@@ -100,6 +100,7 @@ import io.fitplatform.shared.progress.ProgressScreen
 import io.fitplatform.shared.progress.ThenNowScreen
 import io.fitplatform.shared.progress.YearScreen
 import io.fitplatform.shared.rank.RankScreen
+import io.fitplatform.shared.rank.SeasonScreen
 import io.fitplatform.shared.record.RecordScreen
 import io.fitplatform.shared.resources.Res
 import io.fitplatform.shared.resources.tab_activities
@@ -151,6 +152,7 @@ import org.koin.compose.viewmodel.koinViewModel
 @Serializable data object JourneyRoute
 @Serializable data object TrophiesRoute
 @Serializable data object RankRoute
+@Serializable data class SeasonRoute(/** Its first day. */ val start: String)
 @Serializable data object ThenNowRoute
 @Serializable data object FriendsRoute
 @Serializable data object SettingsRoute
@@ -271,6 +273,7 @@ private fun MainShellLayout(nav: NavHostController, current: Tab, onTab: Boolean
                     onOpenProfile = { nav.navigate(ProfileRoute) { launchSingleTop = true } },
                     onOpenRank = { nav.navigate(RankRoute) { launchSingleTop = true } },
                     onOpenFriends = { nav.navigate(FriendsRoute) { launchSingleTop = true } },
+                    onOpenSeason = { nav.navigate(SeasonRoute("$it")) { launchSingleTop = true } },
                     onOpenPlanTab = { nav.selectTab(Tab.PLAN, current = Tab.HOME) },
                     onOpenWorkout = { id -> nav.navigate(WorkoutRoute(id)) },
                     onOpenActivity = { id -> nav.navigate(ActivityDetailRoute(id)) },
@@ -429,7 +432,8 @@ private fun MainShellLayout(nav: NavHostController, current: Tab, onTab: Boolean
                 )
             }
             composable<PlusRoute> { PlusScreen(onBack = { nav.popIfOn(PlusRoute::class) }) }
-            composable<RankRoute> { RankScreen(onBack = { nav.popIfOn(RankRoute::class) }) }
+            composable<RankRoute> { RankScreen(onBack = { nav.popIfOn(RankRoute::class) }, onOpenSeason = { nav.navigate(SeasonRoute("$it")) { launchSingleTop = true } }) }
+            composable<SeasonRoute> { entry -> SeasonScreen(LocalDate.parse(entry.toRoute<SeasonRoute>().start), onBack = { nav.popIfOn(SeasonRoute::class) }) }
             composable<FriendsRoute> { FriendsScreen(onBack = { nav.popIfOn(FriendsRoute::class) }) }
             composable<ThenNowRoute> { ThenNowScreen(onBack = { nav.popIfOn(ThenNowRoute::class) }) }
             composable<WatchSetupRoute> { WatchSetupScreen(onBack = { nav.popIfOn(WatchSetupRoute::class) }) }

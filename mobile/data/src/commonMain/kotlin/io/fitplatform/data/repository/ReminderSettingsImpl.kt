@@ -25,6 +25,7 @@ class ReminderSettingsImpl(private val settings: Settings) : ReminderSettings {
         skipped = settings.getBoolean(SKIPPED, false),
         rival = settings.getBoolean(RIVAL, false),
         streets = settings.getBoolean(STREETS, false),
+        birthdays = settings.getBoolean(BIRTHDAYS, false),
         style = settings.getStringOrNull(STYLE)?.let { saved -> NoteStyle.entries.firstOrNull { it.name == saved } } ?: NoteStyle.FUNNY,
     )
 
@@ -34,6 +35,7 @@ class ReminderSettingsImpl(private val settings: Settings) : ReminderSettings {
         settings.putBoolean(SKIPPED, news.skipped)
         settings.putBoolean(RIVAL, news.rival)
         settings.putBoolean(STREETS, news.streets)
+        settings.putBoolean(BIRTHDAYS, news.birthdays)
         settings.putString(STYLE, news.style.name)
     }
 
@@ -85,6 +87,14 @@ class ReminderSettingsImpl(private val settings: Settings) : ReminderSettings {
         if (year == null) settings.remove(YEAR) else settings.putInt(YEAR, year)
     }
 
+    override fun seasonSeen(): LocalDate? = settings.getStringOrNull(SEASON)?.let { runCatching { LocalDate.parse(it) }.getOrNull() }
+
+    override fun seeSeason(start: LocalDate?) = keep(SEASON, start?.toString())
+
+    override fun birthdaysTold(): Set<String> = settings.getString(BIRTHDAYS_TOLD, "").split('\n').filter { it.isNotBlank() }.toSet()
+
+    override fun tellBirthdays(told: Set<String>) = keep(BIRTHDAYS_TOLD, told.sorted().joinToString("\n").ifEmpty { null })
+
     override fun messageSeen(): String? = settings.getStringOrNull(MESSAGE)
 
     override fun seeMessage(id: String?) = keep(MESSAGE, id)
@@ -105,6 +115,9 @@ class ReminderSettingsImpl(private val settings: Settings) : ReminderSettings {
 
     private companion object {
         const val MESSAGE = "message_seen"
+        const val SEASON = "season_seen"
+        const val BIRTHDAYS = "notify_birthdays"
+        const val BIRTHDAYS_TOLD = "birthdays_told"
         const val GIFT = "plus_gift_seen"
         const val TRIAL = "plus_trial_ends"
         const val ON = "morning_reminder_on"

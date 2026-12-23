@@ -117,6 +117,7 @@ class AccountRepository(private val jdbc: JdbcClient) {
             bets = list("select meters || ' m by ' || until || ' against ' || p.display_name from bet b join user_profile p on p.user_id = case when b.user_id = :u then b.friend_id else b.user_id end where :u in (b.user_id, b.friend_id) order by asked_at"),
             treasuresFound = list("select monday::text from treasure_find where user_id = :u order by monday"),
             plus = list("select store || ' until ' || until from plus where user_id = :u union all select 'a present until ' || until from plus_gift where user_id = :u").joinToString(", ").ifEmpty { null },
+            birthdayWishes = list("select p.display_name || ', ' || w.day from birthday_wish w join user_profile p on p.user_id = w.user_id where w.from_id = :u order by w.day"),
         )
     }
 

@@ -78,6 +78,9 @@ Names, comments and crew names with a word from `rude-words.txt` are refused.
 | POST | `/friends/invites` | A code for one friend: 8 letters, once, for 14 days. `opensAccount` says whether it also lets someone sign up |
 | PUT | `/friends/rival` | `{id}`: the friend to beat, or null. `GET /friends` then has `rival`: both sides' points this week, and who was ahead in the last 4 weeks |
 | PUT | `/friends/sharing` | `{sharing, racing}`: let friends see your runs of the last 14 days, and race them. Both off at first; the route goes out only for a race |
+| PUT | `/friends/birthday` | `{sharing}`: let friends know when it is your birthday. Off at first. `GET /friends` then has `birthday` for a friend on their day, by their own clock, and `wishes`, who wished you a happy one |
+| POST | `/friends/{id}/wish` | Wish a friend a happy birthday, once, on the day |
+| GET | `/friends/season` | The season that ended last: you and your friends by the most points each had on a day of it |
 | PUT | `/friends/runs/{id}/cheer` | `{on}`: cheer a friend's run, or take it back |
 | POST | `/friends/runs/{id}/comments` | `{text}`: up to 140 characters under a friend's run or your own. `DELETE /friends/comments/{id}` takes away your own, or any under your run |
 | GET | `/friends/runs/{id}/ghost` | A friend's run to race: the way with both ends cut off, and the seconds at each of its points without the pauses |

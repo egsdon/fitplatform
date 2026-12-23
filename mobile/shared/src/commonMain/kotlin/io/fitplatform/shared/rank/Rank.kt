@@ -86,8 +86,11 @@ object RankMath {
 
     fun at(points: Int): Rank? = LADDER.lastOrNull { points >= it.from }
 
+    fun counted(runs: List<ActivitySummary>, zone: TimeZone): List<PointRun> =
+        runs.filter { it.sport == Sport.RUNNING }.mapNotNull { r -> PointRun.of(ActivityFormat.localStart(r.startAt, r.utcOffsetS, zone), r.movingS, r.elapsedS, r.avgSpeedMps) }
+
     fun of(runs: List<ActivitySummary>, today: LocalDate, zone: TimeZone): RankNow {
-        val counted = runs.filter { it.sport == Sport.RUNNING }.mapNotNull { r -> PointRun.of(ActivityFormat.localStart(r.startAt, r.utcOffsetS, zone), r.movingS, r.elapsedS, r.avgSpeedMps) }
+        val counted = counted(runs, zone)
         val all = Points(counted, today)
         fun points(day: LocalDate): Int = all.on(day)
         val points = points(today)

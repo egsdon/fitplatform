@@ -2197,6 +2197,52 @@
         }
       }
     },
+    "/api/v1/friends/birthday": {
+      "put": {
+        "tags": [
+          "Friends"
+        ],
+        "summary": "Let friends know about your birthday, or stop",
+        "description": "Off at first. They hear that it is today, never the date or your age.",
+        "operationId": "friendsShareBirthday",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/IdempotencyKey"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BirthdaySharingRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FriendsDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        }
+      }
+    },
     "/api/v1/friends/comments/{id}": {
       "delete": {
         "tags": [
@@ -2853,6 +2899,34 @@
         }
       }
     },
+    "/api/v1/friends/season": {
+      "get": {
+        "tags": [
+          "Friends"
+        ],
+        "summary": "How you and your friends did in the season that ended last",
+        "description": "By the most points each had on a day of it.",
+        "operationId": "friendsSeason",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SeasonEndDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        }
+      }
+    },
     "/api/v1/friends/sharing": {
       "put": {
         "tags": [
@@ -2912,6 +2986,51 @@
             "in": "path",
             "required": true,
             "description": "The friend's id.",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/IdempotencyKey"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FriendsDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        }
+      }
+    },
+    "/api/v1/friends/{id}/wish": {
+      "post": {
+        "tags": [
+          "Friends"
+        ],
+        "summary": "Wish a friend a happy birthday",
+        "description": "Once, on the day. `404` when it isn't their birthday, or they don't share it.",
+        "operationId": "friendsWish",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
             "schema": {
               "type": "string",
               "format": "uuid"
@@ -8178,6 +8297,17 @@
           "BOTH_LOST"
         ]
       },
+      "BirthdaySharingRequest": {
+        "type": "object",
+        "required": [
+          "sharing"
+        ],
+        "properties": {
+          "sharing": {
+            "type": "boolean"
+          }
+        }
+      },
       "BlockRequest": {
         "type": "object",
         "required": [
@@ -9152,7 +9282,9 @@
           "name",
           "points",
           "weekPoints",
-          "you"
+          "you",
+          "birthday",
+          "wished"
         ],
         "properties": {
           "id": {
@@ -9181,6 +9313,12 @@
                 "type": "null"
               }
             ]
+          },
+          "birthday": {
+            "type": "boolean"
+          },
+          "wished": {
+            "type": "boolean"
           }
         }
       },
@@ -9258,7 +9396,8 @@
           "battles",
           "opponents",
           "live",
-          "bets"
+          "bets",
+          "wishes"
         ],
         "properties": {
           "runners": {
@@ -9346,6 +9485,18 @@
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/BetDto"
+            }
+          },
+          "sharesBirthday": {
+            "type": [
+              "boolean",
+              "null"
+            ]
+          },
+          "wishes": {
+            "type": "array",
+            "items": {
+              "type": "string"
             }
           }
         }
@@ -12307,6 +12458,45 @@
           "COMPLETED",
           "SKIPPED"
         ]
+      },
+      "SeasonEndDto": {
+        "type": "object",
+        "required": [
+          "start",
+          "runners"
+        ],
+        "properties": {
+          "start": {
+            "type": "string",
+            "format": "date"
+          },
+          "runners": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SeasonRunnerDto"
+            }
+          }
+        }
+      },
+      "SeasonRunnerDto": {
+        "type": "object",
+        "required": [
+          "name",
+          "points",
+          "you"
+        ],
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "points": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "you": {
+            "type": "boolean"
+          }
+        }
       },
       "SegmentDto": {
         "type": "object",

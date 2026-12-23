@@ -194,4 +194,6 @@ data class ExportedSocialDto(
     /** The Mondays of the weeks. */
     val treasuresFound: List<String> = emptyList(),
     val plus: String? = null,
+    /** The birthdays of friends you wished a happy one: name and day. */
+    val birthdayWishes: List<String> = emptyList(),
 )

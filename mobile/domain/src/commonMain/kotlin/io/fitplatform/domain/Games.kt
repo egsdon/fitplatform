@@ -5,6 +5,7 @@ import io.fitplatform.contracts.api.friends.GhostDto
 import io.fitplatform.contracts.api.friends.LiveAnswerDto
 import io.fitplatform.contracts.api.friends.LiveCheer
 import io.fitplatform.contracts.api.friends.LiveUpdateRequest
+import io.fitplatform.contracts.api.friends.SeasonEndDto
 import io.fitplatform.contracts.api.news.NewsDto
 import io.fitplatform.contracts.api.plus.PlusDto
 import io.fitplatform.contracts.api.plus.PlusStore
@@ -23,6 +24,15 @@ interface FriendGamesRepository {
     suspend fun stopRelay(): Outcome<FriendsDto>
     suspend fun askBet(friendId: String, meters: Int, until: LocalDate): Outcome<FriendsDto>
     suspend fun answerBet(id: String, yes: Boolean): Outcome<FriendsDto>
+
+    /** Whether friends hear about your birthday. */
+    suspend fun shareBirthday(on: Boolean): Outcome<FriendsDto> = Outcome.Failure(AppError.NotFound)
+
+    /** Wishes a friend a happy birthday. */
+    suspend fun wish(friendId: String): Outcome<FriendsDto> = Outcome.Failure(AppError.NotFound)
+
+    /** You and your friends in the season that ended last. */
+    suspend fun season(): Outcome<SeasonEndDto> = Outcome.Failure(AppError.NotFound)
 }
 
 /** The segments and the treasure of the town where you run. */

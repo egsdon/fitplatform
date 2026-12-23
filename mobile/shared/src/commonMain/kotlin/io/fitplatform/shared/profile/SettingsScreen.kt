@@ -1,7 +1,10 @@
 package io.fitplatform.shared.profile
 
 import androidx.compose.foundation.layout.Column
+import androidx.compose.ui.text.style.TextAlign
+import io.fitplatform.designsystem.FitSwitchRow
 import io.fitplatform.designsystem.LocalSky
+import io.fitplatform.designsystem.SmallNote
 import io.fitplatform.shared.activities.ImportViewModel
 import io.fitplatform.shared.activities.rememberFilePicker
 import io.fitplatform.shared.resources.action_dismiss
@@ -11,8 +14,6 @@ import io.fitplatform.shared.resources.legal_title
 import io.fitplatform.shared.resources.plan_history
 import io.fitplatform.shared.resources.plus_title
 import io.fitplatform.shared.resources.profile_units
-import io.fitplatform.shared.resources.reminder_off
-import io.fitplatform.shared.resources.reminder_on
 import io.fitplatform.shared.resources.settings_sky
 import io.fitplatform.shared.resources.settings_title
 import io.fitplatform.shared.reminders.MorningReminderPart
@@ -56,6 +57,7 @@ import io.fitplatform.shared.resources.profile_save_changes
 import io.fitplatform.shared.resources.profile_sign_out
 import io.fitplatform.shared.resources.profile_time_zone
 import io.fitplatform.shared.resources.profile_units_and_time
+import io.fitplatform.shared.resources.settings_version
 import io.fitplatform.shared.resources.settings_watch
 import io.fitplatform.shared.resources.units_imperial
 import io.fitplatform.shared.resources.units_metric
@@ -68,6 +70,9 @@ import io.fitplatform.shared.ui.loadingPart
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.koinInject
 import org.koin.compose.viewmodel.koinViewModel
+
+/** Which release of the app this is; empty when it doesn't say. */
+data class AppVersion(val name: String)
 
 /** Settings, opened from Me: your account, what the app is connected to, and how it behaves for you. What is picked is saved right away. */
 @Composable
@@ -152,17 +157,7 @@ fun SettingsScreen(onBack: () -> Unit, onOpenAccount: () -> Unit, onOpenPlanHist
             val sky = koinInject<SkyModel>()
             RowsCard(
                 listOf(
-                    {
-                        FitRow(
-                            stringResource(Res.string.settings_sky),
-                            trailing = {
-                                FitSegments(
-                                    listOf(false to stringResource(Res.string.reminder_off), true to stringResource(Res.string.reminder_on)),
-                                    LocalSky.current.living, sky::setLiving, Modifier.width(112.dp).testTag(TestTags.LIVING_SKY), container = FitColors.Raised,
-                                )
-                            },
-                        )
-                    },
+                    { FitSwitchRow(stringResource(Res.string.settings_sky), LocalSky.current.living, sky::setLiving, Modifier.testTag(TestTags.LIVING_SKY)) },
                 ),
             )
         }
@@ -218,6 +213,8 @@ fun SettingsScreen(onBack: () -> Unit, onOpenAccount: () -> Unit, onOpenPlanHist
         }
         part(key = "legal", top = 28.dp) {
             RowsCard(listOf({ FitRow(stringResource(Res.string.legal_title), Modifier.testTag(TestTags.LEGAL), onClick = onOpenLegal) }))
+            val version = koinInject<AppVersion>().name
+            if (version.isNotEmpty()) SmallNote(stringResource(Res.string.settings_version, version), Modifier.fillMaxWidth().padding(top = 16.dp), align = TextAlign.Center)
         }
     }
 

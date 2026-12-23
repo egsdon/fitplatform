@@ -23,6 +23,8 @@ data class RunNewsSettings(
     val rival: Boolean = false,
     /** When someone in town takes one of your streets. */
     val streets: Boolean = false,
+    /** On your birthday, and on friends' who share theirs. */
+    val birthdays: Boolean = false,
     /** Of all of them, the morning's too. */
     val style: NoteStyle = NoteStyle.PLAIN,
 )
@@ -70,6 +72,14 @@ interface ReminderSettings {
     /** The year whose video was opened from Home. */
     fun yearSeen(): Int? = null
     fun seeYear(year: Int?) {}
+
+    /** The first day of the season whose end was looked at last. */
+    fun seasonSeen(): LocalDate? = null
+    fun seeSeason(start: LocalDate?) {}
+
+    /** What was told about birthdays today, each thing by a name of its own. */
+    fun birthdaysTold(): Set<String> = emptySet()
+    fun tellBirthdays(told: Set<String>) {}
 
     /** The message for everyone that was closed here last. */
     fun messageSeen(): String? = null

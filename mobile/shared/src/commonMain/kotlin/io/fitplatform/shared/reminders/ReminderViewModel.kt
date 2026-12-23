@@ -31,6 +31,8 @@ class ReminderViewModel(private val settings: ReminderSettings, private val remi
 
     fun setStreets(on: Boolean) = saveNews { copy(streets = on) }
 
+    fun setBirthdays(on: Boolean) = saveNews { copy(birthdays = on) }
+
     fun setStyle(style: NoteStyle) = saveNews { copy(style = style) }
 
     fun setWeekly(on: Boolean) = saveNews { copy(weekly = on) }

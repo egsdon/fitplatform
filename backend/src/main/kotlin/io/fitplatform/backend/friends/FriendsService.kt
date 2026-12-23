@@ -17,6 +17,7 @@ import io.fitplatform.contracts.api.friends.BattleAnswerRequest
 import io.fitplatform.contracts.api.friends.BattleRequest
 import io.fitplatform.contracts.api.friends.BetAnswerRequest
 import io.fitplatform.contracts.api.friends.BetRequest
+import io.fitplatform.contracts.api.friends.BirthdaySharingRequest
 import io.fitplatform.contracts.api.friends.CheerRequest
 import io.fitplatform.contracts.api.friends.CommentRequest
 import io.fitplatform.contracts.api.friends.CrewRequest
@@ -31,12 +32,18 @@ import io.fitplatform.contracts.api.friends.NewCrewRequest
 import io.fitplatform.contracts.api.friends.RelayRequest
 import io.fitplatform.contracts.api.friends.RivalRequest
 import io.fitplatform.contracts.api.friends.RunSharingRequest
+import io.fitplatform.contracts.api.friends.SeasonEndDto
+import io.fitplatform.contracts.api.friends.SeasonRunnerDto
+import io.fitplatform.contracts.rank.Season
 import java.security.SecureRandom
 import java.time.Clock
 import java.util.UUID
 import kotlin.time.Duration.Companion.days
 import kotlin.time.Instant
 import kotlin.time.toKotlinInstant
+import kotlinx.datetime.DatePeriod
+import kotlinx.datetime.minus
+import kotlinx.datetime.toLocalDateTime
 import org.springframework.http.HttpStatus
 import org.springframework.jdbc.core.simple.JdbcClient
 import org.springframework.security.core.annotation.AuthenticationPrincipal
@@ -153,20 +160,31 @@ class FriendsService(
     private val live: LiveRuns,
     private val relays: Relays,
     private val bets: Bets,
+    private val birthdays: Birthdays,
+    private val clock: Clock,
 ) {
     fun of(userId: UUID): FriendsDto {
+        val birthday = birthdays.of(userId)
         val all = listOf(userId to repo.name(userId)) + repo.of(userId)
         val crew = crews.of(userId)
         return FriendsDto(
             all.map { (id, name) ->
                 val p = points.of(id)
-                FriendDto(id.toString(), name, p.month, p.week, you = id == userId, badge = bets.badge(id))
+                FriendDto(id.toString(), name, p.month, p.week, you = id == userId, badge = bets.badge(id), birthday = id in birthday, wished = birthday[id] == true)
             }.sortedWith(compareByDescending<FriendDto> { it.weekPoints }.thenByDescending { it.points }.thenBy { it.name }),
             invites.opensAccounts(userId),
             rivals.of(userId), runs.shares(userId), runs.of(userId), cheers = runs.cheered(userId), crew = crew, crews = if (crew == null) crews.open(userId) else emptyList(),
             racing = runs.racing(userId), battles = battles.of(userId), opponents = battles.opponents(userId),
             live = live.of(userId), relay = relays.of(userId), bets = bets.of(userId),
+            sharesBirthday = birthdays.shares(userId), wishes = birthdays.wishes(userId),
         )
+    }
+
+    fun season(userId: UUID): SeasonEndDto {
+        val today = clock.instant().toKotlinInstant().toLocalDateTime(points.zone(userId)).date
+        val over = Season.of(Season.of(today).start.minus(DatePeriod(days = 1)))
+        val all = listOf(userId to repo.name(userId)) + repo.of(userId)
+        return SeasonEndDto(over.start, all.map { (id, name) -> SeasonRunnerDto(name, points.best(id, over), you = id == userId) }.filter { it.points > 0 }.sortedWith(compareByDescending<SeasonRunnerDto> { it.points }.thenBy { it.name }))
     }
 
     fun add(userId: UUID, code: String): FriendsDto {
@@ -191,6 +209,7 @@ class FriendsController(
     private val live: LiveRuns,
     private val relays: Relays,
     private val bets: Bets,
+    private val birthdays: Birthdays,
 ) {
     @GetMapping(ApiPaths.FRIENDS)
     fun all(@AuthenticationPrincipal jwt: Jwt): FriendsDto = friends.of(jwt.userId())
@@ -206,6 +225,15 @@ class FriendsController(
 
     @PutMapping(ApiPaths.FRIENDS_SHARING)
     fun share(@AuthenticationPrincipal jwt: Jwt, @RequestBody request: RunSharingRequest): FriendsDto = after(jwt) { runs.share(it, request.sharing, request.racing) }
+
+    @PutMapping(ApiPaths.FRIENDS_BIRTHDAY)
+    fun shareBirthday(@AuthenticationPrincipal jwt: Jwt, @RequestBody request: BirthdaySharingRequest): FriendsDto = after(jwt) { birthdays.share(it, request.sharing) }
+
+    @PostMapping(ApiPaths.FRIENDS_WISH)
+    fun wish(@AuthenticationPrincipal jwt: Jwt, @PathVariable id: UUID): FriendsDto = after(jwt) { birthdays.wish(it, id) }
+
+    @GetMapping(ApiPaths.FRIENDS_SEASON)
+    fun season(@AuthenticationPrincipal jwt: Jwt): SeasonEndDto = friends.season(jwt.userId())
 
     @PutMapping(ApiPaths.FRIENDS_CHEER)
     fun cheer(@AuthenticationPrincipal jwt: Jwt, @PathVariable id: UUID, @RequestBody request: CheerRequest): FriendsDto = after(jwt) { runs.cheer(it, id, request.on) }

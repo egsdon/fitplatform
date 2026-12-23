@@ -3,7 +3,6 @@ package io.fitplatform.shared.reminders
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -22,6 +21,7 @@ import io.fitplatform.designsystem.FitPrimaryButton
 import io.fitplatform.designsystem.FitRow
 import io.fitplatform.designsystem.FitSegments
 import io.fitplatform.designsystem.FitSheet
+import io.fitplatform.designsystem.FitSwitchRow
 import io.fitplatform.designsystem.FitWheels
 import io.fitplatform.designsystem.RowsCard
 import io.fitplatform.designsystem.SectionTitle
@@ -31,6 +31,8 @@ import io.fitplatform.domain.NoteStyle
 import io.fitplatform.domain.RunNewsSettings
 import io.fitplatform.shared.resolve
 import io.fitplatform.shared.resources.Res
+import io.fitplatform.shared.resources.notify_birthdays
+import io.fitplatform.shared.resources.notify_birthdays_text
 import io.fitplatform.shared.resources.notify_rival
 import io.fitplatform.shared.resources.notify_rival_name
 import io.fitplatform.shared.resources.notify_rival_text
@@ -47,8 +49,6 @@ import io.fitplatform.shared.resources.pick_use
 import io.fitplatform.shared.resources.reminder_denied
 import io.fitplatform.shared.resources.reminder_heading
 import io.fitplatform.shared.resources.reminder_note
-import io.fitplatform.shared.resources.reminder_off
-import io.fitplatform.shared.resources.reminder_on
 import io.fitplatform.shared.resources.notify_after_run
 import io.fitplatform.shared.resources.notify_after_run_text
 import io.fitplatform.shared.resources.notify_run_days
@@ -76,85 +76,19 @@ internal fun MorningReminderPart(vm: ReminderViewModel = koinViewModel()) {
         if (allowed) asking?.invoke()
         asking = null
     }
-    val onOff = listOf(false to stringResource(Res.string.reminder_off), true to stringResource(Res.string.reminder_on))
     fun toggle(on: Boolean, turnOn: () -> Unit, turnOff: () -> Unit) = if (on) { asking = turnOn; ask() } else turnOff()
     Column(Modifier.testTag(TestTags.PROFILE_REMINDER)) {
         SectionTitle(stringResource(Res.string.reminder_heading))
         RowsCard(
             listOfNotNull(
-                {
-                    FitRow(
-                        stringResource(Res.string.notify_run_days),
-                        remark = stringResource(Res.string.notify_run_days_text),
-                        trailing = {
-                            FitSegments(
-                                onOff, r.on, { on -> toggle(on, { vm.setOn(true) }, { vm.setOn(false) }) },
-                                Modifier.width(SWITCH_WIDTH).testTag(TestTags.NOTIFY_RUN_DAYS), container = FitColors.Raised,
-                            )
-                        },
-                    )
-                },
+                { FitSwitchRow(stringResource(Res.string.notify_run_days), r.on, { on -> toggle(on, { vm.setOn(true) }, { vm.setOn(false) }) }, Modifier.testTag(TestTags.NOTIFY_RUN_DAYS), remark = stringResource(Res.string.notify_run_days_text)) },
                 if (r.on) ({ FitRow(stringResource(Res.string.reminder_time), value = clockText(r.minuteOfDay), onClick = { picking = true }) }) else null,
-                {
-                    FitRow(
-                        stringResource(Res.string.notify_skipped),
-                        remark = stringResource(Res.string.notify_skipped_text),
-                        trailing = {
-                            FitSegments(
-                                onOff, news.skipped, { on -> toggle(on, { vm.setSkipped(true) }, { vm.setSkipped(false) }) },
-                                Modifier.width(SWITCH_WIDTH).testTag(TestTags.NOTIFY_SKIPPED), container = FitColors.Raised,
-                            )
-                        },
-                    )
-                },
-                {
-                    FitRow(
-                        stringResource(Res.string.notify_after_run),
-                        remark = stringResource(Res.string.notify_after_run_text),
-                        trailing = {
-                            FitSegments(
-                                onOff, news.afterRun, { on -> toggle(on, { vm.setAfterRun(true) }, { vm.setAfterRun(false) }) },
-                                Modifier.width(SWITCH_WIDTH).testTag(TestTags.NOTIFY_AFTER_RUN), container = FitColors.Raised,
-                            )
-                        },
-                    )
-                },
-                {
-                    FitRow(
-                        stringResource(Res.string.notify_weekly),
-                        remark = stringResource(Res.string.notify_weekly_text),
-                        trailing = {
-                            FitSegments(
-                                onOff, news.weekly, { on -> toggle(on, { vm.setWeekly(true) }, { vm.setWeekly(false) }) },
-                                Modifier.width(SWITCH_WIDTH).testTag(TestTags.NOTIFY_WEEKLY), container = FitColors.Raised,
-                            )
-                        },
-                    )
-                },
-                {
-                    FitRow(
-                        stringResource(Res.string.notify_rival),
-                        remark = stringResource(Res.string.notify_rival_text),
-                        trailing = {
-                            FitSegments(
-                                onOff, news.rival, { on -> toggle(on, { vm.setRival(true) }, { vm.setRival(false) }) },
-                                Modifier.width(SWITCH_WIDTH).testTag(TestTags.NOTIFY_RIVAL), container = FitColors.Raised,
-                            )
-                        },
-                    )
-                },
-                {
-                    FitRow(
-                        stringResource(Res.string.notify_streets),
-                        remark = stringResource(Res.string.notify_streets_text),
-                        trailing = {
-                            FitSegments(
-                                onOff, news.streets, { on -> toggle(on, { vm.setStreets(true) }, { vm.setStreets(false) }) },
-                                Modifier.width(SWITCH_WIDTH).testTag(TestTags.NOTIFY_STREETS), container = FitColors.Raised,
-                            )
-                        },
-                    )
-                },
+                { FitSwitchRow(stringResource(Res.string.notify_skipped), news.skipped, { on -> toggle(on, { vm.setSkipped(true) }, { vm.setSkipped(false) }) }, Modifier.testTag(TestTags.NOTIFY_SKIPPED), remark = stringResource(Res.string.notify_skipped_text)) },
+                { FitSwitchRow(stringResource(Res.string.notify_after_run), news.afterRun, { on -> toggle(on, { vm.setAfterRun(true) }, { vm.setAfterRun(false) }) }, Modifier.testTag(TestTags.NOTIFY_AFTER_RUN), remark = stringResource(Res.string.notify_after_run_text)) },
+                { FitSwitchRow(stringResource(Res.string.notify_weekly), news.weekly, { on -> toggle(on, { vm.setWeekly(true) }, { vm.setWeekly(false) }) }, Modifier.testTag(TestTags.NOTIFY_WEEKLY), remark = stringResource(Res.string.notify_weekly_text)) },
+                { FitSwitchRow(stringResource(Res.string.notify_rival), news.rival, { on -> toggle(on, { vm.setRival(true) }, { vm.setRival(false) }) }, Modifier.testTag(TestTags.NOTIFY_RIVAL), remark = stringResource(Res.string.notify_rival_text)) },
+                { FitSwitchRow(stringResource(Res.string.notify_birthdays), news.birthdays, { on -> toggle(on, { vm.setBirthdays(true) }, { vm.setBirthdays(false) }) }, Modifier.testTag(TestTags.NOTIFY_BIRTHDAYS), remark = stringResource(Res.string.notify_birthdays_text)) },
+                { FitSwitchRow(stringResource(Res.string.notify_streets), news.streets, { on -> toggle(on, { vm.setStreets(true) }, { vm.setStreets(false) }) }, Modifier.testTag(TestTags.NOTIFY_STREETS), remark = stringResource(Res.string.notify_streets_text)) },
             ),
         )
         val styles = listOf(
@@ -189,23 +123,15 @@ private fun NoteRow(title: String, on: (RunNewsSettings) -> Boolean, set: (Boole
     val ask = rememberAskToNotify { allowed -> denied = !allowed; if (allowed) set(true) }
     RowsCard(
         listOf({
-            FitRow(
-                title,
+            FitSwitchRow(
+                title, on(news), { turn -> if (turn) ask() else { denied = false; set(false) } }, Modifier.testTag(tag),
                 remark = if (denied) stringResource(Res.string.reminder_denied) else null,
-                trailing = {
-                    FitSegments(
-                        listOf(false to stringResource(Res.string.reminder_off), true to stringResource(Res.string.reminder_on)),
-                        on(news), { turn -> if (turn) ask() else { denied = false; set(false) } },
-                        Modifier.width(SWITCH_WIDTH).testTag(tag), container = FitColors.Raised,
-                    )
-                },
             )
         }),
         modifier,
     )
 }
 
-private val SWITCH_WIDTH = 132.dp
 private const val SAMPLE = 2
 
 /** Hours and minutes on wheels, minutes in fives unless the time set is between them. */

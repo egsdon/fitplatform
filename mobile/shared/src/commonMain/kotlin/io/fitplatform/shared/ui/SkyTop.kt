@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
@@ -20,6 +21,7 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import io.fitplatform.designsystem.FitColors
+import io.fitplatform.designsystem.LocalPageTitle
 import io.fitplatform.designsystem.LocalSky
 import io.fitplatform.designsystem.SkyDot
 import io.fitplatform.designsystem.SkyHills
@@ -67,6 +69,8 @@ val SmallHills = SkyHills.plain(0.6f)
 /** A page's name on the sky, and a line under it. */
 @Composable
 fun SkyTitle(title: String, line: String? = null, modifier: Modifier = Modifier, style: TextStyle = headlineFor(title)) {
+    val page = LocalPageTitle.current
+    LaunchedEffect(title) { page?.value = title }
     Text(title, modifier.testTag(TestTags.SCREEN_TITLE).semantics { heading() }, style = style)
     if (line != null) SkyLineText(line)
 }

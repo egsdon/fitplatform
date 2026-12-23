@@ -169,7 +169,7 @@ object TrophyWords {
 
     /** Under its badge: the day it was earned, or the best so far; what earns it where there is no "so far". */
     fun under(t: Trophy, units: UnitSystem, thisYear: Int): UiText {
-        t.on?.let { return if (it.year == thisYear) Dates.dayMonth(it) else Dates.dayMonthYear(it) }
+        t.on?.let { return Dates.dayMonthIn(it, thisYear) }
         if (t.best <= 0.0) return text(t.kind, units)
         val best: UiText = when (t.kind) {
             TrophyKind.NEW_5K, TrophyKind.FIVE_K, TrophyKind.TEN_K, TrophyKind.HALF, TrophyKind.THIRTY_K, TrophyKind.MARATHON, TrophyKind.MONTH_100, TrophyKind.MONTH_200, TrophyKind.YEAR_1000 ->

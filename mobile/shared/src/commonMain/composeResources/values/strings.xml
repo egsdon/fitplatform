@@ -41,6 +41,7 @@
     <string name="home_evening">%1$s evening</string>
     <string name="home_night">%1$s night</string>
     <string name="home_outside">%1$s, %2$s°</string>
+    <string name="settings_version">Version %1$s</string>
     <string name="settings_sky">Living sky</string>
     <string name="licences_title">Credits</string>
     <string name="licences_data">Data</string>
@@ -257,6 +258,18 @@
     <string name="notify_weekly_text">Last week in one line</string>
     <string name="notify_rival">Your rival</string>
     <string name="notify_rival_text">When they pass you</string>
+    <string name="notify_birthdays">Birthdays</string>
+    <string name="notify_birthdays_text">Yours and your friends'</string>
+    <string name="birthday_happy">Happy birthday, %1$s!</string>
+    <string name="birthday_own">Cake counts as carbs today.</string>
+    <string name="birthday_own_plain">Have a great day.</string>
+    <string name="birthday_from">%1$s wished you a good one.</string>
+    <string name="birthday_wished_you">%1$s wished you a happy birthday</string>
+    <string name="birthday_friend">It's %1$s's birthday</string>
+    <string name="birthday_friend_text">Send a wish.</string>
+    <string name="birthday_wish">Wish a happy birthday</string>
+    <string name="birthday_sent">You sent a wish.</string>
+    <string name="birthday_today">Birthday today</string>
     <string name="notify_streets">Your streets</string>
     <string name="notify_streets_text">When someone takes one</string>
     <string name="notify_streets_name">Tell me when one is taken</string>
@@ -274,8 +287,6 @@
     <string name="notify_longest_this_year">Longest run this year</string>
     <string name="notify_done">%1$s: done</string>
     <string name="notify_week_title">Last week: %1$s</string>
-    <string name="reminder_off">Off</string>
-    <string name="reminder_on">On</string>
     <string name="reminder_time">Time</string>
     <string name="reminder_note">New runs are checked now and then, also with the app closed.</string>
     <string name="reminder_denied">Notifications are off for FitPlatform. Turn them on in the phone's settings.</string>
@@ -578,7 +589,7 @@
     <string name="vo2max_good">Good</string>
     <string name="vo2max_fair">Fair</string>
     <string name="vo2max_poor">Poor</string>
-    <string name="vo2max_add_you">Set your birth date and sex in Profile to see your level.</string>
+    <string name="vo2max_add_you">Set your birth date and sex under Me to see your level.</string>
 
     <!-- Sign-in and register -->
     <string name="auth_email">Email</string>
@@ -656,7 +667,6 @@
     <string name="profile_enter_whole_number">Enter a whole number</string>
     <string name="profile_birth_date_format">Use the format YYYY-MM-DD</string>
     <string name="profile_your_data">Your data</string>
-    <string name="profile_title">Profile</string>
     <string name="profile_photo">Your picture</string>
     <string name="photo_change">Change picture</string>
     <string name="photo_take">Take a photo</string>
@@ -1483,6 +1493,14 @@
     <string name="rank_drops">Drops on %1$s if you don't run.</string>
     <string name="season_ends">The season ends on %1$s, then all start fresh.</string>
     <string name="season_past">Past seasons</string>
+    <string name="season_over">The season is over</string>
+    <string name="season_finished_as">You finished the season as</string>
+    <string name="season_finished">You finished as %1$s</string>
+    <string name="season_congrats">Congratulations, %1$s!</string>
+    <string name="season_finished_in">You finished %1$s as %2$s.</string>
+    <string name="season_friends">Among friends</string>
+    <string name="season_share">I finished the season as %1$s on FitPlatform: %2$s in %3$s.</string>
+    <string name="season_new">All start fresh now. A new season is on.</string>
     <string name="rank_weeks">Last %1$d weeks</string>
     <string name="rank_today">Today</string>
     <string name="rank_week">%1$s: %2$s, %3$s</string>
@@ -1556,6 +1574,8 @@
     <string name="friends_cheered">%1$s cheered</string>
     <string name="friends_share_runs">Friends see my runs</string>
     <string name="friends_share_runs_text">Day, distance and time</string>
+    <string name="friends_share_birthday">Friends hear about my birthday</string>
+    <string name="friends_share_birthday_text">Only the day, never my age</string>
     <string name="friends_share_race">Friends can race them</string>
     <string name="friends_share_race_text">They see the way, but not near where it starts or ends</string>
     <string name="friends_say">Comment</string>

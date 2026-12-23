@@ -73,7 +73,7 @@ object RaceWords {
     }
 
     /** "12 Apr", with the year when not [thisYear]. */
-    fun date(day: LocalDate, thisYear: Int): UiText = if (day.year == thisYear) Dates.dayMonth(day) else Dates.dayMonthYear(day)
+    fun date(day: LocalDate, thisYear: Int): UiText = Dates.dayMonthIn(day, thisYear)
 }
 
 /**

@@ -66,6 +66,7 @@ import io.fitplatform.designsystem.StatValue
 import io.fitplatform.designsystem.part
 import io.fitplatform.designsystem.smoothThrough
 import io.fitplatform.domain.Profile
+import io.fitplatform.domain.ServerClock
 import io.fitplatform.shared.Dates
 import io.fitplatform.shared.activities.ActivityFormat
 import io.fitplatform.shared.calendar.TrainingFormat
@@ -148,6 +149,7 @@ import kotlinx.coroutines.delay
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toLocalDateTime
+import kotlinx.datetime.todayIn
 import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
@@ -577,7 +579,7 @@ private fun Records(p: ProgressDto, onOpenActivity: (String) -> Unit) {
             {
                 FitRow(
                     ActivityFormat.effortLabel(r.type).resolve(),
-                    remark = Dates.dayMonthYear(r.achievedAt.toLocalDateTime(zone).date).resolve(),
+                    remark = Dates.dayMonthIn(r.achievedAt.toLocalDateTime(zone).date, ServerClock.todayIn(zone).year).resolve(),
                     value = ActivityFormat.duration(r.elapsedS),
                     onClick = { onOpenActivity(r.activityId) },
                 )

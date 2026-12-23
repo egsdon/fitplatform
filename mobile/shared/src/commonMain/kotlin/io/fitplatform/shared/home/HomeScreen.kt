@@ -11,6 +11,7 @@ import androidx.compose.ui.layout.Layout
 import io.fitplatform.contracts.api.activity.Sport
 import io.fitplatform.contracts.api.friends.LiveRunDto
 import io.fitplatform.contracts.api.plan.ScheduledWorkoutStatus
+import io.fitplatform.contracts.rank.Birthday
 import io.fitplatform.designsystem.RowsCard
 import io.fitplatform.domain.ServerClock
 import io.fitplatform.shared.UiText
@@ -66,6 +67,7 @@ import io.fitplatform.designsystem.FitColors
 import io.fitplatform.contracts.api.profile.UnitSystem
 import io.fitplatform.shared.rank.RankCard
 import io.fitplatform.shared.rank.RankWords
+import io.fitplatform.shared.rank.SeasonCard
 import io.fitplatform.shared.record.RecordSports
 import io.fitplatform.shared.record.RecordingCard
 import io.fitplatform.shared.record.RunRecorder
@@ -92,10 +94,10 @@ import io.fitplatform.shared.resources.home_start_run
 import io.fitplatform.shared.resources.plus_gift_home
 import io.fitplatform.shared.resources.plus_trial_cancel
 import io.fitplatform.shared.resources.plus_trial_ends
-import io.fitplatform.shared.resources.profile_title
 import androidx.compose.ui.text.style.TextOverflow
 import io.fitplatform.shared.activities.ActivityTile
 import io.fitplatform.shared.resources.record_waiting
+import io.fitplatform.shared.resources.tab_me
 import io.fitplatform.shared.sky.BestTime
 import io.fitplatform.shared.sky.SkyModel
 import io.fitplatform.shared.trophies.NewTrophyCard
@@ -174,6 +176,7 @@ fun HomeScreen(
     onRecord: () -> Unit = {},
     onOpenFriends: () -> Unit = {},
     onOpenRank: () -> Unit = {},
+    onOpenSeason: (LocalDate) -> Unit = {},
 ) {
     val recording by koinInject<RunRecorder>().state.collectAsStateWithLifecycle()
     val vm = koinViewModel<HomeViewModel>()
@@ -197,6 +200,7 @@ fun HomeScreen(
     val plusBook = koinInject<PlusBook>()
     val plus by plusBook.state.collectAsStateWithLifecycle()
     val gift by plusBook.gift.collectAsStateWithLifecycle()
+    val seasonOver by vm.seasonOver.collectAsStateWithLifecycle()
     val rank by vm.rank.collectAsStateWithLifecycle()
     // Until it is known whether there are friends, nothing: the other hill would show for a moment.
     val climb = remember(together.friends, together.error, rank) {
@@ -267,7 +271,7 @@ fun HomeScreen(
         },
         bar = {
             Text(now, Modifier.weight(1f).padding(start = 6.dp).testTag(TestTags.SCREEN_TITLE), style = MaterialTheme.typography.titleMedium, color = FitColors.OnSky, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            profile?.let { AvatarButton(it.displayName, stringResource(Res.string.profile_title), onOpenProfile, Modifier.testTag(TestTags.HOME_PROFILE)) }
+            profile?.let { AvatarButton(it.displayName, stringResource(Res.string.tab_me), onOpenProfile, Modifier.testTag(TestTags.HOME_PROFILE)) }
         },
     ) {
         messagePart(s.message, s.messageIsError, vm::dismissMessage)
@@ -282,6 +286,13 @@ fun HomeScreen(
             }
         }
         garmin.error?.let { messagePart(UiText.Plain(it), true, sending::dismissError, key = "garmin-error") }
+        profile?.let { p ->
+            if (p.birthDate?.let { Birthday.on(it, s.today) } == true) part(key = "birthday") { BirthdayCard(p.displayName, together.friends?.wishes.orEmpty(), Modifier.padding(bottom = 14.dp)) }
+        }
+        together.friends?.runners.orEmpty().filter { it.birthday && !it.you }.forEach { f ->
+            part(key = "birthday-${f.id}") { FriendBirthdayCard(f, together.busy, Modifier.padding(bottom = 14.dp)) { friends.wish(f) } }
+        }
+        seasonOver?.let { o -> part(key = "season") { SeasonCard(o, Modifier.padding(bottom = 14.dp)) { onOpenSeason(o.season.start) } } }
         if (recording.active) part(key = "recording") { Box(Modifier.padding(bottom = 14.dp)) { RecordingCard(recording, s.units, onRecord) } }
         else if (recording.waiting > 0) part(key = "recording") { SmallNote(pluralStringResource(Res.plurals.record_waiting, recording.waiting, recording.waiting), Modifier.padding(bottom = 14.dp)) }
         if (!s.loaded) {

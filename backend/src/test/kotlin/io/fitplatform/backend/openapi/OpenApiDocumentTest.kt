@@ -24,6 +24,7 @@ import io.fitplatform.contracts.api.friends.BattleAnswerRequest
 import io.fitplatform.contracts.api.friends.BattleRequest
 import io.fitplatform.contracts.api.friends.BetAnswerRequest
 import io.fitplatform.contracts.api.friends.BetRequest
+import io.fitplatform.contracts.api.friends.BirthdaySharingRequest
 import io.fitplatform.contracts.api.friends.CheerRequest
 import io.fitplatform.contracts.api.friends.CommentRequest
 import io.fitplatform.contracts.api.friends.CrewRequest
@@ -427,6 +428,9 @@ class OpenApiDocumentTest : IntegrationTest() {
         api.call("plusBought", 503, post(ApiPaths.ME_PLUS, PlusPurchaseRequest(PlusStore.GOOGLE, "nothing"), token))
         api.call("plusGive", 409, post(ApiPaths.ME_PLUS_GIFTS, PlusGiftRequest("nobody"), token))
         api.call("newsNews", 200, get(ApiPaths.NEWS, token))
+        api.call("friendsShareBirthday", 200, put(ApiPaths.FRIENDS_BIRTHDAY, BirthdaySharingRequest(true), token))
+        api.call("friendsWish", 404, postAction(ApiPaths.friendsWish("00000000-0000-0000-0000-000000000000"), token))
+        api.call("friendsSeason", 200, get(ApiPaths.FRIENDS_SEASON, token))
         api.call("friendsCrew", 200, put(ApiPaths.FRIENDS_CREW, CrewRequest(null), token))
         api.call("friendsCrew", 404, put(ApiPaths.FRIENDS_CREW, CrewRequest("nothing"), token))
         api.call("accountAgree", 200, put(ApiPaths.ME_TERMS, AgreeRequest(Terms.VERSION), token))

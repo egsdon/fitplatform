@@ -14,6 +14,7 @@ import io.fitplatform.contracts.api.rank.TownRunnerDto
 import io.fitplatform.contracts.rank.Challenges
 import io.fitplatform.contracts.rank.PointRun
 import io.fitplatform.contracts.rank.Points
+import io.fitplatform.contracts.rank.Season
 import java.time.Clock
 import java.util.UUID
 import kotlin.time.Duration.Companion.days
@@ -24,6 +25,7 @@ import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.UtcOffset
 import kotlinx.datetime.asTimeZone
+import kotlinx.datetime.atStartOfDayIn
 import kotlinx.datetime.minus
 import kotlinx.datetime.toLocalDateTime
 import org.springframework.jdbc.core.simple.JdbcClient
@@ -73,6 +75,14 @@ class RunnerPoints(private val repo: TownRankRepository, private val profiles: P
     fun finished(userId: UUID, weeks: Int): List<Int> = with(userId) { points, today ->
         val sunday = Challenges.monday(today).minus(DatePeriod(days = 1))
         (0 until weeks).map { points.week(sunday.minus(DatePeriod(days = 7 * it))) }
+    }
+
+    /** The most there were on any day of [season], one that is over. */
+    fun best(userId: UUID, season: Season): Int {
+        val zone = zone(userId)
+        // The challenges of its first week look at the weeks before.
+        val from = season.start.minus(DatePeriod(days = Points.LOOKS_BACK_DAYS - Points.DAYS)).atStartOfDayIn(zone)
+        return Points(repo.runs(userId, from, zone), season.last).bySeason().firstOrNull { it.first == season }?.second ?: 0
     }
 
     fun zone(userId: UUID): TimeZone = profiles.find(userId)?.timezone?.let { runCatching { TimeZone.of(it) }.getOrNull() } ?: TimeZone.UTC

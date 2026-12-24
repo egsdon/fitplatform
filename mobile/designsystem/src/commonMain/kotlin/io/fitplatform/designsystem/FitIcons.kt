@@ -166,6 +166,25 @@ object FitIcons {
         line("Play") { moveTo(8f, 5f); lineTo(19f, 12f); lineTo(8f, 19f); close() }
     }
 
+    val Pause: ImageVector by lazy {
+        line("Pause") {
+            moveTo(9f, 5.5f); verticalLineTo(18.5f)
+            moveTo(15f, 5.5f); verticalLineTo(18.5f)
+        }
+    }
+
+    val Eye: ImageVector by lazy {
+        line("Eye") {
+            moveTo(2.8f, 12f)
+            curveTo(6.6f, 5.4f, 17.4f, 5.4f, 21.2f, 12f)
+            curveTo(17.4f, 18.6f, 6.6f, 18.6f, 2.8f, 12f)
+            close()
+            moveTo(9.2f, 12f)
+            arcToRelative(2.8f, 2.8f, 0f, isMoreThanHalf = true, isPositiveArc = true, dx1 = 5.6f, dy1 = 0f)
+            arcToRelative(2.8f, 2.8f, 0f, isMoreThanHalf = true, isPositiveArc = true, dx1 = -5.6f, dy1 = 0f)
+        }
+    }
+
     val Share: ImageVector by lazy {
         line("Share") {
             moveTo(12f, 3.5f); verticalLineTo(14.5f)

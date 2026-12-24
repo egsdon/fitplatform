@@ -13,10 +13,13 @@ import io.fitplatform.designsystem.SkyHills
 import io.fitplatform.designsystem.SkyLine
 import io.fitplatform.designsystem.SkyNow
 import io.fitplatform.designsystem.StatCards
+import io.fitplatform.domain.Features
 import io.fitplatform.domain.ServerClock
+import io.fitplatform.shared.eyes.EyesDialog
 import io.fitplatform.shared.film.Film
 import io.fitplatform.shared.gym.GymLogPart
 import io.fitplatform.shared.plus.PlusBook
+import io.fitplatform.shared.resources.eyes_see
 import io.fitplatform.shared.resources.film_replay
 import io.fitplatform.shared.resources.ghost_own
 import io.fitplatform.shared.resources.run_edit
@@ -28,7 +31,9 @@ import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -165,6 +170,8 @@ fun ActivityDetailScreen(id: String, onBack: () -> Unit, onOpenActivity: (String
     var editing by rememberSaveable(id) { mutableStateOf(edit) }
     var summing by rememberSaveable(id) { mutableStateOf(done) }
     var replaying by rememberSaveable(id) { mutableStateOf(false) }
+    var eyes by rememberSaveable(id) { mutableStateOf(false) }
+    val firstPerson = koinInject<Features>().firstPerson
     val charts = s.charts
     // One cursor for every chart and the map, so they all read the same moment. It is asked for only where it is
     // shown: sliding along a chart then moves the markers and their numbers, and leaves the rest of the page alone.
@@ -250,7 +257,10 @@ fun ActivityDetailScreen(id: String, onBack: () -> Unit, onOpenActivity: (String
                     part(key = "size") { MainCards(summary, s.units) }
                     if (summary.note != null || summary.photos.isNotEmpty()) part(key = "story", top = 12.dp) { Story(summary) }
                     if (summary.sport == Sport.STRENGTH) part(key = "gym", top = 18.dp) { GymLogPart(s.gym, s.units, onWriteGym) }
-                    if (route != null) part(key = "map", top = 12.dp) { RunMap(route, marks, onRoute, onReplay = if (film != null) ({ replaying = true }) else null) { fullScreen = true } }
+                    if (route != null) part(key = "map", top = 12.dp) { RunMap(
+                            route, marks, onRoute, onReplay = if (film != null) ({ replaying = true }) else null,
+                            onEyes = if (firstPerson && film != null && summary.sport == Sport.RUNNING && (summary.distanceM ?: 0.0) >= EYES_FROM_M) ({ eyes = true }) else null,
+                        ) { fullScreen = true } }
                     if (detail != null && summary.sport == Sport.RUNNING && (s.shoes.isNotEmpty() || detail.shoe != null)) {
                         part(key = "shoe", top = 18.dp) { ActivityShoe(detail.shoe, s.shoes, vm::setShoe) }
                     }
@@ -294,7 +304,8 @@ fun ActivityDetailScreen(id: String, onBack: () -> Unit, onOpenActivity: (String
     if (summing && summary != null) RunDoneSheet(id, onAdd = { vm.editing(); editing = true }) { summing = false }
     if (editing && summary != null) EditRunSheet(summary, s.story, vm) { editing = false }
     s.race?.takeIf { picking }?.let { race -> RaceAgainstSheet(race, zone, thisYear, onPick = { picking = false; vm.raceAgainst(it) }) { picking = false } }
-    s.duel?.let { duel -> if (summary != null) DuelDialog(duel, summary, s.units, zone, thisYear, vm::endRace) }
+    s.duel?.let { duel -> if (summary != null) DuelDialog(duel, summary, s.units, zone, thisYear, vm::endRace, firstPerson) }
+    if (eyes && film != null) EyesDialog(film, s.units, onClose = { eyes = false })
     if ((sharing || replaying) && summary != null) {
         ShareRunDialog(summary, route, s.units, zone, film, filmFirst = replaying) {
             sharing = false
@@ -337,11 +348,14 @@ private fun Story(a: ActivitySummary) {
 }
 
 private val PlainHills = SkyHills.plain()
+
+/** A shorter run is over before one has looked around. */
+private const val EYES_FROM_M = 200.0
 private val ClimbLine = listOf(SkyLine(FitColors.Accent))
 
 /** The route on its streets, as a card; a tap opens it over the whole screen. */
 @Composable
-private fun RunMap(route: RouteGeometry, marks: List<RouteMark>, cursor: () -> Pair<Double, Double>?, onReplay: (() -> Unit)?, onOpen: () -> Unit) {
+private fun RunMap(route: RouteGeometry, marks: List<RouteMark>, cursor: () -> Pair<Double, Double>?, onReplay: (() -> Unit)?, onEyes: (() -> Unit)?, onOpen: () -> Unit) {
     Box(Modifier.clip(MaterialTheme.shapes.large)) {
         RoutePicture(
             route,
@@ -352,11 +366,9 @@ private fun RunMap(route: RouteGeometry, marks: List<RouteMark>, cursor: () -> P
             creditBottom = 8.dp,
             onTap = onOpen,
         )
-        if (onReplay != null) {
-            RoundButton(
-                FitIcons.Play, stringResource(Res.string.film_replay), onReplay,
-                Modifier.align(Alignment.TopEnd).padding(12.dp).testTag(TestTags.RUN_REPLAY),
-            )
+        Column(Modifier.align(Alignment.TopEnd).padding(12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            if (onReplay != null) RoundButton(FitIcons.Play, stringResource(Res.string.film_replay), onReplay, Modifier.testTag(TestTags.RUN_REPLAY))
+            if (onEyes != null) RoundButton(FitIcons.Eye, stringResource(Res.string.eyes_see), onEyes, Modifier.testTag(TestTags.RUN_EYES))
         }
         RoundButton(
             FitIcons.Expand, stringResource(Res.string.map_open_full_screen), onOpen,

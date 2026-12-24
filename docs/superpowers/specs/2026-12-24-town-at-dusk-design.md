@@ -109,8 +109,12 @@ friend who ran the same way. Never while recording: there the eyes belong on the
 - Through their eyes is the same map with its camera 1.7 m over the street. Lamps go on as you come, houses have lit
   windows, and the sky is a ring of walls far away, because the map has none on phones.
 - With less movement on, or while nothing plays, they stand still and nothing is drawn.
-- **Before it is built:** try an iPhone, bring the memory down, light the line behind the runner without redoing all of it,
-  and see how it looks in a village, where the map knows few houses and not how high they are.
+- **Through their eyes is in the app, switched off** (`shared/eyes`, 24 Dec 2026): Settings, seven taps on the version, First
+  person. An eye then stands on a run's map and on the replay beside a friend. It plays twice as fast as it was run, and both
+  stand on your own way, each as far as they had come. On the same phone: 49 to 54 frames a second, 290 MB.
+- **Before everyone gets it:** try an iPhone, bring the memory down, and see how it looks in a village, where the map knows
+  few houses and not how high they are.
+- **Before the runner from above is built:** light the line behind them without redoing all of it.
 
 **Not tried:** an iPhone, battery use, a slow connection, and real runners' streets.
 

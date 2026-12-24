@@ -165,6 +165,11 @@
     <string name="share_picture">Bild dieses Laufs</string>
     <string name="share_as_picture">Bild</string>
     <string name="film_replay">Diesen Lauf nochmal abspielen</string>
+    <string name="eyes_see">Mit deinen Augen sehen</string>
+    <string name="eyes_first_person">Ich-Perspektive</string>
+    <string name="eyes_ahead">%1$s: %2$s voraus</string>
+    <string name="eyes_behind">%1$s: %2$s zurück</string>
+    <string name="eyes_place">Stelle im Lauf</string>
     <string name="film_play_again">Tippe, um es nochmal abzuspielen.</string>
     <string name="film_making">Video wird erstellt: %1$s</string>
     <string name="film_failed">Das Video ging nicht. Versuch's nochmal.</string>

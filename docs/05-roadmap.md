@@ -590,6 +590,7 @@ Done: **Home, Settings, Profile and My account** (backend and app).
 - **Home, calmer:** one piece of news at a time, the race from two weeks before, and either the best hour or the easy day's card. The last run is in the Feed, the week against your rival on Friends, the journey on Progress.
 - **Crew page** (Friends → Crew): its distance, relay and weeks against others.
 - **German and Albanian**, by the phone's language.
+- **Being tried, switched off:** a run through its runner's eyes. Settings, seven taps on the version, First person ([Features.kt](../mobile/domain/src/commonMain/kotlin/io/fitplatform/domain/Features.kt)).
 - **Gone:** "If you raced today", and the device names and Garmin notes ([04-garmin-integration.md](04-garmin-integration.md) §4.7).
 
 Still to do:

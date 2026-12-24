@@ -171,6 +171,11 @@
     <string name="share_picture">Foto e këtij vrapimi</string>
     <string name="share_as_picture">Foto</string>
     <string name="film_replay">Shfaqe përsëri këtë vrapim</string>
+    <string name="eyes_see">Shihe me sytë e tu</string>
+    <string name="eyes_first_person">Me sytë e vrapuesit</string>
+    <string name="eyes_ahead">%1$s: %2$s përpara</string>
+    <string name="eyes_behind">%1$s: %2$s prapa</string>
+    <string name="eyes_place">Vendi në vrapim</string>
     <string name="film_play_again">Preke për ta luajtur përsëri.</string>
     <string name="film_making">Po bëhet videoja: %1$s</string>
     <string name="film_failed">Videoja nuk u bë dot. Provo përsëri.</string>

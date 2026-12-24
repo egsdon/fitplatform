@@ -64,7 +64,7 @@ object FitMotion {
 }
 
 /** Someone has turned animations off on the phone. */
-internal suspend fun lessMovement(): Boolean = currentCoroutineContext()[MotionDurationScale]?.scaleFactor == 0f
+suspend fun lessMovement(): Boolean = currentCoroutineContext()[MotionDurationScale]?.scaleFactor == 0f
 
 /**
  * Whether a page is still coming up, so what shows on it now should move into place, and in what order. Once the page

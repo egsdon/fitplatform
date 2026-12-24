@@ -210,6 +210,11 @@
     <string name="share_as_picture">Picture</string>
     <string name="share_as_film">Video</string>
     <string name="film_replay">Replay this run</string>
+    <string name="eyes_see">See it through your eyes</string>
+    <string name="eyes_first_person">First person</string>
+    <string name="eyes_ahead">%1$s: %2$s ahead</string>
+    <string name="eyes_behind">%1$s: %2$s behind</string>
+    <string name="eyes_place">Place in the run</string>
     <string name="film_play_again">Tap to play it again.</string>
     <string name="film_making">Making the video: %1$s</string>
     <string name="film_failed">The video couldn't be made. Try again.</string>

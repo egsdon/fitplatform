@@ -110,7 +110,7 @@ object FitWriter {
             Field(14, 2, U16), Field(15, 2, U16), Field(5, 1, ENUM), Field(6, 1, ENUM), Field(16, 1, U8), Field(17, 1, U8),
         )
         body.u8(2).u32(end).u32(start).u32(track.elapsedMs).u32(track.timerMs).u32((distance * 100).roundToLong())
-            .u16(average).u16(maxOf(fastest, average)).u8(sport(track.sport)).u8(if (track.indoor) indoors(track.sport) else 0).u8(average(beats)).u8(beats.maxOrNull() ?: NO_U8)
+            .u16(average).u16(if (track.indoor) NO_U16 else maxOf(fastest, average)).u8(sport(track.sport)).u8(if (track.indoor) indoors(track.sport) else 0).u8(average(beats)).u8(beats.maxOrNull() ?: NO_U8)
 
         body.define(3, 34, Field(253, 4, U32), Field(0, 4, U32), Field(5, 4, U32), Field(1, 2, U16), Field(2, 1, ENUM), Field(3, 1, ENUM), Field(4, 1, ENUM))
         body.u8(3).u32(end).u32(track.timerMs).u32(end + track.utcOffsetS).u16(1).u8(0).u8(26).u8(1)

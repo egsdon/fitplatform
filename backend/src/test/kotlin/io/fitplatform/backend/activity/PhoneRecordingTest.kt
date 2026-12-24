@@ -76,6 +76,7 @@ class PhoneRecordingTest : IntegrationTest() {
         assertEquals("TREADMILL", p.subSport)
         assertEquals(5200.0, p.distanceM)
         assertEquals(2.889, p.avgSpeedMps!!, 0.001)
+        assertEquals(null, p.maxSpeedMps, "nobody measured the fastest")
         assertEquals(140, p.avgHr)
         assertEquals(1800, p.samples.size)
         assertEquals(setOf(StreamMetric.HR), p.samples.columns.keys, "nothing it didn't measure")

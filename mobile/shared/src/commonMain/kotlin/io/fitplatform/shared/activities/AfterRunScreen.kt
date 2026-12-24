@@ -91,7 +91,8 @@ internal fun AfterRunScreen(id: String, onDone: () -> Unit, onOpenRun: () -> Uni
                     val page = LocalPageTitle.current
                     LaunchedEffect(title) { page?.value = title }
                     Text(title, Modifier.testTag(TestTags.SCREEN_TITLE).semantics { heading() }, style = headlineFor(title))
-                    s.line()?.let { SkyLineText(it.resolve()) }
+                    // The sun and the moon stand to the right of it.
+                    s.line()?.let { Box(Modifier.fillMaxWidth(0.72f)) { SkyLineText(it.resolve()) } }
                     s.sign?.let { street -> NewSign(street, s.shape?.others?.firstOrNull { it.name == street.from }?.slot) }
                 }
             }

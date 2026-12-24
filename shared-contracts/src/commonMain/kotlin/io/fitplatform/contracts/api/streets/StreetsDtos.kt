@@ -26,9 +26,21 @@ data class StreetRunDto(
     val streetsRan: Int? = null,
 )
 
+/** A street on a route, from [fromM] metres along it until the next one; null when it has no name. */
+@Serializable
+data class RouteStreetDto(val fromM: Int, val name: String? = null)
+
 /** A loop from where you usually start: [meters] long, [newM] of it along streets not run yet. [line] is an encoded polyline. */
 @Serializable
-data class StreetRouteDto(val meters: Int, val newM: Int, val line: String)
+data class StreetRouteDto(
+    val meters: Int,
+    val newM: Int,
+    val line: String,
+    /** The streets of [TerritoryDto.loose] that aren't loose any more once this is run, what would go first first. */
+    val saves: List<String> = emptyList(),
+    /** Every street it goes along, in order. */
+    val streets: List<RouteStreetDto> = emptyList(),
+)
 
 /** Best first; empty when the town's streets aren't here or none of them make a loop that long. */
 @Serializable
@@ -42,6 +54,13 @@ data class StreetRoutesDto(val routes: List<StreetRouteDto> = emptyList()) {
 /** A street that is yours for [daysLeft] more days, today not counted, unless you run it again. */
 @Serializable
 data class FadingStreetDto(val name: String, val daysLeft: Int)
+
+/**
+ * A street of yours that goes: in [daysLeft] days, today not counted, unless you run it again, or with the next run of
+ * [threat]. [lat] and [lng] are on it, where it is nearest to where you usually start.
+ */
+@Serializable
+data class LooseStreetDto(val name: String, val daysLeft: Int, val threat: String? = null, val lat: Double, val lng: Double)
 
 /** Another runner in your town, and the streets they hold. */
 @Serializable
@@ -135,6 +154,8 @@ data class TerritoryDto(
     val often: List<String> = emptyList(),
     /** Yours for at most [SOON] more days, soonest first. */
     val fading: List<FadingStreetDto> = emptyList(),
+    /** Yours, and gone within [AreaDto.SOON] days or with someone's next run: what goes first first. */
+    val loose: List<LooseStreetDto> = emptyList(),
     /**
      * You play against the others who do: a street belongs to who ran it on the most days, and then to who was there
      * last. They see your name and the streets you hold, never those near where your runs start or end. Off, you see

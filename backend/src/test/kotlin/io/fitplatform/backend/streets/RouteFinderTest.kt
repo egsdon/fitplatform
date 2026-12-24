@@ -60,4 +60,18 @@ class RouteFinderTest {
         assertTrue(RouteFinder(emptyList()) { _, _ -> true }.loops(at(0, 0), 5_000.0).isEmpty())
         assertTrue(RouteFinder(listOf(Street(null, listOf(at(0, 0), at(3, 0))))) { _, _ -> true }.loops(at(0, 0), 5_000.0).isEmpty())
     }
+
+    @Test
+    fun `a route names its streets in order, from where it comes onto each`() {
+        // One block, its south side drawn as two lines of one street, and a side without a name.
+        val block = listOf(
+            Street("South", listOf(at(0, 0), at(2, 0))), Street("South", listOf(at(2, 0), at(4, 0))), Street("East", listOf(at(4, 0), at(4, 3))),
+            Street(null, listOf(at(4, 3), at(0, 3))), Street("West", listOf(at(0, 3), at(0, 0))),
+        )
+        val r = RouteFinder(block) { _, _ -> true }.loops(at(0, 0), 1_400.0).single()
+        val names = r.streets.map { it.name }
+        assertTrue(names == listOf("South", "East", null, "West") || names == listOf("West", null, "East", "South"), "$names")
+        val from = if (names.first() == "South") listOf(0, 400, 700, 1_100) else listOf(0, 300, 700, 1_000)
+        assertTrue(r.streets.zip(from).all { (s, m) -> abs(s.fromM - m) <= 1 }, "${r.streets}")
+    }
 }

@@ -127,6 +127,9 @@ class StreetsSpeedTest : IntegrationTest() {
             val dto = s.of(here[0])
             var json = ""
             val write = List(5) { ms { json = ContractsJson.encodeToString(TownStreetsDto.serializer(), dto) } }.sorted()[2]
+            val loop = ms { s.routes(here[0], 8_000, loose = true) }
+            val again = ms { s.routes(here[0], 8_000, loose = true) }
+            println("SPEED loop past %d loose streets: %.0f ms, again %.0f ms".format(dto.territory!!.loose.size, loop, again))
             println("SPEED $name (%d): after a restart %.0f ms, next %.0f ms, another player %.0f ms, after a run %.0f ms, a new day %.0f ms; %d KB, written in %.0f ms".format(here.size, restart, next, mate, changed, tomorrow, json.length / 1024, write))
         }
         measure("in town, nothing known")

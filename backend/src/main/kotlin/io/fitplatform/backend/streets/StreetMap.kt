@@ -38,8 +38,6 @@ class StreetMap(streets: List<List<Pair<Double, Double>>>) {
     /** The piece of [street] that is [meters] along it. */
     fun pieceAt(street: Int, meters: Double): Int? = firstPiece[street]?.let { first -> (first + (meters / pieces[first].meters).toInt()).takeIf { it < pieces.size && pieces[it].street == street } ?: (first until pieces.size).takeWhile { pieces[it].street == street }.last() }
 
-    fun metersByStreet(): DoubleArray = DoubleArray(pieces.lastOrNull()?.let { it.street + 1 } ?: 0).also { m -> pieces.forEach { m[it.street] += it.meters } }
-
     /** The middle of a piece, in metres east and north of where the map starts. */
     fun middle(piece: Int): Pair<Double, Double> = pieces[piece].let { (it.ax + it.bx) / 2 to (it.ay + it.by) / 2 }
 
@@ -86,6 +84,15 @@ class StreetMap(streets: List<List<Pair<Double, Double>>>) {
             from = i
         }
         return tidy(found)
+    }
+
+    /** The pieces a drawn line goes along, as if someone ran it: its corners may be far apart. */
+    fun along(line: List<Pair<Double, Double>>): Set<Int> {
+        val close = line.take(1) + line.zipWithNext().flatMap { (a, b) ->
+            val steps = ceil(hypot(x(b) - x(a), y(b) - y(a)) / DRAWN_M).toInt()
+            (1..steps).map { a.first + (b.first - a.first) * it / steps to a.second + (b.second - a.second) * it / steps }
+        }
+        return along(DoubleArray(close.size) { close[it].first }, DoubleArray(close.size) { close[it].second })
     }
 
     /** The streets' lines through the pieces that are [which], as long as they go on. */
@@ -157,6 +164,7 @@ class StreetMap(streets: List<List<Pair<Double, Double>>>) {
         private const val METERS_PER_DEGREE = 111_320.0
         private const val CELL_M = 50.0
         private const val STEP_M = 5.0
+        private const val DRAWN_M = 10.0
 
         /** As far as GPS strays between houses. */
         private const val NEAR_M = 18.0

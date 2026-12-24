@@ -238,4 +238,63 @@ class StreetsApiTest : IntegrationTest() {
         perform(delete(ApiPaths.activity(away), ben))
         assertEquals(emptyList(), others())
     }
+
+    /** Blocks of 556 by 197 m where the test runs are, and each side of a block is a street of its own. Runs go north. */
+    private fun shortStreets() {
+        jdbc.sql("delete from town_streets").update()
+        val city = cities.nearest(44.8125, 20.4612).id
+        val north = (0..8).flatMap { i -> (0..11).map { k -> Street("North $i $k", listOf(44.79 + k * 0.005 to 20.44 + i * 0.0025, 44.795 + k * 0.005 to 20.44 + i * 0.0025)) } }
+        val across = (0..12).flatMap { k -> (0..7).map { i -> Street("Across $k $i", listOf(44.79 + k * 0.005 to 20.44 + i * 0.0025, 44.79 + k * 0.005 to 20.4425 + i * 0.0025)) } }
+        repo.want(city, Clock.System.now())
+        repo.save(city, north + across, Clock.System.now())
+    }
+
+    private fun runAgo(token: String, days: Int) = importFit(token, FitFixtures.activity(FitFixtures.Spec(start = (Clock.System.now() - days.days).toJavaInstant())))
+    private fun play(token: String) = perform(put(ApiPaths.STREETS_SHARING, StreetSharingRequest(true), token))
+    private fun loops(token: String, loose: Boolean) =
+        perform(get(ApiPaths.STREET_ROUTES, token).param("meters", "5000").param("loose", "$loose")).decode<StreetRoutesDto>().routes
+
+    @Test
+    fun `a street about to go is loose, and a loop that saves it says so`() {
+        shortStreets()
+        val token = register().accessToken
+        runAgo(token, 28)
+        val loose = streets(token).territory!!.loose
+        assertTrue(loose.size in 7..9 && loose.all { it.daysLeft == 1 && it.threat == null && it.name.startsWith("North") }, "$loose")
+        // The sign stands on the street, nearest to where the runs start: in its south.
+        assertTrue(loose.all { l -> l.name.substringAfterLast(' ').toInt().let { k -> l.lat in 44.79 + k * 0.005..44.7925 + k * 0.005 } }, "$loose")
+
+        val loop = loops(token, loose = true).first()
+        assertTrue(loop.saves.size >= 2 && loop.saves.all { name -> loose.any { it.name == name } }, "${loop.saves}")
+        // Each of them is on the way, and what is new is still what was never run.
+        assertTrue(loop.streets.map { it.name }.containsAll(loop.saves), "${loop.streets}")
+        assertTrue(loop.meters in 4_400..5_600 && loop.newM in 1..loop.meters - 500 * loop.saves.size, "${loop.meters} ${loop.newM}")
+
+        // Run it again, and nothing is loose: the loop goes where they haven't been.
+        runAgo(token, 2)
+        assertEquals(emptyList(), streets(token).territory!!.loose)
+        val new = loops(token, loose = true)
+        assertTrue(new.isNotEmpty() && new.all { it.saves.isEmpty() && it.newM > it.meters / 2 }, "$new")
+        assertEquals(loops(token, loose = false), new)
+    }
+
+    @Test
+    fun `a rival one run away makes a street loose, and only a run that helps saves it`() {
+        shortStreets()
+        val (ana, ben) = listOf("Ana", "Ben").map { register(displayName = it).accessToken }
+        listOf(10, 5).forEach { runAgo(ana, it) }
+        runAgo(ben, 8)
+        listOf(ana, ben).forEach(::play)
+        // Two days against one: Ben's next run draws level and takes it, unless Ana runs first.
+        val loose = streets(ana).territory!!.loose
+        // Not where he starts and ends: nothing tells her that he runs there.
+        assertTrue(loose.size in 3..7 && loose.all { it.threat == "Ben" && it.daysLeft == 24 }, "$loose")
+        assertEquals(emptyList(), streets(ben).territory!!.loose)
+        assertTrue(loops(ana, loose = true).first().saves.isNotEmpty())
+
+        // Level, one more run leaves him one run away: that saves nothing, and isn't said.
+        runAgo(ben, 7)
+        assertTrue(streets(ana).territory!!.loose.isNotEmpty())
+        assertTrue(loops(ana, loose = true).all { it.saves.isEmpty() })
+    }
 }

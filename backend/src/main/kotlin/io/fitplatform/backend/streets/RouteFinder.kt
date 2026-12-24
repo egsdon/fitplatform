@@ -1,28 +1,31 @@
 package io.fitplatform.backend.streets
 
+import io.fitplatform.contracts.api.streets.RouteStreetDto
 import java.util.PriorityQueue
 import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.ceil
 import kotlin.math.cos
 import kotlin.math.hypot
+import kotlin.math.roundToInt
 import kotlin.math.roundToLong
 import kotlin.math.sin
 
-/** A loop: its corners, how long it is, and how much of it goes along streets not run yet. */
-class FoundRoute(val points: List<Pair<Double, Double>>, val meters: Double, val newMeters: Double, internal val edges: Set<Int>)
+/** A loop: its corners, how long it is, how much of it goes along streets not run yet, and the streets it takes. */
+class FoundRoute(val points: List<Pair<Double, Double>>, val meters: Double, val newMeters: Double, internal val edges: Set<Int>, val streets: List<RouteStreetDto>)
 
 /**
  * Loops through a town along streets not run yet. The streets are a net of corners; a loop goes from the start through
  * three places on a circle and back, each time the way that is cheapest when a new street costs less than one already
  * run and going the same way twice costs more. Many circles are tried, and the best loops are kept.
  */
-class RouteFinder(streets: List<Street>, private val isNew: (street: Int, meters: Double) -> Boolean) {
+class RouteFinder(private val streets: List<Street>, private val isNew: (street: Int, meters: Double) -> Boolean) {
     private val nodes = ArrayList<Pair<Double, Double>>()
     private val ids = HashMap<Long, Int>()
     private val from = ArrayList<Int>()
     private val to = ArrayList<Int>()
     private val length = ArrayList<Double>()
+    private val street = ArrayList<Int>()
     /** How much of each isn't run yet: a long one can be so in part. */
     private val newMeters = ArrayList<Double>()
     private val origin = streets.firstOrNull()?.points?.first() ?: (0.0 to 0.0)
@@ -45,6 +48,7 @@ class RouteFinder(streets: List<Street>, private val isNew: (street: Int, meters
                     from += p
                     to += q
                     length += m
+                    street += i
                     val parts = ceil(m / PART_M).toInt()
                     newMeters += m * (0 until parts).count { isNew(i, at + m * (it + 0.5) / parts) } / parts
                 }
@@ -166,12 +170,20 @@ class RouteFinder(streets: List<Street>, private val isNew: (street: Int, meters
         val edges = kept.toSet()
         var at = home
         val points = arrayListOf(nodes[home])
+        val along = ArrayList<RouteStreetDto>()
+        var meters = 0.0
         for (e in kept) {
+            val name = streets[street[e]].name
+            if (along.isEmpty() || along.last().name != name) along += RouteStreetDto(meters.roundToInt(), name)
+            meters += length[e]
             at = if (from[e] == at) to[e] else from[e]
             points += nodes[at]
         }
-        return FoundRoute(points, kept.sumOf { length[it] }, edges.sumOf { newMeters[it] }, edges)
+        return FoundRoute(points, meters, newMeters(edges), edges, along)
     }
+
+    /** How much of a route is new here, wherever it was found: in the same streets. */
+    fun newMeters(edges: Set<Int>): Double = edges.sumOf { newMeters[it] }
 
     private fun node(p: Pair<Double, Double>): Int {
         // Streets that meet share a corner, to the precision they are stored in.

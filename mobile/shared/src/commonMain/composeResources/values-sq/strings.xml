@@ -649,6 +649,15 @@
     <string name="calendar_not_saved_week">Kjo javë kërkon internet herën e parë.</string>
     <string name="calendar_not_saved_month">Ky muaj kërkon internet herën e parë.</string>
     <string name="plan_start_title">Cili është synimi yt i radhës?</string>
+    <string name="plan_lit_of">%1$s nga %2$s ndezur</string>
+    <string name="plan_lit">%1$s ndezur</string>
+    <string name="plan_to_light">%1$s për t’u ndezur</string>
+    <string name="plan_window_km">Një dritare për çdo kilometër.</string>
+    <string name="plan_window_mile">Një dritare për çdo milje.</string>
+    <string name="plan_today">Sot: %1$s</string>
+    <string name="plan_up_the_road">Rrugës përpara</string>
+    <string name="plan_race_week">Java e garës</string>
+    <string name="plan_back_to_week">Kthehu te java</string>
     <string name="plan_coming_up">Së shpejti</string>
     <string name="calendar_your_plans">Planet e tua</string>
     <string name="calendar_plan_until">Deri më %1$s</string>
@@ -670,7 +679,6 @@
     <string name="week_tip_all">Të gjitha vrapimet u kryen. Vazhdo kështu.</string>
     <string name="calendar_plan_starts">Plani yt nis më %1$s.</string>
     <string name="calendar_run_may_match">Një vrapim mund t'i përshtatet kësaj stërvitjeje. Preke për ta parë.</string>
-    <string name="calendar_mode_week">Java</string>
     <string name="calendar_mode_month">Muaji</string>
     <string name="calendar_mark_done">E kryer</string>
     <string name="calendar_mark_planned">E planifikuar</string>
@@ -915,7 +923,6 @@
     <string name="calendar_mark_not_run">Jo vrapim</string>
     <string name="calendar_not_in_plan">jashtë planit</string>
     <string name="calendar_week_of">Java %1$d nga %2$d</string>
-    <string name="calendar_plan_week">%1$s, java %2$d nga %3$d</string>
     <string name="plan_paused_since_short">Në pauzë që nga %1$s</string>
     <string name="plan_race_on">Gara më %1$s</string>
     <string name="workout_chart">Synimi i çdo hapi dhe çfarë vrapove</string>

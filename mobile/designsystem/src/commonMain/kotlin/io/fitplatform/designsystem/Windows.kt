@@ -28,6 +28,7 @@ import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import kotlin.math.roundToInt
 
@@ -60,6 +61,9 @@ private val GAP = 4.dp
 private val EDGE = 5.dp
 private val ROOF = 8.dp
 
+/** How high a house with these windows stands. */
+val Windows.high: Dp get() = ROOF + (PANE_TALL + GAP) * ((count + columns - 1) / columns) + EDGE * 2
+
 /** Walls and a roof, as wide and high as they are asked to be. */
 private fun DrawScope.house(color: Color) {
     val roof = ROOF.toPx()
@@ -73,10 +77,9 @@ fun House(windows: Windows, time: HouseTime, description: String, modifier: Modi
     val delay = LocalAppearDelay.current
     val on = remember { Animatable(if (delay == null) 1f else 0f) }
     LaunchedEffect(Unit) { if (delay != null) on.animateTo(1f, tween(FitMotion.DRAW_MS, delay + FitMotion.INSIDE_MS)) }
-    val rows = (windows.count + windows.columns - 1) / windows.columns
     val lit = if (time == HouseTime.COMING) 0 else windows.lit
     Spacer(
-        modifier.size(EDGE * 2 + PANE * windows.columns + GAP * (windows.columns - 1), ROOF + (PANE_TALL + GAP) * rows + EDGE * 2)
+        modifier.size(EDGE * 2 + PANE * windows.columns + GAP * (windows.columns - 1), windows.high)
             .clearAndSetSemantics { contentDescription = description }
             .drawBehind {
                 house(wall(time))
@@ -128,6 +131,6 @@ fun LowHouse(icon: ImageVector, done: Boolean, time: HouseTime, description: Str
 fun RestTree(description: String, modifier: Modifier = Modifier) = Spacer(
     modifier.size(26.dp, 40.dp).clearAndSetSemantics { contentDescription = description }.drawBehind {
         drawLine(TownColors.Nobody, Offset(size.width / 2, size.height), Offset(size.width / 2, size.height * 0.4f), 3.dp.toPx())
-        drawOval(Color(0xFF3F5A58), size = Size(size.width, size.height * 0.72f))
+        drawOval(TownColors.Tree, size = Size(size.width, size.height * 0.72f))
     },
 )

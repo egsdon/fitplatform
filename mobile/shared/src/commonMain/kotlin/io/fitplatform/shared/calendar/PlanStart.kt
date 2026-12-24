@@ -19,19 +19,20 @@ import androidx.compose.ui.unit.dp
 import io.fitplatform.contracts.api.plan.TrainingGoal
 import io.fitplatform.designsystem.FitColors
 import io.fitplatform.designsystem.FitPrimaryButton
+import io.fitplatform.designsystem.RowLine
+import io.fitplatform.designsystem.SectionTitle
 import io.fitplatform.designsystem.SkyDot
 import io.fitplatform.designsystem.SkyHills
 import io.fitplatform.designsystem.SkyLine
 import io.fitplatform.designsystem.SkyRunner
 import io.fitplatform.designsystem.TrailColor
+import io.fitplatform.designsystem.part
 import io.fitplatform.shared.resources.Res
 import io.fitplatform.shared.resources.home_make_plan
 import io.fitplatform.shared.resources.plan_coming_up
 import io.fitplatform.shared.resources.plan_start_title
 import io.fitplatform.shared.ui.SkyTop
 import io.fitplatform.shared.ui.TestTags
-import io.fitplatform.designsystem.RowLine
-import io.fitplatform.designsystem.part
 import kotlin.math.sin
 import org.jetbrains.compose.resources.stringResource
 
@@ -78,10 +79,13 @@ internal fun PlanStartTop(goal: TrainingGoal) = SkyTop(
 internal fun LazyListScope.planStartParts(
     s: CalendarUiState,
     goal: TrainingGoal,
+    /** The sky above has other words. */
+    titled: Boolean,
     onGoal: (TrainingGoal) -> Unit,
     onNewPlan: (TrainingGoal) -> Unit,
     onOpenWorkout: (String) -> Unit,
 ) {
+    if (titled) part(key = "goals-title") { SectionTitle(stringResource(Res.string.plan_start_title)) }
     part(key = "goals") { GoalTiles(goal, s.units, onGoal) }
     part(key = "make", top = 14.dp) { FitPrimaryButton(stringResource(Res.string.home_make_plan), { onNewPlan(goal) }, Modifier.fillMaxWidth().testTag(TestTags.NEW_PLAN)) }
     val coming = s.coming

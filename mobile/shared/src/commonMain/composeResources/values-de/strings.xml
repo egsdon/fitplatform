@@ -636,6 +636,15 @@
     <string name="calendar_not_saved_week">Diese Woche braucht beim ersten Öffnen eine Verbindung.</string>
     <string name="calendar_not_saved_month">Dieser Monat braucht beim ersten Öffnen eine Verbindung.</string>
     <string name="plan_start_title">Was ist dein nächstes Ziel?</string>
+    <string name="plan_lit_of">%1$s von %2$s erleuchtet</string>
+    <string name="plan_lit">%1$s erleuchtet</string>
+    <string name="plan_to_light">%1$s zu erleuchten</string>
+    <string name="plan_window_km">Ein Fenster für jeden Kilometer.</string>
+    <string name="plan_window_mile">Ein Fenster für jede Meile.</string>
+    <string name="plan_today">Heute: %1$s</string>
+    <string name="plan_up_the_road">Die Straße hinauf</string>
+    <string name="plan_race_week">Rennwoche</string>
+    <string name="plan_back_to_week">Zurück zur Woche</string>
     <string name="plan_coming_up">Demnächst</string>
     <string name="calendar_your_plans">Deine Pläne</string>
     <string name="calendar_plan_until">Bis %1$s</string>
@@ -657,7 +666,6 @@
     <string name="week_tip_all">Alle Läufe geschafft. Weiter so.</string>
     <string name="calendar_plan_starts">Dein Plan startet am %1$s.</string>
     <string name="calendar_run_may_match">Ein Lauf könnte zu diesem Training passen. Tippe zum Prüfen.</string>
-    <string name="calendar_mode_week">Woche</string>
     <string name="calendar_mode_month">Monat</string>
     <string name="calendar_mark_done">Geschafft</string>
     <string name="calendar_mark_planned">Geplant</string>
@@ -897,7 +905,6 @@
     <string name="calendar_mark_not_run">Kein Lauf</string>
     <string name="calendar_not_in_plan">nicht im Plan</string>
     <string name="calendar_week_of">Woche %1$d von %2$d</string>
-    <string name="calendar_plan_week">%1$s, Woche %2$d von %3$d</string>
     <string name="plan_paused_since_short">Pausiert seit %1$s</string>
     <string name="plan_race_on">Rennen am %1$s</string>
     <string name="workout_chart">Das Ziel jedes Schritts, und was du gelaufen bist</string>

@@ -730,6 +730,15 @@
     <string name="calendar_not_saved_week">Opening this week the first time needs a connection.</string>
     <string name="calendar_not_saved_month">Opening this month the first time needs a connection.</string>
     <string name="plan_start_title">What's your next goal?</string>
+    <string name="plan_lit_of">%1$s of %2$s lit</string>
+    <string name="plan_lit">%1$s lit</string>
+    <string name="plan_to_light">%1$s to light</string>
+    <string name="plan_window_km">A window for every kilometre.</string>
+    <string name="plan_window_mile">A window for every mile.</string>
+    <string name="plan_today">Today: %1$s</string>
+    <string name="plan_up_the_road">Up the road</string>
+    <string name="plan_race_week">Race week</string>
+    <string name="plan_back_to_week">Back to the week</string>
     <string name="plan_coming_up">Coming up</string>
     <string name="calendar_your_plans">Your plans</string>
     <!-- %1$s: the plan's last day -->
@@ -754,7 +763,6 @@
     <string name="week_tip_all">Every run done. Keep going.</string>
     <string name="calendar_plan_starts">Your plan starts on %1$s.</string>
     <string name="calendar_run_may_match">A run may match this workout. Tap to check.</string>
-    <string name="calendar_mode_week">Week</string>
     <string name="calendar_mode_month">Month</string>
     <!-- The month's legend: what a day's marks mean -->
     <string name="calendar_mark_done">Done</string>
@@ -1059,7 +1067,6 @@
     <string name="calendar_mark_not_run">Not a run</string>
     <string name="calendar_not_in_plan">not in the plan</string>
     <string name="calendar_week_of">Week %1$d of %2$d</string>
-    <string name="calendar_plan_week">%1$s, week %2$d of %3$d</string>
     <string name="plan_paused_since_short">Paused since %1$s</string>
     <string name="plan_race_on">Race on %1$s</string>
 

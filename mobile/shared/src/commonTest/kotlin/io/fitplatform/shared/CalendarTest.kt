@@ -1,24 +1,22 @@
 package io.fitplatform.shared
 
-import io.fitplatform.contracts.api.coach.HeartRateZoneDto
-import io.fitplatform.contracts.api.plan.BreakReason
-import io.fitplatform.contracts.api.plan.PlanBreakDto
-import io.fitplatform.contracts.api.plan.PlanLengthDto
-import io.fitplatform.contracts.api.plan.PlanLengthReason
-import io.fitplatform.contracts.api.plan.RunningZonesDto
-import io.fitplatform.contracts.api.progress.NightDto
-import io.fitplatform.contracts.api.progress.RecoveryDto
 import io.fitplatform.contracts.api.activity.Sport
+import io.fitplatform.contracts.api.coach.HeartRateZoneDto
 import io.fitplatform.contracts.api.integration.IntegrationCapabilitiesDto
 import io.fitplatform.contracts.api.integration.IntegrationDto
 import io.fitplatform.contracts.api.integration.IntegrationProvider
 import io.fitplatform.contracts.api.integration.IntegrationStatus
+import io.fitplatform.contracts.api.plan.BreakReason
 import io.fitplatform.contracts.api.plan.ComplianceSummaryDto
 import io.fitplatform.contracts.api.plan.InputSource
 import io.fitplatform.contracts.api.plan.MatchMethod
+import io.fitplatform.contracts.api.plan.PlanBreakDto
 import io.fitplatform.contracts.api.plan.PlanInputsDto
+import io.fitplatform.contracts.api.plan.PlanLengthDto
+import io.fitplatform.contracts.api.plan.PlanLengthReason
 import io.fitplatform.contracts.api.plan.PlanPacesDto
 import io.fitplatform.contracts.api.plan.PlanStatus
+import io.fitplatform.contracts.api.plan.RunningZonesDto
 import io.fitplatform.contracts.api.plan.ScheduledWorkoutKind
 import io.fitplatform.contracts.api.plan.ScheduledWorkoutStatus
 import io.fitplatform.contracts.api.plan.StepAlignment
@@ -28,8 +26,10 @@ import io.fitplatform.contracts.api.profile.Sex
 import io.fitplatform.contracts.api.profile.UnitSystem
 import io.fitplatform.contracts.api.progress.ConsistencyDto
 import io.fitplatform.contracts.api.progress.GarminPredictionDto
+import io.fitplatform.contracts.api.progress.NightDto
 import io.fitplatform.contracts.api.progress.PredictionDto
 import io.fitplatform.contracts.api.progress.ProgressDto
+import io.fitplatform.contracts.api.progress.RecoveryDto
 import io.fitplatform.contracts.workout.StepDuration
 import io.fitplatform.contracts.workout.StepIntent
 import io.fitplatform.contracts.workout.StepTarget
@@ -81,6 +81,7 @@ import io.fitplatform.shared.calendar.dayDescription
 import io.fitplatform.shared.calendar.dayGlance
 import io.fitplatform.shared.calendar.errorsUnder
 import io.fitplatform.shared.calendar.monthState
+import io.fitplatform.shared.calendar.upTheRoad
 import io.fitplatform.shared.calendar.weekLine
 import io.fitplatform.shared.calendar.workoutLine
 import io.fitplatform.shared.home.HomeViewModel
@@ -440,7 +441,7 @@ class CalendarViewModelTest {
     }
 
     @Test
-    fun theSavedWeekShowsAtOnceAndTheFetchBringsTwoWeeksEitherSide() = runTest {
+    fun theSavedWeekShowsAtOnceAndTheFetchBringsTheWeeksAroundIt() = runTest {
         val training = FakeTraining()
         training.saved[thisMonday] = week(thisMonday, workout("saved", LocalDate(2026, 12, 8)))
         val vm = CalendarViewModel(training, FakeProfiles(), FixedClock)
@@ -454,13 +455,13 @@ class CalendarViewModelTest {
 
         training.server = { from, to -> snapshot(from, to, plan = null) }
         vm.refresh()
-        assertEquals(listOf(LocalDate(2026, 11, 23) to LocalDate(2026, 12, 27)), training.fetches)
+        assertEquals(listOf(LocalDate(2026, 11, 23) to LocalDate(2027, 1, 24)), training.fetches)
         val s = vm.state.value
         assertFalse(s.refreshing)
         assertEquals(LocalDate(2026, 12, 9), s.today)
         assertNull(s.currentPlan, "the server says there is no plan any more")
         assertTrue(s.withoutPlan)
-        assertEquals(listOf("2026-12-09", "2026-12-16", "2026-12-23"), s.coming.map { it.date.toString() })
+        assertEquals(listOf("2026-12-09", "2026-12-16", "2026-12-23"), s.coming.map { it.date.toString() }.take(3))
         assertEquals(listOf("w-2026-12-07"), s.week?.days?.flatMap { d -> d.workouts.map { it.id } })
         assertTrue(s.isThisWeek)
 
@@ -471,9 +472,9 @@ class CalendarViewModelTest {
         assertFalse(vm.state.value.isThisWeek)
 
         // Past the fetched weeks: fetched around the new one, which also covers the week after.
-        repeat(2) { vm.nextWeek() }
-        assertEquals(LocalDate(2026, 12, 28), vm.state.value.weekStart)
-        assertEquals(LocalDate(2026, 12, 14) to LocalDate(2027, 2, 28), training.fetches.last(), "without a plan, your own workouts further ahead")
+        repeat(6) { vm.nextWeek() }
+        assertEquals(LocalDate(2027, 1, 25), vm.state.value.weekStart)
+        assertEquals(LocalDate(2027, 1, 11) to LocalDate(2027, 3, 28), training.fetches.last(), "without a plan, your own workouts further ahead")
         vm.nextWeek()
         assertEquals(2, training.fetches.size)
 
@@ -492,7 +493,8 @@ class CalendarViewModelTest {
         val s = vm.state.value
         assertEquals(LocalDate(2026, 12, 28), s.weekStart)
         assertTrue(s.isCurrent)
-        assertEquals(2, training.fetches.size, "its weeks are further ahead than the first fetch")
+        assertEquals(2, training.fetches.size, "the weeks up its road are further ahead than the first fetch")
+        assertEquals(4, upTheRoad(s).size)
         assertTrue(s.week != null)
         val empty = CalendarDay(LocalDate(2026, 12, 31), restDay = false, workouts = emptyList(), activities = emptyList())
         assertTrue(empty.beforeStart(later))
@@ -518,7 +520,7 @@ class CalendarViewModelTest {
         val vm = CalendarViewModel(training, FakeProfiles(), FixedClock)
         vm.refresh()
 
-        // The month holding most of the week on screen, with a week either side of its grid.
+        // The month holding most of the week on screen, which came with that week.
         vm.setMode(CalendarMode.MONTH)
         val s = vm.state.value
         assertEquals(CalendarMode.MONTH, s.mode)
@@ -526,8 +528,9 @@ class CalendarViewModelTest {
         assertEquals(LocalDate(2026, 11, 30), s.monthMondays.first())
         assertEquals(LocalDate(2026, 12, 28), s.monthMondays.last())
         assertTrue(s.isCurrent)
-        assertEquals(LocalDate(2026, 11, 23) to LocalDate(2027, 1, 10), training.fetches.last())
+        assertEquals(1, training.fetches.size)
 
+        // Another one, with a week either side of its grid.
         vm.next()
         assertEquals(LocalDate(2027, 1, 1), vm.state.value.month)
         assertEquals(LocalDate(2026, 12, 21) to LocalDate(2027, 2, 7), training.fetches.last())

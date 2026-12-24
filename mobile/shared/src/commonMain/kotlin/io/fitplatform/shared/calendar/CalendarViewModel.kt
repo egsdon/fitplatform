@@ -228,16 +228,17 @@ class CalendarViewModel(
     private fun CalendarUiState.withoutOldWeek(now: PlanSummary?) =
         if (currentPlan != null && now == null) copy(mode = CalendarMode.WEEK, weekStart = TrainingFormat.monday(today)) else this
 
-    private fun mondaysOnScreen(s: CalendarUiState) = if (s.mode == CalendarMode.WEEK) listOf(s.weekStart) else s.monthMondays
+    private fun mondaysOnScreen(s: CalendarUiState) = if (s.mode == CalendarMode.WEEK) listOf(s.weekStart) + s.currentPlan?.let { aheadMondays(s.weekStart, it) }.orEmpty() else s.monthMondays
 
     /**
-     * What to fetch for what is on screen: a week with two weeks either side, or a month's weeks with one either
-     * side (at most 8 weeks, within the server's 100 days). Without a plan, the eight weeks ahead: your own workouts.
+     * What to fetch for what is on screen: a week with the two before it and the six after it, for the weeks up the road
+     * and paging on, or a month's weeks with one either side (within the server's 100 days). Without a plan, the eight
+     * weeks ahead: your own workouts.
      */
     private fun window(s: CalendarUiState): Pair<LocalDate, LocalDate> {
-        val mondays = mondaysOnScreen(s)
+        val mondays = if (s.mode == CalendarMode.WEEK) listOf(s.weekStart) else s.monthMondays
         val around = if (s.mode == CalendarMode.WEEK) 14 else 7
-        val ahead = if (s.withoutPlan && s.mode == CalendarMode.WEEK) 56 else around
+        val ahead = if (s.mode != CalendarMode.WEEK) around else if (s.withoutPlan) 56 else 42
         return mondays.first().minus(DatePeriod(days = around)) to mondays.last().plus(DatePeriod(days = 6 + ahead))
     }
 

@@ -38,6 +38,7 @@ object TestTags {
     const val DELETE_ACCOUNT = "delete-account"
     const val DELETE_PASSWORD = "delete-password"
     const val CONFIRM_DELETE = "delete-confirm"
+    const val AHEAD_WEEK = "ahead-week"
     const val CALENDAR_WEEK = "calendar-week"
     const val PEOPLE_CLIMB = "people-climb"
     const val HOME_TRIAL = "home-trial"

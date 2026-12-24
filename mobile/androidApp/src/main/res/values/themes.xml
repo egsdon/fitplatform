@@ -1,8 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- Window background matches the app's ground so launch has no white flash. -->
-    <style name="Theme.FitPlatform" parent="android:Theme.Material.NoActionBar">
-        <item name="android:windowBackground">@color/ground</item>
+    <!-- What shows until the app has drawn its first page: the ground, and the app's sign on it. -->
+    <style name="Theme.FitPlatform" parent="Theme.FitPlatform.Base">
+        <item name="android:windowBackground">@drawable/opening</item>
+    </style>
+    <style name="Theme.FitPlatform.Base" parent="android:Theme.Material.NoActionBar">
         <item name="android:statusBarColor">@android:color/transparent</item>
         <item name="android:navigationBarColor">@android:color/transparent</item>
     </style>

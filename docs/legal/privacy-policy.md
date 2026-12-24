@@ -13,7 +13,7 @@ In short:
 
 ## 1. What we keep
 
-- **Your account:** email address, name, time zone, and if you add them a phone number and a profile picture. Your password only as a one-way hash, which nobody can turn back. When you confirm your email or reset a password, a scrambled form of the code, for about a day.
+- **Your account:** email address, name, username, time zone, and if you add them a phone number and a profile picture. Your password only as a one-way hash, which nobody can turn back. When you confirm your email or reset a password, a scrambled form of the code, for about a day.
 - **Your profile**, if you fill it in: birth date, sex, height, weight, heart rates, units and rest days.
 - **Your activities:** time, distance, the route (GPS), pace, heart rate, cadence, power, height, calories, the device's name, the original file, your notes and your pictures.
 - **From your phone's health app** (Apple Health or Health Connect), only if you switch it on: sleep, heart rate variability, resting heart rate, steps and weight by day, and activities other watches recorded.
@@ -33,7 +33,7 @@ In short:
 
 ## 2. What others see
 
-- **Anyone with an account:** your name, your picture unless you turn that off, and how many follow you and are followed. They find you by your name unless you turn that off.
+- **Anyone with an account:** your name and username, your picture unless you turn that off, and how many follow you and are followed. They find you by either name unless you turn that off.
 - **Followers:** also your points, who follows you and whom you follow, and your runs of the last four weeks (day, distance, time, cheers and comments), never the map. You let each follower in, unless you choose that everyone may see this. You can also keep all runs, or a single one, to yourself.
 - **Friends,** who follow each other: if you turn it on, a race against your runs, with the route cut off near where it starts and ends; and while you run, how far you are, never where.
 - **Whoever has your safety link**, without an account: your name, whether you are out running, how far you are and when you finished. Where you were last shows only when nothing was heard from your phone for 15 minutes.

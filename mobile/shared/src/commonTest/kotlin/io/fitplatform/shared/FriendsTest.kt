@@ -82,19 +82,18 @@ class FriendsTest {
     }
 
     @Test
-    fun aCodeThatFailsStaysInItsSheetWithTheReason() = runTest {
+    fun anInviteThatFailsStaysInItsSheetWithTheReason() = runTest {
         val repo = Fake()
         val vm = FriendsViewModel(repo)
         vm.refresh()
-        vm.adding(true)
-        vm.code("ABCDEFGH")
-        repo.added = Outcome.Failure(AppError.Validation(mapOf("code" to "This code was used or has ended")))
+        vm.invited("ABCDEFGH")
+        repo.added = Outcome.Failure(AppError.Validation(mapOf("code" to "This invite no longer works")))
         vm.add()
-        assertTrue(vm.state.value.adding)
-        assertEquals("This code was used or has ended", vm.state.value.codeError)
+        assertEquals("ABCDEFGH", vm.state.value.invited)
+        assertEquals("This invite no longer works", vm.state.value.invitedError)
         repo.added = Outcome.Success(FriendsDto(listOf(ana, you), opensAccounts = false))
         vm.add()
-        assertFalse(vm.state.value.adding)
+        assertNull(vm.state.value.invited)
         assertEquals(2, vm.state.value.friends?.runners?.size)
     }
 

@@ -1,44 +1,46 @@
 package io.fitplatform.backend.account
 
-import io.fitplatform.backend.common.toOffsetDateTime
-import io.fitplatform.backend.gym.GymRepository
-import io.fitplatform.backend.health.PhoneHealthRepository
-import io.fitplatform.backend.identity.AuthService
-import io.fitplatform.backend.journey.JourneyRepository
-import io.fitplatform.backend.shoe.ShoeRepository
-import io.fitplatform.backend.streets.StreetsRepository
-import io.fitplatform.backend.training.PlanLetterRepository
-import io.fitplatform.backend.training.advice.PlanAdviceRepository
-import io.fitplatform.contracts.api.account.AccountDto
-import io.fitplatform.contracts.api.account.AgreeRequest
-import io.fitplatform.contracts.api.account.ChangePasswordRequest
-import io.fitplatform.contracts.api.account.ExportedFitnessDto
-import io.fitplatform.contracts.api.account.ExportedHrZonesDto
-import io.fitplatform.contracts.api.account.ExportedHealthDayDto
-import io.fitplatform.backend.integration.garmin.GarminHealthRepository
 import io.fitplatform.backend.activity.ActivityRepository
 import io.fitplatform.backend.activity.ActivityService
 import io.fitplatform.backend.coach.proposal.CoachRepository
 import io.fitplatform.backend.common.ApiException
 import io.fitplatform.backend.common.instant
+import io.fitplatform.backend.common.toOffsetDateTime
 import io.fitplatform.backend.common.userId
 import io.fitplatform.backend.common.uuid
+import io.fitplatform.backend.gym.GymRepository
+import io.fitplatform.backend.health.PhoneHealthRepository
+import io.fitplatform.backend.identity.AuthService
+import io.fitplatform.backend.identity.UserRepository
 import io.fitplatform.backend.integration.IntegrationRepository
 import io.fitplatform.backend.integration.garmin.GarminConnectionService
+import io.fitplatform.backend.integration.garmin.GarminHealthRepository
 import io.fitplatform.backend.integration.garmin.GarminSyncRepository
-import io.fitplatform.backend.progress.GarminPredictionRepository
+import io.fitplatform.backend.journey.JourneyRepository
 import io.fitplatform.backend.profile.ProfileRepository
+import io.fitplatform.backend.progress.GarminPredictionRepository
 import io.fitplatform.backend.push.PushDeviceRepository
+import io.fitplatform.backend.safety.Decent
+import io.fitplatform.backend.shoe.ShoeRepository
 import io.fitplatform.backend.storage.BlobStore
+import io.fitplatform.backend.streets.StreetsRepository
+import io.fitplatform.backend.training.PlanLetterRepository
 import io.fitplatform.backend.training.PlanRepository
 import io.fitplatform.backend.training.PlanService
+import io.fitplatform.backend.training.advice.PlanAdviceRepository
 import io.fitplatform.contracts.api.ApiPaths
 import io.fitplatform.contracts.api.ContractsJson
+import io.fitplatform.contracts.api.account.AccountDto
 import io.fitplatform.contracts.api.account.AccountExportDto
+import io.fitplatform.contracts.api.account.AgreeRequest
+import io.fitplatform.contracts.api.account.ChangePasswordRequest
 import io.fitplatform.contracts.api.account.DeleteAccountRequest
 import io.fitplatform.contracts.api.account.ExportedAccountDto
 import io.fitplatform.contracts.api.account.ExportedActivityDto
 import io.fitplatform.contracts.api.account.ExportedActivityFilesDto
+import io.fitplatform.contracts.api.account.ExportedFitnessDto
+import io.fitplatform.contracts.api.account.ExportedHealthDayDto
+import io.fitplatform.contracts.api.account.ExportedHrZonesDto
 import io.fitplatform.contracts.api.account.ExportedModelCallDto
 import io.fitplatform.contracts.api.account.ExportedSocialDto
 import io.fitplatform.contracts.api.account.ExportedVo2maxDto
@@ -63,6 +65,7 @@ import kotlinx.datetime.toKotlinLocalDate
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonPrimitive
 import org.slf4j.LoggerFactory
+import org.springframework.dao.DuplicateKeyException
 import org.springframework.http.HttpHeaders
 import org.springframework.http.HttpStatus
 import org.springframework.jdbc.core.simple.JdbcClient
@@ -78,7 +81,7 @@ import org.springframework.web.bind.annotation.RequestBody
 import org.springframework.web.bind.annotation.ResponseStatus
 import org.springframework.web.bind.annotation.RestController
 
-class AccountRow(val id: UUID, val email: String, val passwordHash: String, val createdAt: Instant, val phone: String?, val photoKey: String?, val termsVersion: Int)
+class AccountRow(val id: UUID, val email: String, val passwordHash: String, val createdAt: Instant, val phone: String?, val photoKey: String?, val termsVersion: Int, val username: String?)
 
 /** An activity in the export: its files are named by date and id, never by the uploaded name. */
 class ActivityFile(val id: UUID, val startAt: Instant, val name: String, val fileKey: String?, val originalFileName: String?)
@@ -86,9 +89,9 @@ class ActivityFile(val id: UUID, val startAt: Instant, val name: String, val fil
 @Repository
 class AccountRepository(private val jdbc: JdbcClient) {
     fun find(userId: UUID): AccountRow? =
-        jdbc.sql("select id, email, password_hash, created_at, phone, photo_key, terms_version from user_account where id = :u")
+        jdbc.sql("select id, email, password_hash, created_at, phone, photo_key, terms_version, username from user_account where id = :u")
             .param("u", userId)
-            .query { rs, _ -> AccountRow(rs.uuid("id"), rs.getString("email"), rs.getString("password_hash"), rs.instant("created_at"), rs.getString("phone"), rs.getString("photo_key"), rs.getInt("terms_version")) }
+            .query { rs, _ -> AccountRow(rs.uuid("id"), rs.getString("email"), rs.getString("password_hash"), rs.instant("created_at"), rs.getString("phone"), rs.getString("photo_key"), rs.getInt("terms_version"), rs.getString("username")) }
             .optional().orElse(null)
 
     /** False when the picture is not [before] any more, or the account is gone. */
@@ -96,9 +99,10 @@ class AccountRepository(private val jdbc: JdbcClient) {
         jdbc.sql("update user_account set photo_key = :key where id = :u and photo_key is not distinct from cast(:before as text)")
             .param("key", key).param("before", before).param("u", userId).update() == 1
 
-    fun savePhone(userId: UUID, phone: String?, now: Instant) {
-        jdbc.sql("update user_account set phone = :p, updated_at = :now where id = :u")
-            .param("p", phone).param("now", now.toOffsetDateTime()).param("u", userId).update()
+    /** A null [username] stays as it is. */
+    fun save(userId: UUID, phone: String?, username: String?, now: Instant) {
+        jdbc.sql("update user_account set phone = :p, username = coalesce(cast(:n as text), username), updated_at = :now where id = :u")
+            .param("p", phone).param("n", username).param("now", now.toOffsetDateTime()).param("u", userId).update()
     }
 
     fun agree(userId: UUID, version: Int, now: Instant) {
@@ -203,17 +207,28 @@ class AccountService(
     private val pushDevices: PushDeviceRepository,
     private val blobs: BlobStore,
     private val auth: AuthService,
+    private val users: UserRepository,
     private val clock: Clock,
 ) {
     private val log = LoggerFactory.getLogger(javaClass)
 
-    fun get(userId: UUID): AccountDto = requireAccount(userId).let { AccountDto(it.email, it.phone, it.createdAt, it.termsVersion) }
+    fun get(userId: UUID): AccountDto = requireAccount(userId).let { AccountDto(it.email, it.phone, it.createdAt, it.termsVersion, it.username) }
 
     fun update(userId: UUID, req: UpdateAccountRequest): AccountDto {
         requireAccount(userId)
         val phone = req.phone?.trim()?.ifEmpty { null }
         phone?.let(Validation::phone)?.takeIf { it.isNotEmpty() }?.let { throw ApiException.validation(it) }
-        accounts.savePhone(userId, phone, clock.instant().toKotlinInstant())
+        val username = req.username?.let(Validation::normalizeUsername)
+        if (username != null) {
+            Validation.username(username).takeIf { it.isNotEmpty() }?.let { throw ApiException.validation(it) }
+            Decent.check(username, "username")
+            if (users.usernameTaken(username, but = userId)) throw UserRepository.usernameTaken()
+        }
+        try {
+            accounts.save(userId, phone, username, clock.instant().toKotlinInstant())
+        } catch (_: DuplicateKeyException) {
+            throw UserRepository.usernameTaken() // someone took it just now
+        }
         return get(userId)
     }
 
@@ -290,7 +305,7 @@ class AccountService(
             val farFuture = LocalDate(9999, 12, 31)
             val document = AccountExportDto(
                 exportedAt = now,
-                account = ExportedAccountDto(userId.toString(), account.email, account.createdAt, account.phone, AccountExportDto.PHOTO_FILE.takeIf { photo != null }),
+                account = ExportedAccountDto(userId.toString(), account.email, account.createdAt, account.phone, AccountExportDto.PHOTO_FILE.takeIf { photo != null }, account.username),
                 profile = profiles.find(userId),
                 records = activityService.records(userId),
                 plans = plans.listPlans(userId).map { planService.get(userId, it.id) },

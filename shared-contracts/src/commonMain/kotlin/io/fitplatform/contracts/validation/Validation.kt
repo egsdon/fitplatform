@@ -21,9 +21,13 @@ object Validation {
     const val DISPLAY_NAME_MAX = 60
     const val EMAIL_MAX = 254
     const val EMAIL_CODE_LENGTH = 6
+    const val USERNAME_MIN = 3
+    const val USERNAME_MAX = 20
     const val PHONE_MAX = 32
 
     private val emailRegex = Regex("^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$")
+
+    private val usernameRegex = Regex("^[a-z0-9_]{$USERNAME_MIN,$USERNAME_MAX}$")
 
     private val phoneRegex = Regex("^\\+?[0-9 ().-]+$")
 
@@ -38,6 +42,12 @@ object Validation {
             else -> emptyList()
         }
     }
+
+    fun normalizeUsername(username: String): String = username.trim().lowercase()
+
+    /** No @ in it, so that it is never taken for an email. */
+    fun username(username: String, field: String = "username"): List<FieldError> =
+        if (usernameRegex.matches(normalizeUsername(username))) emptyList() else listOf(FieldError(field, "INVALID_USERNAME", "Use $USERNAME_MIN to $USERNAME_MAX letters, numbers or _"))
 
     fun newPassword(password: String, field: String = "password"): List<FieldError> = when {
         password.length < PASSWORD_MIN ->
@@ -75,10 +85,10 @@ object Validation {
     }
 
     fun register(r: RegisterRequest): List<FieldError> =
-        email(r.email) + newPassword(r.password) + displayName(r.displayName) + timezone(r.timezone)
+        email(r.email) + newPassword(r.password) + displayName(r.displayName) + timezone(r.timezone) + r.username?.let { username(it) }.orEmpty()
 
     fun login(r: LoginRequest): List<FieldError> = buildList {
-        if (r.email.isBlank()) add(FieldError("email", "REQUIRED", "Enter your email address"))
+        if (r.email.isBlank()) add(FieldError("email", "REQUIRED", "Enter your username or email"))
         if (r.password.isEmpty()) add(FieldError("password", "REQUIRED", "Enter your password"))
     }
 

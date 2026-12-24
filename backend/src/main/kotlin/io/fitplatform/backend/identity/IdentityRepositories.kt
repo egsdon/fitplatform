@@ -1,31 +1,39 @@
 package io.fitplatform.backend.identity
 
+import io.fitplatform.backend.common.ApiException
 import io.fitplatform.backend.common.instant
 import io.fitplatform.backend.common.instantOrNull
 import io.fitplatform.backend.common.toOffsetDateTime
 import io.fitplatform.backend.common.uuid
-import org.springframework.jdbc.core.simple.JdbcClient
-import org.springframework.stereotype.Repository
+import io.fitplatform.contracts.api.error.ErrorCodes
+import io.fitplatform.contracts.api.error.FieldError
 import java.util.UUID
 import kotlin.time.Instant
+import org.springframework.http.HttpStatus
+import org.springframework.jdbc.core.simple.JdbcClient
+import org.springframework.stereotype.Repository
 
 data class UserRow(val id: UUID, val email: String, val passwordHash: String, val status: String)
 
 @Repository
 class UserRepository(private val jdbc: JdbcClient) {
-    fun insert(id: UUID, email: String, passwordHash: String, now: Instant) {
+    fun insert(id: UUID, email: String, username: String?, passwordHash: String, now: Instant) {
         jdbc.sql(
             """
-            insert into user_account (id, email, password_hash, status, created_at, updated_at)
-            values (:id, :email, :hash, 'ACTIVE', :now, :now)
+            insert into user_account (id, email, username, password_hash, status, created_at, updated_at)
+            values (:id, :email, :username, :hash, 'ACTIVE', :now, :now)
             """,
-        ).param("id", id).param("email", email).param("hash", passwordHash)
+        ).param("id", id).param("email", email).param("username", username).param("hash", passwordHash)
             .param("now", now.toOffsetDateTime()).update()
     }
 
-    fun findByEmail(email: String): UserRow? =
-        jdbc.sql("select id, email, password_hash, status from user_account where email = :email")
-            .param("email", email)
+    fun findByEmail(email: String): UserRow? = findBy("email", email)
+
+    fun findByUsername(username: String): UserRow? = findBy("username", username)
+
+    private fun findBy(column: String, value: String): UserRow? =
+        jdbc.sql("select id, email, password_hash, status from user_account where $column = :value")
+            .param("value", value)
             .query { rs, _ -> UserRow(rs.uuid("id"), rs.getString("email"), rs.getString("password_hash"), rs.getString("status")) }
             .optional().orElse(null)
 
@@ -43,6 +51,21 @@ class UserRepository(private val jdbc: JdbcClient) {
     fun existsByEmail(email: String): Boolean =
         jdbc.sql("select exists(select 1 from user_account where email = :email)")
             .param("email", email).query(Boolean::class.java).single()
+
+    /** By someone other than [but]. */
+    fun usernameTaken(username: String, but: UUID? = null): Boolean =
+        jdbc.sql("select exists(select 1 from user_account where username = :username and id is distinct from cast(:but as uuid))")
+            .param("username", username).param("but", but).query(Boolean::class.java).single()
+
+    companion object {
+        /** Says which of the two an insert or update ran into. */
+        const val USERNAME_INDEX = "user_account_username_uq"
+
+        fun usernameTaken() = ApiException(
+            HttpStatus.CONFLICT, ErrorCodes.USERNAME_TAKEN, "Username taken",
+            fieldErrors = listOf(FieldError("username", ErrorCodes.USERNAME_TAKEN, "This username is taken")),
+        )
+    }
 }
 
 data class RefreshTokenRow(

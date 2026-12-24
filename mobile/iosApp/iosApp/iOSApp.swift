@@ -11,7 +11,8 @@ struct iOSApp: App {
     var body: some Scene {
         WindowGroup {
             // Compose handles status bar, home indicator and keyboard insets itself.
-            ComposeRoot().ignoresSafeArea()
+            // Until its first frame, the launch screen's colour.
+            ComposeRoot().background(SwiftUI.Color("Ground")).ignoresSafeArea()
                 // App links (fitplatform://…), such as the browser coming back from Garmin's sign-in.
                 .onOpenURL { url in _ = AppLinks.shared.handle(url: url.absoluteString) }
         }

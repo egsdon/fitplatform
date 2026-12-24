@@ -523,7 +523,6 @@
     <string name="code_label">Kodi 6-shifror</string>
     <string name="code_again">Dërgo kod të ri</string>
     <string name="code_again_in">Kod i ri pas %1$d s</string>
-    <string name="register_title">Llogaria jote</string>
     <string name="register_subtitle">Vrapo, mblidh pikë, mundi shokët.</string>
     <string name="register_name">Emri</string>
     <string name="register_password_hint">Të paktën %1$d shenja</string>
@@ -1288,8 +1287,6 @@
     <string name="rank_town_ok">Hyr</string>
     <string name="rank_town_leave">Dil nga renditja</string>
     <string name="rank_town_alone">Ende s'ka hyrë askush tjetër.</string>
-    <string name="register_invite">Kodi i ftesës</string>
-    <string name="register_invite_hint">Nëse ta dha një shok</string>
     <string name="welcome_title">Mirë se erdhe, %1$s</string>
     <string name="welcome_line">Për çfarë je këtu?</string>
     <string name="welcome_begin">Të nis vrapimin</string>
@@ -1310,14 +1307,10 @@
     <string name="friends_title">Shokët</string>
     <string name="friends_note">Shokë janë dy që ndjekin njëri-tjetrin.</string>
     <string name="friends_none_title">Ende pa shokë këtu</string>
-    <string name="friends_none_text">Dërgoji dikujt një kod dhe garoni për pikë.</string>
+    <string name="friends_none_text">Dërgoji dikujt një link dhe garoni për pikë.</string>
     <string name="friends_invite">Fto një shok</string>
-    <string name="friends_have_code">Kam një kod</string>
-    <string name="friends_code">Kodi i shokut</string>
-    <string name="friends_code_text">Vlen një herë, për 14 ditë.</string>
     <string name="friends_code_known">Për dikë që ka tashmë llogari.</string>
     <string name="friends_send">Dërgoje</string>
-    <string name="friends_add">Shto</string>
     <string name="friends_remove_title">Ta heqim %1$s?</string>
     <string name="friends_remove_text">Të dy dilni nga lista e njëri-tjetrit.</string>
     <string name="friends_remove">Hiqe</string>
@@ -1511,7 +1504,7 @@
     <string name="safety_unblock">Zhblloko</string>
     <string name="safety_none">Nuk ke bllokuar askënd.</string>
     <string name="people_find">Gjej njerëz</string>
-    <string name="people_name">Emri</string>
+    <string name="people_name">Emri ose emri i përdoruesit</string>
     <string name="people_nobody">S'u gjet askush.</string>
     <string name="people_nobody_yet">Ende askush.</string>
     <string name="people_requests">Duan të të ndjekin</string>
@@ -1542,7 +1535,7 @@
     <string name="privacy_everyone_text">Edhe ata që s'të ndjekin.</string>
     <string name="privacy_followers_text">Vetëm ata që të ndjekin.</string>
     <string name="privacy_me_text">Ndjekësit i shohin ende pikët e tua.</string>
-    <string name="privacy_findable">Të tjerët mund të më gjejnë me emër</string>
+    <string name="privacy_findable">Të tjerët mund të më gjejnë me emër ose emër përdoruesi</string>
     <string name="add_title">Shto me dorë</string>
     <string name="add_gym">Palestër</string>
     <string name="add_day">Dita</string>
@@ -1795,4 +1788,18 @@
     <string name="people_crew">Ekipi, %1$s nga %2$s</string>
     <string name="live_so_far">%1$s deri tani</string>
     <string name="live_shout">Thirr</string>
+    <string name="auth_username">Emri i përdoruesit</string>
+    <string name="auth_who">Emri i përdoruesit ose email-i</string>
+    <string name="register_who">Kush po vrapon?</string>
+    <string name="register_key">Hyrja jote</string>
+    <string name="register_key_line">Hyn me @%1$s ose me email-in.</string>
+    <string name="register_next">Vazhdo</string>
+    <string name="register_repeat">Fjalëkalimi përsëri</string>
+    <string name="register_differ">Fjalëkalimet nuk janë njësoj</string>
+    <string name="register_invited">Bëheni shokë sapo të hysh.</string>
+    <string name="friends_invited">Ke një ftesë</string>
+    <string name="friends_invited_text">Prano dhe bëheni shokë.</string>
+    <string name="friends_accept">Prano</string>
+    <string name="friends_link_text">Një shok mund të hyjë me linkun tënd, brenda 14 ditëve.</string>
+    <string name="account_username_text">Hyn me të, dhe shokët të gjejnë me të.</string>
 </resources>

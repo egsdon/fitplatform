@@ -33,6 +33,7 @@ object ErrorCodes {
     const val NOT_FOUND = "NOT_FOUND"
     const val INVALID_CREDENTIALS = "INVALID_CREDENTIALS"
     const val EMAIL_TAKEN = "EMAIL_TAKEN"
+    const val USERNAME_TAKEN = "USERNAME_TAKEN"
 
     /** A code went to the email: send the sign-up again with it. */
     const val EMAIL_CODE_NEEDED = "EMAIL_CODE_NEEDED"

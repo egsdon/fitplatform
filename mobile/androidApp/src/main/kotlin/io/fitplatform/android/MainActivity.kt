@@ -16,6 +16,7 @@ import org.koin.dsl.module
 import android.app.Application
 import android.content.Intent
 import android.graphics.Color
+import android.os.Build
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
@@ -58,6 +59,8 @@ class MainActivity : ComponentActivity() {
         // The app is dark whatever the phone is set to, so the clock and battery are always white.
         enableEdgeToEdge(SystemBarStyle.dark(Color.TRANSPARENT), SystemBarStyle.dark(Color.TRANSPARENT))
         super.onCreate(savedInstanceState)
+        // The sign that showed while the app loaded: the app's own first frame has it in the same place (Opening.kt).
+        if (Build.VERSION.SDK_INT >= 31) splashScreen.setOnExitAnimationListener { it.remove() } else window.setBackgroundDrawableResource(R.color.ground)
         // A recreated activity gets its old intent again: that link was already handled.
         if (savedInstanceState == null) handleLink(intent)
         setContent { AndroidApp() }

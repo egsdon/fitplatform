@@ -7717,6 +7717,12 @@
           "termsVersion": {
             "type": "integer",
             "format": "int32"
+          },
+          "username": {
+            "type": [
+              "string",
+              "null"
+            ]
           }
         }
       },
@@ -12186,6 +12192,12 @@
               "string",
               "null"
             ]
+          },
+          "username": {
+            "type": [
+              "string",
+              "null"
+            ]
           }
         }
       },
@@ -13491,6 +13503,12 @@
             ]
           },
           "emailCode": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "username": {
             "type": [
               "string",
               "null"
@@ -15728,6 +15746,12 @@
         "type": "object",
         "properties": {
           "phone": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "username": {
             "type": [
               "string",
               "null"

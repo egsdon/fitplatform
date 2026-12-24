@@ -4,6 +4,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -29,6 +30,7 @@ import io.fitplatform.designsystem.FitSheet
 import io.fitplatform.designsystem.FitTextField
 import io.fitplatform.designsystem.RowsCard
 import io.fitplatform.designsystem.SectionTitle
+import io.fitplatform.designsystem.SmallNote
 import io.fitplatform.designsystem.part
 import io.fitplatform.shared.Dates
 import io.fitplatform.shared.resolve
@@ -50,9 +52,11 @@ import io.fitplatform.shared.resources.account_save
 import io.fitplatform.shared.resources.account_saving
 import io.fitplatform.shared.resources.account_since
 import io.fitplatform.shared.resources.account_title
+import io.fitplatform.shared.resources.account_username_text
 import io.fitplatform.shared.resources.action_cancel
 import io.fitplatform.shared.resources.auth_hide
 import io.fitplatform.shared.resources.auth_show
+import io.fitplatform.shared.resources.auth_username
 import io.fitplatform.shared.resources.profile_delete_account
 import io.fitplatform.shared.resources.profile_delete_dialog_text
 import io.fitplatform.shared.resources.profile_delete_text
@@ -75,7 +79,7 @@ import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
 
 /**
- * Your account, apart from your profile: email, phone number, password, exporting everything, signing out and
+ * Your account, apart from your profile: username, email, phone number, password, exporting everything, signing out and
  * deleting the account. Exporting asks first, and deleting needs the password, so neither starts from a stray tap.
  */
 @Composable
@@ -106,11 +110,18 @@ fun AccountScreen(onBack: () -> Unit) {
         part(key = "details") {
             RowsCard(
                 listOf(
+                    {
+                        FitRow(
+                            stringResource(Res.string.auth_username), Modifier.testTag(TestTags.ACCOUNT_USERNAME),
+                            remark = m.account?.username?.let { "@$it" } ?: m.problem?.resolve(), onClick = mine::openName, enabled = m.account != null,
+                            value = if (m.account != null && m.account?.username == null) stringResource(Res.string.account_phone_add) else null,
+                        )
+                    },
                     { FitRow(stringResource(Res.string.account_email), Modifier.testTag(TestTags.ACCOUNT_EMAIL), remark = m.account?.email ?: s.profile?.email) },
                     {
                         FitRow(
                             stringResource(Res.string.account_phone), Modifier.testTag(TestTags.ACCOUNT_PHONE),
-                            remark = m.account?.phone ?: m.problem?.resolve(), onClick = mine::openPhone, enabled = m.account != null,
+                            remark = m.account?.phone, onClick = mine::openPhone, enabled = m.account != null,
                             value = if (m.account != null && m.account?.phone == null) stringResource(Res.string.account_phone_add) else null,
                         )
                     },
@@ -155,10 +166,32 @@ fun AccountScreen(onBack: () -> Unit) {
         }
     }
 
+    m.name?.let { NameSheet(it, mine) }
     m.phone?.let { PhoneSheet(it, had = m.account?.phone != null, mine) }
     m.password?.let { ChangePassword(it, mine) }
     if (d.exportAsked) ExportAsk(vm)
     if (d.deleteOpen) DeleteAccount(d, vm)
+}
+
+/** The name to sign in with and to be found by. It can be changed, but not taken away. */
+@Composable
+private fun NameSheet(form: NameForm, vm: MyAccountViewModel) {
+    FitSheet(
+        title = stringResource(Res.string.auth_username),
+        onDismiss = vm::closeName,
+        buttons = {
+            FitPrimaryButton(
+                stringResource(if (form.saving) Res.string.account_saving else Res.string.account_save), vm::saveName,
+                Modifier.weight(1f).testTag(TestTags.PICK_USE), enabled = !form.saving && form.typed.isNotBlank(),
+            )
+        },
+    ) {
+        FitTextField(
+            form.typed, vm::onName, stringResource(Res.string.auth_username), Modifier.testTag(TestTags.USERNAME_FIELD),
+            error = form.error?.resolve(), prefix = "@", keyboardType = KeyboardType.Email, enabled = !form.saving, onGo = vm::saveName,
+        )
+        SmallNote(stringResource(Res.string.account_username_text), Modifier.padding(top = 10.dp))
+    }
 }
 
 @Composable

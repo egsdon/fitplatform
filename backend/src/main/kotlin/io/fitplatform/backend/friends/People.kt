@@ -38,7 +38,7 @@ import org.springframework.web.bind.annotation.RequestHeader
 import org.springframework.web.bind.annotation.RequestParam
 import org.springframework.web.bind.annotation.RestController
 
-/** Who follows whom, their pages, and finding someone by name. Two who follow each other are friends. */
+/** Who follows whom, their pages, and finding someone by name or username. Two who follow each other are friends. */
 /** Published once someone follows [followedId], or asks to. */
 data class Followed(val followedId: UUID)
 
@@ -47,7 +47,7 @@ class People(private val jdbc: JdbcClient, private val friends: FriendRepository
     private fun now() = clock.instant().toKotlinInstant().toOffsetDateTime()
 
     fun find(userId: UUID, q: String): PeopleDto {
-        val words = q.trim().lowercase()
+        val words = q.trim().removePrefix("@").lowercase()
         if (words.length !in LEAST..MOST_LETTERS) return PeopleDto()
         // The start of any word of the name, with or without its accents.
         val pattern = words.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_") + "%"
@@ -55,7 +55,7 @@ class People(private val jdbc: JdbcClient, private val friends: FriendRepository
             userId,
             """
             p.user_id <> :u and (p.findable or m.user_id is not null or t.user_id is not null)
-            and (${plain("p.display_name")} like ${plain(":q")} or ${plain("p.display_name")} like '% ' || ${plain(":q")})
+            and (${plain("p.display_name")} like ${plain(":q")} or ${plain("p.display_name")} like '% ' || ${plain(":q")} or a.username like :q)
             order by (m.accepted is true) desc, lower(p.display_name), p.user_id limit $FOUND
             """,
             mapOf("q" to pattern),
@@ -173,7 +173,7 @@ class People(private val jdbc: JdbcClient, private val friends: FriendRepository
     private fun rows(userId: UUID, where: String, params: Map<String, Any> = emptyMap()): PeopleDto = PeopleDto(
         jdbc.sql(
             """
-            select p.user_id, p.display_name, ${ProfilePhotos.SHOWN}, m.accepted as mine, t.accepted as theirs from user_profile p
+            select p.user_id, p.display_name, ${ProfilePhotos.SHOWN}, m.accepted as mine, t.accepted as theirs, a.username from user_profile p join user_account a on a.id = p.user_id
             left join follow m on m.user_id = :u and m.followed_id = p.user_id left join follow t on t.user_id = p.user_id and t.followed_id = :u
             where not exists (select 1 from user_block b where (b.user_id = :u and b.blocked_id = p.user_id) or (b.user_id = p.user_id and b.blocked_id = :u)) and $where
             """,
@@ -183,7 +183,7 @@ class People(private val jdbc: JdbcClient, private val friends: FriendRepository
     private fun ResultSet.row(userId: UUID) = PersonRowDto(
         uuid("user_id").toString(), getString("display_name"), you = uuid("user_id") == userId,
         follow = when (getObject("mine")) { null -> FollowState.NONE; true -> FollowState.FOLLOWING; else -> FollowState.ASKED },
-        followsYou = getObject("theirs") == true, photo = getString("photo_key")?.let(ProfilePhotos::tag),
+        followsYou = getObject("theirs") == true, photo = getString("photo_key")?.let(ProfilePhotos::tag), username = getString("username"),
     )
 
     private fun missing() = ApiException(HttpStatus.NOT_FOUND, ErrorCodes.NOT_FOUND, "Person not found")

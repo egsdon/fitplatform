@@ -142,13 +142,13 @@ class Invites(private val repo: FriendRepository, private val blocks: Blocks, pr
         val now = clock.instant().toKotlinInstant()
         val plain = plain(code)
         val from = repo.inviter(plain, now) ?: throw invalid(field)
-        if (from == userId) throw ApiException.validation(listOf(FieldError(field, "OWN_CODE", "This is your own code: send it to a friend")))
+        if (from == userId) throw ApiException.validation(listOf(FieldError(field, "OWN_CODE", "This is your own invite: send it to a friend")))
         if (from in blocks.hidden(userId) || !repo.use(plain, userId, now)) throw invalid(field)
         repo.join(from, userId, now)
     }
 
     fun invalid(field: String): ApiException =
-        ApiException.validation(listOf(FieldError(field, "INVITE_INVALID", "This code doesn't work, or was used already")))
+        ApiException.validation(listOf(FieldError(field, "INVITE_INVALID", "This invite no longer works. Ask your friend for a new one")))
 
     private fun plain(code: String) = code.uppercase().filter { it.isLetterOrDigit() }
 

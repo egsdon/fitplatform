@@ -116,7 +116,7 @@ The app talks to your own server: the backend and its database. The server also 
 
 ## 9. An email account for the server
 
-- **Why:** the server emails a code to confirm a new account and to reset a password. Until then both are off, and new people need an invite code.
+- **Why:** the server emails a code to confirm a new account and to reset a password. Until then both are off, and new people need an invite from a friend.
 - **How, free, for a small group:** a Gmail account with [2-Step Verification](https://myaccount.google.com/security) on, then an [app password](https://myaccount.google.com/apppasswords) for it. Better a new account than your own: people see its address. For a store, a mail service and your own domain, so the codes don't land in spam.
 - **Where it goes:** a file `mail.env` in `.fitplatform`, in your user folder, then the command at the top of [mail.sh](../infra/server/mail.sh):
 

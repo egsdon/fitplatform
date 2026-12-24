@@ -137,6 +137,7 @@ fun PersonScreen(id: String, onBack: () -> Unit, onOpenList: (followers: Boolean
         }
         part(key = "who") {
             Text(page.person.name, Modifier.fillMaxWidth().testTag(TestTags.SCREEN_TITLE).semantics { heading() }, style = MaterialTheme.typography.headlineMedium, textAlign = TextAlign.Center)
+            page.person.username?.let { Text("@$it", Modifier.fillMaxWidth(), style = MaterialTheme.typography.bodyLarge, color = FitColors.Muted, textAlign = TextAlign.Center) }
             if (page.person.followsYou) {
                 Text(
                     stringResource(if (page.person.follow == FollowState.FOLLOWING) Res.string.people_friends else Res.string.people_follows_you),

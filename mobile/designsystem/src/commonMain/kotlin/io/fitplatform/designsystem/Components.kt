@@ -330,25 +330,30 @@ fun FitTextField(
     container: Color = FitColors.Raised,
     /** More than one: a longer text, whose Enter key starts a new line. */
     maxLines: Int = 1,
+    prefix: String? = null,
+    onGo: (() -> Unit)? = null,
 ) {
-    // The keyboard's action key: with [next], on to the field below (a form filled in one go); otherwise "Done", which
-    // closes the keyboard and drops focus, so the keyboard does not reappear when the app resumes.
+    // The keyboard's action key: with [next], on to the field below (a form filled in one go); with [onGo], what the
+    // form's button does; otherwise "Done", which closes the keyboard and drops focus, so the keyboard does not
+    // reappear when the app resumes.
     val focusManager = LocalFocusManager.current
     TextField(
         value = value,
         onValueChange = onValueChange,
         label = { Text(label) },
         placeholder = placeholder?.let { { Text(it) } },
+        prefix = prefix?.let { { Text(it) } },
         suffix = suffix?.let { { Text(it) } },
         isError = error != null,
         supportingText = error?.let { { Text(it) } },
         singleLine = maxLines == 1,
         maxLines = maxLines,
         enabled = enabled,
-        keyboardOptions = if (maxLines > 1) KeyboardOptions(capitalization = KeyboardCapitalization.Sentences) else KeyboardOptions(keyboardType = keyboardType, imeAction = if (next) ImeAction.Next else ImeAction.Done),
+        keyboardOptions = if (maxLines > 1) KeyboardOptions(capitalization = KeyboardCapitalization.Sentences) else KeyboardOptions(keyboardType = keyboardType, imeAction = if (next) ImeAction.Next else if (onGo != null) ImeAction.Go else ImeAction.Done),
         keyboardActions = KeyboardActions(
             onDone = { focusManager.clearFocus() },
             onNext = { focusManager.moveFocus(FocusDirection.Down) },
+            onGo = { onGo?.invoke() },
         ),
         shape = MaterialTheme.shapes.medium,
         colors = fieldColors(container),
@@ -375,6 +380,8 @@ fun FitPasswordField(
     /** The words of the button that shows what was typed, and hides it again; without them there is none. */
     showHide: Pair<String, String>? = null,
     container: Color = FitColors.Raised,
+    /** The keyboard's action key goes on to the field below. */
+    next: Boolean = false,
 ) {
     val state = rememberTextFieldState(value)
     val focusManager = LocalFocusManager.current
@@ -398,8 +405,8 @@ fun FitPasswordField(
         supportingText = error?.let { { Text(it) } },
         trailingIcon = showHide?.let { (show, hide) -> { FitTextButton(if (shown) hide else show, onClick = { shown = !shown }) } },
         textObfuscationMode = if (shown) TextObfuscationMode.Visible else TextObfuscationMode.RevealLastTyped,
-        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password, imeAction = if (onGo != null) ImeAction.Go else ImeAction.Done),
-        onKeyboardAction = { if (onGo != null) onGo() else focusManager.clearFocus() },
+        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password, imeAction = if (onGo != null) ImeAction.Go else if (next) ImeAction.Next else ImeAction.Done),
+        onKeyboardAction = { if (onGo != null) onGo() else if (next) focusManager.moveFocus(FocusDirection.Down) else focusManager.clearFocus() },
         shape = MaterialTheme.shapes.medium,
         colors = fieldColors(container),
         modifier = modifier.fillMaxWidth(),

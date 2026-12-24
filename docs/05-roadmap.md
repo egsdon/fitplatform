@@ -594,7 +594,10 @@ Done: **Home, Settings, Profile and My account** (backend and app).
 - **After a run:** the streets it took get their new sign, over the run on your town.
 - **Plan** is a street ([WeekStreet.kt](../mobile/shared/src/commonMain/kotlin/io/fitplatform/shared/calendar/WeekStreet.kt)): a house for each day, a window for each kilometre, lit once run, and the coming weeks up the road. A tap on a house opens its day.
 - **You** is a year of runs ([YearSky.kt](../mobile/shared/src/commonMain/kotlin/io/fitplatform/shared/progress/YearSky.kt)): a star for each, by its date and higher the further it was, over the months' distances as a skyline. A tap on a star opens the run, a tap on a month's house names it with its distance, a swipe goes to another year. The records are a road sign. The charts are on **Body**, and shoes have their own page.
+- **The app opens** with its sign: blank while the phone loads it, then the road runs up it and you run down that road into the app ([Opening.kt](../mobile/shared/src/commonMain/kotlin/io/fitplatform/shared/ui/Opening.kt)).
 - **The first open:** a dark town with one lamp, once on each phone, then the sign-up.
+- **Signing in** goes by username or email. Signing up is two short pages, name and username, then email and password twice, and a third for the emailed code. None of them scrolls. Accounts from before choose a username on their account page.
+- **Friends** find each other by name or username. An invite is a link and nothing else: no code to type.
 - **A street about to go** is told by a note, once until it is safe again, if you play against others, and hangs as a crooked sign on the Android widget.
 - **The run on the lock screen** (Android): how far and how fast, the next turn, and what is left of the route. On an iPhone this needs a Live Activity, which isn't built.
 - **The race** is on Plan from two weeks before.

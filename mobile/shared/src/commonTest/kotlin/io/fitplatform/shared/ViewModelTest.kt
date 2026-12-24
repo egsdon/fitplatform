@@ -93,9 +93,13 @@ class ViewModelTest {
         var loginResult: Outcome<Unit> = Outcome.Success(Unit)
         var registerResult: Outcome<Unit> = Outcome.Success(Unit)
         var registerCode: String? = null
+        var registered: String? = null
+        var invitedBy: String? = null
         override val session: StateFlow<SessionState> = MutableStateFlow(SessionState.SignedIn("u1"))
-        override suspend fun register(email: String, password: String, displayName: String, timezone: String, inviteCode: String?, emailCode: String?): Outcome<Unit> {
+        override suspend fun register(email: String, password: String, displayName: String, timezone: String, username: String, inviteCode: String?, emailCode: String?): Outcome<Unit> {
             registerCode = emailCode
+            registered = username
+            invitedBy = inviteCode
             return registerResult
         }
         override suspend fun forgotPassword(email: String): Outcome<Unit> = Outcome.Success(Unit)
@@ -114,6 +118,9 @@ class ViewModelTest {
         override suspend fun get() = Outcome.Success(account)
         override suspend fun agree(version: Int) = Outcome.Success(account.copy(termsVersion = version).also { account = it })
         override suspend fun setPhone(phone: String?) = Outcome.Success(account.copy(phone = phone).also { account = it })
+        override suspend fun setUsername(username: String, phone: String?): Outcome<Account> =
+            if (username == "taken") Outcome.Failure(AppError.Validation(mapOf("username" to "This username is taken")))
+            else Outcome.Success(account.copy(username = username, phone = phone).also { account = it })
         override suspend fun changePassword(current: String, new: String): Outcome<Unit> {
             passwords += current to new
             return passwordResult
@@ -182,6 +189,26 @@ class ViewModelTest {
         vm.openPhone()
         vm.savePhone("")
         assertNull(vm.state.value.account?.phone)
+    }
+
+    @Test
+    fun aUsernameIsSetInItsSheetAndThePhoneNumberStays() = runTest {
+        val account = FakeAccount()
+        account.account = account.account.copy(phone = "+383 44 123 456")
+        val vm = MyAccountViewModel(account)
+        vm.refresh()
+        vm.openName()
+        assertEquals("", vm.state.value.name?.typed)
+        vm.onName("A b")
+        vm.saveName()
+        assertEquals(UiText.Plain("Use 3 to 20 letters, numbers or _"), vm.state.value.name?.error)
+        vm.onName("taken")
+        vm.saveName()
+        assertEquals(UiText.Plain("This username is taken"), vm.state.value.name?.error)
+        vm.onName(" Ada_L ")
+        vm.saveName()
+        assertNull(vm.state.value.name)
+        assertEquals("ada_l" to "+383 44 123 456", vm.state.value.account?.let { it.username to it.phone })
     }
 
     @Test
@@ -360,8 +387,7 @@ class ViewModelTest {
     fun aNewAccountWaitsForItsCodeAndGoesBackToTheFormForAnythingElse() = runTest {
         val auth = FakeAuth()
         auth.registerResult = Outcome.Failure(AppError.EmailCodeNeeded)
-        val vm = RegisterViewModel(RegisterUseCase(auth), deviceTimezone = "UTC")
-        vm.onEmail("ada@example.com"); vm.onPassword("long enough"); vm.onDisplayName("Ada")
+        val vm = filledIn(auth)
         vm.submit()
         assertTrue(vm.state.value.codeNeeded)
         assertNull(vm.state.value.message)
@@ -373,9 +399,78 @@ class ViewModelTest {
         assertEquals("123456", auth.registerCode, "sent once it is whole")
         assertTrue(vm.state.value.codeNeeded)
 
-        auth.registerResult = Outcome.Failure(AppError.Validation(mapOf("inviteCode" to "used")))
+        auth.registerResult = Outcome.Failure(AppError.Validation(mapOf("username" to "taken")))
         vm.submit()
         assertFalse(vm.state.value.codeNeeded, "its field is on the form")
+        assertFalse(vm.state.value.second, "on its first page")
+    }
+
+    private fun filledIn(auth: FakeAuth) = RegisterViewModel(RegisterUseCase(auth), deviceTimezone = "UTC").also { vm ->
+        vm.onDisplayName("Ada")
+        vm.next()
+        vm.onEmail("ada@example.com"); vm.onPassword("long enough"); vm.onRepeat("long enough")
+    }
+
+    @Test
+    fun theSecondPageOfSigningUpComesOnceTheNamesAreRight() = runTest {
+        val vm = RegisterViewModel(RegisterUseCase(FakeAuth()), deviceTimezone = "UTC")
+        vm.next()
+        assertEquals(setOf("displayName", "username"), vm.state.value.fieldErrors.keys)
+        assertFalse(vm.state.value.second)
+        vm.onDisplayName("Ada"); vm.onUsername("ada l")
+        vm.next()
+        assertEquals(setOf("username"), vm.state.value.fieldErrors.keys)
+        vm.onUsername("ada_l")
+        vm.next()
+        assertTrue(vm.state.value.second)
+        vm.back()
+        assertEquals(false to "ada_l", vm.state.value.let { it.second to it.username })
+    }
+
+    @Test
+    fun theUsernameFollowsTheNameUntilOneIsTyped() = runTest {
+        val auth = FakeAuth()
+        val vm = RegisterViewModel(RegisterUseCase(auth), deviceTimezone = "UTC")
+        vm.onDisplayName("Zoë Quintessa-Berg the Third")
+        assertEquals("zoequintessabergthet", vm.state.value.username)
+        vm.onUsername("@Zoe"); vm.onDisplayName("Zoë")
+        assertEquals("zoe", vm.state.value.username)
+        vm.onUsername("quint"); vm.onDisplayName("Zoë Q")
+        assertEquals("quint", vm.state.value.username)
+        vm.onUsername(""); vm.onDisplayName("Zoë Qu")
+        assertEquals("zoequ", vm.state.value.username, "an empty one follows again")
+    }
+
+    @Test
+    fun aNewPasswordIsTypedTwice() = runTest {
+        val auth = FakeAuth()
+        val vm = filledIn(auth)
+        vm.onRepeat("long enougj")
+        vm.submit()
+        assertTrue(vm.state.value.differ)
+        assertNull(auth.registered, "not sent")
+        vm.onRepeat("long enough")
+        assertFalse(vm.state.value.differ)
+        vm.submit()
+        assertEquals("ada", auth.registered)
+
+        val short = filledIn(FakeAuth())
+        short.onPassword("short")
+        short.submit()
+        assertEquals(setOf("password") to false, short.state.value.let { it.fieldErrors.keys to it.differ }, "one thing at a time")
+    }
+
+    @Test
+    fun anInviteGoesAlongAndOneThatNoLongerWorksIsLetGo() = runTest {
+        val auth = FakeAuth()
+        auth.registerResult = Outcome.Failure(AppError.Validation(mapOf("inviteCode" to "This invite no longer works")))
+        val vm = filledIn(auth)
+        vm.onInvite("ABCD-EFGH")
+        vm.submit()
+        assertEquals("ABCD-EFGH", auth.invitedBy)
+        assertEquals("This invite no longer works" to "", vm.state.value.let { it.message to it.invite })
+        vm.submit()
+        assertNull(auth.invitedBy, "the next try goes without it")
     }
 
     @Test

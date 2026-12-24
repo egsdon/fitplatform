@@ -64,6 +64,8 @@ class OpenPagesTest : IntegrationTest() {
         assertContains(page.contentAsString, "Ana invites you to run")
         assertContains(page.contentAsString, "fitplatform://invite/$code")
         assertFalse("Berg" in page.contentAsString, "the first name is enough")
+        assertFalse(">$code<" in page.contentAsString, "nothing to type: the button carries it")
+        assertContains(page.contentAsString, "open this link again")
         assertContains(page(ApiPaths.invitePage(code), "sq-AL,sq;q=0.9").contentAsString, "Ana të fton")
         assertEquals(1, perform(post(ApiPaths.FRIENDS, AddFriendRequest(code), register().accessToken)).decode<FriendsDto>().runners.count { it.you })
         assertEquals(404, page(ApiPaths.invitePage(code)).status)

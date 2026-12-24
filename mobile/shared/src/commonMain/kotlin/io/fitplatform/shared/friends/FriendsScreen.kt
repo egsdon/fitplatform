@@ -36,6 +36,7 @@ import io.fitplatform.contracts.api.friends.LiveCheer
 import io.fitplatform.contracts.api.friends.LiveRunDto
 import io.fitplatform.contracts.api.friends.RivalDto
 import io.fitplatform.contracts.api.profile.UnitSystem
+import io.fitplatform.designsystem.FieldError
 import io.fitplatform.designsystem.FitBar
 import io.fitplatform.designsystem.FitCard
 import io.fitplatform.designsystem.FitColors
@@ -45,7 +46,6 @@ import io.fitplatform.designsystem.FitRow
 import io.fitplatform.designsystem.FitSecondaryButton
 import io.fitplatform.designsystem.FitSheet
 import io.fitplatform.designsystem.FitTextButton
-import io.fitplatform.designsystem.FitTextField
 import io.fitplatform.designsystem.RowsCard
 import io.fitplatform.designsystem.SmallNote
 import io.fitplatform.designsystem.part
@@ -78,13 +78,13 @@ import io.fitplatform.shared.resources.duel_even
 import io.fitplatform.shared.resources.duel_title
 import io.fitplatform.shared.resources.duel_weeks
 import io.fitplatform.shared.resources.duel_you
-import io.fitplatform.shared.resources.friends_add
-import io.fitplatform.shared.resources.friends_code
+import io.fitplatform.shared.resources.friends_accept
 import io.fitplatform.shared.resources.friends_code_known
-import io.fitplatform.shared.resources.friends_code_text
 import io.fitplatform.shared.resources.friends_drop_rival
-import io.fitplatform.shared.resources.friends_have_code
 import io.fitplatform.shared.resources.friends_invite
+import io.fitplatform.shared.resources.friends_invited
+import io.fitplatform.shared.resources.friends_invited_text
+import io.fitplatform.shared.resources.friends_link_text
 import io.fitplatform.shared.resources.friends_make_rival
 import io.fitplatform.shared.resources.friends_note
 import io.fitplatform.shared.resources.friends_remove
@@ -134,10 +134,9 @@ data class FriendsState(
     val error: String? = null,
     /** A code just made, to send. */
     val invite: InviteDto? = null,
-    /** Whether the sheet for a friend's code is open, what is in it, and why it didn't work. */
-    val adding: Boolean = false,
-    val code: String = "",
-    val codeError: String? = null,
+    /** The code of an invite that was opened and waits for a yes, and why it didn't work. */
+    val invited: String? = null,
+    val invitedError: String? = null,
     val units: UnitSystem = UnitSystem.METRIC,
     /** Whether a new crew is being named, and why its name didn't work. */
     val naming: Boolean = false,
@@ -164,8 +163,7 @@ class FriendsViewModel(private val repo: FriendsRepository, profiles: ProfileRep
     fun refresh() = ask({ repo.get() }) { copy(friends = it) }
     fun invite() = ask({ repo.invite() }) { copy(invite = it) }
     fun inviteSeen() = _state.update { it.copy(invite = null) }
-    fun adding(open: Boolean) = _state.update { it.copy(adding = open, code = "", codeError = null) }
-    fun code(v: String) = _state.update { it.copy(code = v, codeError = null) }
+    fun invited(code: String?) = _state.update { it.copy(invited = code, invitedError = null) }
     fun remove(id: String) = ask({ repo.remove(id) }) { copy(friends = it) }
     fun rival(id: String?) = ask({ repo.rival(id) }) { copy(friends = it) }
     fun shareRuns(on: Boolean, racing: Boolean? = null) = ask({ repo.shareRuns(on, racing) }) { copy(friends = it) }
@@ -229,16 +227,17 @@ class FriendsViewModel(private val repo: FriendsRepository, profiles: ProfileRep
 
     fun dismissError() = _state.update { it.copy(error = null) }
 
+    /** Yes to the invite. */
     fun add() {
-        val code = _state.value.code.trim()
-        if (_state.value.busy || code.isEmpty()) return
-        _state.update { it.copy(busy = true, codeError = null) }
+        val code = _state.value.invited ?: return
+        if (_state.value.busy) return
+        _state.update { it.copy(busy = true, invitedError = null) }
         viewModelScope.launch {
             val r = repo.add(code)
             _state.update { s ->
                 when (r) {
-                    is Outcome.Success -> s.copy(busy = false, friends = r.value, adding = false, code = "")
-                    is Outcome.Failure -> s.copy(busy = false, codeError = (r.error as? AppError.Validation)?.fieldErrors?.get("code") ?: r.error.userMessage())
+                    is Outcome.Success -> s.copy(busy = false, friends = r.value, invited = null)
+                    is Outcome.Failure -> s.copy(busy = false, invitedError = (r.error as? AppError.Validation)?.fieldErrors?.get("code") ?: r.error.userMessage())
                 }
             }
         }
@@ -282,8 +281,7 @@ fun FriendsScreen(onBack: () -> Unit, onFindPeople: () -> Unit, onOpenPerson: (S
     val invited by AppLinks.invite.collectAsStateWithLifecycle()
     LaunchedEffect(invited) {
         val code = invited ?: return@LaunchedEffect
-        vm.adding(true)
-        vm.code(code)
+        vm.invited(code)
         AppLinks.inviteTaken()
     }
     val runners = s.friends?.runners.orEmpty()
@@ -325,7 +323,6 @@ fun FriendsScreen(onBack: () -> Unit, onFindPeople: () -> Unit, onOpenPerson: (S
             RowsCard(
                 listOf(
                     { FitRow(stringResource(Res.string.people_find), Modifier.testTag(TestTags.FIND_PEOPLE), onClick = onFindPeople) },
-                    { FitRow(stringResource(Res.string.friends_have_code), Modifier.testTag(TestTags.FRIENDS_CODE), onClick = { vm.adding(true) }) },
                     { FitRow(stringResource(Res.string.board_title), Modifier.testTag(TestTags.OPEN_BOARD), onClick = onOpenBoard) },
                     { FitRow(stringResource(Res.string.privacy_title), Modifier.testTag(TestTags.OPEN_PRIVACY), onClick = onOpenPrivacy) },
                 ),
@@ -340,17 +337,16 @@ fun FriendsScreen(onBack: () -> Unit, onFindPeople: () -> Unit, onOpenPerson: (S
             stringResource(Res.string.friends_invite), onDismiss = vm::inviteSeen,
             buttons = { FitPrimaryButton(stringResource(Res.string.friends_send), { share(text) }, Modifier.weight(1f).testTag(TestTags.FRIENDS_SEND)) },
         ) {
-            Text(invite.code, Modifier.fillMaxWidth().padding(vertical = 10.dp).testTag(TestTags.FRIENDS_SEND + "-code"), style = MaterialTheme.typography.displayMedium, color = FitColors.Accent, textAlign = TextAlign.Center)
-            SmallNote(stringResource(Res.string.friends_code_text), Modifier.fillMaxWidth(), align = TextAlign.Center)
+            SmallNote(stringResource(Res.string.friends_link_text), Modifier.fillMaxWidth(), align = TextAlign.Center)
             if (!invite.opensAccount) SmallNote(stringResource(Res.string.friends_code_known), Modifier.fillMaxWidth(), align = TextAlign.Center)
         }
     }
-    if (s.adding) {
+    if (s.invited != null) {
         FitSheet(
-            stringResource(Res.string.friends_have_code), onDismiss = { vm.adding(false) },
-            buttons = { FitPrimaryButton(stringResource(Res.string.friends_add), vm::add, Modifier.weight(1f).testTag(TestTags.FRIENDS_ADD), enabled = s.code.isNotBlank(), loading = s.busy) },
+            stringResource(Res.string.friends_invited), onDismiss = { vm.invited(null) },
+            buttons = { FitPrimaryButton(stringResource(Res.string.friends_accept), vm::add, Modifier.weight(1f).testTag(TestTags.FRIENDS_ADD), loading = s.busy) },
         ) {
-            FitTextField(s.code, vm::code, stringResource(Res.string.friends_code), Modifier.testTag(TestTags.FRIENDS_CODE + "-field"), error = s.codeError, container = FitColors.Field)
+            s.invitedError.let { wrong -> if (wrong == null) Text(stringResource(Res.string.friends_invited_text)) else FieldError(wrong) }
         }
     }
     picked?.let { f ->

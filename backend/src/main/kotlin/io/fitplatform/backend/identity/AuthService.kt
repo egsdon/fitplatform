@@ -74,6 +74,7 @@ class AuthService(
         val errors = Validation.register(req)
         if (errors.isNotEmpty()) throw ApiException.validation(errors)
         Decent.check(req.displayName, "displayName")
+        val username = req.username?.let(Validation::normalizeUsername)?.also { Decent.check(it, "username") }
         val email = Validation.normalizeEmail(req.email)
         val code = req.inviteCode?.takeIf { it.isNotBlank() }
         if (!signUp.lets(email)) {
@@ -81,8 +82,9 @@ class AuthService(
             if (!invites.letsIn(code)) throw invites.invalid("inviteCode")
         }
         if (users.existsByEmail(email)) throw emailTaken()
+        if (username != null && users.usernameTaken(username)) throw usernameTaken()
         if (mailer.on) confirm(email, req.emailCode?.takeIf { it.isNotBlank() })
-        return tx.execute { create(req, email, code) }!!
+        return tx.execute { create(req, email, username, code) }!!
     }
 
     /** Returns only when [code] shows that [email] is theirs. */
@@ -100,14 +102,15 @@ class AuthService(
         }
     }
 
-    private fun create(req: RegisterRequest, email: String, code: String?): TokenResponse {
+    private fun create(req: RegisterRequest, email: String, username: String?, code: String?): TokenResponse {
         if (mailer.on && !codes.use(email, CodePurpose.SIGN_UP)) throw wrongCode("emailCode")
         val userId = Uuid7.next()
         val now = now()
         try {
-            users.insert(userId, email, passwordEncoder.encode(req.password)!!, now)
-        } catch (_: DuplicateKeyException) {
-            throw emailTaken() // lost a race with a concurrent registration
+            users.insert(userId, email, username, passwordEncoder.encode(req.password)!!, now)
+        } catch (e: DuplicateKeyException) {
+            // Lost a race with a concurrent registration.
+            throw if (e.message.orEmpty().contains(UserRepository.USERNAME_INDEX)) usernameTaken() else emailTaken()
         }
         profiles.insertDefault(userId, req.displayName.trim(), req.timezone, now)
         if (code != null) invites.use(code, userId, "inviteCode")
@@ -118,15 +121,16 @@ class AuthService(
     fun login(req: LoginRequest): TokenResponse {
         val errors = Validation.login(req)
         if (errors.isNotEmpty()) throw ApiException.validation(errors)
-        val email = Validation.normalizeEmail(req.email)
-        guesses.mayTry(email)
-        val user = users.findByEmail(email)
+        val who = Validation.normalizeEmail(req.email)
+        // Counted by what was typed: whoever knows only the username can't lock the email out.
+        guesses.mayTry(who)
+        val user = if ('@' in who) users.findByEmail(who) else users.findByUsername(who)
         val passwordOk = passwordEncoder.matches(req.password, user?.passwordHash ?: dummyHash)
         if (user == null || !passwordOk || user.status != "ACTIVE") {
-            guesses.wrong(email)
+            guesses.wrong(who)
             throw invalidCredentials()
         }
-        guesses.right(email)
+        guesses.right(who)
         return issueTokens(user.id, familyId = Uuid7.next(), now())
     }
 
@@ -265,17 +269,19 @@ class AuthService(
         fieldErrors = listOf(FieldError("email", ErrorCodes.EMAIL_TAKEN, "An account with this email already exists")),
     )
 
+    private fun usernameTaken() = UserRepository.usernameTaken()
+
     private fun registrationClosed() = ApiException(
         HttpStatus.FORBIDDEN,
         ErrorCodes.REGISTRATION_CLOSED,
         "Registration closed",
-        fieldErrors = listOf(FieldError("inviteCode", ErrorCodes.REGISTRATION_CLOSED, "You need an invite code to sign up")),
+        fieldErrors = listOf(FieldError("inviteCode", ErrorCodes.REGISTRATION_CLOSED, "You need an invite from a friend to sign up")),
     )
 
     private fun invalidCredentials() = ApiException(
         HttpStatus.UNAUTHORIZED,
         ErrorCodes.INVALID_CREDENTIALS,
-        "Invalid email or password",
+        "Wrong username, email or password",
     )
 
     private fun invalidRefresh() = ApiException(

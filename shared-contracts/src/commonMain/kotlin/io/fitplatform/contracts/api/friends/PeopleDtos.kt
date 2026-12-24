@@ -38,6 +38,8 @@ data class PersonRowDto(
     val followsYou: Boolean = false,
     /** Changes with every new picture; null without one, or when they keep it to themselves. */
     val photo: String? = null,
+    /** Null for whoever has not chosen one. */
+    val username: String? = null,
 )
 
 @Serializable

@@ -24,6 +24,7 @@ import androidx.compose.ui.test.printToLog
 import androidx.test.espresso.Espresso
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import io.fitplatform.shared.ui.TestTags
+import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -52,7 +53,14 @@ class SmokeTest {
     fun signInOpenTheRunAndItsMapSaveTheProfileSignOutAndDeleteAnAccount() {
         // A new phone opens with the dark town; one that ran this before, with the sign-in.
         await(hasTestTag(TestTags.FIRST_SIGN_IN) or hasTestTag(TestTags.EMAIL), "the first page")
-        if (compose.onAllNodesWithTag(TestTags.FIRST_SIGN_IN).fetchSemanticsNodes().isNotEmpty()) compose.onNodeWithTag(TestTags.FIRST_SIGN_IN).performClick()
+        // The sign the app opens with is over the page: a tap would only end it.
+        awaitGone(hasTestTag(TestTags.OPENING), "the opening")
+        if (compose.onAllNodesWithTag(TestTags.FIRST_SIGN_IN).fetchSemanticsNodes().isNotEmpty()) {
+            nothingScrolls("the first page")
+            compose.onNodeWithTag(TestTags.FIRST_SIGN_IN).performClick()
+        }
+        await(hasTestTag(TestTags.EMAIL), "the sign-in screen")
+        nothingScrolls("the sign-in screen")
         signIn()
 
         // Town: no plan yet, so today's card offers one.
@@ -190,11 +198,18 @@ class SmokeTest {
         signOut()
         await(hasTestTag(TestTags.GO_REGISTER), "the sign-in screen")
         compose.onNodeWithTag(TestTags.GO_REGISTER).performScrollTo().performClick()
-        await(hasTestTag(TestTags.REGISTER_EMAIL), "the register screen")
+        await(hasTestTag(TestTags.REGISTER_NAME), "the register screen")
+        nothingScrolls("the register screen")
         val email = "smoke-${System.currentTimeMillis()}@fitplatform.test"
+        val username = "smoke${System.currentTimeMillis()}"
         compose.onNodeWithTag(TestTags.REGISTER_NAME).performTextInput("Deletable")
+        compose.onNodeWithTag(TestTags.REGISTER_USERNAME).performTextReplacement(username)
+        compose.onNodeWithTag(TestTags.REGISTER_NEXT).performClick()
+        await(hasTestTag(TestTags.REGISTER_EMAIL), "the second page of signing up")
+        nothingScrolls("the second page of signing up")
         compose.onNodeWithTag(TestTags.REGISTER_EMAIL).performTextInput(email)
         compose.onNodeWithTag(TestTags.REGISTER_PASSWORD).performTextInput(PASSWORD)
+        compose.onNodeWithTag(TestTags.REGISTER_REPEAT).performTextInput(PASSWORD)
         Espresso.closeSoftKeyboard()
         compose.onNodeWithTag(TestTags.CREATE_ACCOUNT).performScrollTo().performClick()
         agree()
@@ -220,11 +235,11 @@ class SmokeTest {
         Espresso.closeSoftKeyboard()
         compose.onNodeWithTag(TestTags.CONFIRM_DELETE).performClick()
         await(hasTestTag(TestTags.EMAIL), "the sign-in screen after deleting")
-        // It is gone: signing in with it fails. Sent with the keyboard's action key this time, as people do.
-        compose.onNodeWithTag(TestTags.EMAIL).performTextInput(email)
+        // It is gone: signing in with it fails. By its username, sent with the keyboard's action key this time, as people do.
+        compose.onNodeWithTag(TestTags.EMAIL).performTextInput(username)
         compose.onNodeWithTag(TestTags.PASSWORD).performTextInput(PASSWORD)
         compose.onNodeWithTag(TestTags.PASSWORD).performImeAction()
-        await(hasTestTag(TestTags.MESSAGE) and hasText("Invalid email or password"), "the sign-in error")
+        await(hasTestTag(TestTags.MESSAGE) and hasText("Wrong username, email or password"), "the sign-in error")
     }
 
     /** What the button of a sheet with wheels would use. */
@@ -268,6 +283,12 @@ class SmokeTest {
         scrollTo(TestTags.AGREE_GO)
         compose.onNodeWithTag(TestTags.AGREE_GO).performClick()
     }
+
+    /** Signing in and up are whole on the screen. */
+    private fun nothingScrolls(what: String) =
+        compose.onAllNodes(SemanticsMatcher.keyIsDefined(SemanticsProperties.VerticalScrollAxisRange)).fetchSemanticsNodes().forEach {
+            assertEquals("$what scrolls", 0f, it.config[SemanticsProperties.VerticalScrollAxisRange].maxValue(), 0f)
+        }
 
     private fun signIn() {
         await(hasTestTag(TestTags.EMAIL), "the sign-in screen")

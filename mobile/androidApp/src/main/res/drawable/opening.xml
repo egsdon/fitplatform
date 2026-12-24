@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- What Android 11 and older show while the app loads; from 12 on the system draws the same (values-v31). -->
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:drawable="@color/ground" />
+    <item android:drawable="@drawable/opening_sign" android:gravity="center" />
+</layer-list>

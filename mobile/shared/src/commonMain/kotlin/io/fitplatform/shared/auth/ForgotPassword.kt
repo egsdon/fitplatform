@@ -1,13 +1,11 @@
 package io.fitplatform.shared.auth
 
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.ui.unit.dp
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
@@ -118,7 +116,10 @@ fun ForgotScreen(email: String, onBackToLogin: () -> Unit) {
     AuthPage(
         title = stringResource(Res.string.forgot_title),
         subtitle = if (s.asked) stringResource(Res.string.forgot_sent, s.email.trim()) else stringResource(Res.string.forgot_line),
-        map = 0.3f,
+        foot = {
+            if (s.asked) CodeAgain(s.again, vm::send)
+            Other(stringResource(Res.string.forgot_remembered), stringResource(Res.string.sign_in), onBackToLogin)
+        },
     ) {
         if (!s.asked) {
             FitTextField(
@@ -139,9 +140,7 @@ fun ForgotScreen(email: String, onBackToLogin: () -> Unit) {
         s.message?.let { MessageBanner(it, isError = true, tag = TestTags.MESSAGE) }
         FitPrimaryButton(
             stringResource(if (s.asked) Res.string.forgot_save else Res.string.forgot_send), if (s.asked) vm::save else vm::send,
-            Modifier.fillMaxWidth().padding(top = 8.dp).testTag(TestTags.FORGOT_GO), loading = s.loading,
+            Modifier.fillMaxWidth().testTag(TestTags.FORGOT_GO), loading = s.loading,
         )
-        if (s.asked) CodeAgain(s.again, vm::send)
-        Other(stringResource(Res.string.forgot_remembered), stringResource(Res.string.sign_in), onBackToLogin)
     }
 }

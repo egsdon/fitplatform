@@ -18,16 +18,16 @@ Status: **proposal**, except §3.2 auth and profile (**implemented**, Phase 1), 
 
 | Method | Path | Notes |
 |---|---|---|
-| POST | `/auth/register` | `{email, password, displayName, timezone, inviteCode?, emailCode?}` → `201` + `TokenResponse`. `409 EMAIL_TAKEN`. Where the server can send email, `403 EMAIL_CODE_NEEDED` first: the same again with the emailed `emailCode` makes the account |
+| POST | `/auth/register` | `{email, password, displayName, timezone, username?, inviteCode?, emailCode?}` → `201` + `TokenResponse`. `409 EMAIL_TAKEN` or `USERNAME_TAKEN`. A username is 3 to 20 of a–z, 0–9 and `_`, in any case, kept in lower case. Where the server can send email, `403 EMAIL_CODE_NEEDED` first: the same again with the emailed `emailCode` makes the account |
 | POST | `/auth/password/forgot` | `{email}` → `204`, whether or not it has an account; emails a code if it has. `503 EMAIL_NOT_CONFIGURED` |
 | POST | `/auth/password/reset` | `{email, code, newPassword}` → `TokenResponse`; every other sign-in ends |
-| POST | `/auth/login` | `{email, password}` → `TokenResponse {userId, accessToken, accessTokenExpiresInSeconds, refreshToken, refreshTokenExpiresInSeconds}`. `401 INVALID_CREDENTIALS` |
+| POST | `/auth/login` | `{email, password}`, where `email` can be the username → `TokenResponse {userId, accessToken, accessTokenExpiresInSeconds, refreshToken, refreshTokenExpiresInSeconds}`. `401 INVALID_CREDENTIALS` |
 | POST | `/auth/refresh` | `{refreshToken}` → new `TokenResponse`; the old refresh token is revoked. Reusing a revoked token revokes the whole token family (stolen-token defence) → `401 INVALID_REFRESH_TOKEN` |
 | POST | `/auth/logout` | `{refreshToken, pushToken?}` → `204`; revokes that device's token family only, and stops pushes to `pushToken` (§3.4) |
 | GET | `/me/profile` | `ProfileDto` + `ETag: "<version>"`. HR values carry a source: `MEASURED`, `CALCULATED` or `USER_ENTERED` |
 | PUT | `/me/profile` | Full `UpdateProfileRequest` (display name, timezone, units, birth date, sex, height, weight, max/resting HR, rest days). Requires `If-Match`. Body measurements are stored and sent in metric (cm, kg); the app currently edits them in metric too, even for imperial users (imperial entry is a planned polish item). HR zones and availability arrive with the training engine (Phase 4) |
 | GET | `/me/export` | A ZIP (`Content-Disposition: attachment`) of everything stored about you: `README.txt`; `account.json` (`AccountExportDto`: account, profile, records, plans with their weeks and workouts, your own workouts, the coach's proposals and every model request); and per activity `activities/<date>_<id>.json` (`ExportedActivityDto`: the detail and every recorded sample) plus the file you imported, as uploaded. Streamed, never held in memory. Not included: the password hash, tokens, idempotency records |
-| GET, PUT | `/me/account` | `AccountDto`: email, phone number, since when. `PUT {phone}` changes the number, null or blank takes it away; the email can't be changed |
+| GET, PUT | `/me/account` | `AccountDto`: email, username, phone number, since when. `PUT {phone, username?}` changes both: a phone of null or blank takes it away, a username of null leaves it (`409 USERNAME_TAKEN`); the email can't be changed |
 | PUT, DELETE | `/me/health` | Days and activities from the phone's health app: at most 40 days and 200 activities at once. Sending a day again replaces it, a known activity is skipped. `DELETE` takes the days away, activities stay |
 | GET, POST, DELETE | `/me/photo` | The profile picture, a JPEG the app has cropped: at most 1 MB and 2048 pixels a side. `POST` as multipart `file`. `GET` answers `404` without one and `304` for the `ETag` in `If-None-Match` |
 | POST | `/me/password` | `{currentPassword, newPassword, refreshToken?}` → `204`; the other devices are signed out. `403 INVALID_CREDENTIALS` for a wrong current password. Ignores `Idempotency-Key`, like `/me/delete` |
@@ -81,7 +81,7 @@ Names, comments and crew names with a word from `rude-words.txt` are refused.
 | PUT | `/streets/sharing` | `{sharing}`: play for the streets against the others in your town, or stop. While on, `territory.others` lists them with what they hold; they see your name and yours, never near where your runs start or end |
 | GET, PUT | `/rank/town` | The runners of the town where most of your runs start who joined its ranking, most points first; empty until you join. `PUT {joined}` joins or leaves. The others see your name and points, nothing else |
 | GET | `/people?q=` | People by the start of any word of their name, at least 2 letters. Only those who let themselves be found, and those you have to do with |
-| GET, PUT | `/people/privacy` | `{runs, findable, photo, follow}`: who may follow you (`ANYONE` at once, `ASK` first, `NOBODY` new), who sees your runs (`EVERYONE`, `FOLLOWERS`, `ME`), whether you are found by name, and whether others see your picture |
+| GET, PUT | `/people/privacy` | `{runs, findable, photo, follow}`: who may follow you (`ANYONE` at once, `ASK` first, `NOBODY` new), who sees your runs (`EVERYONE`, `FOLLOWERS`, `ME`), whether you are found by name and username, and whether others see your picture |
 | GET | `/people/requests` | Who asks to follow you, and in `newFollowers` who began to by themselves in the last 14 days. `PUT /people/requests/{id}` lets them, `DELETE` says no; they aren't told |
 | GET | `/people/{id}` | Someone's page: name and counts for anyone; points and runs for those who may see them (`open`) |
 | GET | `/people/{id}/photo` | Their picture, where they show it: `404` otherwise |

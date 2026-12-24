@@ -21,8 +21,11 @@ import io.fitplatform.contracts.api.friends.CrewDto
 import io.fitplatform.contracts.api.friends.CrewMemberDto
 import io.fitplatform.contracts.api.friends.FriendRunDto
 import io.fitplatform.contracts.api.friends.GhostDto
+import io.fitplatform.contracts.api.friends.ReplayDto
+import io.fitplatform.contracts.api.friends.ReplaysDto
 import io.fitplatform.contracts.api.friends.RivalDto
 import io.fitplatform.contracts.api.friends.RunCommentDto
+import io.fitplatform.contracts.api.friends.TrackDto
 import io.fitplatform.contracts.rank.Challenges
 import io.fitplatform.contracts.rank.PointRun
 import java.time.Clock
@@ -206,16 +209,47 @@ class FriendRuns(private val jdbc: JdbcClient, private val activities: ActivityR
         return ghost(activity, userId, "", whole = true)
     }
 
-    private fun ghost(activity: UUID, runner: UUID, name: String, whole: Boolean): GhostDto {
+    /** Where one's own run and those of friends went the same way: runs that may be raced, begun not far from it. */
+    fun replays(userId: UUID, activity: UUID): ReplaysDto {
+        val (lat, lng) = jdbc.sql("select start_lat, start_lng from activity where id = :a and user_id = :u and sport = 'RUNNING' and deleted_at is null").param("a", activity).param("u", userId)
+            .query { rs, _ -> (rs.getObject("start_lat") as Double?) to (rs.getObject("start_lng") as Double?) }.optional().orElseThrow { missing("Run") }
+        if (lat == null || lng == null) return ReplaysDto()
+        val theirs = jdbc.sql(
+            """
+            select a.id, a.user_id, p.display_name $SEEN and $RACED and a.distance_m >= ${GhostDto.LEAST_M}
+              and abs(a.start_lat - :lat) < $AROUND and abs(a.start_lng - :lng) < $AROUND * 1.5 order by a.start_at desc limit $COMPARED
+            """,
+        ).param("u", userId).param("from", from().toOffsetDateTime()).param("lat", lat).param("lng", lng)
+            .query { rs, _ -> Triple(rs.uuid("id"), rs.uuid("user_id"), rs.getString("display_name")) }.list()
+        if (theirs.isEmpty()) return ReplaysDto()
+        val mine = track(activity, userId, whole = true) ?: return ReplaysDto()
+        val found = theirs.mapNotNull { (id, runner, name) ->
+            val (yours, other) = track(id, runner, whole = false)?.let { Replays.common(mine, it) } ?: return@mapNotNull null
+            runner to ReplayDto(id.toString(), name, (yours.points.size - 1) * Replays.STEP_M, yours.dto(), other.dto())
+        }
+        return ReplaysDto(found.groupBy({ it.first }, { it.second }).values.map { runs -> runs.maxBy { it.meters } }.sortedByDescending { it.meters }.take(ReplaysDto.MOST))
+    }
+
+    private fun Track.dto() = TrackDto(ActivityMetrics.encodePolyline(points), seconds)
+
+    private fun track(activity: UUID, runner: UUID, whole: Boolean): Track? {
         val streams = activities.streams(activity, setOf(StreamMetric.TIME_OFFSET, StreamMetric.LAT, StreamMetric.LNG)).associate { it.metric to it.values }
-        val (points, seconds) = Ghosts.of(runner, streams[StreamMetric.TIME_OFFSET], streams[StreamMetric.LAT], streams[StreamMetric.LNG], whole)
+        return Ghosts.of(runner, streams[StreamMetric.TIME_OFFSET], streams[StreamMetric.LAT], streams[StreamMetric.LNG], whole)?.let { (points, seconds) -> Track(points, seconds) }
+    }
+
+    private fun ghost(activity: UUID, runner: UUID, name: String, whole: Boolean): GhostDto {
+        val way = track(activity, runner, whole)
             ?: throw ApiException(HttpStatus.UNPROCESSABLE_CONTENT, ErrorCodes.INVALID_STATE, "This run is too short to race")
-        return GhostDto(activity.toString(), name, ActivityMetrics.encodePolyline(points), seconds)
+        return GhostDto(activity.toString(), name, ActivityMetrics.encodePolyline(way.points), way.seconds)
     }
 
     private companion object {
         val LOOKS_BACK = 28.days
         const val MOST = 20
+
+        /** Runs looked at for a replay, and how far off they may begin, in degrees. */
+        const val COMPARED = 12
+        const val AROUND = 0.05
 
         /** Comments of one runner under one run. */
         const val EACH = 20

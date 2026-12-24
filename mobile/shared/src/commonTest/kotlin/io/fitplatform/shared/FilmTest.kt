@@ -35,6 +35,15 @@ class FilmTest {
     }
 
     @Test
+    fun a_friends_part_of_the_way_is_raced_from_points_and_seconds_alone() {
+        val way = List(101) { 41.0 + it * 20 / 111_195.0 to 20.0 }
+        val duel = assertNotNull(Duel.of(Film.of(way, List(101) { it * 5 }), Film.of(way, List(101) { it * 6 })))
+        assertEquals(600.0, duel.seconds, 0.01)
+        assertEquals(-50.0, duel.gapAt(0.5), 0.5)
+        assertNull(Film.of(way.take(1), listOf(0)))
+    }
+
+    @Test
     fun ends_on_the_runs_own_totals() {
         val film = assertNotNull(film())
         assertEquals(0.0, film.at(0f).meters!!, 0.01)

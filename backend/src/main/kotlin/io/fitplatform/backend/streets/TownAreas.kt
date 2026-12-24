@@ -25,6 +25,11 @@ class TownAreas(private val streets: List<Street>, private val map: StreetMap) {
         )
     }.sortedBy { it.id }
 
+    private val byPiece: Map<Int, Area> by lazy { all.flatMap { a -> a.pieces.map { it to a } }.toMap() }
+
+    /** The areas some pieces are in. */
+    fun of(pieces: Collection<Int>): Set<Area> = pieces.mapNotNullTo(LinkedHashSet()) { byPiece[it] }
+
     fun find(id: String): Area? = all.firstOrNull { it.id == id }
 
     /** The hexagon a place is in, by its column and row. */

@@ -16,6 +16,8 @@ import kotlinx.datetime.LocalDate
 class FriendGamesRepositoryImpl(private val api: FitApi) : FriendGamesRepository {
     override suspend fun ownGhost(activityId: String) = apiCall { api.ownGhost(activityId) }
 
+    override suspend fun replays(activityId: String) = apiCall { api.replays(activityId) }
+
     override suspend fun live(update: LiveUpdateRequest) = apiCall { api.live(update) }
 
     override suspend fun shout(liveId: String, cheer: LiveCheer) = apiCall { api.shout(liveId, cheer) }

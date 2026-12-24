@@ -35,6 +35,7 @@ import io.fitplatform.contracts.api.friends.PeopleDto
 import io.fitplatform.contracts.api.friends.PersonDto
 import io.fitplatform.contracts.api.friends.PrivacyDto
 import io.fitplatform.contracts.api.friends.RelayRequest
+import io.fitplatform.contracts.api.friends.ReplaysDto
 import io.fitplatform.contracts.api.friends.RivalRequest
 import io.fitplatform.contracts.api.friends.RunSharingRequest
 import io.fitplatform.contracts.api.friends.SeasonEndDto
@@ -423,6 +424,8 @@ class FitApi(engine: HttpClientEngine, config: ApiConfig, private val session: S
     suspend fun startCrew(name: String): FriendsDto = client.post(ApiPaths.FRIENDS_CREW) { setBody(NewCrewRequest(name)) }.bodyOrThrow()
 
     suspend fun crew(id: String?): FriendsDto = client.put(ApiPaths.FRIENDS_CREW) { setBody(CrewRequest(id)) }.bodyOrThrow()
+
+    suspend fun replays(activityId: String): ReplaysDto = client.get(ApiPaths.activityReplays(activityId)).bodyOrThrow()
 
     suspend fun ownGhost(activityId: String): GhostDto = client.get(ApiPaths.activityGhost(activityId)).bodyOrThrow()
 

@@ -15,6 +15,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
+import io.fitplatform.contracts.api.friends.ReplayDto
 import io.fitplatform.contracts.api.profile.UnitSystem
 import io.fitplatform.designsystem.FitColors
 import io.fitplatform.designsystem.FitRow
@@ -30,6 +31,9 @@ import io.fitplatform.shared.film.FilmDialog
 import io.fitplatform.shared.film.rememberDuelScene
 import io.fitplatform.shared.resolve
 import io.fitplatform.shared.resources.Res
+import io.fitplatform.shared.resources.replay_faster
+import io.fitplatform.shared.resources.replay_slower
+import io.fitplatform.shared.resources.replay_title
 import io.fitplatform.shared.resources.route_best
 import io.fitplatform.shared.resources.route_faster
 import io.fitplatform.shared.resources.route_first
@@ -45,6 +49,7 @@ import io.fitplatform.shared.resources.route_the_best
 import io.fitplatform.shared.resources.route_this_run
 import io.fitplatform.shared.resources.route_title
 import io.fitplatform.shared.resources.runs_count
+import io.fitplatform.shared.resources.territory_you
 import io.fitplatform.shared.ui.TestTags
 import io.fitplatform.shared.uiText
 import kotlinx.datetime.LocalDate
@@ -114,6 +119,25 @@ internal fun RouteRaceSection(r: RouteRace, zone: TimeZone, thisYear: Int, onOpe
     if (onRace != null) FitSecondaryButton(stringResource(Res.string.route_race), onRace, Modifier.fillMaxWidth().padding(top = 12.dp).testTag(TestTags.ROUTE_RACE))
 }
 
+/** Friends who ran a part of the same way, and who was faster on it: each opens as two dots on one map. */
+@Composable
+internal fun ReplaySection(replays: List<ReplayDto>, units: UnitSystem, onReplay: (ReplayDto) -> Unit) {
+    SectionTitle(stringResource(Res.string.replay_title))
+    RowsCard(replays.map { r ->
+        {
+            val ahead = r.theirs.seconds.last() - r.yours.seconds.last()
+            FitRow(
+                r.name, Modifier.testTag(TestTags.REPLAY), value = ActivityFormat.distanceShort(r.meters.toDouble(), units).resolve(), onClick = { onReplay(r) },
+                remark = when {
+                    ahead > 0 -> stringResource(Res.string.replay_faster, RaceWords.gap(ahead.toDouble()).resolve())
+                    ahead < 0 -> stringResource(Res.string.replay_slower, RaceWords.gap(-ahead.toDouble()).resolve())
+                    else -> stringResource(Res.string.route_same_time)
+                },
+            )
+        }
+    })
+}
+
 /** Which of the other runs on the route to race: the fastest first. */
 @Composable
 internal fun RaceAgainstSheet(r: RouteRace, zone: TimeZone, thisYear: Int, onPick: (ActivitySummary) -> Unit, onDismiss: () -> Unit) {
@@ -137,15 +161,15 @@ internal fun RaceAgainstSheet(r: RouteRace, zone: TimeZone, thisYear: Int, onPic
 @Composable
 internal fun DuelDialog(state: DuelState, run: ActivitySummary, units: UnitSystem, zone: TimeZone, thisYear: Int, onClose: () -> Unit) {
     val duel = state.duel
-    val other = RaceWords.date(day(state.other, zone), thisYear).resolve()
+    val other = state.friend ?: state.other?.let { RaceWords.date(day(it, zone), thisYear).resolve() }.orEmpty()
     if (duel != null) {
-        val mine = RaceWords.date(day(run, zone), thisYear).resolve()
+        val mine = if (state.friend != null) stringResource(Res.string.territory_you) else RaceWords.date(day(run, zone), thisYear).resolve()
         // Made to be shared: without where the runs start and end.
         val shown = remember(duel) { duel.withoutEnds() }
         FilmDialog(rememberDuelScene(shown, mine, other, units), "race-${day(run, zone)}", onClose)
         return
     }
-    FitSheet(stringResource(Res.string.route_race), onClose, subtitle = state.error?.resolve() ?: other) {
+    FitSheet(stringResource(if (state.friend != null) Res.string.replay_title else Res.string.route_race), onClose, subtitle = state.error?.resolve() ?: other) {
         if (state.error == null) Box(Modifier.fillMaxWidth().padding(24.dp), contentAlignment = Alignment.Center) { CircularProgressIndicator(color = FitColors.White) }
     }
 }

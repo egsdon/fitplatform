@@ -118,7 +118,7 @@ class StreetsApiTest : IntegrationTest() {
         streets(a)
         service.lookUp(Clock.System.now() + 1.minutes)
         val alone = streets(a).territory!!
-        runAgo(b, 3)
+        val took = runAgo(b, 3)
         runAgo(b, 2, meters = 3000.0)
         runAgo(c, 1)
         runAgo(b, 1, mps = 9.0) // a drive
@@ -132,6 +132,16 @@ class StreetsApiTest : IntegrationTest() {
         assertEquals(listOf("Ana" to 0), ben.others.map { it.name to it.heldM })
         assertTrue(ben.heldM > 5_000)
         assertEquals(listOf("Ben"), ana.others.map { it.name })
+        // His first run took it all from her: he hears of every area, she of those she may see, both by the day.
+        val his3 = ben.news.single { it.runId == took }
+        assertEquals(null, his3.by)
+        // Near where she starts and ends he isn't told that it was hers.
+        assertTrue(his3.areas.size > 5 && his3.areas.count { it.from == "Ana" } > 3 && his3.areas.all { it.from == "Ana" || it.from == null }, "$his3")
+        val hers = ana.news.single()
+        assertEquals(hers.areas.size, hers.areas.distinctBy { it.id }.size)
+        assertEquals(Triple("Ben", null, his3.day), Triple(hers.by, hers.runId, hers.day))
+        assertTrue(hers.areas.isNotEmpty() && hers.areas.size < his3.areas.size && hers.areas.all { it.from == null })
+        assertTrue(alone.news.isEmpty(), "nine days ago is no news")
         // One more run draws her level, and being there last takes it.
         assertEquals(1, ben.names.size)
         assertEquals(emptyList(), ana.names)

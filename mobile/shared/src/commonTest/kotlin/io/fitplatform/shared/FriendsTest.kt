@@ -7,6 +7,12 @@ import io.fitplatform.contracts.api.friends.FriendRunDto
 import io.fitplatform.contracts.api.friends.FriendsDto
 import io.fitplatform.contracts.api.friends.GhostDto
 import io.fitplatform.contracts.api.friends.InviteDto
+import io.fitplatform.contracts.api.streets.StreetRunDto
+import io.fitplatform.contracts.api.streets.StreetsStatus
+import io.fitplatform.contracts.api.streets.TerritoryDto
+import io.fitplatform.contracts.api.streets.TerritoryNewsDto
+import io.fitplatform.contracts.api.streets.TownStreetsDto
+import io.fitplatform.contracts.api.streets.WonAreaDto
 import io.fitplatform.domain.ActivitySummary
 import io.fitplatform.domain.AppError
 import io.fitplatform.domain.FriendsRepository
@@ -14,6 +20,7 @@ import io.fitplatform.domain.MorningReminder
 import io.fitplatform.domain.Outcome
 import io.fitplatform.domain.ReminderSettings
 import io.fitplatform.shared.activities.Feed
+import io.fitplatform.shared.activities.Won
 import io.fitplatform.shared.auth.WelcomeBook
 import io.fitplatform.shared.auth.WelcomeChoice
 import io.fitplatform.shared.friends.FriendsViewModel
@@ -32,6 +39,7 @@ import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
+import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
 
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -117,6 +125,24 @@ class FriendsTest {
         // The last week may lack some of yours: it waits, and hers of it too.
         assertEquals(listOf(3, 1), Feed.weeks(mine, more = true, anas, TimeZone.UTC).map { it.second.size })
         assertEquals(3, Feed.weeks(emptyList(), more = false, anas, TimeZone.UTC).sumOf { it.second.size })
+        // What was taken from you comes before that day's runs; your own is on your run's card.
+        fun taken(day: String, by: String?) = TerritoryNewsDto(LocalDate.parse(day), by, "2026-12-22".takeIf { by == null }, listOf(WonAreaDto("0_1", "Main Street")))
+        val now = Instant.parse("2026-12-22T19:00:00Z")
+        val news = Feed.weeks(mine, more = false, anas, TimeZone.UTC, listOf(taken("2026-12-22", "Ben"), taken("2026-12-21", "Ben"), taken("2026-12-22", null)), now)
+        assertEquals(listOf("Ben", null, null, "Ben", null), news.first().second.map { it.taken?.by })
+    }
+
+    @Test
+    fun whatARunBroughtIsItsPointsNewStreetsAndAreas() {
+        val run = aRun("r", "2026-12-22T10:00:00Z")
+        val area = WonAreaDto("0_1", "Main Street", "Ben")
+        val town = TownStreetsDto(
+            StreetsStatus.READY, runs = listOf(StreetRunDto("r", run.startAt, 700)),
+            territory = TerritoryDto(news = listOf(TerritoryNewsDto(LocalDate(2026, 12, 22), runId = "r", areas = listOf(area)), TerritoryNewsDto(LocalDate(2026, 12, 21), "Ben", areas = listOf(area)))),
+        )
+        val won = Won.of(run, town)
+        assertEquals(700 to listOf(area), won.streets?.newM to won.areas)
+        assertEquals(Won(won.points), Won.of(run, null), "the points don't wait for the town")
     }
 
     @Test

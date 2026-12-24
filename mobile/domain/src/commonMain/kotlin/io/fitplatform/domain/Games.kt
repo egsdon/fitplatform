@@ -5,6 +5,7 @@ import io.fitplatform.contracts.api.friends.GhostDto
 import io.fitplatform.contracts.api.friends.LiveAnswerDto
 import io.fitplatform.contracts.api.friends.LiveCheer
 import io.fitplatform.contracts.api.friends.LiveUpdateRequest
+import io.fitplatform.contracts.api.friends.ReplaysDto
 import io.fitplatform.contracts.api.friends.SeasonEndDto
 import io.fitplatform.contracts.api.friends.WonAwardsDto
 import io.fitplatform.contracts.api.news.NewsDto
@@ -17,6 +18,9 @@ import kotlinx.datetime.LocalDate
 interface FriendGamesRepository {
     /** Your own run to race, all of it. */
     suspend fun ownGhost(activityId: String): Outcome<GhostDto>
+
+    /** Where your run and those of friends went the same way. */
+    suspend fun replays(activityId: String): Outcome<ReplaysDto> = Outcome.Failure(AppError.NotFound)
 
     /** How far the run being recorded is; brings back what friends shouted since. */
     suspend fun live(update: LiveUpdateRequest): Outcome<LiveAnswerDto>

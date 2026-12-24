@@ -723,6 +723,49 @@
         }
       }
     },
+    "/api/v1/activities/{id}/replays": {
+      "get": {
+        "tags": [
+          "Friends"
+        ],
+        "summary": "Your run beside those of friends",
+        "description": "The longest stretch your run and a friend's have in common, one for each friend whose runs may be raced. Only runs of the last 28 days, and never near where theirs start or end.",
+        "operationId": "friendsReplays",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "The id of your run.",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReplaysDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        }
+      }
+    },
     "/api/v1/activities/{id}/shoe": {
       "put": {
         "tags": [
@@ -13564,6 +13607,48 @@
           }
         }
       },
+      "ReplayDto": {
+        "type": "object",
+        "required": [
+          "runId",
+          "name",
+          "meters",
+          "yours",
+          "theirs"
+        ],
+        "properties": {
+          "runId": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "meters": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "yours": {
+            "$ref": "#/components/schemas/TrackDto"
+          },
+          "theirs": {
+            "$ref": "#/components/schemas/TrackDto"
+          }
+        }
+      },
+      "ReplaysDto": {
+        "type": "object",
+        "required": [
+          "replays"
+        ],
+        "properties": {
+          "replays": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ReplayDto"
+            }
+          }
+        }
+      },
       "ReportAction": {
         "type": "string",
         "enum": [
@@ -15178,7 +15263,8 @@
           "others",
           "names",
           "toTake",
-          "areas"
+          "areas",
+          "news"
         ],
         "properties": {
           "heldM": {
@@ -15232,6 +15318,43 @@
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/AreaDto"
+            }
+          },
+          "news": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TerritoryNewsDto"
+            }
+          }
+        }
+      },
+      "TerritoryNewsDto": {
+        "type": "object",
+        "required": [
+          "day",
+          "areas"
+        ],
+        "properties": {
+          "day": {
+            "type": "string",
+            "format": "date"
+          },
+          "by": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "runId": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "areas": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/WonAreaDto"
             }
           }
         }
@@ -15423,6 +15546,25 @@
                 "type": "null"
               }
             ]
+          }
+        }
+      },
+      "TrackDto": {
+        "type": "object",
+        "required": [
+          "line",
+          "seconds"
+        ],
+        "properties": {
+          "line": {
+            "type": "string"
+          },
+          "seconds": {
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "format": "int32"
+            }
           }
         }
       },
@@ -15727,6 +15869,29 @@
             "items": {
               "$ref": "#/components/schemas/WatchSetDto"
             }
+          }
+        }
+      },
+      "WonAreaDto": {
+        "type": "object",
+        "required": [
+          "id"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "from": {
+            "type": [
+              "string",
+              "null"
+            ]
           }
         }
       },

@@ -512,6 +512,7 @@ Done: **Home, Settings, Profile and My account** (backend and app).
 - **Race week:** from seven days before, the race's page goes day by day: the run or rest, and one thing to see to. Home's race card says today's.
 - **Your year as a video** (Progress → Your year): 15 seconds, every run drawn on one map as its day comes, months growing below, then time, days, longest run, best month and trophies.
 - **Race your old self** (a run's page, under Same route): two recordings of one route start together, stops left out. The gap is the difference in time at the same place; below, where it was won and lost.
+- **Friends on this way** (a run's page): where a friend you may race ran at least 1 km of the same way, both set off at once as two dots ([Replays.kt](../backend/src/main/kotlin/io/fitplatform/backend/friends/Replays.kt)). Only the shared stretch, never near where theirs started or ended.
 - **Gym log** (Me → Gym, there once you have a strength session, and on each strength session): what you lifted, on wheels. It starts from the sets and repetitions in the watch's file, with the exercise where the watch knew it; weights are yours to add, and the wheels start at the last time's. Each lift has a line of its best set per session. Saved per activity (`gym_session`), so it goes with it when that is deleted.
 - **Your town** (Progress → Your town, and on each run that went somewhere new): how much of your town's streets you ran, on its map, what is left, and the new streets of each run.
   - A street counts where a run went along it: within 18 m, in its direction, so crossing it doesn't count. One with a name is done at three quarters of its length. `CALCULATED`.
@@ -523,6 +524,7 @@ Done: **Home, Settings, Profile and My account** (backend and app).
   - The page leads with who has how much of the town and up to three next moves: yours at risk, then the areas closest to be won.
   - An area belongs to whoever holds the most metres of streets in it, at least 200. You are orange; the first three others to join have a colour each, the rest are grey.
   - A tap on an area lists its streets: whose they are, the runs it takes, the days left, and who is one run away. "Take it" draws a loop through it.
+  - **News:** when someone's run takes areas from you, the feed says who took which, with a button to win it back; your own run's card says what it won. Worked out from the runs in their order each time, never stored.
   - Yours that could be lost, within three days or to someone one run away, fade in and out.
 - **Recording a run with the phone** (the middle tab): run, walk or ride, with distance, time, pace and the way on a map, also with the screen off. No height: the phone doesn't measure it well enough.
   - Its map opens at once: roughly where the phone is (its memory, Wi-Fi or masts), or your town, until the GPS is exact. The rough place is never counted. While running it shows the areas of the territory and whose the one you are in is.
@@ -532,6 +534,7 @@ Done: **Home, Settings, Profile and My account** (backend and app).
   - **Heart rate** comes from any Bluetooth strap that uses the standard heart rate service. It goes into the run and holds heart rate targets.
   - **Along a new route:** "Run it now" on the new route's page draws the route in white, and the phone says each turn about 50 m before and again at it, when you leave the route and when you are back ([Way.kt](../mobile/shared/src/commonMain/kotlin/io/fitplatform/shared/record/Way.kt)). A bend that isn't sharp isn't called a turn.
   - Each position is kept on the phone as it comes, so a recording broken off comes back paused. Positions rougher than 25 m and jumps are left out, and so is the way made during a pause.
+  - Once finished, a summary shows its points, new streets and the areas it won; a run from a watch is greeted with the same.
   - The app writes a FIT file and imports it like a watch's, so feed, town, trophies and plan treat it the same. Without a connection it waits on the phone (`recording` in the app's database) and goes later.
   - When the watch recorded the same run, the watch's is kept, unless the phone's has a note or photos.
   - Android needs the location permission and shows a notification while recording; iPhone needs location while using the app. Location is asked for only on that page.

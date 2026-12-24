@@ -6,7 +6,7 @@ has the details. This repository is public: no personal details, addresses or ke
 
 ## How much to test
 
-- **App change:** run the tests of the modules it touches once, and look once at each page it changes. GitHub runs the
+- **App change:** run the tests of the modules it touches once. Don't open pages to take pictures of them: the look may still change. GitHub runs the
   emulator smoke test and the iOS build on every push: read the result once, and fix red with a follow-up commit.
 - **Server, database, sign-in, sync or shared-contracts change:** run every test, the smoke test too, before it goes live.
   Check as much as needed. Back up the server before updating it.

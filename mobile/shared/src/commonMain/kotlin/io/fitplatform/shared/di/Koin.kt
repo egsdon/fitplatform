@@ -7,6 +7,7 @@ import io.fitplatform.shared.activities.AddActivityViewModel
 import io.fitplatform.shared.activities.ArrivedViewModel
 import io.fitplatform.shared.activities.ImportViewModel
 import io.fitplatform.shared.activities.MapStyle
+import io.fitplatform.shared.activities.RunDoneViewModel
 import io.fitplatform.shared.activities.RunPhotos
 import io.fitplatform.shared.auth.WelcomeBook
 import io.fitplatform.shared.auth.WelcomeViewModel
@@ -159,6 +160,7 @@ val sharedModule = module {
     single { RunNews(get(), get(), get(), training = get(), profiles = get(), journeys = get()) }
     single { RunArrivals(get(), get()) }
     viewModelOf(::ArrivedViewModel)
+    viewModel { (id: String, ask: Boolean) -> RunDoneViewModel(id, ask, get(), get(), get(), get()) }
     single { RivalNews(get(), get(), get()) }
     single { BirthdayNews(get(), get(), get()) }
     single { HealthBook(get(), get(), get(), get()) }

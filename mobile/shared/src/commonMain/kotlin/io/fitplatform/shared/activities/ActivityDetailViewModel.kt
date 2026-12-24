@@ -4,6 +4,7 @@ import androidx.compose.ui.graphics.ImageBitmap
 import io.fitplatform.contracts.api.activity.ActivityShoeDto
 import io.fitplatform.contracts.api.activity.ShoeDto
 import io.fitplatform.contracts.api.activity.Sport
+import io.fitplatform.contracts.api.friends.ReplayDto
 import io.fitplatform.contracts.api.gym.GymSessionDto
 import io.fitplatform.contracts.api.streets.StreetRunDto
 import io.fitplatform.domain.ActivityStoryRepository
@@ -78,13 +79,15 @@ data class ActivityDetailUiState(
     val ghostBusy: Boolean = false,
     val ghostReady: Boolean = false,
     val segment: SegmentState = SegmentState(),
+    /** Friends who ran a part of the same way. */
+    val replays: List<ReplayDto> = emptyList(),
 )
 
 /** Sending a picked stretch; [done] once it is a segment. */
 data class SegmentState(val busy: Boolean = false, val error: String? = null, val done: Boolean = false)
 
 /** This run against [other], an earlier or later one on its route; [duel] once both recordings are here. */
-data class DuelState(val other: ActivitySummary, val duel: Duel? = null, val error: UiText? = null)
+data class DuelState(val other: ActivitySummary? = null, val duel: Duel? = null, val error: UiText? = null, /** Whose run it is, when it is a friend's. */ val friend: String? = null)
 
 /** Changing the name, note and photos. */
 data class StoryState(val busy: Boolean = false, val error: UiText? = null)
@@ -134,6 +137,10 @@ class ActivityDetailViewModel(
         if (streets != null) {
             viewModelScope.launch { streets.observe().collect { t -> _state.update { it.copy(newStreets = t?.runs?.firstOrNull { r -> r.activityId == id }) } } }
             viewModelScope.launch { if (activities.cachedSummary(id)?.let { it.sport == Sport.RUNNING && it.polyline != null } == true) streets.refresh() }
+        }
+        if (games != null) viewModelScope.launch {
+            if (activities.cachedSummary(id)?.let { it.sport == Sport.RUNNING && it.polyline != null } != true) return@launch
+            (games.replays(id) as? Outcome.Success)?.let { r -> _state.update { it.copy(replays = r.value.replays) } }
         }
         if (gym != null) {
             viewModelScope.launch { gym.observe().collect { all -> _state.update { it.copy(gym = all?.firstOrNull { g -> g.activityId == id }) } } }
@@ -235,6 +242,15 @@ class ActivityDetailViewModel(
             val duel = (fetched as? Outcome.Success)?.value?.let { withContext(work) { Duel.of(film(s.charts, s.summary), film(charts(it), other)) } }
             val error = if (duel != null) null else if (fetched is Outcome.Failure) DUEL_FAILED else DUEL_IMPOSSIBLE
             _state.update { if (it.duel?.other?.id == other.id) it.copy(duel = DuelState(other, duel, error)) else it }
+        }
+    }
+
+    /** You and a friend as two dots, both setting off at once. */
+    fun replay(r: ReplayDto) {
+        _state.update { it.copy(duel = DuelState(friend = r.name)) }
+        viewModelScope.launch {
+            val duel = withContext(work) { Duel.of(Film.of(decodePolyline(r.yours.line), r.yours.seconds), Film.of(decodePolyline(r.theirs.line), r.theirs.seconds)) }
+            _state.update { if (it.duel?.friend == r.name) it.copy(duel = DuelState(duel = duel, error = if (duel == null) DUEL_IMPOSSIBLE else null, friend = r.name)) else it }
         }
     }
 

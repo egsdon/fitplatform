@@ -594,6 +594,11 @@ val operationNotes: Map<String, OperationNotes> = mapOf(
         description = "As `friendsGhost`, from door to door. Part of Plus.",
         params = mapOf("id" to ParamNote("The run's id.")),
     ),
+    "friendsReplays" to OperationNotes(
+        summary = "Your run beside those of friends",
+        description = "The longest stretch your run and a friend's have in common, one for each friend whose runs may be raced. Only runs of the last 28 days, and never near where theirs start or end.",
+        params = mapOf("id" to ParamNote("The id of your run.")),
+    ),
     "friendsLive" to OperationNotes(
         summary = "Show a run while it goes on",
         description = "Sent every half minute: how far and how long, never where. Answers with the cheers after `heard`. `done` ends it; ten minutes without a word do too. Part of Plus.",

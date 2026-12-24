@@ -4,12 +4,14 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import io.fitplatform.contracts.api.activity.Sport
 import io.fitplatform.contracts.api.profile.UnitSystem
+import io.fitplatform.contracts.api.streets.TerritoryNewsDto
 import io.fitplatform.domain.ActivityRepository
 import io.fitplatform.domain.ActivityStoryRepository
 import io.fitplatform.domain.ActivitySummary
 import io.fitplatform.domain.AppError
 import io.fitplatform.domain.Outcome
 import io.fitplatform.domain.ProfileRepository
+import io.fitplatform.domain.ServerClock
 import io.fitplatform.domain.StreetsRepository
 import io.fitplatform.domain.userMessage
 import io.fitplatform.shared.UiText
@@ -18,6 +20,8 @@ import io.fitplatform.shared.resources.activities_offline
 import io.fitplatform.shared.trophies.Trophy
 import io.fitplatform.shared.trophies.TrophyMath
 import io.fitplatform.shared.uiText
+import kotlin.time.Duration.Companion.minutes
+import kotlin.time.Instant
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -26,6 +30,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.flowOn
@@ -42,6 +47,9 @@ data class ActivitiesUiState(
     val more: Boolean = false,
     /** The trophy each run earned, the largest when more. */
     val trophies: Map<String, Trophy> = emptyMap(),
+    /** Areas that changed hands lately, and the ids of those that are yours now. */
+    val taken: List<TerritoryNewsDto> = emptyList(),
+    val held: Set<String> = emptySet(),
     val sports: List<Sport> = emptyList(),
     val filter: Sport? = null,
     /** Only those taken out of the feed. */
@@ -60,7 +68,7 @@ class ActivitiesViewModel(
     private val activities: ActivityRepository,
     profiles: ProfileRepository,
     private val work: CoroutineDispatcher = Dispatchers.Default,
-    streets: StreetsRepository? = null,
+    private val streets: StreetsRepository? = null,
     private val story: ActivityStoryRepository? = null,
 ) : ViewModel() {
     private val _state = MutableStateFlow(ActivitiesUiState())
@@ -71,6 +79,9 @@ class ActivitiesViewModel(
 
     /** Whether more were asked for and haven't come yet. */
     private var asking = false
+
+    /** When the town was asked for, and after which run: it is a lot to ask for each time. */
+    private var town: Pair<Instant, String?>? = null
 
     init {
         viewModelScope.launch {
@@ -100,6 +111,10 @@ class ActivitiesViewModel(
     }
 
     init {
+        if (streets != null) viewModelScope.launch {
+            streets.observe().map { t -> t?.territory?.let { now -> now.news to now.areas.filter { it.yours }.mapTo(HashSet()) { it.id } } }.flowOn(work).distinctUntilChanged()
+                .collect { now -> _state.update { it.copy(taken = now?.first.orEmpty(), held = now?.second.orEmpty()) } }
+        }
         viewModelScope.launch {
             combine(activities.observe(), profiles.observe(), streets?.observe() ?: flowOf(null)) { all, p, town ->
                 val zone = p?.timezone?.let { runCatching { TimeZone.of(it) }.getOrNull() } ?: TimeZone.currentSystemDefault()
@@ -167,7 +182,16 @@ class ActivitiesViewModel(
                     )
                 }
             }
+            if (result is Outcome.Success) askTown()
         }
+    }
+
+    private suspend fun askTown() {
+        val newest = activities.observe().first().filter { it.sport == Sport.RUNNING && it.polyline != null }.maxByOrNull { it.startAt }?.id ?: return
+        val now = ServerClock.now()
+        if (town?.let { (at, run) -> run == newest && now - at < TOWN_EVERY } == true) return
+        town = now to newest
+        if (streets?.refresh() is Outcome.Failure) town = null
     }
 
     fun dismissMessage() = _state.update { it.copy(message = null) }
@@ -175,6 +199,7 @@ class ActivitiesViewModel(
     companion object {
         /** How many are read from the phone at a time. */
         const val PAGE = 30
+        private val TOWN_EVERY = 15.minutes
         val OFFLINE: UiText = uiText(Res.string.activities_offline)
     }
 }

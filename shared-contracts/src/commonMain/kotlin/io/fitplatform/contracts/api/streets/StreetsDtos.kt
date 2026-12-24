@@ -2,6 +2,7 @@ package io.fitplatform.contracts.api.streets
 
 import io.fitplatform.contracts.api.IsoInstantSerializer
 import kotlin.time.Instant
+import kotlinx.datetime.LocalDate
 import kotlinx.serialization.Serializable
 
 enum class StreetsStatus {
@@ -106,6 +107,22 @@ data class AreaDto(
 @Serializable
 data class StreetSharingRequest(val sharing: Boolean)
 
+/** An area a run won. [from]: who had it before; null when it was nobody's. */
+@Serializable
+data class WonAreaDto(val id: String, val name: String? = null, val from: String? = null)
+
+/**
+ * Areas that changed hands with one run of the last [DAYS] days. Yours has its [runId], and every area it won; someone
+ * else's has their name in [by], and only what they took from you. Only the day is told, never the hour.
+ */
+@Serializable
+data class TerritoryNewsDto(val day: LocalDate, val by: String? = null, val runId: String? = null, val areas: List<WonAreaDto>) {
+    companion object {
+        const val DAYS = 7
+        const val MOST = 20
+    }
+}
+
 /**
  * The streets you keep: one is yours for [DAYS] days after your last run on it. [held] are all of those, [often] the ones
  * run on [OFTEN] days or more in that time; both encoded polylines. [streets]: how many with a name are mostly yours.
@@ -131,6 +148,8 @@ data class TerritoryDto(
     /** The streets someone else holds the most of, those easiest to take first. */
     val toTake: List<StreetToTakeDto> = emptyList(),
     val areas: List<AreaDto> = emptyList(),
+    /** Newest first. */
+    val news: List<TerritoryNewsDto> = emptyList(),
 ) {
     companion object {
         const val DAYS = 30

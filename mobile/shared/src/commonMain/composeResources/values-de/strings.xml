@@ -1735,6 +1735,23 @@
     <string name="move_claim">Noch %1$s, dann ist es deins</string>
     <string name="plus_card_line">Rennen gegen dich, Live-Läufe und mehr</string>
     <string name="feed_me">%1$s (Ich)</string>
+    <string name="replay_title">Freunde auf diesem Weg</string>
+    <string name="replay_faster">Du warst %1$s schneller</string>
+    <string name="replay_slower">Du warst %1$s langsamer</string>
+    <string name="won_from">%1$s abgenommen</string>
+    <plurals name="won_more">
+        <item quantity="one">%1$d weiteres Gebiet</item>
+        <item quantity="other">%1$d weitere Gebiete</item>
+    </plurals>
+    <string name="won_area">%1$s gehört dir</string>
+    <plurals name="won_areas">
+        <item quantity="one">%1$d Gebiet gewonnen</item>
+        <item quantity="other">%1$d Gebiete gewonnen</item>
+    </plurals>
+    <string name="taken_area">%1$s hat dir %2$s abgenommen</string>
+    <string name="taken_areas">%1$s hat dir %2$d Gebiete abgenommen</string>
+    <string name="taken_back">Gehört wieder dir</string>
+    <string name="taken_win">Zurückholen</string>
     <plurals name="run_points">
         <item quantity="one">+%1$d Punkt</item>
         <item quantity="other">+%1$d Punkte</item>

@@ -38,6 +38,9 @@ import io.fitplatform.contracts.api.activity.Sport
 import io.fitplatform.contracts.api.friends.CheeredRunDto
 import io.fitplatform.contracts.api.friends.FriendRunDto
 import io.fitplatform.contracts.api.profile.UnitSystem
+import io.fitplatform.contracts.api.streets.TerritoryNewsDto
+import io.fitplatform.contracts.api.streets.WonAreaDto
+import io.fitplatform.shared.Dates
 import io.fitplatform.shared.calendar.ConfirmDialog
 import io.fitplatform.designsystem.EmptyState
 import io.fitplatform.designsystem.FitCard
@@ -73,6 +76,7 @@ import io.fitplatform.shared.resources.activities_empty_text
 import io.fitplatform.shared.resources.activities_empty_title
 import io.fitplatform.shared.resources.activities_filter
 import io.fitplatform.shared.resources.activities_filter_all
+import io.fitplatform.shared.resources.area_none
 import io.fitplatform.shared.resources.detail_distance
 import io.fitplatform.shared.resources.detail_time
 import io.fitplatform.shared.resources.feed_hidden
@@ -88,6 +92,12 @@ import io.fitplatform.shared.resources.run_edit
 import io.fitplatform.shared.resources.run_menu
 import io.fitplatform.shared.resources.run_points
 import io.fitplatform.shared.resources.tab_activities
+import io.fitplatform.shared.resources.taken_area
+import io.fitplatform.shared.resources.taken_areas
+import io.fitplatform.shared.resources.taken_back
+import io.fitplatform.shared.resources.taken_win
+import io.fitplatform.shared.resources.won_area
+import io.fitplatform.shared.resources.won_areas
 import io.fitplatform.shared.trophies.Trophy
 import io.fitplatform.shared.trophies.TrophyBadge
 import io.fitplatform.shared.ui.PageTitle
@@ -95,9 +105,14 @@ import io.fitplatform.shared.ui.SkyTop
 import io.fitplatform.shared.ui.TestTags
 import io.fitplatform.shared.ui.loadingPart
 import io.fitplatform.shared.ui.messagePart
+import kotlin.time.Duration.Companion.seconds
 import kotlin.time.Instant
+import kotlinx.datetime.DatePeriod
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
+import kotlinx.datetime.atStartOfDayIn
+import kotlinx.datetime.plus
+import kotlinx.datetime.toLocalDateTime
 import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.koinInject
@@ -108,7 +123,7 @@ import org.koin.compose.viewmodel.koinViewModel
  * [ActivitiesPanes]): the activity that pane shows, if any, is marked.
  */
 @Composable
-fun ActivitiesScreen(onOpen: (String) -> Unit, modifier: Modifier = Modifier, chosen: Chosen? = null, onRecord: () -> Unit = {}, onOpenPerson: (String) -> Unit = {}, onEdit: (String) -> Unit = {}) {
+fun ActivitiesScreen(onOpen: (String) -> Unit, modifier: Modifier = Modifier, chosen: Chosen? = null, onRecord: () -> Unit = {}, onOpenPerson: (String) -> Unit = {}, onEdit: (String) -> Unit = {}, onOpenArea: (String) -> Unit = {}) {
     val vm = koinViewModel<ActivitiesViewModel>()
     val s by vm.state.collectAsStateWithLifecycle()
     val friendsVm = koinViewModel<FriendsViewModel>()
@@ -134,10 +149,12 @@ fun ActivitiesScreen(onOpen: (String) -> Unit, modifier: Modifier = Modifier, ch
     val now = ServerClock.now()
     // By the week each started in, where it happened: that week's Monday.
     // While older ones are still to come the last week may lack some, and its total with them, so it waits for those.
-    val weeks = remember(s.activities, s.more, zone, f.friends?.runs, s.filter, s.hidden) {
-        Feed.weeks(s.activities.filter { it.hidden == s.hidden }, s.more, f.friends?.runs.orEmpty().takeIf { !s.hidden && (s.filter == null || s.filter == Sport.RUNNING) }.orEmpty(), zone)
+    val weeks = remember(s.activities, s.more, zone, f.friends?.runs, s.taken, s.filter, s.hidden) {
+        val others = !s.hidden && (s.filter == null || s.filter == Sport.RUNNING)
+        Feed.weeks(s.activities.filter { it.hidden == s.hidden }, s.more, f.friends?.runs.orEmpty().takeIf { others }.orEmpty(), zone, s.taken.takeIf { others }.orEmpty(), now)
     }
     val items = remember(weeks) { weeks.flatMap { it.second } }
+    val won = remember(s.taken) { s.taken.filter { it.runId != null }.associate { it.runId!! to it.areas } }
     val social = remember(f.friends?.cheers) { f.friends?.cheers.orEmpty().associateBy { it.id } }
     LaunchedEffect(f.raceReady) {
         if (f.raceReady) {
@@ -175,11 +192,12 @@ fun ActivitiesScreen(onOpen: (String) -> Unit, modifier: Modifier = Modifier, ch
                 )
             }
             else -> {
-                itemsIndexed(items, key = { _, it -> it.id }, contentType = { _, it -> if (it.own != null) "card" else "friend" }) { i, item ->
+                itemsIndexed(items, key = { _, it -> it.id }, contentType = { _, it -> if (it.own != null) "card" else if (it.taken != null) "taken" else "friend" }) { i, item ->
                     // Some before the end, so the older ones are there by the time it is reached.
                     if (s.more && i == items.size - EARLY) LaunchedEffect(s.activities.size) { vm.more() }
                     PagePart(Modifier.padding(bottom = 14.dp)) {
-                        item.own?.let { a -> ActivityCard(a, me?.displayName.orEmpty(), photo.photo, s.units, ActivityFormat.feedTime(a.startAt, a.utcOffsetS, zone, now), s.trophies[a.id], chosen, social[a.id], { talk = a.id }, onMenu = { menu = a }) { onOpen(a.id) } }
+                        item.own?.let { a -> ActivityCard(a, me?.displayName.orEmpty(), photo.photo, s.units, ActivityFormat.feedTime(a.startAt, a.utcOffsetS, zone, now), s.trophies[a.id], chosen, social[a.id], { talk = a.id }, onMenu = { menu = a }, won = won[a.id].orEmpty()) { onOpen(a.id) } }
+                        item.taken?.let { TakenCard(it, s.held, now.toLocalDateTime(zone).date, onOpenArea) }
                         item.theirs?.let { r ->
                             FriendRunCard(
                                 r, s.units, ActivityFormat.feedTime(r.startAt, r.utcOffsetS, zone, now), f.busy,
@@ -242,20 +260,23 @@ private fun RunMenu(a: ActivitySummary, onEdit: () -> Unit, onHide: () -> Unit, 
     }
 }
 
-/** One of yours or a friend's. */
-internal class FeedItem(val own: ActivitySummary? = null, val theirs: FriendRunDto? = null) {
-    val id: String get() = own?.id ?: theirs!!.id
-    val startAt: Instant get() = own?.startAt ?: theirs!!.startAt
-    val utcOffsetS: Int? get() = if (own != null) own.utcOffsetS else theirs!!.utcOffsetS
+/** One of yours, a friend's, or the areas someone took from you. */
+internal class FeedItem private constructor(val id: String, val startAt: Instant, val utcOffsetS: Int?, val own: ActivitySummary? = null, val theirs: FriendRunDto? = null, val taken: TerritoryNewsDto? = null) {
+    constructor(own: ActivitySummary) : this(own.id, own.startAt, own.utcOffsetS, own = own)
+    constructor(theirs: FriendRunDto) : this(theirs.id, theirs.startAt, theirs.utcOffsetS, theirs = theirs)
+
+    /** Only its day is known, so it comes before that day's runs. */
+    constructor(taken: TerritoryNewsDto, zone: TimeZone, now: Instant) :
+        this("taken-${taken.day}-${taken.by}-${taken.areas.first().id}", minOf(taken.day.plus(DatePeriod(days = 1)).atStartOfDayIn(zone) - 1.seconds, now), null, taken = taken)
 }
 
 internal object Feed {
     /** Everyone's by the week each started in, by its Monday, the newest first. While [more] of yours are to come, the last week waits for them. */
-    fun weeks(own: List<ActivitySummary>, more: Boolean, theirs: List<FriendRunDto>, zone: TimeZone): List<Pair<LocalDate, List<FeedItem>>> {
+    fun weeks(own: List<ActivitySummary>, more: Boolean, theirs: List<FriendRunDto>, zone: TimeZone, taken: List<TerritoryNewsDto> = emptyList(), now: Instant = Instant.DISTANT_FUTURE): List<Pair<LocalDate, List<FeedItem>>> {
         fun monday(i: FeedItem) = TrainingFormat.monday(ActivityFormat.localStart(i.startAt, i.utcOffsetS, zone).date)
-        val mine = own.map { FeedItem(own = it) }.groupBy(::monday).toList().let { if (more && it.size > 1) it.dropLast(1) else it }.toMap()
+        val mine = own.map { FeedItem(it) }.groupBy(::monday).toList().let { if (more && it.size > 1) it.dropLast(1) else it }.toMap()
         val until = if (more) mine.keys.minOrNull() else null
-        val friends = theirs.map { FeedItem(theirs = it) }.groupBy(::monday).filterKeys { until == null || it >= until }
+        val friends = (theirs.map { FeedItem(it) } + taken.filter { it.runId == null && it.areas.isNotEmpty() }.map { FeedItem(it, zone, now) }).groupBy(::monday).filterKeys { until == null || it >= until }
         return (mine.keys + friends.keys).sortedDescending().map { week -> week to (mine[week].orEmpty() + friends[week].orEmpty()).sortedByDescending { it.startAt } }
     }
 }
@@ -275,7 +296,7 @@ internal fun FeedWho(name: String, photo: ImageBitmap?, over: UiText, modifier: 
 
 /** One of your activities in the feed: you and when, its name, your note, its numbers, and what it looked like. */
 @Composable
-internal fun ActivityCard(a: ActivitySummary, me: String, photo: ImageBitmap?, units: UnitSystem, over: UiText, trophy: Trophy? = null, chosen: Chosen? = null, friends: CheeredRunDto? = null, onTalk: () -> Unit = {}, onMenu: (() -> Unit)? = null, onClick: () -> Unit) {
+internal fun ActivityCard(a: ActivitySummary, me: String, photo: ImageBitmap?, units: UnitSystem, over: UiText, trophy: Trophy? = null, chosen: Chosen? = null, friends: CheeredRunDto? = null, onTalk: () -> Unit = {}, onMenu: (() -> Unit)? = null, won: List<WonAreaDto> = emptyList(), onClick: () -> Unit) {
     val marked = chosen?.let { it.id == a.id }
     FitCard(Modifier.fillMaxWidth().testTag(TestTags.ACTIVITY_CARD).marked(marked), onClick = onClick, padding = PaddingValues(0.dp), color = if (marked == true) FitColors.Raised else FitColors.Top) {
         Column(Modifier.padding(horizontal = 18.dp, vertical = 16.dp)) {
@@ -288,6 +309,7 @@ internal fun ActivityCard(a: ActivitySummary, me: String, photo: ImageBitmap?, u
                 Text(a.name.ifBlank { ActivityFormat.sportLabel(a.sport).resolve() }, Modifier.weight(1f), style = MaterialTheme.typography.titleLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 if (points > 0) Text(pluralStringResource(Res.plurals.run_points, points, points), Modifier.testTag(TestTags.RUN_POINTS), style = MaterialTheme.typography.titleMedium, color = FitColors.Accent)
             }
+            if (won.isNotEmpty()) Text(if (won.size == 1) stringResource(Res.string.won_area, won.single().name ?: stringResource(Res.string.area_none)) else pluralStringResource(Res.plurals.won_areas, won.size, won.size), Modifier.padding(top = 4.dp), style = MaterialTheme.typography.bodyLarge, color = FitColors.Accent)
             a.note?.let { Text(it, Modifier.padding(top = 4.dp), style = MaterialTheme.typography.bodyLarge, maxLines = 3, overflow = TextOverflow.Ellipsis) }
             val size = ActivityFormat.size(a, units)?.let { StatValue(it.resolve(), stringResource(if ((a.distanceM ?: 0.0) > 0) Res.string.detail_distance else Res.string.detail_time)) }
             StatGrid((listOfNotNull(size) + mainStats(a, units)).take(3), Modifier.padding(top = 12.dp), style = MaterialTheme.typography.titleLarge)
@@ -295,6 +317,23 @@ internal fun ActivityCard(a: ActivitySummary, me: String, photo: ImageBitmap?, u
         // Without a photo or a way there is nothing to see.
         if (a.photos.isNotEmpty() || a.polyline != null) RunMedia(a, Modifier.fillMaxWidth().height(if (a.photos.isNotEmpty()) 240.dp else 180.dp))
         if (friends != null) Column(Modifier.fillMaxWidth().clickable(onClick = onTalk).padding(horizontal = 18.dp).padding(bottom = 16.dp)) { FriendsUnderRun(friends) }
+    }
+}
+
+/** Someone took areas from you: which, and the way to win one back. [held] are yours again. */
+@Composable
+private fun TakenCard(t: TerritoryNewsDto, held: Set<String>, today: LocalDate, onOpenArea: (String) -> Unit) {
+    val none = stringResource(Res.string.area_none)
+    val left = t.areas.filter { it.id !in held }
+    FitCard(Modifier.fillMaxWidth().testTag(TestTags.AREA_TAKEN), padding = PaddingValues(horizontal = 18.dp, vertical = 16.dp), color = FitColors.Top) {
+        FeedWho(t.by.orEmpty(), null, Dates.dayWords(t.day, today))
+        Text(
+            if (t.areas.size == 1) stringResource(Res.string.taken_area, t.by.orEmpty(), t.areas.single().name ?: none) else stringResource(Res.string.taken_areas, t.by.orEmpty(), t.areas.size),
+            Modifier.padding(top = 12.dp), style = MaterialTheme.typography.titleLarge,
+        )
+        if (t.areas.size > 1) t.areas.mapNotNull { it.name }.distinct().take(3).takeIf { it.isNotEmpty() }?.let { Text(it.joinToString(), Modifier.padding(top = 4.dp), style = MaterialTheme.typography.bodyMedium, color = FitColors.Muted) }
+        if (left.isEmpty()) Text(stringResource(Res.string.taken_back), Modifier.padding(top = 10.dp), style = MaterialTheme.typography.titleMedium, color = FitColors.Accent)
+        else FitPrimaryButton(stringResource(Res.string.taken_win), { onOpenArea(left.first().id) }, Modifier.fillMaxWidth().padding(top = 14.dp).testTag(TestTags.AREA_BACK))
     }
 }
 

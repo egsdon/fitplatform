@@ -144,12 +144,17 @@ import org.maplibre.spatialk.geojson.Position
 
 /** The town as a board: whose each part of it is, on a map to move around, and what to do about it. */
 @Composable
-fun TerritoryScreen(onBack: () -> Unit, onWay: (String) -> Unit, onRecord: () -> Unit) {
+fun TerritoryScreen(onBack: () -> Unit, onWay: (String) -> Unit, onRecord: () -> Unit, area: String? = null) {
     val vm = koinViewModel<TerritoryViewModel>()
     val s by vm.state.collectAsStateWithLifecycle()
     // Only where it may already: this page asks for nothing.
     val access = rememberLocationAccess { }
-    LaunchedEffect(Unit) { if (access.allowed()) vm.locate() }
+    var opened by rememberSaveable { mutableStateOf(false) }
+    LaunchedEffect(Unit) {
+        if (access.allowed()) vm.locate()
+        if (!opened) area?.let(vm::pick)
+        opened = true
+    }
     val town = s.town
     val bounds = s.bounds
     if (town?.status != StreetsStatus.READY || bounds == null) {

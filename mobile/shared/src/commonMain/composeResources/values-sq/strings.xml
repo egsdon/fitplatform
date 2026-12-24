@@ -1763,6 +1763,23 @@
     <string name="move_claim">Edhe %1$s dhe bëhet e jotja</string>
     <string name="plus_card_line">Gara me veten, vrapime live dhe më shumë</string>
     <string name="feed_me">%1$s (Unë)</string>
+    <string name="replay_title">Miqtë në këtë rrugë</string>
+    <string name="replay_faster">Ishe %1$s më i shpejtë</string>
+    <string name="replay_slower">Ishe %1$s më i ngadaltë</string>
+    <string name="won_from">Marrë nga %1$s</string>
+    <plurals name="won_more">
+        <item quantity="one">%1$d zonë tjetër</item>
+        <item quantity="other">%1$d zona të tjera</item>
+    </plurals>
+    <string name="won_area">%1$s është e jotja</string>
+    <plurals name="won_areas">
+        <item quantity="one">Fitove %1$d zonë</item>
+        <item quantity="other">Fitove %1$d zona</item>
+    </plurals>
+    <string name="taken_area">%1$s të mori %2$s</string>
+    <string name="taken_areas">%1$s të mori %2$d zona</string>
+    <string name="taken_back">Përsëri e jotja</string>
+    <string name="taken_win">Merre prapa</string>
     <plurals name="run_points">
         <item quantity="one">+%1$d pikë</item>
         <item quantity="other">+%1$d pikë</item>

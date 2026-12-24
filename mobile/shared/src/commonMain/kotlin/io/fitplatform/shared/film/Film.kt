@@ -3,6 +3,7 @@ package io.fitplatform.shared.film
 import io.fitplatform.domain.ActivitySummary
 import io.fitplatform.shared.activities.ChartData
 import io.fitplatform.shared.activities.ChartMetric
+import io.fitplatform.shared.record.Tracker
 
 /** Where the run was at one moment of its film. [speedMps] and [heart] are over the stretch just run. */
 data class FilmMoment(val index: Int, val at: Pair<Double, Double>, val meters: Double?, val seconds: Double, val speedMps: Double?, val heart: Int?)
@@ -103,6 +104,14 @@ class Film private constructor(
         private const val STANDING_MPS = 0.4
         private const val STRETCH_S = 60.0
         private const val HILLS = 90
+
+        /** Only where someone was, and after how many seconds; null for a way that goes nowhere. */
+        fun of(points: List<Pair<Double, Double>>, seconds: List<Int>): Film? {
+            if (points.size < 2 || points.size != seconds.size || seconds.last() <= 0) return null
+            val meters = DoubleArray(points.size)
+            for (i in 1..points.lastIndex) meters[i] = meters[i - 1] + Tracker.meters(points[i - 1].first, points[i - 1].second, points[i].first, points[i].second)
+            return if (meters.last() <= 0) null else Film(points, DoubleArray(seconds.size) { seconds[it].toDouble() }, meters, null, null, seconds.last().toDouble())
+        }
 
         /** Null without a recorded route, or for a run that went nowhere. */
         fun of(charts: ChartData, run: ActivitySummary): Film? {

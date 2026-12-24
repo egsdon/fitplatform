@@ -156,13 +156,14 @@ import org.koin.core.parameter.parametersOf
 import kotlin.math.roundToLong
 
 @Composable
-fun ActivityDetailScreen(id: String, onBack: () -> Unit, onOpenActivity: (String) -> Unit = {}, onWriteGym: () -> Unit = {}, onOpenStreets: () -> Unit = {}, onRecord: () -> Unit = {}, edit: Boolean = false) {
+fun ActivityDetailScreen(id: String, onBack: () -> Unit, onOpenActivity: (String) -> Unit = {}, onWriteGym: () -> Unit = {}, onOpenStreets: () -> Unit = {}, onRecord: () -> Unit = {}, edit: Boolean = false, /** Just recorded: what it brought comes first. */ done: Boolean = false) {
     // Keyed by the activity: beside the list (ActivitiesPanes) one screen shows one activity after another.
     val vm = koinViewModel<ActivityDetailViewModel>(key = "activity-$id") { parametersOf(id) }
     val s by vm.state.collectAsStateWithLifecycle()
     var fullScreen by rememberSaveable(id) { mutableStateOf(false) }
     var sharing by rememberSaveable(id) { mutableStateOf(false) }
     var editing by rememberSaveable(id) { mutableStateOf(edit) }
+    var summing by rememberSaveable(id) { mutableStateOf(done) }
     var replaying by rememberSaveable(id) { mutableStateOf(false) }
     val charts = s.charts
     // One cursor for every chart and the map, so they all read the same moment. It is asked for only where it is
@@ -255,6 +256,7 @@ fun ActivityDetailScreen(id: String, onBack: () -> Unit, onOpenActivity: (String
                     }
                     s.newStreets?.let { new -> part(key = "streets", top = 12.dp) { NewStreets(new, s.units, onOpenStreets) } }
                     s.race?.let { race -> part(key = "route", top = 30.dp) { RouteRaceSection(race, zone, thisYear, onOpenActivity, onRace = if (film == null) null else ({ picking = true })) } }
+                    if (s.replays.isNotEmpty()) part(key = "friends", top = 24.dp) { ReplaySection(s.replays, s.units, vm::replay) }
                     if (summary.sport == Sport.RUNNING && recorded != null) part(key = "again", top = 14.dp) {
                         FitPrimaryButton(stringResource(Res.string.ghost_own), { plus.need(vm::raceBest) }, Modifier.fillMaxWidth().testTag(TestTags.GHOST_OWN), loading = s.ghostBusy)
                         if (charts.distance != null) FitSecondaryButton(stringResource(Res.string.segment_pick), { plus.need { segment = true } }, Modifier.fillMaxWidth().padding(top = 8.dp).testTag(TestTags.SEGMENT_PICK))
@@ -289,6 +291,7 @@ fun ActivityDetailScreen(id: String, onBack: () -> Unit, onOpenActivity: (String
         }
     }
     if (segment && charts != null) SegmentSheet(charts, s.units, s.segment, vm::makeSegment, onMade = { segment = false; vm.segmentSeen(); onOpenStreets() }) { segment = false; vm.segmentSeen() }
+    if (summing && summary != null) RunDoneSheet(id, onAdd = { vm.editing(); editing = true }) { summing = false }
     if (editing && summary != null) EditRunSheet(summary, s.story, vm) { editing = false }
     s.race?.takeIf { picking }?.let { race -> RaceAgainstSheet(race, zone, thisYear, onPick = { picking = false; vm.raceAgainst(it) }) { picking = false } }
     s.duel?.let { duel -> if (summary != null) DuelDialog(duel, summary, s.units, zone, thisYear, vm::endRace) }

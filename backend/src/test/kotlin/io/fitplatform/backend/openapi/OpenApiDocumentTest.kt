@@ -453,6 +453,8 @@ class OpenApiDocumentTest : IntegrationTest() {
         val battle = perform(get(ApiPaths.FRIENDS, runner.accessToken)).decode<FriendsDto>().battles.single()
         api.call("friendsAnswerBattle", 200, put(ApiPaths.friendsBattle(battle.id), BattleAnswerRequest(true), runner.accessToken))
         api.call("friendsAnswerBattle", 404, put(ApiPaths.friendsBattle(battle.id), BattleAnswerRequest(true), runner.accessToken))
+        api.call("friendsReplays", 200, get(ApiPaths.activityReplays(shared.id), token))
+        api.call("friendsReplays", 404, get(ApiPaths.activityReplays(UUID.randomUUID().toString()), token))
         api.call("friendsOwnGhost", 200, get(ApiPaths.activityGhost(shared.id), token))
         api.call("friendsOwnGhost", 404, get(ApiPaths.activityGhost(UUID.randomUUID().toString()), token))
         api.call("friendsLive", 200, post(ApiPaths.FRIENDS_LIVE, LiveUpdateRequest(kotlin.time.Clock.System.now(), 500.0, 150), token))

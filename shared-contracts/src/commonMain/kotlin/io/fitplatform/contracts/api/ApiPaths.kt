@@ -57,6 +57,8 @@ object ApiPaths {
     const val ACTIVITY = "$ACTIVITIES/{id}"
     const val ACTIVITY_STREAMS = "$ACTIVITIES/{id}/streams"
     /** `GET` your own run to race, both ends included. */
+    const val ACTIVITY_REPLAYS = "$ACTIVITIES/{id}/replays"
+    fun activityReplays(id: String) = "$ACTIVITIES/$id/replays"
     const val ACTIVITY_GHOST = "$ACTIVITIES/{id}/ghost"
     fun activityGhost(id: String) = "$ACTIVITIES/$id/ghost"
     /** `PUT` an `ActivityShoeDto`: the shoe the run was done in, or none. */

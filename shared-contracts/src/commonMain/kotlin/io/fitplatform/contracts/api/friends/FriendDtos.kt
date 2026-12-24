@@ -127,6 +127,24 @@ data class GhostDto(val runId: String, val name: String, val line: String, val s
     }
 }
 
+/** A way, an encoded polyline, and when someone was at each of its points, in seconds from the first, standing still left out. */
+@Serializable
+data class TrackDto(val line: String, val seconds: List<Int>)
+
+/** The longest stretch, [meters], that one of your runs and a friend's have in common, each as it was run. It never reaches where theirs started or ended. */
+@Serializable
+data class ReplayDto(val runId: String, val name: String, val meters: Int, val yours: TrackDto, val theirs: TrackDto)
+
+/** One for each friend whose runs may be raced, the longest first. */
+@Serializable
+data class ReplaysDto(val replays: List<ReplayDto> = emptyList()) {
+    companion object {
+        /** A shorter stretch says little. */
+        const val LEAST_M = 1_000
+        const val MOST = 5
+    }
+}
+
 @Serializable
 data class CheeredRunDto(
     val id: String,

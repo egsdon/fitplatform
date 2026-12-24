@@ -31,6 +31,7 @@ import io.fitplatform.contracts.api.friends.LiveCheerRequest
 import io.fitplatform.contracts.api.friends.LiveUpdateRequest
 import io.fitplatform.contracts.api.friends.NewCrewRequest
 import io.fitplatform.contracts.api.friends.RelayRequest
+import io.fitplatform.contracts.api.friends.ReplaysDto
 import io.fitplatform.contracts.api.friends.RivalRequest
 import io.fitplatform.contracts.api.friends.RunSharingRequest
 import io.fitplatform.contracts.api.friends.SeasonEndDto
@@ -275,6 +276,9 @@ class FriendsController(
 
     @GetMapping(ApiPaths.ACTIVITY_GHOST)
     fun ownGhost(@AuthenticationPrincipal jwt: Jwt, @PathVariable id: UUID): GhostDto = runs.own(jwt.userId(), id)
+
+    @GetMapping(ApiPaths.ACTIVITY_REPLAYS)
+    fun replays(@AuthenticationPrincipal jwt: Jwt, @PathVariable id: UUID): ReplaysDto = runs.replays(jwt.userId(), id)
 
     @PostMapping(ApiPaths.FRIENDS_BATTLES)
     fun askBattle(@AuthenticationPrincipal jwt: Jwt, @RequestBody request: BattleRequest): FriendsDto = after(jwt) { battles.ask(it, id(request.crewId, "Crew")) }

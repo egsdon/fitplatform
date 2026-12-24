@@ -1988,6 +1988,23 @@
     <string name="plus_short">Plus</string>
     <string name="plus_card_line">Race yourself, live runs and more</string>
     <string name="feed_me">%1$s (Me)</string>
+    <string name="replay_title">Friends on this way</string>
+    <string name="replay_faster">You were %1$s faster</string>
+    <string name="replay_slower">You were %1$s slower</string>
+    <string name="won_from">Taken from %1$s</string>
+    <plurals name="won_more">
+        <item quantity="one">%1$d more area</item>
+        <item quantity="other">%1$d more areas</item>
+    </plurals>
+    <string name="won_area">%1$s is yours</string>
+    <plurals name="won_areas">
+        <item quantity="one">Won %1$d area</item>
+        <item quantity="other">Won %1$d areas</item>
+    </plurals>
+    <string name="taken_area">%1$s took %2$s from you</string>
+    <string name="taken_areas">%1$s took %2$d areas from you</string>
+    <string name="taken_back">Yours again</string>
+    <string name="taken_win">Win back</string>
     <plurals name="run_points">
         <item quantity="one">+%1$d point</item>
         <item quantity="other">+%1$d points</item>

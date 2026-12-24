@@ -23,6 +23,7 @@ import io.fitplatform.contracts.api.friends.FriendsDto
 import io.fitplatform.contracts.api.friends.GhostDto
 import io.fitplatform.contracts.api.friends.InviteDto
 import io.fitplatform.contracts.api.friends.NewCrewRequest
+import io.fitplatform.contracts.api.friends.ReplaysDto
 import io.fitplatform.contracts.api.friends.RivalRequest
 import io.fitplatform.contracts.api.friends.RunSharingRequest
 import io.fitplatform.contracts.rank.Challenges
@@ -208,6 +209,16 @@ class FriendsTogetherApiTest : IntegrationTest() {
         assertTrue(meters in 3_800.0..4_800.0, "$meters")
         assertEquals(10.0 / 3, meters / g.seconds.last(), 0.1)
         ghost(register(displayName = "Stranger")).problem(404)
+
+        // Both ran it: the part of hers that may be seen, beside the same part of mine.
+        val mine = run(me, Clock.System.now() - 2.days, 5_200.0)
+        fun replays(who: TokenResponse, run: String) = perform(get(ApiPaths.activityReplays(run), who.accessToken))
+        val r = replays(me, mine).decode<ReplaysDto>().replays.single()
+        assertEquals("Ana" to id, r.name to r.runId)
+        assertTrue(r.meters in 3_700..4_800, "${r.meters}")
+        assertEquals(decodePolyline(r.yours.line).size, r.yours.seconds.size)
+        assertEquals(r.meters / (10.0 / 3), r.theirs.seconds.last().toDouble(), 30.0)
+        replays(ana, mine).problem(404)
 
         assertFalse(perform(put(ApiPaths.FRIENDS_SHARING, RunSharingRequest(false), ana.accessToken)).decode<FriendsDto>().racing)
         assertFalse(share(ana, null).racing, "hidden once, racing has to be allowed again")

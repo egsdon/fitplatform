@@ -44,6 +44,7 @@ import kotlin.math.cos
 import kotlin.math.roundToInt
 import kotlin.math.sin
 import kotlin.random.Random
+import kotlin.time.Duration.Companion.days
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Instant
 import kotlin.time.toJavaInstant
@@ -65,6 +66,9 @@ import org.springframework.web.bind.annotation.RequestParam
 import org.springframework.web.bind.annotation.RestController
 
 class StreetRun(val id: UUID, val startAt: Instant, val lat: Double, val lng: Double, val change: Long, /** Too fast for anyone's legs all along: a ride or a drive saved as a run. */ val onFoot: Boolean = true)
+
+/** Someone who plays, and the town they run in: null while it has to be worked out. [changed] is another number with each run more or less. */
+class PlayerRow(val id: UUID, val name: String, val timezone: String, val city: String?, val changed: Long)
 
 /** What a run did in town: the pieces of street it went along, and where it began and ended. */
 class RunStreets(val pieces: Set<Int>, val ends: List<Pair<Double, Double>>)
@@ -93,13 +97,18 @@ class StreetsRepository(private val jdbc: JdbcClient) {
     private val list = ListSerializer(SavedStreet.serializer())
 
     /** Every run outside, oldest first. */
-    fun runs(userId: UUID): List<StreetRun> = jdbc.sql(
+    fun runs(userId: UUID): List<StreetRun> = runs(listOf(userId), null)[userId].orEmpty()
+
+    /** The same for several people, those since [from] only. */
+    fun runs(of: Collection<UUID>, from: Instant?): Map<UUID, List<StreetRun>> = jdbc.sql(
         """
-        select id, start_at, start_lat, start_lng, change_seq, coalesce(avg_speed_mps, 0) <= ${PointRun.FASTEST_MPS} as on_foot from activity
-        where user_id = :u and sport = 'RUNNING' and source <> 'MANUAL' and deleted_at is null and start_lat is not null and start_lng is not null
+        select user_id, id, start_at, start_lat, start_lng, change_seq, coalesce(avg_speed_mps, 0) <= ${PointRun.FASTEST_MPS} as on_foot from activity
+        where user_id = any(cast(:of as uuid[])) and sport = 'RUNNING' and source <> 'MANUAL' and deleted_at is null and start_lat is not null and start_lng is not null
+        and start_at >= coalesce(cast(:from as timestamptz), '-infinity')
         order by start_at, id
         """,
-    ).param("u", userId).query { rs, _ -> StreetRun(rs.uuid("id"), rs.instant("start_at"), rs.getDouble("start_lat"), rs.getDouble("start_lng"), rs.getLong("change_seq"), rs.getBoolean("on_foot")) }.list()
+    ).param("of", of.joinToString(",", "{", "}")).param("from", from?.toOffsetDateTime()).query { rs, _ -> rs.uuid("user_id") to StreetRun(rs.uuid("id"), rs.instant("start_at"), rs.getDouble("start_lat"), rs.getDouble("start_lng"), rs.getLong("change_seq"), rs.getBoolean("on_foot")) }.list()
+        .groupBy({ it.first }, { it.second })
 
     fun shares(userId: UUID): Boolean =
         jdbc.sql("select share_streets from user_profile where user_id = :u").param("u", userId).query(Boolean::class.java).optional().orElse(false)
@@ -108,9 +117,19 @@ class StreetsRepository(private val jdbc: JdbcClient) {
         jdbc.sql("update user_profile set share_streets = :on where user_id = :u").param("on", on).param("u", userId).update()
     }
 
-    /** Everyone who plays, with their name. */
-    fun sharers(): List<Pair<UUID, String>> =
-        jdbc.sql("select user_id, display_name from user_profile where share_streets order by user_id").query { rs, _ -> rs.uuid("user_id") to rs.getString("display_name") }.list()
+    /** Who plays in a town, and those whose town isn't known. */
+    fun players(cityId: String): List<PlayerRow> = jdbc.sql(
+        """
+        select p.user_id, p.display_name, p.timezone, t.city_id, t.changed from runner_town t join user_profile p on p.user_id = t.user_id
+        where p.share_streets and (t.city_id = :c or t.city_id is null) order by p.user_id
+        """,
+    ).param("c", cityId).query { rs, _ -> PlayerRow(rs.uuid("user_id"), rs.getString("display_name"), rs.getString("timezone"), rs.getString("city_id"), rs.getLong("changed")) }.list()
+
+    /** Not if a run came or went since [changed]. */
+    fun movedTo(userId: UUID, cityId: String?, changed: Long) {
+        val sql = if (cityId == null) "delete from runner_town where user_id = :u and changed = :n" else "update runner_town set city_id = :c where user_id = :u and changed = :n"
+        jdbc.sql(sql).param("u", userId).param("n", changed).apply { if (cityId != null) param("c", cityId) }.update()
+    }
 
     /** When the town's streets came, or null while they aren't here. */
     fun since(cityId: String): Instant? =
@@ -181,6 +200,8 @@ class StreetsService(
         val runs: List<Pair<UUID, Long>>, val today: LocalDate, val dto: TownStreetsDto, val start: Pair<Double, Double>,
         val town: String, val plan: Plan, val work: Work,
     ) {
+        @Volatile var standing: Standing? = null
+
         /** Only for those who ask for a route: it takes as much room as the map. */
         val finder by lazy { RouteFinder(plan.streets) { street, meters -> plan.map.pieceAt(street, meters)?.let { it !in work.ran } ?: false } }
     }
@@ -192,8 +213,15 @@ class StreetsService(
         val byName: Map<String, List<Int>> = map.all.filter { streets[map.street(it)].name != null }.groupBy { streets[map.street(it)].name!! }
     }
 
-    /** [ago]: the pieces run lately, each with how many days ago. [hidden]: those near where runs start and end, for no one else to see. */
-    private class Work(val dto: TownStreetsDto, val ran: Set<Int>, val map: StreetMap, val whole: Map<String, Double>, val ago: Map<Int, Set<Int>>, val hidden: Set<Int>, val lately: List<Passage>)
+    private class Work(val dto: TownStreetsDto, val ran: Set<Int>, val map: StreetMap, val whole: Map<String, Double>, val recent: Recent)
+
+    /** Someone's last days. [ago]: the pieces run lately, each with how many days ago. [hidden]: those near where runs start and end, for no one else to see. */
+    private class Recent(val ago: Map<Int, Set<Int>>, val hidden: Set<Int>, val lately: List<Passage>)
+
+    private class KnownRecent(val changed: Long, val since: Instant, val today: LocalDate, val recent: Recent)
+
+    /** Of those others play against: worked out again after one of their runs came or went, and each day. */
+    private val recents = ConcurrentHashMap<UUID, KnownRecent>()
 
     /** One run through town, [ago] days ago; [ends] are the pieces near where it began and ended. */
     private class Passage(val run: UUID, val at: Instant, val ago: Int, val pieces: Set<Int>, val ends: Set<Int>)
@@ -207,7 +235,17 @@ class StreetsService(
         val dto = alone(userId)
         val mine = answers[userId]
         if (dto.status != StreetsStatus.READY || mine == null) return dto
-        return dto.copy(territory = if (repo.shares(userId)) against(userId, mine) else dto.territory?.copy(areas = byMyself(userId, mine), news = news(userId, mine, emptyList())))
+        return dto.copy(territory = standing(userId, mine).territory)
+    }
+
+    /** Who plays for the streets of this town. */
+    fun players(cityId: String): List<PlayerRow> {
+        val rows = repo.players(cityId)
+        val unknown = rows.filter { it.city == null }.ifEmpty { return rows }
+        val runs = repo.runs(unknown.map { it.id }, null)
+        val towns = unknown.associate { it.id to runs[it.id]?.let(::town)?.id }
+        for (p in unknown) repo.movedTo(p.id, towns[p.id], p.changed)
+        return rows.filter { (it.city ?: towns[it.id]) == cityId }
     }
 
     fun share(userId: UUID, on: Boolean): TownStreetsDto {
@@ -215,49 +253,67 @@ class StreetsService(
         return of(userId)
     }
 
-    /** Who plays in the same town, and who holds each piece of street: as [userId] may see it. */
-    private class Standing(val others: List<Player>, val owner: Map<Int, UUID>)
+    /** Who plays in the same town, who holds each piece of street, and what comes of it: as someone may see it. The same as long as [key] is. */
+    private class Standing(val key: List<Any>, val others: List<Player>, val owner: Map<Int, UUID>, val territory: TerritoryDto)
 
     private class Player(val id: UUID, val name: String, val slot: Int, val ago: Map<Int, Set<Int>>, /** Someone they shouldn't hear of. */ val unseen: Boolean, val lately: List<Passage>)
 
     private fun standing(userId: UUID, mine: Answer): Standing {
+        val sharing = repo.shares(userId)
+        val rows = if (sharing) players(mine.town).filter { it.id != userId } else emptyList()
         // Who holds a street stays true; a name they shouldn't see is left out.
-        val hidden = blocks.hidden(userId)
-        val others = repo.sharers().filter { it.first != userId }.mapNotNull { (id, name) ->
-            alone(id)
-            answers[id]?.takeIf { it.town == mine.town }?.let { Triple(id, name, it.work) }
-        }.mapIndexed { slot, (id, name, work) ->
-            val unseen = id in hidden
-            val doors = work.lately.flatMapTo(HashSet()) { it.ends }
-            Player(id, if (unseen) "Someone" else name, slot, work.ago - work.hidden, unseen, work.lately.map { Passage(it.run, it.at, it.ago, it.pieces - doors, emptySet()) })
+        val hidden = if (sharing) blocks.hidden(userId) else emptySet()
+        val key = listOf(sharing, zone(userId), hidden) + rows.map { listOf(it.id, it.name, it.changed, today(zone(it.timezone))) }
+        mine.standing?.takeIf { it.key == key }?.let { return it }
+        val recents = recents(rows, mine)
+        val others = rows.mapIndexed { slot, row ->
+            val unseen = row.id in hidden
+            val recent = recents.getValue(row.id)
+            val doors = recent.lately.flatMapTo(HashSet()) { it.ends }
+            Player(row.id, if (unseen) "Someone" else row.name, slot, recent.ago - recent.hidden, unseen, recent.lately.map { Passage(it.run, it.at, it.ago, it.pieces - doors, emptySet()) })
         }
-        val owner = HashMap<Int, UUID>()
-        for (piece in mine.work.ago.keys + others.flatMap { it.ago.keys }) {
-            val here = others.mapNotNull { p -> p.ago[piece]?.let { p.id to it } } + listOfNotNull(mine.work.ago[piece]?.let { userId to it })
-            owner[piece] = here.minWith(FIRST).first
+        val first = HashMap<Int, Pair<UUID, Set<Int>>>()
+        for ((id, ago) in others.map { it.id to it.ago } + (userId to mine.work.recent.ago)) {
+            for ((piece, days) in ago) first.merge(piece, id to days) { a, b -> if (FIRST.compare(a, b) <= 0) a else b }
         }
-        return Standing(others, owner)
+        val owner = first.mapValues { it.value.first }
+        val territory = if (sharing) against(userId, mine, others, owner) else mine.work.dto.territory!!.copy(areas = byMyself(userId, mine), news = news(userId, mine, emptyList()))
+        return Standing(key, others, owner, territory).also { mine.standing = it }
+    }
+
+    private fun recents(rows: List<PlayerRow>, mine: Answer): Map<UUID, Recent> {
+        val since = mine.plan.since
+        val today = rows.associate { it.id to today(zone(it.timezone)) }
+        val known = rows.associate { it.id to recents[it.id]?.takeIf { k -> k.changed == it.changed && k.since == since && k.today == today[it.id] }?.recent }
+        val missing = rows.filter { known[it.id] == null }
+        if (missing.isEmpty()) return known.mapValues { it.value!! }
+        // A day more than is needed: theirs may have begun earlier than here.
+        val runs = repo.runs(missing.map { it.id }, now() - (LATELY + 2).days)
+        val passed = passed(runs.values.flatten(), mine.town, mine.plan)
+        val new = missing.associate { p -> p.id to recent(p.id, runs[p.id].orEmpty(), passed, mine.plan.map, zone(p.timezone), today.getValue(p.id)) }
+        recents.values.removeIf { k -> today.values.all { k.today < it.minusDays(1) } }
+        for (p in missing) recents[p.id] = KnownRecent(p.changed, since, today.getValue(p.id), new.getValue(p.id))
+        return known.mapValues { (id, recent) -> recent ?: new.getValue(id) }
     }
 
     /** Theirs against everyone else's in the same town who plays too. */
-    private fun against(userId: UUID, mine: Answer): TerritoryDto {
-        val now = standing(userId, mine)
+    private fun against(userId: UUID, mine: Answer, players: List<Player>, owner: Map<Int, UUID>): TerritoryDto {
         val map = mine.work.map
-        val held = mine.work.ago.filterKeys { now.owner[it] == userId }
-        val streets = named(userId, mine, now)
-        val others = now.others.map { p -> p to map.meters { now.owner[it] == p.id } }.sortedByDescending { it.second }
+        val held = mine.work.recent.ago.filterKeys { owner[it] == userId }
+        val streets = named(userId, mine, players, owner)
+        val others = players.map { p -> p to map.meters { owner[it] == p.id } }.sortedByDescending { it.second }
         val index = others.withIndex().associate { (i, o) -> o.first.id to i }
-        val areas = areas(userId, mine, now.owner, streets, index)
+        val areas = areas(userId, mine, owner, streets, index)
         return territory(mine.plan.streets, map, mine.work.whole, held).copy(
             sharing = true,
             names = kept(mine.plan.streets, map, mine.work.whole, held).map { it.name }.sorted(),
             toTake = streets.values.filter { it.owner != null && it.owner != userId }
                 .map { s -> StreetToTakeDto(s.name, others[index.getValue(s.owner!!)].first.name, s.days) }.sortedWith(compareBy({ it.days }, { it.name })),
             others = others.mapIndexed { i, (p, m) ->
-                StreetOwnerDto(p.name, m, map.lines { now.owner[it] == p.id }.map(ActivityMetrics::encodePolyline), areas.count { it.owner == i }, p.slot)
+                StreetOwnerDto(p.name, m, map.lines { owner[it] == p.id }.map(ActivityMetrics::encodePolyline), areas.count { it.owner == i }, p.slot)
             },
             areas = areas,
-            news = news(userId, mine, now.others),
+            news = news(userId, mine, players),
         )
     }
 
@@ -269,7 +325,7 @@ class StreetsService(
         val zone = zone(userId)
         val names = others.associate { it.id to it.name }
         val unseen = others.filter { it.unseen }.mapTo(HashSet()) { it.id }
-        val all = (mine.work.lately.map { userId to it } + others.flatMap { p -> p.lately.map { p.id to it } }).sortedWith(compareBy({ it.second.at }, { it.second.run }))
+        val all = (mine.work.recent.lately.map { userId to it } + others.flatMap { p -> p.lately.map { p.id to it } }).sortedWith(compareBy({ it.second.at }, { it.second.run }))
         val through = HashMap<Int, MutableList<Int>>()
         all.forEachIndexed { i, (_, run) -> run.pieces.forEach { through.getOrPut(it) { ArrayList() } += i } }
         val map = mine.work.map
@@ -308,28 +364,28 @@ class StreetsService(
         held.entries.filter { it.value >= AreaDto.MIN_M }.sortedWith(compareByDescending<Map.Entry<UUID, Double>> { it.value }.thenBy { it.key }).firstOrNull()
 
     private fun byMyself(userId: UUID, mine: Answer): List<AreaDto> {
-        val owner = mine.work.ago.mapValues { userId }
-        return areas(userId, mine, owner, named(userId, mine, Standing(emptyList(), owner)), emptyMap())
+        val owner = mine.work.recent.ago.mapValues { userId }
+        return areas(userId, mine, owner, named(userId, mine, emptyList(), owner), emptyMap())
     }
 
     /** A street with a name: whose most of it is, on how many days [days] it takes to have it, and who is one run away from it. */
     private class NamedStreet(val name: String, val owner: UUID?, val days: Int, val threat: String?)
 
-    private fun named(userId: UUID, mine: Answer, now: Standing): Map<String, NamedStreet> {
+    private fun named(userId: UUID, mine: Answer, others: List<Player>, owners: Map<Int, UUID>): Map<String, NamedStreet> {
         val map = mine.work.map
-        val days = now.others.associate { it.id to it.ago }
-        val ago = mine.work.ago
+        val days = others.associate { it.id to it.ago }
+        val ago = mine.work.recent.ago
         // How many more days take each piece: one is enough where they are level, for being there last.
-        fun missing(piece: Int): Int = when (val o = now.owner[piece]) {
+        fun missing(piece: Int): Int = when (val o = owners[piece]) {
             userId -> 0
             null -> 1
             else -> (days.getValue(o).getValue(piece).size - (ago[piece]?.size ?: 0)).coerceAtLeast(1)
         }
         return mine.plan.byName.mapValues { (street, pieces) ->
-            val owner = pieces.filter { it in now.owner }.groupBy { now.owner.getValue(it) }.mapValues { (_, p) -> p.sumOf(map::length) }.maxByOrNull { it.value }?.key
+            val owner = pieces.filter { it in owners }.groupBy { owners.getValue(it) }.mapValues { (_, p) -> p.sumOf(map::length) }.maxByOrNull { it.value }?.key
             val half = mine.work.whole.getValue(street) / 2
             if (owner == userId) {
-                val threat = now.others.firstOrNull { p -> pieces.filter { i -> p.ago[i]?.let { it.size + 1 >= (ago[i]?.size ?: 0) } == true }.sumOf(map::length) > half }
+                val threat = others.firstOrNull { p -> pieces.filter { i -> p.ago[i]?.let { it.size + 1 >= (ago[i]?.size ?: 0) } == true }.sumOf(map::length) > half }
                 return@mapValues NamedStreet(street, owner, 0, threat?.name)
             }
             var got = 0.0
@@ -341,7 +397,7 @@ class StreetsService(
     /** The town's areas, and whose each is. [index]: where the others are in the list the phone gets. */
     private fun areas(userId: UUID, mine: Answer, owner: Map<Int, UUID>, streets: Map<String, NamedStreet>, index: Map<UUID, Int>): List<AreaDto> {
         val map = mine.work.map
-        val left = kept(mine.plan.streets, map, mine.work.whole, mine.work.ago.filterKeys { owner[it] == userId }).associate { it.name to it.daysLeft }
+        val left = kept(mine.plan.streets, map, mine.work.whole, mine.work.recent.ago.filterKeys { owner[it] == userId }).associate { it.name to it.daysLeft }
         return mine.plan.areas.all.map { a ->
             val held = a.pieces.filter { it in owner }.groupBy { owner.getValue(it) }.mapValues { (_, p) -> p.sumOf(map::length) }
             val most = most(held)
@@ -361,7 +417,7 @@ class StreetsService(
         if (runs.isEmpty()) return TownStreetsDto(StreetsStatus.NO_RUNS)
         val state = runs.map { it.id to it.change }
         val zone = zone(userId)
-        val today = LocalDate.ofInstant(clock.instant(), zone)
+        val today = today(zone)
         answers[userId]?.takeIf { it.runs == state && it.today == today }?.let { return it.dto }
         val town = town(runs)
         val plan = plan(town.id)
@@ -404,16 +460,21 @@ class StreetsService(
         if (alone(userId).status != StreetsStatus.READY) return StreetRoutesDto()
         val a = answers[userId] ?: return StreetRoutesDto()
         val place = a.plan.areas.find(area) ?: return StreetRoutesDto()
-        val owner = if (repo.shares(userId)) standing(userId, a).owner else a.work.ago.mapValues { userId }
-        val risky = of(userId).territory?.areas?.firstOrNull { it.id == area }?.streets.orEmpty().filter { it.atRisk }.mapTo(HashSet()) { it.name }
+        val now = standing(userId, a)
+        val owner = now.owner
+        val risky = now.territory.areas.firstOrNull { it.id == area }?.streets.orEmpty().filter { it.atRisk }.mapTo(HashSet()) { it.name }
         val wanted = place.pieces.filterTo(HashSet()) { owner[it] != userId || a.plan.streets[a.work.map.street(it)].name in risky }
         val finder = RouteFinder(a.plan.streets) { street, meters -> a.plan.map.pieceAt(street, meters) in wanted }
         val r = finder.through(a.start) ?: return StreetRoutesDto()
         return StreetRoutesDto(listOf(StreetRouteDto(r.meters.roundToInt(), r.newMeters.roundToInt(), ActivityMetrics.encodePolyline(r.points))))
     }
 
-    private fun zone(userId: UUID): ZoneId = try {
-        profiles.find(userId)?.timezone?.let(ZoneId::of)
+    private fun today(zone: ZoneId): LocalDate = LocalDate.ofInstant(clock.instant(), zone)
+
+    private fun zone(userId: UUID): ZoneId = zone(profiles.find(userId)?.timezone)
+
+    private fun zone(name: String?): ZoneId = try {
+        name?.let(ZoneId::of)
     } catch (_: DateTimeException) {
         null
     } ?: ZoneOffset.UTC
@@ -464,36 +525,40 @@ class StreetsService(
         fun finished() = whole.count { (name, m) -> (done[name] ?: 0.0) >= m * MOST }
         val ran = HashSet<Int>()
         val firsts = mutableListOf<StreetRunDto>()
-        // How long ago each piece was run, in days, for those that count.
-        val ago = HashMap<Int, MutableSet<Int>>()
-        val hidden = HashSet<Int>()
-        val lately = mutableListOf<Passage>()
         val passed = passed(runs, town.id, plan)
         for (run in runs) {
-            val along = passed.getValue(run.id).pieces
-            val days = ChronoUnit.DAYS.between(LocalDate.ofInstant(run.startAt.toJavaInstant(), zone), today).toInt().coerceAtLeast(0)
-            // Some longer than a street is kept: what the runs of the last days changed depends on them.
-            if (days < TerritoryDto.DAYS + TerritoryNewsDto.DAYS && run.onFoot) {
-                val ends = passed.getValue(run.id).ends.flatMapTo(HashSet()) { (lat, lng) -> Doorstep.around(userId, lat, lng).let { (la, ln) -> map.around(la, ln, Doorstep.HIDDEN_M) } }
-                lately += Passage(run.id, run.startAt, days, along, ends)
-                if (days < TerritoryDto.DAYS) {
-                    along.forEach { ago.getOrPut(it) { HashSet() } += days }
-                    hidden += ends
-                }
-            }
-            val new = along - ran
+            val new = passed.getValue(run.id).pieces - ran
             ran += new
             val before = finished()
             for (piece in new) streets[map.street(piece)].name?.let { done.merge(it, map.length(piece), Double::plus) }
             val meters = map.meters { it in new }
             if (meters >= WORTH_SAYING_M) firsts += finished().let { StreetRunDto(run.id.toString(), run.startAt, meters, it - before, map.meters { piece -> piece in ran }, it) }
         }
+        val recent = recent(userId, runs, passed, map, zone, today)
         val dto = TownStreetsDto(
             StreetsStatus.READY, town.name, totalM = map.meters(), ranM = map.meters { it in ran }, streets = whole.size, streetsRan = finished(),
             ran = map.lines { it in ran }.map(ActivityMetrics::encodePolyline), left = map.lines { it !in ran }.map(ActivityMetrics::encodePolyline),
-            runs = firsts.asReversed(), territory = territory(streets, map, whole, ago),
+            runs = firsts.asReversed(), territory = territory(streets, map, whole, recent.ago),
         )
-        return Work(dto, ran, map, whole, ago, hidden, lately)
+        return Work(dto, ran, map, whole, recent)
+    }
+
+    private fun recent(userId: UUID, runs: List<StreetRun>, passed: Map<UUID, RunStreets>, map: StreetMap, zone: ZoneId, today: LocalDate): Recent {
+        val ago = HashMap<Int, MutableSet<Int>>()
+        val hidden = HashSet<Int>()
+        val lately = mutableListOf<Passage>()
+        for (run in runs) {
+            val days = ChronoUnit.DAYS.between(LocalDate.ofInstant(run.startAt.toJavaInstant(), zone), today).toInt().coerceAtLeast(0)
+            if (days >= LATELY || !run.onFoot) continue
+            val did = passed.getValue(run.id)
+            val ends = did.ends.flatMapTo(HashSet()) { (lat, lng) -> Doorstep.around(userId, lat, lng).let { (la, ln) -> map.around(la, ln, Doorstep.HIDDEN_M) } }
+            lately += Passage(run.id, run.startAt, days, did.pieces, ends)
+            if (days < TerritoryDto.DAYS) {
+                did.pieces.forEach { ago.getOrPut(it) { HashSet() } += days }
+                hidden += ends
+            }
+        }
+        return Recent(ago, hidden, lately)
     }
 
     /** The streets most of which is held, and for how much longer. */
@@ -541,6 +606,9 @@ class StreetsService(
         const val WORTH_SAYING_M = 50
         const val LATEST = 20
         const val AREA_STREETS = 12
+
+        /** Some days longer than a street is kept: what the runs of the last days changed depends on them. */
+        const val LATELY = TerritoryDto.DAYS + TerritoryNewsDto.DAYS
 
         /** Most days, then the latest, then always the same one, so that everyone is told the same. */
         val FIRST = compareByDescending<Pair<UUID, Set<Int>>> { it.second.size }.thenBy { it.second.min() }.thenBy { it.first }

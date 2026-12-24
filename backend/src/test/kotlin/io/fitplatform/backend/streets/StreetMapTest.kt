@@ -1,6 +1,7 @@
 package io.fitplatform.backend.streets
 
 import kotlin.math.cos
+import kotlin.math.hypot
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
@@ -41,5 +42,16 @@ class StreetMapTest {
         assertTrue(run(*straight(0.0, 1000.0, 30.0)).isEmpty(), "between two streets, on neither")
         val broken = doubleArrayOf(44.8, Double.NaN, 44.8)
         assertTrue(map.along(broken, doubleArrayOf(20.45, Double.NaN, 20.4505)).isEmpty())
+    }
+
+    @Test
+    fun `around a place is every piece with an end that near, and no other`() {
+        // Pieces of 25 m: from the crossing, each way along both streets, and the street 60 m off.
+        for ((x, y) in listOf(500.0 to 0.0, 3.0 to 1.0, -90.0 to 20.0, 512.0 to 499.0, 5000.0 to 5000.0)) for (far in listOf(10.0, 101.0, 400.0)) {
+            val near = listOf(east to { m: Double -> m to 0.0 }, north to { m: Double -> 500.0 to m - 500 }, beside to { m: Double -> m to 60.0 }).flatMapIndexed { street, (_, place) ->
+                (0 until 40).filter { k -> listOf(k * 25.0, k * 25.0 + 25).any { m -> place(m).let { (px, py) -> hypot(px - x, py - y) <= far } } }.map { street * 40 + it }
+            }
+            assertEquals(near.toSet(), at(x, y).let { (lat, lng) -> map.around(lat, lng, far) }, "$x $y $far")
+        }
     }
 }

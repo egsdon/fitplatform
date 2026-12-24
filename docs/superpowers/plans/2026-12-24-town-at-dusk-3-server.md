@@ -42,6 +42,16 @@ Two causes: every player anywhere is worked out, and each time from every record
 
 **Limits for after:** the 150 elsewhere make no difference, and the first answer of a day takes under 0.5 s.
 
+**After tasks 1 and 2,** with 16 players in town (`SPEED=1 ./gradlew :backend:test --tests "*StreetsSpeedTest" -i`):
+
+| | After a restart | The next ones | After someone's run | A new day |
+|---|---|---|---|---|
+| 16 players in town | 0.46 s | 1 ms | 27 ms | 72 ms |
+| The same, and 150 in another town | 0.16 s | 1 ms | 25 ms | 69 ms |
+
+The very first answer reads every recording of the players in town once: 1.7 s. A third cause turned up on the way: what
+is hidden near a door was looked for in the whole town, not nearby (`StreetMap.around`, 1.13 ms, now 0.16 ms).
+
 ---
 
 ### Task 1: What a run did in town is worked out once
@@ -53,14 +63,14 @@ Two causes: every player anywhere is worked out, and each time from every record
 `StreetsRepository.passed(runs: Collection<UUID>, cityId: String, since: Instant): Map<UUID, RunStreets>`,
 `StreetsRepository.savePassed(run: UUID, cityId: String, since: Instant, passed: RunStreets)`.
 
-- [ ] **Step 1: Failing test** `what a run did in town is worked out once, and goes with it`: after one answer `run_streets`
+- [x] **Step 1: Failing test** `what a run did in town is worked out once, and goes with it`: after one answer `run_streets`
   has a row for the run; the recording's GPS is then taken out of `activity_stream`, a new `StreetsService` gives an equal
   answer; after deleting the run there is no row.
-- [ ] **Step 2: Run it.** `./gradlew :backend:test --tests "*StreetsApiTest"`. Expected: FAIL, no table `run_streets`.
-- [ ] **Step 3: Build it.** Table `run_streets(activity_id uuid primary key references activity on delete cascade, city_id
+- [x] **Step 2: Run it.** `./gradlew :backend:test --tests "*StreetsApiTest"`. Expected: FAIL, no table `run_streets`.
+- [x] **Step 3: Build it.** Table `run_streets(activity_id uuid primary key references activity on delete cascade, city_id
   text, since timestamptz, pieces integer[], ends double precision[])`. A row with another `city_id` or `since` counts as
   missing and is replaced. `work()` reads all of a person's rows at once and only loads recordings without one.
-- [ ] **Step 4: Run all of `*streets*`.** Expected: PASS. **Step 5: Commit.**
+- [x] **Step 4: Run all of `*streets*`.** Expected: PASS. **Step 5: Commit.**
 
 ### Task 2: Only players of the same town
 
@@ -72,17 +82,17 @@ Two causes: every player anywhere is worked out, and each time from every record
 `StreetsRepository.movedTo(id: UUID, cityId: String, changed: Long)`, `JdbcClient.townUnknown(userId: UUID)`, and
 `StreetsService.players(cityId: String): List<PlayerRow>` for TownPlay too.
 
-- [ ] **Step 1: Failing test** `players of other towns are not looked at, until they run here`: Ben plays and his runs start in
+- [x] **Step 1: Failing test** `players of other towns are not looked at, until they run here`: Ben plays and his runs start in
   another town; after Ana's answer `players(belgrade)` holds only Ana; once most of Ben's runs start in Belgrade he is
   among Ana's others.
-- [ ] **Step 2: Run it.** Expected: FAIL, `players` not defined.
-- [ ] **Step 3: Build it.** `runner_town(user_id uuid primary key references user_account on delete cascade, city_id text,
+- [x] **Step 2: Run it.** Expected: FAIL, `players` not defined.
+- [x] **Step 3: Build it.** `runner_town(user_id uuid primary key references user_account on delete cascade, city_id text,
   changed bigint not null)`, an index on `city_id`, filled with everyone who has a run and no town. Storing or deleting a
   run sets `city_id` to null and `changed` to `nextval('sync_seq')`. `players` gives those who share with this `city_id` or
   none; the service works out the town of the latter and saves it only where `changed` is still the same.
-- [ ] **Step 4: Others from their last 37 days only.** One query for the runs of all players, one for their `run_streets`.
+- [x] **Step 4: Others from their last 37 days only.** One query for the runs of all players, one for their `run_streets`.
   The answer against others is kept until a run, a day, a player or a block changes.
-- [ ] **Step 5: Run `*streets*` and `*rank*`,** then measure as above. Expected: PASS, and both limits kept. Write the
+- [x] **Step 5: Run `*streets*` and `*rank*`,** then measure as above. Expected: PASS, and both limits kept. Write the
   numbers into the table. **Step 6: Commit.**
 
 ### Task 3: Loose streets, and a loop that saves them

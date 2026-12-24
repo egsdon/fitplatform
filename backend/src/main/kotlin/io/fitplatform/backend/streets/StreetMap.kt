@@ -54,7 +54,11 @@ class StreetMap(streets: List<List<Pair<Double, Double>>>) {
     fun around(lat: Double, lng: Double, meters: Double): Set<Int> {
         val px = x(lat to lng)
         val py = y(lat to lng)
-        return pieces.indices.filterTo(HashSet()) { i -> pieces[i].let { minOf(hypot(it.ax - px, it.ay - py), hypot(it.bx - px, it.by - py)) <= meters } }
+        val found = HashSet<Int>()
+        for (cx in cell(px - meters)..cell(px + meters)) for (cy in cell(py - meters)..cell(py + meters)) {
+            cells[key(cx, cy)]?.filterTo(found) { i -> pieces[i].let { minOf(hypot(it.ax - px, it.ay - py), hypot(it.bx - px, it.by - py)) <= meters } }
+        }
+        return found
     }
 
     /** The pieces a run went along. Points that aren't numbers, and jumps, break it. */

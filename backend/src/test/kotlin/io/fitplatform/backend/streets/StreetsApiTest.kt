@@ -28,6 +28,7 @@ import kotlin.time.Duration.Companion.days
 import kotlin.time.Duration.Companion.hours
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.toJavaInstant
+import org.junit.jupiter.api.BeforeEach
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.jdbc.core.simple.JdbcClient
 
@@ -42,6 +43,12 @@ class StreetsApiTest : IntegrationTest() {
     @Autowired private lateinit var clock: java.time.Clock
     @Autowired private lateinit var profiles: ProfileRepository
     @Autowired private lateinit var blocks: Blocks
+
+    /** Other tests' runners run in the same town. */
+    @BeforeEach
+    fun nobodyPlays() {
+        jdbc.sql("update user_profile set share_streets = false").update()
+    }
 
     private fun streets(token: String) = perform(get(ApiPaths.STREETS, token)).decode<TownStreetsDto>()
 
@@ -202,5 +209,33 @@ class StreetsApiTest : IntegrationTest() {
         assertEquals(before, restarted().of(user))
         perform(delete(ApiPaths.activity(run), token))
         assertEquals(0, count("run_streets", run))
+    }
+
+    @Test
+    fun `players of other towns are not looked at, until most of their runs start here`() {
+        jdbc.sql("delete from town_streets").update()
+        val ana = register(displayName = "Ana").accessToken
+        val ben = register(displayName = "Ben").accessToken
+        fun runAgo(token: String, days: Int) = importFit(token, FitFixtures.activity(FitFixtures.Spec(start = (Clock.System.now() - days.days).toJavaInstant())))
+        fun others() = streets(ana).territory!!.others.map { it.name }
+        runAgo(ana, 2)
+        val away = runAgo(ben, 5)
+        jdbc.sql("update activity set start_lat = 48.2085, start_lng = 16.3721 where id = :a").param("a", UUID.fromString(away)).update()
+        for (token in listOf(ana, ben)) perform(put(ApiPaths.STREETS_SHARING, StreetSharingRequest(true), token))
+        service.lookUp(Clock.System.now() + 1.minutes)
+
+        val here = cities.nearest(44.8125, 20.4612).id
+        assertEquals(emptyList(), others())
+        assertEquals(listOf("Ana"), service.players(here).map { it.name })
+        assertEquals(0, count("run_streets", away))
+
+        val back = listOf(3, 1).map { runAgo(ben, it) }
+        assertEquals(listOf("Ben"), others())
+        // Without those runs he is back in the other town.
+        back.forEach { perform(delete(ApiPaths.activity(it), ben)) }
+        assertEquals(emptyList(), others())
+        // Without any run he is nowhere.
+        perform(delete(ApiPaths.activity(away), ben))
+        assertEquals(emptyList(), others())
     }
 }

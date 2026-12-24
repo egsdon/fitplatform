@@ -152,6 +152,7 @@ class ActivityRepository(private val jdbc: JdbcClient) {
     fun insert(a: NewActivity) {
         val p = a.parsed
         jdbc.lockUserChanges(a.userId)
+        townUnknown(a.userId)
         jdbc.sql(
             """
             insert into activity (
@@ -235,6 +236,12 @@ class ActivityRepository(private val jdbc: JdbcClient) {
                 .param("at", (p.startAt + e.startOffsetS.seconds).toOffsetDateTime())
                 .update()
         }
+    }
+
+    /** With a run more or less, someone's town may be another: it is worked out when it is asked for. */
+    private fun townUnknown(userId: UUID) {
+        jdbc.sql("insert into runner_town (user_id, changed) values (:u, nextval('sync_seq')) on conflict (user_id) do update set city_id = null, changed = excluded.changed")
+            .param("u", userId).update()
     }
 
     /** Newest first; [after] continues from the last item of the previous page. */
@@ -373,6 +380,7 @@ class ActivityRepository(private val jdbc: JdbcClient) {
     @Transactional
     fun softDelete(userId: UUID, id: UUID, now: Instant): List<String>? {
         jdbc.lockUserChanges(userId)
+        townUnknown(userId)
         // The row stays only so other devices learn of the deletion (sync sends its id): everything personal goes.
         // The old file key is read in the same statement, before it is cleared, so the caller can delete the file.
         val keys = jdbc.sql(

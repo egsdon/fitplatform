@@ -22,6 +22,7 @@ import io.fitplatform.shared.activities.ActivityFormat
 import io.fitplatform.shared.activities.ChartMetric
 import io.fitplatform.shared.activities.Charts
 import io.fitplatform.shared.activities.XAxis
+import io.fitplatform.shared.activities.splitsFrom
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -70,6 +71,16 @@ class ChartsTest {
         assertEquals(3, data.indexAtFraction(1.0))
         assertEquals(0, data.indexAtFraction(-0.5))
         assertEquals(2.0 / 3, data.fractionOf(2))
+    }
+
+    @Test
+    fun evenKilometresHaveEvenBars() {
+        fun heights(vararg speeds: Double) = splitsFrom(speeds.toList()).let { from -> speeds.map { (it - from) / (speeds.max() - from) } }
+        assertTrue(heights(3.279, 3.278, 3.279).min() > 0.98, "a millimetre a second is no difference")
+        val real = heights(2.9, 3.6)
+        assertEquals(0.23, real[0], 0.01)
+        assertEquals(1.0, real[1])
+        assertEquals(0.0, splitsFrom(emptyList()))
     }
 
     @Test

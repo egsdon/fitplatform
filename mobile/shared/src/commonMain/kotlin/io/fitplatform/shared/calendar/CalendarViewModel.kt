@@ -65,9 +65,11 @@ data class CalendarUiState(
     /** The days from today on with a workout of your own. */
     val coming: List<CalendarDay> get() = weeks.values.flatMap { it.days }.filter { it.date >= today && it.workouts.isNotEmpty() }.sortedBy { it.date }
 
-    /** Today's workout still to do. */
-    val toDo: PlannedWorkout?
-        get() = weeks[TrainingFormat.monday(today)]?.days?.firstOrNull { it.date == today }?.workouts?.firstOrNull { TrainingFormat.state(it, today) == WorkoutState.PLANNED }
+    /** Today's workouts: what is still to do first, and a run before strength. */
+    val todays: List<PlannedWorkout>
+        get() = weeks[TrainingFormat.monday(today)]?.days?.firstOrNull { it.date == today }?.workouts.orEmpty()
+            .sortedWith(compareBy({ TrainingFormat.state(it, today) != WorkoutState.PLANNED }, { it.isStrength }))
+    val toDo: PlannedWorkout? get() = todays.firstOrNull()?.takeIf { TrainingFormat.state(it, today) == WorkoutState.PLANNED }
 
     /** The plan's last hard or long run, for as long as you still know how it felt and haven't said. */
     val toFeel: PlannedWorkout?

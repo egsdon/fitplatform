@@ -60,6 +60,7 @@ import io.fitplatform.designsystem.FitSheet
 import io.fitplatform.designsystem.FitTextButton
 import io.fitplatform.designsystem.RoundButton
 import io.fitplatform.designsystem.RowLine
+import io.fitplatform.designsystem.RowsCard
 import io.fitplatform.designsystem.SectionTitle
 import io.fitplatform.designsystem.SmallNote
 import io.fitplatform.designsystem.headlineFor
@@ -133,6 +134,8 @@ import io.fitplatform.shared.resources.record_start
 import io.fitplatform.shared.resources.tab_plan
 import io.fitplatform.shared.resources.week_row_of
 import io.fitplatform.shared.resources.week_row_planned
+import io.fitplatform.shared.town.AlsoRow
+import io.fitplatform.shared.town.CARD_GAP
 import io.fitplatform.shared.ui.PageTitle
 import io.fitplatform.shared.ui.SkyLineText
 import io.fitplatform.shared.ui.SkyTop
@@ -340,8 +343,9 @@ private fun LazyListScope.weekParts(
     onWeek: (LocalDate) -> Unit,
 ) {
     val plan = s.currentPlan ?: return
-    val now = week.days.firstOrNull { it.date == s.today }?.workouts.orEmpty().let { all -> all.firstOrNull { TrainingFormat.state(it, s.today) == WorkoutState.PLANNED } ?: all.firstOrNull() }
-    if (now != null) part(key = "today", top = 4.dp) { TodayCard(now, s, hint, { onOpenWorkout(now.id) }, onRecord) }
+    val todays = if (week.days.any { it.date == s.today }) s.todays else emptyList()
+    todays.firstOrNull()?.let { now -> part(key = "today", top = 4.dp) { TodayCard(now, s, hint, { onOpenWorkout(now.id) }, onRecord) } }
+    if (todays.size > 1) part(key = "also", top = CARD_GAP) { RowsCard(todays.drop(1).map { w -> { AlsoRow(w, s.today, s.units) { onOpenWorkout(w.id) } } }) }
     after?.invoke(this)
     if (!stands) part(key = "starts", top = 12.dp) {
         Text(stringResource(Res.string.calendar_plan_starts, Dates.dayMonthLong(plan.startDate, s.today.year).resolve()), style = MaterialTheme.typography.bodyLarge, color = FitColors.Muted)

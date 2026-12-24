@@ -301,7 +301,7 @@ fun PlanScreen(id: String, onBack: () -> Unit, onOpenWorkout: (String) -> Unit, 
                     }
                 }
                 if (!first && (plan.summary.status == PlanStatus.ACTIVE || plan.summary.status == PlanStatus.DRAFT)) {
-                    part(key = "strength", top = 24.dp) { StrengthDays(s.strengthAsked ?: plan.inputs.strengthPerWeek, vm::setStrength) }
+                    part(key = "strength", top = 24.dp) { StrengthDays(s.strengthAsked ?: plan.inputs.strengthPerWeek, plan.summary.goal.isRace, vm::setStrength) }
                 }
                 weeksParts(plan, s, all, { all = !all }, opened, { key -> opened = if (key in opened) opened - key else opened + key }, onOpenWorkout)
                 if (!first) {
@@ -350,17 +350,17 @@ fun PlanScreen(id: String, onBack: () -> Unit, onOpenWorkout: (String) -> Unit, 
 @Composable
 private fun HowBuilt(plan: Plan) {
     SectionTitle(stringResource(Res.string.plan_why))
-    Text(planWhy(plan).resolve(), Modifier.padding(start = 4.dp, bottom = 12.dp), style = MaterialTheme.typography.bodyLarge)
+    Text(planWhy(plan).resolve(), Modifier.padding(bottom = 12.dp), style = MaterialTheme.typography.bodyLarge)
     val facts = remember(plan) { planFacts(plan) }
     if (facts.isNotEmpty()) RowsCard(facts.map { (label, value) -> { FitRow(stringResource(label), remark = value.resolve()) } })
 }
 
 /** How often a week strength goes beside the runs; picking another number plans it anew from today. */
 @Composable
-private fun StrengthDays(perWeek: Int, onPick: (Int) -> Unit) {
+private fun StrengthDays(perWeek: Int, race: Boolean, onPick: (Int) -> Unit) {
     SectionTitle(stringResource(Res.string.plan_strength_a_week))
     StrengthPicker(perWeek, onPick)
-    if (perWeek > 0) SmallNote(stringResource(Res.string.plan_strength_note), Modifier.padding(top = 10.dp))
+    if (perWeek > 0 && race) SmallNote(stringResource(Res.string.plan_strength_note), Modifier.padding(top = 10.dp))
 }
 
 @Composable

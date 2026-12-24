@@ -17,6 +17,7 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import io.fitplatform.contracts.api.plan.ScheduledWorkoutStatus
+import io.fitplatform.contracts.api.profile.UnitSystem
 import io.fitplatform.contracts.api.streets.StreetRouteDto
 import io.fitplatform.designsystem.FitCard
 import io.fitplatform.designsystem.FitColors
@@ -64,6 +65,7 @@ import io.fitplatform.shared.resources.town_run_loop
 import io.fitplatform.shared.resources.town_saves
 import io.fitplatform.shared.resources.town_usual_run
 import io.fitplatform.shared.ui.TestTags
+import kotlinx.datetime.LocalDate
 import kotlinx.datetime.daysUntil
 import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
@@ -178,6 +180,14 @@ internal fun TodayActions(
     if (toDo.suggestedActivityId != null) FitRow(stringResource(Res.string.calendar_run_may_match), below, onClick = { onOpenWorkout(toDo.id) })
 }
 
+/** A workout of today beside the one the page is about. */
+@Composable
+internal fun AlsoRow(w: PlannedWorkout, today: LocalDate, units: UnitSystem, onOpen: () -> Unit) = FitRow(
+    w.title.resolve(),
+    remark = listOfNotNull(TrainingFormat.stateLabel(TrainingFormat.state(w, today)).takeUnless { w.isStrength && w.status == ScheduledWorkoutStatus.PLANNED }, workoutLine(w, units)).joinedBy(", ").resolve(),
+    onClick = onOpen,
+)
+
 /** Whatever else the day holds. */
 @Composable
 internal fun AlsoToday(s: HomeState, onOpenWorkout: (String) -> Unit, onOpenActivity: (String) -> Unit) {
@@ -187,13 +197,7 @@ internal fun AlsoToday(s: HomeState, onOpenWorkout: (String) -> Unit, onOpenActi
     if (workouts.isEmpty() && runs.isEmpty()) return
     RowsCard(
         workouts.map<PlannedWorkout, @Composable () -> Unit> { w ->
-            {
-                FitRow(
-                    w.title.resolve(),
-                    remark = listOfNotNull(TrainingFormat.stateLabel(TrainingFormat.state(w, s.today)).takeUnless { w.isStrength && w.status == ScheduledWorkoutStatus.PLANNED }, workoutLine(w, s.units)).joinedBy(", ").resolve(),
-                    onClick = { onOpenWorkout(w.id) },
-                )
-            }
+            { AlsoRow(w, s.today, s.units) { onOpenWorkout(w.id) } }
         } + runs.map<ActivitySummary, @Composable () -> Unit> { a -> { FitRow(a.name, remark = ActivityFormat.lineWithSize(a, s.units).resolve(), onClick = { onOpenActivity(a.id) }) } },
         Modifier.padding(top = CARD_GAP),
     )

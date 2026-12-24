@@ -418,8 +418,7 @@ private fun LazyListScope.splits(detail: ActivityDetail, units: UnitSystem) {
     val speeds = splits.mapNotNull { it.avgSpeedMps }
     // The last stretch is usually a short one: the fastest is picked among the whole ones.
     val fastest = splits.filter { it.distanceM >= length - 1 }.ifEmpty { splits }.mapNotNull { it.avgSpeedMps }.maxOrNull()
-    val least = speeds.minOrNull() ?: 0.0
-    val from = least - ((speeds.maxOrNull() ?: 0.0) - least) * 0.3
+    val from = splitsFrom(speeds)
     part(key = "splits", top = 30.dp) {
         SectionTitle(stringResource(if (imperial) Res.string.detail_every_mile else Res.string.detail_every_km))
         LabeledBars(
@@ -444,6 +443,13 @@ private fun LazyListScope.splits(detail: ActivityDetail, units: UnitSystem) {
             from = from,
         )
     }
+}
+
+/** The speed the bars stand on: a little under the slowest, and far enough under the fastest that even kilometres look even. */
+internal fun splitsFrom(speeds: List<Double>): Double {
+    val least = speeds.minOrNull() ?: return 0.0
+    val most = speeds.max()
+    return minOf(least - (most - least) * 0.3, most * 0.85)
 }
 
 private fun splitWords(split: SplitDto, sport: Sport, units: UnitSystem): UiText = listOfNotNull(

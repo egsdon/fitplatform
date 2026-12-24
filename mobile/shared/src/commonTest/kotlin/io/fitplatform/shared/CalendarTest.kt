@@ -741,6 +741,17 @@ class WorkoutViewModelTest {
     }
 
     @Test
+    fun todayHasWhatIsStillToDoFirstAndARunBeforeStrength() = runTest {
+        val monday = LocalDate(2026, 12, 7)
+        val squats = workout("squats", wed).let { it.copy(definition = it.definition.copy(sport = Sport.STRENGTH)) }
+        val done = workout("done", wed, ScheduledWorkoutStatus.COMPLETED)
+        val s = CalendarUiState(today = wed, weekStart = monday, weeks = mapOf(monday to week(monday, done, squats, workout("run", wed))))
+        assertEquals(listOf("run", "squats", "done"), s.todays.map { it.id })
+        assertEquals("run", s.toDo?.id)
+        assertNull(s.copy(weeks = mapOf(monday to week(monday, done))).toDo, "all done")
+    }
+
+    @Test
     fun thePlanTabAsksAboutTheLastHardRunForThreeDays() = runTest {
         val monday = LocalDate(2026, 12, 7)
         val hard = workout("hard", LocalDate(2026, 12, 8), ScheduledWorkoutStatus.COMPLETED).copy(role = WorkoutRole.THRESHOLD)

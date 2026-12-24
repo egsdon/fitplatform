@@ -17,21 +17,6 @@
     <string name="home_rest_day_title">Rest day</string>
     <string name="home_nothing_today_title">Nothing planned today</string>
     <!-- The hill on Home: "38 points to Ana", "32 points to Gold I". -->
-    <plurals name="climb_catch">
-        <item quantity="one">%1$s point to %2$s</item>
-        <item quantity="other">%1$s points to %2$s</item>
-    </plurals>
-    <plurals name="climb_lead">
-        <item quantity="one">You lead by %1$s point</item>
-        <item quantity="other">You lead by %1$s points</item>
-    </plurals>
-    <string name="climb_level">Level with %1$s</string>
-    <string name="climb_new_week">First run takes the lead</string>
-    <plurals name="climb_days">
-        <item quantity="one">Last day.</item>
-        <item quantity="other">%1$d days left.</item>
-    </plurals>
-    <string name="climb_cheer">%1$s is out running. Cheer!</string>
     <string name="home_morning">%1$s morning</string>
     <string name="home_afternoon">%1$s afternoon</string>
     <string name="home_evening">%1$s evening</string>
@@ -1501,7 +1486,6 @@
     <string name="home_start_run">Start the run</string>
     <string name="home_first_run">Record a run</string>
     <string name="friends_title">Friends</string>
-    <string name="friends_week">This week's points</string>
     <string name="friends_note">Friends are two who follow each other.</string>
     <string name="friends_none_title">No friends here yet</string>
     <string name="friends_none_text">Send someone a code and race them for points.</string>
@@ -1995,6 +1979,34 @@
     <string name="street_lamp_tonight">The ringed lamp goes out tonight, and the street with it.</string>
     <string name="street_offline">This street needs a connection.</string>
     <string name="you_runs">Your runs</string>
+    <string name="you_this_year">%1$s this year</string>
+    <string name="you_in_year">%1$s in %2$s</string>
+    <string name="you_no_stars">No stars yet</string>
+    <string name="you_no_stars_text">Every run puts one up here.</string>
+    <string name="you_body">Body</string>
+    <plurals name="you_stars">
+        <item quantity="one">One run, one star.</item>
+        <item quantity="other">%1$d runs, a star for each.</item>
+    </plurals>
     <string name="people_latest">Latest runs</string>
-    <string name="people_rank">Rank</string>
+    <string name="people_top">The top floor is yours</string>
+    <string name="people_second">Second from the top</string>
+    <string name="people_third">Third from the top</string>
+    <string name="people_floor_from_top">Floor %1$d from the top</string>
+    <string name="people_level">Level with %1$s</string>
+    <string name="people_new_week">First run gets the top floor</string>
+    <string name="people_alone">Room for friends</string>
+    <plurals name="people_roof">
+        <item quantity="one">%1$s point to the %2$s roof.</item>
+        <item quantity="other">%1$s points to the %2$s roof.</item>
+    </plurals>
+    <string name="people_roof_from">from %1$s</string>
+    <string name="people_to_let">To let</string>
+    <string name="people_all_floors">All %1$d floors</string>
+    <string name="people_ran">ran on %1$s</string>
+    <string name="people_not_yet">no run this week yet</string>
+    <string name="people_hidden">doesn’t share their runs</string>
+    <string name="people_crew">Crew, %1$s of %2$s</string>
+    <string name="live_so_far">%1$s so far</string>
+    <string name="live_shout">Shout</string>
 </resources>

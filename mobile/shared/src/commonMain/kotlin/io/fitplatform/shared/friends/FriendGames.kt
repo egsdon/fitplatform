@@ -29,6 +29,7 @@ import io.fitplatform.contracts.api.profile.UnitSystem
 import io.fitplatform.designsystem.FitBar
 import io.fitplatform.designsystem.FitCard
 import io.fitplatform.designsystem.FitColors
+import io.fitplatform.designsystem.FitPrimaryButton
 import io.fitplatform.designsystem.FitRow
 import io.fitplatform.designsystem.FitSecondaryButton
 import io.fitplatform.designsystem.FitSheet
@@ -37,11 +38,12 @@ import io.fitplatform.shared.activities.ActivityFormat
 import io.fitplatform.shared.record.LiveTalk
 import io.fitplatform.shared.resolve
 import io.fitplatform.shared.resources.Res
-import io.fitplatform.shared.resources.friends_cheer
 import io.fitplatform.shared.resources.live_cheer_for
 import io.fitplatform.shared.resources.live_cheer_text
 import io.fitplatform.shared.resources.live_none_left
 import io.fitplatform.shared.resources.live_out
+import io.fitplatform.shared.resources.live_shout
+import io.fitplatform.shared.resources.live_so_far
 import io.fitplatform.shared.resources.relay_baton
 import io.fitplatform.shared.resources.relay_done
 import io.fitplatform.shared.resources.relay_start
@@ -51,7 +53,6 @@ import io.fitplatform.shared.resources.relay_title
 import io.fitplatform.shared.ui.TestTags
 import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.delay
-import kotlinx.datetime.plus
 import org.jetbrains.compose.resources.stringResource
 
 /** While the page is in front, friends out running move on; [always] also looks for one who starts. */
@@ -70,20 +71,21 @@ internal fun KeepLooking(vm: FriendsViewModel, always: Boolean) {
     }
 }
 
-/** A friend who is out running: how far, how long, and a cheer for their phone to shout. */
+/** A friend who is out running: how far, and a cheer for their phone to shout. */
 @Composable
 internal fun LiveCard(run: LiveRunDto, units: UnitSystem, busy: Boolean, onShout: (LiveRunDto, LiveCheer) -> Unit, modifier: Modifier = Modifier) {
     var choosing by remember { mutableStateOf(false) }
     FitCard(modifier.fillMaxWidth().testTag(TestTags.LIVE_RUN)) {
-        Text(stringResource(Res.string.live_out, run.name), style = MaterialTheme.typography.titleLarge, color = FitColors.Accent)
-        Row(Modifier.padding(top = 10.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             Column(Modifier.weight(1f)) {
-                Text(ActivityFormat.distanceShort(run.distanceM, units).resolve(), style = MaterialTheme.typography.displayMedium, maxLines = 1)
-                Text(ActivityFormat.duration(run.seconds.toDouble()).orEmpty(), style = MaterialTheme.typography.bodyLarge, color = FitColors.Muted)
+                Text(stringResource(Res.string.live_out, run.name), style = MaterialTheme.typography.titleMedium)
+                Text(
+                    if (run.cheersLeft > 0) stringResource(Res.string.live_so_far, ActivityFormat.distanceShort(run.distanceM, units).resolve()) else stringResource(Res.string.live_none_left),
+                    style = MaterialTheme.typography.bodyMedium, color = FitColors.Muted,
+                )
             }
-            if (run.cheersLeft > 0) FitSecondaryButton(stringResource(Res.string.friends_cheer), { choosing = true }, Modifier.testTag(TestTags.LIVE_CHEER), enabled = !busy, container = FitColors.Lifted)
+            if (run.cheersLeft > 0) FitPrimaryButton(stringResource(Res.string.live_shout), { choosing = true }, Modifier.testTag(TestTags.LIVE_CHEER), enabled = !busy)
         }
-        if (run.cheersLeft == 0) Text(stringResource(Res.string.live_none_left), Modifier.padding(top = 8.dp), style = MaterialTheme.typography.bodyMedium, color = FitColors.Muted)
     }
     if (choosing) CheerSheet(run, onShout) { choosing = false }
 }

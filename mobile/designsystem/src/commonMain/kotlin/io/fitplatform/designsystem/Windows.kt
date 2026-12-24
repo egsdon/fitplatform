@@ -50,10 +50,7 @@ fun windows(plannedM: Double?, ranM: Double, miles: Boolean): Windows {
 /** Which day of the week a house is, seen from today. */
 enum class HouseTime { PAST, TODAY, COMING }
 
-private val Wall = Color(0xFF3B3354)
-private val Glass = Color(0xFF1B172A)
-
-private fun wall(time: HouseTime) = if (time == HouseTime.TODAY) TownColors.Yours else Wall
+private fun wall(time: HouseTime) = if (time == HouseTime.TODAY) TownColors.Yours else TownColors.Wall
 
 private val PANE = 9.dp
 private val PANE_TALL = 10.dp
@@ -89,7 +86,7 @@ fun House(windows: Windows, time: HouseTime, description: String, modifier: Modi
                         EDGE.toPx() + (pane.width + GAP.toPx()) * (i % windows.columns),
                         size.height - EDGE.toPx() * 2 - pane.height - (pane.height + GAP.toPx()) * (i / windows.columns),
                     )
-                    drawRoundRect(Glass, at, pane, CornerRadius(1.5.dp.toPx()))
+                    drawRoundRect(TownColors.Glass, at, pane, CornerRadius(1.5.dp.toPx()))
                     val much = (on.value * lit - i).coerceIn(0f, 1f)
                     if (much > 0f) drawRoundRect(TownColors.Lamp, at, pane, CornerRadius(1.5.dp.toPx()), alpha = much)
                 }
@@ -111,7 +108,7 @@ fun ClockHouse(minutes: String, done: Boolean, time: HouseTime, description: Str
         Spacer(
             Modifier.size(20.dp).drawBehind {
                 val hands = if (done) TownColors.Ink else TownColors.Lamp
-                drawCircle(if (done) TownColors.Lamp else Glass)
+                drawCircle(if (done) TownColors.Lamp else TownColors.Glass)
                 drawLine(hands, center, center - Offset(0f, size.height * 0.3f), 1.5.dp.toPx(), StrokeCap.Round)
                 drawLine(hands, center, center + Offset(size.width * 0.22f, 0f), 1.5.dp.toPx(), StrokeCap.Round)
             },
@@ -134,3 +131,31 @@ fun RestTree(description: String, modifier: Modifier = Modifier) = Spacer(
         drawOval(TownColors.Tree, size = Size(size.width, size.height * 0.72f))
     },
 )
+
+/**
+ * A week as a floor's seven windows, [cell] wide each: those of [days], 1 for Monday, are lit in [color]. Without days
+ * the curtains are drawn.
+ */
+@Composable
+fun WeekWindows(days: Set<Int>?, color: Color, cell: Dp, modifier: Modifier = Modifier) {
+    val on = rememberAppearing()
+    Spacer(
+        modifier.size(cell * 7, cell * 1.05f).drawBehind {
+            val step = size.width / 7
+            val pane = Size(step * 0.66f, size.height)
+            val corner = CornerRadius(1.5.dp.toPx())
+            for (i in 0 until 7) {
+                val at = Offset(step * i + (step - pane.width) / 2, 0f)
+                drawRoundRect(TownColors.Glass, at, pane, corner)
+                if (days == null) {
+                    val curtain = Size(pane.width * 0.42f, pane.height)
+                    drawRoundRect(TownColors.Nobody, at, curtain, corner)
+                    drawRoundRect(TownColors.Nobody, at + Offset(pane.width - curtain.width, 0f), curtain, corner)
+                } else if (i + 1 in days) {
+                    val much = (on() * 7 - i).coerceIn(0f, 1f)
+                    if (much > 0f) drawRoundRect(color, at, pane, corner, alpha = much)
+                }
+            }
+        },
+    )
+}

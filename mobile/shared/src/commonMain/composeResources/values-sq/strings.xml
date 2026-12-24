@@ -8,21 +8,6 @@
     <string name="home_no_plan_text">Bëj një plan ose shto një stërvitje të vetme.</string>
     <string name="home_rest_day_title">Ditë pushimi</string>
     <string name="home_nothing_today_title">Asgjë e planifikuar sot</string>
-    <plurals name="climb_catch">
-        <item quantity="one">%1$s pikë deri te %2$s</item>
-        <item quantity="other">%1$s pikë deri te %2$s</item>
-    </plurals>
-    <plurals name="climb_lead">
-        <item quantity="one">Je përpara me %1$s pikë</item>
-        <item quantity="other">Je përpara me %1$s pikë</item>
-    </plurals>
-    <string name="climb_level">Barabar me %1$s</string>
-    <string name="climb_new_week">Vrapimi i parë merr kryesimin</string>
-    <plurals name="climb_days">
-        <item quantity="one">Dita e fundit.</item>
-        <item quantity="other">Edhe %1$d ditë.</item>
-    </plurals>
-    <string name="climb_cheer">%1$s po vrapon. Brohorit!</string>
     <string name="home_morning">%1$s në mëngjes</string>
     <string name="home_afternoon">%1$s pasdite</string>
     <string name="home_evening">%1$s në mbrëmje</string>
@@ -1316,7 +1301,6 @@
     <string name="home_start_run">Nis vrapimin</string>
     <string name="home_first_run">Regjistro një vrapim</string>
     <string name="friends_title">Shokët</string>
-    <string name="friends_week">Pikët e kësaj jave</string>
     <string name="friends_note">Shokë janë dy që ndjekin njëri-tjetrin.</string>
     <string name="friends_none_title">Ende pa shokë këtu</string>
     <string name="friends_none_text">Dërgoji dikujt një kod dhe garoni për pikë.</string>
@@ -1764,6 +1748,34 @@
     <string name="street_lamp_tonight">Llamba me rreth fiket sonte, dhe rruga ikën me të.</string>
     <string name="street_offline">Për këtë rrugë duhet internet.</string>
     <string name="you_runs">Vrapimet e tua</string>
+    <string name="you_this_year">%1$s këtë vit</string>
+    <string name="you_in_year">%1$s në %2$s</string>
+    <string name="you_no_stars">Ende pa yje</string>
+    <string name="you_no_stars_text">Çdo vrapim ndez një këtu.</string>
+    <string name="you_body">Trupi</string>
+    <plurals name="you_stars">
+        <item quantity="one">Një vrapim, një yll.</item>
+        <item quantity="other">%1$d vrapime, një yll për secilin.</item>
+    </plurals>
     <string name="people_latest">Vrapimet e fundit</string>
-    <string name="people_rank">Grada</string>
+    <string name="people_top">Kati më i lartë është yti</string>
+    <string name="people_second">Kati i dytë nga lart</string>
+    <string name="people_third">Kati i tretë nga lart</string>
+    <string name="people_floor_from_top">Kati %1$d nga lart</string>
+    <string name="people_level">Barabar me %1$s</string>
+    <string name="people_new_week">Vrapimi i parë merr katin më të lartë</string>
+    <string name="people_alone">Ka vend për shokë</string>
+    <plurals name="people_roof">
+        <item quantity="one">%1$s pikë deri te çatia %2$s.</item>
+        <item quantity="other">%1$s pikë deri te çatia %2$s.</item>
+    </plurals>
+    <string name="people_roof_from">nga %1$s</string>
+    <string name="people_to_let">Me qira</string>
+    <string name="people_all_floors">Të %1$d katet</string>
+    <string name="people_ran">vrapoi %1$s</string>
+    <string name="people_not_yet">ende pa vrapim këtë javë</string>
+    <string name="people_hidden">nuk i ndan vrapimet</string>
+    <string name="people_crew">Ekipi, %1$s nga %2$s</string>
+    <string name="live_so_far">%1$s deri tani</string>
+    <string name="live_shout">Thirr</string>
 </resources>

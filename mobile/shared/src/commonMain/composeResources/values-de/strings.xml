@@ -7,21 +7,6 @@
     <string name="home_no_plan_text">Erstelle einen Plan oder ein einzelnes Training.</string>
     <string name="home_rest_day_title">Ruhetag</string>
     <string name="home_nothing_today_title">Heute nichts geplant</string>
-    <plurals name="climb_catch">
-        <item quantity="one">%1$s Punkt bis %2$s</item>
-        <item quantity="other">%1$s Punkte bis %2$s</item>
-    </plurals>
-    <plurals name="climb_lead">
-        <item quantity="one">Du führst mit %1$s Punkt</item>
-        <item quantity="other">Du führst mit %1$s Punkten</item>
-    </plurals>
-    <string name="climb_level">Gleichauf mit %1$s</string>
-    <string name="climb_new_week">Der erste Lauf bringt die Führung</string>
-    <plurals name="climb_days">
-        <item quantity="one">Letzter Tag.</item>
-        <item quantity="other">Noch %1$d Tage.</item>
-    </plurals>
-    <string name="climb_cheer">%1$s läuft gerade. Feuer an!</string>
     <string name="home_morning">%1$smorgen</string>
     <string name="home_afternoon">%1$snachmittag</string>
     <string name="home_evening">%1$sabend</string>
@@ -1292,7 +1277,6 @@
     <string name="home_start_run">Lauf starten</string>
     <string name="home_first_run">Lauf aufnehmen</string>
     <string name="friends_title">Freunde</string>
-    <string name="friends_week">Punkte dieser Woche</string>
     <string name="friends_note">Freunde sind zwei, die einander folgen.</string>
     <string name="friends_none_title">Noch keine Freunde hier</string>
     <string name="friends_none_text">Schick jemandem einen Code und lauft um Punkte.</string>
@@ -1737,6 +1721,34 @@
     <string name="street_lamp_tonight">Die Lampe mit Ring geht heute aus, und die Straße mit ihr.</string>
     <string name="street_offline">Für diese Straße braucht es eine Verbindung.</string>
     <string name="you_runs">Deine Läufe</string>
+    <string name="you_this_year">%1$s dieses Jahr</string>
+    <string name="you_in_year">%1$s in %2$s</string>
+    <string name="you_no_stars">Noch keine Sterne</string>
+    <string name="you_no_stars_text">Jeder Lauf setzt einen an den Himmel.</string>
+    <string name="you_body">Körper</string>
+    <plurals name="you_stars">
+        <item quantity="one">Ein Lauf, ein Stern.</item>
+        <item quantity="other">%1$d Läufe, ein Stern für jeden.</item>
+    </plurals>
     <string name="people_latest">Neueste Läufe</string>
-    <string name="people_rank">Rang</string>
+    <string name="people_top">Der oberste Stock gehört dir</string>
+    <string name="people_second">Zweiter Stock von oben</string>
+    <string name="people_third">Dritter Stock von oben</string>
+    <string name="people_floor_from_top">%1$d. Stock von oben</string>
+    <string name="people_level">Gleichauf mit %1$s</string>
+    <string name="people_new_week">Der erste Lauf holt den obersten Stock</string>
+    <string name="people_alone">Platz für Freunde</string>
+    <plurals name="people_roof">
+        <item quantity="one">%1$s Punkt bis zum Dach %2$s.</item>
+        <item quantity="other">%1$s Punkte bis zum Dach %2$s.</item>
+    </plurals>
+    <string name="people_roof_from">ab %1$s</string>
+    <string name="people_to_let">Zu vermieten</string>
+    <string name="people_all_floors">Alle %1$d Stockwerke</string>
+    <string name="people_ran">lief am %1$s</string>
+    <string name="people_not_yet">diese Woche noch kein Lauf</string>
+    <string name="people_hidden">teilt die eigenen Läufe nicht</string>
+    <string name="people_crew">Crew, %1$s von %2$s</string>
+    <string name="live_so_far">%1$s bis jetzt</string>
+    <string name="live_shout">Zurufen</string>
 </resources>

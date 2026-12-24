@@ -103,10 +103,13 @@ fun FitPage(
     content: LazyListScope.() -> Unit,
 ) {
     val barBottom = with(LocalDensity.current) { (pageTopPadding() + PanelOverlap).roundToPx() }
+    val slack = with(LocalDensity.current) { 8.dp.roundToPx() }
     // The panel has come up to the bar: from here on its parts would show through.
     val scrolled by remember(state, barBottom) {
         derivedStateOf { state.firstVisibleItemIndex > 0 || state.layoutInfo.visibleItemsInfo.firstOrNull()?.let { it.offset + it.size <= barBottom } == true && state.canScrollBackward }
     }
+    // On a sky the words of the top come up to the bar long before the panel does.
+    val wordsUnder by remember(state, slack) { derivedStateOf { state.firstVisibleItemIndex > 0 || state.firstVisibleItemScrollOffset > slack } }
     // What comes up with the page moves into place; what is scrolled to later, or found again on coming back, is just there.
     var settled by rememberSaveable { mutableStateOf(false) }
     LaunchedEffect(state) {
@@ -138,7 +141,7 @@ fun FitPage(
         } else {
             list()
         }
-        val behind by animateColorAsState(if (scrolled) FitColors.Ground else if (picture || sky) Color.Transparent else FitColors.Top, tween(120))
+        val behind by animateColorAsState(if (scrolled || sky && wordsUnder) FitColors.Ground else if (picture || sky) Color.Transparent else FitColors.Top, tween(120))
         Row(
             Modifier.fillMaxWidth().drawBehind { drawRect(behind) }.windowInsetsPadding(WindowInsets.statusBars)
                 .heightIn(min = PageBarHeight).padding(horizontal = 16.dp, vertical = 10.dp),

@@ -28,7 +28,7 @@ class FriendsApiTest : IntegrationTest() {
     private fun invite(token: String) = perform(postAction(ApiPaths.FRIENDS_INVITES, token)).decode<InviteDto>()
     private fun friends(token: String) = perform(get(ApiPaths.FRIENDS, token)).decode<FriendsDto>()
     private fun signUp(name: String, code: String?) =
-        perform(post(ApiPaths.AUTH_REGISTER, RegisterRequest(uniqueEmail(), "correct horse battery", name, "Europe/Belgrade", code)))
+        perform(post(ApiPaths.AUTH_REGISTER, RegisterRequest(uniqueEmail(), "correct horse battery", name, "Europe/Rome", code)))
     private fun FriendsDto.names() = runners.map { it.name }.toSet()
 
     @Test

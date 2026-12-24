@@ -434,7 +434,7 @@ class IntervalsTest : IntegrationTest() {
 
     companion object {
         private const val KEY = "test-intervals-key-0123456789"
-        private const val ZONE = "Europe/Belgrade"
+        private const val ZONE = "Europe/Rome"
         private val icu by lazy { FakeIntervals() }
 
         private fun run(name: String) = WorkoutDefinition(

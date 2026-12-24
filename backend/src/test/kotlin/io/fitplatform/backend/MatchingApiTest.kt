@@ -34,7 +34,7 @@ import kotlin.time.Clock
 class MatchingApiTest : IntegrationTest() {
 
     /** The test users' time zone (see [register]). */
-    private val today = Clock.System.todayIn(TimeZone.of("Europe/Belgrade"))
+    private val today = Clock.System.todayIn(TimeZone.of("Europe/Rome"))
 
     /** Today at [hour]:00 UTC; the fixtures record +1 h, so the activity is on [today]. */
     private fun todayAt(hour: Int) = java.time.LocalDate.parse(today.toString()).atTime(hour, 0).toInstant(ZoneOffset.UTC)

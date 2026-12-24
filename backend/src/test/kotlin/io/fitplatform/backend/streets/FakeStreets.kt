@@ -17,8 +17,8 @@ object FakeStreets {
                 // The real one takes a form and nothing else.
                 val form = x.requestHeaders.getFirst("Content-Type").orEmpty().startsWith("application/x-www-form-urlencoded")
                 asked += URLDecoder.decode(x.requestBody.readBytes().decodeToString(), Charsets.UTF_8)
-                val north = (0..8).map { i -> way((0..12).map { k -> 44.79 + k * 0.005 to 20.44 + i * 0.0025 }) }
-                val across = (0..12).map { k -> way(listOf(44.79 + k * 0.005 to 20.44, 44.79 + k * 0.005 to 20.46)) }
+                val north = (0..8).map { i -> way((0..12).map { k -> 44.79 + k * 0.005 to 10.32 + i * 0.0025 }) }
+                val across = (0..12).map { k -> way(listOf(44.79 + k * 0.005 to 10.32, 44.79 + k * 0.005 to 10.34)) }
                 val bytes = (if (busy) "all busy" else """{"elements":[${(north + across).joinToString(",")}]}""").toByteArray()
                 x.sendResponseHeaders(if (busy) 502 else if (!form) 400 else 200, bytes.size.toLong())
                 x.responseBody.use { it.write(bytes) }

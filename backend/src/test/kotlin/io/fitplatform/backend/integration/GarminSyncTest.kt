@@ -432,7 +432,7 @@ class GarminSyncTest : IntegrationTest() {
     @Test
     fun `a friend can't give a key, and two keys on one server stay apart`() {
         val code = perform(postAction(ApiPaths.FRIENDS_INVITES, me.accessToken)).decode<InviteDto>().code
-        val friend = perform(post(ApiPaths.AUTH_REGISTER, RegisterRequest(uniqueEmail(), "correct horse battery", "Ana", "Europe/Belgrade", code))).decode<TokenResponse>()
+        val friend = perform(post(ApiPaths.AUTH_REGISTER, RegisterRequest(uniqueEmail(), "correct horse battery", "Ana", "Europe/Rome", code))).decode<TokenResponse>()
         val ana = UUID.fromString(friend.userId)
         fun hers() = perform(get(ApiPaths.INTEGRATIONS, friend.accessToken)).decode<List<IntegrationDto>>().single()
         garmin.add(1, "2026-12-01")
@@ -676,7 +676,7 @@ class GarminSyncTest : IntegrationTest() {
     @Test
     fun `the year before comes a month at a time, then only the newest days now and again`() {
         // The test moves the clock almost 4 hours: from 08:00, its day stays the same day whenever it runs.
-        clock.at = today().plusDays(1).atTime(8, 0).atZone(java.time.ZoneId.of("Europe/Belgrade")).toInstant()
+        clock.at = today().plusDays(1).atTime(8, 0).atZone(java.time.ZoneId.of("Europe/Rome")).toInstant()
         val today = today()
         garmin.sleep[today.minusDays(300)] = """"sleepTimeSeconds":25000"""
         garmin.summaries[today.minusDays(360)] = """"heartRate":{"restingValue":52}"""
@@ -745,7 +745,7 @@ class GarminSyncTest : IntegrationTest() {
     /** For tests that let time pass: midnight stays far away, whenever they run. */
     private fun atNoon() { clock.at = LocalDate.ofInstant(clock.at, ZoneOffset.UTC).atTime(12, 0).toInstant(ZoneOffset.UTC) }
 
-    private fun today(): LocalDate = LocalDate.ofInstant(clock.at, java.time.ZoneId.of("Europe/Belgrade"))
+    private fun today(): LocalDate = LocalDate.ofInstant(clock.at, java.time.ZoneId.of("Europe/Rome"))
 
     /** account.json of the export, without spaces and line ends. */
     private fun accountJson(): String = ZipInputStream(perform(get(ApiPaths.ME_EXPORT, me.accessToken)).response.contentAsByteArray.inputStream()).use { zip ->

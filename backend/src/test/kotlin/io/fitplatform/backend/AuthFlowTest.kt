@@ -28,7 +28,7 @@ class AuthFlowTest : IntegrationTest() {
         val profile = perform(get(ApiPaths.ME_PROFILE, tokens.accessToken)).decode<ProfileDto>()
         assertEquals("Ada", profile.displayName)
         assertEquals(email, profile.email)
-        assertEquals("Europe/Belgrade", profile.timezone)
+        assertEquals("Europe/Rome", profile.timezone)
         assertEquals(tokens.userId, profile.userId)
 
         val login = perform(post(ApiPaths.AUTH_LOGIN, LoginRequest(email.uppercase(), "correct horse battery")))

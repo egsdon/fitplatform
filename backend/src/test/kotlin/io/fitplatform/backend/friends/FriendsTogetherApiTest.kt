@@ -129,10 +129,10 @@ class FriendsTogetherApiTest : IntegrationTest() {
 
     @Test
     fun `the days friends ran this week, and nothing of who doesn't share`() {
-        val me = register(displayName = "Me", timezone = "Europe/Belgrade")
+        val me = register(displayName = "Me", timezone = "Europe/Rome")
         val ana = register(displayName = "Ana", timezone = "Pacific/Auckland")
         befriend(me, ana)
-        // In Auckland the week begins half a day before Belgrade's; a run on its first morning counts for her Monday.
+        // In Auckland the week begins half a day before Parma's; a run on its first morning counts for her Monday.
         val today = Clock.System.now().toLocalDateTime(TimeZone.of("Pacific/Auckland")).date
         val monday = Challenges.monday(today).atStartOfDayIn(TimeZone.of("Pacific/Auckland"))
         fun hers(at: Instant) = importFit(ana.accessToken, FitFixtures.activity(FitFixtures.Spec(start = at.toJavaInstant(), utcOffsetS = null, distanceM = 3_000.0)))
@@ -143,7 +143,7 @@ class FriendsTogetherApiTest : IntegrationTest() {
         assertEquals(listOf(1), days("Ana"))
         assertEquals(emptyList(), days("Me"))
         run(me, Clock.System.now(), 3_000.0)
-        assertEquals(listOf(Clock.System.now().toLocalDateTime(TimeZone.of("Europe/Belgrade")).date.dayOfWeek.isoDayNumber), days("Me"))
+        assertEquals(listOf(Clock.System.now().toLocalDateTime(TimeZone.of("Europe/Rome")).date.dayOfWeek.isoDayNumber), days("Me"))
 
         // Taken out of the feed, a run isn't told this way either; the other one that day still is.
         fun hide(run: String) = jdbc.sql("update activity set hidden = true where id = :a").param("a", UUID.fromString(run)).update()

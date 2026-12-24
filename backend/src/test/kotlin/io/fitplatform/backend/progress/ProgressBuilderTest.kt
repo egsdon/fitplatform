@@ -32,7 +32,7 @@ class ProgressBuilderTest {
     /** A Tuesday: this week began on Monday the 14th. */
     private val today = LocalDate(2026, 12, 15)
     private val monday = LocalDate(2026, 12, 14)
-    private val zone = TimeZone.of("Europe/Belgrade")
+    private val zone = TimeZone.of("Europe/Rome")
     private var nextId = 1
 
     private fun run(on: LocalDate, seconds: Double? = 1800.0, meters: Double? = 6000.0, load: Double? = null, sport: Sport = Sport.RUNNING) = DatedActivity(

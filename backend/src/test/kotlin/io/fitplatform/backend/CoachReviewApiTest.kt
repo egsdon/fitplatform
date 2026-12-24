@@ -50,7 +50,7 @@ class CoachReviewApiTest : IntegrationTest() {
 
     @Autowired private lateinit var calls: CoachRepository
 
-    private val today = Clock.System.todayIn(TimeZone.of("Europe/Belgrade"))
+    private val today = Clock.System.todayIn(TimeZone.of("Europe/Rome"))
 
     @BeforeEach
     fun clearScript() = model.reset()

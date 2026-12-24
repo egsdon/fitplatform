@@ -41,7 +41,7 @@ object UiTestAccount {
     const val EMAIL = "robin@fitplatform.test"
     const val PASSWORD = "smoke-test-password"
     const val DISPLAY_NAME = "Robin Tester"
-    const val TIMEZONE = "Europe/Belgrade"
+    const val TIMEZONE = "Europe/Rome"
 
     /** What the test coach says in every review. */
     const val REVIEW_NOTE = "Your week looks on track. Add your max heart rate to your profile so I can read your heart-rate zones."

@@ -18,7 +18,7 @@ import kotlin.test.assertTrue
 import kotlin.time.Clock
 
 class CoachApiTest : IntegrationTest() {
-    private val today = Clock.System.todayIn(TimeZone.of("Europe/Belgrade"))
+    private val today = Clock.System.todayIn(TimeZone.of("Europe/Rome"))
 
     @Test
     fun `the snapshot tells measured, calculated, entered and missing apart`() {

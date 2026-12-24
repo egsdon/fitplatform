@@ -42,7 +42,7 @@ import kotlin.time.Instant
 class AthleteSnapshotBuilderTest {
     /** A Tuesday: this week began on Monday the 14th. */
     private val today = LocalDate(2026, 12, 15)
-    private val zone = TimeZone.of("Europe/Belgrade")
+    private val zone = TimeZone.of("Europe/Rome")
 
     private val profile = ProfileDto(
         userId = "u1", email = "a@b.c", displayName = "Ada", timezone = zone.id, unitSystem = UnitSystem.METRIC,

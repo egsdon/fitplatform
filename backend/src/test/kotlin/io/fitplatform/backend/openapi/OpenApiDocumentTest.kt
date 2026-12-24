@@ -196,7 +196,7 @@ class OpenApiDocumentTest : IntegrationTest() {
         val password = "correct horse battery"
         val email = uniqueEmail()
 
-        api.call("authRegister", 201, post(ApiPaths.AUTH_REGISTER, RegisterRequest(email, password, "Doc Runner", "Europe/Belgrade")))
+        api.call("authRegister", 201, post(ApiPaths.AUTH_REGISTER, RegisterRequest(email, password, "Doc Runner", "Europe/Rome")))
         api.call("authForgotPassword", 503, post(ApiPaths.AUTH_FORGOT_PASSWORD, ForgotPasswordRequest(email)))
         api.call("authResetPassword", 503, post(ApiPaths.AUTH_RESET_PASSWORD, ResetPasswordRequest(email, "123456", password)))
         val login = api.call("authLogin", 200, post(ApiPaths.AUTH_LOGIN, LoginRequest(email, password))).decode<TokenResponse>()
@@ -228,7 +228,7 @@ class OpenApiDocumentTest : IntegrationTest() {
 
         // Plans, every optional input given. Then the calendar and every change to a workout, with a definition that
         // uses every kind of step, duration and target a run can have.
-        val today = Clock.System.todayIn(TimeZone.of("Europe/Belgrade"))
+        val today = Clock.System.todayIn(TimeZone.of("Europe/Rome"))
         val request = CreatePlanDraftRequest(
             goal = TrainingGoal.HALF_MARATHON,
             raceDate = today.plus(70, DateTimeUnit.DAY),
@@ -534,15 +534,15 @@ class OpenApiDocumentTest : IntegrationTest() {
         api.call("friendsRemove", 404, delete(ApiPaths.friend(runner.userId), token))
         api.call("mapTile", 404, get("${ApiPaths.MAP}/15/0/0.pbf"))
         api.call("mapStreets", 404, get("${ApiPaths.MAP_STREETS}/15/0/0.pbf"))
-        api.call("weatherForecast", 503, get(ApiPaths.WEATHER, token).param("lat", "44.8").param("lng", "20.5").param("zone", "Europe/Belgrade"))
-        api.call("weatherForecast", 400, get(ApiPaths.WEATHER, token).param("lat", "144").param("lng", "20.5").param("zone", "Europe/Belgrade"))
+        api.call("weatherForecast", 503, get(ApiPaths.WEATHER, token).param("lat", "44.8").param("lng", "10.38").param("zone", "Europe/Rome"))
+        api.call("weatherForecast", 400, get(ApiPaths.WEATHER, token).param("lat", "144").param("lng", "10.38").param("zone", "Europe/Rome"))
         api.call("mapLetters", 302, get("${ApiPaths.MAP}/fonts/Noto Sans Regular/0-255.pbf"))
         api.call("streetsRoutes", 200, get(ApiPaths.STREET_ROUTES, token).param("meters", "8000"))
         api.call("streetsRoutes", 200, get(ApiPaths.STREET_ROUTES, token).param("area", "0_0"))
         api.call("streetsRoutes", 400, get(ApiPaths.STREET_ROUTES, token).param("meters", "1"))
-        val town = cities.nearest(44.8, 20.45).id
+        val town = cities.nearest(44.8, 10.33).id
         jdbc.sql("insert into town_streets (city_id, next_try) values (:c, now()) on conflict do nothing").param("c", town).update()
-        jdbc.sql("""update town_streets set streets = '[{"name":"Long street","line":"${ActivityMetrics.encodePolyline(listOf(44.8 to 20.45, 44.846 to 20.45))}"}]', fetched_at = now() where city_id = :c""").param("c", town).update()
+        jdbc.sql("""update town_streets set streets = '[{"name":"Long street","line":"${ActivityMetrics.encodePolyline(listOf(44.8 to 10.33, 44.846 to 10.33))}"}]', fetched_at = now() where city_id = :c""").param("c", town).update()
         api.call("streetsOne", 200, get(ApiPaths.STREET, token).param("name", "Long street"))
         api.call("streetsOne", 404, get(ApiPaths.STREET, token).param("name", "Nowhere"))
         jdbc.sql("delete from town_streets where city_id = :c").param("c", town).update()

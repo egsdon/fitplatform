@@ -706,7 +706,7 @@ val operationNotes: Map<String, OperationNotes> = mapOf(
     "weatherForecast" to OperationNotes(
         summary = "The weather",
         description = "By the hour for about three days and by the day for about two weeks, worked out by the server from the American weather service's model. `503` while there is no forecast.",
-        params = mapOf("lat" to ParamNote("Latitude; a tenth of a degree is enough."), "lng" to ParamNote("Longitude, the same."), "zone" to ParamNote("The time zone the days are told in, such as `Europe/Belgrade`.")),
+        params = mapOf("lat" to ParamNote("Latitude; a tenth of a degree is enough."), "lng" to ParamNote("Longitude, the same."), "zone" to ParamNote("The time zone the days are told in, such as `Europe/Rome`.")),
     ),
     "mapLetters" to OperationNotes(
         summary = "Letters for the map's names",

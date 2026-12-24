@@ -60,7 +60,7 @@ abstract class IntegrationTest {
         email: String = uniqueEmail(),
         password: String = "correct horse battery",
         displayName: String = "Test Runner",
-        timezone: String = "Europe/Belgrade",
+        timezone: String = "Europe/Rome",
     ): TokenResponse {
         val res = perform(post(ApiPaths.AUTH_REGISTER, RegisterRequest(email, password, displayName, timezone)))
         assertEquals(201, res.response.status, res.response.contentAsString)

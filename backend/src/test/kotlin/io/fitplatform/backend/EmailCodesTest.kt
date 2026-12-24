@@ -22,7 +22,7 @@ class EmailCodesTest : IntegrationTest() {
     private lateinit var jdbc: JdbcClient
 
     private fun signUp(email: String, code: String? = null, password: String = OLD) =
-        perform(post(ApiPaths.AUTH_REGISTER, RegisterRequest(email, password, "Ana", "Europe/Belgrade", emailCode = code)))
+        perform(post(ApiPaths.AUTH_REGISTER, RegisterRequest(email, password, "Ana", "Europe/Rome", emailCode = code)))
 
     private fun login(email: String, password: String) = perform(post(ApiPaths.AUTH_LOGIN, LoginRequest(email, password))).response.status
     private fun forgot(email: String) = perform(post(ApiPaths.AUTH_FORGOT_PASSWORD, ForgotPasswordRequest(email))).response.status

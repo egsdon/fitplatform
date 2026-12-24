@@ -25,7 +25,7 @@ class UsernameTest : IntegrationTest() {
     private fun name() = "r" + UUID.randomUUID().toString().filter(Char::isLetterOrDigit).take(12)
 
     private fun signUp(username: String?, email: String = uniqueEmail(), displayName: String = "Test Runner") =
-        perform(post(ApiPaths.AUTH_REGISTER, RegisterRequest(email, password, displayName, "Europe/Belgrade", username = username)))
+        perform(post(ApiPaths.AUTH_REGISTER, RegisterRequest(email, password, displayName, "Europe/Rome", username = username)))
 
     private fun login(who: String, with: String = password) = perform(post(ApiPaths.AUTH_LOGIN, LoginRequest(who, with)))
     private fun account(token: String) = perform(get(ApiPaths.ME_ACCOUNT, token)).decode<AccountDto>()

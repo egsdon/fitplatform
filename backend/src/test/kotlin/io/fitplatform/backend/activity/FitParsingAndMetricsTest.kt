@@ -52,7 +52,7 @@ class FitParsingAndMetricsTest {
         assertEquals(1621.0, s.time.last())
         assertEquals(811.0, s.time[751]) // first sample after the pause
         assertEquals(44.8, s[StreamMetric.LAT]!![0], 1e-6)
-        assertEquals(20.45, s[StreamMetric.LNG]!![0], 1e-6)
+        assertEquals(10.33, s[StreamMetric.LNG]!![0], 1e-6)
         assertEquals(171.0, s[StreamMetric.CADENCE]!![10], 0.01)
         assertEquals(140.0, s[StreamMetric.HR]!![10])
         assertNull(s[StreamMetric.POWER]) // never recorded: no column at all
@@ -201,7 +201,7 @@ class FitParsingAndMetricsTest {
     fun `polyline of a winding route stays within the point budget`() {
         val n = 20_000
         val lat = DoubleArray(n) { 44.8 + it * 1e-5 }
-        val lng = DoubleArray(n) { 20.45 + 0.01 * kotlin.math.sin(it / 50.0) }
+        val lng = DoubleArray(n) { 10.33 + 0.01 * kotlin.math.sin(it / 50.0) }
         val points = decodePolyline(ActivityMetrics.simplifiedPolyline(lat, lng, maxPoints = 200)!!)
         assertTrue(points.size in 20..200, "got ${points.size} points")
         assertEquals(44.8, points.first().first, 1e-5)

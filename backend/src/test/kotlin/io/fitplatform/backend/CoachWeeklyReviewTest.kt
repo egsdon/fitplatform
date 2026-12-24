@@ -36,7 +36,7 @@ class CoachWeeklyReviewTest : IntegrationTest() {
     @Autowired private lateinit var model: ScriptedCoachModel
     @Autowired private lateinit var coach: CoachRepository
 
-    private val zone = TimeZone.of("Europe/Belgrade")
+    private val zone = TimeZone.of("Europe/Rome")
 
     // This week's Monday: a review asked for today counts as asked for on that Monday, or after it.
     private val monday = Clock.System.todayIn(zone).let { it.minus(it.dayOfWeek.isoDayNumber - 1, DateTimeUnit.DAY) }

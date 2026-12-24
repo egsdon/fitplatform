@@ -10,7 +10,7 @@ import kotlin.test.assertTrue
 
 class RouteFinderTest {
     private val perLng = 111_320.0 * cos(Math.toRadians(44.8))
-    private fun at(x: Int, y: Int) = 44.8 + y * 100 / 111_320.0 to 20.45 + x * 100 / perLng
+    private fun at(x: Int, y: Int) = 44.8 + y * 100 / 111_320.0 to 10.33 + x * 100 / perLng
 
     /** 3 by 3 km of streets every 200 m, with a corner every 100 m, and one street that touches none of them. */
     private val streets = (0..30 step 2).flatMap { i -> listOf(Street("n$i", (0..30).map { at(i, it) }), Street("e$i", (0..30).map { at(it, i) })) } +

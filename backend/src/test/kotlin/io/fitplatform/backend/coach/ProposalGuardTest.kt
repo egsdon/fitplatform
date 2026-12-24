@@ -39,7 +39,7 @@ import kotlin.time.Instant
 class ProposalGuardTest {
     /** A Tuesday. This week is Monday 14 to Sunday 20; a proposal may change days up to Sunday 27. */
     private val today = LocalDate(2026, 12, 15)
-    private val zone = TimeZone.of("Europe/Belgrade")
+    private val zone = TimeZone.of("Europe/Rome")
     private fun day(d: Int) = LocalDate(2026, 12, d)
 
     private val profile = ProfileDto(

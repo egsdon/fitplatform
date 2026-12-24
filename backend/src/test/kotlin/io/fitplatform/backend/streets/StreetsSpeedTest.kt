@@ -97,7 +97,7 @@ class StreetsSpeedTest : IntegrationTest() {
         val token = register().accessToken
         importFit(token, FitFixtures.activity())
         val me = jdbc.sql("select user_id from activity order by change_seq desc limit 1").query { rs, _ -> rs.uuid("user_id") }.single()
-        val (here, there) = (44.8125 to 20.4612) to (48.2085 to 16.3721)
+        val (here, there) = (44.8125 to 10.3412) to (48.2085 to 16.3721)
         for (c in listOf(here, there)) cities.nearest(c.first, c.second).let { city ->
             repo.want(city.id, kotlin.time.Clock.System.now())
             repo.save(city.id, grid(c), kotlin.time.Clock.System.now())

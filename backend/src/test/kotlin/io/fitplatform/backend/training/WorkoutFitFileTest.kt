@@ -170,7 +170,7 @@ class WorkoutFitFileTest : IntegrationTest() {
     @Test
     fun `the app downloads a workout's file, under its date and name`() {
         val token = register().accessToken
-        val today = Clock.System.todayIn(TimeZone.of("Europe/Belgrade")) // the test users' time zone
+        val today = Clock.System.todayIn(TimeZone.of("Europe/Rome")) // the test users' time zone
         fun create(definition: WorkoutDefinition) =
             perform(post(ApiPaths.SCHEDULED_WORKOUTS, CreateScheduledWorkoutRequest(today, definition), token)).decode<ScheduledWorkoutDto>()
 

@@ -7808,7 +7808,7 @@
             "name": "zone",
             "in": "query",
             "required": true,
-            "description": "The time zone the days are told in, such as `Europe/Belgrade`.",
+            "description": "The time zone the days are told in, such as `Europe/Rome`.",
             "schema": {
               "type": "string"
             }

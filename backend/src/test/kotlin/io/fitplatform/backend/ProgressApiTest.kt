@@ -23,7 +23,7 @@ import kotlinx.datetime.todayIn
 import org.junit.jupiter.api.Test
 
 class ProgressApiTest : IntegrationTest() {
-    private val today = Clock.System.todayIn(TimeZone.of("Europe/Belgrade"))
+    private val today = Clock.System.todayIn(TimeZone.of("Europe/Rome"))
 
     @Test
     fun `progress counts this week's run, estimates fitness from it, and takes 12, 26 or 52 weeks`() {

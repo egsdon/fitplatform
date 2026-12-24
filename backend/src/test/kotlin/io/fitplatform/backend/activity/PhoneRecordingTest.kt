@@ -30,7 +30,7 @@ class PhoneRecordingTest : IntegrationTest() {
     private fun track(startAt: Instant = start, seconds: Int = 1500, sport: Sport = Sport.RUNNING): Track {
         val points = (0..seconds).map { s ->
             val m = s * 3.0
-            TrackPoint((if (s <= 600) s else s + 40) * 1000L + 300, 44.8 + m / 111_320, 20.45, m)
+            TrackPoint((if (s <= 600) s else s + 40) * 1000L + 300, 44.8 + m / 111_320, 10.33, m)
         }
         return Track(sport, startAt, 3600, points.last().elapsedMs, seconds * 1000L, points)
     }
@@ -49,7 +49,7 @@ class PhoneRecordingTest : IntegrationTest() {
         assertEquals("Phone", p.device!!.let { DeviceDto(it.manufacturer, it.product).displayName() })
         assertEquals(1501, p.samples.size)
         assertEquals(44.8, p.samples[StreamMetric.LAT]!!.first(), 1e-6)
-        assertEquals(20.45, p.samples[StreamMetric.LNG]!!.last(), 1e-6)
+        assertEquals(10.33, p.samples[StreamMetric.LNG]!!.last(), 1e-6)
         assertEquals(4500.0, p.samples[StreamMetric.DISTANCE]!!.last(), 0.01)
         assertTrue(p.avgHr == null && p.calories == null && p.totalAscentM == null, "nothing it didn't measure")
         assertEquals(Sport.WALKING, FitActivityParser.parse(FitWriter.write(track(sport = Sport.WALKING))).sport)

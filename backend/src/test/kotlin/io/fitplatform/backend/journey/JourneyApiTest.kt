@@ -40,8 +40,8 @@ class JourneyApiTest : IntegrationTest() {
 
         runNow(token)
         val near = cities(token).map { it.name }
-        assertFalse("Belgrade" in near, "they run there")
-        assertTrue("Sarajevo" in near.take(4), "$near")
+        assertFalse("Parma" in near, "they run there")
+        assertTrue("San Marino" in near.take(4), "$near")
     }
 
     @Test
@@ -52,13 +52,13 @@ class JourneyApiTest : IntegrationTest() {
         runNow(token)
         FakeRoads.asked.clear()
         val j = start(token, prishtina).also { assertEquals(201, it.response.status, it.response.contentAsString) }.decode<JourneyDto>()
-        assertEquals("Belgrade" to "Prishtinë", j.from to j.to)
-        assertTrue(j.meters in 280_000..300_000, "${j.meters}")
+        assertEquals("Parma" to "Prishtinë", j.from to j.to)
+        assertTrue(j.meters in 1_070_000..1_095_000, "${j.meters}")
         assertEquals("Prishtinë" to j.meters, j.stops.last().let { it.name to it.meters })
         assertTrue(j.stops.size in 2..17, "${j.stops}")
         assertTrue((listOf(0) + j.stops.map { it.meters }).zipWithNext().all { (a, b) -> b - a >= 9_000 }, "${j.stops}")
         assertTrue(j.route.length > 4)
-        assertTrue("/20.4651,44.8040;21.1669,42.6727?" in FakeRoads.asked.single(), "only the cities' centres: ${FakeRoads.asked}")
+        assertTrue("/10.3262,44.7993;21.1669,42.6727?" in FakeRoads.asked.single(), "only the cities' centres: ${FakeRoads.asked}")
         assertEquals(listOf(j), all(token))
 
         // Changed before arriving: the new one takes its place.
@@ -77,7 +77,7 @@ class JourneyApiTest : IntegrationTest() {
         val token = register().accessToken
         runNow(token)
         assertEquals(ErrorCodes.INVALID_STATE, start(token, cities(token, "Reykjav").first().id).problem(409).code)
-        assertEquals(ErrorCodes.INVALID_STATE, start(token, cities(token, "Belgrade").first().id).problem(409).code)
+        assertEquals(ErrorCodes.INVALID_STATE, start(token, cities(token, "Parma").first().id).problem(409).code)
         start(token, "0").problem(400)
         val sofia = cities(token, "Sofia").first().id
         FakeRoads.down = true

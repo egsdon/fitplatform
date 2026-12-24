@@ -122,7 +122,7 @@ object FitFixtures {
                 spec.power?.let { power = it }
                 if (spec.gps) {
                     positionLat = ((44.8 + d / 111_320.0) * DEGREES_TO_SEMICIRCLES).toInt()
-                    positionLong = (20.45 * DEGREES_TO_SEMICIRCLES).toInt()
+                    positionLong = (10.33 * DEGREES_TO_SEMICIRCLES).toInt()
                 }
             }
         }
@@ -285,7 +285,7 @@ object FitFixtures {
             else -> { val a = (s - 1500) / r + kotlin.math.PI / 2; (-250 + r * kotlin.math.cos(a)) to (r * kotlin.math.sin(a)) }
         }
         val lat = 44.8 + y / 111_320.0
-        return lat to 20.45 + x / (111_320.0 * kotlin.math.cos(Math.toRadians(44.8)))
+        return lat to 10.33 + x / (111_320.0 * kotlin.math.cos(Math.toRadians(44.8)))
     }
 
     /**

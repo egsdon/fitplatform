@@ -49,7 +49,7 @@ class PlanThatFitsApiTest : IntegrationTest() {
     private lateinit var jdbc: JdbcClient
 
     /** The test users' time zone (see [register]). */
-    private val today = Clock.System.todayIn(TimeZone.of("Europe/Belgrade"))
+    private val today = Clock.System.todayIn(TimeZone.of("Europe/Rome"))
     private val monday = today.minus(today.dayOfWeek.isoDayNumber - 1, DateTimeUnit.DAY)
 
     private val vo2max = CreatePlanDraftRequest(

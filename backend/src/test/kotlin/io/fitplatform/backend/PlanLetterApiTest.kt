@@ -22,7 +22,7 @@ import org.springframework.jdbc.core.simple.JdbcClient
 
 class PlanLetterApiTest : IntegrationTest() {
     @Autowired private lateinit var jdbc: JdbcClient
-    private val today = Clock.System.todayIn(TimeZone.of("Europe/Belgrade"))
+    private val today = Clock.System.todayIn(TimeZone.of("Europe/Rome"))
 
     private fun plan(token: String, goal: TrainingGoal) = perform(
         post(

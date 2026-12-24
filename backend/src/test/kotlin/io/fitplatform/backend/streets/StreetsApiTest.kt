@@ -65,7 +65,7 @@ class StreetsApiTest : IntegrationTest() {
         assertEquals(StreetsStatus.NO_RUNS, streets(token).status)
         val first = importFit(token, FitFixtures.activity(FitFixtures.Spec(start = Instant.parse("2026-12-01T06:30:00Z"))))
         val waiting = streets(token)
-        assertEquals(StreetsStatus.LOOKING to "Belgrade", waiting.status to waiting.town)
+        assertEquals(StreetsStatus.LOOKING to "Parma", waiting.status to waiting.town)
 
         // Busy: asked again two minutes later, not before.
         val now = Clock.System.now() + 1.minutes
@@ -79,7 +79,7 @@ class StreetsApiTest : IntegrationTest() {
         service.lookUp(now + 2.minutes)
         service.lookUp(now + 5.hours)
         assertEquals(2, FakeStreets.asked.size, "once it is here, never again")
-        assertTrue("around:5000,44.8" in FakeStreets.asked.last(), FakeStreets.asked.last())
+        assertTrue("around:5000,44.79" in FakeStreets.asked.last(), FakeStreets.asked.last())
 
         // 5.2 km straight north along one street, which is 6.7 km long.
         val s = streets(token)
@@ -230,7 +230,7 @@ class StreetsApiTest : IntegrationTest() {
         for (token in listOf(ana, ben)) perform(put(ApiPaths.STREETS_SHARING, StreetSharingRequest(true), token))
         service.lookUp(Clock.System.now() + 1.minutes)
 
-        val here = cities.nearest(44.8125, 20.4612).id
+        val here = cities.nearest(44.8125, 10.3412).id
         assertEquals(emptyList(), others())
         assertEquals(listOf("Ana"), service.players(here).map { it.name })
         assertEquals(0, count("run_streets", away))
@@ -248,9 +248,9 @@ class StreetsApiTest : IntegrationTest() {
     /** Blocks of 556 by 197 m where the test runs are, and each side of a block is a street of its own. Runs go north. */
     private fun shortStreets() {
         jdbc.sql("delete from town_streets").update()
-        val city = cities.nearest(44.8125, 20.4612).id
-        val north = (0..8).flatMap { i -> (0..11).map { k -> Street("North $i $k", listOf(44.79 + k * 0.005 to 20.44 + i * 0.0025, 44.795 + k * 0.005 to 20.44 + i * 0.0025)) } }
-        val across = (0..12).flatMap { k -> (0..7).map { i -> Street("Across $k $i", listOf(44.79 + k * 0.005 to 20.44 + i * 0.0025, 44.79 + k * 0.005 to 20.4425 + i * 0.0025)) } }
+        val city = cities.nearest(44.8125, 10.3412).id
+        val north = (0..8).flatMap { i -> (0..11).map { k -> Street("North $i $k", listOf(44.79 + k * 0.005 to 10.32 + i * 0.0025, 44.795 + k * 0.005 to 10.32 + i * 0.0025)) } }
+        val across = (0..12).flatMap { k -> (0..7).map { i -> Street("Across $k $i", listOf(44.79 + k * 0.005 to 10.32 + i * 0.0025, 44.79 + k * 0.005 to 10.3225 + i * 0.0025)) } }
         repo.want(city, Clock.System.now())
         repo.save(city, north + across, Clock.System.now())
     }

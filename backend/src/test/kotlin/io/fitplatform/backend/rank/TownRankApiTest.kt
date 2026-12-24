@@ -50,19 +50,19 @@ class TownRankApiTest : IntegrationTest() {
         runAgo(b, 10, mps = 9.0) // a drive
         runAgo(c, 5)
 
-        assertEquals(TownRankDto("Belgrade"), town(a))
+        assertEquals(TownRankDto("Parma"), town(a))
         assertEquals(TownRankDto(), town(none))
         assertEquals(listOf("Ana"), join(a, true).runners.map { it.name })
         val ben = join(b, true)
         // Cleo runs here too, but never joined.
         assertEquals(listOf("Ben" to true, "Ana" to false), ben.runners.map { it.name to it.you })
         assertEquals(listOf("Ben" to false, "Ana" to true), town(a).runners.map { it.name to it.you })
-        assertEquals(TownRankDto("Belgrade"), town(c))
+        assertEquals(TownRankDto("Parma"), town(c))
         val (first, second) = ben.runners.map { it.points }
         // 26 minutes a run, each worth 1.3; the drive and the one two months ago add nothing. A challenge may add its 15.
         assertTrue(first in 68..68 + 90 && second in 34..34 + 45, "$first, $second")
 
-        assertEquals(TownRankDto("Belgrade"), join(b, false))
+        assertEquals(TownRankDto("Parma"), join(b, false))
         assertEquals(listOf("Ana"), town(a).runners.map { it.name })
     }
 

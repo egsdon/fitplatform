@@ -82,7 +82,7 @@ class TownPlayApiTest : IntegrationTest() {
         return Track(DoubleArray(n + 1) { it.toDouble() }, DoubleArray(n + 1) { points[it].first }, DoubleArray(n + 1) { points[it].second })
     }
 
-    private fun place(x: Double, y: Double) = 44.8 + y / PER_DEGREE to 20.4 + x / (PER_DEGREE * cos(44.8 * PI / 180))
+    private fun place(x: Double, y: Double) = 44.8 + y / PER_DEGREE to 10.28 + x / (PER_DEGREE * cos(44.8 * PI / 180))
 
     @Test
     fun `a stretch is run from its start to its end, the whole way, and the best try counts`() {

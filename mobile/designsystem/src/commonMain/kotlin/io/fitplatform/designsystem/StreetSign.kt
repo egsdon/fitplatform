@@ -1,6 +1,7 @@
 package io.fitplatform.designsystem
 
 import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.AnimationVector1D
 import androidx.compose.animation.core.keyframes
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -55,9 +56,7 @@ fun StreetSign(name: String, state: SignState, modifier: Modifier = Modifier, wh
     val type = signType()
     val rest = tilt(state)
     val swing = remember { Animatable(if (new) -14f else 0f) }
-    LaunchedEffect(Unit) {
-        if (new) swing.animateTo(0f, keyframes { durationMillis = FitMotion.DRAW_MS; 8f at 230; -4f at 420; 2f at 570 })
-    }
+    LaunchedEffect(Unit) { if (new) swing.settle() }
     val press = remember { MutableInteractionSource() }
     val plate = when (state) {
         SignState.Yours, SignState.Loose -> TownColors.Yours
@@ -100,6 +99,12 @@ fun StreetSign(name: String, state: SignState, modifier: Modifier = Modifier, wh
             if (why != null) Text(why, style = type.why, color = words, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
     }
+}
+
+/** Swings less and less until it hangs straight. */
+internal suspend fun Animatable<Float, AnimationVector1D>.settle() {
+    if (lessMovement()) return snapTo(0f)
+    animateTo(0f, keyframes { durationMillis = FitMotion.DRAW_MS; 8f at 230; -4f at 420; 2f at 570 })
 }
 
 /** From a sign's edge to the middle of its screw. */

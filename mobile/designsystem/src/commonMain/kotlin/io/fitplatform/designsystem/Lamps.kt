@@ -1,6 +1,7 @@
 package io.fitplatform.designsystem
 
 import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.AnimationVector1D
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -34,14 +35,7 @@ fun lamps(ran: Set<Int>, next: Int?, days: Int = 30): List<Lamp> = (0 until days
 @Composable
 fun LampStreet(lamps: List<Lamp>, tonight: Boolean, description: String, modifier: Modifier = Modifier) {
     val last = remember { Animatable(1f) }
-    LaunchedEffect(tonight) {
-        if (!tonight) return@LaunchedEffect last.snapTo(1f)
-        repeat(3) {
-            last.animateTo(0.1f, tween(180))
-            last.animateTo(1f, tween(180))
-        }
-        last.animateTo(0.5f, tween(180))
-    }
+    LaunchedEffect(tonight) { if (tonight) last.goOut() else last.snapTo(1f) }
     Spacer(
         modifier.fillMaxWidth().height(220.dp).semantics { contentDescription = description }.drawWithCache {
             val end = size.height * 0.16f
@@ -74,6 +68,16 @@ fun LampStreet(lamps: List<Lamp>, tonight: Boolean, description: String, modifie
             }
         },
     )
+}
+
+/** Blinks three times, then stays half lit. */
+internal suspend fun Animatable<Float, AnimationVector1D>.goOut() {
+    if (lessMovement()) return snapTo(0.5f)
+    repeat(3) {
+        animateTo(0.1f, tween(180))
+        animateTo(1f, tween(180))
+    }
+    animateTo(0.5f, tween(180))
 }
 
 private class Spot(val lamp: Lamp, val near: Float, val foot: Offset, val head: Offset, val reach: Float) {

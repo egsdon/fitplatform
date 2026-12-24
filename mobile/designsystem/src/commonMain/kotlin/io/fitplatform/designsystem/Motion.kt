@@ -26,6 +26,7 @@ import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.MotionDurationScale
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
@@ -36,6 +37,7 @@ import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.dp
 import kotlin.time.TimeSource
+import kotlinx.coroutines.currentCoroutineContext
 
 /** How things move here: quickly, on one curve, without bouncing. */
 object FitMotion {
@@ -60,6 +62,9 @@ object FitMotion {
     /** Parts that come up this close together come one after another; after a longer pause the next starts at once. */
     internal const val BURST_MS = 160L
 }
+
+/** Someone has turned animations off on the phone. */
+internal suspend fun lessMovement(): Boolean = currentCoroutineContext()[MotionDurationScale]?.scaleFactor == 0f
 
 /**
  * Whether a page is still coming up, so what shows on it now should move into place, and in what order. Once the page

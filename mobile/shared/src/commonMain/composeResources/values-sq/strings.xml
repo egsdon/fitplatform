@@ -227,7 +227,7 @@
     <string name="notify_week_title">Java e kaluar: %1$s</string>
     <string name="reminder_time">Ora</string>
     <string name="reminder_note">Vrapimet e reja kontrollohen herë pas here, edhe me aplikacionin mbyllur.</string>
-    <string name="reminder_denied">Njoftimet janë fikur për FitPlatform. Ndizi te cilësimet e telefonit.</string>
+    <string name="reminder_denied">Njoftimet janë fikur për Streethold. Ndizi te cilësimet e telefonit.</string>
     <string name="race_today">Dita e garës</string>
     <string name="race_tomorrow">Nesër</string>
     <string name="race_over">Gara u krye</string>
@@ -271,7 +271,7 @@
     <string name="reminder_best">Më mirë në %1$s: %2$s.</string>
     <string name="reminder_title">Sot: %1$s</string>
     <string name="widget_not_saved_title">Ende pa u ruajtur</string>
-    <string name="widget_not_saved_text">Hape një herë FitPlatform.</string>
+    <string name="widget_not_saved_text">Hape një herë Streethold.</string>
     <string name="widget_sign">%1$s gati po ikën</string>
     <string name="shoes_heading">Këpucët</string>
     <string name="streets_title">Qyteti yt</string>
@@ -299,7 +299,7 @@
     <string name="record_ride">Biçikletë</string>
     <string name="record_start">Nisu</string>
     <string name="record_allow">Lejo vendndodhjen</string>
-    <string name="record_refused">Lejo vendndodhjen e saktë për FitPlatform te cilësimet e telefonit.</string>
+    <string name="record_refused">Lejo vendndodhjen e saktë për Streethold te cilësimet e telefonit.</string>
     <string name="record_finding">Po të gjejmë</string>
     <string name="record_paused">Në pauzë</string>
     <string name="record_time">koha</string>
@@ -335,7 +335,7 @@
     <string name="record_strap_title">Rripi i rrahjeve</string>
     <string name="record_strap_looking">Vëre në trup. Del këtu.</string>
     <string name="record_strap_off">Ndiz Bluetooth-in për ta gjetur.</string>
-    <string name="record_strap_refused">Lejo Bluetooth-in për FitPlatform te cilësimet e telefonit.</string>
+    <string name="record_strap_refused">Lejo Bluetooth-in për Streethold te cilësimet e telefonit.</string>
     <string name="record_strap_forget">Harroje</string>
     <string name="record_heart">rrahje/min</string>
     <string name="record_next">Tjetra</string>
@@ -1276,7 +1276,7 @@
     <string name="season_congrats">Urime, %1$s!</string>
     <string name="season_finished_in">E mbylle sezonin %1$s si %2$s.</string>
     <string name="season_friends">Mes shokëve</string>
-    <string name="season_share">E mbylla sezonin si %1$s në FitPlatform: %2$s në %3$s.</string>
+    <string name="season_share">E mbylla sezonin si %1$s në Streethold: %2$s në %3$s.</string>
     <string name="season_new">Të gjithë nisin nga zeroja. Ka nisur sezon i ri.</string>
     <string name="rank_weeks">%1$d javët e fundit</string>
     <string name="rank_today">Sot</string>
@@ -1483,10 +1483,10 @@
     <string name="legal_rules">Rregullat e komunitetit</string>
     <string name="legal_blocked">Personat e bllokuar</string>
     <string name="legal_software">Softuer me burim të hapur</string>
-    <string name="legal_health">FitPlatform nuk është këshillë mjekësore. Pyet mjekun para se të nisësh ose të ndryshosh stërvitjen.</string>
+    <string name="legal_health">Streethold nuk është këshillë mjekësore. Pyet mjekun para se të nisësh ose të ndryshosh stërvitjen.</string>
     <string name="agree_title">Para se të vraposh</string>
     <string name="agree_terms">Jam 16 vjeç ose më shumë dhe pranoj kushtet dhe rregullat e komunitetit</string>
-    <string name="agree_health">FitPlatform mund të përdorë të dhënat e mia shëndetësore, si rrahjet e zemrës, për të shfaqur dhe planifikuar stërvitjen time</string>
+    <string name="agree_health">Streethold mund të përdorë të dhënat e mia shëndetësore, si rrahjet e zemrës, për të shfaqur dhe planifikuar stërvitjen time</string>
     <string name="agree_go">Prano dhe vazhdo</string>
     <string name="safety_open">Raporto ose blloko</string>
     <string name="safety_what">Çfarë nuk shkon?</string>
@@ -1585,7 +1585,7 @@
     <string name="notify_follows">Ndjekësit</string>
     <string name="notify_follows_text">Kur dikush të ndjek ose kërkon të të ndjekë</string>
     <string name="notify_follows_name">Më njofto për ndjekës të rinj</string>
-    <string name="friends_share_link">Vrapo kundër meje në FitPlatform: %1$s</string>
+    <string name="friends_share_link">Vrapo kundër meje në Streethold: %1$s</string>
     <string name="privacy_photo">Të tjerët e shohin foton time</string>
     <string name="week_title">Java jote e kaluar</string>
     <string name="week_more">%1$s më shumë se java para saj</string>
@@ -1594,7 +1594,7 @@
     <string name="week_days">Ditë pas dite</string>
     <string name="week_rest">pushim</string>
     <string name="week_longest">Vrapimi më i gjatë</string>
-    <string name="week_share">Java ime në FitPlatform: %1$s në %2$s.</string>
+    <string name="week_share">Java ime në Streethold: %1$s në %2$s.</string>
     <string name="award_title">Çmimet</string>
     <string name="award_won">Të fituara mes shokëve</string>
     <string name="award_you">Ti</string>

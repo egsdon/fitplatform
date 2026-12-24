@@ -9,19 +9,30 @@ import kotlinx.datetime.daysUntil
 import kotlin.math.hypot
 import kotlin.math.sqrt
 
-/** A run on the year's sky: [x] of the year gone, [y] of the day gone, [size] of the year's longest, in [month], 0 for January. */
+/** A run on the year's sky: [x] of the year gone, [y] down from the year's longest at the top, [size] beside it, in [month], 0 for January. */
 data class RunStar(val id: String, val x: Float, val y: Float, val size: Float, val month: Int, val meters: Double)
 
-/** A year's runs as stars, over its [months] as a skyline: each one's distance as a share of the furthest. */
-data class YearSky(val stars: List<RunStar>, val months: List<Float>, /** Null until there is another to be longer than. */ val longest: RunStar?) {
+/** A year's runs as stars, over its [months] as a skyline: the metres run in each. */
+data class YearSky(val stars: List<RunStar>, val months: List<Double>, /** Null until there is another to be longer than. */ val longest: RunStar?) {
     /** The star nearest to a finger on a sky [width] and [height] large, no further from it than [reach]. */
     fun at(x: Float, y: Float, width: Float, height: Float, reach: Float): RunStar? {
         fun away(s: RunStar) = hypot(s.x * width - x, s.y * height - y)
         return stars.minByOrNull(::away)?.takeIf { away(it) <= reach }
     }
 
+    /** A month's house beside the highest. */
+    fun high(month: Int): Float = months.max().let { if (it > 0) (months[month] / it).toFloat() else 0f }
+
+    /** The month under a finger on a skyline [width] wide, if it had a run. */
+    fun monthAt(x: Float, width: Float): Int? = (x / width * 12).toInt().coerceIn(0, 11).takeIf { months[it] > 0 }
+
+    /** The next month with a run on the way from [from] to [to]. */
+    fun monthTowards(from: Int, to: Int): Int? = (if (to > from) to..11 else to downTo 0).firstOrNull { it in 0..11 && months[it] > 0 }
+
+    val lastMonth: Int? get() = months.indexOfLast { it > 0 }.takeIf { it >= 0 }
+
     companion object {
-        val Empty = YearSky(emptyList(), List(12) { 0f }, null)
+        val Empty = YearSky(emptyList(), List(12) { 0.0 }, null)
     }
 }
 
@@ -32,9 +43,9 @@ fun yearSky(runs: List<ActivitySummary>, year: Int, zone: TimeZone): YearSky {
     val furthest = there.maxOfOrNull { it.first.distanceM ?: 0.0 }?.takeIf { it > 0 }
     val stars = there.map { (run, at) ->
         val meters = run.distanceM ?: 0.0
-        RunStar(run.id, (at.date.dayOfYear - 1) / days.toFloat(), (at.hour + at.minute / 60f) / 24, if (furthest == null) 0f else sqrt(meters / furthest).toFloat(), at.month.ordinal, meters)
+        val share = if (furthest == null) 0.0 else meters / furthest
+        RunStar(run.id, (at.date.dayOfYear - 1) / days.toFloat(), 1 - share.toFloat(), sqrt(share).toFloat(), at.month.ordinal, meters)
     }
     val months = (0..11).map { m -> stars.filter { it.month == m }.sumOf { it.meters } }
-    val most = months.max()
-    return YearSky(stars, months.map { if (most > 0) (it / most).toFloat() else 0f }, stars.maxByOrNull { it.meters }?.takeIf { stars.size > 1 && it.meters > 0 })
+    return YearSky(stars, months, stars.maxByOrNull { it.meters }?.takeIf { stars.size > 1 && it.meters > 0 })
 }

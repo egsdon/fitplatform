@@ -2,11 +2,11 @@
 
 *Version 4, 24 December 2026*
 
-These terms are between you and {{name}} ("we"), who run this FitPlatform server. By agreeing in the app you accept them. The [privacy policy](/legal/privacy) says what happens with your data.
+These terms are between you and {{name}} ("we"), who run this Streethold server. By agreeing in the app you accept them. The [privacy policy](/legal/privacy) says what happens with your data.
 
 ## 1. What it is
 
-FitPlatform records and imports your workouts, makes training plans, and lets you compete with friends and with others in your town. Features can change as the app grows.
+Streethold records and imports your workouts, makes training plans, and lets you compete with friends and with others in your town. Features can change as the app grows.
 
 ## 2. Not medical advice
 
@@ -35,7 +35,7 @@ The [community rules](/legal/rules) are part of these terms. We can remove what 
 
 They are for fun. No money or prize of any value is ever part of them, and you may not add one.
 
-## 7. FitPlatform Plus
+## 7. Streethold Plus
 
 Plus is a subscription, by the month or by the year, that unlocks some features. The app shows the price before you buy.
 
@@ -47,7 +47,7 @@ Plus is a subscription, by the month or by the year, that unlocks some features.
 
 ## 8. Other services
 
-If you connect Garmin or intervals.icu, their own terms count for your account there. FitPlatform isn't made or approved by Garmin, Apple, Google or any other company named in it. Their names belong to them.
+If you connect Garmin or intervals.icu, their own terms count for your account there. Streethold isn't made or approved by Garmin, Apple, Google or any other company named in it. Their names belong to them.
 
 ## 9. Fair use
 

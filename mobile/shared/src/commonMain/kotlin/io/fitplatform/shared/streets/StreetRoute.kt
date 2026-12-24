@@ -84,7 +84,7 @@ internal object Gpx {
     /** [line] as a file a watch can follow. [name] holds only letters, digits, points and spaces. */
     fun of(name: String, line: List<Pair<Double, Double>>): String = buildString {
         append("<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n")
-        append("<gpx version=\"1.1\" creator=\"FitPlatform\" xmlns=\"http://www.topografix.com/GPX/1/1\">\n")
+        append("<gpx version=\"1.1\" creator=\"Streethold\" xmlns=\"http://www.topografix.com/GPX/1/1\">\n")
         append("<metadata><name>$name</name></metadata>\n<trk><name>$name</name><trkseg>\n")
         line.forEach { (lat, lng) -> append("<trkpt lat=\"$lat\" lon=\"$lng\"/>\n") }
         append("</trkseg></trk>\n</gpx>\n")

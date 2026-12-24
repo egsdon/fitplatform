@@ -8,7 +8,7 @@ The text names only features that work today. Automatic Garmin sync and the AI c
 
 | Field | Limit | Text |
 |---|---|---|
-| App name | Play 30, App Store 30 | FitPlatform |
+| App name | Play 30, App Store 30 | Streethold |
 | App Store subtitle | 30 | Plans built from your runs |
 | Play short description | 80 | Training plans and progress from your watch's runs, with a calendar that adapts. |
 | Category | | Health & Fitness (both stores) |
@@ -16,7 +16,7 @@ The text names only features that work today. Automatic Garmin sync and the AI c
 
 ## Full description (Play: 4000 characters; App Store: 4000)
 
-> FitPlatform turns the runs your watch records into a training plan that fits your life, and shows how you're progressing.
+> Streethold turns the runs your watch records into a training plan that fits your life, and shows how you're progressing.
 >
 > **Your activities**
 > - Import .FIT files from your watch, one at a time or as a ZIP.
@@ -46,7 +46,7 @@ The text names only features that work today. Automatic Garmin sync and the AI c
 > - Automatic import from Garmin Connect.
 > - An AI coach that reviews your week and proposes changes you can apply or dismiss.
 >
-> FitPlatform gives general training guidance, not medical advice. Check with a doctor before starting a new training programme.
+> Streethold gives general training guidance, not medical advice. Check with a doctor before starting a new training programme.
 
 Before publishing, check Garmin's brand guidelines if the text names Garmin. "Garmin" and "Garmin Connect" are their trademarks.
 

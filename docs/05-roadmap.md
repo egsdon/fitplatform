@@ -592,7 +592,7 @@ Done: **Home, Settings, Profile and My account** (backend and app).
 - **Running** ([RunningPage.kt](../mobile/shared/src/commonMain/kotlin/io/fitplatform/shared/record/RunningPage.kt)): a road that moves as fast as you do, bends where the route does, and has a stone at each kilometre. The map takes its place with a tap. The small lock is opened by holding it.
 - **After a run:** the streets it took get their new sign, over the run on your town.
 - **Plan** is a street ([WeekStreet.kt](../mobile/shared/src/commonMain/kotlin/io/fitplatform/shared/calendar/WeekStreet.kt)): a house for each day, a window for each kilometre, lit once run, and the coming weeks up the road. A tap on a house opens its day.
-- **You** is a year of runs ([YearSky.kt](../mobile/shared/src/commonMain/kotlin/io/fitplatform/shared/progress/YearSky.kt)): a star for each, by its date and the time of day, over the months' distances as a skyline. A tap on a star opens the run, a swipe goes to another year. The charts are on **Body**, and shoes have their own page.
+- **You** is a year of runs ([YearSky.kt](../mobile/shared/src/commonMain/kotlin/io/fitplatform/shared/progress/YearSky.kt)): a star for each, by its date and higher the further it was, over the months' distances as a skyline. A tap on a star opens the run, a tap on a month's house names it with its distance, a swipe goes to another year. The records are a road sign. The charts are on **Body**, and shoes have their own page.
 - **The first open:** a dark town with one lamp, once on each phone, then the sign-up.
 - **A street about to go** is told by a note, once until it is safe again, if you play against others, and hangs as a crooked sign on the Android widget.
 - **The run on the lock screen** (Android): how far and how fast, the next turn, and what is left of the route. On an iPhone this needs a Live Activity, which isn't built.
@@ -605,7 +605,6 @@ Done: **Home, Settings, Profile and My account** (backend and app).
 
 Still to do:
 - The run on an iPhone's lock screen, as a Live Activity.
-- You: another drawing of the records and of the months' letters.
 - Performance: record the baseline profile again, with the new pages, and measure it on a real Android phone.
 - Accessibility: a pass by hand with TalkBack and VoiceOver.
 - Languages: a native reader for German and Albanian; the server's errors and notes, and workouts' steps as text (see [01-architecture.md](01-architecture.md) §1.6).

@@ -87,7 +87,7 @@ class TodayWidgetTest {
     @Test
     fun nothingSavedSaysToOpenTheApp() = runTest {
         val c = card(FakeTraining())
-        assertEquals("Not saved yet" to "Open FitPlatform once.", c.title to c.line)
+        assertEquals("Not saved yet" to "Open Streethold once.", c.title to c.line)
         assertNull(c.week)
         assertNull(c.progress)
     }

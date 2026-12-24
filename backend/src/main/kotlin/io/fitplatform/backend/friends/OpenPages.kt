@@ -65,17 +65,17 @@ class OpenPages(private val invites: Invites, private val safety: SafetyLinks) {
         val now: String, val ago: String, val quiet: String, val quietText: String, val lastPlace: String, val done: String, val doneText: String,
     ) {
         EN(
-            "en", "%s invites you to run", "Compare your weeks on FitPlatform. This is your code:", "Open the app", "No app yet? Ask %s for it.", "This invite no longer works", "It was used, or is older than two weeks. Ask for a new one.",
+            "en", "%s invites you to run", "Compare your weeks on Streethold. This is your code:", "Open the app", "No app yet? Ask %s for it.", "This invite no longer works", "It was used, or is older than two weeks. Ask for a new one.",
             "This link no longer works", "Ask for the new one.", "%s isn't out running", "When a run starts, you see it here.", "%s is out running", "Since %s",
             "Heard from just now", "Last heard from %d min ago", "No word from %s", "The last sign was at %s. The battery may be empty, or there is no signal.", "Where the phone was last", "%s has finished", "The run ended at %s.",
         ),
         SQ(
-            "sq", "%s të fton të vraposh", "Krahasoni javët tuaja në FitPlatform. Ky është kodi yt:", "Hape aplikacionin", "Nuk e ke aplikacionin? Kërkoja: %s.", "Kjo ftesë nuk vlen më", "Është përdorur, ose është më e vjetër se dy javë. Kërko një të re.",
+            "sq", "%s të fton të vraposh", "Krahasoni javët tuaja në Streethold. Ky është kodi yt:", "Hape aplikacionin", "Nuk e ke aplikacionin? Kërkoja: %s.", "Kjo ftesë nuk vlen më", "Është përdorur, ose është më e vjetër se dy javë. Kërko një të re.",
             "Ky link nuk vlen më", "Kërko linkun e ri.", "%s nuk është duke vrapuar", "Kur të nisë një vrapim, e sheh këtu.", "%s është duke vrapuar", "Që nga ora %s",
             "Sinjali i fundit: tani", "Sinjali i fundit: para %d min", "Asnjë sinjal nga %s", "Sinjali i fundit erdhi në orën %s. Mund të jetë mbaruar bateria, ose nuk ka rrjet.", "Ku ishte telefoni së fundi", "%s e përfundoi vrapimin", "Vrapimi mbaroi në orën %s.",
         ),
         DE(
-            "de", "%s lädt dich zum Laufen ein", "Vergleicht eure Wochen auf FitPlatform. Das ist dein Code:", "App öffnen", "Noch keine App? Frag %s danach.", "Diese Einladung gilt nicht mehr", "Sie wurde benutzt oder ist älter als zwei Wochen. Bitte um eine neue.",
+            "de", "%s lädt dich zum Laufen ein", "Vergleicht eure Wochen auf Streethold. Das ist dein Code:", "App öffnen", "Noch keine App? Frag %s danach.", "Diese Einladung gilt nicht mehr", "Sie wurde benutzt oder ist älter als zwei Wochen. Bitte um eine neue.",
             "Dieser Link gilt nicht mehr", "Bitte um den neuen.", "%s läuft gerade nicht", "Sobald ein Lauf beginnt, siehst du ihn hier.", "%s ist beim Laufen", "Seit %s Uhr",
             "Letztes Zeichen gerade eben", "Letztes Zeichen vor %d Min.", "Kein Zeichen von %s", "Das letzte kam um %s Uhr. Vielleicht ist der Akku leer, oder es gibt keinen Empfang.", "Wo das Handy zuletzt war", "%s ist fertig", "Der Lauf endete um %s Uhr.",
         );

@@ -1,6 +1,7 @@
 package io.fitplatform.shared.progress
 
-import androidx.compose.foundation.background
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
@@ -11,8 +12,6 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.absoluteOffset
-import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
@@ -22,7 +21,6 @@ import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -41,23 +39,26 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.ProgressBarRangeInfo
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.onClick
+import androidx.compose.ui.semantics.progressBarRangeInfo
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.semantics.setProgress
 import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import io.fitplatform.contracts.api.activity.EffortType
 import io.fitplatform.contracts.api.activity.PersonalRecordDto
 import io.fitplatform.designsystem.FitColors
 import io.fitplatform.designsystem.FitIcons
+import io.fitplatform.designsystem.FitMotion
 import io.fitplatform.designsystem.FitPage
 import io.fitplatform.designsystem.FitPrimaryButton
 import io.fitplatform.designsystem.FitRow
@@ -72,10 +73,9 @@ import io.fitplatform.designsystem.TownColors
 import io.fitplatform.designsystem.headlineFor
 import io.fitplatform.designsystem.part
 import io.fitplatform.designsystem.rememberAppearing
+import io.fitplatform.designsystem.signPlate
 import io.fitplatform.designsystem.signType
 import io.fitplatform.shared.Dates
-import io.fitplatform.shared.Hours
-import io.fitplatform.shared.UiText
 import io.fitplatform.shared.activities.ActivityFormat
 import io.fitplatform.shared.plus.PlusBook
 import io.fitplatform.shared.plus.PlusPill
@@ -90,8 +90,6 @@ import io.fitplatform.shared.resources.tab_me
 import io.fitplatform.shared.resources.tab_you
 import io.fitplatform.shared.resources.town_just_run
 import io.fitplatform.shared.resources.trophies_title
-import io.fitplatform.shared.resources.unit_kilometers_short
-import io.fitplatform.shared.resources.unit_miles_short
 import io.fitplatform.shared.resources.week_title
 import io.fitplatform.shared.resources.year_title
 import io.fitplatform.shared.resources.you_body
@@ -119,7 +117,7 @@ class YouWays(
     val year: () -> Unit, val journey: () -> Unit, val profile: () -> Unit, val settings: () -> Unit, val record: () -> Unit,
 )
 
-/** The You tab: the year as a sky with a star for every run, your fastest as stones, and the ways to the rest about you. */
+/** The You tab: the year as a sky with a star for every run, your fastest on a sign, and the ways to the rest about you. */
 @Composable
 fun YouScreen(go: YouWays) {
     val vm = koinViewModel<YouViewModel>()
@@ -136,7 +134,7 @@ fun YouScreen(go: YouWays) {
     val big = LocalDensity.current.fontScale > 1.3f
     FitPage(
         sky = true,
-        top = { YearTop(s, vm::choose, vm::go, go.run) },
+        top = { YearTop(s, vm::choose, vm::go, vm::chooseMonth, go.run) },
         bar = {
             PageTitle(stringResource(Res.string.tab_you))
             if (plus != null) PlusPill(plusBook::open)
@@ -148,10 +146,8 @@ fun YouScreen(go: YouWays) {
     ) {
         if (!s.loading && s.year == null) part(key = "first", top = 8.dp) { FitPrimaryButton(stringResource(Res.string.town_just_run), go.record, Modifier.fillMaxWidth()) }
         if (s.records.isNotEmpty()) part(key = "records", top = 8.dp) {
-            SectionTitle(stringResource(Res.string.progress_records), remark = stringResource(Res.string.unit_kilometers_short))
-            Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).testTag(TestTags.PROGRESS_RECORDS), horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-                s.records.forEach { r -> Stone(r) { go.run(r.activityId) } }
-            }
+            SectionTitle(stringResource(Res.string.progress_records))
+            RecordsSign(s.records, go.run)
         }
         if (!big) part(key = "ways", top = 24.dp) {
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -178,29 +174,31 @@ fun YouScreen(go: YouWays) {
 
 /** Always dusk: dark enough for the runs to shine, and no stars but them. */
 private val DUSK = SkyNow(SkyTime(17f, 7f, 16.6f), living = false)
-private val FIELD = 216.dp
+private val FIELD = 152.dp
+private val UNDER = 10.dp
 private val SKYLINE = 46.dp
 private val REACH = 28.dp
 private val SWIPE = 48.dp
 
 /** The year: its distance in words, a star for each run, and the months as a skyline under them. A swipe goes to another year. */
 @Composable
-private fun YearTop(s: YouState, onYear: (Int) -> Unit, onGo: (Int) -> Unit, onRun: (String) -> Unit) {
+private fun YearTop(s: YouState, onYear: (Int) -> Unit, onGo: (Int) -> Unit, onMonth: (Int) -> Unit, onRun: (String) -> Unit) {
     val scale = LocalDensity.current.fontScale.coerceAtLeast(1f)
-    val letters = 26.dp * scale
+    val label = 32.dp * scale
+    // Room over the highest star for its distance.
+    val over = 28.dp * scale
     val go by rememberUpdatedState(onGo)
     SkyTop(
         Modifier.testTag(TestTags.YOU_SKY).pointerInput(Unit) {
             var far = 0f
             detectHorizontalDragGestures(onDragStart = { far = 0f }, onDragEnd = { if (abs(far) > SWIPE.toPx()) go(if (far > 0) 1 else -1) }) { _, by -> far += by }
         },
-        hills = remember(letters) { SkyHills.behind({ _, _ -> letters.value }, lift = letters.value) },
-        room = letters + SKYLINE + FIELD, sky = DUSK,
+        hills = remember(label) { SkyHills.behind({ _, _ -> label.value }, lift = label.value) },
+        room = label + SKYLINE + UNDER + FIELD + over, sky = DUSK,
         ground = {
             Column(Modifier.align(Alignment.BottomCenter).widthIn(max = 720.dp).fillMaxWidth().padding(horizontal = 22.dp)) {
-                Stars(s, onRun)
-                Skyline(s)
-                Months(s, Modifier.height(letters))
+                Stars(s, over, onRun)
+                Skyline(s, label, onMonth)
             }
         },
     ) {
@@ -229,28 +227,24 @@ private fun Years(s: YouState, onYear: (Int) -> Unit) = Row(Modifier.horizontalS
     }
 }
 
-/** Across is the date, down is the time of day, and the furthest runs shine the most. They come out as the year went by. */
+/** Across is the date, and the further a run, the higher and brighter it is. They come out as the year went by. */
 @Composable
-private fun Stars(s: YouState, onRun: (String) -> Unit) {
+private fun Stars(s: YouState, over: Dp, onRun: (String) -> Unit) {
     val open by rememberUpdatedState(onRun)
     val on = rememberAppearing()
     // A screen reader has the words above, and every run in "Your runs".
-    BoxWithConstraints(Modifier.fillMaxWidth().height(FIELD).clearAndSetSemantics { }) {
+    BoxWithConstraints(Modifier.fillMaxWidth().height(over + FIELD + UNDER).clearAndSetSemantics { }) {
         val wide = maxWidth
-        if (s.year != null) for (hour in listOf(6, 12, 18)) Text(
-            Hours.full(hour), Modifier.absoluteOffset(y = FIELD * (hour / 24f)), style = MaterialTheme.typography.labelSmall, color = FitColors.OnSky.copy(alpha = 0.55f),
-        )
         Spacer(
-            Modifier.matchParentSize().pointerInput(s.sky) {
-                detectTapGestures { p -> s.sky.at(p.x, p.y, size.width.toFloat(), size.height.toFloat(), REACH.toPx())?.let { open(it.id) } }
+            Modifier.matchParentSize().pointerInput(s.sky, over) {
+                detectTapGestures { p -> s.sky.at(p.x, p.y - over.toPx(), size.width.toFloat(), FIELD.toPx(), REACH.toPx())?.let { open(it.id) } }
             }.drawBehind {
-                if (s.year != null) for (hour in listOf(6, 12, 18)) (size.height * hour / 24).let { y -> drawLine(FitColors.OnSky, Offset(0f, y), Offset(size.width, y), 1.dp.toPx(), alpha = 0.14f) }
                 val gone = on() * 1.15f
                 s.sky.stars.forEach { star ->
                     val much = ((gone - star.x) / 0.15f).coerceIn(0f, 1f)
                     if (much == 0f) return@forEach
-                    val at = Offset(star.x * size.width, star.y * size.height)
-                    val r = (1.5f + 3.5f * star.size).dp.toPx()
+                    val at = Offset(star.x * size.width, (over + FIELD * star.y).toPx())
+                    val r = (1.2f + 2.8f * star.size).dp.toPx()
                     val color = if (star.month == s.month) TownColors.Yours else TownColors.Lamp
                     drawCircle(color, r * 2.4f, at, alpha = 0.18f * much)
                     drawCircle(color, r, at, alpha = much)
@@ -260,13 +254,11 @@ private fun Stars(s: YouState, onRun: (String) -> Unit) {
         s.sky.longest?.let { star ->
             Text(
                 ActivityFormat.distanceShort(star.meters, s.units).resolve(),
-                // Over its star, or under one at the top, and never past the edge.
+                // Over its star and never past the edge.
                 Modifier.layout { words, _ ->
                     val w = words.measure(Constraints())
                     layout(0, 0) {
-                        val gap = 14.dp.roundToPx()
-                        val y = (FIELD.toPx() * star.y).roundToInt()
-                        w.place((wide.toPx() * star.x - w.width / 2).roundToInt().coerceIn(0, (wide.roundToPx() - w.width).coerceAtLeast(0)), if (y - gap - w.height >= 0) y - gap - w.height else y + gap)
+                        w.place((wide.toPx() * star.x - w.width / 2).roundToInt().coerceIn(0, (wide.roundToPx() - w.width).coerceAtLeast(0)), (over - 9.dp).roundToPx() - w.height)
                     }
                 },
                 style = MaterialTheme.typography.labelMedium, color = FitColors.White, maxLines = 1, softWrap = false,
@@ -275,51 +267,57 @@ private fun Stars(s: YouState, onRun: (String) -> Unit) {
     }
 }
 
-/** A house for each month, as high as it was far. */
+/** A house for each month, as high as it was far, and the chosen one's name and distance under it. */
 @Composable
-private fun Skyline(s: YouState) = Spacer(
-    Modifier.fillMaxWidth().height(SKYLINE).drawBehind {
-        val slot = size.width / 12
-        s.sky.months.forEachIndexed { i, share ->
-            if (share <= 0f) return@forEachIndexed
-            val high = maxOf(size.height * share, 4.dp.toPx())
-            drawRect(if (i == s.month) TownColors.Yours else TownColors.Wall, Offset(slot * i + slot * 0.12f, size.height - high), Size(slot * 0.76f, high))
-        }
-    },
-)
-
-@Composable
-private fun Months(s: YouState, modifier: Modifier) = Row(modifier.fillMaxWidth().padding(top = 5.dp).clearAndSetSemantics { }) {
-    for (m in Month.entries) Text(
-        Dates.shortMonth(m).resolve().take(1).uppercase(), Modifier.weight(1f),
-        style = MaterialTheme.typography.labelMedium, color = if (m.ordinal == s.month) FitColors.Accent else FitColors.Muted, textAlign = TextAlign.Center, maxLines = 1, softWrap = false,
-    )
-}
-
-/** Your fastest over a distance, as a stone by the road with its time under it. */
-@Composable
-private fun Stone(r: PersonalRecordDto, onClick: () -> Unit) {
-    val time = ActivityFormat.duration(r.elapsedS).orEmpty()
-    val name = listOf(ActivityFormat.effortLabel(r.type), UiText.Plain(time)).map { it.resolve() }.joinToString()
-    Column(
-        Modifier.clearAndSetSemantics { contentDescription = name; role = Role.Button; onClick { onClick(); true } }.clickable(onClick = onClick),
-        horizontalAlignment = Alignment.CenterHorizontally,
+private fun Skyline(s: YouState, label: Dp, onMonth: (Int) -> Unit) {
+    val month = s.month
+    val words = month?.let { listOf(Dates.month(Month.entries[it]), YearFormat.distance(s.sky.months[it], s.units)).map { w -> w.resolve() }.joinToString() }.orEmpty()
+    val at by animateFloatAsState(((month ?: 0) + 0.5f) / 12, tween(240, easing = FitMotion.Ease))
+    val pick by rememberUpdatedState(onMonth)
+    Box(
+        Modifier.fillMaxWidth().height(SKYLINE + label).pointerInput(s.sky) { detectTapGestures { p -> s.sky.monthAt(p.x, size.width.toFloat())?.let(pick) } }
+            // One slider for a screen reader: twelve narrow houses are hard to find one by one.
+            .clearAndSetSemantics {
+                if (month == null) return@clearAndSetSemantics
+                contentDescription = words
+                progressBarRangeInfo = ProgressBarRangeInfo(month.toFloat(), 0f..11f, 10)
+                setProgress { to -> s.sky.monthTowards(month, to.roundToInt())?.let(pick) != null }
+            }
+            .drawBehind {
+                val slot = size.width / 12
+                val ground = SKYLINE.toPx()
+                for (i in 0..11) {
+                    val share = s.sky.high(i)
+                    if (share <= 0f) continue
+                    val high = maxOf(ground * share, 4.dp.toPx())
+                    drawRect(if (i == month) TownColors.Yours else TownColors.Wall, Offset(slot * i + slot * 0.12f, ground - high), Size(slot * 0.76f, high))
+                }
+            },
     ) {
-        Box(
-            Modifier.defaultMinSize(62.dp, 66.dp).background(FitColors.White, RoundedCornerShape(topStart = 26.dp, topEnd = 26.dp, bottomStart = 4.dp, bottomEnd = 4.dp)).padding(horizontal = 9.dp),
-            contentAlignment = Alignment.Center,
-        ) { Text(number(r.type), style = signType().number.copy(fontSize = 25.sp, lineHeight = 28.sp), color = TownColors.Ink, maxLines = 1, softWrap = false) }
-        Text(time, Modifier.padding(top = 6.dp), style = MaterialTheme.typography.titleSmall, maxLines = 1, softWrap = false)
+        if (month != null) Text(
+            words,
+            Modifier.layout { text, room ->
+                val w = text.measure(Constraints(maxWidth = room.maxWidth))
+                layout(room.maxWidth, room.maxHeight) { w.place((room.maxWidth * at - w.width / 2).roundToInt().coerceIn(0, room.maxWidth - w.width), SKYLINE.roundToPx() + 6.dp.roundToPx()) }
+            },
+            style = MaterialTheme.typography.labelLarge, color = FitColors.Accent, maxLines = 1, softWrap = false,
+        )
     }
 }
 
-/** What stands on the stone: kilometres, as races are named, and the one mile. */
+/** Your fastest times, as a sign by the road names its towns: a distance and what it took. */
 @Composable
-private fun number(type: EffortType): String = when (type) {
-    EffortType.KM_1 -> "1"
-    EffortType.MILE_1 -> "1 ${stringResource(Res.string.unit_miles_short)}"
-    EffortType.KM_5 -> "5"
-    EffortType.KM_10 -> "10"
-    EffortType.HALF_MARATHON -> UiText.Number("21.1").resolve()
-    EffortType.MARATHON -> UiText.Number("42.2").resolve()
+private fun RecordsSign(records: List<PersonalRecordDto>, onRun: (String) -> Unit) {
+    val type = signType()
+    Column(Modifier.fillMaxWidth().testTag(TestTags.PROGRESS_RECORDS).signPlate(TownColors.Wall, FitColors.White).padding(horizontal = 6.dp, vertical = 10.dp)) {
+        records.forEach { r ->
+            Row(
+                Modifier.fillMaxWidth().clickable(role = Role.Button) { onRun(r.activityId) }.heightIn(min = 48.dp).padding(horizontal = 16.dp),
+                horizontalArrangement = Arrangement.spacedBy(14.dp), verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(ActivityFormat.effortLabel(r.type).resolve(), Modifier.weight(1f), style = type.name.copy(fontSize = 21.sp, lineHeight = 24.sp), color = FitColors.White)
+                Text(ActivityFormat.duration(r.elapsedS).orEmpty(), style = type.number.copy(fontSize = 27.sp, lineHeight = 30.sp), color = FitColors.White, maxLines = 1, softWrap = false)
+            }
+        }
+    }
 }

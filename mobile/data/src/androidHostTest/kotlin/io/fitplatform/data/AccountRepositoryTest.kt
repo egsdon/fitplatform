@@ -60,7 +60,7 @@ class AccountRepositoryTest {
         val h = Harness { if (ok) respond(zip, HttpStatusCode.OK, headersOf(HttpHeaders.ContentType, "application/zip")) else problem(500, "boom") }
 
         val file = (h.repo.export() as Outcome.Success).value
-        assertTrue(file.name.startsWith("fitplatform-export-") && file.name.endsWith(".zip"))
+        assertTrue(file.name.startsWith("streethold-export-") && file.name.endsWith(".zip"))
         assertContentEquals(zip, File(file.path).readBytes())
         File(file.path).delete()
 

@@ -2,7 +2,7 @@
 
 *Version 4, 24 December 2026*
 
-This FitPlatform server is run by {{name}} ("we"). Contact: {{contact}}
+This Streethold server is run by {{name}} ("we"). Contact: {{contact}}
 
 In short:
 
@@ -73,7 +73,7 @@ Everything travels over HTTPS. Passwords and sign-ins are stored as hashes, keys
 
 ## 7. Age
 
-FitPlatform is for people of 16 and over.
+Streethold is for people of 16 and over.
 
 ## 8. Changes
 

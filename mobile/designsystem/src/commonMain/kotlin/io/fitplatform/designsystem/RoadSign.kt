@@ -25,6 +25,13 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
+/** The plate of a wide sign: [color], with a [line] just inside its edge. */
+fun Modifier.signPlate(color: Color, line: Color): Modifier = drawBehind {
+    drawRoundRect(color, cornerRadius = CornerRadius(8.dp.toPx()))
+    val inset = 4.dp.toPx()
+    drawRoundRect(line, Offset(inset, inset), Size(size.width - inset * 2, size.height - inset * 2), CornerRadius(5.dp.toPx()), Stroke(1.5.dp.toPx()))
+}
+
 /**
  * A wide sign over the road: what comes next as [title], more about it as [line], and how far as [value] or something
  * to press as [end]. [mirrored] turns [icon] the other way round.
@@ -44,11 +51,7 @@ fun RoadSign(
     val words = TownColors.textOn(color)
     val large = type.name.copy(fontSize = 22.sp, lineHeight = 24.sp)
     Row(
-        modifier.fillMaxWidth().semantics(mergeDescendants = end == null) { }.drawBehind {
-            drawRoundRect(color, cornerRadius = CornerRadius(8.dp.toPx()))
-            val inset = 4.dp.toPx()
-            drawRoundRect(words, Offset(inset, inset), Size(size.width - inset * 2, size.height - inset * 2), CornerRadius(5.dp.toPx()), Stroke(1.5.dp.toPx()))
-        }.heightIn(min = 64.dp).padding(horizontal = 18.dp, vertical = 11.dp),
+        modifier.fillMaxWidth().semantics(mergeDescendants = end == null) { }.signPlate(color, words).heightIn(min = 64.dp).padding(horizontal = 18.dp, vertical = 11.dp),
         horizontalArrangement = Arrangement.spacedBy(14.dp), verticalAlignment = Alignment.CenterVertically,
     ) {
         if (icon != null) Icon(icon, null, Modifier.size(38.dp).graphicsLayer { scaleX = if (mirrored) -1f else 1f }, tint = words)

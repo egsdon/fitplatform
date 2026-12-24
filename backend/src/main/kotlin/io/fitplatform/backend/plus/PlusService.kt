@@ -92,7 +92,7 @@ class PlusService(private val jdbc: JdbcClient, private val props: PlusPropertie
 
     /** Throws for who doesn't have it, after asking the store once more. */
     fun need(userId: UUID) {
-        if (!has(userId) && !of(userId).active) throw ApiException(HttpStatus.PAYMENT_REQUIRED, ErrorCodes.PLUS_NEEDED, "This is part of FitPlatform Plus")
+        if (!has(userId) && !of(userId).active) throw ApiException(HttpStatus.PAYMENT_REQUIRED, ErrorCodes.PLUS_NEEDED, "This is part of Streethold Plus")
     }
 
     fun bought(userId: UUID, store: PlusStore, proof: String): PlusDto {

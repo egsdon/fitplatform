@@ -78,6 +78,19 @@ class YouViewModelTest {
     }
 
     @Test
+    fun `the last month with a run is chosen until another is`() = runTest {
+        // The middle of March, without a run in it yet.
+        val vm = page(run("a", "2026-01-10T07:00:00Z", 10.0), run("b", "2026-02-10T07:00:00Z", 5.0), run("c", "2024-05-10T07:00:00Z", 7.0))
+        assertEquals(1, vm.state.first { !it.loading }.month)
+        vm.chooseMonth(0)
+        assertEquals(0, vm.state.first { it.month == 0 }.month)
+        vm.go(1)
+        assertEquals(4, vm.state.first { it.year == 2024 }.month)
+        vm.go(-1)
+        assertEquals(1, vm.state.first { it.year == 2026 }.month)
+    }
+
+    @Test
     fun `last week is offered once it had a run`() = runTest {
         // The 15th is a Sunday: last week is the 2nd to the 8th.
         assertTrue(page(run("a", "2026-03-08T07:00:00Z", 10.0)).state.first { !it.loading }.ranLastWeek)
@@ -90,6 +103,7 @@ class YouViewModelTest {
         val s = page().state.first { !it.loading }
         assertNull(s.year)
         assertEquals(0, s.runs)
+        assertNull(s.month)
         assertTrue(s.sky.stars.isEmpty())
     }
 

@@ -1,4 +1,6 @@
-# FitPlatform
+# Streethold
+
+The code, its packages and the server still go by its first name, FitPlatform.
 
 Running and training app for Android and iOS (Kotlin Multiplatform + Compose Multiplatform) with a Kotlin/Spring Boot backend. The plan covers deep Garmin integration and an AI coach; design documents are in [docs/](docs/README.md).
 

@@ -36,7 +36,7 @@ data class YouState(
     val runs: Int = 0,
     val meters: Double = 0.0,
     val sky: YearSky = YearSky.Empty,
-    /** This month, 0 for January, while it is on the sky. */
+    /** The chosen month, 0 for January: the last with a run until you choose. */
     val month: Int? = null,
     val ranLastWeek: Boolean = false,
     /** Your fastest times, by the server. */
@@ -59,11 +59,12 @@ class YouViewModel(
 
     /** Null until a year is picked: the newest. */
     private val picked = MutableStateFlow<Int?>(null)
+    private val month = MutableStateFlow<Int?>(null)
 
     init {
         viewModelScope.launch { profiles.observe().filterNotNull().collect { p -> _state.update { it.copy(units = p.unitSystem, profile = p) } } }
         viewModelScope.launch {
-            combine(activities.observe(Sport.RUNNING), picked) { runs, pick ->
+            combine(activities.observe(Sport.RUNNING), picked, month) { runs, pick, chosen ->
                 val today = clock.now().toLocalDateTime(zone).date
                 val years = YearMath.years(runs, zone)
                 val year = pick?.takeIf { it in years } ?: years.firstOrNull()
@@ -71,7 +72,7 @@ class YouViewModel(
                 val monday = today.minus(DatePeriod(days = today.dayOfWeek.ordinal))
                 val lastWeek = monday.minus(DatePeriod(days = 7))
                 val ran = runs.any { YearMath.dayOf(it, zone).let { d -> d >= lastWeek && d < monday } }
-                YouState(false, years, year, year == today.year, sky.stars.size, sky.stars.sumOf { it.meters }, sky, today.month.ordinal.takeIf { year == today.year }, ran)
+                YouState(false, years, year, year == today.year, sky.stars.size, sky.stars.sumOf { it.meters }, sky, chosen ?: sky.lastMonth, ran)
             }.flowOn(Dispatchers.Default).collect { new ->
                 _state.update { new.copy(records = it.records, refreshing = it.refreshing, units = it.units, profile = it.profile) }
             }
@@ -93,7 +94,12 @@ class YouViewModel(
     }
 
     fun choose(year: Int) {
+        month.value = null
         picked.value = year
+    }
+
+    fun chooseMonth(month: Int) {
+        this.month.value = month
     }
 
     /** To the year before it for 1, the one after it for -1, as far as there are any. */

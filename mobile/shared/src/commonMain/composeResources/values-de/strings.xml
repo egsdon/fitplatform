@@ -222,7 +222,7 @@
     <string name="notify_week_title">Letzte Woche: %1$s</string>
     <string name="reminder_time">Uhrzeit</string>
     <string name="reminder_note">Neue Läufe werden ab und zu geprüft, auch bei geschlossener App.</string>
-    <string name="reminder_denied">Mitteilungen sind für FitPlatform aus. Schalte sie in den Handy-Einstellungen ein.</string>
+    <string name="reminder_denied">Mitteilungen sind für Streethold aus. Schalte sie in den Handy-Einstellungen ein.</string>
     <string name="race_today">Renntag</string>
     <string name="race_tomorrow">Morgen</string>
     <string name="race_over">Rennen geschafft</string>
@@ -266,7 +266,7 @@
     <string name="reminder_best">Am besten um %1$s: %2$s.</string>
     <string name="reminder_title">Heute: %1$s</string>
     <string name="widget_not_saved_title">Noch nicht gespeichert</string>
-    <string name="widget_not_saved_text">Öffne FitPlatform einmal.</string>
+    <string name="widget_not_saved_text">Öffne Streethold einmal.</string>
     <string name="widget_sign">%1$s geht bald</string>
     <string name="shoes_heading">Schuhe</string>
     <string name="streets_title">Deine Stadt</string>
@@ -293,7 +293,7 @@
     <string name="record_walk">Gehen</string>
     <string name="record_ride">Radfahren</string>
     <string name="record_allow">Standort erlauben</string>
-    <string name="record_refused">Erlaube FitPlatform den genauen Standort in den Handy-Einstellungen.</string>
+    <string name="record_refused">Erlaube Streethold den genauen Standort in den Handy-Einstellungen.</string>
     <string name="record_finding">Du wirst gesucht</string>
     <string name="record_paused">Pausiert</string>
     <string name="record_time">Zeit</string>
@@ -328,7 +328,7 @@
     <string name="record_strap_title">Brustgurt</string>
     <string name="record_strap_looking">Leg ihn an. Er erscheint hier.</string>
     <string name="record_strap_off">Schalte Bluetooth ein, um ihn zu finden.</string>
-    <string name="record_strap_refused">Erlaube FitPlatform Bluetooth in den Handy-Einstellungen.</string>
+    <string name="record_strap_refused">Erlaube Streethold Bluetooth in den Handy-Einstellungen.</string>
     <string name="record_strap_forget">Vergessen</string>
     <string name="record_next">Nächster</string>
     <string name="record_then">Dann %1$s</string>
@@ -1252,7 +1252,7 @@
     <string name="season_congrats">Glückwunsch, %1$s!</string>
     <string name="season_finished_in">Du hast die Saison %1$s als %2$s beendet.</string>
     <string name="season_friends">Unter Freunden</string>
-    <string name="season_share">Ich habe die Saison auf FitPlatform als %1$s beendet: %2$s in %3$s.</string>
+    <string name="season_share">Ich habe die Saison auf Streethold als %1$s beendet: %2$s in %3$s.</string>
     <string name="season_new">Alle fangen jetzt neu an. Eine neue Saison läuft.</string>
     <string name="rank_weeks">Letzte %1$d Wochen</string>
     <string name="rank_today">Heute</string>
@@ -1458,10 +1458,10 @@
     <string name="legal_rules">Regeln der Community</string>
     <string name="legal_blocked">Blockierte Personen</string>
     <string name="legal_software">Open-Source-Software</string>
-    <string name="legal_health">FitPlatform ist kein ärztlicher Rat. Frag ärztlich nach, bevor du dein Training beginnst oder änderst.</string>
+    <string name="legal_health">Streethold ist kein ärztlicher Rat. Frag ärztlich nach, bevor du dein Training beginnst oder änderst.</string>
     <string name="agree_title">Bevor du läufst</string>
     <string name="agree_terms">Ich bin mindestens 16 und stimme den Bedingungen und den Regeln der Community zu</string>
-    <string name="agree_health">FitPlatform darf meine Gesundheitsdaten, etwa die Herzfrequenz, nutzen, um mein Training zu zeigen und zu planen</string>
+    <string name="agree_health">Streethold darf meine Gesundheitsdaten, etwa die Herzfrequenz, nutzen, um mein Training zu zeigen und zu planen</string>
     <string name="agree_go">Zustimmen und weiter</string>
     <string name="safety_open">Melden oder blockieren</string>
     <string name="safety_what">Was stimmt nicht?</string>
@@ -1559,7 +1559,7 @@
     <string name="notify_follows">Follower</string>
     <string name="notify_follows_text">Wenn dir jemand folgt oder folgen möchte</string>
     <string name="notify_follows_name">Neue Follower melden</string>
-    <string name="friends_share_link">Lauf gegen mich auf FitPlatform: %1$s</string>
+    <string name="friends_share_link">Lauf gegen mich auf Streethold: %1$s</string>
     <string name="privacy_photo">Andere sehen mein Bild</string>
     <string name="week_title">Deine letzte Woche</string>
     <string name="week_more">%1$s mehr als die Woche davor</string>
@@ -1568,7 +1568,7 @@
     <string name="week_days">Tag für Tag</string>
     <string name="week_rest">Ruhe</string>
     <string name="week_longest">Längster Lauf</string>
-    <string name="week_share">Meine Woche auf FitPlatform: %1$s in %2$s.</string>
+    <string name="week_share">Meine Woche auf Streethold: %1$s in %2$s.</string>
     <string name="award_title">Auszeichnungen</string>
     <string name="award_won">Unter Freunden gewonnen</string>
     <string name="award_you">Du</string>

@@ -330,7 +330,7 @@ class AccountService(
 
     private companion object {
         val README = """
-            Your FitPlatform data
+            Your Streethold data
             =====================
 
             account.json   Your account, profile, records, plans (with their weeks and workouts), workouts you
@@ -394,5 +394,5 @@ class AccountController(private val accounts: AccountService, private val auth: 
         accounts.delete(jwt.userId(), req.password)
     }
 
-    private fun exportFileName() = "fitplatform-export-${java.time.LocalDate.now(java.time.ZoneOffset.UTC)}.zip"
+    private fun exportFileName() = "streethold-export-${java.time.LocalDate.now(java.time.ZoneOffset.UTC)}.zip"
 }

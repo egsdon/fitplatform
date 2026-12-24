@@ -268,7 +268,7 @@
     <string name="notify_week_title">Last week: %1$s</string>
     <string name="reminder_time">Time</string>
     <string name="reminder_note">New runs are checked now and then, also with the app closed.</string>
-    <string name="reminder_denied">Notifications are off for FitPlatform. Turn them on in the phone's settings.</string>
+    <string name="reminder_denied">Notifications are off for Streethold. Turn them on in the phone's settings.</string>
     <string name="race_the_day">%1$s, %2$s %3$s</string>
     <string name="race_today">Race day</string>
     <string name="race_tomorrow">Tomorrow</string>
@@ -316,7 +316,7 @@
     <string name="reminder_best">Best at %1$s: %2$s.</string>
     <string name="reminder_title">Today: %1$s</string>
     <string name="widget_not_saved_title">Not saved yet</string>
-    <string name="widget_not_saved_text">Open FitPlatform once.</string>
+    <string name="widget_not_saved_text">Open Streethold once.</string>
     <string name="widget_sign">%1$s is about to go</string>
     <string name="shoes_heading">Shoes</string>
     <string name="streets_title">Your town</string>
@@ -346,7 +346,7 @@
     <string name="record_ride">Ride</string>
     <string name="record_start">Start</string>
     <string name="record_allow">Allow location</string>
-    <string name="record_refused">Allow precise location for FitPlatform in your phone's settings.</string>
+    <string name="record_refused">Allow precise location for Streethold in your phone's settings.</string>
     <string name="record_finding">Finding you</string>
     <string name="record_paused">Paused</string>
     <string name="record_time">time</string>
@@ -383,7 +383,7 @@
     <string name="record_strap_title">Heart rate strap</string>
     <string name="record_strap_looking">Put it on. It shows up here.</string>
     <string name="record_strap_off">Turn on Bluetooth to find it.</string>
-    <string name="record_strap_refused">Allow Bluetooth for FitPlatform in your phone's settings.</string>
+    <string name="record_strap_refused">Allow Bluetooth for Streethold in your phone's settings.</string>
     <string name="record_strap_forget">Forget it</string>
     <string name="record_heart">bpm</string>
     <string name="record_next">Next</string>
@@ -1255,7 +1255,7 @@
     <string name="auth_email_hint">you@example.com</string>
     <string name="sign_in_new_here">New here?</string>
     <string name="register_have_one">Already have one?</string>
-    <string name="app_name">FitPlatform</string>
+    <string name="app_name">Streethold</string>
 
     <!-- Trophies: earned from the runs on the phone. -->
     <string name="trophies_title">Trophies</string>
@@ -1460,7 +1460,7 @@
     <string name="season_congrats">Congratulations, %1$s!</string>
     <string name="season_finished_in">You finished %1$s as %2$s.</string>
     <string name="season_friends">Among friends</string>
-    <string name="season_share">I finished the season as %1$s on FitPlatform: %2$s in %3$s.</string>
+    <string name="season_share">I finished the season as %1$s on Streethold: %2$s in %3$s.</string>
     <string name="season_new">All start fresh now. A new season is on.</string>
     <string name="rank_weeks">Last %1$d weeks</string>
     <string name="rank_today">Today</string>
@@ -1635,7 +1635,7 @@
     <string name="best_week">Biggest week</string>
     <string name="best_total">All runs together</string>
     <!-- The subscription. -->
-    <string name="plus_title">FitPlatform Plus</string>
+    <string name="plus_title">Streethold Plus</string>
     <string name="plus_prices">%1$s a month or %2$s a year</string>
     <string name="plus_a_month">%1$s a month</string>
     <string name="plus_a_year">%1$s a year</string>
@@ -1684,10 +1684,10 @@
     <string name="legal_rules">Community rules</string>
     <string name="legal_blocked">Blocked people</string>
     <string name="legal_software">Open-source software</string>
-    <string name="legal_health">FitPlatform isn't medical advice. Ask a doctor before you start or change your training.</string>
+    <string name="legal_health">Streethold isn't medical advice. Ask a doctor before you start or change your training.</string>
     <string name="agree_title">Before you run</string>
     <string name="agree_terms">I'm 16 or older and agree to the terms and the community rules</string>
-    <string name="agree_health">FitPlatform may use my health data, like heart rate, to show and plan my training</string>
+    <string name="agree_health">Streethold may use my health data, like heart rate, to show and plan my training</string>
     <string name="agree_go">Agree and continue</string>
     <string name="safety_open">Report or block</string>
     <string name="safety_what">What's wrong?</string>
@@ -1791,7 +1791,7 @@
     <string name="notify_follows">Followers</string>
     <string name="notify_follows_text">When someone follows you or asks to</string>
     <string name="notify_follows_name">Tell me about new followers</string>
-    <string name="friends_share_link">Run against me on FitPlatform: %1$s</string>
+    <string name="friends_share_link">Run against me on Streethold: %1$s</string>
     <string name="privacy_photo">Others see my picture</string>
 
     <!-- A week looked back at -->
@@ -1803,7 +1803,7 @@
     <string name="week_day">%1$s: %2$s</string>
     <string name="week_rest">rest</string>
     <string name="week_longest">Longest run</string>
-    <string name="week_share">My week on FitPlatform: %1$s in %2$s.</string>
+    <string name="week_share">My week on Streethold: %1$s in %2$s.</string>
 
     <!-- What friends win in a season -->
     <string name="award_title">Awards</string>

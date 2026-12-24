@@ -59,8 +59,8 @@ class EmailCodes(private val jdbc: JdbcClient, private val mailer: Mailer, priva
             return if (recent) CodeSent.WAIT else CodeSent.TOO_MANY
         }
         val why = if (purpose == CodePurpose.SIGN_UP) "to confirm your email" else "to set a new password"
-        val text = "$code\n\nThis is your FitPlatform code $why. It works for ${LASTS.inWholeMinutes} minutes.\n\nIf you didn't ask for it, ignore this email."
-        if (mailer.send(email, "$code is your FitPlatform code", text)) return CodeSent.SENT
+        val text = "$code\n\nThis is your Streethold code $why. It works for ${LASTS.inWholeMinutes} minutes.\n\nIf you didn't ask for it, ignore this email."
+        if (mailer.send(email, "$code is your Streethold code", text)) return CodeSent.SENT
         // No waiting for the next try: nothing went out.
         jdbc.sql("update email_code set sent_at = :before, expires_at = :now where email = :email and purpose = :purpose")
             .param("before", (now - AGAIN_AFTER).toOffsetDateTime()).param("now", now.toOffsetDateTime())

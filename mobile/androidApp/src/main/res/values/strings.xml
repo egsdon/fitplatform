@@ -11,6 +11,6 @@
     <string name="widget_label">Today</string>
     <string name="widget_description">Today\'s workout and the week so far.</string>
     <string name="widget_heading">Today</string>
-    <string name="widget_title">FitPlatform</string>
+    <string name="widget_title">Streethold</string>
     <string name="widget_line">Open the app to see today.</string>
 </resources>

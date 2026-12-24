@@ -44,7 +44,7 @@ class AccountApiTest : IntegrationTest() {
         val res = perform(get(ApiPaths.ME_EXPORT, token)).response
         assertEquals(200, res.status)
         assertEquals("application/zip", res.contentType)
-        assertTrue(res.getHeader("Content-Disposition")!!.startsWith("attachment; filename=\"fitplatform-export-"))
+        assertTrue(res.getHeader("Content-Disposition")!!.startsWith("attachment; filename=\"streethold-export-"))
         val files = unzip(res.contentAsByteArray)
 
         assertTrue(AccountExportDto.README_FILE in files)

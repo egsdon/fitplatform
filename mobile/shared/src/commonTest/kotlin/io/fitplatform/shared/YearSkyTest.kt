@@ -19,17 +19,17 @@ class YearSkyTest {
     private fun sky(vararg runs: ActivitySummary, year: Int = 2026) = yearSky(runs.toList(), year, TimeZone.UTC)
 
     @Test
-    fun `across is the date and up is the time of day where it was run`() {
+    fun `across is the date where it was run and up is how far`() {
         val s = sky(
-            run("first", "2026-01-01T06:00:00Z", 5.0), run("last", "2026-12-31T18:00:00Z", 5.0),
-            // Half past eleven at night in UTC, half past one the next morning where it was run.
-            run("night", "2026-07-01T23:30:00Z", 5.0, offsetS = 7200),
+            run("first", "2026-01-01T06:00:00Z", 5.0), run("last", "2026-12-31T18:00:00Z", 20.0),
+            // The last of June in UTC, the first of July where it was run.
+            run("night", "2026-06-30T23:30:00Z", null, offsetS = 7200),
         ).stars.associateBy { it.id }
         assertEquals(0f, s.getValue("first").x, 0.001f)
         assertEquals(1f, s.getValue("last").x, 0.003f)
-        assertEquals(0.25f, s.getValue("first").y, 0.001f)
-        assertEquals(0.75f, s.getValue("last").y, 0.001f)
-        assertEquals(1.5f / 24, s.getValue("night").y, 0.001f)
+        assertEquals(0.75f, s.getValue("first").y, 0.001f)
+        assertEquals(0f, s.getValue("last").y, 0.001f)
+        assertEquals(1f, s.getValue("night").y, 0.001f)
         assertEquals(6, s.getValue("night").month)
     }
 
@@ -51,9 +51,8 @@ class YearSkyTest {
     @Test
     fun `the skyline is the distance of each month`() {
         val s = sky(run("a", "2026-01-05T07:00:00Z", 10.0), run("b", "2026-01-09T07:00:00Z", 10.0), run("c", "2026-03-02T07:00:00Z", 5.0))
-        assertEquals(12, s.months.size)
-        assertEquals(listOf(1f, 0f, 0.25f), s.months.take(3))
-        assertTrue(s.months.drop(3).all { it == 0f })
+        assertEquals(listOf(20_000.0, 0.0, 5_000.0) + List(9) { 0.0 }, s.months)
+        assertEquals(listOf(1f, 0f, 0.25f), (0..2).map(s::high))
     }
 
     @Test
@@ -73,10 +72,25 @@ class YearSkyTest {
     }
 
     @Test
+    fun `a finger on the skyline gets the month under it once it had a run`() {
+        val s = sky(run("a", "2026-01-05T07:00:00Z", 10.0), run("b", "2026-12-05T07:00:00Z", 10.0))
+        assertEquals(0, s.monthAt(3f, 240f))
+        assertEquals(11, s.monthAt(240f, 240f))
+        assertNull(s.monthAt(50f, 240f))
+        assertEquals(11, s.lastMonth)
+        // A step from January passes the empty months, and there is nothing after December.
+        assertEquals(11, s.monthTowards(0, 1))
+        assertEquals(0, s.monthTowards(11, 10))
+        assertNull(s.monthTowards(11, 12))
+    }
+
+    @Test
     fun `a year without a run is an empty sky`() {
         val s = sky()
         assertTrue(s.stars.isEmpty())
-        assertTrue(s.months.all { it == 0f })
+        assertTrue(s.months.all { it == 0.0 })
+        assertEquals(0f, s.high(0))
+        assertNull(s.lastMonth)
         assertNull(s.longest)
     }
 }

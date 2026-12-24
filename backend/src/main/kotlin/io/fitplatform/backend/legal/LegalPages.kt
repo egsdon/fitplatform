@@ -42,7 +42,7 @@ class LegalPages(private val props: LegalProperties) {
 /** A page of this server's own, [body] being HTML. [again]: seconds until it loads itself anew. */
 internal fun webPage(title: String, body: String, language: String = "en", again: Int? = null): String {
     val refresh = again?.let { """<meta http-equiv="refresh" content="$it">""" }.orEmpty()
-    return """<!doctype html><html lang="$language"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">$refresh<title>${Markdown.escape(title)} - FitPlatform</title><link rel="stylesheet" href="/legal/legal.css"></head><body><main>$body</main></body></html>"""
+    return """<!doctype html><html lang="$language"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">$refresh<title>${Markdown.escape(title)} - Streethold</title><link rel="stylesheet" href="/legal/legal.css"></head><body><main>$body</main></body></html>"""
 }
 
 /** The little Markdown those pages use: headings, lists, paragraphs, bold, italics and links. */

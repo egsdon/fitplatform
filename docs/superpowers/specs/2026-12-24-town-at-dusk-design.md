@@ -250,9 +250,10 @@ records.
 
 ### You
 
-- Every run of the year is a star: across is the date, up is the time of day, size is the distance.
+- Every run of the year is a star: across is the date, and the further it was, the higher and larger.
 - Tap a star to open its run. Swipe for another year.
-- Records are kilometre stones.
+- The months are houses under it. The chosen one says its name and distance.
+- Records are a road sign.
 - Below: Body, Trophies, Shoes, and all your runs. Settings are at the top.
 - **Body** is a new page with the charts of today's Progress: weeks, load, recovery, easy pace, fitness age and what
   Apple Health or Health Connect gives.

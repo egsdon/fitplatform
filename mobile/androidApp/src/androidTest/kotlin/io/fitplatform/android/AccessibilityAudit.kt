@@ -11,6 +11,7 @@ import com.google.android.apps.common.testing.accessibility.framework.Parameters
 import com.google.android.apps.common.testing.accessibility.framework.checks.TouchTargetSizeCheck
 import com.google.android.apps.common.testing.accessibility.framework.uielement.AccessibilityHierarchyAndroid
 import com.google.android.apps.common.testing.accessibility.framework.utils.contrast.BitmapImage
+import io.fitplatform.shared.ui.TestTags
 import java.util.Locale
 
 /**
@@ -51,7 +52,7 @@ class AccessibilityAudit(private val nodes: () -> List<SemanticsNode>) {
         results.filter { it.type == AccessibilityCheckResultType.WARNING }
             .map(::describe).filter(warned::add)
             .forEach { Log.w("A11y", "$where: $it") }
-        return results.filter { it.type == AccessibilityCheckResultType.ERROR && !isCutOff(it) }.map(::describe)
+        return results.filter { it.type == AccessibilityCheckResultType.ERROR && !isCutOff(it) && !isDayOfNarrowWeek(it) }.map(::describe)
     }
 
     /** A touch target large enough, of which the system's tree has only the part not scrolled out of sight. */
@@ -66,6 +67,14 @@ class AccessibilityAudit(private val nodes: () -> List<SemanticsNode>) {
             cut.all { it >= -1 } && cut.count { it > 1 } <= 1 &&
                 n.size.width >= enough && n.size.height >= enough
         }
+    }
+
+    /** One of a week's seven days side by side, on a screen that has no room for seven of 48 dp: a little narrower, but high. */
+    private fun isDayOfNarrowWeek(r: AccessibilityHierarchyCheckResult): Boolean {
+        if (r.sourceCheckClass != TouchTargetSizeCheck::class.java || r.element?.resourceName != TestTags.CALENDAR_DAY) return false
+        val day = r.element?.boundsInScreen ?: return false
+        val screen = instrumentation.targetContext.resources.displayMetrics
+        return screen.widthPixels < 7 * 48 * screen.density + 20 * screen.density && day.width >= 40 * screen.density && day.height >= 48 * screen.density
     }
 
     private fun describe(r: AccessibilityHierarchyCheckResult): String {

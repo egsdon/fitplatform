@@ -2,6 +2,7 @@ package io.fitplatform.shared.auth
 
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.WindowInsets
@@ -48,6 +49,7 @@ import io.fitplatform.designsystem.SkyDot
 import io.fitplatform.designsystem.SkyHills
 import io.fitplatform.designsystem.SkyLine
 import io.fitplatform.designsystem.TrailColor
+import io.fitplatform.designsystem.pageTopPadding
 import io.fitplatform.shared.AppLinks
 import io.fitplatform.shared.resources.Res
 import io.fitplatform.shared.resources.app_name
@@ -225,7 +227,16 @@ internal fun AuthPage(
 ) {
     val typing = WindowInsets.ime.getBottom(LocalDensity.current) > 0
     FitFormPage(
-        top = { SkyTop(Modifier.fillMaxSize(), hills = AuthHills, room = 0.dp, lines = if (way == null) AuthTrail else AuthWay, dots = if (way == null) emptyList() else AuthHere, gone = way) },
+        top = {
+            BoxWithConstraints {
+                // The app's name stands where the back button would: neither the sun nor the moon goes behind it.
+                val name = if (onBack == null) (maxHeight - pageTopPadding()).coerceAtLeast(0.dp) else null
+                SkyTop(
+                    Modifier.fillMaxSize(), hills = AuthHills, room = 0.dp, lines = if (way == null) AuthTrail else AuthWay,
+                    dots = if (way == null) emptyList() else AuthHere, gone = way, wordsDownTo = name,
+                )
+            }
+        },
         bar = { if (onBack != null) BackButton(onBack) else Text(stringResource(Res.string.app_name), Modifier.padding(start = 8.dp), style = MaterialTheme.typography.titleLarge) },
     ) {
         Column {

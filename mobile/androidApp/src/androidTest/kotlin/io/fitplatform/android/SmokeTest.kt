@@ -220,6 +220,10 @@ class SmokeTest {
         compose.onNodeWithTag(TestTags.REGISTER_USERNAME).performTextReplacement(username)
         compose.onNodeWithTag(TestTags.REGISTER_NEXT).performClick()
         await(hasTestTag(TestTags.REGISTER_EMAIL), "the second page of signing up")
+        // Its keyboard opens by itself. With it the page is whole too, except on a screen as small as CI's.
+        if (compose.activity.resources.configuration.screenHeightDp < SMALL_DP) {
+            waitFor("the second page of signing up to be whole", TIMEOUT_MS) { Espresso.closeSoftKeyboard(); runCatching { nothingScrolls("it") }.isSuccess }
+        }
         nothingScrolls("the second page of signing up")
         compose.onNodeWithTag(TestTags.REGISTER_EMAIL).performTextInput(email)
         compose.onNodeWithTag(TestTags.REGISTER_PASSWORD).performTextInput(PASSWORD)
@@ -277,7 +281,7 @@ class SmokeTest {
         audit.check("the settings")
         scrollTo(TestTags.OPEN_ACCOUNT)
         compose.onNodeWithTag(TestTags.OPEN_ACCOUNT).performClick()
-        await(hasTestTag(TestTags.SIGN_OUT), "the account page")
+        waitUntilListHolds(TestTags.SIGN_OUT, "the account page")
     }
 
     private fun signOut() {
@@ -349,6 +353,8 @@ class SmokeTest {
     }
 
     private companion object {
+        const val SMALL_DP = 700
+
         // The account UiTestServer creates (test data only).
         const val EMAIL = "robin@fitplatform.test"
         const val PASSWORD = "smoke-test-password"

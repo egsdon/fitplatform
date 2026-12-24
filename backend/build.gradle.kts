@@ -77,6 +77,8 @@ tasks.test {
     useJUnitPlatform()
     testLogging { events("failed"); exceptionFormat = org.gradle.api.tasks.testing.logging.TestExceptionFormat.FULL }
     systemProperty("fitplatform.openapi.file", openApiFile)
+    // A measurement, run only with SPEED=1: left out otherwise, as CI takes a skipped test for a missing one.
+    if (providers.environmentVariable("SPEED").orNull != "1") exclude("**/StreetsSpeedTest.class")
 }
 
 tasks.register<Test>("updateOpenApi") {

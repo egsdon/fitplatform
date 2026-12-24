@@ -35,6 +35,9 @@ class ReminderViewModel(private val settings: ReminderSettings, private val remi
 
     fun setFollows(on: Boolean) = saveNews { copy(follows = on) }
 
+    /** True the first time only. */
+    fun followsToAsk(): Boolean = (_news.value.follows && !settings.followsAsked()).also { settings.askFollows(true) }
+
     fun setStyle(style: NoteStyle) = saveNews { copy(style = style) }
 
     fun setWeekly(on: Boolean) = saveNews { copy(weekly = on) }

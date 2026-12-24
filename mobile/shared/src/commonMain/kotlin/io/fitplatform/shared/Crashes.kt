@@ -4,7 +4,6 @@ import io.fitplatform.contracts.api.ContractsJson
 import io.fitplatform.contracts.api.CrashReportRequest
 import io.fitplatform.domain.AppError
 import io.fitplatform.domain.CrashRepository
-import io.fitplatform.domain.CrashSettings
 import io.fitplatform.domain.Outcome
 import kotlin.time.Clock
 import kotlinx.coroutines.CoroutineDispatcher
@@ -20,12 +19,12 @@ interface CrashFile {
     fun delete()
 }
 
-/** Sends what stopped the app the last time, if it may. */
-class CrashReports(private val file: CrashFile?, private val settings: CrashSettings, private val server: CrashRepository, private val disk: CoroutineDispatcher = Dispatchers.IO) {
+/** Sends what stopped the app the last time. */
+class CrashReports(private val file: CrashFile?, private val server: CrashRepository, private val disk: CoroutineDispatcher = Dispatchers.IO) {
     suspend fun send() {
         val file = file ?: return
         val report = withContext(disk) { file.read()?.let(::decode) }
-        val waits = report != null && settings.send && when ((server.send(report) as? Outcome.Failure)?.error) {
+        val waits = report != null && when ((server.send(report) as? Outcome.Failure)?.error) {
             AppError.Network, AppError.SessionExpired -> true
             else -> false
         }

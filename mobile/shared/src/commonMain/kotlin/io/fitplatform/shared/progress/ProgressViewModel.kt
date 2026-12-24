@@ -11,7 +11,10 @@ import io.fitplatform.shared.trophies.TrophyBook
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
+import kotlinx.datetime.DatePeriod
+import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
+import kotlinx.datetime.minus
 import kotlinx.datetime.toLocalDateTime
 import kotlin.math.PI
 import kotlin.math.cos
@@ -57,7 +60,19 @@ data class ProgressState(
     /** Trophies earned, and how many there are; null until worked out. */
     val trophies: Pair<Int, Int>? = null,
     val rank: RankNow? = null,
+    val month: MonthSoFar? = null,
 )
+
+/** How far this month, and how far last month up to the same day. */
+data class MonthSoFar(val meters: Double, val before: Double) {
+    companion object {
+        fun of(runs: List<Pair<LocalDate, Double>>, today: LocalDate): MonthSoFar {
+            val last = today.minus(DatePeriod(months = 1))
+            fun sum(of: LocalDate) = runs.filter { (d, _) -> d.year == of.year && d.month == of.month && d.day <= today.day }.sumOf { it.second }
+            return MonthSoFar(sum(today), sum(last))
+        }
+    }
+}
 
 /** The routes that start within 8 km of the place most of them start at: one map can show those. */
 internal fun nearby(routes: List<RouteGeometry>): List<RouteGeometry> = nearby(routes) { it }
@@ -92,9 +107,10 @@ class ProgressViewModel(
                 activities.observe(Sport.RUNNING).map { runs ->
                     if (runs.isEmpty()) return@map null
                     val zone = TimeZone.currentSystemDefault()
-                    val year = ServerClock.now().toLocalDateTime(zone).year
-                    runs.filter { YearMath.dayOf(it, zone).year == year }.sumOf { it.distanceM ?: 0.0 }
-                }.flowOn(Dispatchers.Default).collect { m -> _state.update { it.copy(thisYear = m) } }
+                    val today = ServerClock.now().toLocalDateTime(zone).date
+                    val far = runs.map { YearMath.dayOf(it, zone) to (it.distanceM ?: 0.0) }
+                    far.filter { (d, _) -> d.year == today.year }.sumOf { it.second } to MonthSoFar.of(far, today)
+                }.flowOn(Dispatchers.Default).collect { m -> _state.update { it.copy(thisYear = m?.first, month = m?.second) } }
             }
         }
         if (trophies != null) {

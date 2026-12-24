@@ -23,11 +23,12 @@ class FollowNewsTest {
     private var told = emptySet<String>()
     private var now = Instant.parse("2026-12-23T12:00:00Z")
     private var asking = listOf<PersonRowDto>()
+    private var following = listOf<PersonRowDto>()
     private val shown = mutableListOf<String>()
 
     private val news = FollowNews(
         object : PeopleRepository {
-            override suspend fun requests() = Outcome.Success(PeopleDto(asking))
+            override suspend fun requests() = Outcome.Success(PeopleDto(asking, following))
             override suspend fun find(name: String) = error("unused")
             override suspend fun answer(id: String, yes: Boolean) = error("unused")
             override suspend fun person(id: String) = error("unused")
@@ -70,6 +71,16 @@ class FollowNewsTest {
     }
 
     @Test
+    fun whoeverFollowsAtOnceIsToldToo() = runTest {
+        asking = listOf(PersonRowDto("a", "Ana"))
+        news.tell()
+        asking = emptyList()
+        following = listOf(PersonRowDto("a", "Ana"))
+        repeat(2) { news.tell() }
+        assertEquals(listOf("Ana wants to follow you", "Ana follows you now"), shown)
+    }
+
+    @Test
     fun nothingAtNightOrWhenOffOrSeenInTheApp() = runTest {
         asking = listOf(PersonRowDto("a", "Ana"))
         now = Instant.parse("2026-12-23T02:00:00Z")
@@ -78,7 +89,7 @@ class FollowNewsTest {
         on = false
         news.tell()
         on = true
-        news.seenInApp(asking)
+        news.seenInApp(PeopleDto(asking))
         news.tell()
         assertEquals(emptyList(), shown)
     }

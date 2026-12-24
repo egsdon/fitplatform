@@ -31,9 +31,3 @@ interface PeopleRepository {
 interface CrashRepository {
     suspend fun send(report: CrashReportRequest): Outcome<Unit>
 }
-
-/** Kept on the phone. */
-interface CrashSettings {
-    /** Whether the server hears where the app stopped by itself. */
-    var send: Boolean
-}

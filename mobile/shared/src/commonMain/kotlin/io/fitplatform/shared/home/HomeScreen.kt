@@ -95,8 +95,11 @@ import io.fitplatform.shared.resources.plus_trial_ends
 import androidx.compose.ui.text.style.TextOverflow
 import io.fitplatform.shared.resources.record_waiting
 import io.fitplatform.shared.resources.tab_me
+import io.fitplatform.shared.resources.territory_areas
+import io.fitplatform.shared.resources.territory_risk_text
 import io.fitplatform.shared.sky.BestTime
 import io.fitplatform.shared.sky.SkyModel
+import io.fitplatform.shared.streets.areaName
 import io.fitplatform.shared.trophies.NewTrophyCard
 import io.fitplatform.designsystem.FitCard
 import io.fitplatform.designsystem.FitIcons
@@ -173,6 +176,7 @@ fun HomeScreen(
     onOpenRank: () -> Unit = {},
     onOpenSeason: (LocalDate) -> Unit = {},
     onOpenWeek: (LocalDate) -> Unit = {},
+    onOpenTerritory: () -> Unit = {},
 ) {
     val recording by koinInject<RunRecorder>().state.collectAsStateWithLifecycle()
     val vm = koinViewModel<HomeViewModel>()
@@ -196,6 +200,7 @@ fun HomeScreen(
     val seasonOver by vm.seasonOver.collectAsStateWithLifecycle()
     val weekOver by vm.weekOver.collectAsStateWithLifecycle()
     val rank by vm.rank.collectAsStateWithLifecycle()
+    val territory by vm.territory.collectAsStateWithLifecycle()
     // Until it is known whether there are friends, nothing: the other hill would show for a moment.
     val climb = remember(together.friends, together.error, rank) {
         val known = together.friends
@@ -346,6 +351,20 @@ fun HomeScreen(
                         NextRow(next, s) { onOpenWorkout(next.id) }
                     }
                 }
+            }
+        }
+        territory?.let { t ->
+            part(key = "territory", top = CARD_GAP) {
+                val yours = t.areas.filter { it.yours }
+                val risk = yours.firstOrNull { it.atRisk }
+                RowsCard(
+                    listOf {
+                        FitRow(
+                            pluralStringResource(Res.plurals.territory_areas, yours.size, yours.size), Modifier.testTag(TestTags.HOME_TERRITORY),
+                            remark = if (risk != null) stringResource(Res.string.territory_risk_text, areaName(risk)) else null, onClick = onOpenTerritory,
+                        )
+                    },
+                )
             }
         }
         part(key = "notes", top = CARD_GAP) {

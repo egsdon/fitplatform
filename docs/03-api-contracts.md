@@ -74,12 +74,13 @@ Names, comments and crew names with a word from `rude-words.txt` are refused.
 | DELETE | `/activities/{id}` | Soft delete |
 | GET, POST | `/journeys` | Journeys to real cities, newest first. `POST {cityId}` looks up the road from the town of your last outdoor run and replaces one that hasn't arrived; `503 ROADS_UNAVAILABLE` when the road can't be looked up |
 | DELETE | `/journeys/{id}` | Gives it up |
+| GET | `/streets/routes?area=` | One loop through an area of the territory, along what isn't yours there or could be lost |
 | GET | `/streets/routes?meters=` | Up to three loops of about that length (2 to 30 km) through streets you haven't run, from where your runs usually start. Empty until the town's streets are here |
 | PUT | `/streets/sharing` | `{sharing}`: play for the streets against the others in your town, or stop. While on, `territory.others` lists them with what they hold; they see your name and yours, never near where your runs start or end |
 | GET, PUT | `/rank/town` | The runners of the town where most of your runs start who joined its ranking, most points first; empty until you join. `PUT {joined}` joins or leaves. The others see your name and points, nothing else |
 | GET | `/people?q=` | People by the start of any word of their name, at least 2 letters. Only those who let themselves be found, and those you have to do with |
-| GET, PUT | `/people/privacy` | `{runs, findable, photo}`: who sees your runs (`EVERYONE`, `FOLLOWERS`, `ME`), whether you are found by name, and whether others see your picture |
-| GET | `/people/requests` | Who asks to follow you. `PUT /people/requests/{id}` lets them, `DELETE` says no; they aren't told |
+| GET, PUT | `/people/privacy` | `{runs, findable, photo, follow}`: who may follow you (`ANYONE` at once, `ASK` first, `NOBODY` new), who sees your runs (`EVERYONE`, `FOLLOWERS`, `ME`), whether you are found by name, and whether others see your picture |
+| GET | `/people/requests` | Who asks to follow you, and in `newFollowers` who began to by themselves in the last 14 days. `PUT /people/requests/{id}` lets them, `DELETE` says no; they aren't told |
 | GET | `/people/{id}` | Someone's page: name and counts for anyone; points and runs for those who may see them (`open`) |
 | GET | `/people/{id}/photo` | Their picture, where they show it: `404` otherwise |
 | PUT, DELETE | `/people/{id}/follow` | Follow, at once or by asking, or stop. Two who follow each other are friends |
@@ -102,7 +103,7 @@ Names, comments and crew names with a word from `rude-words.txt` are refused.
 | POST, PUT | `/friends/crew` | `POST {name}` starts a crew, `PUT {id}` joins a friend's, `{id: null}` leaves. Up to 8 runners, one distance to run together each week |
 | GET | `/map/{z}/{x}/{y}.pbf` | A tile of the map, without a token: the server's own, or `302` to OpenFreeMap's. `503 MAP_UNAVAILABLE` while that can't be asked |
 | GET | `/map/fonts/{font}/{range}.pbf` | The letters for the map's names, the same way |
-| GET | `/streets` | The streets of the town where most of your runs start, which of them you ran, what each run added and how much of the town was run after it, and `territory`: those run in the last 30 days, those run on 3 days or more, and what goes within a week. `status` is `LOOKING` until the town's streets are here, `NO_RUNS` without a run outside |
+| GET | `/streets` | The streets of the town where most of your runs start, which of them you ran, what each run added and how much of the town was run after it, and `territory`: those run in the last 30 days, those run on 3 days or more, and what goes within a week, and in `areas` the town in hexagons with who holds each. `status` is `LOOKING` until the town's streets are here, `NO_RUNS` without a run outside |
 | GET | `/gym` | Every strength session with a log |
 | GET | `/cities?q=` | Cities whose name starts with `q`; without it, the nearest capitals |
 | GET, POST | `/plans/{id}/letter` | A letter to yourself on race day, written once. Its text is held back until that day |

@@ -14,6 +14,7 @@ import io.fitplatform.contracts.api.auth.TokenResponse
 import io.fitplatform.contracts.api.friends.Audience
 import io.fitplatform.contracts.api.friends.CheerRequest
 import io.fitplatform.contracts.api.friends.CommentRequest
+import io.fitplatform.contracts.api.friends.FollowRule
 import io.fitplatform.contracts.api.friends.FollowState
 import io.fitplatform.contracts.api.friends.FriendsDto
 import io.fitplatform.contracts.api.friends.PeopleDto
@@ -36,7 +37,7 @@ class PeopleTest : IntegrationTest() {
     private fun follow(who: TokenResponse, id: String) = perform(putAction(ApiPaths.personFollow(id), who.accessToken)).decode<PersonDto>()
     private fun requests(who: TokenResponse) = perform(get(ApiPaths.PEOPLE_REQUESTS, who.accessToken)).decode<PeopleDto>().people
     private fun accept(who: TokenResponse, id: String) = assertEquals(200, perform(putAction(ApiPaths.peopleRequest(id), who.accessToken)).response.status)
-    private fun privacy(who: TokenResponse, runs: Audience, findable: Boolean = true) = perform(put(ApiPaths.PEOPLE_PRIVACY, PrivacyDto(runs, findable), who.accessToken)).decode<PrivacyDto>()
+    private fun privacy(who: TokenResponse, runs: Audience, findable: Boolean = true, follow: FollowRule? = null) = perform(put(ApiPaths.PEOPLE_PRIVACY, PrivacyDto(runs, findable, follow = follow), who.accessToken)).decode<PrivacyDto>()
     private fun friends(who: TokenResponse) = perform(get(ApiPaths.FRIENDS, who.accessToken)).decode<FriendsDto>()
     private fun run(who: TokenResponse) = importFit(who.accessToken, FitFixtures.activity(FitFixtures.Spec(start = Instant.now().minus(3, ChronoUnit.HOURS).truncatedTo(ChronoUnit.SECONDS))))
 
@@ -103,7 +104,7 @@ class PeopleTest : IntegrationTest() {
         val me = register(displayName = "Looker")
         val ana = register(displayName = "Shown")
         val run = run(ana)
-        privacy(ana, Audience.EVERYONE)
+        privacy(ana, Audience.EVERYONE, follow = FollowRule.ANYONE)
         // Without following: on the page, not in the feed.
         assertEquals(listOf(run), page(me, ana.userId).runs.map { it.id })
         assertEquals(emptyList(), friends(me).runs)
@@ -145,8 +146,38 @@ class PeopleTest : IntegrationTest() {
         val ana = register()
         follow(me, ana.userId)
         privacy(ana, Audience.EVERYONE)
+        assertEquals(FollowState.ASKED, page(me, ana.userId).person.follow, "who sees the runs says nothing about following")
+        assertEquals(FollowRule.ANYONE, privacy(ana, Audience.EVERYONE, follow = FollowRule.ANYONE).follow)
         assertEquals(FollowState.FOLLOWING, page(me, ana.userId).person.follow)
         assertEquals(emptyList(), requests(ana))
+    }
+
+    @Test
+    fun `whoever follows by themselves is news, whoever was let in isn't`() {
+        val me = register(displayName = "New")
+        val ben = register(displayName = "Asked")
+        val ana = register()
+        fun news() = perform(get(ApiPaths.PEOPLE_REQUESTS, ana.accessToken)).decode<PeopleDto>().newFollowers.map { it.id }
+        follow(ben, ana.userId)
+        accept(ana, ben.userId)
+        assertEquals(emptyList(), news())
+        privacy(ana, Audience.FOLLOWERS, follow = FollowRule.ANYONE)
+        assertEquals(FollowState.FOLLOWING, follow(me, ana.userId).person.follow)
+        assertEquals(listOf(me.userId), news())
+    }
+
+    @Test
+    fun `nobody new follows someone who wants none, those there stay`() {
+        val me = register()
+        val ben = register()
+        val ana = register()
+        follow(ben, ana.userId)
+        accept(ana, ben.userId)
+        privacy(ana, Audience.FOLLOWERS, follow = FollowRule.NOBODY)
+        assertFalse(page(me, ana.userId).canFollow)
+        perform(putAction(ApiPaths.personFollow(ana.userId), me.accessToken)).problem(409)
+        assertEquals(FollowState.FOLLOWING, follow(ben, ana.userId).person.follow)
+        assertTrue(page(ben, ana.userId).open)
     }
 
     @Test

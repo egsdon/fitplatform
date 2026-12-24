@@ -203,6 +203,8 @@ data class ExportedSocialDto(
     val followers: List<String> = emptyList(),
     /** Who sees your runs: EVERYONE, FOLLOWERS or ME. */
     val runsSeenBy: String? = null,
+    /** Who may follow you. */
+    val followedBy: String? = null,
     val findable: Boolean = false,
     val photoShown: Boolean = false,
     /** What was won in which season. */

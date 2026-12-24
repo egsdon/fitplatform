@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -116,7 +117,14 @@ internal fun MorningReminderPart(vm: ReminderViewModel = koinViewModel()) {
 internal fun RivalNoteRow(name: String, modifier: Modifier = Modifier, vm: ReminderViewModel = koinViewModel()) =
     NoteRow(stringResource(Res.string.notify_rival_name, name), { it.rival }, vm::setRival, TestTags.NOTIFY_RIVAL, modifier, vm)
 
-/** Switches the note about someone who asks to follow you on or off, beside those who ask. */
+/** Asks the phone, once, to allow the notes about followers, which are on by themselves; refused, they are off. */
+@Composable
+internal fun AskAboutFollowers(vm: ReminderViewModel = koinViewModel()) {
+    val ask = rememberAskToNotify { allowed -> if (!allowed) vm.setFollows(false) }
+    LaunchedEffect(Unit) { if (vm.followsToAsk()) ask() }
+}
+
+/** Switches the note about followers on or off, beside those who ask. */
 @Composable
 internal fun FollowNoteRow(modifier: Modifier = Modifier, vm: ReminderViewModel = koinViewModel()) =
     NoteRow(stringResource(Res.string.notify_follows_name), { it.follows }, vm::setFollows, TestTags.NOTIFY_FOLLOWS, modifier, vm)

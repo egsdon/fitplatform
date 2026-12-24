@@ -55,10 +55,13 @@ import io.fitplatform.shared.resources.street_route_file
 import io.fitplatform.shared.resources.street_route_long
 import io.fitplatform.shared.resources.street_route_map
 import io.fitplatform.shared.resources.street_route_new
+import io.fitplatform.shared.resources.street_route_no_way
 import io.fitplatform.shared.resources.street_route_none
 import io.fitplatform.shared.resources.street_route_run
 import io.fitplatform.shared.resources.street_route_send
 import io.fitplatform.shared.resources.street_route_title
+import io.fitplatform.shared.resources.street_route_win
+import io.fitplatform.shared.resources.territory_way
 import io.fitplatform.shared.ui.BackButton
 import io.fitplatform.shared.ui.SkyTop
 import io.fitplatform.shared.ui.TestTags
@@ -67,12 +70,13 @@ import io.fitplatform.shared.ui.loadingPart
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
+import org.koin.core.parameter.parametersOf
 
 /** A loop through new streets: how long, where it goes, and off along it, with the phone or a watch. */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-fun StreetRouteScreen(onBack: () -> Unit, onRun: () -> Unit) {
-    val vm = koinViewModel<StreetRouteViewModel>()
+fun StreetRouteScreen(onBack: () -> Unit, onRun: () -> Unit, /** The part of the territory it goes to; null for new streets anywhere. */ area: String? = null) {
+    val vm = koinViewModel<StreetRouteViewModel> { parametersOf(area) }
     val s by vm.state.collectAsStateWithLifecycle()
     var fullScreen by rememberSaveable { mutableStateOf(false) }
     var failed by remember { mutableStateOf(false) }
@@ -80,6 +84,7 @@ fun StreetRouteScreen(onBack: () -> Unit, onRun: () -> Unit) {
     val scope = rememberCoroutineScope()
     val sharer = rememberGpxSharer()
     val now = s.now
+    val title = stringResource(if (area == null) Res.string.street_route_title else Res.string.territory_way)
     val route = s.route
     val distance = now?.let { ActivityFormat.distanceShort(it.meters.toDouble(), s.units).resolve() }
     val fileName = stringResource(Res.string.street_route_file, distance.orEmpty())
@@ -102,11 +107,11 @@ fun StreetRouteScreen(onBack: () -> Unit, onRun: () -> Unit) {
         },
         bar = {
             BackButton(onBack)
-            TopPill(stringResource(Res.string.street_route_title))
+            TopPill(title)
         },
         handle = route != null, sky = route == null, picture = route != null,
     ) {
-        part(key = "lengths") {
+        if (area == null) part(key = "lengths") {
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 s.lengths.forEach { l -> FitChip(ActivityFormat.distanceUnit(l, s.units).resolve(), l == s.length, { vm.pick(l) }) }
             }
@@ -114,12 +119,13 @@ fun StreetRouteScreen(onBack: () -> Unit, onRun: () -> Unit) {
         when {
             s.busy -> loadingPart()
             s.error != null -> part(key = "error", top = 22.dp) { SmallNote(s.error.orEmpty()) }
-            now == null -> part(key = "none", top = 22.dp) { SmallNote(stringResource(Res.string.street_route_none)) }
+            now == null -> part(key = "none", top = 22.dp) { SmallNote(stringResource(if (area == null) Res.string.street_route_none else Res.string.street_route_no_way)) }
             else -> part(key = "route", top = 22.dp) {
                 Column(Modifier.testTag(TestTags.STREET_ROUTE).semantics(mergeDescendants = true) { heading() }) {
                     RollingText(distance.orEmpty(), style = MaterialTheme.typography.displayMedium)
                     Text(
-                        if (now.newM >= now.meters * 0.98) stringResource(Res.string.street_route_all_new) else stringResource(Res.string.street_route_new, ActivityFormat.distanceShort(now.newM.toDouble(), s.units).resolve()),
+                        if (area != null) stringResource(Res.string.street_route_win, ActivityFormat.distanceShort(now.newM.toDouble(), s.units).resolve())
+                        else if (now.newM >= now.meters * 0.98) stringResource(Res.string.street_route_all_new) else stringResource(Res.string.street_route_new, ActivityFormat.distanceShort(now.newM.toDouble(), s.units).resolve()),
                         style = MaterialTheme.typography.bodyLarge, color = FitColors.Muted,
                     )
                 }
@@ -142,7 +148,7 @@ fun StreetRouteScreen(onBack: () -> Unit, onRun: () -> Unit) {
     }
     if (fullScreen && route != null) {
         FullScreenRouteMap(
-            route = route, marks = emptyList(), cursor = null, title = stringResource(Res.string.street_route_title),
+            route = route, marks = emptyList(), cursor = null, title = title,
             stats = listOf(StatValue(distance.orEmpty(), stringResource(Res.string.street_route_long))), onClose = { fullScreen = false },
         )
     }

@@ -1,8 +1,11 @@
 package io.fitplatform.shared
 
+import io.fitplatform.contracts.api.streets.AreaDto
+import io.fitplatform.contracts.api.streets.StreetOwnerDto
 import io.fitplatform.contracts.api.streets.StreetRouteDto
 import io.fitplatform.contracts.api.streets.StreetRoutesDto
 import io.fitplatform.contracts.api.streets.StreetsStatus
+import io.fitplatform.contracts.api.streets.TerritoryDto
 import io.fitplatform.contracts.api.streets.TownStreetsDto
 import io.fitplatform.domain.AppError
 import io.fitplatform.domain.Outcome
@@ -11,6 +14,8 @@ import io.fitplatform.shared.streets.Gpx
 import io.fitplatform.shared.streets.StreetRouteViewModel
 import io.fitplatform.shared.streets.StreetsMath
 import io.fitplatform.shared.streets.StreetsViewModel
+import io.fitplatform.shared.streets.TerritoryState
+import io.fitplatform.shared.streets.TerritoryViewModel
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
@@ -37,6 +42,8 @@ class StreetsTest {
         var routes: Outcome<StreetRoutesDto> = Outcome.Success(StreetRoutesDto())
         val lengths = mutableListOf<Int>()
         override suspend fun routes(meters: Int) = routes.also { lengths += meters }
+        override suspend fun routeTo(area: String) = routes.also { areas += area }
+        val areas = mutableListOf<String>()
         override suspend fun share(on: Boolean): Outcome<TownStreetsDto> = refresh()
         override suspend fun refresh(): Outcome<TownStreetsDto> {
             asked++
@@ -104,6 +111,40 @@ class StreetsTest {
         runCurrent()
         assertNull(vm.state.value.error, "the same length again after a failure")
         assertEquals(listOf(8000, 12_000, 12_000), repo.lengths)
+    }
+
+    @Test
+    fun a_tap_picks_the_area_it_falls_in_and_the_one_ahead_leads() = runTest(main) {
+        val ana = StreetOwnerDto("Ana", heldM = 900, areas = 1, slot = 2)
+        val yours = AreaDto("a", "Main", "_atqG_gayB?o}@o}@??n}@n}@?", 500, 300, yours = true, streets = emptyList())
+        val hers = AreaDto("b", "Hill", "_atqGoecyB?o}@o}@??n}@n}@?", 900, 0, yours = false, owner = 0, heldM = 900, streets = emptyList())
+        val nobodys = AreaDto("c", null, "o_vqG_gayB?o}@o}@??n}@n}@?", 400, 0, yours = false, streets = emptyList())
+        val vm = TerritoryViewModel(FakeStreets(Outcome.Success(town.copy(territory = TerritoryDto(sharing = true, heldM = 300, others = listOf(ana), areas = listOf(yours, hers, nobodys))))), YearProfiles(), main)
+        runCurrent()
+        fun s() = vm.state.value
+        assertEquals(listOf("Ana", null), s().holders.map { it.name })
+        assertEquals(listOf(TerritoryState.YOU, 2, null), s().shapes.map { s().slotOf(it.area) })
+        vm.tap(45.005, 20.015)
+        assertEquals("b", s().picked)
+        vm.tap(45.005, 20.005)
+        assertEquals("a", s().picked)
+        vm.tap(45.005, 20.005)
+        assertNull(s().picked, "a second tap lets go")
+        vm.tap(46.0, 20.0)
+        assertNull(s().picked)
+        assertEquals(20.02, s().bounds!!.east, 0.0001)
+        assertEquals(45.01, s().bounds!!.north, 0.0001, "only what someone holds")
+    }
+
+    @Test
+    fun the_way_to_an_area_asks_for_it_and_no_length() = runTest(main) {
+        val repo = FakeStreets(Outcome.Success(town))
+        repo.routes = Outcome.Success(StreetRoutesDto(listOf(StreetRouteDto(3100, 700, "_p~iF~ps|U_ulLnnqC"))))
+        val vm = StreetRouteViewModel(repo, YearProfiles(), area = "b")
+        runCurrent()
+        assertEquals(listOf("b"), repo.areas)
+        assertEquals(emptyList(), repo.lengths)
+        assertEquals(700, vm.state.value.now?.newM)
     }
 
     @Test

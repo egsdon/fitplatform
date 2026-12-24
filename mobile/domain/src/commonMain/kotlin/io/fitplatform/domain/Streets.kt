@@ -14,6 +14,9 @@ interface StreetsRepository {
     /** Play for the streets against the others in town, or stop. */
     suspend fun share(on: Boolean): Outcome<TownStreetsDto>
 
+    /** From where they usually start through an area of the territory, along what isn't theirs there. */
+    suspend fun routeTo(area: String): Outcome<StreetRoutesDto> = Outcome.Success(StreetRoutesDto())
+
     /** Loops of about [meters] through streets not run yet, best first. */
     suspend fun routes(meters: Int): Outcome<StreetRoutesDto>
 }

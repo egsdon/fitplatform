@@ -25,8 +25,8 @@ data class RunNewsSettings(
     val streets: Boolean = false,
     /** On your birthday, and on friends' who share theirs. */
     val birthdays: Boolean = false,
-    /** When someone asks to follow you. */
-    val follows: Boolean = false,
+    /** When someone follows you or asks to; on until switched off. */
+    val follows: Boolean = true,
     /** Of all of them, the morning's too. */
     val style: NoteStyle = NoteStyle.PLAIN,
 )
@@ -83,7 +83,11 @@ interface ReminderSettings {
     fun birthdaysTold(): Set<String> = emptySet()
     fun tellBirthdays(told: Set<String>) {}
 
-    /** Those who asked to follow you and were told about, by id. */
+    /** Whether the phone was asked to allow notes about followers. */
+    fun followsAsked(): Boolean = true
+    fun askFollows(asked: Boolean) {}
+
+    /** Those who asked to follow you, or do, and were told about, by id. */
     fun followsTold(): Set<String> = emptySet()
     fun tellFollows(told: Set<String>) {}
 

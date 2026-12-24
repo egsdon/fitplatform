@@ -17,6 +17,9 @@ internal object MapStyle {
     /** For pictures of the map: no names, and no fonts to fetch for them. */
     val PLAIN: String by lazy { style(names = false) }
 
+    /** The lowest layer of names, to put areas under. */
+    const val FIRST_NAMES = "street-names"
+
     /** For the map one can move and zoom, where the streets' and places' names help. */
     val NAMED: String by lazy { style(names = true) }
 
@@ -63,7 +66,7 @@ internal object MapStyle {
                     """"paint":{"line-color":"#5A5175","line-width":1.2,"line-dasharray":[3,2]}}""",
             )
             if (names) {
-                add(names("street-names", "transportation_name", from = 14, size = 12, placement = "line", color = "#968FA8"))
+                add(names(FIRST_NAMES, "transportation_name", from = 14, size = 12, placement = "line", color = "#968FA8"))
                 add(
                     names(
                         "place-names", "place", from = 4, size = 14, placement = "point", color = "#B0A9C2",

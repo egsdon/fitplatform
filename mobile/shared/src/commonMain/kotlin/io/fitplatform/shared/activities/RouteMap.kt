@@ -245,7 +245,7 @@ private fun ZoomButtons(state: MapState) {
     }
 }
 
-private fun List<RouteGeometry>.lines() = GeoJsonData.Features(MultiLineString(flatMap { r -> r.segments.map { seg -> seg.map { it.position() } } }))
+internal fun List<RouteGeometry>.lines() = GeoJsonData.Features(MultiLineString(flatMap { r -> r.segments.map { seg -> seg.map { it.position() } } }))
 
 @Composable
 private fun rememberRouteMapState(route: RouteGeometry?, others: List<RouteGeometry>, rivals: RouteGeometry?, shown: MapBounds, strong: Boolean, onStatus: (MapStatus) -> Unit): MapState {

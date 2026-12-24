@@ -8,6 +8,7 @@ import io.fitplatform.backend.get
 import io.fitplatform.backend.put
 import io.fitplatform.contracts.api.ApiPaths
 import io.fitplatform.contracts.api.error.ErrorCodes
+import io.fitplatform.contracts.api.streets.AreaDto
 import io.fitplatform.contracts.api.streets.StreetRoutesDto
 import io.fitplatform.contracts.api.streets.StreetSharingRequest
 import io.fitplatform.contracts.api.streets.StreetsStatus
@@ -138,6 +139,21 @@ class StreetsApiTest : IntegrationTest() {
         // Near where he starts and ends Ben isn't seen, so there it stays Ana's to her.
         assertTrue(ana.heldM in 300..2_400, "${ana.heldM}")
         assertTrue(ana.heldM + ana.others.single().heldM in alone.heldM - 100..alone.heldM + 100, "${ana.heldM} + ${ana.others.single().heldM} of ${alone.heldM}")
+        // Areas: only streets one of them ran are anyone's, and what each holds adds up.
+        assertTrue(alone.areas.any { it.yours } && alone.areas.any { !it.yours && it.owner == null })
+        val bens = ben.areas.filter { it.yours }
+        assertTrue(bens.size > 5, "${bens.size}")
+        assertTrue(bens.all { it.heldM >= AreaDto.MIN_M && it.heldM == it.yoursM && it.heldM <= it.totalM })
+        // Ana ran it all once and Ben once or twice: her next run takes the street.
+        assertTrue(bens.all { it.atRisk } && bens.flatMap { it.streets }.any { it.yours && it.threat == "Ana" && it.daysLeft != null })
+        val his = ana.areas.filter { it.owner == 0 }
+        assertEquals(ana.others.single().areas, his.size)
+        assertTrue(his.isNotEmpty() && his.size < bens.size, "not where he starts and ends")
+        assertTrue(his.flatMap { it.streets }.any { it.owner == 0 && it.days == 1 && !it.yours })
+        // A way to take one: from where she starts, along what isn't hers.
+        val way = perform(get(ApiPaths.STREET_ROUTES, a).param("area", his.first().id)).decode<StreetRoutesDto>().routes.single()
+        assertTrue(way.newM in 200..way.meters, "$way")
+        assertTrue(perform(get(ApiPaths.STREET_ROUTES, a).param("area", "nowhere")).decode<StreetRoutesDto>().routes.isEmpty())
         assertEquals(alone, share(a, false))
         assertTrue(streets(b).territory!!.others.isEmpty())
     }

@@ -3,6 +3,7 @@ package io.fitplatform.shared
 import io.fitplatform.contracts.api.progress.EasyPaceDto
 import io.fitplatform.contracts.api.progress.EasyPaceMonthDto
 import io.fitplatform.shared.progress.EasyPaceMonths
+import io.fitplatform.shared.progress.MonthSoFar
 import io.fitplatform.shared.progress.RecoveryMeasure
 import io.fitplatform.shared.progress.RecoveryFormat
 import io.fitplatform.contracts.api.progress.NightDto
@@ -232,5 +233,12 @@ class EasyPaceMonthsTest {
         assertEquals(15, EasyPaceMonths.faster(380, 365, UnitSystem.METRIC))
         assertEquals(-15, EasyPaceMonths.faster(365, 380, UnitSystem.METRIC))
         assertEquals(25, EasyPaceMonths.faster(380, 365, UnitSystem.IMPERIAL)) // 10:12 to 9:47 a mile
+    }
+
+    @Test
+    fun this_month_is_held_against_the_last_one_up_to_the_same_day() {
+        val runs = listOf("2026-12-02" to 5000.0, "2026-12-24" to 7000.0, "2026-11-24" to 4000.0, "2026-11-25" to 9000.0, "2025-12-03" to 3000.0).map { LocalDate.parse(it.first) to it.second }
+        assertEquals(MonthSoFar(12_000.0, 4000.0), MonthSoFar.of(runs, LocalDate(2026, 12, 24)))
+        assertEquals(MonthSoFar(0.0, 5000.0), MonthSoFar.of(listOf(LocalDate(2026, 2, 28) to 5000.0), LocalDate(2026, 3, 31)))
     }
 }

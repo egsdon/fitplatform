@@ -71,7 +71,7 @@ Before publishing, check Garmin's brand guidelines if the text names Garmin. "Ga
 | Location → Precise location | Yes: GPS routes inside the files you import, not the phone's location | No | Optional | App functionality |
 | Files and docs | Yes (the imported .FIT files) | No | Optional | App functionality |
 | Device or other IDs | Yes: the push address Firebase gives the app, and the Firebase installation ID it is made from | No | Required | App functionality |
-| App info and performance → Crash logs, Diagnostics | Yes: where the app stopped, its version, the phone's model and system | No | Optional (a switch under Privacy) | Analytics |
+| App info and performance → Crash logs, Diagnostics | Yes: where the app stopped, its version, the phone's model and system | No | Required | Analytics |
 
 Everything else is "not collected": app activity, contacts, photos, messages, audio, financial info.
 

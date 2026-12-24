@@ -44,11 +44,63 @@ data class FadingStreetDto(val name: String, val daysLeft: Int)
 
 /** Another runner in your town, and the streets they hold. */
 @Serializable
-data class StreetOwnerDto(val name: String, val heldM: Int, val held: List<String> = emptyList())
+data class StreetOwnerDto(
+    val name: String,
+    val heldM: Int,
+    val held: List<String> = emptyList(),
+    /** How many of [TerritoryDto.areas] are theirs. */
+    val areas: Int = 0,
+    /** Which of the players they are, from 0: it stays theirs, so that they keep a colour. */
+    val slot: Int = 0,
+)
 
 /** A street with a name that [owner] holds: yours once you ran it on [days] more days, if they don't. */
 @Serializable
 data class StreetToTakeDto(val name: String, val owner: String, val days: Int)
+
+/** A street with a name, most of it in an area. */
+@Serializable
+data class AreaStreetDto(
+    val name: String,
+    /** Whose most of it is: yours, or [owner] in [TerritoryDto.others]; neither when it is nobody's. */
+    val yours: Boolean = false,
+    val owner: Int? = null,
+    /** On how many more days you have to run it to have it; 0 for yours. */
+    val days: Int = 0,
+    /** Yours for so many more days, today not counted; null when it isn't. */
+    val daysLeft: Int? = null,
+    /** One more run and this one has it. */
+    val threat: String? = null,
+) {
+    /** Yours, and lost within days or to someone one run away. */
+    val atRisk: Boolean get() = yours && (threat != null || daysLeft.let { it != null && it < AreaDto.SOON })
+}
+
+/** A part of the town. It belongs to who holds the most street in it, [MIN_M] at least. */
+@Serializable
+data class AreaDto(
+    val id: String,
+    /** The longest street in it that has a name. */
+    val name: String? = null,
+    /** Its edge, an encoded polyline that ends where it starts. */
+    val line: String,
+    val totalM: Int,
+    val yoursM: Int = 0,
+    val yours: Boolean = false,
+    /** Whose it is, in [TerritoryDto.others]; null when it is yours or nobody's. */
+    val owner: Int? = null,
+    /** What the one it belongs to holds in it. */
+    val heldM: Int = 0,
+    /** It is yours, and a street in it goes within [SOON] days or with someone's next run. */
+    val atRisk: Boolean = false,
+    /** The longest first. */
+    val streets: List<AreaStreetDto> = emptyList(),
+) {
+    companion object {
+        const val MIN_M = 200
+        const val SOON = 3
+    }
+}
 
 /** `PUT /streets/sharing`: whether you play against the other runners in your town. */
 @Serializable
@@ -78,6 +130,7 @@ data class TerritoryDto(
     val names: List<String> = emptyList(),
     /** The streets someone else holds the most of, those easiest to take first. */
     val toTake: List<StreetToTakeDto> = emptyList(),
+    val areas: List<AreaDto> = emptyList(),
 ) {
     companion object {
         const val DAYS = 30

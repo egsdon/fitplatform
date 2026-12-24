@@ -5,6 +5,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import io.fitplatform.contracts.api.profile.UnitSystem
 import io.fitplatform.contracts.api.streets.StreetRouteDto
+import io.fitplatform.contracts.api.streets.StreetRoutesDto
 import io.fitplatform.contracts.units.Units
 import io.fitplatform.domain.Outcome
 import io.fitplatform.domain.ProfileRepository
@@ -38,7 +39,7 @@ data class StreetRouteState(
 }
 
 /** A loop through streets you haven't run, as long as you like. */
-class StreetRouteViewModel(private val streets: StreetsRepository, private val profiles: ProfileRepository, private val recorder: RunRecorder? = null) : ViewModel() {
+class StreetRouteViewModel(private val streets: StreetsRepository, private val profiles: ProfileRepository, private val recorder: RunRecorder? = null, /** An area of the territory to go through, instead of a length. */ private val area: String? = null) : ViewModel() {
     private val _state = MutableStateFlow(StreetRouteState())
     val state: StateFlow<StreetRouteState> = _state.asStateFlow()
     private var looking: Job? = null
@@ -47,7 +48,7 @@ class StreetRouteViewModel(private val streets: StreetsRepository, private val p
         viewModelScope.launch {
             val units = profiles.observe().filterNotNull().first().unitSystem
             _state.update { it.copy(units = units, lengths = if (units == UnitSystem.IMPERIAL) listOf(2, 3, 5, 6, 8, 10) else listOf(3, 5, 8, 10, 12, 15)) }
-            pick(_state.value.lengths[2])
+            if (area == null) pick(_state.value.lengths[2]) else look { routeTo(area) }
         }
     }
 
@@ -55,10 +56,15 @@ class StreetRouteViewModel(private val streets: StreetsRepository, private val p
         val s = _state.value
         if (s.length == length && s.error == null) return
         val meters = (length * if (s.units == UnitSystem.IMPERIAL) Units.METERS_PER_MILE else Units.METERS_PER_KM).roundToInt()
-        _state.update { it.copy(length = length, busy = true, error = null) }
+        _state.update { it.copy(length = length) }
+        look { routes(meters) }
+    }
+
+    private fun look(ask: suspend StreetsRepository.() -> Outcome<StreetRoutesDto>) {
+        _state.update { it.copy(busy = true, error = null) }
         looking?.cancel()
         looking = viewModelScope.launch {
-            when (val r = streets.routes(meters)) {
+            when (val r = streets.ask()) {
                 is Outcome.Success -> _state.update { it.copy(busy = false, routes = r.value.routes) }
                 is Outcome.Failure -> _state.update { it.copy(busy = false, routes = emptyList(), error = r.error.userMessage()) }
             }

@@ -167,7 +167,7 @@
     <!-- For screen readers. %1$s, %2$s: the first and latest values -->
     <string name="progress_vo2max_description">VO₂max by week, from %1$s to %2$s.</string>
     <string name="progress_week_of">Week of %1$s</string>
-    <string name="progress_vo2max_note">This app's estimate, from your best result in 12 weeks. Hold the number for its decimals.</string>
+    <string name="progress_vo2max_note">Estimated from your best run in 12 weeks</string>
     <string name="progress_records">Records</string>
     <string name="progress_recovery">Recovery</string>
     <string name="progress_recovery_description">%1$s by week.</string>
@@ -272,7 +272,7 @@
     <string name="birthday_today">Birthday today</string>
     <string name="notify_streets">Your streets</string>
     <string name="notify_streets_text">When someone takes one</string>
-    <string name="notify_streets_name">Tell me when one is taken</string>
+    <string name="notify_streets_name">Tell me when a street is taken</string>
     <string name="notify_street_taken">%1$s took %2$s</string>
     <string name="notify_streets_taken">%1$d of your streets were taken</string>
     <plurals name="notify_street_back">
@@ -348,18 +348,8 @@
     <string name="streets_line">%1$d of %2$d streets, %3$s of %4$s</string>
     <string name="streets_line_unnamed">%1$s of %2$s of streets</string>
     <string name="streets_ran">You ran</string>
-    <string name="streets_yours">Yours</string>
     <string name="streets_left">Left</string>
-    <plurals name="streets_yours_line">
-        <item quantity="one">%1$d street is yours</item>
-        <item quantity="other">%1$d streets are yours</item>
-    </plurals>
-    <string name="streets_yours_rule">A street stays yours for %1$d days after you run it.</string>
-    <string name="streets_fading">Run these again soon</string>
-    <string name="streets_others">Others in town</string>
-    <string name="streets_others_text">A street goes to whoever runs it on the most days.</string>
     <string name="streets_others_none">No one else plays here yet.</string>
-    <string name="streets_take">Take these</string>
     <plurals name="streets_take_runs">
         <item quantity="one">%1$d run</item>
         <item quantity="other">%1$d runs</item>
@@ -504,7 +494,6 @@
     <string name="street_route_file">%1$s new</string>
     <string name="streets_new">New streets</string>
     <string name="streets_map_ran">Map of the streets you ran</string>
-    <string name="streets_map_yours">Map of your streets, the ones you run most brightest</string>
     <string name="streets_map_left">Map of the streets left to run</string>
     <string name="streets_none_title">No town yet</string>
     <string name="streets_none_text">Run outside once to see its streets.</string>
@@ -1837,12 +1826,10 @@
     <string name="privacy_runs">Who sees my runs</string>
     <string name="privacy_everyone">Everyone</string>
     <string name="privacy_me">Only me</string>
-    <string name="privacy_everyone_text">Anyone can follow you.</string>
-    <string name="privacy_followers_text">You let each follower in.</string>
+    <string name="privacy_everyone_text">Also people who don't follow you.</string>
+    <string name="privacy_followers_text">Only those who follow you.</string>
     <string name="privacy_me_text">Followers still see your points.</string>
     <string name="privacy_findable">People can find me by name</string>
-    <string name="crash_send">Send crash reports</string>
-    <string name="crash_send_text">Where the app stopped, nothing about you</string>
     <string name="add_title">Add by hand</string>
     <string name="add_gym">Gym</string>
     <string name="add_day">Day</string>
@@ -1885,8 +1872,8 @@
     <string name="follow_asks">%1$s wants to follow you</string>
     <string name="follow_asks_many">%1$s and %2$d more want to follow you</string>
     <string name="notify_follows">Followers</string>
-    <string name="notify_follows_text">When someone asks to follow you</string>
-    <string name="notify_follows_name">Tell me when someone asks</string>
+    <string name="notify_follows_text">When someone follows you or asks to</string>
+    <string name="notify_follows_name">Tell me about new followers</string>
     <string name="friends_share_link">Run against me on FitPlatform: %1$s</string>
     <string name="privacy_photo">Others see my picture</string>
 
@@ -1951,4 +1938,49 @@
     <string name="error_fields">Check the highlighted fields.</string>
     <string name="error_gone">This was deleted or isn't available any more.</string>
     <string name="error_unknown">Something went wrong. Try again.</string>
+
+    <!-- Territory, following and the top of Progress -->
+    <string name="privacy_follow">Who can follow me</string>
+    <string name="privacy_follow_anyone">Anyone</string>
+    <string name="privacy_follow_ask">Ask me first</string>
+    <string name="privacy_follow_nobody">Nobody new</string>
+    <string name="privacy_follow_anyone_text">They follow you at once.</string>
+    <string name="privacy_follow_ask_text">You let each one in.</string>
+    <string name="privacy_follow_nobody_text">Those who follow you stay.</string>
+    <string name="people_new">New followers</string>
+    <string name="person_no_new">Takes no new followers.</string>
+    <string name="follow_new">%1$s follows you now</string>
+    <string name="follow_new_many">%1$s and %2$d more follow you now</string>
+    <string name="territory_title">Territory</string>
+    <string name="territory_rule">An area goes to whoever holds the most of its streets.</string>
+    <string name="territory_you">You</string>
+    <string name="territory_ranking">Who holds the most</string>
+    <string name="territory_risk_text">At risk: %1$s</string>
+    <string name="territory_map">Map of who holds each part of town</string>
+    <string name="territory_offline">The map needs a connection</string>
+    <string name="territory_way">The way there</string>
+    <string name="area_none">This part of town</string>
+    <string name="area_yours">Yours</string>
+    <string name="area_theirs">%1$s holds it</string>
+    <string name="area_nobody">Nobody holds it yet</string>
+    <string name="area_share">You hold %1$s of %2$s</string>
+    <string name="area_threat">%1$s is one run away</string>
+    <string name="area_take">Take it</string>
+    <string name="area_defend">Defend it</string>
+    <string name="area_more">Take more of it</string>
+    <string name="street_route_win">%1$s of it count for the area</string>
+    <string name="street_route_no_way">No way there on foot was found.</string>
+    <plurals name="territory_areas">
+        <item quantity="one">%1$d area is yours</item>
+        <item quantity="other">%1$d areas are yours</item>
+    </plurals>
+    <plurals name="territory_count">
+        <item quantity="one">%1$d area</item>
+        <item quantity="other">%1$d areas</item>
+    </plurals>
+    <string name="progress_points">Points</string>
+    <string name="progress_month">This month</string>
+    <string name="progress_month_more">%1$s more than last month by now</string>
+    <string name="progress_month_less">%1$s less than last month by now</string>
+    <string name="progress_month_same">As much as last month by now</string>
 </resources>

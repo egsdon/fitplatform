@@ -1,6 +1,6 @@
 # Terms of use
 
-*Version 3, 23 December 2026*
+*Version 4, 24 December 2026*
 
 These terms are between you and {{name}} ("we"), who run this FitPlatform server. By agreeing in the app you accept them. The [privacy policy](/legal/privacy) says what happens with your data.
 

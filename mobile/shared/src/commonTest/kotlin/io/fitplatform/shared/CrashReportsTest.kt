@@ -3,7 +3,6 @@ package io.fitplatform.shared
 import io.fitplatform.contracts.api.CrashReportRequest
 import io.fitplatform.domain.AppError
 import io.fitplatform.domain.CrashRepository
-import io.fitplatform.domain.CrashSettings
 import io.fitplatform.domain.Outcome
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -22,14 +21,13 @@ class CrashReportsTest {
         override fun write(text: String) { this.text = text }
         override fun delete() { text = null }
     }
-    private val settings = object : CrashSettings { override var send = true }
     private val got = mutableListOf<CrashReportRequest>()
     private var answer: Outcome<Unit> = Outcome.Success(Unit)
     private val server = object : CrashRepository {
         override suspend fun send(report: CrashReportRequest) = answer.also { got += report }
     }
 
-    private fun TestScope.reports() = CrashReports(file, settings, server, StandardTestDispatcher(testScheduler))
+    private fun TestScope.reports() = CrashReports(file, server, StandardTestDispatcher(testScheduler))
     private fun crash() = file.write(CrashReports.words(IllegalStateException("for ana@example.com", NullPointerException("secret")), "ANDROID", "0.3.0", "Android 14", "Pixel 8") { listOf("a.b(C.kt:1)") })
 
     @Test
@@ -46,14 +44,14 @@ class CrashReportsTest {
     }
 
     @Test
-    fun it_waits_for_a_connection_and_goes_away_when_not_wanted() = runTest {
+    fun it_waits_for_a_connection() = runTest {
         crash()
         answer = Outcome.Failure(AppError.Network)
         reports().send()
         assertNotNull(file.text)
-        settings.send = false
+        answer = Outcome.Success(Unit)
         reports().send()
-        assertEquals(1, got.size)
+        assertEquals(2, got.size)
         assertNull(file.text)
     }
 }

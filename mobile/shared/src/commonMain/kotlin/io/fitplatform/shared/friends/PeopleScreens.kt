@@ -13,12 +13,20 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import io.fitplatform.contracts.api.friends.FollowRule
 import io.fitplatform.shared.UiText
+import io.fitplatform.shared.reminders.AskAboutFollowers
 import io.fitplatform.shared.reminders.FollowNoteRow
+import io.fitplatform.shared.resources.people_new
+import io.fitplatform.shared.resources.privacy_follow
+import io.fitplatform.shared.resources.privacy_follow_anyone
+import io.fitplatform.shared.resources.privacy_follow_anyone_text
+import io.fitplatform.shared.resources.privacy_follow_ask
+import io.fitplatform.shared.resources.privacy_follow_ask_text
+import io.fitplatform.shared.resources.privacy_follow_nobody
+import io.fitplatform.shared.resources.privacy_follow_nobody_text
 import io.fitplatform.shared.resources.privacy_photo
 import io.fitplatform.shared.ui.messagePart
-import io.fitplatform.shared.resources.crash_send
-import io.fitplatform.shared.resources.crash_send_text
 import io.fitplatform.shared.resources.friends_share_birthday
 import io.fitplatform.shared.resources.friends_share_birthday_text
 import io.fitplatform.shared.resources.friends_share_race
@@ -96,6 +104,7 @@ internal fun PersonRow(p: PersonRowDto, busy: Boolean, onOpen: (String) -> Unit,
 fun FindPeopleScreen(onBack: () -> Unit, onOpenPerson: (String) -> Unit) {
     val vm = koinViewModel<FindPeopleViewModel>()
     val s by vm.state.collectAsStateWithLifecycle()
+    AskAboutFollowers()
     LifecycleResumeEffect(Unit) {
         vm.refresh()
         onPauseOrDispose { }
@@ -116,6 +125,20 @@ fun FindPeopleScreen(onBack: () -> Unit, onOpenPerson: (String) -> Unit) {
                         }
                     }
                 },
+            )
+        }
+        if (s.found == null && s.newFollowers.isNotEmpty()) part(key = "new", top = 24.dp) {
+            SectionTitle(stringResource(Res.string.people_new))
+            RowsCard(
+                s.newFollowers.map { p ->
+                    @Composable {
+                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                            PersonAvatar(p.id, p.name, p.photo, 40.dp)
+                            FitRow(p.name, Modifier.weight(1f), onClick = { onOpenPerson(p.id) })
+                        }
+                    }
+                },
+                Modifier.testTag(TestTags.NEW_FOLLOWERS),
             )
         }
         if (s.found == null) part(key = "note", top = 24.dp) { FollowNoteRow() }
@@ -194,6 +217,25 @@ fun PrivacyScreen(onBack: () -> Unit) {
                     Modifier.padding(top = 10.dp),
                 )
             }
+            p.follow?.let { rule ->
+                part(key = "follow", top = 24.dp) {
+                    SectionTitle(stringResource(Res.string.privacy_follow))
+                    FitSegments(
+                        listOf(FollowRule.ANYONE to Res.string.privacy_follow_anyone, FollowRule.ASK to Res.string.privacy_follow_ask, FollowRule.NOBODY to Res.string.privacy_follow_nobody).map { (r, name) -> r to stringResource(name) },
+                        rule, { vm.change(p.copy(follow = it)) }, container = FitColors.Raised, tag = { TestTags.PRIVACY_FOLLOW + it.name },
+                    )
+                    SmallNote(
+                        stringResource(
+                            when (rule) {
+                                FollowRule.ANYONE -> Res.string.privacy_follow_anyone_text
+                                FollowRule.ASK -> Res.string.privacy_follow_ask_text
+                                FollowRule.NOBODY -> Res.string.privacy_follow_nobody_text
+                            },
+                        ),
+                        Modifier.padding(top = 10.dp),
+                    )
+                }
+            }
             part(key = "more", top = 24.dp) {
                 val racing = f.friends?.racing.takeIf { p.runs != Audience.ME }
                 RowsCard(
@@ -205,9 +247,6 @@ fun PrivacyScreen(onBack: () -> Unit) {
                     ),
                 )
             }
-        }
-        part(key = "crashes", top = 24.dp) {
-            RowsCard(listOf { FitSwitchRow(stringResource(Res.string.crash_send), s.crashes, vm::sendCrashes, Modifier.testTag(TestTags.CRASHES), stringResource(Res.string.crash_send_text)) })
         }
     }
 }

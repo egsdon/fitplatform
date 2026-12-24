@@ -491,15 +491,15 @@ val operationNotes: Map<String, OperationNotes> = mapOf(
     ),
     "peoplePrivacy" to OperationNotes(summary = "Who sees your runs, and whether you are found by name"),
     "peopleChangePrivacy" to OperationNotes(
-        summary = "Change who sees your runs",
-        description = "`EVERYONE` also lets in those who wait for an answer, and following then needs none.",
+        summary = "Change who sees your runs, and who may follow you",
+        description = "`follow` as `ANYONE` also lets in those who wait for an answer.",
     ),
     "peopleFollow" to OperationNotes(
         summary = "Follow someone, or ask to",
-        description = "At once for someone whose runs everyone sees, otherwise once they say yes. Two who follow each other are friends.",
+        description = "At once for someone anyone may follow, otherwise once they say yes; 409 when they take no new followers. Two who follow each other are friends.",
     ),
     "peopleUnfollow" to OperationNotes(summary = "Stop following someone, or take back the request"),
-    "peopleRequests" to OperationNotes(summary = "Those who ask to follow you"),
+    "peopleRequests" to OperationNotes(summary = "Those who ask to follow you, and new followers"),
     "peopleAccept" to OperationNotes(summary = "Let someone follow you"),
     "peopleDecline" to OperationNotes(summary = "Say no to someone who asks to follow you", description = "They aren't told."),
     "peoplePerson" to OperationNotes(
@@ -692,9 +692,9 @@ val operationNotes: Map<String, OperationNotes> = mapOf(
     ),
     "streetsRoutes" to OperationNotes(
         summary = "Loops through streets you haven't run",
-        description = "Up to three loops of about `meters`, best first, from where your latest runs usually start, along the streets of your town. " +
+        description = "Up to three loops of about `meters`, best first, or one through an `area` of the town, along what isn't yours there. From where your latest runs usually start, along the streets of your town. " +
             "Worked out from the map alone: nobody checked the traffic. Empty until the town's streets are here.",
-        params = mapOf("meters" to ParamNote("How long, 2000 to 30000.")),
+        params = mapOf("meters" to ParamNote("How long, 2000 to 30000; not with an area."), "area" to ParamNote("The id of an area, from the territory.")),
     ),
     "shoeAll" to OperationNotes(
         summary = "List your shoes",

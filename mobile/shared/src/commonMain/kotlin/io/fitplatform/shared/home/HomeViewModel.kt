@@ -2,7 +2,9 @@ package io.fitplatform.shared.home
 
 import io.fitplatform.contracts.api.activity.Sport
 import io.fitplatform.contracts.api.progress.ProgressDto
+import io.fitplatform.contracts.api.streets.TerritoryDto
 import io.fitplatform.domain.ServerClock
+import io.fitplatform.domain.StreetsRepository
 import io.fitplatform.shared.rank.RankBook
 import io.fitplatform.shared.rank.RankNow
 import io.fitplatform.shared.rank.SeasonBook
@@ -53,6 +55,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flowOn
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -121,7 +124,12 @@ class HomeViewModel(
     ranks: RankBook? = null,
     seasons: SeasonBook? = null,
     weeks: WeekBook? = null,
+    streets: StreetsRepository? = null,
 ) : ViewModel() {
+    /** Whose the town is, as last looked at; null until something in it is yours. */
+    val territory: StateFlow<TerritoryDto?> = streets?.observe()?.map { t -> t?.territory?.takeIf { it.areas.any { a -> a.yours } } }
+        ?.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null) ?: MutableStateFlow(null)
+
     val profile: StateFlow<Profile?> = profiles.observe().stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
     /** Trophies earned and not seen on their page yet, newest first. */

@@ -9,6 +9,7 @@ import io.fitplatform.backend.rank.RunnerPoints
 import io.fitplatform.contracts.api.ApiPaths
 import io.fitplatform.contracts.api.error.ErrorCodes
 import io.fitplatform.contracts.api.friends.Audience
+import io.fitplatform.contracts.api.friends.FollowRule
 import io.fitplatform.contracts.api.friends.FollowState
 import io.fitplatform.contracts.api.friends.PeopleDto
 import io.fitplatform.contracts.api.friends.PersonDto
@@ -18,6 +19,7 @@ import jakarta.servlet.http.HttpServletResponse
 import java.sql.ResultSet
 import java.time.Clock
 import java.util.UUID
+import kotlin.time.Duration.Companion.days
 import kotlin.time.toKotlinInstant
 import org.springframework.context.ApplicationEventPublisher
 import org.springframework.http.HttpHeaders
@@ -37,8 +39,8 @@ import org.springframework.web.bind.annotation.RequestParam
 import org.springframework.web.bind.annotation.RestController
 
 /** Who follows whom, their pages, and finding someone by name. Two who follow each other are friends. */
-/** Published once someone asks to follow [followedId], who decides. */
-data class FollowAsked(val followedId: UUID)
+/** Published once someone follows [followedId], or asks to. */
+data class Followed(val followedId: UUID)
 
 @Service
 class People(private val jdbc: JdbcClient, private val friends: FriendRepository, private val runs: FriendRuns, private val points: RunnerPoints, private val clock: Clock, private val events: ApplicationEventPublisher) {
@@ -70,15 +72,20 @@ class People(private val jdbc: JdbcClient, private val friends: FriendRepository
         return rows(userId, "exists (select 1 from follow x where x.followed_id = p.user_id and x.user_id = :of and x.accepted) order by lower(p.display_name), p.user_id limit $LISTED", mapOf("of" to of))
     }
 
-    /** Those who wait for an answer, the first one first. */
-    fun requests(userId: UUID): PeopleDto = rows(userId, "t.accepted is false order by t.since, p.user_id limit $LISTED")
+    /** Those who wait for an answer, the first one first, and who followed by themselves lately. */
+    fun requests(userId: UUID): PeopleDto = rows(userId, "t.accepted is false order by t.since, p.user_id limit $LISTED").copy(
+        newFollowers = rows(
+            userId, "t.accepted and not t.known and t.since > :from order by t.since desc, p.user_id limit $FOUND",
+            mapOf("from" to (clock.instant().toKotlinInstant() - PeopleDto.NEW_DAYS.days).toOffsetDateTime()),
+        ).people,
+    )
 
     fun page(userId: UUID, id: UUID): PersonDto {
         val person = rows(userId, "p.user_id = :id", mapOf("id" to id)).people.firstOrNull() ?: throw missing()
         val open = sees(userId, id)
         fun count(sql: String) = jdbc.sql("select count(*) from follow where accepted and $sql").param("id", id).query(Int::class.java).single()
         return PersonDto(
-            person, asksYou = accepted(id, userId) == false, followers = count("followed_id = :id"), following = count("user_id = :id"), open = open,
+            person, asksYou = accepted(id, userId) == false, followers = count("followed_id = :id"), following = count("user_id = :id"), open = open, canFollow = privacy(id).follow != FollowRule.NOBODY,
             points = if (open) points.of(id).month else null, runs = if (person.you) emptyList() else runs.by(id, userId),
         )
     }
@@ -88,16 +95,18 @@ class People(private val jdbc: JdbcClient, private val friends: FriendRepository
         if (userId == id) throw missing()
         val before = page(userId, id)
         if (before.person.follow != FollowState.NONE) return before
+        if (privacy(id).follow == FollowRule.NOBODY) throw ApiException(HttpStatus.CONFLICT, ErrorCodes.INVALID_STATE, "They take no new followers")
         val waiting = jdbc.sql("select count(*) from follow where user_id = :u and not accepted").param("u", userId).query(Int::class.java).single()
         if (waiting >= WAITING) throw ApiException(HttpStatus.TOO_MANY_REQUESTS, ErrorCodes.RATE_LIMITED, "Wait for some answers first")
         jdbc.sql(
             """
-            insert into follow (user_id, followed_id, accepted, since) select :u, p.user_id, p.runs_for = 'EVERYONE', :now from user_profile p where p.user_id = :id
+            insert into follow (user_id, followed_id, accepted, since, known) select :u, p.user_id, p.follow_rule = 'ANYONE', :now, false from user_profile p where p.user_id = :id
             on conflict do nothing
             """,
         ).param("u", userId).param("id", id).param("now", now()).update()
         befriend(userId, id)
-        return page(userId, id).also { if (it.person.follow == FollowState.ASKED) events.publishEvent(FollowAsked(id)) }
+        events.publishEvent(Followed(id))
+        return page(userId, id)
     }
 
     /** Also takes back a request. */
@@ -116,21 +125,21 @@ class People(private val jdbc: JdbcClient, private val friends: FriendRepository
 
     @Transactional
     fun answer(userId: UUID, id: UUID, yes: Boolean): PeopleDto {
-        val sql = if (yes) "update follow set accepted = true, since = :now" else "delete from follow"
+        val sql = if (yes) "update follow set accepted = true, since = :now, known = true" else "delete from follow"
         val answered = jdbc.sql("$sql where user_id = :id and followed_id = :u and not accepted").param("id", id).param("u", userId).apply { if (yes) param("now", now()) }.update()
         if (answered == 0) throw ApiException(HttpStatus.NOT_FOUND, ErrorCodes.NOT_FOUND, "Request not found")
         if (yes) befriend(userId, id)
         return requests(userId)
     }
 
-    fun privacy(userId: UUID): PrivacyDto = jdbc.sql("select runs_for, findable, photo_shown from user_profile where user_id = :u").param("u", userId)
-        .query { rs, _ -> PrivacyDto(Audience.valueOf(rs.getString("runs_for")), rs.getBoolean("findable"), rs.getBoolean("photo_shown")) }.single()
+    fun privacy(userId: UUID): PrivacyDto = jdbc.sql("select runs_for, findable, photo_shown, follow_rule from user_profile where user_id = :u").param("u", userId)
+        .query { rs, _ -> PrivacyDto(Audience.valueOf(rs.getString("runs_for")), rs.getBoolean("findable"), rs.getBoolean("photo_shown"), FollowRule.valueOf(rs.getString("follow_rule"))) }.single()
 
     @Transactional
     fun change(userId: UUID, to: PrivacyDto): PrivacyDto {
-        jdbc.sql("update user_profile set runs_for = :r, findable = :f, photo_shown = coalesce(cast(:p as boolean), photo_shown), share_routes = share_routes and :r <> 'ME' where user_id = :u").param("r", to.runs.name).param("f", to.findable).param("p", to.photo).param("u", userId).update()
-        // Whoever waited may see it all now anyway.
-        if (to.runs == Audience.EVERYONE) requests(userId).people.forEach { answer(userId, UUID.fromString(it.id), yes = true) }
+        jdbc.sql("update user_profile set runs_for = :r, findable = :f, photo_shown = coalesce(cast(:p as boolean), photo_shown), follow_rule = coalesce(cast(:w as text), follow_rule), share_routes = share_routes and :r <> 'ME' where user_id = :u").param("r", to.runs.name).param("f", to.findable).param("p", to.photo).param("w", to.follow?.name).param("u", userId).update()
+        // Whoever waited needs no yes any more.
+        if (to.follow == FollowRule.ANYONE) requests(userId).people.forEach { answer(userId, UUID.fromString(it.id), yes = true) }
         return privacy(userId)
     }
 

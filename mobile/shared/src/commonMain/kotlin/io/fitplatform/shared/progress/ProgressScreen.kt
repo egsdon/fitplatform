@@ -1,14 +1,11 @@
 package io.fitplatform.shared.progress
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.gestures.detectHorizontalDragGestures
-import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -27,16 +24,13 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.clearAndSetSemantics
-import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.fitplatform.contracts.api.activity.Sport
-import io.fitplatform.contracts.api.profile.Sex
 import io.fitplatform.contracts.api.profile.UnitSystem
 import io.fitplatform.contracts.api.progress.EasyPaceDto
 import io.fitplatform.contracts.api.progress.ProgressDto
@@ -51,20 +45,15 @@ import io.fitplatform.designsystem.FitPrimaryButton
 import io.fitplatform.designsystem.FitRow
 import io.fitplatform.designsystem.FitSegments
 import io.fitplatform.designsystem.FitTone
-import io.fitplatform.designsystem.HoldForMore
 import io.fitplatform.designsystem.LineSeries
 import io.fitplatform.designsystem.MessageBanner
 import io.fitplatform.designsystem.RollingText
 import io.fitplatform.designsystem.RowsCard
 import io.fitplatform.designsystem.SectionTitle
-import io.fitplatform.designsystem.SkyDot
-import io.fitplatform.designsystem.SkyHills
-import io.fitplatform.designsystem.SkyLine
 import io.fitplatform.designsystem.SmallNote
 import io.fitplatform.designsystem.StatGrid
 import io.fitplatform.designsystem.StatValue
 import io.fitplatform.designsystem.part
-import io.fitplatform.designsystem.smoothThrough
 import io.fitplatform.domain.Profile
 import io.fitplatform.domain.ServerClock
 import io.fitplatform.shared.Dates
@@ -119,35 +108,25 @@ import io.fitplatform.shared.resources.progress_slower_than
 import io.fitplatform.shared.resources.progress_so_far
 import io.fitplatform.shared.resources.progress_this_week
 import io.fitplatform.shared.resources.progress_today
-import io.fitplatform.shared.resources.progress_vo2max
 import io.fitplatform.shared.resources.progress_fitness_age
-import io.fitplatform.shared.resources.progress_week_of
 import io.fitplatform.shared.resources.progress_your_age
-import io.fitplatform.shared.resources.progress_vo2max_description
-import io.fitplatform.shared.resources.progress_vo2max_no_decimals
-import io.fitplatform.shared.resources.progress_vo2max_note
-import io.fitplatform.shared.resources.progress_vo2max_value
 import io.fitplatform.shared.resources.progress_your_longest
 import io.fitplatform.shared.resources.runs_count
 import io.fitplatform.shared.resources.streets_title
 import io.fitplatform.shared.resources.tab_progress
+import io.fitplatform.shared.resources.territory_title
 import io.fitplatform.shared.resources.then_title
 import io.fitplatform.shared.resources.trophies_count
 import io.fitplatform.shared.resources.trophies_title
-import io.fitplatform.shared.resources.vo2max_add_you
 import io.fitplatform.shared.resources.week_title
 import io.fitplatform.shared.resources.year_title
 import io.fitplatform.shared.resources.unit_kilometers_short
 import io.fitplatform.shared.resources.unit_miles_short
 import io.fitplatform.shared.ui.PageTitle
-import io.fitplatform.shared.ui.SkyTop
 import io.fitplatform.shared.ui.TestTags
-import io.fitplatform.shared.ui.heroHeight
 import io.fitplatform.shared.ui.loadingPart
 import kotlin.math.abs
 import kotlin.math.roundToInt
-import kotlin.math.sin
-import kotlinx.coroutines.delay
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toLocalDateTime
@@ -160,7 +139,7 @@ import org.koin.compose.viewmodel.koinViewModel
 @Composable
 fun ProgressScreen(
     onOpenActivity: (String) -> Unit, onOpenYear: () -> Unit = {}, onOpenJourney: () -> Unit = {}, onOpenTrophies: () -> Unit = {}, onOpenRank: () -> Unit = {}, onOpenFriends: () -> Unit = {}, onOpenThenNow: () -> Unit = {},
-    onOpenStreets: () -> Unit = {}, onOpenBoard: () -> Unit = {}, onOpenWeek: () -> Unit = {},
+    onOpenStreets: () -> Unit = {}, onOpenBoard: () -> Unit = {}, onOpenWeek: () -> Unit = {}, onOpenTerritory: () -> Unit = {},
 ) {
     val vm = koinViewModel<ProgressViewModel>()
     val s by vm.state.collectAsStateWithLifecycle()
@@ -174,7 +153,7 @@ fun ProgressScreen(
 
     FitPage(
         sky = true,
-        top = { FitnessTop(s.progress, s.profile) },
+        top = { ProgressTop(s) },
         bar = {
             PageTitle(stringResource(Res.string.tab_progress))
         },
@@ -185,7 +164,7 @@ fun ProgressScreen(
         if (s.offline) part(key = "offline") { SmallNote(stringResource(Res.string.progress_offline), Modifier.padding(bottom = 12.dp)) }
         s.error?.takeIf { p != null }?.let { part(key = "error") { MessageBanner(it, Modifier.padding(bottom = 12.dp), isError = true) } }
         when {
-            p != null -> progressParts(p, s, vm, onOpenActivity, onOpenYear, onOpenJourney, onOpenTrophies, onOpenStreets, onOpenRank, onOpenFriends, onOpenThenNow, onOpenBoard, onOpenWeek)
+            p != null -> progressParts(p, s, vm, onOpenActivity, onOpenYear, onOpenJourney, onOpenTrophies, onOpenStreets, onOpenRank, onOpenFriends, onOpenThenNow, onOpenBoard, onOpenWeek, onOpenTerritory)
             s.loading -> loadingPart()
             else -> part(key = "failed") {
                 EmptyState(
@@ -197,96 +176,6 @@ fun ProgressScreen(
             }
         }
     }
-}
-
-/**
- * Everything about VO2max: large, with its level, and what it was over the weeks as the mountain behind the page. A
- * finger along the mountain shows that week. Garmin's own where it has sent one, this app's estimate otherwise.
- */
-@Composable
-private fun FitnessTop(p: ProgressDto?, me: Profile?) {
-    val height = heroHeight(0.42f)
-    val points = p?.let { it.garminVo2max?.weeks ?: it.vo2max }.orEmpty()
-    val whole = p?.let { it.garminVo2max?.value ?: points.lastOrNull()?.vo2max?.roundToInt() }
-    if (p == null || whole == null) {
-        SkyTop(hills = PlainHills, room = 148.dp, height = height)
-        return
-    }
-    val level = remember(p, me) { Vo2maxLevel.of(p, me) }
-    val color = level?.color ?: FitColors.Accent
-    val mountain = remember(points, color) { vo2maxMountain(points.map { it.vo2max }, color) }
-    var picked by remember(points) { mutableStateOf<Int?>(null) }
-    val then = picked?.let(points::getOrNull)
-    val at = MOUNTAIN_END * (picked?.takeIf { then != null }?.let { it / points.lastIndex.toFloat() } ?: 1f)
-    val description = if (mountain != null) {
-        stringResource(Res.string.progress_vo2max_description, ProgressFormat.asSentText(points.first().vo2max).resolve(), ProgressFormat.asSentText(points.last().vo2max).resolve())
-    } else ""
-    val precise = (if (p.garminVo2max != null) p.garminVo2max?.precise else points.last().vo2max)?.let { ProgressFormat.preciseText(it).resolve() }
-    SkyTop(
-        hills = mountain ?: PlainHills, room = 178.dp, height = height,
-        lines = if (mountain != null) listOf(SkyLine(color, to = at, onMid = true)) else emptyList(),
-        dots = if (mountain != null) listOf(SkyDot(at, 8.dp, color, onMid = true)) else emptyList(),
-        ground = {
-            if (mountain != null) {
-                Box(
-                    Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(170.dp).testTag(TestTags.PROGRESS_FITNESS)
-                        .semantics { contentDescription = description }
-                        .pointerInput(points) {
-                            fun week(x: Float) = weekAt(x / size.width, points.size)
-                            detectHorizontalDragGestures(
-                                onDragStart = { picked = week(it.x) }, onDragEnd = { picked = null }, onDragCancel = { picked = null },
-                            ) { change, _ -> picked = week(change.position.x) }
-                        }
-                        .pointerInput(points) {
-                            detectTapGestures(onPress = {
-                                // A finger that only passes, to scroll the page, shows nothing.
-                                delay(PRESS_MS)
-                                picked = weekAt(it.x / size.width, points.size)
-                                if (tryAwaitRelease()) picked = null
-                            })
-                        },
-                )
-            }
-        },
-    ) {
-        Text(stringResource(Res.string.progress_vo2max), style = MaterialTheme.typography.bodyLarge, color = FitColors.OnSky)
-        HoldForMore(
-            more = precise ?: stringResource(Res.string.progress_vo2max_no_decimals),
-            description = stringResource(Res.string.progress_vo2max_value, precise ?: "$whole"),
-            modifier = Modifier.testTag(TestTags.PROGRESS_VO2MAX),
-        ) { RollingText(then?.let { ProgressFormat.asSentText(it.vo2max).resolve() } ?: "$whole", style = MaterialTheme.typography.displayLarge) }
-        if (then != null) {
-            Text(stringResource(Res.string.progress_week_of, ProgressFormat.shortDate(then.weekOf).resolve()), style = MaterialTheme.typography.titleLarge)
-        } else if (level != null) {
-            Text(stringResource(level.title), style = MaterialTheme.typography.titleLarge)
-        }
-        val shown = then?.let { Vo2maxLevel.of(p, me, earlier = it.vo2max) } ?: level
-        if (shown != null) LevelBar(shown, Modifier.padding(top = 8.dp).width(168.dp))
-    }
-}
-
-private val PlainHills = SkyHills.plain()
-
-/** The mountain stops a little short of the edge, so its last point shows whole. */
-private const val MOUNTAIN_END = 0.96f
-
-/** How long a finger rests on the mountain before it shows a week. */
-private const val PRESS_MS = 120L
-
-/** The week under a finger, [x] of the way across the page. */
-internal fun weekAt(x: Float, weeks: Int): Int = (x / MOUNTAIN_END * (weeks - 1)).roundToInt().coerceIn(0, weeks - 1)
-
-/** The weeks' values as the middle row of hills; a change of a point or two is a slope, not a cliff. */
-internal fun vo2maxMountain(values: List<Double>, color: Color): SkyHills? {
-    if (values.size < 2) return null
-    val low = values.min()
-    val span = maxOf(values.max() - low, 4.0)
-    val heights = values.map { (62 + (it - low) / span * 84).toFloat() }
-    return SkyHills.plain().copy(
-        far = { x, _ -> 120 + 22 * sin(x / 62 + 0.4f) + 8 * sin(x / 21) },
-        mid = { x, w -> smoothThrough(heights, x / w / MOUNTAIN_END) },
-        pines = false, midColor = color, horizon = 84.dp, sunHeight = 66.dp, sunRadius = 23.dp, margin = 70.dp,
-    )
 }
 
 private fun LazyListScope.progressParts(
@@ -302,6 +191,7 @@ private fun LazyListScope.progressParts(
     onOpenThenNow: () -> Unit,
     onOpenBoard: () -> Unit,
     onOpenWeek: () -> Unit,
+    onOpenTerritory: () -> Unit,
 ) {
     val none = p.weeks.none { it.runs > 0 }
     part(key = "total") {
@@ -343,6 +233,7 @@ private fun LazyListScope.progressParts(
         SectionTitle(stringResource(Res.string.progress_explore))
         RowsCard(
             listOf(
+                { FitRow(stringResource(Res.string.territory_title), Modifier.testTag(TestTags.OPEN_TERRITORY), onClick = onOpenTerritory) },
                 { FitRow(stringResource(Res.string.streets_title), Modifier.testTag(TestTags.OPEN_STREETS), onClick = onOpenStreets) },
                 { FitRow(stringResource(Res.string.journey_title), Modifier.testTag(TestTags.OPEN_JOURNEY), onClick = onOpenJourney) },
             ),
@@ -575,8 +466,6 @@ private fun Unknown(note: String?) {
 private fun AboutVo2max(p: ProgressDto, me: Profile?) {
     val note = when {
         p.garminVo2max == null && p.vo2max.isEmpty() -> p.notes["vo2max"]
-        me != null && (me.birthDate == null || me.sex == Sex.UNSPECIFIED) && Vo2maxLevel.of(p, me) == null -> stringResource(Res.string.vo2max_add_you)
-        p.garminVo2max == null -> stringResource(Res.string.progress_vo2max_note)
         else -> null
     }
     if (note != null) SmallNote(note, Modifier.padding(top = 12.dp))

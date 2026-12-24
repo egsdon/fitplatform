@@ -5016,8 +5016,8 @@
         "tags": [
           "People"
         ],
-        "summary": "Change who sees your runs",
-        "description": "`EVERYONE` also lets in those who wait for an answer, and following then needs none.",
+        "summary": "Change who sees your runs, and who may follow you",
+        "description": "`follow` as `ANYONE` also lets in those who wait for an answer.",
         "operationId": "peopleChangePrivacy",
         "parameters": [
           {
@@ -5062,7 +5062,7 @@
         "tags": [
           "People"
         ],
-        "summary": "Those who ask to follow you",
+        "summary": "Those who ask to follow you, and new followers",
         "operationId": "peopleRequests",
         "responses": {
           "200": {
@@ -5219,7 +5219,7 @@
           "People"
         ],
         "summary": "Follow someone, or ask to",
-        "description": "At once for someone whose runs everyone sees, otherwise once they say yes. Two who follow each other are friends.",
+        "description": "At once for someone anyone may follow, otherwise once they say yes; 409 when they take no new followers. Two who follow each other are friends.",
         "operationId": "peopleFollow",
         "parameters": [
           {
@@ -7348,17 +7348,27 @@
           "Streets"
         ],
         "summary": "Loops through streets you haven't run",
-        "description": "Up to three loops of about `meters`, best first, from where your latest runs usually start, along the streets of your town. Worked out from the map alone: nobody checked the traffic. Empty until the town's streets are here.",
+        "description": "Up to three loops of about `meters`, best first, or one through an `area` of the town, along what isn't yours there. From where your latest runs usually start, along the streets of your town. Worked out from the map alone: nobody checked the traffic. Empty until the town's streets are here.",
         "operationId": "streetsRoutes",
         "parameters": [
           {
             "name": "meters",
             "in": "query",
-            "required": true,
-            "description": "How long, 2000 to 30000.",
+            "required": false,
+            "description": "How long, 2000 to 30000; not with an area.",
             "schema": {
               "type": "integer",
-              "format": "int32"
+              "format": "int32",
+              "default": 0
+            }
+          },
+          {
+            "name": "area",
+            "in": "query",
+            "required": false,
+            "description": "The id of an area, from the territory.",
+            "schema": {
+              "type": "string"
             }
           }
         ],
@@ -9054,6 +9064,104 @@
           }
         }
       },
+      "AreaDto": {
+        "type": "object",
+        "required": [
+          "id",
+          "line",
+          "totalM",
+          "yoursM",
+          "yours",
+          "heldM",
+          "atRisk",
+          "streets"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "line": {
+            "type": "string"
+          },
+          "totalM": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "yoursM": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "yours": {
+            "type": "boolean"
+          },
+          "owner": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int32"
+          },
+          "heldM": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "atRisk": {
+            "type": "boolean"
+          },
+          "streets": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AreaStreetDto"
+            }
+          }
+        }
+      },
+      "AreaStreetDto": {
+        "type": "object",
+        "required": [
+          "name",
+          "yours",
+          "days"
+        ],
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "yours": {
+            "type": "boolean"
+          },
+          "owner": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int32"
+          },
+          "days": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "daysLeft": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int32"
+          },
+          "threat": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      },
       "AthleteSnapshotDto": {
         "type": "object",
         "required": [
@@ -10268,6 +10376,14 @@
             "type": "string"
           }
         }
+      },
+      "FollowRule": {
+        "type": "string",
+        "enum": [
+          "ANYONE",
+          "ASK",
+          "NOBODY"
+        ]
       },
       "FollowState": {
         "type": "string",
@@ -11931,10 +12047,17 @@
       "PeopleDto": {
         "type": "object",
         "required": [
-          "people"
+          "people",
+          "newFollowers"
         ],
         "properties": {
           "people": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PersonRowDto"
+            }
+          },
+          "newFollowers": {
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/PersonRowDto"
@@ -11985,6 +12108,7 @@
           "followers",
           "following",
           "open",
+          "canFollow",
           "runs"
         ],
         "properties": {
@@ -12003,6 +12127,9 @@
             "format": "int32"
           },
           "open": {
+            "type": "boolean"
+          },
+          "canFollow": {
             "type": "boolean"
           },
           "points": {
@@ -12616,6 +12743,16 @@
             "type": [
               "boolean",
               "null"
+            ]
+          },
+          "follow": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/FollowRule"
+              },
+              {
+                "type": "null"
+              }
             ]
           }
         }
@@ -14772,7 +14909,9 @@
         "required": [
           "name",
           "heldM",
-          "held"
+          "held",
+          "areas",
+          "slot"
         ],
         "properties": {
           "name": {
@@ -14787,6 +14926,14 @@
             "items": {
               "type": "string"
             }
+          },
+          "areas": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "slot": {
+            "type": "integer",
+            "format": "int32"
           }
         }
       },
@@ -15030,7 +15177,8 @@
           "sharing",
           "others",
           "names",
-          "toTake"
+          "toTake",
+          "areas"
         ],
         "properties": {
           "heldM": {
@@ -15078,6 +15226,12 @@
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/StreetToTakeDto"
+            }
+          },
+          "areas": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AreaDto"
             }
           }
         }

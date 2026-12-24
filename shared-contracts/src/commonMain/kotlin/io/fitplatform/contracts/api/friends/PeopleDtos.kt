@@ -5,12 +5,22 @@ import kotlinx.serialization.Serializable
 /** Who sees someone's runs, points and lists. */
 @Serializable
 enum class Audience {
-    /** Anyone here; following needs no yes. */
+    /** Anyone here. */
     EVERYONE,
-    /** Those who follow, each let in by the runner. */
+    /** Those who follow. */
     FOLLOWERS,
     /** Followers see the points and lists, nobody the runs. */
     ME,
+}
+
+/** Who may start to follow someone. */
+@Serializable
+enum class FollowRule {
+    ANYONE,
+    /** Each waits for a yes. */
+    ASK,
+    /** Nobody new; the followers there are stay, and so do invites. */
+    NOBODY,
 }
 
 @Serializable
@@ -31,11 +41,16 @@ data class PersonRowDto(
 )
 
 @Serializable
-data class PeopleDto(val people: List<PersonRowDto> = emptyList()) {
+data class PeopleDto(
+    val people: List<PersonRowDto> = emptyList(),
+    /** On `GET /people/requests`: who followed you by themselves in the last [NEW_DAYS] days, the latest first. */
+    val newFollowers: List<PersonRowDto> = emptyList(),
+) {
     companion object {
         /** Fewer letters are too little to look for. */
         const val MIN_NAME = 2
         const val MAX_NAME = 60
+        const val NEW_DAYS = 14
     }
 }
 
@@ -48,6 +63,8 @@ data class PersonDto(
     val followers: Int = 0,
     val following: Int = 0,
     val open: Boolean = false,
+    /** Whether they take new followers. */
+    val canFollow: Boolean = true,
     /** Those of the last 28 days, which the rank goes by. */
     val points: Int? = null,
     /** The last weeks' runs, newest first; none on your own page. */
@@ -56,4 +73,12 @@ data class PersonDto(
 
 /** `GET` and `PUT /people/privacy`. */
 @Serializable
-data class PrivacyDto(val runs: Audience, /** Whether others find you by your name. */ val findable: Boolean, /** Whether others see your picture; null leaves it as it is. */ val photo: Boolean? = null)
+data class PrivacyDto(
+    val runs: Audience,
+    /** Whether others find you by your name. */
+    val findable: Boolean,
+    /** Whether others see your picture; null leaves it as it is. */
+    val photo: Boolean? = null,
+    /** Who may follow you; null leaves it as it is. */
+    val follow: FollowRule? = null,
+)

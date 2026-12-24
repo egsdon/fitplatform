@@ -55,6 +55,7 @@ import io.fitplatform.shared.safety.SafetyViewModel
 import io.fitplatform.shared.sky.SkyModel
 import io.fitplatform.shared.streets.StreetRouteViewModel
 import io.fitplatform.shared.streets.StreetsViewModel
+import io.fitplatform.shared.streets.TerritoryViewModel
 import io.fitplatform.shared.streets.TownPlayViewModel
 import io.fitplatform.shared.trophies.TrophiesViewModel
 import io.fitplatform.shared.trophies.TrophyBook
@@ -101,7 +102,7 @@ import org.koin.dsl.module
 
 val sharedModule = module {
     viewModelOf(::AppViewModel)
-    viewModel { HomeViewModel(get(), get(), get(), get(), offlineCopies = get(), progress = get(), reminders = get(), widgets = getOrNull(), news = get(), trophies = get(), yearSeen = get(), seasons = get(), weeks = get(), recorder = get(), ranks = get()) }
+    viewModel { HomeViewModel(get(), get(), get(), get(), streets = get(), offlineCopies = get(), progress = get(), reminders = get(), widgets = getOrNull(), news = get(), trophies = get(), yearSeen = get(), seasons = get(), weeks = get(), recorder = get(), ranks = get()) }
     single { RunRecorder(get(), get(), get(), get(), voice = getOrNull(), strap = getOrNull(), settings = get(), games = get(), safety = get()) }
     viewModel { RecordViewModel(get(), get(), get(), get(), getOrNull()) }
     single { YearSeen(get()) }
@@ -135,11 +136,12 @@ val sharedModule = module {
     viewModelOf(::PrivacyViewModel)
     viewModel { (id: String) -> PersonViewModel(id, get(), get()) }
     viewModel { (id: String, followers: Boolean) -> PeopleListViewModel(id, followers, get()) }
-    single { CrashReports(getOrNull(), get(), get()) }
+    single { CrashReports(getOrNull(), get()) }
     viewModel { (id: String) -> ActivityDetailViewModel(id, get(), get(), shoeRepo = get(), story = get(), gym = get(), streets = get(), games = get(), town = get(), recorder = get()) }
     viewModelOf(::ShoesViewModel)
-    viewModel { StreetRouteViewModel(get(), get(), get()) }
-    viewModel { StreetsViewModel(get(), get(), news = get()) }
+    viewModel { (area: String?) -> StreetRouteViewModel(get(), get(), get(), area) }
+    viewModel { TerritoryViewModel(get(), get(), news = get()) }
+    viewModel { StreetsViewModel(get(), get()) }
     single { GymDrafts() }
     viewModel { GymViewModel(get(), get(), get()) }
     viewModel { (id: String) -> GymEditViewModel(id, get(), get(), get(), get()) }

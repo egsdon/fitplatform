@@ -4,6 +4,7 @@ import io.fitplatform.contracts.api.activity.ActivitySource
 import io.fitplatform.contracts.api.activity.NewActivityRequest
 import io.fitplatform.contracts.api.activity.Sport
 import io.fitplatform.contracts.api.friends.Audience
+import io.fitplatform.contracts.api.friends.FollowRule
 import io.fitplatform.contracts.api.friends.FollowState
 import io.fitplatform.contracts.api.friends.PeopleDto
 import io.fitplatform.contracts.api.friends.PersonDto
@@ -18,6 +19,7 @@ import io.fitplatform.shared.activities.AddActivityViewModel
 import io.fitplatform.shared.film.WayEnds
 import io.fitplatform.shared.friends.FindPeopleViewModel
 import io.fitplatform.shared.friends.PersonViewModel
+import io.fitplatform.shared.friends.PrivacyViewModel
 import io.fitplatform.shared.rank.RankMath
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
@@ -103,6 +105,17 @@ class PeopleTest {
         page.answer(true)
         runCurrent()
         assertTrue(page.state.value.page!!.person.followsYou)
+    }
+
+    @Test
+    fun who_may_follow_is_kept_on_the_server() = runTest(dispatcher) {
+        people.privacy = PrivacyDto(Audience.FOLLOWERS, findable = true, follow = FollowRule.ASK)
+        val vm = PrivacyViewModel(people)
+        vm.refresh()
+        runCurrent()
+        vm.change(vm.state.value.privacy!!.copy(follow = FollowRule.NOBODY))
+        runCurrent()
+        assertEquals(FollowRule.NOBODY, people.privacy.follow)
     }
 
     @Test

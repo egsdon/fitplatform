@@ -1,13 +1,11 @@
 package io.fitplatform.data.repository
 
-import com.russhwolf.settings.Settings
 import io.fitplatform.contracts.api.CrashReportRequest
 import io.fitplatform.contracts.api.friends.PeopleDto
 import io.fitplatform.contracts.api.friends.PersonDto
 import io.fitplatform.contracts.api.friends.PrivacyDto
 import io.fitplatform.data.api.FitApi
 import io.fitplatform.domain.CrashRepository
-import io.fitplatform.domain.CrashSettings
 import io.fitplatform.domain.Outcome
 import io.fitplatform.domain.PeopleRepository
 
@@ -39,14 +37,4 @@ class PeopleRepositoryImpl(private val api: FitApi) : PeopleRepository {
 
 class CrashRepositoryImpl(private val api: FitApi) : CrashRepository {
     override suspend fun send(report: CrashReportRequest): Outcome<Unit> = apiCall { api.reportCrash(report) }
-}
-
-class CrashSettingsImpl(private val settings: Settings) : CrashSettings {
-    override var send: Boolean
-        get() = settings.getBoolean(SEND, true)
-        set(value) = settings.putBoolean(SEND, value)
-
-    private companion object {
-        const val SEND = "crash_reports"
-    }
 }

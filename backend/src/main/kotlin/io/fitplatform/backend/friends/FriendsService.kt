@@ -78,8 +78,9 @@ class FriendRepository(private val jdbc: JdbcClient) {
         jdbc.sql("select display_name from user_profile where user_id = :u").param("u", userId).query(String::class.java).single()
 
     /** Friends at once: each follows the other. */
+    /** [a] invited [b], to whom it is no news. */
     fun join(a: UUID, b: UUID, now: Instant) {
-        jdbc.sql("insert into follow (user_id, followed_id, accepted, since) values (:a, :b, true, :now), (:b, :a, true, :now) on conflict (user_id, followed_id) do update set accepted = true")
+        jdbc.sql("insert into follow (user_id, followed_id, accepted, since, known) values (:a, :b, true, :now, true), (:b, :a, true, :now, false) on conflict (user_id, followed_id) do update set accepted = true")
             .param("a", a).param("b", b).param("now", now.toOffsetDateTime()).update()
         jdbc.sql("insert into friendship (user_id, friend_id, since) values (:a, :b, :now), (:b, :a, :now) on conflict do nothing")
             .param("a", a).param("b", b).param("now", now.toOffsetDateTime()).update()

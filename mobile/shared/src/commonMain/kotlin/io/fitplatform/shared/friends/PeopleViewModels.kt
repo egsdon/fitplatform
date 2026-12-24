@@ -6,7 +6,6 @@ import io.fitplatform.contracts.api.friends.PeopleDto
 import io.fitplatform.contracts.api.friends.PersonDto
 import io.fitplatform.contracts.api.friends.PersonRowDto
 import io.fitplatform.contracts.api.friends.PrivacyDto
-import io.fitplatform.domain.CrashSettings
 import io.fitplatform.domain.Outcome
 import io.fitplatform.domain.PeopleRepository
 import io.fitplatform.domain.ProfileRepository
@@ -26,6 +25,7 @@ data class FindPeopleState(
     /** Null until something was looked for. */
     val found: List<PersonRowDto>? = null,
     val requests: List<PersonRowDto> = emptyList(),
+    val newFollowers: List<PersonRowDto> = emptyList(),
     val privacy: PrivacyDto? = null,
     val busy: Boolean = false,
     val error: String? = null,
@@ -40,8 +40,8 @@ class FindPeopleViewModel(private val repo: PeopleRepository, private val news: 
     fun refresh() {
         viewModelScope.launch {
             val r = repo.requests()
-            if (r is Outcome.Success) news?.seenInApp(r.value.people)
-            result(r) { copy(requests = it.people) }
+            if (r is Outcome.Success) news?.seenInApp(r.value)
+            result(r) { asking(it) }
         }
         viewModelScope.launch { result(repo.privacy()) { copy(privacy = it) } }
         if (_state.value.found != null) look(wait = false)
@@ -68,7 +68,9 @@ class FindPeopleViewModel(private val repo: PeopleRepository, private val news: 
 
     fun follow(id: String) = act { result(repo.follow(id)) { now -> copy(found = found?.map { if (it.id == id) now.person else it }) } }
 
-    fun answer(id: String, yes: Boolean) = act { result(repo.answer(id, yes)) { copy(requests = it.people) } }
+    fun answer(id: String, yes: Boolean) = act { result(repo.answer(id, yes)) { asking(it) } }
+
+    private fun FindPeopleState.asking(p: PeopleDto) = copy(requests = p.people, newFollowers = p.newFollowers)
 
     fun findable() {
         val p = _state.value.privacy ?: return
@@ -176,19 +178,14 @@ class PeopleListViewModel(private val id: String, private val followers: Boolean
     fun dismissError() = _state.update { it.copy(error = null) }
 }
 
-data class PrivacyState(val privacy: PrivacyDto? = null, val crashes: Boolean = true, val busy: Boolean = false, val error: String? = null)
+data class PrivacyState(val privacy: PrivacyDto? = null, val busy: Boolean = false, val error: String? = null)
 
-class PrivacyViewModel(private val repo: PeopleRepository, private val crashes: CrashSettings) : ViewModel() {
-    private val _state = MutableStateFlow(PrivacyState(crashes = crashes.send))
+class PrivacyViewModel(private val repo: PeopleRepository) : ViewModel() {
+    private val _state = MutableStateFlow(PrivacyState())
     val state: StateFlow<PrivacyState> = _state.asStateFlow()
 
     fun refresh() = ask { privacy() }
     fun change(privacy: PrivacyDto) = ask { changePrivacy(privacy) }
-
-    fun sendCrashes(on: Boolean) {
-        crashes.send = on
-        _state.update { it.copy(crashes = on) }
-    }
 
     fun dismissError() = _state.update { it.copy(error = null) }
 

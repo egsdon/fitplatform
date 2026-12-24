@@ -16,6 +16,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.fitplatform.shared.UiText
+import io.fitplatform.shared.resources.person_no_new
 import io.fitplatform.shared.ui.messagePart
 import io.fitplatform.shared.resolve
 import io.fitplatform.shared.resources.people_follow
@@ -228,7 +229,7 @@ private fun ColumnScope.Follow(p: PersonDto, busy: Boolean, vm: PersonViewModel,
         }
     }
     when (p.person.follow) {
-        FollowState.NONE -> FitPrimaryButton(stringResource(if (p.person.followsYou) Res.string.people_follow_back else Res.string.people_follow), vm::follow, Modifier.fillMaxWidth().testTag(TestTags.FOLLOW), enabled = !busy)
+        FollowState.NONE -> if (!p.canFollow) SmallNote(stringResource(Res.string.person_no_new), Modifier.fillMaxWidth(), align = TextAlign.Center) else FitPrimaryButton(stringResource(if (p.person.followsYou) Res.string.people_follow_back else Res.string.people_follow), vm::follow, Modifier.fillMaxWidth().testTag(TestTags.FOLLOW), enabled = !busy)
         FollowState.ASKED -> FitSecondaryButton(stringResource(Res.string.people_take_back), vm::unfollow, Modifier.fillMaxWidth().testTag(TestTags.FOLLOW), enabled = !busy)
         FollowState.FOLLOWING -> FitSecondaryButton(stringResource(Res.string.person_unfollow), onLeave, Modifier.fillMaxWidth().testTag(TestTags.FOLLOW), enabled = !busy)
     }

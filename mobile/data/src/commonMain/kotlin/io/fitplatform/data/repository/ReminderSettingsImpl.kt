@@ -26,7 +26,7 @@ class ReminderSettingsImpl(private val settings: Settings) : ReminderSettings {
         rival = settings.getBoolean(RIVAL, false),
         streets = settings.getBoolean(STREETS, false),
         birthdays = settings.getBoolean(BIRTHDAYS, false),
-        follows = settings.getBoolean(FOLLOWS, false),
+        follows = settings.getBoolean(FOLLOWS, true),
         style = settings.getStringOrNull(STYLE)?.let { saved -> NoteStyle.entries.firstOrNull { it.name == saved } } ?: NoteStyle.FUNNY,
     )
 
@@ -97,6 +97,10 @@ class ReminderSettingsImpl(private val settings: Settings) : ReminderSettings {
 
     override fun tellBirthdays(told: Set<String>) = keep(BIRTHDAYS_TOLD, told.sorted().joinToString("\n").ifEmpty { null })
 
+    override fun followsAsked() = settings.getBoolean(FOLLOWS_ASKED, false)
+
+    override fun askFollows(asked: Boolean) = settings.putBoolean(FOLLOWS_ASKED, asked)
+
     override fun followsTold(): Set<String> = settings.getString(FOLLOWS_TOLD, "").split(',').filter { it.isNotBlank() }.toSet()
 
     override fun tellFollows(told: Set<String>) = keep(FOLLOWS_TOLD, told.sorted().joinToString(",").ifEmpty { null })
@@ -143,7 +147,9 @@ class ReminderSettingsImpl(private val settings: Settings) : ReminderSettings {
         const val MESSAGE = "message_seen"
         const val SEASON = "season_seen"
         const val WEEK = "week_seen"
-        const val FOLLOWS = "notify_follows"
+        /** Under a new name since it is on by itself: before, off was only what nobody had looked at. */
+        const val FOLLOWS = "news_follows_on"
+        const val FOLLOWS_ASKED = "news_follows_asked"
         const val FOLLOWS_TOLD = "follows_told"
         const val BIRTHDAYS = "notify_birthdays"
         const val BIRTHDAYS_TOLD = "birthdays_told"

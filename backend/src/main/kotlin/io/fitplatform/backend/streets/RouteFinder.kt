@@ -3,9 +3,9 @@ package io.fitplatform.backend.streets
 import java.util.PriorityQueue
 import kotlin.math.PI
 import kotlin.math.abs
+import kotlin.math.ceil
 import kotlin.math.cos
 import kotlin.math.hypot
-import kotlin.math.roundToInt
 import kotlin.math.roundToLong
 import kotlin.math.sin
 
@@ -23,7 +23,8 @@ class RouteFinder(streets: List<Street>, private val isNew: (street: Int, meters
     private val from = ArrayList<Int>()
     private val to = ArrayList<Int>()
     private val length = ArrayList<Double>()
-    private val new = ArrayList<Boolean>()
+    /** How much of each isn't run yet: a long one can be so in part. */
+    private val newMeters = ArrayList<Double>()
     private val origin = streets.firstOrNull()?.points?.first() ?: (0.0 to 0.0)
     private val perLng = METERS_PER_DEGREE * cos(origin.first * PI / 180)
     private val next: List<IntArray>
@@ -44,7 +45,8 @@ class RouteFinder(streets: List<Street>, private val isNew: (street: Int, meters
                     from += p
                     to += q
                     length += m
-                    new += isNew(i, at + m / 2)
+                    val parts = ceil(m / PART_M).toInt()
+                    newMeters += m * (0 until parts).count { isNew(i, at + m * (it + 0.5) / parts) } / parts
                 }
                 at += m
             }
@@ -72,24 +74,50 @@ class RouteFinder(streets: List<Street>, private val isNew: (street: Int, meters
         return picked
     }
 
+    /** From [start] along the new streets, each time the nearest one left, and back; null when none can be reached. */
+    fun through(start: Pair<Double, Double>): FoundRoute? {
+        val home = nearest((start.second - origin.second) * perLng, (start.first - origin.first) * METERS_PER_DEGREE) ?: return null
+        val left = from.indices.filterTo(HashSet()) { newMeters[it] > 0 && inNet[from[it]] }
+        val used = HashSet<Int>()
+        val way = ArrayList<Int>()
+        var at = home
+        var won = 0.0
+        while (left.isNotEmpty() && won < ENOUGH) {
+            fun far(n: Int) = hypot(xs[n] - xs[at], ys[n] - ys[at])
+            val e = left.minBy { minOf(far(from[it]), far(to[it])) }
+            val (near, end) = if (far(from[e]) <= far(to[e])) from[e] to to[e] else to[e] to from[e]
+            val leg = (path(at, near, used) ?: return null) + e
+            way += leg
+            used += leg
+            leg.forEach { if (left.remove(it)) won += newMeters[it] }
+            at = end
+        }
+        way += path(at, home, used) ?: return null
+        return route(home, way, turning = true)?.takeIf { it.newMeters > 0 }
+    }
+
+    private fun round(home: Int, stops: List<Int>): FoundRoute? {
+        val used = HashSet<Int>()
+        val way = ArrayList<Int>()
+        var at = home
+        for (stop in stops + home) {
+            val leg = path(at, stop, used) ?: return null
+            way += leg
+            used += leg
+            at = stop
+        }
+        return route(home, way)
+    }
+
     /** One loop towards [angle], its circle made larger or smaller until the loop is about as long as asked for. */
     private fun loop(home: Int, meters: Double, angle: Double): FoundRoute? {
         var radius = meters / (2 * PI * DETOUR)
         var best: FoundRoute? = null
         repeat(TRIES) {
-            val used = HashSet<Int>()
-            val way = ArrayList<Int>()
             val centerX = xs[home] + radius * cos(angle)
             val centerY = ys[home] + radius * sin(angle)
             val stops = (1..3).mapNotNull { q -> (angle + PI + q * PI / 2).let { nearest(centerX + radius * cos(it), centerY + radius * sin(it)) } }
-            var at = home
-            for (stop in stops + home) {
-                val leg = path(at, stop, used) ?: return best
-                way += leg
-                used += leg
-                at = stop
-            }
-            val r = route(home, way) ?: return best
+            val r = round(home, stops) ?: return best
             if (best.let { it == null || abs(r.meters - meters) < abs(it.meters - meters) }) best = r
             if (abs(r.meters - meters) <= meters * CLOSE) return best
             radius *= (meters / r.meters).coerceIn(0.5, 2.0)
@@ -112,7 +140,7 @@ class RouteFinder(streets: List<Street>, private val isNew: (street: Int, meters
             if (n == end) break
             for (e in next[n]) {
                 val m = if (from[e] == n) to[e] else from[e]
-                val all = c + length[e] * if (e in used) TWICE else if (new[e]) NEW else 1.0
+                val all = c + length[e] * if (e in used) TWICE else 1 - (1 - NEW) * newMeters[e] / length[e]
                 if (all < (cost[m] ?: Double.MAX_VALUE)) {
                     cost[m] = all
                     came[m] = e
@@ -130,10 +158,10 @@ class RouteFinder(streets: List<Street>, private val isNew: (street: Int, meters
         return way.asReversed()
     }
 
-    /** The loop without its there-and-backs: the way to a stop that isn't on it. */
-    private fun route(home: Int, way: List<Int>): FoundRoute? {
+    /** The loop without its there-and-backs, the way to a stop that isn't on it; [turning] keeps those with something new. */
+    private fun route(home: Int, way: List<Int>, turning: Boolean = false): FoundRoute? {
         val kept = ArrayList<Int>()
-        for (e in way) if (kept.lastOrNull() == e) kept.removeLast() else kept += e
+        for (e in way) if (kept.lastOrNull() == e && !(turning && newMeters[e] > 0)) kept.removeLast() else kept += e
         if (kept.isEmpty()) return null
         val edges = kept.toSet()
         var at = home
@@ -142,7 +170,7 @@ class RouteFinder(streets: List<Street>, private val isNew: (street: Int, meters
             at = if (from[e] == at) to[e] else from[e]
             points += nodes[at]
         }
-        return FoundRoute(points, kept.sumOf { length[it] }, edges.filter { new[it] }.sumOf { length[it] }, edges)
+        return FoundRoute(points, kept.sumOf { length[it] }, edges.sumOf { newMeters[it] }, edges)
     }
 
     private fun node(p: Pair<Double, Double>): Int {
@@ -188,5 +216,11 @@ class RouteFinder(streets: List<Street>, private val isNew: (street: Int, meters
         const val NEW = 0.4
         const val TWICE = 4.0
         const val ALIKE = 0.6
+
+        /** Pieces a street between two corners is looked at in. */
+        const val PART_M = 25.0
+
+        /** Enough to win in one run. */
+        const val ENOUGH = 4_000.0
     }
 }

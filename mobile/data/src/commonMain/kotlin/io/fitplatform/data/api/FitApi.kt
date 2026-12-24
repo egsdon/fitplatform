@@ -452,6 +452,8 @@ class FitApi(engine: HttpClientEngine, config: ApiConfig, private val session: S
 
     suspend fun bought(purchase: PlusPurchaseRequest): PlusDto = client.post(ApiPaths.ME_PLUS) { setBody(purchase) }.bodyOrThrow()
 
+    suspend fun routeToArea(area: String): StreetRoutesDto = client.get(ApiPaths.STREET_ROUTES) { parameter("area", area) }.bodyOrThrow()
+
     suspend fun streetRoutes(meters: Int): StreetRoutesDto = client.get(ApiPaths.STREET_ROUTES) { parameter("meters", meters) }.bodyOrThrow()
 
     suspend fun gym(): GymLogDto = client.get(ApiPaths.GYM).bodyOrThrow()

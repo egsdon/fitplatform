@@ -4,7 +4,7 @@ import io.fitplatform.backend.activity.ActivityDeleted
 import io.fitplatform.backend.activity.ActivityImported
 import io.fitplatform.backend.common.ApiException
 import io.fitplatform.backend.common.userId
-import io.fitplatform.backend.friends.FollowAsked
+import io.fitplatform.backend.friends.Followed
 import io.fitplatform.contracts.api.ApiPaths
 import io.fitplatform.contracts.api.error.FieldError
 import io.fitplatform.contracts.api.push.PushDeviceDto
@@ -120,7 +120,7 @@ class PushOnChanges(private val push: PushService, private val jdbc: JdbcClient)
     }
 
     @TransactionalEventListener(fallbackExecution = true)
-    fun on(event: FollowAsked) = push.changed(event.followedId)
+    fun on(event: Followed) = push.changed(event.followedId)
 
     @TransactionalEventListener(fallbackExecution = true)
     fun on(event: ActivityDeleted) = push.changed(event.userId)

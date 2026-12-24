@@ -140,6 +140,7 @@ import io.fitplatform.shared.safety.BlockedScreen
 import io.fitplatform.shared.sky.SkyModel
 import io.fitplatform.shared.streets.StreetRouteScreen
 import io.fitplatform.shared.streets.StreetsScreen
+import io.fitplatform.shared.streets.TerritoryScreen
 import io.fitplatform.shared.trophies.TrophiesScreen
 import io.fitplatform.shared.ui.TestTags
 import kotlin.reflect.KClass
@@ -177,7 +178,8 @@ import org.koin.compose.viewmodel.koinViewModel
 @Serializable data class YearRoute(/** Whose video to play at once. */ val watch: Int? = null)
 @Serializable data object GymRoute
 @Serializable data object StreetsRoute
-@Serializable data object StreetRouteRoute
+@Serializable data class StreetRouteRoute(val area: String? = null)
+@Serializable data object TerritoryRoute
 @Serializable data object RecordRoute
 @Serializable data class GymEditRoute(val id: String)
 @Serializable data object JourneyRoute
@@ -364,7 +366,7 @@ private fun NavHostController.open(page: AppPage) {
         AppPage.Kind.SEASON -> navigate(SeasonRoute(about))
         AppPage.Kind.FRIENDS -> navigate(FriendsRoute) { launchSingleTop = true }
         AppPage.Kind.PEOPLE -> navigate(FindPeopleRoute) { launchSingleTop = true }
-        AppPage.Kind.STREETS -> navigate(StreetsRoute) { launchSingleTop = true }
+        AppPage.Kind.STREETS -> navigate(TerritoryRoute) { launchSingleTop = true }
         AppPage.Kind.PLUS -> navigate(PlusRoute) { launchSingleTop = true }
     }
 }
@@ -397,6 +399,7 @@ private fun MainShellLayout(nav: NavHostController, current: Tab, onTab: Boolean
                     onNewPlan = { nav.navigate(NewPlanRoute()) },
                     onOpenTrophies = { nav.navigate(TrophiesRoute) { launchSingleTop = true } },
                     onOpenRace = { id -> nav.navigate(RaceRoute(id)) { launchSingleTop = true } },
+                    onOpenTerritory = { nav.navigate(TerritoryRoute) { launchSingleTop = true } },
                     onSetUpWatch = setUpWatch,
                     onRecord = { nav.navigate(RecordRoute) { launchSingleTop = true } },
                     onWatchYear = { year -> nav.navigate(YearRoute(year)) { launchSingleTop = true } },
@@ -509,6 +512,7 @@ private fun MainShellLayout(nav: NavHostController, current: Tab, onTab: Boolean
             composable<ProgressRoute> {
                 ProgressScreen(
                     onOpenActivity = { id -> nav.navigate(ActivityDetailRoute(id)) },
+                    onOpenTerritory = { nav.navigate(TerritoryRoute) { launchSingleTop = true } },
                     onOpenJourney = { nav.navigate(JourneyRoute) { launchSingleTop = true } },
                     onOpenYear = { nav.navigate(YearRoute()) { launchSingleTop = true } },
                     onOpenTrophies = { nav.navigate(TrophiesRoute) { launchSingleTop = true } },
@@ -520,12 +524,15 @@ private fun MainShellLayout(nav: NavHostController, current: Tab, onTab: Boolean
                     onOpenThenNow = { nav.navigate(ThenNowRoute) { launchSingleTop = true } },
                 )
             }
-            composable<StreetsRoute> { StreetsScreen(onBack = { nav.popIfOn(StreetsRoute::class) }, onOpenActivity = { id -> nav.navigate(ActivityDetailRoute(id)) }, onFindRoute = { nav.navigate(StreetRouteRoute) { launchSingleTop = true } }, onRecord = { nav.navigate(RecordRoute) { launchSingleTop = true } }) }
+            composable<StreetsRoute> { StreetsScreen(onBack = { nav.popIfOn(StreetsRoute::class) }, onOpenActivity = { id -> nav.navigate(ActivityDetailRoute(id)) }, onFindRoute = { nav.navigate(StreetRouteRoute()) { launchSingleTop = true } }, onRecord = { nav.navigate(RecordRoute) { launchSingleTop = true } }) }
             composable<RecordRoute> {
                 // The finished run takes the page's place: Back from it goes to the tab it was opened from.
                 RecordScreen(onAddActivity = addActivity, onBack = { nav.popIfOn(RecordRoute::class) }, onOpenActivity = { id -> nav.navigate(ActivityDetailRoute(id)) { popUpTo<RecordRoute> { inclusive = true } } })
             }
-            composable<StreetRouteRoute> { StreetRouteScreen(onBack = { nav.popIfOn(StreetRouteRoute::class) }, onRun = { nav.navigate(RecordRoute) { launchSingleTop = true } }) }
+            composable<TerritoryRoute> {
+                TerritoryScreen(onBack = { nav.popIfOn(TerritoryRoute::class) }, onWay = { area -> nav.navigate(StreetRouteRoute(area)) { launchSingleTop = true } }, onRecord = { nav.navigate(RecordRoute) { launchSingleTop = true } })
+            }
+            composable<StreetRouteRoute> { entry -> StreetRouteScreen(area = entry.toRoute<StreetRouteRoute>().area, onBack = { nav.popIfOn(StreetRouteRoute::class) }, onRun = { nav.navigate(RecordRoute) { launchSingleTop = true } }) }
             composable<GymRoute> {
                 GymScreen(
                     onBack = { nav.popIfOn(GymRoute::class) }, onOpenActivity = { id -> nav.navigate(ActivityDetailRoute(id)) },

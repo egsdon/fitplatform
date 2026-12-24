@@ -40,6 +40,12 @@ class StreetMap(streets: List<List<Pair<Double, Double>>>) {
 
     fun metersByStreet(): DoubleArray = DoubleArray(pieces.lastOrNull()?.let { it.street + 1 } ?: 0).also { m -> pieces.forEach { m[it.street] += it.meters } }
 
+    /** The middle of a piece, in metres east and north of where the map starts. */
+    fun middle(piece: Int): Pair<Double, Double> = pieces[piece].let { (it.ax + it.bx) / 2 to (it.ay + it.by) / 2 }
+
+    /** The place [x] metres east and [y] north of where the map starts. */
+    fun place(x: Double, y: Double): Pair<Double, Double> = origin.first + y / METERS_PER_DEGREE to origin.second + x / perLng
+
     fun length(piece: Int): Double = pieces[piece].meters
 
     fun meters(which: (Int) -> Boolean = { true }): Int = pieces.indices.filter(which).sumOf { pieces[it].meters }.roundToInt()

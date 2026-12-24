@@ -5,6 +5,7 @@ import kotlin.math.cos
 import kotlin.math.hypot
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 class RouteFinderTest {
@@ -38,6 +39,20 @@ class RouteFinderTest {
         val best = loops.first()
         check(best, 5_000.0)
         assertTrue(best.newMeters > best.meters * 0.7, "${best.newMeters} of ${best.meters}")
+    }
+
+    @Test
+    fun `a way through what is to win takes all of it, dead ends too`() {
+        // The middle of one street, a kilometre off, and a street that only goes there.
+        val town = streets + Street("dead end", listOf(at(24, 20), at(24, 21), at(25, 21)))
+        val r = RouteFinder(town) { i, m -> town[i].name == "dead end" || (town[i].name == "n20" && m in 1000.0..1400.0) }.through(at(14, 14))!!
+        assertEquals(600.0, r.newMeters, 1.0)
+        assertEquals(at(14, 14) to at(14, 14), r.points.first() to r.points.last())
+        assertTrue(r.meters < 4_500, "${r.meters}")
+        // Longer between two corners than what is to win on it.
+        val long = listOf(Street("a", listOf(at(0, 0), at(20, 0))), Street("b", listOf(at(20, 0), at(20, 5), at(0, 5), at(0, 0))))
+        assertEquals(300.0, RouteFinder(long) { i, m -> i == 0 && m in 200.0..500.0 }.through(at(0, 5))!!.newMeters, 30.0)
+        assertNull(RouteFinder(streets) { _, _ -> false }.through(at(14, 14)))
     }
 
     @Test

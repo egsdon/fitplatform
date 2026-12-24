@@ -40,6 +40,8 @@ class StreetsRepositoryImpl(
         return result
     }
 
+    override suspend fun routeTo(area: String): Outcome<StreetRoutesDto> = apiCall { api.routeToArea(area) }
+
     override suspend fun routes(meters: Int): Outcome<StreetRoutesDto> = apiCall { api.streetRoutes(meters) }
 
     private fun cached(): TownStreetsDto? {

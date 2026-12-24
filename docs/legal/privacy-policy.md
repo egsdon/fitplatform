@@ -1,6 +1,6 @@
 # Privacy policy
 
-*Version 3, 23 December 2026*
+*Version 4, 24 December 2026*
 
 This FitPlatform server is run by {{name}} ("we"). Contact: {{contact}}
 
@@ -22,7 +22,7 @@ In short:
 - **Friends:** who follows you and whom you follow, your crew, cheers, comments, races, bets and relays, segments you made, treasures you found, birthday wishes, awards of past seasons, and whom you blocked.
 - **Reports:** what you report about someone, with their words, for whoever looks after the server.
 - **Plus:** which store you bought it in, the store's number for it, and until when it lasts. Never your card.
-- **Crash reports:** when the app stops by itself, the kind of error, where in the code it was, the app's version, and your phone's model and system, for 90 days. You can turn this off under Privacy in the settings.
+- **Crash reports:** when the app stops by itself, the kind of error, where in the code it was, the app's version, and your phone's model and system, for 90 days. The app sends this by itself, so that we can fix it.
 - **For the app to work:** sign-ins (as hashes), your phone's push address, and for 24 hours a fingerprint of each change, so that a bad connection doesn't do it twice.
 
 **Health data.** Heart rate, weight, sleep and the like are health data. We use them only to show and plan your training, only because you agreed to that in the app, and never for advertising. You can take it back at any time by deleting the values or your account; switching the phone's health app off deletes the days that came from it. What we read from Apple Health or Health Connect goes to nobody else.

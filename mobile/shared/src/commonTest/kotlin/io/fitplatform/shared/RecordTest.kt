@@ -1,6 +1,5 @@
 package io.fitplatform.shared
 
-import io.fitplatform.contracts.api.streets.RouteStreetDto
 import io.fitplatform.contracts.api.activity.Sport
 import io.fitplatform.contracts.api.coach.HeartRateZoneDto
 import io.fitplatform.contracts.api.friends.GhostDto
@@ -8,6 +7,7 @@ import io.fitplatform.contracts.api.friends.LiveAnswerDto
 import io.fitplatform.contracts.api.friends.LiveCheer
 import io.fitplatform.contracts.api.friends.LiveHeardDto
 import io.fitplatform.contracts.api.friends.LiveUpdateRequest
+import io.fitplatform.contracts.api.streets.RouteStreetDto
 import io.fitplatform.contracts.fit.TrackPoint
 import io.fitplatform.contracts.workout.StepDuration
 import io.fitplatform.contracts.workout.StepIntent
@@ -50,8 +50,10 @@ import kotlin.time.Clock
 import kotlin.time.Instant
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
@@ -310,6 +312,21 @@ class RunRecorderTest {
         assertEquals("Racing your best", RaceTalk.title("").english())
         assertEquals("Your best passed you.", RaceTalk.say(RaceCue.PassedBy, "").english())
         assertEquals("You passed your best!", RaceTalk.say(RaceCue.Passed, "").english())
+    }
+
+    @Test
+    fun its_numbers_stay_until_it_is_sent() = runTest {
+        val r = recorder()
+        r.start()
+        gps.run(60)
+        r.pause()
+        val (far, long) = r.state.value.distanceM to r.timerMs()
+        val seen = mutableListOf<Pair<Double, Long>>()
+        val watch = launch(UnconfinedTestDispatcher(testScheduler)) { r.state.collect { if (it.saving) seen += it.distanceM to it.timerMs } }
+        r.finish()
+        assertEquals(listOf(far to long, far to long), seen)
+        assertEquals(0.0 to 0L, r.state.value.distanceM to r.timerMs())
+        watch.cancel()
     }
 
     @Test

@@ -69,6 +69,23 @@ class WayTest {
     }
 
     @Test
+    fun a_loop_run_the_other_way_round_turns_with_you() {
+        val streets = listOf(RouteStreetDto(0, "Mill Street"), RouteStreetDto(306, "River Road"), RouteStreetDto(594), RouteStreetDto(900, "Harbour Lane"))
+        val f = WayFollower(encode(block), streets, setOf("River Road"))
+        val cues = f.go(listOf(at(0.0, 0.0), at(0.0, 150.0)))
+        assertTrue(cues.isEmpty(), "never off it: $cues")
+        assertTrue(f.state.alongM!! in 140.0..150.0, "${f.state.alongM}")
+        assertEquals(listOf(Turn.LEFT to null, Turn.LEFT to "River Road", Turn.LEFT to "Mill Street"), f.turns.map { it.turn to it.street })
+        f.go(block.reversed().drop(1).let { listOf(at(0.0, 150.0)) + it } + at(0.0, 0.0))
+        assertTrue(f.state.done)
+        assertEquals(setOf("River Road"), f.state.saves)
+        // A run to race has its times one way only.
+        val race = WayFollower(encode(block))
+        race.go(listOf(at(0.0, 0.0), at(0.0, 150.0)))
+        assertFalse(race.back)
+    }
+
+    @Test
     fun another_street_is_off_the_route_and_a_later_part_of_it_is_on_it_again() {
         val f = WayFollower(encode(block))
         f.go(listOf(at(0.0, 0.0), at(150.0, 0.0)))

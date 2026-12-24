@@ -268,11 +268,12 @@ class RunRecorder(
         val track = Track(r.sport, r.startAt, TimeZone.currentSystemDefault().offsetAt(r.startAt).totalSeconds, elapsed, s.timerMs, points, s.guide?.lapsUntil(s.timerMs, elapsed, r.tracker.distanceM).orEmpty())
         withContext(disk) { store.finish(r.id, FitWriter.write(track)) }
         clear()
-        _state.update { it.copy(saving = true) }
+        // The page goes on showing what it was.
+        _state.update { it.copy(saving = true, distanceM = s.distanceM, timerMs = s.timerMs) }
         return try {
             send()[r.id]
         } finally {
-            _state.update { it.copy(saving = false) }
+            _state.update { it.copy(saving = false, distanceM = 0.0, timerMs = 0) }
         }
     }
 
@@ -291,7 +292,7 @@ class RunRecorder(
                 val elapsed = maxOf((clock.now() - open.startAt).inWholeMilliseconds, open.points.lastOrNull()?.elapsedMs ?: 0)
                 run = Run(open.id, open.sport, open.startAt, Tracker(open.sport, open.points), gps.now() - elapsed)
                 val followed = open.guide?.let(::followedOf)
-                follower = followed?.way?.let { WayFollower.of(it, followed.streets, followed.saves) }
+                follower = followed?.way?.let { WayFollower.of(it, followed.streets, followed.saves, followed.back) }
                 racer = followed?.ghost?.let { g -> follower?.takeIf { it.fits(g.seconds) }?.let { Racer(g, it) } }
                 followed?.raceFromMs?.let { racer?.goOn(it, followed.raceFromS) }
                 pausedAt = gps.now() - elapsed + maxOf(open.points.lastOrNull()?.elapsedMs ?: 0, open.timerMs)
@@ -447,7 +448,9 @@ class RunRecorder(
     /** A route was picked to be led along it: turns are said whatever a kilometre says, and never shouted. */
     private fun way(fix: Fix, speedMps: Double?) {
         val f = follower ?: return
+        val back = f.back
         val cues = f.move(fix.lat, fix.lng, speedMps)
+        if (f.back != back) run?.let(::keep)
         _state.update { it.copy(way = f.state) }
         val voice = voice ?: return
         // How the race ended says it already.
@@ -493,7 +496,7 @@ class RunRecorder(
 
     /** What it follows, for a recording that is broken off. */
     private fun keep(r: Run) {
-        val followed = Followed(_state.value.guide, follower?.state?.line, racer?.ghost, racer?.state?.fromMs, racer?.state?.fromS ?: 0.0, follower?.streets.orEmpty(), follower?.state?.saves.orEmpty())
+        val followed = Followed(_state.value.guide, follower?.state?.line, racer?.ghost, racer?.state?.fromMs, racer?.state?.fromS ?: 0.0, follower?.streets.orEmpty(), follower?.state?.saves.orEmpty(), follower?.back == true)
         if (followed.guide != null || followed.way != null) scope.launch(disk) { store.guide(r.id, ContractsJson.encodeToString(Followed.serializer(), followed)) }
     }
 
@@ -546,6 +549,6 @@ class RunRecorder(
 }
 
 @Serializable
-private data class Followed(val guide: Guide? = null, val way: String? = null, val ghost: GhostDto? = null, val raceFromMs: Long? = null, val raceFromS: Double = 0.0, val streets: List<RouteStreetDto> = emptyList(), val saves: Set<String> = emptySet())
+private data class Followed(val guide: Guide? = null, val way: String? = null, val ghost: GhostDto? = null, val raceFromMs: Long? = null, val raceFromS: Double = 0.0, val streets: List<RouteStreetDto> = emptyList(), val saves: Set<String> = emptySet(), val back: Boolean = false)
 
 private fun TrackPoint.place() = lat to lng

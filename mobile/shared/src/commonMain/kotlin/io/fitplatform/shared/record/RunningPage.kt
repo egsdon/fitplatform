@@ -322,7 +322,8 @@ private fun PauseButton(onClick: () -> Unit, modifier: Modifier) =
 @Composable
 private fun Locked(s: RecordState, onUnlock: () -> Unit) {
     val text = stringResource(Res.string.record_unlock)
-    Box(Modifier.fillMaxSize().pointerInput(Unit) { awaitPointerEventScope { while (true) awaitPointerEvent().changes.forEach { it.consume() } } }) {
+    // Being there is enough to keep touches off what it covers; taking them as well would end the hold.
+    Box(Modifier.fillMaxSize().pointerInput(Unit) { }) {
         Box(
             Modifier.align(Alignment.BottomCenter).fillMaxWidth().background(FitColors.Ground)
                 .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom + WindowInsetsSides.Horizontal)).padding(horizontal = SIDE, vertical = 14.dp)
@@ -332,7 +333,7 @@ private fun Locked(s: RecordState, onUnlock: () -> Unit) {
         ) {
             Row(
                 Modifier.widthIn(max = WIDEST).fillMaxWidth().clip(CircleShape).background(FitColors.Raised).heightIn(min = 76.dp).testTag(TestTags.RECORD_UNLOCK)
-                    .semantics(mergeDescendants = true) { role = Role.Button; contentDescription = text; onClick { onUnlock(); true } }
+                    .semantics(mergeDescendants = true) { role = Role.Button; onClick { onUnlock(); true } }
                     .pointerInput(Unit) { detectTapGestures(onLongPress = { onUnlock() }) }.padding(horizontal = 24.dp, vertical = 12.dp),
                 horizontalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterHorizontally), verticalAlignment = Alignment.CenterVertically,
             ) {

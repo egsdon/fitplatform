@@ -1,6 +1,6 @@
 # Town at dusk, step 5: Running and After the run
 
-> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
+> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [x]`) syntax for tracking.
 
 **Goal:** while you run, the page is a road that moves as fast as you do; when you are done, your new sign swings in over the town.
 
@@ -45,9 +45,9 @@ route's streets. After a run a new page takes the place of the sheet over the ru
 **Produces:** `@Serializable class WayPlan(line, streets: List<RouteStreetDto>, saves: List<String>)`, `WayTurn.street: String?`,
 `WayState.saves: Set<String>`, `RunRecorder.followWay(plan: WayPlan?)`.
 
-- [ ] `WayTest`: a turn has the name of the street that begins there; none where the route has none.
-- [ ] `RecordTest`: a recording broken off comes back with the names.
-- [ ] Build it. Commit.
+- [x] `WayTest`: a turn has the name of the street that begins there; none where the route has none.
+- [x] `RecordTest`: a recording broken off comes back with the names.
+- [x] Build it. Commit.
 
 ### Task 2: The road
 
@@ -56,24 +56,24 @@ route's streets. After a run a new page takes the place of the sheet over the ru
 **Produces:** `nearness(share: Float): Float` (0.06 a whole unit away, 1 where you are), `Road(speed, horizon…)`,
 `RoadSign(title, …)`, `RoadAhead.of(RecordState, UnitSystem): RoadAhead(stone, stoneIn, rivalIn, bend)`.
 
-- [ ] `RoadAheadTest`: at 3.42 km stone 4 is 0.58 away; in miles stone 3; on 5.00 stone 6; a friend 10 s behind you at 3 m/s is
+- [x] `RoadAheadTest`: at 3.42 km stone 4 is 0.58 away; in miles stone 3; on 5.00 stone 6; a friend 10 s behind you at 3 m/s is
       behind, one ahead is ahead; no bend farther than 120 m from a turn, most of it at the turn, none on a pause off the route.
-- [ ] Build it. Commit.
+- [x] Build it. Commit.
 
 ### Task 3: The running page
 
 **Files:** `record/RecordScreen.kt`, `record/RecordChoices.kt`, create `record/RunningPage.kt`. Icon `Map`.
 
-- [ ] Road, numbers, signs, lock and map; the paused page; what waits for a connection shows its numbers.
-- [ ] Commit.
+- [x] Road, numbers, signs, lock and map; the paused page; what waits for a connection shows its numbers.
+- [x] Commit.
 
 ### Task 4: After the run
 
 **Files:** create `activities/AfterRunScreen.kt`, `activities/AfterRunViewModel.kt`; `activities/Arrived.kt`, `ActivityDetailScreen.kt` (the sheet goes),
 `App.kt`; `StreetsRepository.ofRun(id)`; `TiltedFrame.around(line)`, `TownShape.Empty`. Tests `AfterRunTest`, `TiltedFrameTest`, data test.
 
-- [ ] Test: the numbers are there before the server answers; the largest street taken is the sign, the others a list; without
+- [x] Test: the numbers are there before the server answers; the largest street taken is the sign, the others a list; without
       any, no ceremony; an answer that fails changes nothing.
-- [ ] `TiltedFrameTest`: runs of 200 m, 10 km and 42 km lie inside the picture.
-- [ ] Smoke test records a run and lands on the new page.
-- [ ] Docs and the spec. Commit.
+- [x] `TiltedFrameTest`: runs of 200 m, 10 km and 42 km lie inside the picture.
+- [x] Smoke test records a run and lands on the new page.
+- [x] Docs and the spec. Commit.

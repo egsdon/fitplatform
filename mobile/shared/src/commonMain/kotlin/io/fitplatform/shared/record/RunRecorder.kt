@@ -268,12 +268,11 @@ class RunRecorder(
         val track = Track(r.sport, r.startAt, TimeZone.currentSystemDefault().offsetAt(r.startAt).totalSeconds, elapsed, s.timerMs, points, s.guide?.lapsUntil(s.timerMs, elapsed, r.tracker.distanceM).orEmpty())
         withContext(disk) { store.finish(r.id, FitWriter.write(track)) }
         clear()
-        // The page goes on showing what it was.
-        _state.update { it.copy(saving = true, distanceM = s.distanceM, timerMs = s.timerMs) }
+        _state.update { it.copy(saving = true) }
         return try {
             send()[r.id]
         } finally {
-            _state.update { it.copy(saving = false, distanceM = 0.0, timerMs = 0) }
+            _state.update { it.copy(saving = false) }
         }
     }
 

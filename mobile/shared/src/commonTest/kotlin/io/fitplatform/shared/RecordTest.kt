@@ -26,12 +26,15 @@ import io.fitplatform.domain.RunCue
 import io.fitplatform.domain.Strap
 import io.fitplatform.domain.WaitingRecording
 import io.fitplatform.shared.record.Effort
+import io.fitplatform.shared.record.Finished
 import io.fitplatform.shared.record.Fix
 import io.fitplatform.shared.record.Gps
 import io.fitplatform.shared.record.HeartStrap
 import io.fitplatform.shared.record.RaceCue
 import io.fitplatform.shared.record.RaceTalk
 import io.fitplatform.shared.record.RecordPhase
+import io.fitplatform.shared.record.RecordState
+import io.fitplatform.shared.record.RecordViewModel
 import io.fitplatform.shared.record.RunRecorder
 import io.fitplatform.shared.record.RunVoice
 import io.fitplatform.shared.record.StrapState
@@ -48,15 +51,16 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlin.time.Clock
 import kotlin.time.Instant
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
-import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.advanceTimeBy
+import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.test.setMain
 
 private const val M = 1 / 111_194.93 // a metre in degrees of latitude
 
@@ -315,18 +319,26 @@ class RunRecorderTest {
     }
 
     @Test
-    fun its_numbers_stay_until_it_is_sent() = runTest {
-        val r = recorder()
-        r.start()
-        gps.run(60)
-        r.pause()
-        val (far, long) = r.state.value.distanceM to r.timerMs()
-        val seen = mutableListOf<Pair<Double, Long>>()
-        val watch = launch(UnconfinedTestDispatcher(testScheduler)) { r.state.collect { if (it.saving) seen += it.distanceM to it.timerMs } }
-        r.finish()
-        assertEquals(listOf(far to long, far to long), seen)
-        assertEquals(0.0 to 0L, r.state.value.distanceM to r.timerMs())
-        watch.cancel()
+    fun the_page_shows_the_run_until_the_next_page_is_there() = runTest {
+        Dispatchers.setMain(StandardTestDispatcher(testScheduler))
+        try {
+            val vm = RecordViewModel(recorder(), YearProfiles(), FakeTraining(), settings, null)
+            vm.start()
+            gps.run(60)
+            vm.pause()
+            val far = vm.state.value.distanceM
+            assertTrue(far > 100)
+            vm.finish()
+            fun shown(run: RecordState) = Triple(run.distanceM, run.timerMs, vm.timerMs())
+            assertEquals(Triple(far, 60_000L, 60_000L), shown((vm.finished.value as Finished.Sending).run))
+            runCurrent()
+            val sent = vm.finished.value as Finished.Sent
+            assertEquals("run0", sent.activityId)
+            assertEquals(Triple(far, 60_000L, 60_000L), shown(sent.run))
+            assertEquals(0.0, vm.state.value.distanceM)
+        } finally {
+            Dispatchers.resetMain()
+        }
     }
 
     @Test

@@ -94,7 +94,9 @@ import org.koin.compose.viewmodel.koinViewModel
 
 /** What the page shows once a run is finished: the run itself, or that it waits for a connection. */
 sealed interface Finished {
-    data class Sent(val activityId: String) : Finished
+    /** On its way: the page goes on showing [run] as it ended, until the next page is there. */
+    data class Sending(val run: RecordState) : Finished
+    data class Sent(val activityId: String, val run: RecordState) : Finished
     data class Waiting(val sport: Sport, val distanceM: Double, val timerMs: Long) : Finished
 }
 
@@ -144,7 +146,14 @@ class RecordViewModel(
         viewModelScope.launch { (training.runningZones() as? Outcome.Success)?.let { _zones.value = it.value.heartRate } }
     }
 
-    fun timerMs() = recorder.timerMs()
+    /** The run that just ended, while its page is still on screen. */
+    private fun ended(): RecordState? = when (val f = _finished.value) {
+        is Finished.Sending -> f.run
+        is Finished.Sent -> f.run
+        else -> null
+    }
+
+    fun timerMs() = ended()?.timerMs ?: recorder.timerMs()
     fun warmUp() = recorder.warmUp()
     fun coolDown() = recorder.coolDown()
     fun pick(sport: Sport) = recorder.pick(sport)
@@ -189,9 +198,10 @@ class RecordViewModel(
     fun discard() = recorder.discard()
 
     fun finish() {
-        if (state.value.saving) return
-        val run = state.value
-        viewModelScope.launch { _finished.value = recorder.finish()?.let { Finished.Sent(it) } ?: Finished.Waiting(run.sport, run.distanceM, run.timerMs) }
+        if (state.value.saving || ended() != null) return
+        val run = state.value.copy(timerMs = recorder.timerMs(), runningSince = null, saving = true)
+        _finished.value = Finished.Sending(run)
+        viewModelScope.launch { _finished.value = recorder.finish()?.let { Finished.Sent(it, run) } ?: Finished.Waiting(run.sport, run.distanceM, run.timerMs) }
     }
 }
 
@@ -223,8 +233,13 @@ fun RecordScreen(onBack: () -> Unit, onOpenActivity: (String) -> Unit) {
     }
 
     val waits = finished as? Finished.Waiting
+    val run = when (val f = finished) {
+        is Finished.Sending -> f.run
+        is Finished.Sent -> f.run
+        else -> s.takeIf { it.active || it.saving }
+    }
     when {
-        s.active || s.saving -> RunningPage(s, units, pulse.bpm.takeIf { pulse.connected }, zones, board, vm, onBack) { throwAway = true }
+        run != null -> RunningPage(run, units, pulse.bpm.takeIf { pulse.connected }, zones, board, vm, onBack) { throwAway = true }
         waits != null -> Kept(waits, units, onBack)
         else -> Column(Modifier.fillMaxSize().background(FitColors.Ground)) {
             Box(Modifier.weight(1f).fillMaxWidth().background(MapColors.Block)) {

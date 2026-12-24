@@ -114,6 +114,19 @@ jobs:
           infra/server/backup.sh
           ls -l "$BACKUP_DIR"
           test -s "$(ls "$BACKUP_DIR"/db-*.dump)" && test -s "$(ls "$BACKUP_DIR"/files-*.tar.gz)"
+      - name: Lock a backup, and restore it into a new database
+        shell: bash
+        run: |
+          rm "$BACKUP_DIR"/*
+          openssl req -x509 -newkey rsa:3072 -nodes -keyout "$RUNNER_TEMP/backup.key" -out "$RUNNER_TEMP/backup.pem" -days 2 -subj "/CN=backup" 2>/dev/null
+          infra/server/backup.sh
+          if grep -qa PGDMP "$BACKUP_DIR"/db-*; then echo "It can be read without the key"; exit 1; fi
+          unlocked() { KEY_DIR="$RUNNER_TEMP" infra/server/backups.sh open "$1"; }
+          database() { docker compose -f infra/server/compose.yml --env-file "$ENV_FILE" exec -T postgres "$@"; }
+          unlocked "$BACKUP_DIR"/files-*.tar.gz.locked | tar -tzf - > /dev/null
+          database createdb -U fitplatform restored
+          unlocked "$BACKUP_DIR"/db-*.dump.locked | database pg_restore -U fitplatform -d restored
+          [ "$(database psql -U fitplatform -d restored -tAc "select count(*) from user_account where email = 'owner@example.test'" < /dev/null | tr -d '\r')" = 1 ]
       - name: Put a Garmin key on the server, as garmin-key.sh does
         # Garmin itself is never asked here: its address is one where nothing answers.
         run: |

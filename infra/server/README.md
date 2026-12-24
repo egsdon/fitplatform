@@ -57,15 +57,24 @@ At the end it prints the address the apps are built with.
 - **The weather:** nothing to do. The server fetches the forecast by itself every six hours, some 700 MB each time, and keeps about 1.5 GB of it.
 - **Backups:**
   - `backup.sh` runs every night at 03:30 UTC. It writes the database and the original activity files to `/var/backups/fitplatform` and keeps the last 14.
-  - These sit on the same server, so they don't survive losing it. Turn on your provider's backups (usually about 20% of the server's price), or copy that folder to your computer now and then:
+  - **Lock them,** once, in Git Bash. It makes a key on your computer and gives the server the half that only locks, so from the next night on nobody can read a backup there. Older ones stay readable until they are 14 nights old.
 
     ```bash
-    scp -i ~/.ssh/fitplatform_server -r root@<server IP>:/var/backups/fitplatform .
+    infra/server/backups.sh key <server IP>
     ```
-- **Restoring the database** from a backup:
+    Keep a copy of `.fitplatform\backup.key` in your password manager. Without it no backup opens.
+  - **Bring them home** now and then: on the server they don't survive losing it. This also checks that the newest ones open.
+
+    ```bash
+    infra/server/backups.sh fetch <server IP>
+    ```
+- **Restoring** from a backup, in Git Bash on your computer. It replaces what the server has now:
 
   ```bash
-  cd /opt/fitplatform/infra/server
-  docker compose --env-file /etc/fitplatform/server.env exec -T postgres pg_restore -U fitplatform -d fitplatform --clean < /var/backups/fitplatform/db-<time>.dump
+  cd ~/.fitplatform/backups
+  on_server() { ssh -i ~/.ssh/fitplatform_server root@<server IP> "cd /opt/fitplatform/infra/server && docker compose --env-file /etc/fitplatform/server.env exec -T $1"; }
+  <repository>/infra/server/backups.sh open db-<time>.dump.locked | on_server "postgres pg_restore -U fitplatform -d fitplatform --clean --if-exists"
+  <repository>/infra/server/backups.sh open files-<time>.tar.gz.locked | on_server "backend tar -C /app/data -xzf -"
   ```
+  One from before they were locked needs no `open`: `cat` it instead.
 - **The SSH key** in `.ssh\fitplatform_server` has no passphrase, so whoever can use your Windows account can sign in to the server. Keep the account locked.

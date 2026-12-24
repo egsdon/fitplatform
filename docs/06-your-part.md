@@ -110,9 +110,9 @@ The app talks to your own server: the backend and its database. The server also 
   - Docker, a firewall that opens only SSH, HTTP and HTTPS, and swap;
   - PostgreSQL, the backend, and HTTPS through Caddy, which renews the certificate itself;
   - only your email can create an account;
-  - a backup every night.
+  - a backup every night, which you can lock and bring home ([infra/server/README.md](../infra/server/README.md), Backups).
 
-  CI starts the same stack on every change and checks HTTPS, the sign-up rule and a backup.
+  CI starts the same stack on every change and checks HTTPS, the sign-up rule and that a locked backup can be restored.
 
 ## 9. An email account for the server
 
@@ -137,6 +137,10 @@ Nothing here is needed for you and your friends.
 - **Store accounts:** Google Play Console (USD 25, once) and the Apple Developer Program (USD 99 a year).
 - **Streethold Plus:** it can't take money until two subscriptions exist in both stores, `plus_monthly` (USD 1.99) and `plus_yearly` (USD 14.99), and the server can check a purchase (the `PLUS_` settings in [application.yml](../backend/src/main/resources/application.yml)). The two free weeks are set there too: in Google Play an offer on each with a free phase of two weeks, for people who never had a subscription in this app; in the App Store both in one subscription group, each with an introductory offer of two free weeks. The app shows whatever prices and trial the stores have. Then switch on "Plus costs money" in the admin panel. Until then everyone has every feature; from then on territory, town runs and ranks close for whoever has no Plus.
 - **Before Plus costs money:** The public server for a town's streets (Overpass) isn't meant for a paid app: your own, set with `STREETS_BASE_URL`. [VersaTiles](https://versatiles.org/terms/), which has the map outside your own region, is free for commercial apps too, but asks those with a lot of traffic to donate or run their own.
+- **The name:** look for "Streethold" in both stores and in the trademark registers of the countries you start in.
+- **Garmin's notes:** the device names and "Garmin" beside its data must come back before anyone else connects a Garmin ([04-garmin-integration.md](04-garmin-integration.md) §4.7).
+- **Languages:** someone who grew up with German and someone with Albanian should read the app once.
+- **The stores' questions:** the answers are in [store/listing.md](store/listing.md). Both also ask whether you are a trader in the EU, which you are once you sell Plus there; they then show your address, email and phone number.
 - **Admins:** `ADMIN_EMAILS` in the server's settings; without it, the emails in `ALLOWED_EMAILS`. The panel is at `/admin` on your server's address.
 
 ## Optional

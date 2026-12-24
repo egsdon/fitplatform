@@ -167,7 +167,7 @@ internal fun UnderTheSky(words: @Composable ColumnScope.() -> Unit, ground: @Com
                         },
                         wordsDownTo = MEET,
                     )
-                    Column(Modifier.align(Alignment.TopCenter).widthIn(max = 720.dp).fillMaxWidth().heightIn(min = high * SKY).padding(start = 22.dp, end = 22.dp, top = pageTopPadding(), bottom = MEET + 8.dp), content = words)
+                    Column(Modifier.align(Alignment.TopCenter).widthIn(max = 720.dp).fillMaxWidth().heightIn(min = high * SKY).padding(start = 22.dp, end = 22.dp, top = pageTopPadding(), bottom = MEET + TREES), content = words)
                 }
                 Box { over(size) }
             },
@@ -190,6 +190,9 @@ internal fun UnderTheSky(words: @Composable ColumnScope.() -> Unit, ground: @Com
 /** The sky's share of the page's top, and how much of it goes over into the ground. */
 private const val SKY = 0.42f
 private val MEET = 36.dp
+
+/** The words end above the treetops. */
+private val TREES = 34.dp
 
 /**
  * Your streets under the evening sky, with the [signs] of those about to go, and the [loop] for today over them. The

@@ -122,6 +122,7 @@
     <string name="progress_load_description">Fitness und Ermüdung, täglich. Heute: %1$s.</string>
     <string name="progress_today">Heute</string>
     <string name="progress_load_note">Aus deiner Herzfrequenz berechnet. Eine Form unter null heißt, du bist müde.</string>
+    <string name="progress_hills">%1$s pro Woche, von %2$s bis %3$s</string>
     <string name="progress_vo2max_description">VO₂max pro Woche, von %1$s bis %2$s.</string>
     <string name="progress_week_of">Woche vom %1$s</string>
     <string name="progress_records">Rekorde</string>

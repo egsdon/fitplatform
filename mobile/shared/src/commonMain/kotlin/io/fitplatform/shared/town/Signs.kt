@@ -9,11 +9,15 @@ import kotlin.math.roundToInt
 
 /** Which signs hang over the town, and where. */
 internal object Signs {
-    /** At most three of [loose], the soonest first: that one always, then those the loop [saves]. */
+    /**
+     * At most three of [loose], which has the soonest first. That one always comes first, or one the loop [saves] that is
+     * as urgent; then the others it saves. The last ones are left out when they are too far apart to show.
+     */
     fun pick(loose: List<LooseStreetDto>, saves: List<String>): List<LooseStreetDto> {
-        val saved = saves.toSet()
-        val hang = (loose.take(1) + loose.filter { it.name in saved } + loose).distinct().take(MOST).toSet()
-        return loose.filter { it in hang }
+        val soonest = loose.firstOrNull() ?: return emptyList()
+        val saved = saves.toSet().let { names -> loose.filter { it.name in names } }
+        val first = saved.firstOrNull { it.daysLeft == soonest.daysLeft && (it.threat == null) == (soonest.threat == null) } ?: soonest
+        return (listOf(first) + saved + loose).distinct().take(MOST)
     }
 
     /**

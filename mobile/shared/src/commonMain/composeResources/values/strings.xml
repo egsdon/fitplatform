@@ -159,6 +159,8 @@
     <string name="progress_today">Today</string>
     <string name="progress_load_note">Worked out from your heart rate. A form below zero means you are tired.</string>
     <!-- For screen readers. %1$s, %2$s: the first and latest values -->
+    <!-- The hills behind the number, for a screen reader. %1$s is "Points" or "Distance" -->
+    <string name="progress_hills">%1$s by week, from %2$s to %3$s</string>
     <string name="progress_vo2max_description">VO₂max by week, from %1$s to %2$s.</string>
     <string name="progress_week_of">Week of %1$s</string>
     <string name="progress_records">Records</string>

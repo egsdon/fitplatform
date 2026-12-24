@@ -1,6 +1,6 @@
 # Town at dusk: the new design
 
-24 Dec 2026. Approved. The pieces are built; no page uses them yet.
+24 Dec 2026. Approved. Built up to step 4: Town, A street and the four tabs. The other pages keep their old look in their new places.
 
 ![The eight main pages](2026-12-24-town-at-dusk.png)
 
@@ -30,7 +30,8 @@ and houses under the evening sky.
 ## Not part of this
 
 - The rules for points, ranks and territory stay as they are.
-- Which features to cut or merge is decided next. Until then every page keeps a place (see "Where every page goes").
+- Features cut since: bets, the treasure run, birthdays, "Then and now", the easy-day card, and the bars for the best hour. Every
+  other page keeps a place (see "Where every page goes").
 - The app's name.
 - A light theme.
 
@@ -179,7 +180,7 @@ records.
 - "You hold 23 streets", and one line on what is at risk.
 - At most three loose signs, the soonest first. Tap a sign or a street to open its page.
 - **Tap or drag the map** to get it full screen, flat and with street names: what
-  Territory and Your town show today, with who holds the most, your next moves, segments and the town's games.
+  Territory and Your town show today, with who holds the most, your next moves and segments.
 - **The map's credit** is as small as OpenStreetMap allows: one line, gone after five seconds or at the first touch. The
   round "i" goes too. After that it is found in Settings, with the other licences.
 - **The sheet** has today's run and "Run this loop": a loop as long as today's workout that goes along the loose
@@ -244,8 +245,8 @@ records.
 - Up to five floors around you. Tap for all of them.
 - Empty floors say "To let" and open the invite.
 - On the street below: friends out running now, and "Shout" to cheer.
-- Crew and "Latest runs" (today's Feed) are one tap away. Rival, bets, relays and battles stay on the Friends page until
-  it is decided which to keep.
+- Crew and "Latest runs" (today's Feed) are one tap away. The rival, relays and battles stay where they are:
+  on People and on the crew's page.
 
 ### You
 
@@ -278,7 +279,7 @@ page has a strip that leads back to it.
 | Town | Home, Territory, Your town, Find a route, Record |
 | Plan | Calendar, Workout, its editor, New workout, Plan, All plans, Plan history, New plan, Race |
 | People | Feed, Friends, Crew, Find people, Person, Followers, Leaderboard, Rank, Season |
-| You | Progress, Year, Last week, Then and now, Journey, Trophies, Gym, Add a run, Profile, Account, Privacy, Blocked, Plus, Watch, Settings, Legal, Credits |
+| You | Progress, Year, Last week, Journey, Trophies, Gym, Add a run, Profile, Account, Privacy, Blocked, Plus, Watch, Settings, Legal, Credits |
 | Any | A run's page |
 
 What Home shows today moves too:
@@ -286,7 +287,7 @@ What Home shows today moves too:
 | Home today | New place |
 |---|---|
 | The climb with friends | People |
-| Best time to run, or an easy day | One line in the Town sheet |
+| Best time to run | One line in the Town sheet |
 | News, one at a time | One line in the Town sheet |
 | Sleep, HRV and other insights | You, Body |
 | Race countdown, this week, plan advice | Plan |
@@ -330,9 +331,9 @@ nobody else's days.
 Each step can go out by itself.
 
 1. **Try two things on a real phone** (done): the tilted map, and a loop past loose streets.
-2. **The pieces:** sign, lamp, window, stone, colours and type.
-3. **The faster streets answer**, and what the server has to add.
-4. **Town, A street and the four tabs.** Old pages keep their look in their new places.
+2. **The pieces** (done): sign, lamp, window, stone, colours and type.
+3. **The faster streets answer** (done), and what the server has to add.
+4. **Town, A street and the four tabs** (done). Old pages keep their look in their new places.
 5. **Running and After the run.**
 6. **Plan.**
 7. **People.**

@@ -397,7 +397,7 @@ Done: **the plan that adapts, plan history, and the best time to run**.
 - **Suggestions, never changes:** after a rough night an easier today, a missed session moved or let go, other paces after three sessions off the same way. "Take a break" for sick or away days.
 - **Plan history** (Settings, and "Your plans"): finished and stopped plans, each to look at or delete. The runs stay.
 - **Plan without a plan** is a page for starting one: pick the race and the hill grows with it. A stopped plan's workouts leave the calendar and are no longer matched to runs; its history keeps them.
-- **Best time to run** (Home, and the morning reminder): the hours left today from the forecast, daylight and the hour you usually run. Sliding across them shows the sky of that hour. The weights are the app's own.
+- **Best time to run** (a line on Town, and the morning reminder): the best of the hours left today, from the forecast, daylight and the hour you usually run. The weights are the app's own.
 
 In progress: **"Town at dusk"** (app), the new design: [the plan](superpowers/specs/2026-12-24-town-at-dusk-design.md).
 - **The pieces are there,** not yet on any page: the street sign, a lamp for a day, a window for a kilometre, the stone for a distance. Signs and large numbers are in Barlow Semi Condensed (SIL Open Font License).
@@ -492,7 +492,7 @@ Done: **sleep, HRV, Body Battery, weight and heart rate zones from Garmin** (bac
 
 Done: **Home, Settings, Profile and My account** (backend and app).
 - **Home** (was Today): today's workout or run on top, only when there is one, then a card each for sleep, HRV, Body Battery, resting heart rate, stress, steps, intensity minutes and VO2max; a tap shows its weeks. Garmin's Personal API has no training readiness or training status, so neither is shown.
-- **Tabs:** Home, Feed, Record, Plan and Progress. Record, in the middle, opens over the tab you are on. **Me** opens from your picture on Home; the icon on its top right opens **Settings**: your account, Garmin, intervals.icu, importing files (moved from Activities), notifications and units.
+- **Tabs:** five then, four now (see **Four tabs** below). **Me** opens from your picture on You; the icon on its top right opens **Settings**: your account, Garmin, intervals.icu, importing files (moved from Activities), notifications and units.
 - **Me:** changes wait for Save. Heart rates that come from Garmin can't be changed. Your picture is from the gallery or camera, placed in its circle by dragging and pinching. The app crops it and sends a 640 px JPEG without the photo's place or date; it is kept on the phone for offline. Body, heart rate, rest days and shoes are here too.
 - **Your Garmin key in the app:** Settings → Garmin Connect takes a new key when the old one ends. The server tries it before the one in its own settings.
 - **Time of day** (Settings): 12 or 24 hours, as the phone has it until one is picked ([Hours.kt](../mobile/shared/src/commonMain/kotlin/io/fitplatform/shared/Hours.kt)).
@@ -501,10 +501,10 @@ Done: **Home, Settings, Profile and My account** (backend and app).
 - **The top of Progress:** points, then distance; VO2max only where a watch measured it.
 - **My account:** email, phone number (optional, only shown back to you) and changing the password, which signs the other devices out.
 - **A workout with one step** shows a running track with its target instead of one solid block.
-- **Feed** (the tab that was Activities): a card for each run with its photos, its map and where it was, your words, the numbers and any trophy it earned. On top, this month: how far, how many runs, and the days with a run as dots along the hills. The filter by sport is an icon, there only with more than one sport.
+- **Feed** (People → Latest runs; only yours: You → Your runs): a card for each run with its photos, its map and where it was, your words, the numbers and any trophy it earned. On top, this month: how far, how many runs, and the days with a run as dots along the hills. The filter by sport is an icon, there only with more than one sport.
   - The pencil on a run's page changes its title, adds a note and up to six photos, from the gallery or camera. A photo is sent as a JPEG of at most 1280 px without its place or date, kept on your own server and on the phone for offline, and is in the export.
 - **Notifications with humour:** Plain, Funny or Roast, picked under Notifications. The lines are written in [jokes.xml](../mobile/shared/src/commonMain/composeResources/values/jokes.xml) and fit what is true: a short run, a long one, early, late, a treadmill. "If you skip" nudges in the evening when the day's workout isn't done, and after 4, 8 and 15 days without a run.
-- **Run to a city** (Progress, and a card on Home once under way): each km you run moves you along a real road from the town where you run to a city you pick. Each town on the way gives a postcard with the run that got there; arriving asks for the next city.
+- **Run to a city** (You): each km you run moves you along a real road from the town where you run to a city you pick. Each town on the way gives a postcard with the run that got there; arriving asks for the next city.
   - The road comes from [OSRM](https://project-osrm.org/) once per journey, asked only for the two towns' centres, never where you ran. `ROADS_BASE_URL` points to another OSRM server. Cities are GeoNames' list (CC BY 4.0), shipped with the server.
   - How far you are is worked out on the phone from your saved runs, so it works offline.
 - **A letter to race day:** written on the race's page, closed until that morning.
@@ -512,7 +512,7 @@ Done: **Home, Settings, Profile and My account** (backend and app).
 - **The top of Progress:** points, distance or VO₂max as the mountain, changed by a swipe. VO₂max comes first where a watch measures it. Distance holds this month against the last one up to the same day.
 - **Easy pace** (Progress): the pace of your easy runs month by month over a year, all at the heart rate that is your zone 2 now, so the months compare. A month with under 20 minutes of it has no point.
 - **Strength days:** none, one or two a week beside the runs, picked with a new plan or on the plan's page. `StrengthPlanner` keeps them off rest days, two days apart and, where it can, away from the day before a hard or long run; once a week from the peak on, none in the last week before the race. Two sessions in turn, with sets and repetitions but no weights. They don't count as running.
-- **Race week:** from seven days before, the race's page goes day by day: the run or rest, and one thing to see to. Home's race card says today's.
+- **Race week:** from seven days before, the race's page goes day by day: the run or rest, and one thing to see to. Plan's race card says today's.
 - **Your year as a video** (Progress → Your year): 15 seconds, every run drawn on one map as its day comes, months growing below, then time, days, longest run, best month and trophies.
 - **Race your old self** (a run's page, under Same route): two recordings of one route start together, stops left out. The gap is the difference in time at the same place; below, where it was won and lost.
 - **Friends on this way** (a run's page): where a friend you may race ran at least 1 km of the same way, both set off at once as two dots ([Replays.kt](../backend/src/main/kotlin/io/fitplatform/backend/friends/Replays.kt)). Only the shared stretch, never near where theirs started or ended.
@@ -523,13 +523,13 @@ Done: **Home, Settings, Profile and My account** (backend and app).
   - **Find a new route** draws a loop of the length you pick through streets you haven't run, from where your runs usually start. It knows the map, not the traffic. The app hands it to Garmin Connect as a GPX file; from there it goes to the watch.
   - **Yours:** a street is yours for 30 days after your last run on it, and brighter once you ran it on 3 days in that time. The Territory page lists what goes within a week. Worked out from the runs each time, never stored.
   - **Others in town:** off until you tap Play against others. A street then belongs to who ran it on the most days of the last 30; on a tie, to who was there last. Only runs count, and none faster than 6.7 m/s on average. Others see your name and the streets you hold, never those within 400 m of a point near each start and end; that point is 100 to 250 m off, so the middle of the gap isn't your door. The page lists streets held by others with the runs it takes to get each, tapping a runner shows only theirs, and a note can say when one of yours is taken.
-- **Territory** (Progress, a card on Home once an area is yours, and the note about lost streets): the town on a map in hexagons of 350 m a side ([TownAreas.kt](../backend/src/main/kotlin/io/fitplatform/backend/streets/TownAreas.kt), [TerritoryScreen.kt](../mobile/shared/src/commonMain/kotlin/io/fitplatform/shared/streets/TerritoryScreen.kt)).
+- **Territory** (a tap on the town, and the note about lost streets): the town on a map in hexagons of 350 m a side ([TownAreas.kt](../backend/src/main/kotlin/io/fitplatform/backend/streets/TownAreas.kt), [TerritoryScreen.kt](../mobile/shared/src/commonMain/kotlin/io/fitplatform/shared/streets/TerritoryScreen.kt)).
   - The page leads with who has how much of the town and up to three next moves: yours at risk, then the areas closest to be won.
   - An area belongs to whoever holds the most metres of streets in it, at least 200. You are orange; the first three others to join have a colour each, the rest are grey.
   - A tap on an area lists its streets: whose they are, the runs it takes, the days left, and who is one run away. "Take it" draws a loop through it.
   - **News:** when someone's run takes areas from you, the feed says who took which, with a button to win it back; your own run's card says what it won. Worked out from the runs in their order each time, never stored.
   - Yours that could be lost, within three days or to someone one run away, fade in and out.
-- **Recording a run with the phone** (the middle tab): run, walk or ride, with distance, time, pace and the way on a map, also with the screen off. No height: the phone doesn't measure it well enough.
+- **Recording a run with the phone** (from Town and Plan): run, walk or ride, with distance, time, pace and the way on a map, also with the screen off. No height: the phone doesn't measure it well enough.
   - Its map opens at once: roughly where the phone is (its memory, Wi-Fi or masts), or your town, until the GPS is exact. The rough place is never counted. While running it shows the areas of the territory and whose the one you are in is.
   - What stays the same from run to run (voice, auto-pause, strap, live, safety link) is behind Options.
   - **Every kilometre or mile** it buzzes and shouts (Hype), says distance and time (Voice), only buzzes, or stays quiet; every fifth on a ride. The voice is the phone's own.
@@ -545,7 +545,7 @@ Done: **Home, Settings, Profile and My account** (backend and app).
   - Each whole minute of running is a point for 28 days, so the rank says how you run now and drops again without running. A faster minute is worth more, up to twice as much.
   - **Weekly challenges** (Progress), three from Monday to Sunday, 15 points each: run on so many days; so many minutes in all, or one run that long; and a run early, late or at the weekend. How much they ask for is the usual week of the four before, never more, so they fit a new runner too. From 21 December 2026 on.
   - **Seasons** follow the quarters of the year. Points start from nothing in each, and the best rank of every past one stays on the Rank page ([Season.kt](../shared-contracts/src/commonMain/kotlin/io/fitplatform/contracts/rank/Season.kt)).
-  - **The end of a season:** for three weeks Home says which rank it came to, until its page was opened: the rank, what was run, and where your friends finished ([SeasonScreen.kt](../mobile/shared/src/commonMain/kotlin/io/fitplatform/shared/rank/SeasonScreen.kt)). Past seasons on the Rank page open the same page. Whoever has any notification on is told at 10:00 on the first morning of the next.
+  - **The end of a season:** for three weeks Town says which rank it came to, until its page was opened: the rank, what was run, and where your friends finished ([SeasonScreen.kt](../mobile/shared/src/commonMain/kotlin/io/fitplatform/shared/rank/SeasonScreen.kt)). Past seasons on the Rank page open the same page. Whoever has any notification on is told at 10:00 on the first morning of the next.
   - **Runners in your town:** off until you join. Then those who joined there see each other's name and points, nothing else. Apart from playing for streets, which shows other things.
 - **People** (Me, Friends and the names in the Feed): a page for everyone with followers, following, rank and runs ([PersonScreen.kt](../mobile/shared/src/commonMain/kotlin/io/fitplatform/shared/friends/PersonScreen.kt)). People are found by name and followed; each picks whether anyone may follow at once, asks first, or nobody new can. The phone tells of new followers and of those who ask, unless switched off. Two who follow each other are friends, which bets, crews, rivals and races need.
   - **Privacy** (Settings): who sees the runs, whether you are found by name, who can follow you and racing. A single run can be kept to yourself where its name is changed.
@@ -556,7 +556,7 @@ Done: **Home, Settings, Profile and My account** (backend and app).
 - **Crash reports:** the app writes down where it stopped and sends it by itself at the next start; the admin panel lists them.
 - **Friends** (Progress and Me → Friends): this week's points, side by side. A code brings someone in; one made by an email in `ALLOWED_EMAILS` also lets them sign up.
 - **Sign-up for everyone:** with a mail account on the server (`MAIL_` settings) a new account confirms its email with a code first, and a forgotten password is set anew the same way. `OPEN_SIGN_UP=true` then lets anyone sign up; without a mail account it stays closed.
-  - **Rival:** one friend to beat. The week's points stand on Home too, with who was ahead in the last 4 weeks.
+  - **Rival:** one friend to beat. The week's points stand on People, with who was ahead in the last 4 weeks.
   - **Crew:** up to 8 runners and one distance a week, a little over what they usually run together (at least 5 km each).
   - **Battle:** two crews, one week from Monday. Each runs against its own goal, and the larger share wins, so a small crew can beat a large one.
   - **Friends' runs** stand in the Feed beside your own, with cheers and comments. Followers see the day, distance and time, not the map.
@@ -564,33 +564,41 @@ Done: **Home, Settings, Profile and My account** (backend and app).
 - **Welcome:** a new account says what it is here for, and lands in the plan builder or on Friends.
 - **First 5K:** a plan from walking to 5 km, 27 sessions, three a week, with no pace or heart rate to hold (`FirstFiveK`).
 - **The phone comes first:** today's workout starts on the phone from Home or its own page. Sending to a watch shows only where one is connected.
-  - The page has the points to the next rank, the day it drops if you don't run, the last 12 weeks and every rank. A climb shows as a card on Home until it is seen.
+  - The page has the points to the next rank, the day it drops if you don't run, the last 12 weeks and every rank. A climb shows as a card on Town until it is seen.
 - **A poster of your year** (Progress → Your year): the shape of every run outdoors in rows, the longest in white, shared as a picture of 1200 × 1800. Shapes only: it shows no place.
-- **Your year is ready:** a card on Home from 28 December to 10 January that plays the year's video, and goes once opened.
-- **Plan weeks on Home:** the days to go and the first week before a plan starts; from Monday to Wednesday the week before: what was planned, what you ran, and one thing for this week.
+- **Your year is ready:** a card on Town from 28 December to 10 January that plays the year's video, and goes once opened.
+- **Last week of the plan** (Town): from Monday to Wednesday the week before: what was planned, what you ran, and one thing for this week.
 - **Legal** (Settings → Legal): terms, privacy policy, community rules and credits. A new account agrees to the terms and to the use of its health data before anything else.
 - **Report or block** (a friend, a comment, a runner in town): someone blocked and whoever blocked them no longer see each other.
-- **The climb** (Home): you and your friends on a hill by this week's points, and what is missing to the next one; alone, the way to the next rank. A friend out running glows there, and a tap cheers. Today's run is a card below it.
-- **Plus:** by the month or the year, with two free weeks set in the stores. Two days before a trial ends, the phone reminds and Home has a card. Once a month, someone who pays can give 30 days of it to a friend who never had it.
-- **A message for everyone:** an admin writes it, and it is on Home until closed or taken down. The app asks for it every two minutes while in front, which is also how the panel knows who is online; that is kept in memory only.
+- **The climb** (People): you and your friends on a hill by this week's points, and what is missing to the next one; alone, the way to the next rank. A friend out running glows there, and a tap cheers.
+- **Plus:** by the month or the year, with two free weeks set in the stores. Two days before a trial ends, the phone reminds and Town has a card. Once a month, someone who pays can give 30 days of it to a friend who never had it.
+- **A message for everyone:** an admin writes it, and it is on Town until closed or taken down. The app asks for it every two minutes while in front, which is also how the panel knows who is online; that is kept in memory only.
 - **Admin panel** (`/admin` on the server): who is online, numbers by day, people and a page for each, crews, reports, switches, the server's health and a log ([03-api-contracts.md](03-api-contracts.md) §3.2).
 - **Leaderboard** (Progress → Leaderboard): friends by this week's points, and the town by the last 28 days. Progress and Your rank keep only your own numbers.
 - **Awards:** what you won among your friends in a season that is over, by distance, runs, longest run, climbing and early starts.
-- **Your last week:** a card on Home from Monday to Wednesday, and a page with its days that can be shared.
+- **Your last week:** a card on Town from Monday to Wednesday, and a page with its days that can be shared.
 - **Following:** a note when someone asks to follow you, and an invite link that opens the app with the code filled in. People see each other's pictures, unless turned off under Privacy.
 - **Safety link** (Record → Safety link): a web page for someone at home that says you are out and when you finished. Where you were last shows only when the phone was quiet for 15 minutes.
 - **Apple Health and Health Connect** (Settings): sleep, heart, steps, weight and runs from other watches come in, and runs recorded here are saved there. It is read only while the app is open, and runs from there come without a map.
-- **A run from a watch:** once, a sheet greets it with what is special about it and a button to give it a name or a photo. The Feed tab counts those not looked at. Runs recorded in the app, a history that comes in, and what arrives two days late are left out ([RunArrivals.kt](../mobile/shared/src/commonMain/kotlin/io/fitplatform/shared/reminders/RunArrivals.kt)).
+- **A run from a watch:** once, a sheet greets it with what is special about it and a button to give it a name or a photo. The People tab counts those not looked at. Runs recorded in the app, a history that comes in, and what arrives two days late are left out ([RunArrivals.kt](../mobile/shared/src/commonMain/kotlin/io/fitplatform/shared/reminders/RunArrivals.kt)).
 - **Out of the feed:** the menu on your own card takes a run out of the feed, yours and your friends', while it still counts. The feed's filter lists those taken out. The same menu deletes a run for good; a watch's isn't fetched again.
 - **Notifications open their page:** each carries a link (`fitplatform://open/…`, [AppPage.kt](../mobile/shared/src/commonMain/kotlin/io/fitplatform/shared/AppPage.kt)), which only ever shows a page.
-- **Home, calmer:** one piece of news at a time, the race from two weeks before, and the best hour. The last run is in the Feed, the week against your rival on Friends, the journey on Progress.
+- **Four tabs:** Town, Plan, People and You. While something is recorded, every other page has a strip that leads back to it.
+- **Town**, the first page ([TownScreen.kt](../mobile/shared/src/commonMain/kotlin/io/fitplatform/shared/town/TownScreen.kt)): your streets from above under the evening sky, with signs over up to three that are about to go.
+  - "Run this loop" is as long as today's workout, or your usual run, and goes along the streets you would lose. A workout with steps, a rest day and a day already run have none. "Just run" is always beside it.
+  - The saved town shows at once, the server's behind it. The map with its houses is a picture made once and kept; until it is there, the streets are drawn.
+  - One piece of news at a time, and one line on the night's sleep or the best hour to run.
+- **A street** ([StreetScreen.kt](../mobile/shared/src/commonMain/kotlin/io/fitplatform/shared/town/StreetScreen.kt)): a lamp for each day of the last 30 that you ran it, whose it is, and how many runs decide it. Nobody else's days are shown.
+- **The race** is on Plan from two weeks before.
+- **The map's credit** goes after five seconds; it stays in Settings, with the other licences.
 - **Crew page** (Friends → Crew): its distance, relay and weeks against others.
 - **German and Albanian**, by the phone's language.
 - **Being tried, switched off:** a run through its runner's eyes. Settings, seven taps on the version, First person ([Features.kt](../mobile/domain/src/commonMain/kotlin/io/fitplatform/domain/Features.kt)).
-- **Gone:** "If you raced today", and the device names and Garmin notes ([04-garmin-integration.md](04-garmin-integration.md) §4.7).
+- **Gone:** bets, the treasure run, birthdays, "Then and now", the easy-day card, the bars for the best hour, "If you raced today", and the device names and Garmin notes ([04-garmin-integration.md](04-garmin-integration.md) §4.7).
 
 Still to do:
-- Performance: measure the baseline profile on a real Android phone.
+- The design's other pages: running, after the run, Plan, People, You and the first open ([the design](superpowers/specs/2026-12-24-town-at-dusk-design.md)).
+- Performance: record the baseline profile again, with the new pages, and measure it on a real Android phone.
 - Accessibility: a pass by hand with TalkBack and VoiceOver.
 - Languages: a native reader for German and Albanian; the server's errors and notes, and workouts' steps as text (see [01-architecture.md](01-architecture.md) §1.6).
 - Store listings' screenshots, TestFlight + Play internal testing (need the accounts: [06-your-part.md](06-your-part.md), item 3).

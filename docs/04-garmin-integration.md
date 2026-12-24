@@ -148,7 +148,7 @@ Garmin's API Brand Guidelines (version 6.30.2025, a PDF linked from [developer.g
 
 | Where | What it shows |
 |---|---|
-| Activities, an activity's page, Home, Plan, Progress | No device name and no Garmin note. |
+| The feed, an activity's page, Town, Plan, You | No device name and no Garmin note. |
 | The coach's model | Gets the snapshot with `garminSourced`. |
 | Data export | Each Garmin activity's file carries `"attribution": "Garmin Forerunner 965"`, and the README asks to keep it if the data is shared. |
 | The Garmin card in Settings | Titled "Garmin Connect" in full. |

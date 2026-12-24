@@ -88,8 +88,17 @@ class TonightTest {
         assertEquals(listOf("A", "B", "C"), names(emptyList()))
         assertEquals(listOf("A", "D", "E"), names(listOf("E", "D")))
         assertEquals(listOf("A", "C", "D"), names(listOf("C", "D", "E")))
-        assertEquals(listOf("A", "B", "D"), names(listOf("D", "somewhere else")))
+        assertEquals(listOf("A", "D", "B"), names(listOf("D", "somewhere else")), "the last ones go first when they are too far apart to show")
         assertEquals(listOf("A"), Signs.pick(loose("A"), listOf("A")).map { it.name })
+    }
+
+    @Test
+    fun of_those_that_go_on_the_same_day_the_loops_own_come_first() {
+        val day = loose("A", "B", "C", "D", "E").map { it.copy(daysLeft = 1) }
+        assertEquals(listOf("D", "E", "A"), Signs.pick(day, listOf("D", "E")).map { it.name })
+        // One that a rival can take with a run is more urgent than one that has days left.
+        val rival = listOf(LooseStreetDto("R", 9, "Ana", 45.0, 20.0)) + day.map { it.copy(daysLeft = 9) }
+        assertEquals(listOf("R", "D", "A"), Signs.pick(rival, listOf("D")).map { it.name })
     }
 
     @Test

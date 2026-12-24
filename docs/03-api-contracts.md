@@ -50,7 +50,7 @@ Names, comments and crew names with a word from `rude-words.txt` are refused.
 
 `/admin/**` under the API answers `403` to anyone who isn't an admin: an email in `ADMIN_EMAILS` (`ALLOWED_EMAILS` when unset), or someone one of those made admin. It is asked in the database at each request, so taking the role away works at once. The panel is a page of the server, `/admin`:
 
-- **Overview:** who is online now, counts, a message for everyone's Home, people, activities and new accounts by day (7 days to a year), what people use, and four switches: open sign-up, everyone can invite (otherwise only the owner's codes let someone new in), comments, Plus costs money.
+- **Overview:** who is online now, counts, a message for everyone's first page, people, activities and new accounts by day (7 days to a year), what people use, and four switches: open sign-up, everyone can invite (otherwise only the owner's codes let someone new in), comments, Plus costs money.
 - **People:** search, filters, sorting, saving the list as a file, and a page for each: counts, friends, crew, what is linked, reports and what admins did; close, sign out, gift Plus for a time, clear a name, make admin, delete. Never routes or health data.
 - **Crews:** clear a name, close one. **Reports:** open and settled.
 - **Server:** memory, disk, database, requests, the slowest addresses, what is set up, and the last warnings; all since it started.

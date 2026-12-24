@@ -126,6 +126,7 @@
     <string name="progress_load_description">Forma dhe lodhja, çdo ditë. Sot: %1$s.</string>
     <string name="progress_today">Sot</string>
     <string name="progress_load_note">E llogaritur nga rrahjet e zemrës. Nën zero do të thotë se je i lodhur.</string>
+    <string name="progress_hills">%1$s sipas javës, nga %2$s deri në %3$s</string>
     <string name="progress_vo2max_description">VO₂max sipas javës, nga %1$s deri në %2$s.</string>
     <string name="progress_week_of">Java e %1$s</string>
     <string name="progress_records">Rekordet</string>

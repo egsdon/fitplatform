@@ -347,9 +347,16 @@ final class SmokeUITests: XCTestCase {
         switch issue.auditType {
         case .elementDetection: return issue.element == nil
         case .sufficientElementDescription: return issue.element?.label.hasSuffix("@fitplatform.test") ?? false
-        case .hitRegion: return issue.element.map { isCutOff($0.frame) } ?? false
+        case .hitRegion: return issue.element.map { isCutOff($0.frame) } ?? onlyCutOffButtonsAreSmall()
         default: return false
         }
+    }
+
+    /// For a finding that doesn't say which button it means: whether all that are too small to tap are cut off.
+    private func onlyCutOffButtonsAreSmall() -> Bool {
+        let small = app.buttons.allElementsBoundByIndex.map(\.frame).filter { !$0.isEmpty && ($0.width < 44 || $0.height < 44) }
+        print("A11Y small buttons: \(small)")
+        return !small.isEmpty && small.allSatisfy { isCutOff($0) }
     }
 
     private func isCutOff(_ frame: CGRect) -> Bool {

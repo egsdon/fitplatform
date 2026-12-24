@@ -147,6 +147,8 @@ class StreetMap(streets: List<List<Pair<Double, Double>>>) {
     private fun key(cx: Int, cy: Int): Long = (cx.toLong() shl 32) xor (cy.toLong() and 0xffffffffL)
 
     companion object {
+        /** One more whenever a run would be found on other pieces than before: what is kept of runs is then worked out again. */
+        const val RULES = 1
         const val PIECE_M = 25.0
         private const val METERS_PER_DEGREE = 111_320.0
         private const val CELL_M = 50.0

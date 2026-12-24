@@ -1,10 +1,15 @@
 package io.fitplatform.backend.streets
 
 import io.fitplatform.backend.IntegrationTest
+import io.fitplatform.backend.activity.ActivityRepository
 import io.fitplatform.backend.activity.FitFixtures
+import io.fitplatform.backend.common.uuid
 import io.fitplatform.backend.decode
 import io.fitplatform.backend.delete
 import io.fitplatform.backend.get
+import io.fitplatform.backend.journey.Cities
+import io.fitplatform.backend.profile.ProfileRepository
+import io.fitplatform.backend.safety.Blocks
 import io.fitplatform.backend.put
 import io.fitplatform.contracts.api.ApiPaths
 import io.fitplatform.contracts.api.error.ErrorCodes
@@ -14,6 +19,7 @@ import io.fitplatform.contracts.api.streets.StreetSharingRequest
 import io.fitplatform.contracts.api.streets.StreetsStatus
 import io.fitplatform.contracts.api.streets.TownStreetsDto
 import java.time.Instant
+import java.util.UUID
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
@@ -28,6 +34,14 @@ import org.springframework.jdbc.core.simple.JdbcClient
 class StreetsApiTest : IntegrationTest() {
     @Autowired private lateinit var service: StreetsService
     @Autowired private lateinit var jdbc: JdbcClient
+    @Autowired private lateinit var repo: StreetsRepository
+    @Autowired private lateinit var activities: ActivityRepository
+    @Autowired private lateinit var cities: Cities
+    @Autowired private lateinit var source: StreetSource
+    @Autowired private lateinit var props: StreetsProperties
+    @Autowired private lateinit var clock: java.time.Clock
+    @Autowired private lateinit var profiles: ProfileRepository
+    @Autowired private lateinit var blocks: Blocks
 
     private fun streets(token: String) = perform(get(ApiPaths.STREETS, token)).decode<TownStreetsDto>()
 
@@ -166,5 +180,27 @@ class StreetsApiTest : IntegrationTest() {
         assertTrue(perform(get(ApiPaths.STREET_ROUTES, a).param("area", "nowhere")).decode<StreetRoutesDto>().routes.isEmpty())
         assertEquals(alone, share(a, false))
         assertTrue(streets(b).territory!!.others.isEmpty())
+    }
+
+    private fun count(table: String, activity: String) = jdbc.sql("select count(*) from $table where activity_id = :a").param("a", UUID.fromString(activity)).query(Int::class.java).single()
+
+    /** With nothing in its memory, as after a restart. */
+    private fun restarted() = StreetsService(repo, activities, cities, source, props, clock, profiles, blocks)
+
+    @Test
+    fun `what a run did in town is worked out once, and goes with it`() {
+        jdbc.sql("delete from town_streets").update()
+        val token = register().accessToken
+        val run = importFit(token, FitFixtures.activity(FitFixtures.Spec(start = (Clock.System.now() - 2.days).toJavaInstant())))
+        streets(token)
+        service.lookUp(Clock.System.now() + 1.minutes)
+        val before = streets(token)
+        assertEquals(1, count("run_streets", run))
+        // Its recording isn't read again.
+        jdbc.sql("delete from activity_stream where activity_id = :a and metric in ('LAT', 'LNG')").param("a", UUID.fromString(run)).update()
+        val user = jdbc.sql("select user_id from activity where id = :a").param("a", UUID.fromString(run)).query { rs, _ -> rs.uuid("user_id") }.single()
+        assertEquals(before, restarted().of(user))
+        perform(delete(ApiPaths.activity(run), token))
+        assertEquals(0, count("run_streets", run))
     }
 }

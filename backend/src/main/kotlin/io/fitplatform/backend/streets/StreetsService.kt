@@ -66,6 +66,9 @@ import org.springframework.web.bind.annotation.RestController
 
 class StreetRun(val id: UUID, val startAt: Instant, val lat: Double, val lng: Double, val change: Long, /** Too fast for anyone's legs all along: a ride or a drive saved as a run. */ val onFoot: Boolean = true)
 
+/** What a run did in town: the pieces of street it went along, and where it began and ended. */
+class RunStreets(val pieces: Set<Int>, val ends: List<Pair<Double, Double>>)
+
 @Serializable
 private class SavedStreet(val name: String? = null, val line: String)
 
@@ -130,6 +133,29 @@ class StreetsRepository(private val jdbc: JdbcClient) {
     fun save(cityId: String, streets: List<Street>, now: Instant) {
         jdbc.sql("update town_streets set streets = cast(:s as jsonb), fetched_at = :now where city_id = :c")
             .param("s", ContractsJson.encodeToString(list, streets.map { SavedStreet(it.name, ActivityMetrics.encodePolyline(it.points)) })).param("now", now.toOffsetDateTime()).param("c", cityId).update()
+    }
+
+    /** What is known of these [runs] in a town, with its streets as they came at [since]. */
+    fun passed(runs: Collection<UUID>, cityId: String, since: Instant): Map<UUID, RunStreets> = jdbc.sql(
+        "select activity_id, pieces, ends from run_streets where activity_id = any(cast(:runs as uuid[])) and city_id = :c and since = :since and rules = ${StreetMap.RULES}",
+    ).param("runs", runs.joinToString(",", "{", "}")).param("c", cityId).param("since", since.toOffsetDateTime()).query { rs, _ ->
+        val ends = rs.getArray("ends").array as Array<*>
+        rs.uuid("activity_id") to RunStreets(
+            (rs.getArray("pieces").array as Array<*>).mapTo(HashSet()) { it as Int },
+            ends.indices.step(2).map { ends[it] as Double to ends[it + 1] as Double },
+        )
+    }.list().toMap()
+
+    /** Not for a run that was deleted meanwhile: the lock waits for that to be done, or lets it take this away too. */
+    fun savePassed(run: UUID, cityId: String, since: Instant, passed: RunStreets) {
+        jdbc.sql(
+            """
+            insert into run_streets (activity_id, city_id, since, rules, pieces, ends)
+            select id, :c, :since, ${StreetMap.RULES}, cast(:pieces as integer[]), cast(:ends as double precision[]) from activity where id = :run and deleted_at is null for share
+            on conflict (activity_id) do update set city_id = excluded.city_id, since = excluded.since, rules = excluded.rules, pieces = excluded.pieces, ends = excluded.ends
+            """,
+        ).param("run", run).param("c", cityId).param("since", since.toOffsetDateTime()).param("pieces", passed.pieces.sorted().joinToString(",", "{", "}"))
+            .param("ends", passed.ends.flatMap { listOf(it.first, it.second) }.joinToString(",", "{", "}")).update()
     }
 
     fun failed(cityId: String, next: Instant) {
@@ -414,6 +440,21 @@ class StreetsService(
         return cities.nearest(most.map { it.lat }.average(), most.map { it.lng }.average())
     }
 
+    /** What each of these runs did in town: read from its recording the first time only. */
+    private fun passed(runs: List<StreetRun>, cityId: String, plan: Plan): Map<UUID, RunStreets> {
+        val known = repo.passed(runs.map { it.id }, cityId, plan.since)
+        return runs.associate { run -> run.id to (known[run.id] ?: look(run.id, plan.map).also { repo.savePassed(run.id, cityId, plan.since, it) }) }
+    }
+
+    private fun look(run: UUID, map: StreetMap): RunStreets {
+        val nothing = RunStreets(emptySet(), emptyList())
+        val gps = activities.streams(run, setOf(StreamMetric.LAT, StreamMetric.LNG)).associateBy { it.metric }
+        val lat = gps[StreamMetric.LAT]?.values ?: return nothing
+        val lng = gps[StreamMetric.LNG]?.values ?: return nothing
+        val valid = lat.indices.filter { lat[it].isFinite() && lng[it].isFinite() }
+        return RunStreets(map.along(lat, lng), setOfNotNull(valid.firstOrNull(), valid.lastOrNull()).map { lat[it] to lng[it] })
+    }
+
     private fun work(userId: UUID, town: City, plan: Plan, runs: List<StreetRun>, zone: ZoneId, today: LocalDate): Work {
         val map = plan.map
         val streets = plan.streets
@@ -427,16 +468,13 @@ class StreetsService(
         val ago = HashMap<Int, MutableSet<Int>>()
         val hidden = HashSet<Int>()
         val lately = mutableListOf<Passage>()
+        val passed = passed(runs, town.id, plan)
         for (run in runs) {
-            val gps = activities.streams(run.id, setOf(StreamMetric.LAT, StreamMetric.LNG)).associateBy { it.metric }
-            val lat = gps[StreamMetric.LAT]?.values ?: continue
-            val lng = gps[StreamMetric.LNG]?.values ?: continue
-            val along = map.along(lat, lng)
+            val along = passed.getValue(run.id).pieces
             val days = ChronoUnit.DAYS.between(LocalDate.ofInstant(run.startAt.toJavaInstant(), zone), today).toInt().coerceAtLeast(0)
             // Some longer than a street is kept: what the runs of the last days changed depends on them.
             if (days < TerritoryDto.DAYS + TerritoryNewsDto.DAYS && run.onFoot) {
-                val valid = lat.indices.filter { lat[it].isFinite() && lng[it].isFinite() }
-                val ends = setOfNotNull(valid.firstOrNull(), valid.lastOrNull()).flatMapTo(HashSet()) { end -> Doorstep.around(userId, lat[end], lng[end]).let { (la, ln) -> map.around(la, ln, Doorstep.HIDDEN_M) } }
+                val ends = passed.getValue(run.id).ends.flatMapTo(HashSet()) { (lat, lng) -> Doorstep.around(userId, lat, lng).let { (la, ln) -> map.around(la, ln, Doorstep.HIDDEN_M) } }
                 lately += Passage(run.id, run.startAt, days, along, ends)
                 if (days < TerritoryDto.DAYS) {
                     along.forEach { ago.getOrPut(it) { HashSet() } += days }

@@ -4,6 +4,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -37,6 +38,7 @@ import io.fitplatform.designsystem.RoundButton
 import io.fitplatform.designsystem.RowsCard
 import io.fitplatform.designsystem.SmallNote
 import io.fitplatform.domain.RunCue
+import io.fitplatform.domain.Strap
 import io.fitplatform.shared.UiText
 import io.fitplatform.shared.activities.ActivityFormat
 import io.fitplatform.shared.calendar.WorkoutWords
@@ -60,6 +62,7 @@ import io.fitplatform.shared.resources.record_faster
 import io.fitplatform.shared.resources.record_good
 import io.fitplatform.shared.resources.record_left
 import io.fitplatform.shared.resources.record_next
+import io.fitplatform.shared.resources.record_options
 import io.fitplatform.shared.resources.record_slower
 import io.fitplatform.shared.resources.record_strap
 import io.fitplatform.shared.resources.record_strap_forget
@@ -91,12 +94,51 @@ import kotlinx.coroutines.delay
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.koinInject
 
-private enum class Choice { WORKOUT, CUE, STRAP }
+private enum class Choice { CUE, STRAP }
 
-/** Before the start: which workout to follow, what each kilometre says, and the strap. */
+/** What this run follows, when there is something: a route or a friend, today's workout, and the strap in use. */
 @Composable
-internal fun RecordChoices(vm: RecordViewModel, s: RecordState, units: UnitSystem, pulse: StrapState) {
+internal fun RecordToday(vm: RecordViewModel, s: RecordState, units: UnitSystem, pulse: StrapState) {
     val workouts by vm.workouts.collectAsStateWithLifecycle()
+    val strap by vm.strap.collectAsStateWithLifecycle()
+    var picking by remember { mutableStateOf(false) }
+    val fits = workouts.filter { it.sport == s.sport }
+    val rows = listOfNotNull<@Composable () -> Unit>(
+        s.way?.let { way ->
+            {
+                FitRow(
+                    s.race?.let { RaceTalk.title(it.name).resolve() } ?: stringResource(Res.string.way_title), Modifier.testTag(TestTags.RECORD_WAY),
+                    remark = s.race?.let { stringResource(Res.string.ghost_waits) }, value = ActivityFormat.distanceShort(way.lengthM, units).resolve(),
+                    trailing = { RoundButton(FitIcons.Close, stringResource(Res.string.way_remove), vm::dropWay, container = FitColors.Raised) },
+                )
+            }
+        },
+        if (fits.isEmpty()) null else {
+            { FitRow(stringResource(Res.string.record_workout), Modifier.testTag(TestTags.RECORD_WORKOUT), value = s.guide?.definition?.name ?: stringResource(Res.string.record_workout_none), onClick = { picking = true }) }
+        },
+        strap?.takeIf { pulse.connected }?.let { { FitRow(stringResource(Res.string.record_strap), value = strapValue(it, pulse)) } },
+    )
+    if (rows.isNotEmpty()) RowsCard(rows)
+    if (picking) FitSheet(stringResource(Res.string.record_workout), onDismiss = { picking = false }) { sheet ->
+        RowsCard(
+            fits.map { w -> @Composable { FitRow(w.name, titleColor = if (w == s.guide?.definition) FitColors.Accent else FitColors.White, onClick = { vm.follow(w); sheet.close() }) } } +
+                @Composable { FitRow(stringResource(Res.string.record_workout_none), titleColor = if (s.guide == null) FitColors.Accent else FitColors.White, onClick = { vm.follow(null); sheet.close() }) },
+        )
+    }
+}
+
+@Composable
+private fun strapValue(mine: Strap?, pulse: StrapState): String = when {
+    mine == null -> stringResource(Res.string.record_strap_none)
+    pulse.bluetoothOff -> stringResource(Res.string.record_strap_waiting)
+    pulse.bpm != null -> stringResource(Res.string.value_bpm, pulse.bpm.toString())
+    pulse.connected -> mine.name
+    else -> stringResource(Res.string.record_strap_waiting)
+}
+
+/** What stays as it was picked, run after run. */
+@Composable
+internal fun RecordOptions(vm: RecordViewModel, units: UnitSystem, pulse: StrapState, onDismiss: () -> Unit) {
     val cue by vm.cue.collectAsStateWithLifecycle()
     val strap by vm.strap.collectAsStateWithLifecycle()
     val live by vm.live.collectAsStateWithLifecycle()
@@ -108,53 +150,29 @@ internal fun RecordChoices(vm: RecordViewModel, s: RecordState, units: UnitSyste
         refused = !ok
         open = Choice.STRAP
     }
-    val fits = workouts.filter { it.sport == s.sport }
     val each = stringResource(if (units == UnitSystem.IMPERIAL) Res.string.record_cue_mile else Res.string.record_cue_km)
-    RowsCard(
-        listOfNotNull(
-            s.way?.let { way ->
+    FitSheet(stringResource(Res.string.record_options), onDismiss) {
+        RowsCard(
+            listOf(
+                { FitRow(each, Modifier.testTag(TestTags.RECORD_CUE), value = stringResource(cueName(cue)), onClick = { open = Choice.CUE }) },
+                { FitSwitchRow(stringResource(Res.string.record_auto), autoPause, vm::pauseByItself, Modifier.testTag(TestTags.RECORD_AUTO)) },
+                { FitRow(stringResource(Res.string.record_strap), Modifier.testTag(TestTags.RECORD_STRAP), value = strapValue(strap, pulse), onClick = bluetooth.ask) },
+            ),
+        )
+        RowsCard(
+            listOf(
                 {
-                    FitRow(
-                        s.race?.let { RaceTalk.title(it.name).resolve() } ?: stringResource(Res.string.way_title), Modifier.testTag(TestTags.RECORD_WAY),
-                        remark = s.race?.let { stringResource(Res.string.ghost_waits) }, value = ActivityFormat.distanceShort(way.lengthM, units).resolve(),
-                        trailing = { RoundButton(FitIcons.Close, stringResource(Res.string.way_remove), vm::dropWay, container = FitColors.Raised) },
+                    FitSwitchRow(
+                        stringResource(Res.string.live_row), live, { on -> if (on) plus.need { vm.showLive(true) } else vm.showLive(false) },
+                        Modifier.testTag(TestTags.RECORD_LIVE), stringResource(Res.string.live_row_text),
                     )
-                }
-            },
-            if (fits.isEmpty()) null else {
-                { FitRow(stringResource(Res.string.record_workout), Modifier.testTag(TestTags.RECORD_WORKOUT), value = s.guide?.definition?.name ?: stringResource(Res.string.record_workout_none), onClick = { open = Choice.WORKOUT }) }
-            },
-            { FitRow(each, Modifier.testTag(TestTags.RECORD_CUE), value = stringResource(cueName(cue)), onClick = { open = Choice.CUE }) },
-            {
-                val mine = strap
-                val value = when {
-                    mine == null -> stringResource(Res.string.record_strap_none)
-                    pulse.bluetoothOff -> stringResource(Res.string.record_strap_waiting)
-                    pulse.bpm != null -> stringResource(Res.string.value_bpm, pulse.bpm.toString())
-                    pulse.connected -> mine.name
-                    else -> stringResource(Res.string.record_strap_waiting)
-                }
-                FitRow(stringResource(Res.string.record_strap), Modifier.testTag(TestTags.RECORD_STRAP), value = value, onClick = bluetooth.ask)
-            },
-            {
-                FitSwitchRow(stringResource(Res.string.record_auto), autoPause, vm::pauseByItself, Modifier.testTag(TestTags.RECORD_AUTO))
-            },
-            {
-                FitSwitchRow(
-                    stringResource(Res.string.live_row), live, { on -> if (on) plus.need { vm.showLive(true) } else vm.showLive(false) },
-                    Modifier.testTag(TestTags.RECORD_LIVE), stringResource(Res.string.live_row_text),
-                )
-            },
-            { SafetyLinkRow() },
-        ),
-    )
+                },
+                { SafetyLinkRow() },
+            ),
+            Modifier.padding(top = 12.dp),
+        )
+    }
     when (open) {
-        Choice.WORKOUT -> FitSheet(stringResource(Res.string.record_workout), onDismiss = { open = null }) { sheet ->
-            RowsCard(
-                fits.map { w -> @Composable { FitRow(w.name, titleColor = if (w == s.guide?.definition) FitColors.Accent else FitColors.White, onClick = { vm.follow(w); sheet.close() }) } } +
-                    @Composable { FitRow(stringResource(Res.string.record_workout_none), titleColor = if (s.guide == null) FitColors.Accent else FitColors.White, onClick = { vm.follow(null); sheet.close() }) },
-            )
-        }
         Choice.CUE -> FitSheet(each, onDismiss = { open = null }) {
             RowsCard(
                 // Stays open: each says how it sounds.

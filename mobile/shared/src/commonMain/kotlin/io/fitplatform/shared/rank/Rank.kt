@@ -90,6 +90,9 @@ object RankMath {
     fun counted(runs: List<ActivitySummary>, zone: TimeZone): List<PointRun> =
         runs.filter { it.sport == Sport.RUNNING && it.source != ActivitySource.MANUAL }.mapNotNull { r -> PointRun.of(ActivityFormat.localStart(r.startAt, r.utcOffsetS, zone), r.movingS, r.elapsedS, r.avgSpeedMps) }
 
+    /** What a run brought by itself; 0 for one that counts for nothing. */
+    fun points(a: ActivitySummary): Int = counted(listOf(a), TimeZone.UTC).sumOf { it.points }
+
     fun of(runs: List<ActivitySummary>, today: LocalDate, zone: TimeZone): RankNow {
         val counted = counted(runs, zone)
         val all = Points(counted, today)

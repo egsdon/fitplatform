@@ -110,6 +110,8 @@ class RunRecorderTest {
         override fun now() = ms
         override fun start(onFix: (Fix) -> Unit): Boolean = allowed.also { if (it) this.onFix = onFix }
         override fun stop() { onFix = null }
+        var about: Pair<Double, Double>? = null
+        override fun rough(onPlace: (Pair<Double, Double>) -> Unit) { about?.let(onPlace) }
         override fun hold(distance: String, paused: Boolean) { held = distance to paused }
         override fun release() { held = null }
 
@@ -181,6 +183,23 @@ class RunRecorderTest {
     private val store = FakeStore()
     private val server = Server()
     private fun TestScope.recorder(words: (UiText) -> String = { "$it" }) = StandardTestDispatcher(testScheduler).let { RunRecorder(gps, store, server, YearProfiles(), At, it, it, { w -> words(w) }, voice, strap, settings, games) }
+
+    @Test
+    fun the_map_has_a_rough_place_before_the_exact_one_and_it_never_counts() = runTest {
+        val r = recorder()
+        gps.about = 44.8 to 20.4
+        r.warmUp()
+        assertEquals(44.8 to 20.4, r.state.value.near)
+        assertNull(r.state.value.here)
+        assertFalse(r.state.value.found)
+        gps.onFix!!(Fix(gps.ms, 44.81, 20.41, 300.0))
+        assertEquals(44.81 to 20.41, r.state.value.near)
+        gps.onFix!!(Fix(gps.ms, 44.9, 20.5, 5_000.0))
+        assertEquals(44.81 to 20.41, r.state.value.near, "too far off to show")
+        r.start()
+        gps.onFix!!(Fix(gps.ms + 1000, 44.81, 20.41, 300.0))
+        assertEquals(0, store.open?.points?.size ?: 0)
+    }
 
     @Test
     fun a_run_with_a_pause_is_measured_saved_and_sent() = runTest {

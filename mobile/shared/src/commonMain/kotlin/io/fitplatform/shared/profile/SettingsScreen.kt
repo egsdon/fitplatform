@@ -8,7 +8,9 @@ import io.fitplatform.designsystem.SmallNote
 import io.fitplatform.shared.Hours
 import io.fitplatform.shared.activities.ImportViewModel
 import io.fitplatform.shared.activities.rememberFilePicker
+import io.fitplatform.shared.calendar.PlansViewModel
 import io.fitplatform.shared.health.HealthRow
+import io.fitplatform.shared.plus.PlusCard
 import io.fitplatform.shared.resources.action_dismiss
 import io.fitplatform.shared.resources.add_title
 import io.fitplatform.shared.resources.hours_twelve
@@ -17,7 +19,6 @@ import io.fitplatform.shared.resources.import_text
 import io.fitplatform.shared.resources.import_title
 import io.fitplatform.shared.resources.legal_title
 import io.fitplatform.shared.resources.plan_history
-import io.fitplatform.shared.resources.plus_title
 import io.fitplatform.shared.resources.privacy_title
 import io.fitplatform.shared.resources.profile_hours
 import io.fitplatform.shared.resources.profile_units
@@ -94,6 +95,8 @@ fun SettingsScreen(onBack: () -> Unit, onOpenAccount: () -> Unit, onOpenPlanHist
     val importing by imports.state.collectAsStateWithLifecycle()
     val pickFile = rememberFilePicker(onPicked = imports::import, onError = imports::showError)
     val s by vm.state.collectAsStateWithLifecycle()
+    val plans = koinViewModel<PlansViewModel>()
+    val planned by plans.state.collectAsStateWithLifecycle()
     var pickZone by remember { mutableStateOf(false) }
 
     // Re-fetch whenever the screen comes back to the foreground, so edits made on
@@ -102,6 +105,7 @@ fun SettingsScreen(onBack: () -> Unit, onOpenAccount: () -> Unit, onOpenPlanHist
         vm.refresh()
         garmin.refresh()
         intervals.refresh()
+        plans.load()
         onPauseOrDispose { }
     }
 
@@ -136,9 +140,10 @@ fun SettingsScreen(onBack: () -> Unit, onOpenAccount: () -> Unit, onOpenPlanHist
             return@FitPage
         }
         val errors = s.fieldErrors
+        part(key = "plus") { PlusCard(onOpenPlus, Modifier.padding(bottom = 14.dp).testTag(TestTags.OPEN_PLUS)) }
         part(key = "account") {
             RowsCard(
-                listOf(
+                listOfNotNull<@Composable () -> Unit>(
                     {
                         FitRow(
                             stringResource(Res.string.account_title), Modifier.testTag(TestTags.OPEN_ACCOUNT),
@@ -146,8 +151,9 @@ fun SettingsScreen(onBack: () -> Unit, onOpenAccount: () -> Unit, onOpenPlanHist
                         )
                     },
                     { FitRow(stringResource(Res.string.privacy_title), Modifier.testTag(TestTags.OPEN_PRIVACY), onClick = onOpenPrivacy, icon = FitIcons.Lock) },
-                    { FitRow(stringResource(Res.string.plus_title), Modifier.testTag(TestTags.OPEN_PLUS), onClick = onOpenPlus, icon = FitIcons.Medal) },
-                    { FitRow(stringResource(Res.string.plan_history), Modifier.testTag(TestTags.PLAN_HISTORY), onClick = onOpenPlanHistory, icon = FitIcons.Calendar) },
+                    if (planned.past.isEmpty()) null else {
+                        { FitRow(stringResource(Res.string.plan_history), Modifier.testTag(TestTags.PLAN_HISTORY), onClick = onOpenPlanHistory, icon = FitIcons.Calendar) }
+                    },
                 ),
             )
         }

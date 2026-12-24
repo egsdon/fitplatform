@@ -105,7 +105,7 @@ val sharedModule = module {
     viewModelOf(::AppViewModel)
     viewModel { HomeViewModel(get(), get(), get(), get(), streets = get(), offlineCopies = get(), progress = get(), reminders = get(), widgets = getOrNull(), news = get(), trophies = get(), yearSeen = get(), seasons = get(), weeks = get(), recorder = get(), ranks = get()) }
     single { RunRecorder(get(), get(), get(), get(), voice = getOrNull(), strap = getOrNull(), settings = get(), games = get(), safety = get()) }
-    viewModel { RecordViewModel(get(), get(), get(), get(), getOrNull()) }
+    viewModel { RecordViewModel(get(), get(), get(), get(), getOrNull(), get()) }
     single { YearSeen(get()) }
     viewModelOf(::LoginViewModel)
     viewModel { RegisterViewModel(get(), get()) }
@@ -141,7 +141,7 @@ val sharedModule = module {
     viewModel { (id: String) -> ActivityDetailViewModel(id, get(), get(), shoeRepo = get(), story = get(), gym = get(), streets = get(), games = get(), town = get(), recorder = get()) }
     viewModelOf(::ShoesViewModel)
     viewModel { (area: String?) -> StreetRouteViewModel(get(), get(), get(), area) }
-    viewModel { TerritoryViewModel(get(), get(), news = get()) }
+    viewModel { TerritoryViewModel(get(), get(), news = get(), gps = getOrNull()) }
     viewModel { StreetsViewModel(get(), get()) }
     single { GymDrafts() }
     viewModel { GymViewModel(get(), get(), get()) }

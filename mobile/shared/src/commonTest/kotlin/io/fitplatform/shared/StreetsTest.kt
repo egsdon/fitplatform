@@ -16,6 +16,7 @@ import io.fitplatform.shared.streets.StreetsMath
 import io.fitplatform.shared.streets.StreetsViewModel
 import io.fitplatform.shared.streets.TerritoryState
 import io.fitplatform.shared.streets.TerritoryViewModel
+import io.fitplatform.shared.streets.moves
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
@@ -134,6 +135,28 @@ class StreetsTest {
         assertNull(s().picked)
         assertEquals(20.02, s().bounds!!.east, 0.0001)
         assertEquals(45.01, s().bounds!!.north, 0.0001, "only what someone holds")
+    }
+
+    @Test
+    fun what_is_at_risk_comes_first_and_then_the_closest_to_be_won() {
+        val shape = "_atqG_gayB?o}@o}@??n}@n}@?"
+        val s = TerritoryState.of(
+            town.copy(
+                territory = TerritoryDto(
+                    others = listOf(StreetOwnerDto("Ana", heldM = 900, areas = 1)),
+                    areas = listOf(
+                        AreaDto("safe", line = shape, totalM = 500, yoursM = 400, yours = true, heldM = 400),
+                        AreaDto("hers", line = shape, totalM = 900, yoursM = 850, owner = 0, heldM = 900),
+                        AreaDto("free", line = shape, totalM = 600, yoursM = 80),
+                        AreaDto("far", line = shape, totalM = 600),
+                        AreaDto("shaky", line = shape, totalM = 500, yoursM = 300, yours = true, heldM = 300, atRisk = true),
+                    ),
+                ),
+            ),
+        )
+        assertEquals(listOf("shaky" to 0, "hers" to 50, "free" to 120), s.moves().map { it.area.id to it.meters })
+        val shaky = s.shapes.last()
+        assertEquals(listOf("shaky", "shaky", "hers"), s.copy(shapes = s.shapes + shaky + shaky).moves().map { it.area.id }, "one to win as well")
     }
 
     @Test

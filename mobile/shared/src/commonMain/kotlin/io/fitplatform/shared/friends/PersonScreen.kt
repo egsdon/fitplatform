@@ -85,7 +85,6 @@ import io.fitplatform.shared.safety.Other
 import io.fitplatform.shared.safety.SafetySheet
 import io.fitplatform.shared.progress.RecoveryFormat
 import kotlinx.datetime.TimeZone
-import kotlinx.datetime.toLocalDateTime
 import org.jetbrains.compose.resources.pluralStringResource
 import org.koin.core.parameter.parametersOf
 
@@ -114,7 +113,7 @@ fun PersonScreen(id: String, onBack: () -> Unit, onOpenList: (followers: Boolean
     }
     val page = s.page
     val zone = remember { TimeZone.currentSystemDefault() }
-    val today = ServerClock.now().toLocalDateTime(zone).date
+    val now = ServerClock.now()
     FitPage(
         sky = true,
         top = {
@@ -165,7 +164,7 @@ fun PersonScreen(id: String, onBack: () -> Unit, onOpenList: (followers: Boolean
                     part(key = r.id, like = "run") {
                         Column(Modifier.padding(bottom = 14.dp)) {
                             FriendRunCard(
-                                r, s.units, ActivityFormat.startWords(r.startAt, r.utcOffsetS, zone, today), f.busy,
+                                r, s.units, ActivityFormat.feedTime(r.startAt, r.utcOffsetS, zone, now), f.busy,
                                 onCheer = { friends.cheer(r) }, onSay = { talk = r.id }, onRace = { friends.race(r) },
                             )
                         }

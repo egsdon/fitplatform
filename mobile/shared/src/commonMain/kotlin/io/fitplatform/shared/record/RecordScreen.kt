@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.material3.MaterialTheme
@@ -41,11 +42,12 @@ import io.fitplatform.contracts.units.Units
 import io.fitplatform.contracts.workout.WorkoutDefinition
 import io.fitplatform.designsystem.FitCard
 import io.fitplatform.designsystem.FitColors
+import io.fitplatform.designsystem.FitIcons
 import io.fitplatform.designsystem.FitPrimaryButton
 import io.fitplatform.designsystem.FitSecondaryButton
 import io.fitplatform.designsystem.FitSegments
-import io.fitplatform.designsystem.FitTextButton
 import io.fitplatform.designsystem.MapColors
+import io.fitplatform.designsystem.RoundButton
 import io.fitplatform.designsystem.SmallNote
 import io.fitplatform.designsystem.StatGrid
 import io.fitplatform.designsystem.StatValue
@@ -56,6 +58,7 @@ import io.fitplatform.domain.RecordSettings
 import io.fitplatform.domain.RunCue
 import io.fitplatform.domain.ServerClock
 import io.fitplatform.domain.Strap
+import io.fitplatform.domain.StreetsRepository
 import io.fitplatform.domain.TrainingRepository
 import io.fitplatform.shared.UiText
 import io.fitplatform.shared.activities.ActivityFormat
@@ -65,7 +68,6 @@ import io.fitplatform.shared.activities.decodePolyline
 import io.fitplatform.shared.calendar.ConfirmDialog
 import io.fitplatform.shared.resolve
 import io.fitplatform.shared.resources.Res
-import io.fitplatform.shared.resources.add_title
 import io.fitplatform.shared.resources.record_allow
 import io.fitplatform.shared.resources.record_auto_paused
 import io.fitplatform.shared.resources.record_average
@@ -82,6 +84,7 @@ import io.fitplatform.shared.resources.record_heart
 import io.fitplatform.shared.resources.record_kept
 import io.fitplatform.shared.resources.record_kept_line
 import io.fitplatform.shared.resources.record_now
+import io.fitplatform.shared.resources.record_options
 import io.fitplatform.shared.resources.record_pause
 import io.fitplatform.shared.resources.record_paused
 import io.fitplatform.shared.resources.record_refused
@@ -92,14 +95,20 @@ import io.fitplatform.shared.resources.record_start
 import io.fitplatform.shared.resources.record_stay
 import io.fitplatform.shared.resources.record_time
 import io.fitplatform.shared.resources.record_walk
+import io.fitplatform.shared.streets.AreaPill
+import io.fitplatform.shared.streets.TerritoryState
 import io.fitplatform.shared.ui.BackButton
 import io.fitplatform.shared.ui.TestTags
 import kotlin.time.Duration.Companion.milliseconds
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
@@ -120,6 +129,7 @@ class RecordViewModel(
     private val training: TrainingRepository,
     private val settings: RecordSettings,
     private val heart: HeartStrap?,
+    streets: StreetsRepository? = null,
 ) : ViewModel() {
     private val _cue = MutableStateFlow(settings.cue)
     val cue: StateFlow<RunCue> = _cue.asStateFlow()
@@ -139,11 +149,16 @@ class RecordViewModel(
 
     val state: StateFlow<RecordState> = recorder.state
     val units: StateFlow<UnitSystem> = profiles.observe().map { it?.unitSystem ?: UnitSystem.METRIC }.stateIn(viewModelScope, SharingStarted.Eagerly, UnitSystem.METRIC)
+    /** Whose each part of town is, as last seen. */
+    val board: StateFlow<TerritoryState?> = (streets?.observe() ?: flowOf(null)).map { t -> t?.let(TerritoryState::of)?.takeIf { it.shapes.isNotEmpty() } }.flowOn(Dispatchers.Default)
+        .stateIn(viewModelScope, SharingStarted.Eagerly, null)
     private val _finished = MutableStateFlow<Finished?>(null)
     val finished: StateFlow<Finished?> = _finished.asStateFlow()
 
     init {
         viewModelScope.launch { recorder.catchUp() }
+        // A phone that never loaded the town has no areas to show yet.
+        viewModelScope.launch { if (streets != null && streets.observe().first() == null) streets.refresh() }
         viewModelScope.launch {
             val today = ServerClock.now().toLocalDateTime(TimeZone.currentSystemDefault()).date
             _workouts.value = training.cachedCalendar(today, today)?.weeks.orEmpty().flatMap { it.days }.filter { it.date == today }.flatMap { it.workouts }
@@ -207,14 +222,16 @@ class RecordViewModel(
 internal val RecordSports = listOf(Sport.RUNNING, Sport.WALKING, Sport.CYCLING)
 
 @Composable
-fun RecordScreen(onBack: () -> Unit, onOpenActivity: (String) -> Unit, onAddActivity: () -> Unit) {
+fun RecordScreen(onBack: () -> Unit, onOpenActivity: (String) -> Unit) {
     val vm = koinViewModel<RecordViewModel>()
     val s by vm.state.collectAsStateWithLifecycle()
     val units by vm.units.collectAsStateWithLifecycle()
     val finished by vm.finished.collectAsStateWithLifecycle()
     var refused by remember { mutableStateOf(false) }
+    var options by remember { mutableStateOf(false) }
     var throwAway by remember { mutableStateOf(false) }
     val pulse by vm.heartRate.collectAsStateWithLifecycle()
+    val board by vm.board.collectAsStateWithLifecycle()
     val zones by vm.zones.collectAsStateWithLifecycle()
     val access = rememberLocationAccess { ok ->
         refused = !ok
@@ -231,8 +248,10 @@ fun RecordScreen(onBack: () -> Unit, onOpenActivity: (String) -> Unit, onAddActi
 
     Column(Modifier.fillMaxSize().background(FitColors.Ground)) {
         Box(Modifier.weight(1f).fillMaxWidth().background(MapColors.Block)) {
-            val here = s.here
-            if (here != null) LiveRunMap(remember(s.route) { RouteGeometry.of(s.route) }, here, Modifier.fillMaxSize(), way = remember(s.way?.line) { s.way?.let { RouteGeometry.of(decodePolyline(it.line)) } }, other = s.race?.at?.takeIf { s.race?.done == false })
+            // Until the phone knows better: roughly here, or else your town.
+            val areas = board?.takeIf { s.sport == Sport.RUNNING }
+            val here = s.here ?: s.near ?: remember(board) { board?.bounds?.let { (it.south + it.north) / 2 to (it.west + it.east) / 2 } }
+            if (here != null) LiveRunMap(remember(s.route) { RouteGeometry.of(s.route) }, here, s.here != null, Modifier.fillMaxSize(), board = areas, way = remember(s.way?.line) { s.way?.let { RouteGeometry.of(decodePolyline(it.line)) } }, other = s.race?.at?.takeIf { s.race?.done == false })
             Row(
                 Modifier.align(Alignment.TopStart).windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal))
                     .padding(horizontal = 16.dp, vertical = 10.dp),
@@ -241,6 +260,7 @@ fun RecordScreen(onBack: () -> Unit, onOpenActivity: (String) -> Unit, onAddActi
                 BackButton(onBack)
                 if (s.phase == RecordPhase.PAUSED) TopPill(stringResource(if (s.auto) Res.string.record_auto_paused else Res.string.record_paused))
                 else if (!s.found && access.allowed() && !s.saving && finished == null) TopPill(stringResource(Res.string.record_finding))
+                else s.here?.let { at -> areas?.let { b -> remember(b, at) { b.at(at.first, at.second) }?.let { AreaPill(it.area, b) } } }
             }
         }
         Column(
@@ -264,7 +284,7 @@ fun RecordScreen(onBack: () -> Unit, onOpenActivity: (String) -> Unit, onAddActi
                 else -> {
                     val sports = RecordSports.map { it.name to stringResource(sportName(it)) }
                     FitSegments(sports, s.sport.name, { n -> vm.pick(Sport.valueOf(n)) }, container = FitColors.Raised)
-                    RecordChoices(vm, s, units, pulse)
+                    RecordToday(vm, s, units, pulse)
                     rememberRecordingRisk()?.let { risk ->
                         Row(Modifier.testTag(TestTags.RECORD_RISK), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                             Text(stringResource(risk.text), Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
@@ -272,16 +292,19 @@ fun RecordScreen(onBack: () -> Unit, onOpenActivity: (String) -> Unit, onAddActi
                         }
                     }
                     if (refused) SmallNote(stringResource(Res.string.record_refused))
-                    if (access.allowed()) {
-                        FitPrimaryButton(stringResource(Res.string.record_start), vm::start, Modifier.fillMaxWidth().testTag(TestTags.RECORD_START))
-                    } else {
-                        FitPrimaryButton(stringResource(Res.string.record_allow), access.ask, Modifier.fillMaxWidth().testTag(TestTags.RECORD_ALLOW))
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        if (access.allowed()) {
+                            FitPrimaryButton(stringResource(Res.string.record_start), vm::start, Modifier.weight(1f).testTag(TestTags.RECORD_START))
+                        } else {
+                            FitPrimaryButton(stringResource(Res.string.record_allow), access.ask, Modifier.weight(1f).testTag(TestTags.RECORD_ALLOW))
+                        }
+                        RoundButton(FitIcons.Settings, stringResource(Res.string.record_options), { options = true }, Modifier.size(56.dp).testTag(TestTags.RECORD_OPTIONS), container = FitColors.Raised)
                     }
-                    FitTextButton(stringResource(Res.string.add_title), onAddActivity, Modifier.fillMaxWidth().testTag(TestTags.ADD_ACTIVITY))
                 }
             }
         }
     }
+    if (options) RecordOptions(vm, units, pulse) { options = false }
     if (throwAway) {
         ConfirmDialog(
             stringResource(Res.string.record_discard_title), stringResource(Res.string.record_discard_text), stringResource(Res.string.record_discard),

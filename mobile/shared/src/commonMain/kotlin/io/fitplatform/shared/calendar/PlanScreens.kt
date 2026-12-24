@@ -112,7 +112,6 @@ import io.fitplatform.shared.resources.plan_pace_easy
 import io.fitplatform.shared.resources.plan_pace_intervals
 import io.fitplatform.shared.resources.plan_pace_tempo
 import io.fitplatform.shared.resources.plan_paces_you_picked
-import io.fitplatform.shared.resources.plan_fitness_vo2max
 import io.fitplatform.shared.resources.plan_from
 import io.fitplatform.shared.resources.plan_from_your_profile
 import io.fitplatform.shared.resources.plan_hide_week
@@ -605,9 +604,6 @@ private fun BuiltFrom(plan: Plan, units: UnitSystem) {
                         value = stringResource(Res.string.plan_result_value, TrainingFormat.distance(r.distanceMeters, units).resolve(), TrainingFormat.clock(r.durationSeconds)),
                     )
                 }
-            }
-            i.vo2max?.let { v ->
-                add { FitRow(stringResource(Res.string.plan_fitness_vo2max), remark = stringResource(Res.string.plan_calculated_from_result), value = "$v") }
             }
             add {
                 FitRow(

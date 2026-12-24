@@ -33,6 +33,7 @@ class AndroidGps(private val context: Context) : Gps {
     // An object, not a lambda: before Android 11 the system calls the other methods too, and they must be there.
     private val listener = object : LocationListener {
         override fun onLocationChanged(l: Location) {
+            if (l.hasAccuracy() && l.accuracy < EXACT_M) manager.removeUpdates(roughly)
             if (l.hasAccuracy()) onFix?.invoke(Fix(l.elapsedRealtimeNanos / 1_000_000, l.latitude, l.longitude, l.accuracy.toDouble()))
         }
 
@@ -41,6 +42,30 @@ class AndroidGps(private val context: Context) : Gps {
 
         @Deprecated("Called before Android 10")
         override fun onStatusChanged(provider: String?, status: Int, extras: Bundle?) = Unit
+    }
+
+    private var onPlace: ((Pair<Double, Double>) -> Unit)? = null
+
+    private val roughly = object : LocationListener {
+        override fun onLocationChanged(l: Location) {
+            manager.removeUpdates(this)
+            onPlace?.invoke(l.latitude to l.longitude)
+        }
+
+        override fun onProviderEnabled(provider: String) = Unit
+        override fun onProviderDisabled(provider: String) = Unit
+
+        @Deprecated("Called before Android 10")
+        override fun onStatusChanged(provider: String?, status: Int, extras: Bundle?) = Unit
+    }
+
+    @SuppressLint("MissingPermission") // checked first
+    override fun rough(onPlace: (Pair<Double, Double>) -> Unit) {
+        if (context.checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION) != PackageManager.PERMISSION_GRANTED) return
+        this.onPlace = onPlace
+        manager.allProviders.mapNotNull { runCatching { manager.getLastKnownLocation(it) }.getOrNull() }.maxByOrNull { it.elapsedRealtimeNanos }?.let { onPlace(it.latitude to it.longitude) }
+        manager.removeUpdates(roughly)
+        if (LocationManager.NETWORK_PROVIDER in manager.allProviders) manager.requestLocationUpdates(LocationManager.NETWORK_PROVIDER, 0, 0f, roughly, Looper.getMainLooper())
     }
 
     override fun now(): Long = SystemClock.elapsedRealtime()
@@ -57,6 +82,7 @@ class AndroidGps(private val context: Context) : Gps {
 
     override fun stop() {
         manager.removeUpdates(listener)
+        manager.removeUpdates(roughly)
         listening = false
         onFix = null
     }
@@ -106,6 +132,8 @@ class RecordService : Service() {
     }
 }
 
+/** From here on the GPS alone is better. */
+private const val EXACT_M = 25f
 private const val RECORD_NOTE = 7001
 private const val RECORD_CHANNEL = "recording"
 

@@ -128,7 +128,6 @@
     <string name="progress_load_note">Aus deiner Herzfrequenz berechnet. Eine Form unter null heißt, du bist müde.</string>
     <string name="progress_vo2max_description">VO₂max pro Woche, von %1$s bis %2$s.</string>
     <string name="progress_week_of">Woche vom %1$s</string>
-    <string name="progress_vo2max_note">Geschätzt aus deinem besten Lauf in 12 Wochen</string>
     <string name="progress_records">Rekorde</string>
     <string name="progress_recovery">Erholung</string>
     <string name="progress_recovery_description">%1$s pro Woche.</string>
@@ -835,9 +834,6 @@
     <string name="plan_enter_target_time">Nutze h:mm:ss, zum Beispiel 1:45:00</string>
     <string name="plan_check_fields">Prüf die markierten Felder.</string>
     <string name="plan_enter_minutes">Gib ganze Minuten ein</string>
-    <string name="activities_this_week">Diese Woche</string>
-    <string name="activities_last_week">Letzte Woche</string>
-    <string name="activities_week_ran">Du bist %1$s gelaufen</string>
     <string name="detail_time">Zeit</string>
     <string name="detail_average_bpm">bpm im Schnitt</string>
     <string name="detail_climbed">bergauf</string>
@@ -1732,4 +1728,23 @@
     <string name="hours_twelve">12 Stunden</string>
     <string name="hours_twenty_four">24 Stunden</string>
     <string name="wheel_half">AM oder PM</string>
+    <string name="record_options">Optionen</string>
+    <string name="territory_next">Deine nächsten Züge</string>
+    <string name="move_defend">Deins, aber in Gefahr</string>
+    <string name="move_take">%1$s liegt %2$s vorn</string>
+    <string name="move_claim">Noch %1$s, dann ist es deins</string>
+    <string name="plus_card_line">Rennen gegen dich, Live-Läufe und mehr</string>
+    <string name="feed_me">%1$s (Ich)</string>
+    <plurals name="run_points">
+        <item quantity="one">+%1$d Punkt</item>
+        <item quantity="other">+%1$d Punkte</item>
+    </plurals>
+    <plurals name="minutes_ago">
+        <item quantity="one">vor %1$d Minute</item>
+        <item quantity="other">vor %1$d Minuten</item>
+    </plurals>
+    <plurals name="hours_ago">
+        <item quantity="one">vor %1$d Stunde</item>
+        <item quantity="other">vor %1$d Stunden</item>
+    </plurals>
 </resources>

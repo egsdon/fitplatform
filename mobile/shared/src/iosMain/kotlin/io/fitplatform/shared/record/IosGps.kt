@@ -49,6 +49,10 @@ class IosGps : Gps {
         onFix = null
     }
 
+    override fun rough(onPlace: (Pair<Double, Double>) -> Unit) {
+        manager.location?.coordinate?.useContents { onPlace(latitude to longitude) }
+    }
+
     override fun hold(distance: String, paused: Boolean) {
         manager.allowsBackgroundLocationUpdates = true
     }

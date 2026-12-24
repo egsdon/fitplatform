@@ -54,7 +54,6 @@ import io.fitplatform.designsystem.SmallNote
 import io.fitplatform.designsystem.StatGrid
 import io.fitplatform.designsystem.StatValue
 import io.fitplatform.designsystem.part
-import io.fitplatform.domain.Profile
 import io.fitplatform.domain.ServerClock
 import io.fitplatform.shared.Dates
 import io.fitplatform.shared.activities.ActivityFormat
@@ -201,7 +200,6 @@ private fun LazyListScope.progressParts(
             Modifier.padding(top = if (none) 0.dp else 16.dp), container = FitColors.Top, tag = { TestTags.progressRange(it) },
         )
     }
-    part(key = "about-vo2max") { AboutVo2max(p, s.profile) }
     val meters = s.thisYear
     val trophies = s.trophies
     val age = p.garminFitnessAge
@@ -459,16 +457,6 @@ private fun Legend(name: String, color: Color) {
 private fun Unknown(note: String?) {
     Text(stringResource(Res.string.progress_not_known), style = MaterialTheme.typography.titleMedium)
     note?.let { SmallNote(it, Modifier.padding(top = 4.dp)) }
-}
-
-/** What there is to say about the VO2max at the top: why there is none or no level, or that it is an estimate. Mostly nothing. */
-@Composable
-private fun AboutVo2max(p: ProgressDto, me: Profile?) {
-    val note = when {
-        p.garminVo2max == null && p.vo2max.isEmpty() -> p.notes["vo2max"]
-        else -> null
-    }
-    if (note != null) SmallNote(note, Modifier.padding(top = 12.dp))
 }
 
 @Composable

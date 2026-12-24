@@ -9,8 +9,10 @@ import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
@@ -33,11 +35,13 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.fitplatform.contracts.api.streets.AreaDto
@@ -58,11 +62,13 @@ import io.fitplatform.designsystem.SmallNote
 import io.fitplatform.designsystem.TopPill
 import io.fitplatform.designsystem.part
 import io.fitplatform.shared.activities.ActivityFormat
+import io.fitplatform.shared.activities.Dot
 import io.fitplatform.shared.activities.MapBounds
 import io.fitplatform.shared.activities.MapCredit
 import io.fitplatform.shared.activities.MapStyle
 import io.fitplatform.shared.activities.lines
 import io.fitplatform.shared.calendar.ConfirmDialog
+import io.fitplatform.shared.record.rememberLocationAccess
 import io.fitplatform.shared.reminders.StreetNoteRow
 import io.fitplatform.shared.resolve
 import io.fitplatform.shared.resources.Res
@@ -76,6 +82,9 @@ import io.fitplatform.shared.resources.area_theirs
 import io.fitplatform.shared.resources.area_threat
 import io.fitplatform.shared.resources.area_yours
 import io.fitplatform.shared.resources.map_close
+import io.fitplatform.shared.resources.move_claim
+import io.fitplatform.shared.resources.move_defend
+import io.fitplatform.shared.resources.move_take
 import io.fitplatform.shared.resources.streets_days_left
 import io.fitplatform.shared.resources.streets_last_day
 import io.fitplatform.shared.resources.streets_looking_text
@@ -92,9 +101,9 @@ import io.fitplatform.shared.resources.tab_record
 import io.fitplatform.shared.resources.territory_areas
 import io.fitplatform.shared.resources.territory_count
 import io.fitplatform.shared.resources.territory_map
+import io.fitplatform.shared.resources.territory_next
 import io.fitplatform.shared.resources.territory_offline
 import io.fitplatform.shared.resources.territory_ranking
-import io.fitplatform.shared.resources.territory_risk_text
 import io.fitplatform.shared.resources.territory_rule
 import io.fitplatform.shared.resources.territory_title
 import io.fitplatform.shared.resources.territory_you
@@ -127,6 +136,7 @@ import org.maplibre.compose.sources.rememberGeoJsonSource
 import org.maplibre.compose.style.BaseStyle
 import org.maplibre.compose.style.TransitionOptions
 import org.maplibre.compose.util.DpPadding
+import org.maplibre.compose.util.MaplibreComposable
 import org.maplibre.spatialk.geojson.BoundingBox
 import org.maplibre.spatialk.geojson.MultiLineString
 import org.maplibre.spatialk.geojson.MultiPolygon
@@ -137,6 +147,9 @@ import org.maplibre.spatialk.geojson.Position
 fun TerritoryScreen(onBack: () -> Unit, onWay: (String) -> Unit, onRecord: () -> Unit) {
     val vm = koinViewModel<TerritoryViewModel>()
     val s by vm.state.collectAsStateWithLifecycle()
+    // Only where it may already: this page asks for nothing.
+    val access = rememberLocationAccess { }
+    LaunchedEffect(Unit) { if (access.allowed()) vm.locate() }
     val town = s.town
     val bounds = s.bounds
     if (town?.status != StreetsStatus.READY || bounds == null) {
@@ -177,7 +190,7 @@ fun TerritoryScreen(onBack: () -> Unit, onWay: (String) -> Unit, onRecord: () ->
                 ) {
                     val area = s.area?.area
                     if (area != null) Area(area, s, vm::unpick) { onWay(area.id) }
-                    else Standing(s, onPlay = { asking = true }, onStop = { vm.share(false) })
+                    else Standing(s, vm::pick, onPlay = { asking = true }, onStop = { vm.share(false) })
                 }
             }
         }
@@ -193,19 +206,23 @@ fun TerritoryScreen(onBack: () -> Unit, onWay: (String) -> Unit, onRecord: () ->
 internal fun areaName(a: AreaDto): String = a.name ?: stringResource(Res.string.area_none)
 
 /** Yours is orange. The first few others keep a colour each, told apart by eye and by name; the rest share one. */
-private fun colorOf(slot: Int?): Color = if (slot == null || slot == TerritoryState.YOU) FitColors.Accent else Players.getOrElse(slot) { FitColors.Muted }
+internal fun colorOf(slot: Int?): Color = if (slot == null || slot == TerritoryState.YOU) FitColors.Accent else Players.getOrElse(slot) { FitColors.Muted }
 
 private val Players = listOf(Color(0xFF3E8BE0), Color(0xFFD2487F), Color(0xFFF5E07A))
 
 /** How it stands: how many areas are yours, and who holds the most. */
 @Composable
-private fun ColumnScope.Standing(s: TerritoryState, onPlay: () -> Unit, onStop: () -> Unit) {
+private fun ColumnScope.Standing(s: TerritoryState, onPick: (String) -> Unit, onPlay: () -> Unit, onStop: () -> Unit) {
     val t = s.territory ?: return
     val yours = t.areas.count { it.yours }
     Text(pluralStringResource(Res.plurals.territory_areas, yours, yours), Modifier.semantics { heading() }, style = MaterialTheme.typography.headlineMedium)
-    val risk = t.areas.firstOrNull { it.atRisk }
-    if (risk != null) Text(stringResource(Res.string.territory_risk_text, areaName(risk)), Modifier.padding(top = 4.dp), style = MaterialTheme.typography.bodyLarge, color = FitColors.Accent)
-    else SmallNote(stringResource(Res.string.territory_rule), Modifier.padding(top = 4.dp))
+    ShareBar(s.holders.filter { it.areas > 0 }.map { colorOf(it.slot) to it.areas }, t.areas.size, Modifier.padding(top = 14.dp))
+    SmallNote(stringResource(Res.string.territory_rule), Modifier.padding(top = 10.dp))
+    val moves = remember(s.shapes, s.place) { s.moves() }
+    if (moves.isNotEmpty()) {
+        SectionTitle(stringResource(Res.string.territory_next), Modifier.padding(top = 20.dp))
+        RowsCard(moves.map { m -> @Composable { FitRow(areaName(m.area), remark = moveWords(m, s), titleColor = if (m.kind == MoveKind.DEFEND) FitColors.Accent else FitColors.White, onClick = { onPick(m.area.id) }) } }, Modifier.testTag(TestTags.TERRITORY_NEXT))
+    }
     if (t.sharing) {
         SectionTitle(stringResource(Res.string.territory_ranking), Modifier.padding(top = 20.dp))
         RowsCard(
@@ -244,10 +261,12 @@ private fun ColumnScope.Area(a: AreaDto, s: TerritoryState, onClose: () -> Unit,
         }
         RoundButton(FitIcons.Close, stringResource(Res.string.map_close), onClose)
     }
+    ShareBar(listOfNotNull(FitColors.Accent to a.yoursM, a.owner?.let(others::getOrNull)?.let { colorOf(it.slot) to a.heldM }), a.totalM, Modifier.padding(top = 14.dp))
     SmallNote(
         stringResource(Res.string.area_share, ActivityFormat.distanceShort(a.yoursM.toDouble(), s.units).resolve(), ActivityFormat.distanceShort(a.totalM.toDouble(), s.units).resolve()),
-        Modifier.padding(top = 6.dp),
+        Modifier.padding(top = 8.dp),
     )
+    if (!a.yours) Text(moveWords(s.move(a), s), Modifier.padding(top = 4.dp), style = MaterialTheme.typography.bodyLarge)
     if (a.atRisk || a.yoursM < a.totalM) FitPrimaryButton(
         stringResource(if (!a.yours) Res.string.area_take else if (a.atRisk) Res.string.area_defend else Res.string.area_more), onWay,
         Modifier.fillMaxWidth().padding(top = 16.dp).testTag(TestTags.TERRITORY_WAY),
@@ -256,6 +275,38 @@ private fun ColumnScope.Area(a: AreaDto, s: TerritoryState, onClose: () -> Unit,
         a.streets.map { x -> @Composable { DotRow(if (x.yours) FitColors.Accent else x.owner?.let(others::getOrNull)?.let { colorOf(it.slot) } ?: FitColors.Ring) { StreetRow(x) } } },
         Modifier.padding(top = 16.dp),
     )
+}
+
+@Composable
+private fun moveWords(m: Move, s: TerritoryState): String {
+    val far = ActivityFormat.distanceShort(m.meters.toDouble(), s.units).resolve()
+    return when (m.kind) {
+        MoveKind.DEFEND -> stringResource(Res.string.move_defend)
+        MoveKind.TAKE -> stringResource(Res.string.move_take, m.area.owner?.let { s.territory?.others?.getOrNull(it)?.name }.orEmpty(), far)
+        MoveKind.CLAIM -> stringResource(Res.string.move_claim, far)
+    }
+}
+
+/** Who has how much of [whole], in their colours; what is left is nobody's. */
+@Composable
+private fun ShareBar(parts: List<Pair<Color, Int>>, whole: Int, modifier: Modifier = Modifier) {
+    val left = whole - parts.sumOf { it.second }
+    Row(modifier.fillMaxWidth().height(12.dp).clip(CircleShape), horizontalArrangement = Arrangement.spacedBy(2.dp)) {
+        (parts + (FitColors.Ring to left)).forEach { (color, much) -> if (much > 0) Box(Modifier.weight(much.toFloat()).fillMaxHeight().background(color)) }
+    }
+}
+
+/** On the map while recording: the area one is in, and whose it is. */
+@Composable
+internal fun AreaPill(a: AreaDto, s: TerritoryState) {
+    val owner = a.owner?.let { s.territory?.others?.getOrNull(it) }
+    Column(Modifier.background(FitColors.Ground, RoundedCornerShape(24.dp)).heightIn(min = 48.dp).padding(horizontal = 18.dp, vertical = 5.dp).testTag(TestTags.RECORD_AREA), verticalArrangement = Arrangement.Center) {
+        Text(areaName(a), style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        Text(
+            if (a.yours) stringResource(Res.string.area_yours) else owner?.let { stringResource(Res.string.area_theirs, it.name) } ?: stringResource(Res.string.area_nobody),
+            style = MaterialTheme.typography.bodySmall, color = s.slotOf(a)?.let(::colorOf) ?: FitColors.Muted, maxLines = 1, overflow = TextOverflow.Ellipsis,
+        )
+    }
 }
 
 @Composable
@@ -283,14 +334,14 @@ private fun List<AreaShape>.filled() = GeoJsonData.Features(MultiPolygon(map { a
 
 private fun List<AreaShape>.edges() = GeoJsonData.Features(MultiLineString(map { a -> a.edge.map { (lat, lng) -> Position(longitude = lng, latitude = lat) } }))
 
-/** The areas in their holders' colours, and the streets that make them so. Yours that are at risk come and go. */
+/** The areas in their holders' colours, and the streets that make them so. Yours that are at risk come and go. [quiet]: under a run being recorded, only the areas, and still. */
 @Composable
-private fun Board(s: TerritoryState, bounds: MapBounds, clear: DpPadding, onTap: (Double, Double) -> Unit) {
-    val colored = remember(s.shapes) { s.shapes.filter { s.slotOf(it.area) != null && !it.area.atRisk }.groupBy { colorOf(s.slotOf(it.area)) }.mapValues { it.value.filled() } }
-    val risky = remember(s.shapes) { s.shapes.filter { it.area.atRisk }.takeIf { it.isNotEmpty() }?.filled() }
+@MaplibreComposable
+internal fun AreaLayers(s: TerritoryState, quiet: Boolean = false) {
+    val colored = remember(s.shapes, quiet) { s.shapes.filter { s.slotOf(it.area) != null && (quiet || !it.area.atRisk) }.groupBy { colorOf(s.slotOf(it.area)) }.mapValues { it.value.filled() } }
+    val risky = remember(s.shapes, quiet) { s.shapes.filter { it.area.atRisk && !quiet }.takeIf { it.isNotEmpty() }?.filled() }
     val edges = remember(s.shapes) { s.shapes.edges() }
-    val lines = remember(s.holders) { s.holders.mapNotNull { h -> h.lines?.let { colorOf(h.slot) to it } }.groupBy({ it.first }, { it.second }).mapValues { it.value.lines() } }
-    val picked = remember(s.area) { listOfNotNull(s.area).edges() }
+    val lines = remember(s.holders, quiet) { s.holders.takeIf { !quiet }.orEmpty().mapNotNull { h -> h.lines?.let { colorOf(h.slot) to it } }.groupBy({ it.first }, { it.second }).mapValues { it.value.lines() } }
     var low by remember { mutableStateOf(false) }
     LaunchedEffect(risky != null) {
         // The map fades from one to the other by itself, so the page isn't drawn again in between.
@@ -299,20 +350,27 @@ private fun Board(s: TerritoryState, bounds: MapBounds, clear: DpPadding, onTap:
             low = !low
         }
     }
+    colored.forEach { (color, areas) -> key(color) { FillLayer(id = "areas-${color.value}", source = rememberGeoJsonSource(areas), color = const(color), opacity = const(if (quiet) FILL_QUIET else FILL)) } }
+    if (risky != null) FillLayer(
+        id = "areas-risk", source = rememberGeoJsonSource(risky), color = const(FitColors.Accent), opacity = const(if (low) FILL_LOW else FILL_HIGH), opacityTransition = TransitionOptions(PULSE_MS.milliseconds),
+    )
+    LineLayer(id = "area-edges", source = rememberGeoJsonSource(edges), color = const(FitColors.White), opacity = const(0.16f), width = const(1.dp))
+    lines.forEach { (color, held) ->
+        key(color) { LineLayer(id = "held-${color.value}", source = rememberGeoJsonSource(held), color = const(color), width = const(3.dp), cap = const(LineCap.Round), join = const(LineJoin.Round)) }
+    }
+}
+
+/** The town with its areas, to move around in and to tap. */
+@Composable
+private fun Board(s: TerritoryState, bounds: MapBounds, clear: DpPadding, onTap: (Double, Double) -> Unit) {
+    val picked = remember(s.area) { listOfNotNull(s.area).edges() }
     val state = rememberMapState(
         baseStyle = remember { BaseStyle.Json(MapStyle.NAMED) },
         initialCameraPosition = remember { CameraPosition(center = Position(longitude = (bounds.west + bounds.east) / 2, latitude = (bounds.south + bounds.north) / 2), zoom = 12.0) },
     ) {
         // The names of streets and places stay readable on top.
         Anchor.Below(MapStyle.FIRST_NAMES) {
-            colored.forEach { (color, areas) -> key(color) { FillLayer(id = "areas-${color.value}", source = rememberGeoJsonSource(areas), color = const(color), opacity = const(FILL)) } }
-            if (risky != null) FillLayer(
-                id = "areas-risk", source = rememberGeoJsonSource(risky), color = const(FitColors.Accent), opacity = const(if (low) FILL_LOW else FILL_HIGH), opacityTransition = TransitionOptions(PULSE_MS.milliseconds),
-            )
-            LineLayer(id = "area-edges", source = rememberGeoJsonSource(edges), color = const(FitColors.White), opacity = const(0.16f), width = const(1.dp))
-            lines.forEach { (color, held) ->
-                key(color) { LineLayer(id = "held-${color.value}", source = rememberGeoJsonSource(held), color = const(color), width = const(3.dp), cap = const(LineCap.Round), join = const(LineJoin.Round)) }
-            }
+            AreaLayers(s)
             if (s.area != null) LineLayer(id = "area-picked", source = rememberGeoJsonSource(picked), color = const(FitColors.White), width = const(3.dp), join = const(LineJoin.Round))
         }
     }
@@ -336,13 +394,14 @@ private fun Board(s: TerritoryState, bounds: MapBounds, clear: DpPadding, onTap:
                     }
                 }
             },
-            overlay = { },
+            overlay = { s.place?.let { Dot(it, 20.dp, 4.dp, edge = true) } },
         )
         if (failed) TopPill(stringResource(Res.string.territory_offline), Modifier.align(Alignment.TopCenter).windowInsetsPadding(WindowInsets.safeDrawing).padding(top = 76.dp))
     }
 }
 
 private const val FILL = 0.34f
+private const val FILL_QUIET = 0.2f
 private const val FILL_LOW = 0.12f
 private const val FILL_HIGH = 0.5f
 private const val PULSE_MS = 1_100L

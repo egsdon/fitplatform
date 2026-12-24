@@ -493,6 +493,9 @@ Done: **Home, Settings, Profile and My account** (backend and app).
 - **Me:** changes wait for Save. Heart rates that come from Garmin can't be changed. Your picture is from the gallery or camera, placed in its circle by dragging and pinching. The app crops it and sends a 640 px JPEG without the photo's place or date; it is kept on the phone for offline. Body, heart rate, rest days and shoes are here too.
 - **Your Garmin key in the app:** Settings → Garmin Connect takes a new key when the old one ends. The server tries it before the one in its own settings.
 - **Time of day** (Settings): 12 or 24 hours, as the phone has it until one is picked ([Hours.kt](../mobile/shared/src/commonMain/kotlin/io/fitplatform/shared/Hours.kt)).
+- **Plus** has a button on Home and a card in Me and Settings. **Plan history** shows in Settings once there is a past plan.
+- **Feed:** your own say "(Me)" and the points the run brought (without challenges), and those of the last day how long ago they were.
+- **The top of Progress:** points, then distance; VO2max only where a watch measured it.
 - **My account:** email, phone number (optional, only shown back to you) and changing the password, which signs the other devices out.
 - **A workout with one step** shows a running track with its target instead of one solid block.
 - **Feed** (the tab that was Activities): a card for each run with its photos, its map and where it was, your words, the numbers and any trophy it earned. On top, this month: how far, how many runs, and the days with a run as dots along the hills. The filter by sport is an icon, there only with more than one sport.
@@ -517,10 +520,13 @@ Done: **Home, Settings, Profile and My account** (backend and app).
   - **Yours:** a street is yours for 30 days after your last run on it, and brighter once you ran it on 3 days in that time. The Territory page lists what goes within a week. Worked out from the runs each time, never stored.
   - **Others in town:** off until you tap Play against others. A street then belongs to who ran it on the most days of the last 30; on a tie, to who was there last. Only runs count, and none faster than 6.7 m/s on average. Others see your name and the streets you hold, never those within 400 m of a point near each start and end; that point is 100 to 250 m off, so the middle of the gap isn't your door. The page lists streets held by others with the runs it takes to get each, tapping a runner shows only theirs, and a note can say when one of yours is taken.
 - **Territory** (Progress, a card on Home once an area is yours, and the note about lost streets): the town on a map in hexagons of 350 m a side ([TownAreas.kt](../backend/src/main/kotlin/io/fitplatform/backend/streets/TownAreas.kt), [TerritoryScreen.kt](../mobile/shared/src/commonMain/kotlin/io/fitplatform/shared/streets/TerritoryScreen.kt)).
+  - The page leads with who has how much of the town and up to three next moves: yours at risk, then the areas closest to be won.
   - An area belongs to whoever holds the most metres of streets in it, at least 200. You are orange; the first three others to join have a colour each, the rest are grey.
   - A tap on an area lists its streets: whose they are, the runs it takes, the days left, and who is one run away. "Take it" draws a loop through it.
   - Yours that could be lost, within three days or to someone one run away, fade in and out.
 - **Recording a run with the phone** (the middle tab): run, walk or ride, with distance, time, pace and the way on a map, also with the screen off. No height: the phone doesn't measure it well enough.
+  - Its map opens at once: roughly where the phone is (its memory, Wi-Fi or masts), or your town, until the GPS is exact. The rough place is never counted. While running it shows the areas of the territory and whose the one you are in is.
+  - What stays the same from run to run (voice, auto-pause, strap, live, safety link) is behind Options.
   - **Every kilometre or mile** it buzzes and shouts (Hype), says distance and time (Voice), only buzzes, or stays quiet; every fifth on a ride. The voice is the phone's own.
   - **A planned workout** can be followed: today's is picked by itself. Each step shows what is left and whether to go faster or slower, and is told by voice. The steps become the laps, so the run is compared with its plan like a watch's.
   - **Heart rate** comes from any Bluetooth strap that uses the standard heart rate service. It goes into the run and holds heart rate targets.

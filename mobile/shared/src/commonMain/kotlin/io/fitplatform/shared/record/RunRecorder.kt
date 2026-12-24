@@ -62,6 +62,9 @@ interface Gps {
     fun start(onFix: (Fix) -> Unit): Boolean
     fun stop()
 
+    /** Roughly where the phone is, at once: what it remembers, or Wi-Fi and masts. Good for a map, never counted. Not called back where it isn't known or allowed. */
+    fun rough(onPlace: (Pair<Double, Double>) -> Unit) = Unit
+
     /** Keeps the app going with the screen off, and says so where the phone wants that: Android's notification. */
     fun hold(distance: String, paused: Boolean) = Unit
     fun release() = Unit
@@ -82,6 +85,8 @@ data class RecordState(
     /** The way so far, for the map; a little behind the numbers. */
     val route: List<Pair<Double, Double>> = emptyList(),
     val here: Pair<Double, Double>? = null,
+    /** Roughly where, until [here] is known: for the map alone. */
+    val near: Pair<Double, Double>? = null,
     /** The phone knows where it is, well enough to count. */
     val found: Boolean = false,
     /** Finished ones the server doesn't have yet. */
@@ -153,7 +158,7 @@ class RunRecorder(
     /** The page is open: look for the phone's place, and the strap, before the start, so the first metres count. */
     fun warmUp() {
         settings?.strap?.let { strap?.connect(it.id) }
-        if (_state.value.phase == RecordPhase.READY) gps.start(::onFix)
+        if (_state.value.phase == RecordPhase.READY && gps.start(::onFix)) gps.rough { at -> _state.update { it.copy(near = at) } }
     }
 
     /** The page closed again. A run goes on. */
@@ -161,7 +166,7 @@ class RunRecorder(
         if (_state.value.phase == RecordPhase.READY) {
             gps.stop()
             strap?.disconnect()
-            _state.update { it.copy(found = false, here = null) }
+            _state.update { it.copy(found = false, here = null, near = it.here ?: it.near) }
         }
     }
 
@@ -355,7 +360,7 @@ class RunRecorder(
         gps.release()
         strap?.disconnect()
         voice?.quiet()
-        _state.update { RecordState(sport = it.sport, waiting = it.waiting) }
+        _state.update { RecordState(sport = it.sport, waiting = it.waiting, near = it.here ?: it.near) }
     }
 
     private fun onFix(fix: Fix) {
@@ -380,7 +385,7 @@ class RunRecorder(
             race(r)
             if (good && point == null) stand(fix)
         } else {
-            _state.update { it.copy(found = good, here = if (good) fix.lat to fix.lng else it.here) }
+            _state.update { it.copy(found = good, here = if (good) fix.lat to fix.lng else it.here, near = if (good || fix.accuracyM > ROUGH_M) it.near else fix.lat to fix.lng) }
             val stood = stoodAt
             if (good && stood != null && _state.value.auto && Tracker.meters(stood.lat, stood.lng, fix.lat, fix.lng) >= maxOf(MOVES_ON_M, fix.accuracyM)) {
                 buzz()
@@ -529,6 +534,8 @@ class RunRecorder(
     private companion object {
         const val SHOUT_SHOWS_MS = 20_000L
         const val TICK_MS = 500L
+        /** Farther off than this, the map would show another part of town. */
+        private const val ROUGH_M = 1_000.0
         const val DRAW_EVERY_MS = 3_000L
         const val FORGOTTEN_MS = 600_000L
         const val STILL_MS = 10_000L

@@ -58,7 +58,6 @@ import io.fitplatform.shared.resources.progress_points
 import io.fitplatform.shared.resources.progress_vo2max
 import io.fitplatform.shared.resources.progress_vo2max_description
 import io.fitplatform.shared.resources.progress_vo2max_no_decimals
-import io.fitplatform.shared.resources.progress_vo2max_note
 import io.fitplatform.shared.resources.progress_vo2max_value
 import io.fitplatform.shared.resources.progress_week_of
 import io.fitplatform.shared.resources.vo2max_add_you
@@ -76,12 +75,14 @@ import org.jetbrains.compose.resources.stringResource
 /** What the top of Progress can show. */
 enum class TopView { POINTS, DISTANCE, VO2MAX }
 
-/** Those there is something to show of. VO2max comes first where a watch measures it, points where none does. */
+/** Those there is something to show of. VO2max only where a watch measured it. */
 internal fun topViews(s: ProgressState): List<TopView> {
     val p = s.progress ?: return emptyList()
-    val fitness = TopView.VO2MAX.takeIf { p.garminVo2max != null || p.vo2max.isNotEmpty() }
-    val rest = listOfNotNull(TopView.POINTS.takeIf { s.rank != null && s.rank.weeks.any { it.points > 0 } }, TopView.DISTANCE.takeIf { s.month != null && p.weeks.any { it.meters > 0 } })
-    return if (p.garminVo2max != null) listOfNotNull(fitness) + rest else rest + listOfNotNull(fitness)
+    return listOfNotNull(
+        TopView.POINTS.takeIf { s.rank != null && s.rank.weeks.any { it.points > 0 } },
+        TopView.DISTANCE.takeIf { s.month != null && p.weeks.any { it.meters > 0 } },
+        TopView.VO2MAX.takeIf { p.garminVo2max != null },
+    )
 }
 
 /**
@@ -166,18 +167,19 @@ private fun Distance(s: ProgressState, p: ProgressDto, height: Dp, tabs: @Compos
 @Composable
 private fun weekOf(monday: LocalDate) = stringResource(Res.string.progress_week_of, ProgressFormat.shortDate(monday).resolve())
 
-/** VO2max with its level: the watch's own where there is one, this app's estimate otherwise. */
+/** The watch's own VO2max, with its level. */
 @Composable
 private fun Fitness(s: ProgressState, p: ProgressDto, height: Dp, tabs: @Composable () -> Unit) {
     val me = s.profile
-    val points = p.garminVo2max?.weeks ?: p.vo2max
-    val whole = p.garminVo2max?.value ?: points.lastOrNull()?.vo2max?.roundToInt() ?: return
+    val now = p.garminVo2max ?: return
+    val points = now.weeks
+    val whole = now.value
     val level = remember(p, me) { Vo2maxLevel.of(p, me) }
     val color = level?.color ?: FitColors.Accent
     val description = if (points.size > 1) {
         stringResource(Res.string.progress_vo2max_description, ProgressFormat.asSentText(points.first().vo2max).resolve(), ProgressFormat.asSentText(points.last().vo2max).resolve())
     } else ""
-    val precise = (if (p.garminVo2max != null) p.garminVo2max?.precise else points.last().vo2max)?.let { ProgressFormat.preciseText(it).resolve() }
+    val precise = now.precise?.let { ProgressFormat.preciseText(it).resolve() }
     Mountain(points.map { it.vo2max }, color, VO2MAX_SPAN, height, description) { at ->
         val then = at?.let(points::getOrNull)
         tabs()
@@ -191,7 +193,6 @@ private fun Fitness(s: ProgressState, p: ProgressDto, height: Dp, tabs: @Composa
         else if (me != null && (me.birthDate == null || me.sex == Sex.UNSPECIFIED)) SkyLineText(stringResource(Res.string.vo2max_add_you))
         val shown = then?.let { Vo2maxLevel.of(p, me, earlier = it.vo2max) } ?: level
         if (shown != null) LevelBar(shown, Modifier.padding(top = 8.dp).width(168.dp))
-        if (then == null && p.garminVo2max == null) SkyLineText(stringResource(Res.string.progress_vo2max_note))
     }
 }
 

@@ -1,6 +1,8 @@
 package io.fitplatform.shared.activities
 
 import io.fitplatform.shared.Hours
+import io.fitplatform.shared.resources.hours_ago
+import io.fitplatform.shared.resources.minutes_ago
 import kotlin.math.roundToInt
 import io.fitplatform.shared.calendar.TrainingFormat
 import io.fitplatform.domain.ActivitySummary
@@ -330,6 +332,16 @@ object ActivityFormat {
     fun startWords(startAt: Instant, utcOffsetS: Int?, fallbackZone: TimeZone, today: LocalDate): UiText {
         val local = localStart(startAt, utcOffsetS, fallbackZone)
         return uiText(Res.string.day_with_time, Dates.dayWords(local.date, today), clockTime(local))
+    }
+
+    /** "20 minutes ago", "7 hours ago" within a day, then as [startWords]. */
+    fun feedTime(startAt: Instant, utcOffsetS: Int?, fallbackZone: TimeZone, now: Instant): UiText {
+        val minutes = (now - startAt).inWholeMinutes.coerceAtLeast(0).toInt()
+        return when {
+            minutes < 60 -> UiText.Counted(Res.plurals.minutes_ago, minutes.coerceAtLeast(1))
+            minutes < 24 * 60 -> UiText.Counted(Res.plurals.hours_ago, minutes / 60)
+            else -> startWords(startAt, utcOffsetS, fallbackZone, now.toLocalDateTime(fallbackZone).date)
+        }
     }
 
     fun clockTime(at: LocalDateTime): String = Hours.time(at.hour, at.minute)

@@ -27,6 +27,7 @@ import io.fitplatform.shared.friends.CheerSheet
 import io.fitplatform.shared.friends.FriendsViewModel
 import io.fitplatform.shared.friends.KeepLooking
 import io.fitplatform.shared.plus.PlusBook
+import io.fitplatform.shared.plus.PlusPill
 import io.fitplatform.shared.plus.trialLastDay
 import io.fitplatform.shared.profile.AvatarButton
 import io.fitplatform.shared.progress.RecoveryFormat
@@ -267,6 +268,7 @@ fun HomeScreen(
         },
         bar = {
             Text(now, Modifier.weight(1f).padding(start = 6.dp).testTag(TestTags.SCREEN_TITLE), style = MaterialTheme.typography.titleMedium, color = FitColors.OnSky, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            if (plus != null) PlusPill(plusBook::open)
             profile?.let { AvatarButton(it.displayName, stringResource(Res.string.tab_me), onOpenProfile, Modifier.testTag(TestTags.HOME_PROFILE)) }
         },
     ) {

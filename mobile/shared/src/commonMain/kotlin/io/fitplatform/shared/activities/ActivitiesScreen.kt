@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -48,14 +49,12 @@ import io.fitplatform.designsystem.FitRow
 import io.fitplatform.designsystem.FitSheet
 import io.fitplatform.designsystem.PagePart
 import io.fitplatform.designsystem.RoundButton
-import io.fitplatform.designsystem.SectionTitle
 import io.fitplatform.designsystem.StatGrid
 import io.fitplatform.designsystem.StatValue
 import io.fitplatform.designsystem.part
 import io.fitplatform.domain.ActivitySummary
 import io.fitplatform.domain.ProfileRepository
 import io.fitplatform.domain.ServerClock
-import io.fitplatform.shared.Dates
 import io.fitplatform.shared.UiText
 import io.fitplatform.shared.calendar.TrainingFormat
 import io.fitplatform.shared.friends.CommentsSheet
@@ -66,6 +65,7 @@ import io.fitplatform.shared.friends.KeepLooking
 import io.fitplatform.shared.friends.LiveCard
 import io.fitplatform.shared.profile.Avatar
 import io.fitplatform.shared.profile.PhotoViewModel
+import io.fitplatform.shared.rank.RankMath
 import io.fitplatform.shared.resolve
 import io.fitplatform.shared.resources.Res
 import io.fitplatform.shared.resources.action_delete
@@ -73,12 +73,10 @@ import io.fitplatform.shared.resources.activities_empty_text
 import io.fitplatform.shared.resources.activities_empty_title
 import io.fitplatform.shared.resources.activities_filter
 import io.fitplatform.shared.resources.activities_filter_all
-import io.fitplatform.shared.resources.activities_last_week
-import io.fitplatform.shared.resources.activities_this_week
-import io.fitplatform.shared.resources.activities_week_ran
 import io.fitplatform.shared.resources.detail_distance
 import io.fitplatform.shared.resources.detail_time
 import io.fitplatform.shared.resources.feed_hidden
+import io.fitplatform.shared.resources.feed_me
 import io.fitplatform.shared.resources.feed_put_back
 import io.fitplatform.shared.resources.feed_remove
 import io.fitplatform.shared.resources.feed_remove_text
@@ -88,6 +86,7 @@ import io.fitplatform.shared.resources.run_delete_text
 import io.fitplatform.shared.resources.run_delete_title
 import io.fitplatform.shared.resources.run_edit
 import io.fitplatform.shared.resources.run_menu
+import io.fitplatform.shared.resources.run_points
 import io.fitplatform.shared.resources.tab_activities
 import io.fitplatform.shared.trophies.Trophy
 import io.fitplatform.shared.trophies.TrophyBadge
@@ -96,14 +95,10 @@ import io.fitplatform.shared.ui.SkyTop
 import io.fitplatform.shared.ui.TestTags
 import io.fitplatform.shared.ui.loadingPart
 import io.fitplatform.shared.ui.messagePart
-import io.fitplatform.shared.uiText
 import kotlin.time.Instant
-import kotlinx.datetime.DatePeriod
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
-import kotlinx.datetime.minus
-import kotlinx.datetime.plus
-import kotlinx.datetime.toLocalDateTime
+import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.koinInject
 import org.koin.compose.viewmodel.koinViewModel
@@ -136,14 +131,13 @@ fun ActivitiesScreen(onOpen: (String) -> Unit, modifier: Modifier = Modifier, ch
     val zone = remember(s.timezone) {
         s.timezone?.let { runCatching { TimeZone.of(it) }.getOrNull() } ?: TimeZone.currentSystemDefault()
     }
-    val today = ServerClock.now().toLocalDateTime(zone).date
+    val now = ServerClock.now()
     // By the week each started in, where it happened: that week's Monday.
     // While older ones are still to come the last week may lack some, and its total with them, so it waits for those.
     val weeks = remember(s.activities, s.more, zone, f.friends?.runs, s.filter, s.hidden) {
         Feed.weeks(s.activities.filter { it.hidden == s.hidden }, s.more, f.friends?.runs.orEmpty().takeIf { !s.hidden && (s.filter == null || s.filter == Sport.RUNNING) }.orEmpty(), zone)
     }
-    // What the week adds up to has those taken out of the feed too: they were run.
-    val ran = remember(s.activities, zone) { s.activities.groupBy { TrainingFormat.monday(ActivityFormat.localStart(it.startAt, it.utcOffsetS, zone).date) } }
+    val items = remember(weeks) { weeks.flatMap { it.second } }
     val social = remember(f.friends?.cheers) { f.friends?.cheers.orEmpty().associateBy { it.id } }
     LaunchedEffect(f.raceReady) {
         if (f.raceReady) {
@@ -180,18 +174,15 @@ fun ActivitiesScreen(onOpen: (String) -> Unit, modifier: Modifier = Modifier, ch
                     action = { FitPrimaryButton(stringResource(Res.string.home_first_run), onRecord) },
                 )
             }
-            else -> weeks.forEachIndexed { i, (monday, list) ->
-                part(key = "week-$monday", top = if (i == 0) 0.dp else 24.dp, like = "week") {
-                    // A few weeks before the end, so the older ones are there by the time it is reached.
-                    if (s.more && i >= weeks.size - 3) LaunchedEffect(s.activities.size) { vm.more() }
-                    WeekTitle(monday, today, if (s.hidden) emptyList() else ran[monday].orEmpty(), s.units)
-                }
-                items(list, key = { it.id }, contentType = { if (it.own != null) "card" else "friend" }) { item ->
+            else -> {
+                itemsIndexed(items, key = { _, it -> it.id }, contentType = { _, it -> if (it.own != null) "card" else "friend" }) { i, item ->
+                    // Some before the end, so the older ones are there by the time it is reached.
+                    if (s.more && i == items.size - EARLY) LaunchedEffect(s.activities.size) { vm.more() }
                     PagePart(Modifier.padding(bottom = 14.dp)) {
-                        item.own?.let { a -> ActivityCard(a, me?.displayName.orEmpty(), photo.photo, s.units, ActivityFormat.startWords(a.startAt, a.utcOffsetS, zone, today), s.trophies[a.id], chosen, social[a.id], { talk = a.id }, onMenu = { menu = a }) { onOpen(a.id) } }
+                        item.own?.let { a -> ActivityCard(a, me?.displayName.orEmpty(), photo.photo, s.units, ActivityFormat.feedTime(a.startAt, a.utcOffsetS, zone, now), s.trophies[a.id], chosen, social[a.id], { talk = a.id }, onMenu = { menu = a }) { onOpen(a.id) } }
                         item.theirs?.let { r ->
                             FriendRunCard(
-                                r, s.units, ActivityFormat.startWords(r.startAt, r.utcOffsetS, zone, today), f.busy,
+                                r, s.units, ActivityFormat.feedTime(r.startAt, r.utcOffsetS, zone, now), f.busy,
                                 onCheer = { friendsVm.cheer(r) }, onSay = { talk = r.id }, onRace = { friendsVm.race(r) },
                                 onWho = r.by.takeIf { it.isNotEmpty() }?.let { who -> { onOpenPerson(who) } },
                             )
@@ -269,26 +260,13 @@ internal object Feed {
     }
 }
 
-/** The week, and what was run in it. */
-@Composable
-private fun WeekTitle(monday: LocalDate, today: LocalDate, list: List<ActivitySummary>, units: UnitSystem) {
-    val thisMonday = TrainingFormat.monday(today)
-    val title = when (monday) {
-        thisMonday -> uiText(Res.string.activities_this_week)
-        thisMonday.minus(DatePeriod(days = 7)) -> uiText(Res.string.activities_last_week)
-        else -> Dates.range(monday, monday.plus(DatePeriod(days = 6)))
-    }
-    val run = if (list.isEmpty()) null else ActivityFormat.distanceRound(list.filter { it.sport == Sport.RUNNING }.sumOf { it.distanceM ?: 0.0 }, units)
-    SectionTitle(title.resolve(), remark = run?.let { stringResource(Res.string.activities_week_ran, it.resolve()) })
-}
-
 /** Whose it is and when: the top of every card in the feed. */
 @Composable
-internal fun FeedWho(name: String, photo: ImageBitmap?, over: UiText, modifier: Modifier = Modifier, end: @Composable () -> Unit = {}) {
+internal fun FeedWho(name: String, photo: ImageBitmap?, over: UiText, modifier: Modifier = Modifier, title: String = name, end: @Composable () -> Unit = {}) {
     Row(modifier, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
         Avatar(name, photo, 40.dp)
         Column(Modifier.weight(1f)) {
-            Text(name, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(title, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
             Text(over.resolve(), style = MaterialTheme.typography.bodySmall, color = FitColors.Muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
         end()
@@ -301,11 +279,15 @@ internal fun ActivityCard(a: ActivitySummary, me: String, photo: ImageBitmap?, u
     val marked = chosen?.let { it.id == a.id }
     FitCard(Modifier.fillMaxWidth().testTag(TestTags.ACTIVITY_CARD).marked(marked), onClick = onClick, padding = PaddingValues(0.dp), color = if (marked == true) FitColors.Raised else FitColors.Top) {
         Column(Modifier.padding(horizontal = 18.dp, vertical = 16.dp)) {
-            FeedWho(me, photo, over) {
+            FeedWho(me, photo, over, title = stringResource(Res.string.feed_me, me)) {
                 if (trophy != null) TrophyBadge(trophy, size = 40.dp)
                 if (onMenu != null) RoundButton(FitIcons.More, stringResource(Res.string.run_menu), onMenu, Modifier.testTag(TestTags.RUN_MENU), container = Color.Transparent, content = FitColors.Muted)
             }
-            Text(a.name.ifBlank { ActivityFormat.sportLabel(a.sport).resolve() }, Modifier.padding(top = 12.dp), style = MaterialTheme.typography.titleLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            val points = remember(a) { RankMath.points(a) }
+            Row(Modifier.padding(top = 12.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                Text(a.name.ifBlank { ActivityFormat.sportLabel(a.sport).resolve() }, Modifier.weight(1f), style = MaterialTheme.typography.titleLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                if (points > 0) Text(pluralStringResource(Res.plurals.run_points, points, points), Modifier.testTag(TestTags.RUN_POINTS), style = MaterialTheme.typography.titleMedium, color = FitColors.Accent)
+            }
             a.note?.let { Text(it, Modifier.padding(top = 4.dp), style = MaterialTheme.typography.bodyLarge, maxLines = 3, overflow = TextOverflow.Ellipsis) }
             val size = ActivityFormat.size(a, units)?.let { StatValue(it.resolve(), stringResource(if ((a.distanceM ?: 0.0) > 0) Res.string.detail_distance else Res.string.detail_time)) }
             StatGrid((listOfNotNull(size) + mainStats(a, units)).take(3), Modifier.padding(top = 12.dp), style = MaterialTheme.typography.titleLarge)
@@ -315,6 +297,9 @@ internal fun ActivityCard(a: ActivitySummary, me: String, photo: ImageBitmap?, u
         if (friends != null) Column(Modifier.fillMaxWidth().clickable(onClick = onTalk).padding(horizontal = 18.dp).padding(bottom = 16.dp)) { FriendsUnderRun(friends) }
     }
 }
+
+/** How many cards before the end the older ones are asked for. */
+private const val EARLY = 12
 
 private fun Modifier.marked(chosen: Boolean?) = if (chosen == null) this else semantics { selected = chosen }
 

@@ -287,6 +287,16 @@ object FitIcons {
         }
     }
 
+    /** Something extra: a large star with a small one. */
+    val Sparkle: ImageVector by lazy {
+        line("Sparkle") {
+            moveTo(10f, 4f); curveTo(10.7f, 9f, 12f, 10.8f, 17f, 12f); curveTo(12f, 13.2f, 10.7f, 15f, 10f, 20f)
+            curveTo(9.3f, 15f, 8f, 13.2f, 3f, 12f); curveTo(8f, 10.8f, 9.3f, 9f, 10f, 4f); close()
+            moveTo(18.5f, 3f); verticalLineTo(7f)
+            moveTo(16.5f, 5f); horizontalLineTo(20.5f)
+        }
+    }
+
     /** A medal on its ribbon: trophies. */
     val Medal: ImageVector by lazy {
         line("Medal") {

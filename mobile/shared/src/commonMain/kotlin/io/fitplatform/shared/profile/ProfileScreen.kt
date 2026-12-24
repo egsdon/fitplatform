@@ -40,6 +40,7 @@ import io.fitplatform.shared.friends.Counts
 import io.fitplatform.shared.friends.FindPeopleViewModel
 import io.fitplatform.shared.friends.PersonViewModel
 import io.fitplatform.shared.gym.GymViewModel
+import io.fitplatform.shared.plus.PlusCard
 import io.fitplatform.shared.rank.BestEverPart
 import io.fitplatform.shared.rank.RankCard
 import io.fitplatform.shared.rank.RankViewModel
@@ -150,7 +151,7 @@ private enum class ProfileChoice { NAME, SEX, BIRTH_DATE, HEIGHT, WEIGHT, MAX_HR
 
 /** You: your picture, your name, your body, the days you rest and the shoes you run in. Nothing changes until Save. */
 @Composable
-fun ProfileScreen(onBack: () -> Unit, onOpenSettings: () -> Unit, onOpenRank: () -> Unit, onOpenFriends: () -> Unit, onFindPeople: () -> Unit, onOpenPeople: (id: String, followers: Boolean) -> Unit, onOpenGym: () -> Unit, onOpenActivity: (String) -> Unit) {
+fun ProfileScreen(onBack: () -> Unit, onOpenSettings: () -> Unit, onOpenPlus: () -> Unit, onOpenRank: () -> Unit, onOpenFriends: () -> Unit, onFindPeople: () -> Unit, onOpenPeople: (id: String, followers: Boolean) -> Unit, onOpenGym: () -> Unit, onOpenActivity: (String) -> Unit) {
     val gym by koinViewModel<GymViewModel>().state.collectAsStateWithLifecycle()
     val ranks = koinViewModel<RankViewModel>()
     val rank by ranks.now.collectAsStateWithLifecycle()
@@ -229,6 +230,7 @@ fun ProfileScreen(onBack: () -> Unit, onOpenSettings: () -> Unit, onOpenRank: ()
             }
             mine.page?.let { me -> part(key = "counts", top = 10.dp) { Counts(me) { followers -> onOpenPeople(me.person.id, followers) } } }
             rank?.let { part(key = "rank", top = 16.dp) { RankCard(it, onOpenRank) } }
+            part(key = "plus", top = 10.dp) { PlusCard(onOpenPlus) }
             part(key = "friends", top = 10.dp) { RowsCard(
                 listOf(
                     { FitRow(stringResource(Res.string.friends_title), Modifier.testTag(TestTags.OPEN_FRIENDS), onClick = onOpenFriends) },

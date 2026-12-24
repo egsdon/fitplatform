@@ -167,7 +167,6 @@
     <!-- For screen readers. %1$s, %2$s: the first and latest values -->
     <string name="progress_vo2max_description">VO₂max by week, from %1$s to %2$s.</string>
     <string name="progress_week_of">Week of %1$s</string>
-    <string name="progress_vo2max_note">Estimated from your best run in 12 weeks</string>
     <string name="progress_records">Records</string>
     <string name="progress_recovery">Recovery</string>
     <string name="progress_recovery_description">%1$s by week.</string>
@@ -907,7 +906,6 @@
     <!-- %1$s: a distance; %2$s: the time it took -->
     <string name="plan_result_value">%1$s in %2$s</string>
     <string name="plan_you_entered_this">You entered this</string>
-    <string name="plan_fitness_vo2max">Fitness (VO₂max)</string>
     <string name="plan_calculated_from_result">Calculated from your result</string>
     <!-- %1$s: the method's name, such as "Daniels–Gilbert" -->
     <string name="plan_calculated_from_result_method">Calculated from your result (%1$s)</string>
@@ -969,11 +967,6 @@
     <string name="plan_check_fields">Check the highlighted fields.</string>
     <string name="plan_enter_minutes">Enter whole minutes</string>
 
-    <!-- The list of activities -->
-    <string name="activities_this_week">This week</string>
-    <string name="activities_last_week">Last week</string>
-    <!-- %1$s: the distance run in a week -->
-    <string name="activities_week_ran">You ran %1$s</string>
 
     <!-- An activity -->
     <string name="detail_time">time</string>
@@ -1987,4 +1980,24 @@
     <string name="hours_twelve">12 hours</string>
     <string name="hours_twenty_four">24 hours</string>
     <string name="wheel_half">AM or PM</string>
+    <string name="record_options">Options</string>
+    <string name="territory_next">Your next moves</string>
+    <string name="move_defend">Yours, but at risk</string>
+    <string name="move_take">%1$s is %2$s ahead</string>
+    <string name="move_claim">%1$s more makes it yours</string>
+    <string name="plus_short">Plus</string>
+    <string name="plus_card_line">Race yourself, live runs and more</string>
+    <string name="feed_me">%1$s (Me)</string>
+    <plurals name="run_points">
+        <item quantity="one">+%1$d point</item>
+        <item quantity="other">+%1$d points</item>
+    </plurals>
+    <plurals name="minutes_ago">
+        <item quantity="one">%1$d minute ago</item>
+        <item quantity="other">%1$d minutes ago</item>
+    </plurals>
+    <plurals name="hours_ago">
+        <item quantity="one">%1$d hour ago</item>
+        <item quantity="other">%1$d hours ago</item>
+    </plurals>
 </resources>

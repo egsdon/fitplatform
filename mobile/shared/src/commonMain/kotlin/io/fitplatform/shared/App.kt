@@ -527,7 +527,7 @@ private fun MainShellLayout(nav: NavHostController, current: Tab, onTab: Boolean
             composable<StreetsRoute> { StreetsScreen(onBack = { nav.popIfOn(StreetsRoute::class) }, onOpenActivity = { id -> nav.navigate(ActivityDetailRoute(id)) }, onFindRoute = { nav.navigate(StreetRouteRoute()) { launchSingleTop = true } }, onRecord = { nav.navigate(RecordRoute) { launchSingleTop = true } }) }
             composable<RecordRoute> {
                 // The finished run takes the page's place: Back from it goes to the tab it was opened from.
-                RecordScreen(onAddActivity = addActivity, onBack = { nav.popIfOn(RecordRoute::class) }, onOpenActivity = { id -> nav.navigate(ActivityDetailRoute(id)) { popUpTo<RecordRoute> { inclusive = true } } })
+                RecordScreen(onBack = { nav.popIfOn(RecordRoute::class) }, onOpenActivity = { id -> nav.navigate(ActivityDetailRoute(id)) { popUpTo<RecordRoute> { inclusive = true } } })
             }
             composable<TerritoryRoute> {
                 TerritoryScreen(onBack = { nav.popIfOn(TerritoryRoute::class) }, onWay = { area -> nav.navigate(StreetRouteRoute(area)) { launchSingleTop = true } }, onRecord = { nav.navigate(RecordRoute) { launchSingleTop = true } })
@@ -562,6 +562,7 @@ private fun MainShellLayout(nav: NavHostController, current: Tab, onTab: Boolean
                     onOpenActivity = { id -> nav.navigate(ActivityDetailRoute(id)) },
                     onOpenSettings = { nav.navigate(SettingsRoute) { launchSingleTop = true } },
                     onOpenRank = { nav.navigate(RankRoute) { launchSingleTop = true } },
+                    onOpenPlus = { nav.navigate(PlusRoute) { launchSingleTop = true } },
                     onFindPeople = findPeople,
                     onOpenPeople = { id, followers -> nav.navigate(PeopleListRoute(id, followers)) },
                     onOpenFriends = { nav.navigate(FriendsRoute) { launchSingleTop = true } },

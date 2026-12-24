@@ -32,6 +32,8 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
+import io.fitplatform.shared.streets.AreaLayers
+import io.fitplatform.shared.streets.TerritoryState
 import io.fitplatform.shared.ui.fullScreenDialog
 import io.fitplatform.designsystem.FitColors
 import io.fitplatform.designsystem.FitIcons
@@ -57,6 +59,7 @@ import org.maplibre.compose.expressions.dsl.const
 import org.maplibre.compose.expressions.value.LineCap
 import org.maplibre.compose.expressions.value.LineJoin
 import org.maplibre.compose.interaction.MapInteractions
+import org.maplibre.compose.layers.Anchor
 import org.maplibre.compose.layers.LineLayer
 import org.maplibre.compose.map.CameraConstraints
 import org.maplibre.compose.map.MapState
@@ -193,13 +196,14 @@ fun FullScreenRouteMap(
 
 /** The map during a run: it follows [here], and [route] grows on it, over the [way] to follow. */
 @Composable
-internal fun LiveRunMap(route: RouteGeometry?, here: Pair<Double, Double>, modifier: Modifier = Modifier, way: RouteGeometry? = null, /** Who is raced. */ other: Pair<Double, Double>? = null) {
+internal fun LiveRunMap(route: RouteGeometry?, here: Pair<Double, Double>, /** False while the place is only roughly known. */ exact: Boolean, modifier: Modifier = Modifier, way: RouteGeometry? = null, /** Who is raced. */ other: Pair<Double, Double>? = null, /** Whose each part of town is. */ board: TerritoryState? = null) {
     val ahead = remember(way) { listOfNotNull(way).lines() }
     val lines = remember(route) { listOfNotNull(route).lines() }
     val state = rememberMapState(
         baseStyle = remember { BaseStyle.Json(MapStyle.NAMED) },
-        initialCameraPosition = remember { CameraPosition(center = here.position(), zoom = 15.5) },
+        initialCameraPosition = remember { CameraPosition(center = here.position(), zoom = if (exact) CLOSE else AROUND) },
     ) {
+        if (board != null) Anchor.Below(MapStyle.FIRST_NAMES) { AreaLayers(board, quiet = true) }
         val wayPath = rememberGeoJsonSource(ahead)
         LineLayer(
             id = "way", source = wayPath, color = const(FitColors.White), width = const(4.dp), opacity = const(0.8f),
@@ -215,7 +219,7 @@ internal fun LiveRunMap(route: RouteGeometry?, here: Pair<Double, Double>, modif
             cap = const(LineCap.Round), join = const(LineJoin.Round),
         )
     }
-    LaunchedEffect(here) { state.animateCamera(CameraUpdate(center = here.position())) }
+    LaunchedEffect(here, exact) { state.animateCamera(CameraUpdate(center = here.position(), zoom = if (exact) CLOSE else AROUND)) }
     val description = stringResource(Res.string.map_of_route)
     MaplibreMap(
         modifier = modifier.semantics { contentDescription = description },
@@ -224,7 +228,7 @@ internal fun LiveRunMap(route: RouteGeometry?, here: Pair<Double, Double>, modif
         interactions = MapInteractions.None,
         overlay = {
             if (other != null) Dot(other, 20.dp, 4.dp, edge = false)
-            Dot(here, 22.dp, 4.dp, edge = true)
+            if (exact) Dot(here, 22.dp, 4.dp, edge = true)
             MapCredit(Modifier.align(Alignment.BottomStart).padding(horizontal = 20.dp, vertical = 8.dp))
         },
     )
@@ -326,9 +330,13 @@ private fun MapOverlayScope.KilometreMark(mark: RouteMark) {
 
 /** White: the start, with a dark ring, or the moment picked on a chart, with an orange one ([edge]). */
 @Composable
-private fun MapOverlayScope.Dot(at: Pair<Double, Double>, size: Dp, ring: Dp, edge: Boolean) {
+internal fun MapOverlayScope.Dot(at: Pair<Double, Double>, size: Dp, ring: Dp, edge: Boolean) {
     Box(
         Modifier.placedAt(at.position(), Alignment.Center).size(size)
             .background(if (edge) FitColors.Accent else MapColors.Block, CircleShape).padding(ring).background(FitColors.White, CircleShape),
     )
 }
+
+/** How near the map is while recording, and while the place is only roughly known. */
+private const val CLOSE = 15.5
+private const val AROUND = 14.0

@@ -133,7 +133,6 @@
     <string name="progress_load_note">E llogaritur nga rrahjet e zemrës. Nën zero do të thotë se je i lodhur.</string>
     <string name="progress_vo2max_description">VO₂max sipas javës, nga %1$s deri në %2$s.</string>
     <string name="progress_week_of">Java e %1$s</string>
-    <string name="progress_vo2max_note">E vlerësuar nga vrapimi yt më i mirë në 12 javë</string>
     <string name="progress_records">Rekordet</string>
     <string name="progress_recovery">Rikuperimi</string>
     <string name="progress_recovery_description">%1$s sipas javës.</string>
@@ -798,7 +797,6 @@
     <string name="plan_recent_result">Rezultati yt</string>
     <string name="plan_result_value">%1$s në %2$s</string>
     <string name="plan_you_entered_this">E ke shënuar ti</string>
-    <string name="plan_fitness_vo2max">Forma (VO₂max)</string>
     <string name="plan_calculated_from_result">E llogaritur nga rezultati yt</string>
     <string name="plan_calculated_from_result_method">E llogaritur nga rezultati yt (%1$s)</string>
     <string name="plan_no_paces">Stërvitjet përdorin zonat e rrahjeve.</string>
@@ -854,9 +852,6 @@
     <string name="plan_enter_target_time">Përdor o:mm:ss, për shembull 1:45:00</string>
     <string name="plan_check_fields">Shiko fushat e shënuara.</string>
     <string name="plan_enter_minutes">Shkruaj minuta të plota</string>
-    <string name="activities_this_week">Këtë javë</string>
-    <string name="activities_last_week">Javën e kaluar</string>
-    <string name="activities_week_ran">Vrapove %1$s</string>
     <string name="detail_time">koha</string>
     <string name="detail_average_bpm">rrahje mesatare</string>
     <string name="detail_climbed">ngjitje</string>
@@ -1761,4 +1756,23 @@
     <string name="hours_twelve">12 orë</string>
     <string name="hours_twenty_four">24 orë</string>
     <string name="wheel_half">AM ose PM</string>
+    <string name="record_options">Opsionet</string>
+    <string name="territory_next">Hapat e tu të radhës</string>
+    <string name="move_defend">E jotja, por në rrezik</string>
+    <string name="move_take">%1$s është %2$s përpara</string>
+    <string name="move_claim">Edhe %1$s dhe bëhet e jotja</string>
+    <string name="plus_card_line">Gara me veten, vrapime live dhe më shumë</string>
+    <string name="feed_me">%1$s (Unë)</string>
+    <plurals name="run_points">
+        <item quantity="one">+%1$d pikë</item>
+        <item quantity="other">+%1$d pikë</item>
+    </plurals>
+    <plurals name="minutes_ago">
+        <item quantity="one">%1$d minutë më parë</item>
+        <item quantity="other">%1$d minuta më parë</item>
+    </plurals>
+    <plurals name="hours_ago">
+        <item quantity="one">%1$d orë më parë</item>
+        <item quantity="other">%1$d orë më parë</item>
+    </plurals>
 </resources>

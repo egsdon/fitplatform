@@ -75,7 +75,7 @@ import org.springframework.web.bind.annotation.RestController
 class StreetRun(val id: UUID, val startAt: Instant, val lat: Double, val lng: Double, val change: Long, /** Too fast for anyone's legs all along: a ride or a drive saved as a run. */ val onFoot: Boolean = true)
 
 /** Someone who plays, and the town they run in: null while it has to be worked out. [changed] is another number with each run more or less. */
-class PlayerRow(val id: UUID, val name: String, val timezone: String, val city: String?, val changed: Long)
+class PlayerRow(val id: UUID, val name: String, val timezone: String, val city: String?, val changed: Long, /** See [Doorstep]. */ val door: UUID)
 
 /** What a run did in town: the pieces of street it went along, and where it began and ended. */
 class RunStreets(val pieces: Set<Int>, val ends: List<Pair<Double, Double>>)
@@ -89,14 +89,17 @@ object Doorstep {
 
     /**
      * The middle of what is hidden, a way off from [lat], [lng]: always the same way for someone, so that it can't be
-     * averaged away, and known to no one, so that the middle of the gap isn't their door.
+     * averaged away, and known to no one, so that the middle of the gap isn't their door. [door] is theirs alone and must
+     * never leave the server; their id would do for whoever sees it to find their home.
      */
-    fun around(userId: UUID, lat: Double, lng: Double): Pair<Double, Double> {
-        val random = Random(userId.leastSignificantBits)
+    fun around(door: UUID, lat: Double, lng: Double): Pair<Double, Double> {
+        val random = Random(door.leastSignificantBits)
         val way = random.nextDouble(2 * Math.PI)
         val far = random.nextDouble(100.0, 250.0) / 111_320
         return lat + far * cos(way) to lng + far * sin(way) / cos(Math.toRadians(lat))
     }
+
+    fun of(jdbc: JdbcClient, userId: UUID): UUID = jdbc.sql("select door from user_profile where user_id = :u").param("u", userId).query { rs, _ -> rs.uuid("door") }.single()
 }
 
 @Repository
@@ -130,10 +133,12 @@ class StreetsRepository(private val jdbc: JdbcClient) {
     /** Who plays in a town, and those whose town isn't known. */
     fun players(cityId: String): List<PlayerRow> = jdbc.sql(
         """
-        select p.user_id, p.display_name, p.timezone, t.city_id, t.changed from runner_town t join user_profile p on p.user_id = t.user_id
+        select p.user_id, p.display_name, p.timezone, p.door, t.city_id, t.changed from runner_town t join user_profile p on p.user_id = t.user_id
         where p.share_streets and (t.city_id = :c or t.city_id is null) order by p.user_id
         """,
-    ).param("c", cityId).query { rs, _ -> PlayerRow(rs.uuid("user_id"), rs.getString("display_name"), rs.getString("timezone"), rs.getString("city_id"), rs.getLong("changed")) }.list()
+    ).param("c", cityId).query { rs, _ -> PlayerRow(rs.uuid("user_id"), rs.getString("display_name"), rs.getString("timezone"), rs.getString("city_id"), rs.getLong("changed"), rs.uuid("door")) }.list()
+
+    fun door(userId: UUID): UUID = Doorstep.of(jdbc, userId)
 
     /** Not if a run came or went since [changed]. */
     fun movedTo(userId: UUID, cityId: String?, changed: Long) {
@@ -308,7 +313,7 @@ class StreetsService(
         // A day more than is needed: theirs may have begun earlier than here.
         val runs = repo.runs(missing.map { it.id }, now() - (LATELY + 2).days)
         val passed = passed(runs.values.flatten(), mine.town, mine.plan)
-        val new = missing.associate { p -> p.id to recent(p.id, runs[p.id].orEmpty(), passed, mine.plan.map, zone(p.timezone), today.getValue(p.id)) }
+        val new = missing.associate { p -> p.id to recent(p.door, runs[p.id].orEmpty(), passed, mine.plan.map, zone(p.timezone), today.getValue(p.id)) }
         recents.values.removeIf { k -> today.values.all { k.today < it.minusDays(1) } }
         for (p in missing) recents[p.id] = KnownRecent(p.changed, since, today.getValue(p.id), new.getValue(p.id))
         return known.mapValues { (id, recent) -> recent ?: new.getValue(id) }
@@ -611,7 +616,7 @@ class StreetsService(
             val meters = map.meters { it in new }
             if (meters >= WORTH_SAYING_M) firsts += finished().let { StreetRunDto(run.id.toString(), run.startAt, meters, it - before, map.meters { piece -> piece in ran }, it) }
         }
-        val recent = recent(userId, runs, passed, map, zone, today)
+        val recent = recent(repo.door(userId), runs, passed, map, zone, today)
         val dto = TownStreetsDto(
             StreetsStatus.READY, town.name, totalM = map.meters(), ranM = map.meters { it in ran }, streets = whole.size, streetsRan = finished(),
             ran = map.lines { it in ran }.map(ActivityMetrics::encodePolyline), left = map.lines { it !in ran }.map(ActivityMetrics::encodePolyline),
@@ -620,7 +625,7 @@ class StreetsService(
         return Work(dto, ran, recent)
     }
 
-    private fun recent(userId: UUID, runs: List<StreetRun>, passed: Map<UUID, RunStreets>, map: StreetMap, zone: ZoneId, today: LocalDate): Recent {
+    private fun recent(door: UUID, runs: List<StreetRun>, passed: Map<UUID, RunStreets>, map: StreetMap, zone: ZoneId, today: LocalDate): Recent {
         val ago = HashMap<Int, MutableSet<Int>>()
         val hidden = HashSet<Int>()
         val lately = mutableListOf<Passage>()
@@ -628,7 +633,7 @@ class StreetsService(
             val days = ChronoUnit.DAYS.between(LocalDate.ofInstant(run.startAt.toJavaInstant(), zone), today).toInt().coerceAtLeast(0)
             if (days >= LATELY || !run.onFoot) continue
             val did = passed.getValue(run.id)
-            val ends = did.ends.flatMapTo(HashSet()) { (lat, lng) -> Doorstep.around(userId, lat, lng).let { (la, ln) -> map.around(la, ln, Doorstep.HIDDEN_M) } }
+            val ends = did.ends.flatMapTo(HashSet()) { (lat, lng) -> Doorstep.around(door, lat, lng).let { (la, ln) -> map.around(la, ln, Doorstep.HIDDEN_M) } }
             lately += Passage(run.id, run.startAt, days, did.pieces, ends)
             if (days < TerritoryDto.DAYS) {
                 did.pieces.forEach { ago.getOrPut(it) { HashSet() } += days }

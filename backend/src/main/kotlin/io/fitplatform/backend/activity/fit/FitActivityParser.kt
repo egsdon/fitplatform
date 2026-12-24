@@ -1,13 +1,18 @@
 package io.fitplatform.backend.activity.fit
 
+import com.garmin.fit.ActivityMesg
 import com.garmin.fit.DateTime
 import com.garmin.fit.Decode
+import com.garmin.fit.DeviceInfoMesg
 import com.garmin.fit.File
-import com.garmin.fit.FitDecoder
+import com.garmin.fit.FileIdMesg
 import com.garmin.fit.FitRuntimeException
 import com.garmin.fit.GarminProduct
 import com.garmin.fit.LapMesg
 import com.garmin.fit.Manufacturer
+import com.garmin.fit.Mesg
+import com.garmin.fit.MesgListener
+import com.garmin.fit.MesgNum
 import com.garmin.fit.RecordMesg
 import com.garmin.fit.SessionMesg
 import com.garmin.fit.SubSport
@@ -82,6 +87,14 @@ data class ParsedActivity(
 /** Reads activity FIT files with Garmin's official FIT SDK. */
 object FitActivityParser {
 
+    /** More than five days, one each second. */
+    const val MOST_SAMPLES = 500_000
+
+    /** With those between them, such as each heartbeat. */
+    private const val MOST_MESSAGES = 5_000_000
+    private const val MOST_LAPS = 10_000
+    private const val FIRST = 4096
+
     private const val SEMICIRCLES_TO_DEGREES = 180.0 / 2147483648.0 // 2^31
     private val FOOT_SPORTS = setOf(Sport.RUNNING, Sport.WALKING, Sport.HIKING)
 
@@ -98,20 +111,21 @@ object FitActivityParser {
             false
         }
         if (!intact) throw FitFileException("The file is damaged or incomplete (its checksum does not match).")
-        val messages = try {
-            FitDecoder().decode(ByteArrayInputStream(bytes))
+        val file = Contents()
+        try {
+            Decode().read(ByteArrayInputStream(bytes), file)
         } catch (e: FitRuntimeException) {
             throw FitFileException("The file could not be read: ${e.message}")
         }
 
-        val fileType = messages.fileIdMesgs.firstOrNull()?.type
+        val fileType = file.fileId?.type
         if (fileType != File.ACTIVITY) {
             throw FitFileException(
                 "This FIT file is not an activity (it is ${fileType?.name?.lowercase() ?: "of unknown type"}). " +
                     "Only recorded activities can be imported.",
             )
         }
-        val sessions = messages.sessionMesgs.filter { it.startTime != null }.sortedBy { it.startTime.timestamp }
+        val sessions = file.sessions.filter { it.startTime != null }.sortedBy { it.startTime.timestamp }
         if (sessions.isEmpty()) throw FitFileException("The activity has no session summary, so it can't be imported.")
 
         val sessionSports = sessions.map { mapSport(it) }
@@ -132,7 +146,7 @@ object FitActivityParser {
             subSport = single?.subSport?.takeUnless { it == SubSport.GENERIC || it == SubSport.INVALID }?.name,
             fitSport = sessions.first().sport?.name,
             startAt = startAt,
-            utcOffsetS = utcOffset(messages.activityMesgs.firstOrNull()),
+            utcOffsetS = utcOffset(file.activity),
             elapsedS = sessions.sumOrNull { it.totalElapsedTime?.toDouble() },
             timerS = timerTotal,
             distanceM = distanceTotal,
@@ -153,10 +167,10 @@ object FitActivityParser {
             totalDescentM = sessions.sumOrNull { it.totalDescent?.toDouble() },
             calories = sessions.sumOrNull { it.totalCalories?.toDouble() }?.roundToInt(),
             deviceTrainingLoad = sessions.sumOrNull { it.trainingLoadPeak?.toDouble() },
-            device = device(messages),
-            laps = messages.lapMesgs.filter { it.startTime != null }.sortedBy { it.startTime.timestamp }
+            device = device(file),
+            laps = file.laps.filter { it.startTime != null }.sortedBy { it.startTime.timestamp }
                 .map { lap(it, if (sport == Sport.MULTISPORT) lapCadenceUnit(it) else cadenceUnit) },
-            samples = samples(messages.recordMesgs, startAt, cadenceUnit),
+            samples = file.records.samples(startAt, cadenceUnit),
         ).withoutUnmeasuredMovement()
     }
 
@@ -203,7 +217,7 @@ object FitActivityParser {
     }
 
     /** `local_timestamp - timestamp`, rounded to the 15-minute grid every real UTC offset is on. */
-    private fun utcOffset(activity: com.garmin.fit.ActivityMesg?): Int? {
+    private fun utcOffset(activity: ActivityMesg?): Int? {
         val local = activity?.localTimestamp ?: return null
         val utc = activity.timestamp?.timestamp ?: return null
         val raw = local - utc
@@ -211,8 +225,8 @@ object FitActivityParser {
         return ((raw / 900.0).roundToInt() * 900)
     }
 
-    private fun device(messages: com.garmin.fit.FitMessages): ParsedDevice? {
-        val fileId = messages.fileIdMesgs.firstOrNull() ?: return null
+    private fun device(file: Contents): ParsedDevice? {
+        val fileId = file.fileId ?: return null
         val manufacturerId = fileId.manufacturer ?: return null
         val manufacturer = Manufacturer.getStringFromValue(manufacturerId).takeIf { it.isNotBlank() }
             ?: manufacturerId.toString()
@@ -220,9 +234,7 @@ object FitActivityParser {
             ?: fileId.garminProduct?.takeIf { manufacturerId == Manufacturer.GARMIN }
                 ?.let { GarminProduct.getStringFromValue(it).takeIf(String::isNotBlank) }
             ?: fileId.product?.toString()
-        // device_index 0 is the device that created the file.
-        val software = messages.deviceInfoMesgs.firstOrNull { it.deviceIndex?.toInt() == 0 }?.softwareVersion
-            ?.let { "%.2f".format(java.util.Locale.ROOT, it) }
+        val software = file.software?.let { "%.2f".format(java.util.Locale.ROOT, it) }
         return ParsedDevice(manufacturer, product, software)
     }
 
@@ -243,36 +255,88 @@ object FitActivityParser {
         workoutStepIndex = m.wktStepIndex,
     )
 
-    private fun samples(records: List<RecordMesg>, startAt: Instant, cadenceUnit: CadenceUnit?): Samples {
-        val sorted = records.filter { it.timestamp != null }.sortedBy { it.timestamp.timestamp }
-        val n = sorted.size
-        val startSeconds = startAt.epochSeconds
-        val time = DoubleArray(n)
-        val cols = linkedMapOf<StreamMetric, DoubleArray>()
-        fun col(metric: StreamMetric) = cols.getOrPut(metric) { DoubleArray(n) { Double.NaN } }
+    /** What is used of the file, taken while it is read: a file is small beside all its messages in memory. */
+    private class Contents : MesgListener {
+        var fileId: FileIdMesg? = null
+        var activity: ActivityMesg? = null
+        val sessions = mutableListOf<SessionMesg>()
+        val laps = mutableListOf<LapMesg>()
 
-        sorted.forEachIndexed { i, r ->
-            time[i] = (r.timestamp.toInstant().epochSeconds - startSeconds).toDouble()
+        /** Of the device that created the file, which has index 0. */
+        var software: Float? = null
+        val records = Records()
+        private var messages = 0
+
+        override fun onMesg(m: Mesg) {
+            if (++messages > MOST_MESSAGES) throw tooLong()
+            when (m.num) {
+                MesgNum.RECORD -> records += RecordMesg(m)
+                MesgNum.LAP -> laps.add(LapMesg(m), MOST_LAPS)
+                MesgNum.SESSION -> sessions.add(SessionMesg(m), MOST_LAPS)
+                MesgNum.FILE_ID -> if (fileId == null) fileId = FileIdMesg(m)
+                MesgNum.ACTIVITY -> if (activity == null) activity = ActivityMesg(m)
+                MesgNum.DEVICE_INFO -> if (software == null) software = DeviceInfoMesg(m).takeIf { it.deviceIndex?.toInt() == 0 }?.softwareVersion
+            }
+        }
+
+        private fun <T> MutableList<T>.add(one: T, most: Int) {
+            if (size == most) throw tooLong()
+            add(one)
+        }
+    }
+
+    /** The samples in columns, as they come. Cadence is as written, for one foot. */
+    private class Records {
+        private var n = 0
+        private var at = LongArray(FIRST)
+        private val columns = linkedMapOf<StreamMetric, DoubleArray>()
+
+        operator fun plusAssign(r: RecordMesg) {
+            val time = r.timestamp ?: return
+            if (n == MOST_SAMPLES) throw tooLong()
+            if (n == at.size) {
+                at = at.copyOf(n * 2)
+                columns.replaceAll { _, old -> DoubleArray(n * 2) { if (it < n) old[it] else Double.NaN } }
+            }
+            at[n] = time.toInstant().epochSeconds
             val lat = r.positionLat?.let { it * SEMICIRCLES_TO_DEGREES }
             val lng = r.positionLong?.let { it * SEMICIRCLES_TO_DEGREES }
             if (lat != null && lng != null && abs(lat) <= 90 && abs(lng) <= 180) {
-                col(StreamMetric.LAT)[i] = lat
-                col(StreamMetric.LNG)[i] = lng
+                put(StreamMetric.LAT, lat)
+                put(StreamMetric.LNG, lng)
             }
-            r.distance?.let { col(StreamMetric.DISTANCE)[i] = it.toDouble() }
-            (r.enhancedSpeed ?: r.speed)?.let { col(StreamMetric.SPEED)[i] = it.toDouble() }
-            r.heartRate?.toInt()?.takeIf { it > 0 }?.let { col(StreamMetric.HR)[i] = it.toDouble() }
-            if (cadenceUnit != null) {
-                cadence(r.cadence, r.fractionalCadence, cadenceUnit)?.let { col(StreamMetric.CADENCE)[i] = it }
-            }
-            (r.enhancedAltitude ?: r.altitude)?.let { col(StreamMetric.ALTITUDE)[i] = it.toDouble() }
-            r.power?.let { col(StreamMetric.POWER)[i] = it.toDouble() }
-            r.temperature?.let { col(StreamMetric.TEMPERATURE)[i] = it.toDouble() }
+            put(StreamMetric.DISTANCE, r.distance)
+            put(StreamMetric.SPEED, r.enhancedSpeed ?: r.speed)
+            put(StreamMetric.HR, r.heartRate?.takeIf { it > 0 })
+            put(StreamMetric.CADENCE, cadence(r.cadence, r.fractionalCadence, CadenceUnit.RPM))
+            put(StreamMetric.ALTITUDE, r.enhancedAltitude ?: r.altitude)
+            put(StreamMetric.POWER, r.power)
+            put(StreamMetric.TEMPERATURE, r.temperature)
+            n++
         }
-        return Samples(time, cols)
+
+        private fun put(metric: StreamMetric, value: Number?) {
+            if (value != null) columns.getOrPut(metric) { DoubleArray(at.size) { Double.NaN } }[n] = value.toDouble()
+        }
+
+        /** In the order of their times, which is nearly always how they came. */
+        fun samples(startAt: Instant, cadenceUnit: CadenceUnit?): Samples {
+            val order = if ((1 until n).all { at[it - 1] <= at[it] }) null else (0 until n).sortedBy { at[it] }
+            fun place(i: Int) = order?.get(i) ?: i
+            val feet = if (cadenceUnit == CadenceUnit.STEPS_PER_MIN) 2 else 1
+            return Samples(
+                DoubleArray(n) { (at[place(it)] - startAt.epochSeconds).toDouble() },
+                columns.filterKeys { it != StreamMetric.CADENCE || cadenceUnit != null }.mapValues { (metric, values) ->
+                    val times = if (metric == StreamMetric.CADENCE) feet else 1
+                    DoubleArray(n) { values[place(it)] * times }
+                },
+            )
+        }
     }
 
     private fun DateTime.toInstant(): Instant = instant.toKotlinInstant()
+
+    private fun tooLong() = FitFileException("This file is longer than an activity.")
 
     private fun ratio(a: Double?, b: Double?): Double? = if (a != null && b != null && b > 0) a / b else null
 

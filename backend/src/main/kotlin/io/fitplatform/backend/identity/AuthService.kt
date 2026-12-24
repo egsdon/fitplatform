@@ -56,6 +56,7 @@ class AuthService(
     private val tx: TransactionTemplate,
     private val clock: Clock,
     private val guesses: Guesses,
+    private val shutOut: ShutOut,
 ) {
     private val log = LoggerFactory.getLogger(javaClass)
     private val random = SecureRandom()
@@ -156,7 +157,7 @@ class AuthService(
             if (user == null || !codes.use(email, CodePurpose.PASSWORD)) throw wrongCode("code")
             val now = now()
             users.savePassword(user.id, passwordEncoder.encode(req.newPassword)!!, now)
-            val ended = refreshTokens.revokeOthers(user.id, null, now)
+            val ended = end(user.id, null, now)
             log.info("Password reset for user {}; {} sign-ins ended", user.id, ended)
             issueTokens(user.id, familyId = Uuid7.next(), now)
         }!!
@@ -172,6 +173,7 @@ class AuthService(
         val row = refreshTokens.findByHash(hash(refreshToken)) ?: throw invalidRefresh()
         if (row.revokedAt != null || !refreshTokens.revoke(row.id, now)) {
             val revoked = refreshTokens.revokeFamily(row.familyId, now)
+            shutOut.end(listOf(row.familyId))
             log.warn("Refresh token reuse for user {}; revoked {} tokens in family {}", row.userId, revoked, row.familyId)
             throw invalidRefresh()
         }
@@ -184,11 +186,16 @@ class AuthService(
     fun logout(refreshToken: String, pushToken: String? = null) {
         val row = refreshTokens.findByHash(hash(refreshToken)) ?: return
         refreshTokens.revokeFamily(row.familyId, now())
+        shutOut.end(listOf(row.familyId))
         if (pushToken != null) pushDevices.remove(row.userId, pushToken)
     }
 
     /** Ends every sign-in, on all devices. */
-    fun signOutEverywhere(userId: UUID): Int = refreshTokens.revokeOthers(userId, null, now())
+    @Transactional
+    fun signOutEverywhere(userId: UUID): Int = end(userId, null, now())
+
+    /** Ends every sign-in of [userId] but [keep], and says how many those were. */
+    private fun end(userId: UUID, keep: UUID?, now: Instant): Int = refreshTokens.revokeOthers(userId, keep, now).also(shutOut::end).size
 
     /** Every sign-in ends with the old password, but the one [ChangePasswordRequest.refreshToken] belongs to. */
     @Transactional
@@ -200,7 +207,7 @@ class AuthService(
         val now = now()
         users.savePassword(userId, passwordEncoder.encode(req.newPassword)!!, now)
         val here = req.refreshToken?.let { refreshTokens.findByHash(hash(it)) }?.takeIf { it.userId == userId }?.familyId
-        val ended = refreshTokens.revokeOthers(userId, here, now)
+        val ended = end(userId, here, now)
         log.info("Password changed for user {}; {} other sign-ins ended", userId, ended)
     }
 
@@ -226,6 +233,7 @@ class AuthService(
             .issuedAt(now.toJavaInstant())
             .expiresAt((now + accessTtl).toJavaInstant())
             .id(Uuid7.next().toString())
+            .claim(ShutOut.SESSION, familyId.toString())
             .build()
         val header = JwsHeader.with(MacAlgorithm.HS256).build()
         val accessToken = jwtEncoder.encode(JwtEncoderParameters.from(header, claims)).tokenValue

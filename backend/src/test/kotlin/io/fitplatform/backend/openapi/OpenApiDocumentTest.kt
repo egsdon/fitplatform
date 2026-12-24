@@ -615,7 +615,9 @@ class OpenApiDocumentTest : IntegrationTest() {
         api.call("activityList", 401, get(ApiPaths.ACTIVITIES))
         api.call("syncChanges", 400, get(ApiPaths.SYNC_CHANGES, token).param("limit", "0"))
 
-        api.call("authLogout", 204, post(ApiPaths.AUTH_LOGOUT, LogoutRequest(tokens.refreshToken)))
+        // Another sign-in: this one is still needed, and signing out ends its access token too.
+        val elsewhere = perform(post(ApiPaths.AUTH_LOGIN, LoginRequest(email, password))).decode<TokenResponse>()
+        api.call("authLogout", 204, post(ApiPaths.AUTH_LOGOUT, LogoutRequest(elsewhere.refreshToken)))
 
         // Last, as it ends the account: its access token still verifies until it expires, but finds nothing.
         api.call("accountExport", 200, get(ApiPaths.ME_EXPORT, token))

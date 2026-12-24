@@ -39,6 +39,18 @@ class LimitsTest : IntegrationTest() {
     }
 
     @Test
+    fun `only where files go may a request be as large as a file`() {
+        fun send(to: String): Int {
+            val request = MockHttpServletRequest("POST", to).apply { contentType = "multipart/form-data; boundary=x"; setContent(ByteArray(BodyLimitFilter.MOST.toInt() + 1)) }
+            val response = MockHttpServletResponse()
+            BodyLimitFilter().doFilter(request, response) { _, _ -> }
+            return response.status
+        }
+        for (path in listOf(ApiPaths.ACTIVITIES_IMPORT, ApiPaths.ME_PHOTO, ApiPaths.activityPhotos("1"))) assertEquals(200, send(path), path)
+        for (path in listOf(ApiPaths.AUTH_LOGIN, ApiPaths.AUTH_REGISTER, ApiPaths.ACTIVITIES, "/watch/photos")) assertEquals(413, send(path), path)
+    }
+
+    @Test
     fun `whoever holds someone's phone can't guess the password on it`() {
         val me = register(password = PASSWORD)
         // Two rounds' worth, as a new ten minutes may begin in between.

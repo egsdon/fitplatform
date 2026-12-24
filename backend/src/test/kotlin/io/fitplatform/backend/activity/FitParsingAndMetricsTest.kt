@@ -84,6 +84,20 @@ class FitParsingAndMetricsTest {
     }
 
     @Test
+    fun `a small file made of more samples than any activity has is refused before it fills the memory`() {
+        val problem = assertFailsWith<FitFileException> { FitActivityParser.parse(FitFixtures.samplesOnly(FitActivityParser.MOST_SAMPLES + 1)) }
+        assertContains(problem.message!!, "longer than an activity")
+    }
+
+    @Test
+    fun `samples written out of order are put in order`() {
+        val s = FitActivityParser.parse(FitFixtures.activity(FitFixtures.Spec(backwards = true))).samples
+        assertEquals(run.samples.time.toList(), s.time.toList())
+        assertEquals(run.samples[StreamMetric.LAT]!!.toList(), s[StreamMetric.LAT]!!.toList())
+        assertEquals(run.samples[StreamMetric.CADENCE]!!.toList(), s[StreamMetric.CADENCE]!!.toList())
+    }
+
+    @Test
     fun `an interval session parses into laps, splits and efforts that match its plan`() {
         val bytes = FitFixtures.intervalRun()
         // Set FIT_DEMO_OUT to a file path to get this run for importing into the app by hand.

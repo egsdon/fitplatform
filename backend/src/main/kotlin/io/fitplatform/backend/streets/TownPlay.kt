@@ -147,7 +147,8 @@ class TownPlay(
         val line = part.map { track.points[it] }
         if (metersOver(town.lat to town.lng, line.first()) > AROUND_M) throw refuse("This isn't in your town")
         // Everyone in town sees it: it mustn't begin or end at this runner's door.
-        val doors = listOf(track.points.first(), track.points.last()).map { (la, ln) -> Doorstep.around(userId, la, ln) }
+        val door = Doorstep.of(jdbc, userId)
+        val doors = listOf(track.points.first(), track.points.last()).map { (la, ln) -> Doorstep.around(door, la, ln) }
         if (line.any { p -> doors.any { metersOver(it, p) <= Doorstep.HIDDEN_M } }) throw refuse("Too close to where your run starts or ends")
         if (segments(town.id).count { it.userId == userId } >= EACH) throw refuse("You have $EACH segments: take one away first")
         val at = town.map.along(DoubleArray(line.size) { line[it].first }, DoubleArray(line.size) { line[it].second })

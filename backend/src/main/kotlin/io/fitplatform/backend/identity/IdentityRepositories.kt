@@ -84,10 +84,15 @@ class RefreshTokenRepository(private val jdbc: JdbcClient) {
         jdbc.sql("update refresh_token set revoked_at = :now where id = :id and revoked_at is null")
             .param("id", id).param("now", now.toOffsetDateTime()).update() == 1
 
-    /** Revokes every token of [userId] but those of [keepFamily]; all of them when that is null. */
-    fun revokeOthers(userId: UUID, keepFamily: UUID?, now: Instant): Int =
-        jdbc.sql("update refresh_token set revoked_at = :now where user_id = :u and revoked_at is null and family_id is distinct from cast(:keep as uuid)")
-            .param("u", userId).param("keep", keepFamily?.toString()).param("now", now.toOffsetDateTime()).update()
+    /** Revokes every token of [userId] but those of [keepFamily]; all of them when that is null. Answers with the families that ended. */
+    fun revokeOthers(userId: UUID, keepFamily: UUID?, now: Instant): List<UUID> =
+        jdbc.sql("update refresh_token set revoked_at = :now where user_id = :u and revoked_at is null and family_id is distinct from cast(:keep as uuid) returning family_id")
+            .param("u", userId).param("keep", keepFamily?.toString()).param("now", now.toOffsetDateTime()).query { rs, _ -> rs.uuid("family_id") }.list().distinct()
+
+    /** Families that ended since [since]: something was revoked, and nothing in them goes on. */
+    fun endedSince(since: Instant): List<UUID> =
+        jdbc.sql("select family_id from refresh_token group by family_id having max(revoked_at) >= :since and count(*) = count(revoked_at)")
+            .param("since", since.toOffsetDateTime()).query { rs, _ -> rs.uuid("family_id") }.list()
 
     fun revokeFamily(familyId: UUID, now: Instant): Int =
         jdbc.sql("update refresh_token set revoked_at = :now where family_id = :family and revoked_at is null")

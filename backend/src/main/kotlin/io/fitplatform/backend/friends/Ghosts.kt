@@ -9,13 +9,13 @@ import kotlin.math.roundToInt
 
 /** Makes a run something to race: its way without both ends, and when the runner was where. */
 internal object Ghosts {
-    /** The points and the seconds at each, or null when too little is left. [whole]: for the runner alone, who knows where they live. */
-    fun of(runner: UUID, at: DoubleArray?, lat: DoubleArray?, lng: DoubleArray?, whole: Boolean = false): Pair<List<Pair<Double, Double>>, List<Int>>? {
+    /** The points and the seconds at each, or null when too little is left. [door]: the runner's, see [Doorstep]; null for the runner alone, who sees all of it. */
+    fun of(door: UUID?, at: DoubleArray?, lat: DoubleArray?, lng: DoubleArray?): Pair<List<Pair<Double, Double>>, List<Int>>? {
         if (at == null || lat == null || lng == null) return null
         val valid = lat.indices.filter { it < at.size && it < lng.size && at[it].isFinite() && lat[it].isFinite() && lng[it].isFinite() }
         if (valid.isEmpty()) return null
-        val doors = listOf(valid.first(), valid.last()).map { Doorstep.around(runner, lat[it], lng[it]) }
-        fun away(i: Int) = whole || doors.all { (la, ln) -> meters(lat[i], lng[i], la, ln) > Doorstep.HIDDEN_M }
+        val doors = if (door == null) emptyList() else listOf(valid.first(), valid.last()).map { Doorstep.around(door, lat[it], lng[it]) }
+        fun away(i: Int) = doors.all { (la, ln) -> meters(lat[i], lng[i], la, ln) > Doorstep.HIDDEN_M }
         val from = valid.indexOfFirst(::away)
         val to = valid.indexOfLast(::away)
         if (from < 0) return null

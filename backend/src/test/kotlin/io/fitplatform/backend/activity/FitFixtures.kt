@@ -1,6 +1,7 @@
 package io.fitplatform.backend.activity
 
 import com.garmin.fit.Activity
+import com.garmin.fit.CRC
 import com.garmin.fit.DateTime
 import com.garmin.fit.DeviceInfoMesg
 import com.garmin.fit.ExerciseCategory
@@ -19,6 +20,8 @@ import com.garmin.fit.SetMesg
 import com.garmin.fit.SetType
 import com.garmin.fit.Sport
 import com.garmin.fit.SubSport
+import java.nio.ByteBuffer
+import java.nio.ByteOrder
 import java.nio.file.Files
 import java.time.Instant
 import kotlin.math.roundToLong
@@ -51,9 +54,26 @@ object FitFixtures {
         val fileType: File = File.ACTIVITY,
         /** Recorded on a Garmin FR965; otherwise on a Wahoo bike computer. */
         val garmin: Boolean = true,
+        /** The last sample first, as no watch writes them. */
+        val backwards: Boolean = false,
     )
 
     private const val DEGREES_TO_SEMICIRCLES = 2147483648.0 / 180.0
+
+    /** [n] samples of nothing but a time, five bytes each. */
+    fun samplesOnly(n: Int): ByteArray {
+        val body = ByteBuffer.allocate(12 + n * 5).order(ByteOrder.LITTLE_ENDIAN)
+        // What a sample (message 20) looks like: one field, the time (253), a whole number of 4 bytes.
+        body.put(0x40).put(0).put(0).putShort(20).put(1).put(253.toByte()).put(4).put(0x86.toByte())
+        repeat(n) { body.put(0).putInt(1_100_000_000 + it) }
+        val data = body.array().copyOf(body.position())
+        val head = ByteBuffer.allocate(14).order(ByteOrder.LITTLE_ENDIAN).put(14).put(0x20).putShort(2100).putInt(data.size).put(".FIT".toByteArray())
+        head.putShort(crc(head.array().copyOf(12)).toShort())
+        val file = head.array() + data
+        return file + ByteBuffer.allocate(2).order(ByteOrder.LITTLE_ENDIAN).putShort(crc(file).toShort()).array()
+    }
+
+    private fun crc(bytes: ByteArray) = bytes.fold(0) { crc, b -> CRC.get16(crc, b) }
 
     fun activity(spec: Spec = Spec()): ByteArray {
         val v = spec.speedMps
@@ -90,7 +110,7 @@ object FitFixtures {
             deviceIndex = 0
             softwareVersion = 19.21f
         }
-        for ((t, d, hr) in samples) {
+        for ((t, d, hr) in if (spec.backwards) samples.reversed() else samples) {
             messages += RecordMesg().apply {
                 timestamp = dt(spec.start.plusSeconds(t))
                 distance = d.toFloat()

@@ -30,6 +30,7 @@ import java.time.Instant
 import java.util.UUID
 import java.util.zip.ZipEntry
 import java.util.zip.ZipOutputStream
+import kotlin.random.Random
 import kotlin.test.assertContains
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -210,6 +211,26 @@ class ActivityApiTest : IntegrationTest() {
         assertEquals(ImportStatus.IMPORTED, byName.getValue("export/part2.zip/ride.fit").status)
         assertContains(byName.getValue("export/workout.fit").message!!, "not an activity")
         assertContains(byName.getValue("export/broken.fit").message!!, "damaged")
+    }
+
+    @Test
+    fun `a file in a ZIP that no activity is as large as is skipped, but not a ZIP that large`() {
+        val token = register().accessToken
+        val huge = 33 * 1024 * 1024
+        val inside = zip("noise.bin" to Random(1).nextBytes(huge), "walk.fit" to walk)
+        val result = importOk(token, "export.zip", zip("zeros.fit" to run.copyOf(huge), "part.zip" to inside, "run.fit" to run))
+        assertEquals(listOf("part.zip/walk.fit", "run.fit"), result.items.map { it.fileName })
+        assertEquals(listOf(2, 0, 2), listOf(result.imported, result.failed, result.skipped))
+    }
+
+    @Test
+    fun `a ZIP that unpacks to far more than it is stops at the limit`() {
+        val token = register().accessToken
+        val zeros = ByteArray(200 * 1024 * 1024)
+        for (name in listOf("bin", "folder/")) {
+            val problem = upload(token, "bomb.zip", zip("one.zip" to zip(*Array(6) { "$it.$name" to zeros }))).problem(422)
+            assertContains(problem.detail!!, "unpacks to more than", message = name)
+        }
     }
 
     @Test

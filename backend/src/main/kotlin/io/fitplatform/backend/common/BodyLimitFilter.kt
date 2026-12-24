@@ -1,5 +1,6 @@
 package io.fitplatform.backend.common
 
+import io.fitplatform.contracts.api.ApiPaths
 import io.fitplatform.contracts.api.error.ApiProblem
 import io.fitplatform.contracts.api.error.ErrorCodes
 import jakarta.servlet.FilterChain
@@ -22,7 +23,8 @@ import java.io.IOException
 @Component
 @Order(Ordered.HIGHEST_PRECEDENCE)
 class BodyLimitFilter : OncePerRequestFilter() {
-    override fun shouldNotFilter(request: HttpServletRequest): Boolean = request.contentType?.startsWith("multipart/", ignoreCase = true) == true
+    override fun shouldNotFilter(request: HttpServletRequest): Boolean =
+        request.contentType?.startsWith("multipart/", ignoreCase = true) == true && (request.requestURI in UPLOADS || PHOTOS.matches(request.requestURI))
 
     override fun doFilterInternal(request: HttpServletRequest, response: HttpServletResponse, chain: FilterChain) {
         if (request.contentLengthLong > MOST) return refuse(response)
@@ -64,5 +66,9 @@ class BodyLimitFilter : OncePerRequestFilter() {
 
     companion object {
         const val MOST = 1024L * 1024
+
+        /** Only for those signed in: anyone else is turned away before the file is read. */
+        private val UPLOADS = setOf(ApiPaths.ACTIVITIES_IMPORT, ApiPaths.ME_PHOTO)
+        private val PHOTOS = Regex(ApiPaths.activityPhotos("[^/]+"))
     }
 }

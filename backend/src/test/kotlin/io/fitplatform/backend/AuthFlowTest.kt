@@ -1,6 +1,7 @@
 package io.fitplatform.backend
 
 import io.fitplatform.contracts.api.ApiPaths
+import io.fitplatform.contracts.api.account.ChangePasswordRequest
 import io.fitplatform.contracts.api.auth.LoginRequest
 import io.fitplatform.contracts.api.auth.LogoutRequest
 import io.fitplatform.contracts.api.auth.RefreshRequest
@@ -12,6 +13,7 @@ import org.junit.jupiter.api.Test
 import org.springframework.http.MediaType
 import org.springframework.test.web.servlet.request.MockMvcRequestBuilders
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertNotEquals
 import kotlin.test.assertTrue
 
@@ -57,6 +59,30 @@ class AuthFlowTest : IntegrationTest() {
         assertEquals(204, logout.response.status)
         val refresh = perform(post(ApiPaths.AUTH_REFRESH, RefreshRequest(tokens.refreshToken)))
         assertEquals(ErrorCodes.INVALID_REFRESH_TOKEN, refresh.problem(401).code)
+    }
+
+    @Test
+    fun `a session that ended is over at once, and the others go on`() {
+        val email = uniqueEmail()
+        val here = register(email = email, password = "correct horse battery")
+        fun login(password: String = "correct horse battery") = perform(post(ApiPaths.AUTH_LOGIN, LoginRequest(email, password))).decode<TokenResponse>()
+        fun works(who: TokenResponse) = perform(get(ApiPaths.ME_PROFILE, who.accessToken)).response.status == 200
+        val lost = login()
+        val there = login()
+        assertEquals(listOf(true, true, true), listOf(here, lost, there).map(::works))
+
+        perform(post(ApiPaths.AUTH_LOGOUT, LogoutRequest(lost.refreshToken)))
+        assertEquals(listOf(true, false, true), listOf(here, lost, there).map(::works), "signed out")
+
+        perform(post(ApiPaths.ME_PASSWORD, ChangePasswordRequest("correct horse battery", "a new battery staple", here.refreshToken), here.accessToken))
+        assertEquals(listOf(true, false, false), listOf(here, lost, there).map(::works), "the password changed")
+
+        val stolen = login("a new battery staple")
+        val next = perform(post(ApiPaths.AUTH_REFRESH, RefreshRequest(stolen.refreshToken))).decode<TokenResponse>()
+        assertTrue(works(next))
+        perform(post(ApiPaths.AUTH_REFRESH, RefreshRequest(stolen.refreshToken))).problem(401)
+        assertFalse(works(next), "a used token came back, so someone else may have it")
+        assertTrue(works(here))
     }
 
     @Test

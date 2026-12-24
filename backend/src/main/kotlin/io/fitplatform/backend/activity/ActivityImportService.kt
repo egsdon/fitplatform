@@ -23,6 +23,9 @@ import org.springframework.dao.DuplicateKeyException
 import org.springframework.http.HttpStatus
 import org.springframework.stereotype.Service
 import java.io.ByteArrayInputStream
+import java.io.InputStream
+import java.io.OutputStream
+import java.io.SequenceInputStream
 import java.time.Clock
 import java.time.DateTimeException
 import java.time.ZoneId
@@ -63,7 +66,7 @@ class ActivityImportService(
         val items = mutableListOf<ImportItemDto>()
         var skipped = 0
         when {
-            isZip(bytes) -> skipped = walkZip(bytes, prefix = "", depth = 0, budget = ZipBudget()) { name, entry ->
+            isZip(bytes) -> skipped = walkZip(ByteArrayInputStream(bytes), prefix = "", depth = 0, budget = ZipBudget()) { name, entry ->
                 items += importOne(ctx, name, entry)
             }
             FitActivityParser.looksLikeFit(bytes) || GpxParser.looksLikeGpx(bytes) -> items += importOne(ctx, fileName, bytes)
@@ -156,9 +159,26 @@ class ActivityImportService(
 
     private class ZipBudget(var entries: Int = 0, var bytes: Long = 0)
 
-    /** Calls [onFit] for every FIT or GPX file, descending into ZIPs inside the ZIP. Returns the count of other files. */
+    /** One file of a ZIP as it unpacks. All of it counts, also what nobody keeps: a small ZIP can unpack for hours. */
+    private inner class Unpacked(private val zip: InputStream, private val budget: ZipBudget) : InputStream() {
+        private fun count(n: Int) {
+            budget.bytes += n
+            if (budget.bytes > MAX_UNZIPPED_BYTES) throw unsupported("The ZIP unpacks to more than ${MAX_UNZIPPED_BYTES / MIB} MB. Import it in parts.")
+        }
+
+        override fun read(): Int = zip.read().also { if (it >= 0) count(1) }
+        override fun read(b: ByteArray, off: Int, len: Int): Int = zip.read(b, off, len).also { if (it > 0) count(it) }
+
+        /** The ZIP goes on with its next file. */
+        override fun close() = Unit
+    }
+
+    /**
+     * Calls [onFit] for every FIT or GPX file, descending into ZIPs inside the ZIP. Returns the count of other files. Only
+     * one file is in memory at a time, and none larger than [MAX_FILE_BYTES].
+     */
     private fun walkZip(
-        zip: ByteArray,
+        zip: InputStream,
         prefix: String,
         depth: Int,
         budget: ZipBudget,
@@ -166,23 +186,21 @@ class ActivityImportService(
     ): Int {
         var skipped = 0
         try {
-            ZipInputStream(ByteArrayInputStream(zip)).use { input ->
+            ZipInputStream(zip).use { input ->
                 while (true) {
                     val entry = input.nextEntry ?: break
-                    if (entry.isDirectory) continue
                     if (++budget.entries > MAX_ZIP_ENTRIES) throw unsupported("The ZIP has more than $MAX_ZIP_ENTRIES files.")
-                    val data = input.readNBytes(MAX_FILE_BYTES + 1)
-                    budget.bytes += data.size
-                    if (budget.bytes > MAX_UNZIPPED_BYTES) {
-                        throw unsupported("The ZIP unpacks to more than ${MAX_UNZIPPED_BYTES / MIB} MB. Import it in parts.")
-                    }
+                    val unpacked = Unpacked(input, budget)
+                    val start = unpacked.readNBytes(HEAD_BYTES)
+                    val whole = SequenceInputStream(ByteArrayInputStream(start), unpacked)
                     val name = prefix + entry.name
                     when {
-                        data.size > MAX_FILE_BYTES -> skipped++
-                        isZip(data) && depth < MAX_ZIP_DEPTH -> skipped += walkZip(data, "$name/", depth + 1, budget, onFit)
-                        FitActivityParser.looksLikeFit(data) || GpxParser.looksLikeGpx(data) -> onFit(name, data)
-                        else -> skipped++
+                        entry.isDirectory -> Unit
+                        isZip(start) && depth < MAX_ZIP_DEPTH -> skipped += walkZip(whole, "$name/", depth + 1, budget, onFit)
+                        !FitActivityParser.looksLikeFit(start) && !GpxParser.looksLikeGpx(start) -> skipped++
+                        else -> whole.readNBytes(MAX_FILE_BYTES + 1).let { if (it.size > MAX_FILE_BYTES) skipped++ else onFit(name, it) }
                     }
+                    unpacked.transferTo(OutputStream.nullOutputStream())
                 }
             }
         } catch (e: ZipException) {
@@ -204,7 +222,12 @@ class ActivityImportService(
         private const val SAME_TIME = "You already have an activity from that time."
         private const val ALREADY_IMPORTED = "You already imported this file."
         private const val MIB = 1024 * 1024
-        private const val MAX_FILE_BYTES = 64 * MIB
+
+        /** A day of running at a point a second is a fraction of it. */
+        private const val MAX_FILE_BYTES = 32 * MIB
+
+        /** Enough to see what kind of file it is. */
+        private const val HEAD_BYTES = 4096
         private const val MAX_UNZIPPED_BYTES = 1024L * MIB
         private const val MAX_ZIP_ENTRIES = 20_000
         private const val MAX_ZIP_DEPTH = 2

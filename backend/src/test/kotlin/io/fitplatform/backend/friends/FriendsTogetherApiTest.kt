@@ -28,8 +28,12 @@ import io.fitplatform.contracts.api.friends.RivalRequest
 import io.fitplatform.contracts.api.friends.RunSharingRequest
 import io.fitplatform.contracts.rank.Challenges
 import java.util.UUID
+import kotlin.math.abs
 import kotlin.math.cos
 import kotlin.math.hypot
+import kotlin.math.sin
+import kotlin.math.sqrt
+import kotlin.random.Random
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -215,6 +219,26 @@ class FriendsTogetherApiTest : IntegrationTest() {
         perform(delete(ApiPaths.friend(me.userId), ana.accessToken))
         assertEquals(listOf("Me", "Ana"), friends(ana).cheers.single().comments.map { it.name }, "what was said stays until she takes it away")
         say(me, run.id, "Still here?").problem(404)
+    }
+
+    @Test
+    fun `where someone lives can't be worked out from their id`() {
+        val me = register(displayName = "Me")
+        // By chance one guess may come close to a home, but not each of them.
+        val off = (1..4).map { n ->
+            val ana = register(displayName = "Ana$n")
+            befriend(ana, me)
+            run(ana, Clock.System.now(), 5_200.0)
+            share(ana, true)
+            val seen = decodePolyline(perform(get(ApiPaths.friendsGhost(friends(me).runs.single { it.name == "Ana$n" }.id), me.accessToken)).decode<GhostDto>().line).first()
+            // What the server did once: the same way off for an id, for whoever knows it. The home is where that circle ends at what is seen.
+            val random = Random(UUID.fromString(ana.userId).leastSignificantBits)
+            val way = random.nextDouble(2 * Math.PI)
+            val far = random.nextDouble(100.0, 250.0)
+            val guess = seen.first - (far * cos(way) + sqrt(400.0 * 400 - (far * sin(way)).let { it * it })) / 111_320
+            abs(guess - 44.8) * 111_320
+        }
+        assertTrue(off.any { it > 15 }, "$off m from their homes")
     }
 
     @Test

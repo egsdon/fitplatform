@@ -12,6 +12,7 @@ import io.fitplatform.backend.common.uuid
 import io.fitplatform.backend.plus.PlusService
 import io.fitplatform.backend.rank.RunnerPoints
 import io.fitplatform.backend.safety.Decent
+import io.fitplatform.backend.streets.Doorstep
 import io.fitplatform.contracts.api.activity.StreamMetric
 import io.fitplatform.contracts.api.error.ErrorCodes
 import io.fitplatform.contracts.api.error.FieldError
@@ -257,7 +258,7 @@ class FriendRuns(private val jdbc: JdbcClient, private val activities: ActivityR
 
     private fun track(activity: UUID, runner: UUID, whole: Boolean): Track? {
         val streams = activities.streams(activity, setOf(StreamMetric.TIME_OFFSET, StreamMetric.LAT, StreamMetric.LNG)).associate { it.metric to it.values }
-        return Ghosts.of(runner, streams[StreamMetric.TIME_OFFSET], streams[StreamMetric.LAT], streams[StreamMetric.LNG], whole)?.let { (points, seconds) -> Track(points, seconds) }
+        return Ghosts.of(if (whole) null else Doorstep.of(jdbc, runner), streams[StreamMetric.TIME_OFFSET], streams[StreamMetric.LAT], streams[StreamMetric.LNG])?.let { (points, seconds) -> Track(points, seconds) }
     }
 
     private fun ghost(activity: UUID, runner: UUID, name: String, whole: Boolean): GhostDto {

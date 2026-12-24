@@ -1,5 +1,7 @@
 package io.fitplatform.shared.di
 
+import io.fitplatform.shared.town.StreetViewModel
+import io.fitplatform.shared.town.TownViewModel
 import io.fitplatform.shared.CrashReports
 import io.fitplatform.shared.Hours
 import io.fitplatform.shared.ServerLinks
@@ -101,7 +103,7 @@ import org.koin.dsl.module
 
 val sharedModule = module {
     viewModelOf(::AppViewModel)
-    viewModel { HomeViewModel(get(), get(), get(), get(), streets = get(), offlineCopies = get(), progress = get(), reminders = get(), widgets = getOrNull(), news = get(), trophies = get(), yearSeen = get(), seasons = get(), weeks = get(), recorder = get(), ranks = get()) }
+    viewModel { HomeViewModel(get(), get(), get(), get(), offlineCopies = get(), progress = get(), reminders = get(), widgets = getOrNull(), news = get(), trophies = get(), yearSeen = get(), seasons = get(), weeks = get(), recorder = get(), ranks = get()) }
     single { RunRecorder(get(), get(), get(), get(), voice = getOrNull(), strap = getOrNull(), settings = get(), games = get(), safety = get()) }
     viewModel { RecordViewModel(get(), get(), get(), get(), getOrNull(), get()) }
     single { YearSeen(get()) }
@@ -113,7 +115,7 @@ val sharedModule = module {
     viewModelOf(::AgreeViewModel)
     viewModelOf(::SafetyViewModel)
     viewModelOf(::WelcomeViewModel)
-    viewModel { FriendsViewModel(get(), get(), get(), get(), get()) }
+    viewModel { FriendsViewModel(get(), get(), get(), get(), get(), ranks = get()) }
     single { PlusBook(get(), getOrNull(), get(), onTrial = { get<MorningReminders>().refreshQuietly() }) }
     single { HomeNews(get(), get()) }
     viewModel { PlusViewModel(get(), getOrNull()) }
@@ -141,6 +143,8 @@ val sharedModule = module {
     viewModel { (area: String?) -> StreetRouteViewModel(get(), get(), get(), area) }
     viewModel { TerritoryViewModel(get(), get(), news = get(), gps = getOrNull()) }
     viewModel { StreetsViewModel(get(), get()) }
+    viewModel { TownViewModel(get(), get()) { line -> get<RunRecorder>().followWay(line) } }
+    viewModel { (name: String) -> StreetViewModel(name, get()) }
     single { GymDrafts() }
     viewModel { GymViewModel(get(), get(), get()) }
     viewModel { (id: String) -> GymEditViewModel(id, get(), get(), get(), get()) }

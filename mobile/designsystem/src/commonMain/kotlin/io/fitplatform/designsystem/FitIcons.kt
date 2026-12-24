@@ -60,6 +60,19 @@ object FitIcons {
         }
     }
 
+    val People: ImageVector by lazy {
+        line("People") {
+            circle(9f, 8.5f, 3.4f)
+            moveTo(2.8f, 19.5f)
+            curveTo(2.8f, 16.2f, 5.6f, 14.5f, 9f, 14.5f)
+            curveTo(12.4f, 14.5f, 15.2f, 16.2f, 15.2f, 19.5f)
+            moveTo(15.6f, 5.4f)
+            arcToRelative(3.4f, 3.4f, 0f, isMoreThanHalf = false, isPositiveArc = true, dx1 = 0f, dy1 = 6.3f)
+            moveTo(17.6f, 14.9f)
+            curveTo(19.9f, 15.5f, 21.2f, 17f, 21.2f, 19.5f)
+        }
+    }
+
     val Profile: ImageVector by lazy {
         line("Profile") {
             moveTo(8f, 8f)

@@ -1,9 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- Albanian. What is left out here is the same as in values/strings.xml. -->
 <resources>
-    <string name="tab_activities">Lajme</string>
-    <string name="tab_progress">Progresi</string>
-    <string name="tab_home">Kreu</string>
     <string name="tab_me">Unë</string>
     <string name="tab_plan">Plani</string>
     <string name="tab_record">Regjistro</string>
@@ -21,7 +18,6 @@
     </plurals>
     <string name="climb_level">Barabar me %1$s</string>
     <string name="climb_new_week">Vrapimi i parë merr kryesimin</string>
-    <string name="climb_enough">Mjafton vrapimi i sotëm.</string>
     <plurals name="climb_days">
         <item quantity="one">Dita e fundit.</item>
         <item quantity="other">Edhe %1$d ditë.</item>
@@ -272,8 +268,6 @@
     <string name="race_tip_morning">Ha tri orë para dhe nisu qetë.</string>
     <string name="race_runs_left">vrapime të mbetura</string>
     <string name="race_see_plan">Shiko planin</string>
-    <string name="best_time">Ora më e mirë për vrapim</string>
-    <string name="best_time_other">Në %1$s</string>
     <string name="best_now">Tani</string>
     <string name="best_dry">Thatë</string>
     <string name="best_rain">Shi</string>
@@ -412,7 +406,6 @@
     <string name="way_find">Shko te vija e bardhë</string>
     <string name="record_card_running">Po regjistrohet, %1$s</string>
     <string name="record_card_paused">Në pauzë, %1$s</string>
-    <string name="record_card_line">Përfundo ose vazhdo</string>
     <plurals name="record_waiting">
         <item quantity="one">%1$d regjistrim pret internetin.</item>
         <item quantity="other">%1$d regjistrime presin internetin.</item>
@@ -659,7 +652,6 @@
     <string name="calendar_nothing_planned">Asgjë e planifikuar</string>
     <string name="calendar_plan_start">Nisja e planit</string>
     <string name="year_ready">%1$s-a jote është gati</string>
-    <string name="first_week">Java jote e parë</string>
     <string name="week_done_title">Java %1$d u krye</string>
     <plurals name="week_done_runs">
         <item quantity="one">%1$d nga %2$d vrapim</item>
@@ -1311,7 +1303,6 @@
     <string name="home_start_run">Nis vrapimin</string>
     <string name="home_first_run">Regjistro një vrapim</string>
     <string name="friends_title">Shokët</string>
-    <string name="friends_place">Vendi %1$d nga %2$d këtë javë</string>
     <string name="friends_week">Pikët e kësaj jave</string>
     <string name="friends_note">Shokë janë dy që ndjekin njëri-tjetrin.</string>
     <string name="friends_none_title">Ende pa shokë këtu</string>
@@ -1390,8 +1381,6 @@
     <string name="battle_lost">%1$s fitoi</string>
     <string name="battle_draw">Barazim me %1$s</string>
     <string name="settings_watch">Ora</string>
-    <string name="progress_explore">Eksploro</string>
-    <string name="progress_so_far">Deri tani</string>
     <string name="challenges_title">Sfidat e kësaj jave</string>
     <string name="challenge_days">Vrapo në %1$d ditë</string>
     <string name="challenge_minutes">Vrapo %1$d minuta gjithsej</string>
@@ -1645,7 +1634,6 @@
     <string name="territory_rule">Zona i takon atij që mban më shumë rrugë në të.</string>
     <string name="territory_you">Ti</string>
     <string name="territory_ranking">Kush mban më shumë</string>
-    <string name="territory_risk_text">Në rrezik: %1$s</string>
     <string name="territory_map">Harta se kush mban çdo pjesë të qytetit</string>
     <string name="territory_offline">Harta kërkon lidhje</string>
     <string name="territory_way">Rruga për atje</string>
@@ -1713,4 +1701,46 @@
         <item quantity="one">%1$d orë më parë</item>
         <item quantity="other">%1$d orë më parë</item>
     </plurals>
+
+    <string name="tab_town">Qyteti</string>
+    <string name="tab_people">Njerëzit</string>
+    <string name="tab_you">Ti</string>
+    <plurals name="town_hold">
+        <item quantity="one">Mban %1$d rrugë</item>
+        <item quantity="other">Mban %1$d rrugë</item>
+    </plurals>
+    <plurals name="town_loose">
+        <item quantity="one">%1$d po të ikën.</item>
+        <item quantity="other">%1$d po të ikin.</item>
+    </plurals>
+    <string name="town_picture">Qyteti yt nga lart. Hap hartën.</string>
+    <string name="sign_tonight">Ikën sonte</string>
+    <string name="town_usual_run">Vrapimi yt i zakonshëm</string>
+    <string name="town_saves">Kjo xhiro shpëton %1$s.</string>
+    <string name="town_and_more">%1$s dhe %2$d të tjera</string>
+    <string name="town_run_loop">Vrapo këtë xhiro</string>
+    <string name="town_just_run">Thjesht vrapo</string>
+    <string name="town_best_time">Koha më e mirë për vrap: %1$s, %2$s</string>
+    <string name="town_play_line">Shiko kush mban cilën rrugë</string>
+    <string name="town_open_map">Hap hartën</string>
+    <plurals name="street_days_ran">
+        <item quantity="one">E vrapove %1$d ditë</item>
+        <item quantity="other">E vrapove %1$d ditë</item>
+    </plurals>
+    <string name="street_last_days">Në 30 ditët e fundit</string>
+    <plurals name="street_rival_needs">
+        <item quantity="one">%1$s: edhe %2$d vrapim</item>
+        <item quantity="other">%1$s: edhe %2$d vrapime</item>
+    </plurals>
+    <plurals name="street_you_need">
+        <item quantity="one">Të duhet %1$d vrapim</item>
+        <item quantity="other">Të duhen %1$d vrapime</item>
+    </plurals>
+    <string name="street_to_take">Për ta marrë</string>
+    <string name="street_to_make">Që të bëhet e jotja</string>
+    <string name="street_lamp_tonight">Llamba me rreth fiket sonte, dhe rruga ikën me të.</string>
+    <string name="street_offline">Për këtë rrugë duhet internet.</string>
+    <string name="you_runs">Vrapimet e tua</string>
+    <string name="people_latest">Vrapimet e fundit</string>
+    <string name="people_rank">Grada</string>
 </resources>

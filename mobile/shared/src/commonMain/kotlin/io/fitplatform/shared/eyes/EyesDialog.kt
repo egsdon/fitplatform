@@ -153,7 +153,7 @@ private fun Eyes(scene: EyesScene, units: UnitSystem, name: String) {
             TopPill(stringResource(if (ahead >= 0) Res.string.eyes_ahead else Res.string.eyes_behind, name, far), Modifier.align(Alignment.TopEnd).padding(start = 80.dp, top = 10.dp, end = 16.dp))
         }
         Column(Modifier.align(Alignment.BottomCenter).padding(16.dp).widthIn(max = 560.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            MapCredit(Modifier.padding(start = 6.dp), again = true)
+            MapCredit(Modifier.padding(start = 6.dp), link = true)
             Column(Modifier.fillMaxWidth().background(FitColors.Ground, MaterialTheme.shapes.large).padding(horizontal = 18.dp, vertical = 14.dp)) {
                 StatGrid(numbers(run.mine, second, units), style = MaterialTheme.typography.titleLarge)
                 Along(player, second)

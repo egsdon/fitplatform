@@ -24,6 +24,10 @@ internal object MapStyle {
     /** For the map one can move and zoom, where the streets' and places' names help. */
     val NAMED: String by lazy { style(names = true) }
 
+    /** The town from above: its streets a little lighter, and its houses, as [HOUSES] to put lines under. */
+    val TOWN: String by lazy { style(names = false, town = true) }
+    const val HOUSES = "houses"
+
     private fun width(vararg stops: Pair<Number, Number>) =
         """["interpolate",["exponential",1.5],["zoom"],${stops.joinToString(",") { (zoom, w) -> "$zoom,$w" }}]"""
 
@@ -39,7 +43,7 @@ internal object MapStyle {
             """"text-font":["Noto Sans Regular"],"text-size":$size},""" +
             """"paint":{"text-color":"$color","text-halo-color":"#1A1728","text-halo-width":1.5}}"""
 
-    private fun style(names: Boolean): String {
+    private fun style(names: Boolean, town: Boolean = false): String {
         val layers = buildList {
             add("""{"id":"ground","type":"background","paint":{"background-color":"#1A1728"}}""")
             add(
@@ -63,6 +67,15 @@ internal object MapStyle {
                     """"filter":["all",["==",["get","admin_level"],2],["!=",["get","maritime"],true]],""" +
                     """"paint":{"line-color":"#5A5175","line-width":1.2,"line-dasharray":[3,2]}}""",
             )
+            if (town) {
+                // The kinds of streets that can be held.
+                add(road("streets", "\"primary\",\"secondary\",\"tertiary\",\"unclassified\",\"residential\",\"living_street\",\"pedestrian\"", "#4B4362", "2", from = 13))
+                // Half as high as they are: higher ones would hide the streets.
+                add(
+                    """{"id":"$HOUSES","type":"fill-extrusion","source":"map","source-layer":"buildings","minzoom":14,"filter":["!=",["get","hide_3d"],true],""" +
+                        """"paint":{"fill-extrusion-color":"#2E2842","fill-extrusion-height":["*",0.5,["to-number",["coalesce",["get","height"],6],6]],"fill-extrusion-opacity":0.9}}""",
+                )
+            }
             if (names) {
                 add(names(FIRST_NAMES, "street_labels", from = 14, size = 12, placement = "line", color = "#968FA8", filter = """["!=",["get","tunnel"],true]"""))
                 add(

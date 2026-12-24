@@ -59,9 +59,6 @@ class SkyModel(
     val usualHour: StateFlow<Int?> = _usualHour.asStateFlow()
     private var forecastAskedAt = clock.now() - 1.hours
 
-    /** Another hour's sky to look at instead of now's. */
-    private var peeked: RunHour? = null
-
     init {
         FitColors.show(_now.value.time)
     }
@@ -107,13 +104,6 @@ class SkyModel(
         onForecast()
     }
 
-    /** Shows the sky as it will be at [hour]; null for now again. */
-    fun peek(hour: RunHour?) {
-        if (hour == peeked) return
-        peeked = hour
-        show()
-    }
-
     private suspend fun update() {
         show()
         val place = settings.place ?: return
@@ -133,7 +123,7 @@ class SkyModel(
         FitColors.show(_now.value.time)
     }
 
-    private fun look(): SkyNow = peeked?.let { SkyNow(SunTimes.sky(it.at, zone(), settings.place), it.weather.kind.sky(), settings.living) } ?: SkyNow(SunTimes.sky(clock.now(), zone(), settings.place), fresh().sky(), settings.living)
+    private fun look(): SkyNow = SkyNow(SunTimes.sky(clock.now(), zone(), settings.place), fresh().sky(), settings.living)
 
     /** The last weather, while it still says something about now. */
     private fun fresh(): Weather? = settings.weather?.takeIf { it.place == settings.place && clock.now() - it.at in Duration.ZERO..WEATHER_LASTS }
@@ -154,7 +144,6 @@ class SkyModel(
         settings.forecast = null
         _forecast.value = null
         _usualHour.value = null
-        peeked = null
         show()
     }
 

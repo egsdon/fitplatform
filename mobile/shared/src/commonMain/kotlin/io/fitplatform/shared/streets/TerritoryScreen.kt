@@ -1,5 +1,7 @@
 package io.fitplatform.shared.streets
 
+import io.fitplatform.shared.resources.streets_line
+import io.fitplatform.shared.resources.streets_title
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -145,7 +147,7 @@ import org.maplibre.spatialk.geojson.Position
 
 /** The town as a board: whose each part of it is, on a map to move around, and what to do about it. */
 @Composable
-fun TerritoryScreen(onBack: () -> Unit, onWay: (String) -> Unit, onRecord: () -> Unit, area: String? = null) {
+fun TerritoryScreen(onBack: () -> Unit, onWay: (String) -> Unit, onRecord: () -> Unit, onOpenStreet: (String) -> Unit, /** All of your streets, and what each run added. */ onOpenTown: () -> Unit, area: String? = null) {
     val vm = koinViewModel<TerritoryViewModel>()
     val s by vm.state.collectAsStateWithLifecycle()
     // Only where it may already: this page asks for nothing.
@@ -187,7 +189,7 @@ fun TerritoryScreen(onBack: () -> Unit, onWay: (String) -> Unit, onRecord: () ->
             TopPill(town.town ?: stringResource(Res.string.territory_title))
         }
         Column(Modifier.align(Alignment.BottomCenter).widthIn(max = 720.dp).fillMaxWidth()) {
-            MapCredit(Modifier.padding(start = 18.dp, bottom = 6.dp), again = true)
+            MapCredit(Modifier.padding(start = 18.dp, bottom = 6.dp), link = true)
             // Another area starts at its top again.
             key(s.picked) {
                 Column(
@@ -195,8 +197,8 @@ fun TerritoryScreen(onBack: () -> Unit, onWay: (String) -> Unit, onRecord: () ->
                         .padding(start = 18.dp, end = 18.dp, top = 22.dp, bottom = 34.dp),
                 ) {
                     val area = s.area?.area
-                    if (area != null) Area(area, s, vm::unpick) { onWay(area.id) }
-                    else Standing(s, vm::pick, onPlay = { asking = true }, onStop = { vm.share(false) })
+                    if (area != null) Area(area, s, vm::unpick, onOpenStreet) { onWay(area.id) }
+                    else Standing(s, vm::pick, onOpenTown, onPlay = { asking = true }, onStop = { vm.share(false) })
                 }
             }
         }
@@ -216,7 +218,7 @@ internal fun colorOf(slot: Int?): Color = if (slot == null || slot == TerritoryS
 
 /** How it stands: how many areas are yours, and who holds the most. */
 @Composable
-private fun ColumnScope.Standing(s: TerritoryState, onPick: (String) -> Unit, onPlay: () -> Unit, onStop: () -> Unit) {
+private fun ColumnScope.Standing(s: TerritoryState, onPick: (String) -> Unit, onOpenTown: () -> Unit, onPlay: () -> Unit, onStop: () -> Unit) {
     val t = s.territory ?: return
     val yours = t.areas.count { it.yours }
     Text(pluralStringResource(Res.plurals.territory_areas, yours, yours), Modifier.semantics { heading() }, style = MaterialTheme.typography.headlineMedium)
@@ -227,6 +229,7 @@ private fun ColumnScope.Standing(s: TerritoryState, onPick: (String) -> Unit, on
         SectionTitle(stringResource(Res.string.territory_next), Modifier.padding(top = 20.dp))
         RowsCard(moves.map { m -> @Composable { FitRow(areaName(m.area), remark = moveWords(m, s), titleColor = if (m.kind == MoveKind.DEFEND) FitColors.Accent else FitColors.White, onClick = { onPick(m.area.id) }) } }, Modifier.testTag(TestTags.TERRITORY_NEXT))
     }
+    RowsCard(listOf { FitRow(stringResource(Res.string.streets_title), Modifier.testTag(TestTags.OPEN_STREETS), remark = s.town?.let { stringResource(Res.string.streets_line, it.streetsRan, it.streets, ActivityFormat.distanceNumber(it.ranM.toDouble(), s.units).resolve(), ActivityFormat.distanceShort(it.totalM.toDouble(), s.units).resolve()) }, onClick = onOpenTown) }, Modifier.padding(top = 14.dp))
     if (t.sharing) {
         SectionTitle(stringResource(Res.string.territory_ranking), Modifier.padding(top = 20.dp))
         RowsCard(
@@ -253,7 +256,7 @@ private fun ColumnScope.Standing(s: TerritoryState, onPick: (String) -> Unit, on
 
 /** One area: whose it is, whose its streets are, and the way to it. */
 @Composable
-private fun ColumnScope.Area(a: AreaDto, s: TerritoryState, onClose: () -> Unit, onWay: () -> Unit) {
+private fun ColumnScope.Area(a: AreaDto, s: TerritoryState, onClose: () -> Unit, onOpenStreet: (String) -> Unit, onWay: () -> Unit) {
     val others = s.territory?.others.orEmpty()
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
         Column(Modifier.weight(1f).testTag(TestTags.TERRITORY_AREA)) {
@@ -276,7 +279,7 @@ private fun ColumnScope.Area(a: AreaDto, s: TerritoryState, onClose: () -> Unit,
         Modifier.fillMaxWidth().padding(top = 16.dp).testTag(TestTags.TERRITORY_WAY),
     )
     if (a.streets.isNotEmpty()) RowsCard(
-        a.streets.map { x -> @Composable { DotRow(if (x.yours) FitColors.Accent else x.owner?.let(others::getOrNull)?.let { colorOf(it.slot) } ?: FitColors.Ring) { StreetRow(x) } } },
+        a.streets.map { x -> @Composable { DotRow(if (x.yours) FitColors.Accent else x.owner?.let(others::getOrNull)?.let { colorOf(it.slot) } ?: FitColors.Ring) { StreetRow(x) { onOpenStreet(x.name) } } } },
         Modifier.padding(top = 16.dp),
     )
 }
@@ -314,10 +317,10 @@ internal fun AreaPill(a: AreaDto, s: TerritoryState) {
 }
 
 @Composable
-private fun RowScope.StreetRow(x: AreaStreetDto) {
+private fun RowScope.StreetRow(x: AreaStreetDto, onClick: () -> Unit) {
     val left = x.daysLeft
     FitRow(
-        x.name, Modifier.weight(1f), remark = x.threat?.let { stringResource(Res.string.area_threat, it) },
+        x.name, Modifier.weight(1f), onClick = onClick, remark = x.threat?.let { stringResource(Res.string.area_threat, it) },
         value = when {
             !x.yours -> pluralStringResource(Res.plurals.streets_take_runs, x.days, x.days)
             left == null -> null

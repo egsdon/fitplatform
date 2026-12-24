@@ -1,8 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- German. What is left out here is the same as in values/strings.xml. -->
 <resources>
-    <string name="tab_progress">Fortschritt</string>
-    <string name="tab_home">Start</string>
     <string name="tab_me">Ich</string>
     <string name="tab_record">Aufnehmen</string>
     <string name="home_no_plan_title">Noch kein Plan</string>
@@ -19,7 +17,6 @@
     </plurals>
     <string name="climb_level">Gleichauf mit %1$s</string>
     <string name="climb_new_week">Der erste Lauf bringt die Führung</string>
-    <string name="climb_enough">Der heutige Lauf reicht.</string>
     <plurals name="climb_days">
         <item quantity="one">Letzter Tag.</item>
         <item quantity="other">Noch %1$d Tage.</item>
@@ -266,8 +263,6 @@
     <string name="race_tip_morning">Iss drei Stunden vorher und starte ruhig.</string>
     <string name="race_runs_left">Läufe übrig</string>
     <string name="race_see_plan">Plan ansehen</string>
-    <string name="best_time">Beste Laufzeit</string>
-    <string name="best_time_other">Um %1$s</string>
     <string name="best_now">Jetzt</string>
     <string name="best_dry">Trocken</string>
     <string name="best_rain">Regen</string>
@@ -403,7 +398,6 @@
     <string name="way_find">Geh zur weißen Linie</string>
     <string name="record_card_running">Aufnahme, %1$s</string>
     <string name="record_card_paused">Pausiert, %1$s</string>
-    <string name="record_card_line">Beenden oder weiterlaufen</string>
     <plurals name="record_waiting">
         <item quantity="one">%1$d Aufnahme wartet auf eine Verbindung.</item>
         <item quantity="other">%1$d Aufnahmen warten auf eine Verbindung.</item>
@@ -645,7 +639,6 @@
     <string name="calendar_nothing_planned">Nichts geplant</string>
     <string name="calendar_plan_start">Planstart</string>
     <string name="year_ready">Dein %1$s ist fertig</string>
-    <string name="first_week">Deine erste Woche</string>
     <string name="week_done_title">Woche %1$d geschafft</string>
     <plurals name="week_done_runs">
         <item quantity="one">%1$d von %2$d Lauf</item>
@@ -1286,7 +1279,6 @@
     <string name="home_start_run">Lauf starten</string>
     <string name="home_first_run">Lauf aufnehmen</string>
     <string name="friends_title">Freunde</string>
-    <string name="friends_place">Platz %1$d von %2$d diese Woche</string>
     <string name="friends_week">Punkte dieser Woche</string>
     <string name="friends_note">Freunde sind zwei, die einander folgen.</string>
     <string name="friends_none_title">Noch keine Freunde hier</string>
@@ -1364,8 +1356,6 @@
     <string name="battle_lost">%1$s hat gewonnen</string>
     <string name="battle_draw">Unentschieden mit %1$s</string>
     <string name="settings_watch">Uhr</string>
-    <string name="progress_explore">Entdecken</string>
-    <string name="progress_so_far">Bisher</string>
     <string name="challenges_title">Aufgaben dieser Woche</string>
     <string name="challenge_days">An %1$d Tagen laufen</string>
     <string name="challenge_minutes">Insgesamt %1$d Minuten laufen</string>
@@ -1617,7 +1607,6 @@
     <string name="territory_rule">Ein Gebiet gehört, wer die meisten Straßen darin hält.</string>
     <string name="territory_you">Du</string>
     <string name="territory_ranking">Wer am meisten hält</string>
-    <string name="territory_risk_text">In Gefahr: %1$s</string>
     <string name="territory_map">Karte, wem welcher Teil der Stadt gehört</string>
     <string name="territory_offline">Die Karte braucht eine Verbindung</string>
     <string name="territory_way">Der Weg dorthin</string>
@@ -1685,4 +1674,46 @@
         <item quantity="one">vor %1$d Stunde</item>
         <item quantity="other">vor %1$d Stunden</item>
     </plurals>
+
+    <string name="tab_town">Stadt</string>
+    <string name="tab_people">Leute</string>
+    <string name="tab_you">Du</string>
+    <plurals name="town_hold">
+        <item quantity="one">Du hältst %1$d Straße</item>
+        <item quantity="other">Du hältst %1$d Straßen</item>
+    </plurals>
+    <plurals name="town_loose">
+        <item quantity="one">%1$d geht bald verloren.</item>
+        <item quantity="other">%1$d gehen bald verloren.</item>
+    </plurals>
+    <string name="town_picture">Deine Stadt von oben. Öffnet die Karte.</string>
+    <string name="sign_tonight">Heute noch deine</string>
+    <string name="town_usual_run">Dein üblicher Lauf</string>
+    <string name="town_saves">Diese Runde rettet %1$s.</string>
+    <string name="town_and_more">%1$s und %2$d weitere</string>
+    <string name="town_run_loop">Diese Runde laufen</string>
+    <string name="town_just_run">Einfach laufen</string>
+    <string name="town_best_time">Beste Zeit zum Laufen: %1$s, %2$s</string>
+    <string name="town_play_line">Sieh, wer welche Straße hält</string>
+    <string name="town_open_map">Karte öffnen</string>
+    <plurals name="street_days_ran">
+        <item quantity="one">Du bist sie an %1$d Tag gelaufen</item>
+        <item quantity="other">Du bist sie an %1$d Tagen gelaufen</item>
+    </plurals>
+    <string name="street_last_days">In den letzten 30 Tagen</string>
+    <plurals name="street_rival_needs">
+        <item quantity="one">%1$s braucht %2$d Lauf</item>
+        <item quantity="other">%1$s braucht %2$d Läufe</item>
+    </plurals>
+    <plurals name="street_you_need">
+        <item quantity="one">Du brauchst %1$d Lauf</item>
+        <item quantity="other">Du brauchst %1$d Läufe</item>
+    </plurals>
+    <string name="street_to_take">Um sie zu holen</string>
+    <string name="street_to_make">Dann gehört sie dir</string>
+    <string name="street_lamp_tonight">Die Lampe mit Ring geht heute aus, und die Straße mit ihr.</string>
+    <string name="street_offline">Für diese Straße braucht es eine Verbindung.</string>
+    <string name="you_runs">Deine Läufe</string>
+    <string name="people_latest">Neueste Läufe</string>
+    <string name="people_rank">Rang</string>
 </resources>

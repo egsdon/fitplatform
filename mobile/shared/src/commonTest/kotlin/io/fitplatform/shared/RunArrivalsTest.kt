@@ -6,7 +6,7 @@ import io.fitplatform.domain.ActivityRepository
 import io.fitplatform.domain.ActivitySummary
 import io.fitplatform.domain.MorningReminder
 import io.fitplatform.domain.ReminderSettings
-import io.fitplatform.shared.home.Latest
+import io.fitplatform.shared.town.Latest
 import io.fitplatform.shared.reminders.RunArrivals
 import kotlin.test.Test
 import kotlin.test.assertEquals

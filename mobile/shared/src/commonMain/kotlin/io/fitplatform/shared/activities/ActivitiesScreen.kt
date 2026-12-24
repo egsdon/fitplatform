@@ -1,5 +1,8 @@
 package io.fitplatform.shared.activities
 
+import io.fitplatform.shared.ui.BackButton
+import io.fitplatform.shared.resources.people_latest
+import io.fitplatform.shared.resources.you_runs
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -91,7 +94,6 @@ import io.fitplatform.shared.resources.run_delete_title
 import io.fitplatform.shared.resources.run_edit
 import io.fitplatform.shared.resources.run_menu
 import io.fitplatform.shared.resources.run_points
-import io.fitplatform.shared.resources.tab_activities
 import io.fitplatform.shared.resources.taken_area
 import io.fitplatform.shared.resources.taken_areas
 import io.fitplatform.shared.resources.taken_back
@@ -123,7 +125,7 @@ import org.koin.compose.viewmodel.koinViewModel
  * [ActivitiesPanes]): the activity that pane shows, if any, is marked.
  */
 @Composable
-fun ActivitiesScreen(onOpen: (String) -> Unit, modifier: Modifier = Modifier, chosen: Chosen? = null, onRecord: () -> Unit = {}, onOpenPerson: (String) -> Unit = {}, onEdit: (String) -> Unit = {}, onOpenArea: (String) -> Unit = {}) {
+fun ActivitiesScreen(onBack: () -> Unit, mine: Boolean, onOpen: (String) -> Unit, modifier: Modifier = Modifier, chosen: Chosen? = null, onRecord: () -> Unit = {}, onOpenPerson: (String) -> Unit = {}, onEdit: (String) -> Unit = {}, onOpenArea: (String) -> Unit = {}) {
     val vm = koinViewModel<ActivitiesViewModel>()
     val s by vm.state.collectAsStateWithLifecycle()
     val friendsVm = koinViewModel<FriendsViewModel>()
@@ -149,8 +151,8 @@ fun ActivitiesScreen(onOpen: (String) -> Unit, modifier: Modifier = Modifier, ch
     val now = ServerClock.now()
     // By the week each started in, where it happened: that week's Monday.
     // While older ones are still to come the last week may lack some, and its total with them, so it waits for those.
-    val weeks = remember(s.activities, s.more, zone, f.friends?.runs, s.taken, s.filter, s.hidden) {
-        val others = !s.hidden && (s.filter == null || s.filter == Sport.RUNNING)
+    val weeks = remember(s.activities, s.more, zone, f.friends?.runs, s.taken, s.filter, s.hidden, mine) {
+        val others = !mine && !s.hidden && (s.filter == null || s.filter == Sport.RUNNING)
         Feed.weeks(s.activities.filter { it.hidden == s.hidden }, s.more, f.friends?.runs.orEmpty().takeIf { others }.orEmpty(), zone, s.taken.takeIf { others }.orEmpty(), now)
     }
     val items = remember(weeks) { weeks.flatMap { it.second } }
@@ -171,7 +173,8 @@ fun ActivitiesScreen(onOpen: (String) -> Unit, modifier: Modifier = Modifier, ch
         refreshing = s.syncing && s.activities.isNotEmpty(),
         onRefresh = { vm.sync(); friendsVm.refresh() },
         bar = {
-            PageTitle(if (s.hidden) stringResource(Res.string.feed_hidden) else s.filter?.let { ActivityFormat.sportsLabel(it).resolve() } ?: stringResource(Res.string.tab_activities))
+            BackButton(onBack)
+            PageTitle(if (s.hidden) stringResource(Res.string.feed_hidden) else s.filter?.let { ActivityFormat.sportsLabel(it).resolve() } ?: stringResource(if (mine) Res.string.you_runs else Res.string.people_latest))
             if (s.sports.size > 1 || s.anyHidden) RoundButton(FitIcons.Filter, stringResource(Res.string.activities_filter), { picking = true }, Modifier.testTag(TestTags.ACTIVITY_FILTER), content = if (s.filter != null || s.hidden) FitColors.Accent else FitColors.White)
         },
         sky = true,
@@ -180,7 +183,7 @@ fun ActivitiesScreen(onOpen: (String) -> Unit, modifier: Modifier = Modifier, ch
         messagePart(s.message, s.messageIsError, vm::dismissMessage)
         // Without a connection the line above says it already.
         if (s.message == null) f.error?.let { messagePart(UiText.Plain(it), true, friendsVm::dismissError) }
-        f.friends?.live.orEmpty().forEach { run -> part(key = "live-${run.id}") { LiveCard(run, f.units, f.busy, friendsVm::shout, Modifier.padding(bottom = 14.dp)) } }
+        if (!mine) f.friends?.live.orEmpty().forEach { run -> part(key = "live-${run.id}") { LiveCard(run, f.units, f.busy, friendsVm::shout, Modifier.padding(bottom = 14.dp)) } }
         when {
             !s.loaded -> loadingPart()
             weeks.isEmpty() -> part(key = "empty") {

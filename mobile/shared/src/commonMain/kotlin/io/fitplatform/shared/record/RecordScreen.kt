@@ -40,7 +40,6 @@ import io.fitplatform.contracts.api.plan.ScheduledWorkoutStatus
 import io.fitplatform.contracts.api.profile.UnitSystem
 import io.fitplatform.contracts.units.Units
 import io.fitplatform.contracts.workout.WorkoutDefinition
-import io.fitplatform.designsystem.FitCard
 import io.fitplatform.designsystem.FitColors
 import io.fitplatform.designsystem.FitIcons
 import io.fitplatform.designsystem.FitPrimaryButton
@@ -71,9 +70,6 @@ import io.fitplatform.shared.resources.Res
 import io.fitplatform.shared.resources.record_allow
 import io.fitplatform.shared.resources.record_auto_paused
 import io.fitplatform.shared.resources.record_average
-import io.fitplatform.shared.resources.record_card_line
-import io.fitplatform.shared.resources.record_card_paused
-import io.fitplatform.shared.resources.record_card_running
 import io.fitplatform.shared.resources.record_discard
 import io.fitplatform.shared.resources.record_discard_text
 import io.fitplatform.shared.resources.record_discard_title
@@ -365,16 +361,6 @@ private fun Buttons(s: RecordState, vm: RecordViewModel, onDiscard: () -> Unit) 
     }
     if (!s.saving) {
         TextButton(onDiscard, Modifier.fillMaxWidth().testTag(TestTags.RECORD_DISCARD)) { Text(stringResource(Res.string.record_discard), color = FitColors.Muted) }
-    }
-}
-
-/** On Home while something is recorded, or waits to be sent. */
-@Composable
-internal fun RecordingCard(s: RecordState, units: UnitSystem, onClick: () -> Unit) {
-    val distance = ActivityFormat.distanceShort(s.distanceM, units).resolve()
-    FitCard(Modifier.fillMaxWidth().testTag(TestTags.HOME_RECORDING), onClick = onClick) {
-        Text(stringResource(if (s.phase == RecordPhase.PAUSED) Res.string.record_card_paused else Res.string.record_card_running, distance), style = MaterialTheme.typography.titleLarge)
-        if (s.phase == RecordPhase.PAUSED) Text(stringResource(Res.string.record_card_line), style = MaterialTheme.typography.bodyLarge, color = FitColors.Muted)
     }
 }
 

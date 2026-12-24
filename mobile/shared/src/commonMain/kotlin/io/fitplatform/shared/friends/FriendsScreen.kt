@@ -1,5 +1,21 @@
 package io.fitplatform.shared.friends
 
+import io.fitplatform.shared.resolve
+import org.jetbrains.compose.resources.pluralStringResource
+import io.fitplatform.shared.ui.PageTitle
+import io.fitplatform.shared.resources.tab_people
+import io.fitplatform.shared.resources.feed_new
+import io.fitplatform.shared.resources.people_rank
+import io.fitplatform.shared.resources.board_title
+import io.fitplatform.shared.resources.people_latest
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.stateIn
+import androidx.compose.foundation.lazy.LazyListScope
+import io.fitplatform.shared.rank.RankWords
+import io.fitplatform.shared.rank.RankNow
+import io.fitplatform.shared.rank.RankBook
+import io.fitplatform.shared.home.ClimbTop
+import io.fitplatform.shared.home.Climb
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -49,7 +65,6 @@ import io.fitplatform.designsystem.FitTextButton
 import io.fitplatform.designsystem.FitTextField
 import io.fitplatform.designsystem.RowsCard
 import io.fitplatform.designsystem.SectionTitle
-import io.fitplatform.designsystem.SkyHills
 import io.fitplatform.designsystem.SmallNote
 import io.fitplatform.designsystem.part
 import io.fitplatform.domain.AppError
@@ -100,20 +115,14 @@ import io.fitplatform.shared.resources.friends_make_rival
 import io.fitplatform.shared.resources.friends_none_text
 import io.fitplatform.shared.resources.friends_none_title
 import io.fitplatform.shared.resources.friends_note
-import io.fitplatform.shared.resources.friends_place
 import io.fitplatform.shared.resources.friends_remove
 import io.fitplatform.shared.resources.friends_remove_text
 import io.fitplatform.shared.resources.friends_remove_title
 import io.fitplatform.shared.resources.friends_send
-import io.fitplatform.shared.resources.friends_title
 import io.fitplatform.shared.resources.friends_week
 import io.fitplatform.shared.resources.safety_open
 import io.fitplatform.shared.safety.Other
 import io.fitplatform.shared.safety.SafetySheet
-import io.fitplatform.shared.ui.BackButton
-import io.fitplatform.shared.ui.SkyLineText
-import io.fitplatform.shared.ui.SkyTitle
-import io.fitplatform.shared.ui.SkyTop
 import io.fitplatform.shared.ui.TestTags
 import io.fitplatform.shared.ui.loadingPart
 import io.fitplatform.shared.ui.messagePart
@@ -150,9 +159,12 @@ data class FriendsState(
     val raceReady: Boolean = false,
 )
 
-class FriendsViewModel(private val repo: FriendsRepository, profiles: ProfileRepository? = null, news: RivalNews? = null, private val recorder: RunRecorder? = null, private val games: FriendGamesRepository? = null) : ViewModel() {
+class FriendsViewModel(private val repo: FriendsRepository, profiles: ProfileRepository? = null, news: RivalNews? = null, private val recorder: RunRecorder? = null, private val games: FriendGamesRepository? = null, ranks: RankBook? = null) : ViewModel() {
     private val _state = MutableStateFlow(FriendsState())
     val state: StateFlow<FriendsState> = _state.asStateFlow()
+
+    /** What you climb to without friends. */
+    val rank: StateFlow<RankNow?> = ranks?.observe()?.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null) ?: MutableStateFlow(null)
 
     init {
         // Seen here, so no note about it later.
@@ -261,9 +273,13 @@ class FriendsViewModel(private val repo: FriendsRepository, profiles: ProfileRep
 /** Place among friends by [points]; those with the same share one. */
 internal fun placeOf(f: FriendDto, all: List<FriendDto>): Int = 1 + all.count { it.weekPoints > f.weekPoints }
 
-/** You and your friends by this week's points, and the codes that bring more of them. */
+/** The People tab: the week's climb against your friends, their points, and what else there is to do together. */
 @Composable
-fun FriendsScreen(onBack: () -> Unit, onFindPeople: () -> Unit, onOpenPerson: (String) -> Unit, onOpenPrivacy: () -> Unit, onOpenCrew: () -> Unit) {
+fun FriendsScreen(
+    onFindPeople: () -> Unit, onOpenPerson: (String) -> Unit, onOpenPrivacy: () -> Unit, onOpenCrew: () -> Unit, onOpenFeed: () -> Unit, onOpenBoard: () -> Unit, onOpenRank: () -> Unit,
+    /** How many of the latest runs weren't seen yet. */
+    newInFeed: Int = 0,
+) {
     val vm = koinViewModel<FriendsViewModel>()
     val s by vm.state.collectAsStateWithLifecycle()
     val share = rememberTextSharer()
@@ -290,15 +306,32 @@ fun FriendsScreen(onBack: () -> Unit, onFindPeople: () -> Unit, onOpenPerson: (S
     val runners = s.friends?.runners.orEmpty()
     val me = runners.firstOrNull { it.you }
     val alone = runners.size < 2
+    val rank by vm.rank.collectAsStateWithLifecycle()
+    // Until it is known whether there are friends, nothing: the other hill would show for a moment.
+    val climb = remember(s.friends, s.error, rank) { s.friends?.let { Climb.of(it) } ?: if (s.friends != null || s.error != null) rank?.let { Climb.of(it) } else null }
+    val out = s.friends?.live.orEmpty().firstOrNull { it.cheersLeft > 0 }
+    var cheering by remember { mutableStateOf<LiveRunDto?>(null) }
+    cheering?.let { run -> CheerSheet(run, vm::shout) { cheering = null } }
+    val more: LazyListScope.() -> Unit = {
+        part(key = "more", top = 26.dp) {
+            RowsCard(
+                listOf(
+                    {
+                        FitRow(
+                            stringResource(Res.string.people_latest), Modifier.testTag(TestTags.OPEN_FEED), onClick = onOpenFeed,
+                            remark = if (newInFeed > 0) pluralStringResource(Res.plurals.feed_new, newInFeed, newInFeed) else null,
+                        )
+                    },
+                    { FitRow(stringResource(Res.string.board_title), Modifier.testTag(TestTags.OPEN_BOARD), onClick = onOpenBoard) },
+                    { FitRow(stringResource(Res.string.people_rank), Modifier.testTag(TestTags.OPEN_RANK), value = rank?.let { RankWords.name(it.rank).resolve() }, onClick = onOpenRank) },
+                ),
+            )
+        }
+    }
     FitPage(
         sky = true,
-        top = {
-            SkyTop(hills = SkyHills.plain(), room = 120.dp) {
-                SkyTitle(stringResource(Res.string.friends_title))
-                if (me != null && !alone) SkyLineText(stringResource(Res.string.friends_place, placeOf(me, runners), runners.size))
-            }
-        },
-        bar = { BackButton(onBack) },
+        top = { ClimbTop(climb, out, onRank = onOpenRank) { cheering = it } },
+        bar = { PageTitle(stringResource(Res.string.tab_people)) },
         refreshing = s.busy && s.friends != null,
         onRefresh = vm::refresh,
     ) {
@@ -349,6 +382,7 @@ fun FriendsScreen(onBack: () -> Unit, onFindPeople: () -> Unit, onOpenPerson: (S
                     },
                 )
             }
+            more()
             part(key = "privacy", top = 26.dp) { RowsCard(listOf { FitRow(stringResource(Res.string.privacy_title), Modifier.testTag(TestTags.OPEN_PRIVACY), onClick = onOpenPrivacy) }) }
         }
         part(key = "invite", top = 22.dp) {
@@ -359,6 +393,7 @@ fun FriendsScreen(onBack: () -> Unit, onFindPeople: () -> Unit, onOpenPerson: (S
                 SmallNote(stringResource(Res.string.friends_note), Modifier.fillMaxWidth().padding(top = 6.dp), align = TextAlign.Center)
             }
         }
+        if (alone) more()
     }
 
     s.invite?.let { invite ->

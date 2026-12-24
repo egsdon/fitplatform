@@ -1,5 +1,6 @@
 package io.fitplatform.shared.calendar
 
+import io.fitplatform.shared.resources.tab_record
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -152,6 +153,8 @@ fun CalendarScreen(
     onNewPlan: (TrainingGoal) -> Unit,
     onAllPlans: () -> Unit,
     onNewWorkout: (LocalDate) -> Unit,
+    onRecord: () -> Unit,
+    onOpenRace: (String) -> Unit,
 ) {
     val vm = koinViewModel<CalendarViewModel>()
     val s by vm.state.collectAsStateWithLifecycle()
@@ -199,6 +202,7 @@ fun CalendarScreen(
                 { onNewWorkout(if (isMonth || start) s.today else maxOf(s.weekStart, s.today)) },
                 Modifier.testTag(TestTags.ADD_WORKOUT),
             )
+            RoundButton(FitIcons.Record, stringResource(Res.string.tab_record), onRecord, Modifier.testTag(TestTags.RECORD))
         },
         refreshing = s.refreshing && hasContent,
         onRefresh = vm::refresh,
@@ -206,6 +210,7 @@ fun CalendarScreen(
         messagePart(s.message, s.messageIsError, vm::dismissMessage)
         if (start) planStartParts(s, goal, { goal = it }, onNewPlan, onOpenWorkout)
         if (s.currentPlan != null) adviceParts(adviceState, s.today, s.units, advisor)
+        s.currentPlan?.takeIf { it.raceAhead(s.today, within = RACE_DAYS) }?.let { p -> part(key = "race") { Box(Modifier.padding(bottom = 14.dp)) { RaceCard(p, s.today) { onOpenRace(p.id) } } } }
         if (s.currentPlan != null) part(key = "mode") {
             FitSegments(
                 listOf(CalendarMode.WEEK to stringResource(Res.string.calendar_mode_week), CalendarMode.MONTH to stringResource(Res.string.calendar_mode_month)),
@@ -247,6 +252,9 @@ fun CalendarScreen(
         if (first <= last) BreakSheet(s.today, first, last, advisor::startBreak) { takingBreak = false }
     }
 }
+
+/** From here on the race is news every day; before, it is on its plan. */
+private const val RACE_DAYS = 14
 
 /** "8 of 33 km" and "22 to 28 December" with the ways to the weeks beside it; for a month only its name. */
 @Composable

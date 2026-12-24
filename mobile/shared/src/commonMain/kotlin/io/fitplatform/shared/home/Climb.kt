@@ -1,5 +1,35 @@
 package io.fitplatform.shared.home
 
+import io.fitplatform.shared.resources.climb_cheer
+import io.fitplatform.shared.resources.climb_days
+import io.fitplatform.shared.resources.climb_new_week
+import io.fitplatform.shared.resources.climb_level
+import io.fitplatform.shared.resources.climb_lead
+import io.fitplatform.shared.resources.climb_catch
+import org.jetbrains.compose.resources.pluralStringResource
+import kotlinx.datetime.isoDayNumber
+import kotlinx.datetime.todayIn
+import kotlinx.datetime.TimeZone
+import io.fitplatform.domain.ServerClock
+import io.fitplatform.shared.progress.RecoveryFormat
+import io.fitplatform.shared.ui.heroHeight
+import io.fitplatform.shared.ui.TestTags
+import io.fitplatform.shared.ui.SkyLineText
+import io.fitplatform.shared.ui.SkyTop
+import io.fitplatform.designsystem.headlineFor
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.Role
+import androidx.compose.foundation.layout.wrapContentHeight
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.Column
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.Animatable
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
@@ -136,6 +166,44 @@ internal fun Climb?.dots(): List<SkyDot> = this?.climbers.orEmpty().sortedBy { i
         c.next -> SkyDot(c.at, 8.dp, FitColors.White)
         else -> SkyDot(c.at, 6.dp, FitColors.Muted)
     }
+}
+
+/** The week as a hill: who is ahead of you, how far, and how long there is left. */
+@Composable
+internal fun ClimbTop(climb: Climb?, /** Out running now, to cheer. */ out: LiveRunDto?, onRank: () -> Unit, onCheer: (LiveRunDto) -> Unit) {
+    val gone = remember { Animatable(0f) }
+    LaunchedEffect(climb?.you) {
+        val to = climb?.you ?: return@LaunchedEffect
+        // Up the hill after a run; on opening the page you are simply there.
+        if (gone.value == 0f) gone.snapTo(to) else gone.animateTo(to, tween(1200, easing = FastOutSlowInEasing))
+    }
+    SkyTop(
+        Modifier.testTag(TestTags.PEOPLE_CLIMB), ClimbHills, room = ClimbRoom, height = heroHeight(0.48f),
+        lines = remember(climb) { climb.lines() }, dots = remember(climb) { climb.dots() }, gone = { gone.value }, ground = { climb?.let { ClimbNames(it, out, onCheer) } },
+    ) {
+        if (climb == null) return@SkyTop
+        val alone = climb.goal is ClimbGoal.ToRank || climb.goal is ClimbGoal.Top
+        val title = title(climb.goal)
+        Column(Modifier.fillMaxWidth().then(if (alone) Modifier.clickable(interactionSource = null, indication = null, role = Role.Button, onClick = onRank) else Modifier)) {
+            Text(title, Modifier.semantics { heading() }, style = headlineFor(title))
+            if (!alone) (8 - ServerClock.todayIn(TimeZone.currentSystemDefault()).dayOfWeek.isoDayNumber).let { SkyLineText(pluralStringResource(Res.plurals.climb_days, it, it)) }
+        }
+        if (out != null) Text(
+            stringResource(Res.string.climb_cheer, out.name),
+            Modifier.testTag(TestTags.PEOPLE_CHEER).clickable(interactionSource = null, indication = null, role = Role.Button) { onCheer(out) }.heightIn(min = 48.dp).wrapContentHeight(),
+            style = MaterialTheme.typography.titleMedium, color = FitColors.Accent,
+        )
+    }
+}
+
+@Composable
+private fun title(goal: ClimbGoal): String = when (goal) {
+    is ClimbGoal.Catch -> pluralStringResource(Res.plurals.climb_catch, goal.points, RecoveryFormat.grouped(goal.points), goal.name)
+    is ClimbGoal.Lead -> pluralStringResource(Res.plurals.climb_lead, goal.points, RecoveryFormat.grouped(goal.points))
+    is ClimbGoal.Level -> stringResource(Res.string.climb_level, goal.name)
+    ClimbGoal.NewWeek -> stringResource(Res.string.climb_new_week)
+    is ClimbGoal.ToRank -> pluralStringResource(Res.plurals.climb_catch, goal.points, RecoveryFormat.grouped(goal.points), RankWords.name(goal.rank).resolve())
+    is ClimbGoal.Top -> RankWords.name(goal.rank).resolve()
 }
 
 /** The names over the dots, and the flag at the top, with the next rank's name when that is what you climb to. */

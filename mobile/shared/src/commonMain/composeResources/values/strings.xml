@@ -7,9 +7,6 @@
 -->
 <resources>
     <!-- Tab bar and rail -->
-    <string name="tab_activities">Feed</string>
-    <string name="tab_progress">Progress</string>
-    <string name="tab_home">Home</string>
     <string name="tab_me">Me</string>
     <string name="tab_plan">Plan</string>
     <string name="tab_record">Record</string>
@@ -30,7 +27,6 @@
     </plurals>
     <string name="climb_level">Level with %1$s</string>
     <string name="climb_new_week">First run takes the lead</string>
-    <string name="climb_enough">Today's run is enough.</string>
     <plurals name="climb_days">
         <item quantity="one">Last day.</item>
         <item quantity="other">%1$d days left.</item>
@@ -315,8 +311,6 @@
     <string name="race_tip_morning">Eat three hours before, and start calmly.</string>
     <string name="race_runs_left">runs left</string>
     <string name="race_see_plan">See the plan</string>
-    <string name="best_time">Best time to run</string>
-    <string name="best_time_other">At %1$s</string>
     <string name="best_now">Now</string>
     <string name="best_dry">Dry</string>
     <string name="best_rain">Rain</string>
@@ -462,7 +456,6 @@
     <string name="way_find">Go to the white line</string>
     <string name="record_card_running">Recording, %1$s</string>
     <string name="record_card_paused">Paused, %1$s</string>
-    <string name="record_card_line">Finish or go on</string>
     <plurals name="record_waiting">
         <item quantity="one">%1$d recording waits for a connection.</item>
         <item quantity="other">%1$d recordings wait for a connection.</item>
@@ -742,7 +735,6 @@
     <string name="calendar_plan_start">Plan start</string>
     <string name="year_ready">Your %1$s is ready</string>
     <string name="year_ready_line">%1$s, %2$s</string>
-    <string name="first_week">Your first week</string>
     <string name="week_done_title">Week %1$d done</string>
     <plurals name="week_done_runs">
         <item quantity="one">%1$d of %2$d run</item>
@@ -1018,7 +1010,6 @@
     <!-- %1$s a day, %2$s the workout -->
     <string name="home_next_run">Next: %1$s, %2$s</string>
     <!-- Before the next workout's name. %1$s a day: "Tomorrow" -->
-    <string name="home_tomorrow">%1$s:</string>
     <string name="home_make_plan">Make a plan</string>
     <!-- %1$s a distance without its unit, or a time -->
     <string name="home_to_go">%1$s to go</string>
@@ -1496,7 +1487,6 @@
     <string name="home_start_run">Start the run</string>
     <string name="home_first_run">Record a run</string>
     <string name="friends_title">Friends</string>
-    <string name="friends_place">Place %1$d of %2$d this week</string>
     <string name="friends_week">This week's points</string>
     <string name="friends_note">Friends are two who follow each other.</string>
     <string name="friends_none_title">No friends here yet</string>
@@ -1577,8 +1567,6 @@
     <string name="battle_lost">%1$s won</string>
     <string name="battle_draw">A draw with %1$s</string>
     <string name="settings_watch">Watch</string>
-    <string name="progress_explore">Explore</string>
-    <string name="progress_so_far">So far</string>
     <!-- This week's challenges; each adds points to the rank. -->
     <string name="challenges_title">This week's challenges</string>
     <string name="challenge_days">Run on %1$d days</string>
@@ -1868,7 +1856,6 @@
     <string name="territory_rule">An area goes to whoever holds the most of its streets.</string>
     <string name="territory_you">You</string>
     <string name="territory_ranking">Who holds the most</string>
-    <string name="territory_risk_text">At risk: %1$s</string>
     <string name="territory_map">Map of who holds each part of town</string>
     <string name="territory_offline">The map needs a connection</string>
     <string name="territory_way">The way there</string>
@@ -1937,4 +1924,53 @@
         <item quantity="one">%1$d hour ago</item>
         <item quantity="other">%1$d hours ago</item>
     </plurals>
+
+    <!-- The town, the first page -->
+    <string name="tab_town">Town</string>
+    <string name="tab_people">People</string>
+    <string name="tab_you">You</string>
+    <plurals name="town_hold">
+        <item quantity="one">You hold %1$d street</item>
+        <item quantity="other">You hold %1$d streets</item>
+    </plurals>
+    <!-- Under "You hold 23 streets": how many of them are about to be lost -->
+    <plurals name="town_loose">
+        <item quantity="one">%1$d is about to go.</item>
+        <item quantity="other">%1$d are about to go.</item>
+    </plurals>
+    <string name="town_picture">Your town from above. Opens the map.</string>
+    <!-- On the sign of a street that is lost unless it is run today -->
+    <string name="sign_tonight">Goes tonight</string>
+    <string name="town_usual_run">Your usual run</string>
+    <!-- %1$s: names of streets, as "Main Street, Hill Road and 2 more" -->
+    <string name="town_saves">This loop saves %1$s.</string>
+    <string name="town_and_more">%1$s and %2$d more</string>
+    <string name="town_run_loop">Run this loop</string>
+    <string name="town_just_run">Just run</string>
+    <!-- %1$s an hour, %2$s the weather then -->
+    <string name="town_best_time">Best time to run: %1$s, %2$s</string>
+    <string name="town_play_line">See who holds which street</string>
+    <string name="town_open_map">Open the map</string>
+    <!-- One street -->
+    <plurals name="street_days_ran">
+        <item quantity="one">You ran it on %1$d day</item>
+        <item quantity="other">You ran it on %1$d days</item>
+    </plurals>
+    <string name="street_last_days">In the last 30 days</string>
+    <plurals name="street_rival_needs">
+        <item quantity="one">%1$s needs %2$d run</item>
+        <item quantity="other">%1$s needs %2$d runs</item>
+    </plurals>
+    <plurals name="street_you_need">
+        <item quantity="one">You need %1$d run</item>
+        <item quantity="other">You need %1$d runs</item>
+    </plurals>
+    <string name="street_to_take">To take it</string>
+    <string name="street_to_make">To make it yours</string>
+    <!-- Under the lamps, one for each day: the one with a ring goes out next -->
+    <string name="street_lamp_tonight">The ringed lamp goes out tonight, and the street with it.</string>
+    <string name="street_offline">This street needs a connection.</string>
+    <string name="you_runs">Your runs</string>
+    <string name="people_latest">Latest runs</string>
+    <string name="people_rank">Rank</string>
 </resources>

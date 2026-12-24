@@ -30,12 +30,12 @@ import org.jetbrains.compose.resources.stringResource
 data class Chosen(val id: String?)
 
 /**
- * The Activities tab. With room for both (a tablet, or a large phone held sideways), the list and the chosen
+ * The latest runs, or only yours. With room for both (a tablet, or a large phone held sideways), the list and the chosen
  * activity sit side by side. Otherwise each activity opens on its own page through [onOpen], as on a phone.
  * An activity chosen in the side-by-side view moves to its own page if the window narrows (rotation, split screen).
  */
 @Composable
-fun ActivitiesPanes(onOpen: (String) -> Unit, onWriteGym: (String) -> Unit = {}, onOpenStreets: () -> Unit = {}, onRecord: () -> Unit = {}, onOpenPerson: (String) -> Unit = {}, onEdit: (String) -> Unit = {}, onOpenArea: (String) -> Unit = {}) {
+fun ActivitiesPanes(onBack: () -> Unit, /** Only your own runs, without your friends' or the town's news. */ mine: Boolean, onOpen: (String) -> Unit, onWriteGym: (String) -> Unit = {}, onOpenStreets: () -> Unit = {}, onRecord: () -> Unit = {}, onOpenPerson: (String) -> Unit = {}, onEdit: (String) -> Unit = {}, onOpenArea: (String) -> Unit = {}) {
     var chosen by rememberSaveable { mutableStateOf<String?>(null) }
     BoxWithConstraints(Modifier.fillMaxSize()) {
         if (maxWidth < TwoPanesFrom) {
@@ -45,10 +45,12 @@ fun ActivitiesPanes(onOpen: (String) -> Unit, onWriteGym: (String) -> Unit = {},
                     onOpen(id)
                 }
             }
-            ActivitiesScreen(onOpen = onOpen, onRecord = onRecord, onOpenPerson = onOpenPerson, onEdit = onEdit, onOpenArea = onOpenArea)
+            ActivitiesScreen(onBack = onBack, mine = mine, onOpen = onOpen, onRecord = onRecord, onOpenPerson = onOpenPerson, onEdit = onEdit, onOpenArea = onOpenArea)
         } else {
             Row(Modifier.fillMaxSize()) {
                 ActivitiesScreen(
+                    onBack = onBack,
+                    mine = mine,
                     onOpen = { chosen = it },
                     onRecord = onRecord,
                     onOpenPerson = onOpenPerson,

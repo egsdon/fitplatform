@@ -47,6 +47,8 @@ internal data class TownState(
     val town: TownStreetsDto? = null,
     val shape: TownShape? = null,
     val loop: LoopNow = LoopNow.None,
+    /** Whether today said how long a loop it wants, or that it wants none; until then one may still come. */
+    val told: Boolean = false,
     /** How far you usually run; null before the first run. */
     val usualM: Int? = null,
     /** Why there is no town to show. */
@@ -110,6 +112,7 @@ internal class TownViewModel(
     /** A loop of about [meters], as today asks for; null for none. */
     fun want(meters: Int?) {
         wanted = meters
+        _state.update { it.copy(told = true) }
         find()
     }
 

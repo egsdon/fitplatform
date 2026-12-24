@@ -309,6 +309,7 @@ final class SmokeUITests: XCTestCase {
     /// once more, then logged and skipped: that is the simulator's speed, not something on the screen.
     private func audit(_ what: String, again: Bool = true) {
         guard #available(iOS 17.0, *) else { return }
+        settle(what)
         // A finding fails the test without ending it, so one run shows them all.
         continueAfterFailure = true
         defer { continueAfterFailure = false }
@@ -334,6 +335,29 @@ final class SmokeUITests: XCTestCase {
                 print("A11Y \(what) | the audit could not run, skipped: \(error)")
             }
         }
+    }
+
+    /// Waits until the page has stood still for half a second, for 8 seconds at most. A page still loading replaces its
+    /// elements: the audit then blames ones already gone, and asking one of those can crash Compose 1.13
+    /// (CMP-10615: AccessibilityElement.conformsToProtocol).
+    private func settle(_ what: String) {
+        let start = Date()
+        var before: String?
+        while Date().timeIntervalSince(start) < 8 {
+            let now = (try? app.snapshot()).map { look($0) }
+            if now != nil && now == before {
+                print("A11Y \(what) | still after \(String(format: "%.1f", Date().timeIntervalSince(start))) s")
+                return
+            }
+            before = now
+            Thread.sleep(forTimeInterval: 0.5)
+        }
+        print("A11Y \(what) | still moving after 8 s")
+    }
+
+    private func look(_ element: XCUIElementSnapshot) -> String {
+        "\(element.elementType.rawValue) \(element.identifier) \(element.label) \(element.frame)\n"
+            + element.children.map { look($0) }.joined()
     }
 
     /// The findings looked at and let be:

@@ -557,6 +557,7 @@ Done: **Home, Settings, Profile and My account** (backend and app).
 Still to do:
 - Performance: record the baseline profile again, with the new pages, and measure it on a real Android phone.
 - Accessibility: a pass by hand with TalkBack and VoiceOver.
+- Compose 1.13 can crash on the iPhone when VoiceOver asks about an element the page has just replaced (CMP-10615, one spot left). Fixed in its main branch: update when a release has it.
 - Languages: a native reader for German and Albanian; the server's errors and notes, and workouts' steps as text (see [01-architecture.md](01-architecture.md) §1.6).
 - Store listings' screenshots, TestFlight + Play internal testing (need the accounts: [06-your-part.md](06-your-part.md), item 3).
 - Terms and privacy policy: shown by the server; your name, contact and country are missing ([06-your-part.md](06-your-part.md), item 10).

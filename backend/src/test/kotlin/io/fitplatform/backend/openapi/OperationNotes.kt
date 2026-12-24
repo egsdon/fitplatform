@@ -470,6 +470,7 @@ val operationNotes: Map<String, OperationNotes> = mapOf(
         summary = "The streets of your town, and those you ran",
         description = "The town is the one nearest to where most of your runs start. Its streets come from OpenStreetMap, looked up once with " +
             "the town's centre; until they are here `status` is `LOOKING`. A street counts where a run went along it, not across it.",
+        params = mapOf("left" to ParamNote("Without the streets you haven't run: they are half of the answer.")),
     ),
     "streetsShare" to OperationNotes(
         summary = "Play for the streets against the others in your town, or stop",

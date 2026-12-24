@@ -99,6 +99,7 @@ import io.fitplatform.contracts.api.safety.ReportRequest
 import io.fitplatform.contracts.api.safety.SafetyLinkDto
 import io.fitplatform.contracts.api.safety.SafetyRunRequest
 import io.fitplatform.contracts.api.streets.SegmentRequest
+import io.fitplatform.contracts.api.streets.StreetDto
 import io.fitplatform.contracts.api.streets.StreetRoutesDto
 import io.fitplatform.contracts.api.streets.StreetSharingRequest
 import io.fitplatform.contracts.api.streets.TownPlayDto
@@ -339,7 +340,9 @@ class FitApi(engine: HttpClientEngine, config: ApiConfig, private val session: S
 
     suspend fun progress(weeks: Int): ProgressDto = client.get(ApiPaths.PROGRESS) { parameter("weeks", weeks) }.bodyOrThrow()
 
-    suspend fun streets(): TownStreetsDto = client.get(ApiPaths.STREETS).bodyOrThrow()
+    suspend fun streets(left: Boolean = true): TownStreetsDto = client.get(ApiPaths.STREETS) { if (!left) parameter("left", false) }.bodyOrThrow()
+
+    suspend fun street(name: String): StreetDto = client.get(ApiPaths.STREET) { parameter("name", name) }.bodyOrThrow()
 
     suspend fun shareStreets(on: Boolean): TownStreetsDto = client.put(ApiPaths.STREETS_SHARING) { setBody(StreetSharingRequest(on)) }.bodyOrThrow()
 
@@ -453,7 +456,10 @@ class FitApi(engine: HttpClientEngine, config: ApiConfig, private val session: S
 
     suspend fun routeToArea(area: String): StreetRoutesDto = client.get(ApiPaths.STREET_ROUTES) { parameter("area", area) }.bodyOrThrow()
 
-    suspend fun streetRoutes(meters: Int): StreetRoutesDto = client.get(ApiPaths.STREET_ROUTES) { parameter("meters", meters) }.bodyOrThrow()
+    suspend fun streetRoutes(meters: Int, loose: Boolean = false): StreetRoutesDto = client.get(ApiPaths.STREET_ROUTES) {
+        parameter("meters", meters)
+        if (loose) parameter("loose", true)
+    }.bodyOrThrow()
 
     suspend fun gym(): GymLogDto = client.get(ApiPaths.GYM).bodyOrThrow()
 

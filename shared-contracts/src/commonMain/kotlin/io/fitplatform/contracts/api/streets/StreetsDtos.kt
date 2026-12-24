@@ -60,7 +60,7 @@ data class FadingStreetDto(val name: String, val daysLeft: Int)
  * [threat]. [lat] and [lng] are on it, where it is nearest to where you usually start.
  */
 @Serializable
-data class LooseStreetDto(val name: String, val daysLeft: Int, val threat: String? = null, val lat: Double, val lng: Double)
+data class LooseStreetDto(val name: String, val daysLeft: Int, val threat: String? = null, val lat: Double, val lng: Double, /** Encoded polylines. */ val lines: List<String> = emptyList())
 
 /** One street of your town: [lines] are encoded polylines. Of others it tells only how many runs decide it, never their days. */
 @Serializable

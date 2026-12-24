@@ -84,6 +84,7 @@ class StreetsApiTest : IntegrationTest() {
         assertEquals(StreetsStatus.READY, s.status)
         assertTrue(s.ranM in 5_100..5_300, "${s.ranM}")
         assertTrue(s.totalM > 60_000 && s.ran.size == 1 && s.left.isNotEmpty())
+        assertEquals(s.copy(left = emptyList()), perform(get(ApiPaths.STREETS, token).param("left", "false")).decode<TownStreetsDto>(), "the rest is half of it, and only one page draws it")
         assertEquals(22 to 1, s.streets to s.streetsRan)
         assertEquals(1, s.runs.single().newStreets)
         assertEquals(listOf(first to s.ranM), s.runs.map { it.activityId to it.newM })
@@ -266,6 +267,8 @@ class StreetsApiTest : IntegrationTest() {
         assertTrue(loose.size in 7..9 && loose.all { it.daysLeft == 1 && it.threat == null && it.name.startsWith("North") }, "$loose")
         // The sign stands on the street, nearest to where the runs start: in its south.
         assertTrue(loose.all { l -> l.name.substringAfterLast(' ').toInt().let { k -> l.lat in 44.79 + k * 0.005..44.7925 + k * 0.005 } }, "$loose")
+
+        assertTrue(loose.all { l -> l.lines.isNotEmpty() && l.lines == street(token, l.name).decode<StreetDto>().lines }, "$loose")
 
         val loop = loops(token, loose = true).first()
         assertTrue(loop.saves.size >= 2 && loop.saves.all { name -> loose.any { it.name == name } }, "${loop.saves}")

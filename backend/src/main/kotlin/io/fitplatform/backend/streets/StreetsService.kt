@@ -291,8 +291,9 @@ class StreetsService(
         val owner = (mine.work.recent.ago.keys + others.flatMap { it.ago.keys }).associateWith { hold.owner(it)!! }
         val names = others.associate { it.id to it.name }
         val loose = hold.allLoose().map { l ->
-            val (lat, lng) = near(mine, mine.plan.named.pieces.getValue(l.name))
-            LooseStreetDto(l.name, l.daysLeft, l.threat?.let(names::get), lat, lng)
+            val pieces = mine.plan.named.pieces.getValue(l.name)
+            val (lat, lng) = near(mine, pieces)
+            LooseStreetDto(l.name, l.daysLeft, l.threat?.let(names::get), lat, lng, lines(mine, pieces))
         }
         val territory = if (sharing) against(userId, mine, others, owner) else mine.work.dto.territory!!.copy(areas = byMyself(userId, mine), news = news(userId, mine, emptyList()))
         return Standing(key, others, owner, hold, territory.copy(loose = loose)).also { mine.standing = it }
@@ -510,6 +511,8 @@ class StreetsService(
         return StreetRoutesDto(listOf(route(a, now, r).copy(newM = r.newMeters.roundToInt())))
     }
 
+    private fun lines(a: Answer, pieces: Collection<Int>): List<String> = pieces.toSet().let { here -> a.plan.map.lines { it in here } }.map(ActivityMetrics::encodePolyline)
+
     /** One street of their town. */
     fun street(userId: UUID, name: String): StreetDto {
         val a = ready(userId) ?: throw notFound("Street")
@@ -521,9 +524,8 @@ class StreetsService(
         val needs = now.hold.needs(userId, name)
         val owner = if (needs == 0) null else now.others.firstOrNull { now.hold.needs(it.id, name) == 0 }
         val rival = if (needs == 0) now.hold.rivals(name).firstOrNull() else null
-        val here = pieces.toSet()
         return StreetDto(
-            name, a.plan.map.lines { it in here }.map(ActivityMetrics::encodePolyline), meters.roundToInt(),
+            name, lines(a, pieces), meters.roundToInt(),
             days = ran.filterValues { it >= minOf(StreetDto.RAN_M.toDouble(), meters / 2) }.keys.sorted(), yours = needs == 0, daysLeft = now.hold.daysLeft(name).takeIf { needs == 0 },
             owner = owner?.name, slot = owner?.slot, needs = needs, rival = rival?.let { r -> now.others.first { it.id == r.first }.name }, rivalNeeds = rival?.second,
         )
@@ -699,7 +701,8 @@ class StreetsService(
 @RestController
 class StreetsController(private val streets: StreetsService) {
     @GetMapping(ApiPaths.STREETS)
-    fun all(@AuthenticationPrincipal jwt: Jwt): TownStreetsDto = streets.of(jwt.userId())
+    fun all(@AuthenticationPrincipal jwt: Jwt, @RequestParam(defaultValue = "true") left: Boolean): TownStreetsDto =
+        streets.of(jwt.userId()).let { if (left) it else it.copy(left = emptyList()) }
 
     @PutMapping(ApiPaths.STREETS_SHARING)
     fun share(@AuthenticationPrincipal jwt: Jwt, @RequestBody request: StreetSharingRequest): TownStreetsDto = streets.share(jwt.userId(), request.sharing)

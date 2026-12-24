@@ -2,6 +2,7 @@ package io.fitplatform.data.repository
 
 import com.russhwolf.settings.Settings
 import io.fitplatform.contracts.api.ContractsJson
+import io.fitplatform.contracts.api.streets.StreetDto
 import io.fitplatform.contracts.api.streets.StreetRoutesDto
 import io.fitplatform.contracts.api.streets.TownStreetsDto
 import io.fitplatform.data.api.FitApi
@@ -27,7 +28,10 @@ class StreetsRepositoryImpl(
 
     override fun observe(): Flow<TownStreetsDto?> = changes.map { cached() }.flowOn(io)
 
-    override suspend fun refresh() = keep { api.streets() }
+    override suspend fun refresh(left: Boolean) = keep {
+        val fresh = api.streets(left)
+        if (left) fresh else withContext(io) { cached() }.let { old -> fresh.copy(left = old?.left.orEmpty().takeIf { old?.town == fresh.town }.orEmpty()) }
+    }
     override suspend fun share(on: Boolean) = keep { api.shareStreets(on) }
 
     private suspend fun keep(ask: suspend () -> TownStreetsDto): Outcome<TownStreetsDto> {
@@ -42,7 +46,9 @@ class StreetsRepositoryImpl(
 
     override suspend fun routeTo(area: String): Outcome<StreetRoutesDto> = apiCall { api.routeToArea(area) }
 
-    override suspend fun routes(meters: Int): Outcome<StreetRoutesDto> = apiCall { api.streetRoutes(meters) }
+    override suspend fun routes(meters: Int, loose: Boolean): Outcome<StreetRoutesDto> = apiCall { api.streetRoutes(meters, loose) }
+
+    override suspend fun street(name: String): Outcome<StreetDto> = apiCall { api.street(name) }
 
     private fun cached(): TownStreetsDto? {
         val json = settings.getStringOrNull(key(session.currentUserId ?: return null)) ?: return null

@@ -33,8 +33,8 @@ class StreetNewsTest {
     private val news = StreetNews(
         object : StreetsRepository {
             override fun observe() = flowOf(null)
-            override suspend fun refresh() = Outcome.Success(TownStreetsDto(StreetsStatus.READY, territory = territory)).also { asked++ }
-            override suspend fun routes(meters: Int) = error("unused")
+            override suspend fun refresh(left: Boolean) = Outcome.Success(TownStreetsDto(StreetsStatus.READY, territory = territory)).also { asked++ }
+            override suspend fun routes(meters: Int, loose: Boolean) = error("unused")
             override suspend fun share(on: Boolean) = error("unused")
         },
         object : ReminderSettings {

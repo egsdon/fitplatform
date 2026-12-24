@@ -7,6 +7,7 @@ import io.fitplatform.shared.health.HealthStore
 import io.fitplatform.shared.health.IosHealth
 import io.fitplatform.shared.plus.IosShop
 import io.fitplatform.shared.plus.PlusShop
+import io.fitplatform.shared.profile.PhoneCountry
 import io.fitplatform.shared.record.Gps
 import io.fitplatform.shared.record.HeartStrap
 import io.fitplatform.shared.record.IosGps
@@ -19,6 +20,7 @@ import org.koin.dsl.module
 import platform.Foundation.NSBundle
 import platform.Foundation.NSDateFormatter
 import platform.Foundation.NSLocale
+import platform.Foundation.countryCode
 import platform.Foundation.currentLocale
 import platform.UIKit.UIViewController
 
@@ -34,7 +36,7 @@ fun startApp(baseUrl: String, debugLogging: Boolean) {
         val version = NSBundle.mainBundle.objectForInfoDictionaryKey("CFBundleShortVersionString") as? String ?: ""
         val crashes = IosCrashes(version).also { it.watch() }
         initKoin(ApiConfig(baseUrl = baseUrl, logging = debugLogging, version = version)) {
-            modules(module { single<CrashFile> { crashes }; single { PhoneHours { "a" !in NSDateFormatter.dateFormatFromTemplate("j", 0u, NSLocale.currentLocale).orEmpty() } }; single<Notifier> { IosNotifier() }; single<Gps> { IosGps() }; single<RunVoice> { IosRunVoice() }; single<HeartStrap> { IosHeartStrap() }; single<HealthStore> { IosHealth() }; IosShop.kit?.let { kit -> single<PlusShop> { IosShop(kit) } } })
+            modules(module { single<CrashFile> { crashes }; single { PhoneCountry { NSLocale.currentLocale.countryCode } }; single { PhoneHours { "a" !in NSDateFormatter.dateFormatFromTemplate("j", 0u, NSLocale.currentLocale).orEmpty() } }; single<Notifier> { IosNotifier() }; single<Gps> { IosGps() }; single<RunVoice> { IosRunVoice() }; single<HeartStrap> { IosHeartStrap() }; single<HealthStore> { IosHealth() }; IosShop.kit?.let { kit -> single<PlusShop> { IosShop(kit) } } })
         }
         koinStarted = true
     }

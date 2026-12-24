@@ -50,6 +50,7 @@ import io.fitplatform.shared.resources.notify_style_plain
 import io.fitplatform.shared.resources.notify_style_plain_text
 import io.fitplatform.shared.resources.notify_style_roast
 import io.fitplatform.shared.resources.pick_use
+import io.fitplatform.shared.resources.plan_remind
 import io.fitplatform.shared.resources.reminder_denied
 import io.fitplatform.shared.resources.reminder_heading
 import io.fitplatform.shared.resources.reminder_note
@@ -109,6 +110,25 @@ internal fun MorningReminderPart(vm: ReminderViewModel = koinViewModel()) {
         SmallNote(stringResource(if (denied) Res.string.reminder_denied else Res.string.reminder_note), Modifier.padding(top = 10.dp))
     }
     if (picking) TimeOfDaySheet(r.minuteOfDay, vm::setTime) { picking = false }
+}
+
+/** Offers the reminder of run days, where a plan was just made; nothing when it was on already. */
+@Composable
+internal fun RunDayReminderRow(modifier: Modifier = Modifier, vm: ReminderViewModel = koinViewModel()) {
+    val r by vm.state.collectAsStateWithLifecycle()
+    // It stays while it is being switched on.
+    if (!remember { !vm.state.value.on }) return
+    var denied by remember { mutableStateOf(false) }
+    val ask = rememberAskToNotify { allowed -> denied = !allowed; if (allowed) vm.setOn(true) }
+    RowsCard(
+        listOf {
+            FitSwitchRow(
+                stringResource(Res.string.plan_remind), r.on, { on -> if (on) ask() else vm.setOn(false) }, Modifier.testTag(TestTags.NOTIFY_RUN_DAYS),
+                remark = if (denied) stringResource(Res.string.reminder_denied) else clockText(r.minuteOfDay),
+            )
+        },
+        modifier,
+    )
 }
 
 /** Switches the note about the rival on or off, beside the week against them. */

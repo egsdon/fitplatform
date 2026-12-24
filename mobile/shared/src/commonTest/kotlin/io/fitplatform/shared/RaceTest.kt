@@ -64,7 +64,7 @@ class RaceTest {
         assertEquals(0f, Race.progress(plan, LocalDate(2027, 1, 1)))
         assertEquals(0.5f, Race.progress(plan, LocalDate(2027, 3, 4)), 0.01f)
         assertEquals(1f, Race.progress(plan, race))
-        fun sun(p: Float) = Race.sky(race, p, TimeZone.of("Europe/Belgrade"), Place.around(42.7, 21.2), null, true).time.sun
+        fun sun(p: Float) = Race.sky(race, p, TimeZone.of("Europe/Rome"), Place.around(42.7, 21.2), null, true).time.sun
         assertTrue(sun(0f) < 0f, "dark as the plan starts")
         assertTrue(sun(1f) > 0f, "up on the day")
     }

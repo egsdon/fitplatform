@@ -60,7 +60,7 @@ class ViewModelTest {
         userId = "u1",
         email = "ada@example.com",
         displayName = "Ada",
-        timezone = "Europe/Belgrade",
+        timezone = "Europe/Rome",
         unitSystem = UnitSystem.METRIC,
         birthDate = LocalDate(1990, 12, 10),
         sex = Sex.FEMALE,

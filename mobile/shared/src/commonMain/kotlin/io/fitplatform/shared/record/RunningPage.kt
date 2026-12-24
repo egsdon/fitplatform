@@ -206,10 +206,10 @@ private fun OnMap(s: RecordState, board: TerritoryState?, modifier: Modifier, wo
 
 /** Until the phone knows better: roughly here, or else your town. */
 @Composable
-internal fun RecordMap(s: RecordState, board: TerritoryState?, modifier: Modifier) {
+internal fun RecordMap(s: RecordState, board: TerritoryState?, modifier: Modifier, /** Only the map, not whose each part of town is. */ plain: Boolean = false) {
     val here = s.here ?: s.near ?: remember(board) { board?.bounds?.let { (it.south + it.north) / 2 to (it.west + it.east) / 2 } } ?: return
     LiveRunMap(
-        remember(s.route) { RouteGeometry.of(s.route) }, here, s.here != null, modifier, board = board.takeIf { s.sport == Sport.RUNNING },
+        remember(s.route) { RouteGeometry.of(s.route) }, here, s.here != null, modifier, board = board.takeIf { !plain && s.sport == Sport.RUNNING },
         way = remember(s.way?.line) { s.way?.let { RouteGeometry.of(decodePolyline(it.line)) } }, other = s.race?.at?.takeIf { s.race.done == false },
     )
 }

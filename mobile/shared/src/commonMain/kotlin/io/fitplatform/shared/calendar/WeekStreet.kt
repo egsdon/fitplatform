@@ -10,9 +10,10 @@ import io.fitplatform.domain.PlanSummary
 import io.fitplatform.domain.PlannedWorkout
 import io.fitplatform.shared.UiText
 import io.fitplatform.shared.resources.Res
-import io.fitplatform.shared.resources.plan_lit
-import io.fitplatform.shared.resources.plan_lit_of
-import io.fitplatform.shared.resources.plan_to_light
+import io.fitplatform.shared.resources.plan_run_of
+import io.fitplatform.shared.resources.plan_week_planned
+import io.fitplatform.shared.resources.plan_week_run
+import io.fitplatform.shared.resources.plan_week_run_of
 import io.fitplatform.shared.uiText
 import kotlin.math.roundToInt
 import kotlinx.datetime.DatePeriod
@@ -75,15 +76,16 @@ internal fun dayNumber(meters: Double, units: UnitSystem): String {
     return if (tenths % 10 == 0 || tenths >= 100) "${(tenths / 10.0).roundToInt()}" else "${tenths / 10}.${tenths % 10}"
 }
 
-/** "14 of 34 km lit"; "34 km to light" for a week still to come. Null when nothing is planned and nothing was run. */
-internal fun litWords(week: CalendarWeek, today: LocalDate, units: UnitSystem): UiText? {
+/** "14 of 34 km this week"; "34 km planned" for a week still to come. Null when nothing is planned and nothing was run. */
+internal fun weekLine(week: CalendarWeek, today: LocalDate, units: UnitSystem): UiText? {
     val (planned, actual) = week.planned to week.actual
     val all = if (planned.seconds > 0 || planned.meters > 0) volumeWords(planned, units) else null
-    if (week.startsOn > today) return all?.let { uiText(Res.string.plan_to_light, it) }
-    if (all == null) return if (actual.seconds > 0 || actual.meters > 0) volumeWords(actual, units)?.let { uiText(Res.string.plan_lit, it) } else null
+    if (week.startsOn > today) return all?.let { uiText(Res.string.plan_week_planned, it) }
+    val now = week.startsOn.daysUntil(today) < 7
+    if (all == null) return if (actual.seconds > 0 || actual.meters > 0) volumeWords(actual, units)?.let { if (now) uiText(Res.string.plan_week_run, it) else it } else null
     // Kilometres of kilometres, hours of hours.
-    val lit = if (planned.meters > 0) UiText.Plain(dayNumber(actual.meters.toDouble(), units)) else TrainingFormat.hoursMinutes(actual.seconds)
-    return uiText(Res.string.plan_lit_of, lit, all)
+    val run = if (planned.meters > 0) UiText.Plain(dayNumber(actual.meters.toDouble(), units)) else TrainingFormat.hoursMinutes(actual.seconds)
+    return uiText(if (now) Res.string.plan_week_run_of else Res.string.plan_run_of, run, all)
 }
 
 /** A week still to come: how big each day is next to the biggest of them all, and the day of the race. */

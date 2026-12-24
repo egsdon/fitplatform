@@ -48,7 +48,7 @@ class RepositoryTest {
         userId = userId,
         email = "ada@example.com",
         displayName = name,
-        timezone = "Europe/Belgrade",
+        timezone = "Europe/Rome",
         unitSystem = UnitSystem.METRIC,
         version = version,
         updatedAt = Instant.parse("2026-12-13T06:31:00Z"),

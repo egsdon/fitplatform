@@ -562,8 +562,8 @@
     <!-- Sign-in and register -->
     <string name="auth_email">Email</string>
     <string name="auth_password">Password</string>
-    <string name="first_title">Your town is dark</string>
-    <string name="first_text">Run to light it.</string>
+    <string name="first_title">A running plan that fits you</string>
+    <string name="first_text">From your first run to a marathon.</string>
     <string name="sign_in_title">Welcome back</string>
     <string name="sign_in_subtitle">Sign in to see your training.</string>
     <string name="sign_in">Sign in</string>
@@ -627,6 +627,8 @@
     <string name="units_imperial">Imperial</string>
     <string name="profile_miles">miles</string>
     <string name="profile_time_zone">Time zone</string>
+    <string name="zone_kosovo">Kosovo</string>
+    <string name="zone_central_europe">Central Europe</string>
     <string name="profile_save_changes">Save changes</string>
     <string name="profile_discard">Discard</string>
     <string name="profile_offline">Offline. Showing saved data.</string>
@@ -721,9 +723,11 @@
     <string name="calendar_not_saved_week">Opening this week the first time needs a connection.</string>
     <string name="calendar_not_saved_month">Opening this month the first time needs a connection.</string>
     <string name="plan_start_title">What's your next goal?</string>
-    <string name="plan_lit_of">%1$s of %2$s lit</string>
-    <string name="plan_lit">%1$s lit</string>
-    <string name="plan_to_light">%1$s to light</string>
+    <string name="plan_remind">Remind me on run days</string>
+    <string name="plan_week_planned">%1$s planned</string>
+    <string name="plan_week_run">%1$s this week</string>
+    <string name="plan_week_run_of">%1$s of %2$s this week</string>
+    <string name="plan_run_of">%1$s of %2$s</string>
     <string name="plan_window_km">A window for every kilometre.</string>
     <string name="plan_window_mile">A window for every mile.</string>
     <string name="plan_today">Today: %1$s</string>

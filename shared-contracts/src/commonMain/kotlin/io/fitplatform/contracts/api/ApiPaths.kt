@@ -147,7 +147,7 @@ object ApiPaths {
     const val MAP = "$BASE/map"
     /** `GET /{z}/{x}/{y}.pbf`: the same map in the Shortbread layout, which only OpenStreetMap has to be named for. */
     const val MAP_STREETS = "$MAP/streets"
-    /** `GET ?lat=42.8&lng=21.0&zone=Europe/Belgrade`: the forecast for about there, to a tenth of a degree. */
+    /** `GET ?lat=44.8&lng=10.3&zone=Europe/Rome`: the forecast for about there, to a tenth of a degree. */
     const val WEATHER = "$BASE/weather"
     /** `GET ?meters=8000`: loops through streets not run yet. */
     const val STREET_ROUTES = "$BASE/streets/routes"

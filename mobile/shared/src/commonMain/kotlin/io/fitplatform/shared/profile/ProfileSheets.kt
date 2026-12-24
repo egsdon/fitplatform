@@ -209,18 +209,19 @@ private val REGIONS = listOf("Europe", "America", "Asia", "Africa", "Australia",
 @Composable
 internal fun TimeZoneSheet(zone: String, onUse: (String) -> Unit, onDismiss: () -> Unit) {
     val device = remember { TimeZone.currentSystemDefault().id }
-    val zones = remember { TimeZone.availableZoneIds.filter { it.substringBefore('/') in REGIONS }.groupBy { it.substringBefore('/') }.mapValues { (_, v) -> v.sortedBy(::zoneCity) } }
+    val names = rememberZones()
+    val zones = remember(names) { TimeZone.availableZoneIds.filter { it.substringBefore('/') in REGIONS }.groupBy { it.substringBefore('/') }.mapValues { (_, v) -> names.toPick(v) } }
     var region by remember { mutableStateOf(zone.substringBefore('/').takeIf { it in zones } ?: REGIONS.first()) }
-    FitSheet(title = stringResource(Res.string.profile_time_zone), subtitle = zoneCity(zone), onDismiss = onDismiss, draggable = false, buttons = { sheet ->
+    FitSheet(title = stringResource(Res.string.profile_time_zone), subtitle = names.name(zone), onDismiss = onDismiss, draggable = false, buttons = { sheet ->
         FitSecondaryButton(stringResource(Res.string.action_cancel), { sheet.close() }, Modifier.weight(1f), container = FitColors.Field)
     }) { sheet ->
-        PickTile(zoneCity(device), { sheet.close { onUse(device) } }, Modifier.fillMaxWidth(), label = stringResource(Res.string.profile_this_phone), selected = device == zone)
+        PickTile(names.name(device), { sheet.close { onUse(device) } }, Modifier.fillMaxWidth(), label = stringResource(Res.string.profile_this_phone), selected = device == zone)
         Row(Modifier.fillMaxWidth().padding(top = 14.dp).horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             REGIONS.filter { it in zones }.forEach { r -> FitChip(r, r == region, { region = r }, container = FitColors.Field) }
         }
         LazyColumn(Modifier.fillMaxWidth().height(260.dp).padding(top = 8.dp)) {
-            items(zones[region].orEmpty(), key = { it }) { id ->
-                FitRow(zoneCity(id), onClick = { sheet.close { onUse(id) } })
+            items(zones[region].orEmpty(), key = { it.toString() }) { z ->
+                FitRow(z.name, onClick = { sheet.close { ZoneCountry.pick(z); onUse(z.id) } })
                 RowLine()
             }
         }

@@ -51,7 +51,7 @@ class SmokeTest {
 
     @Test
     fun signInOpenTheRunAndItsMapSaveTheProfileSignOutAndDeleteAnAccount() {
-        // A new phone opens with the dark town; one that ran this before, with the sign-in.
+        // A new phone opens with a plan's first page; one that ran this before, with the sign-in.
         await(hasTestTag(TestTags.FIRST_SIGN_IN) or hasTestTag(TestTags.EMAIL), "the first page")
         // The sign the app opens with is over the page: a tap would only end it.
         awaitGone(hasTestTag(TestTags.OPENING), "the opening")

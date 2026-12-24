@@ -314,16 +314,16 @@ private fun PagerButtons(previous: StringResource, next: StringResource, onPrevi
     RoundButton(FitIcons.ChevronRight, stringResource(next), onNext, Modifier.testTag(TestTags.NEXT_WEEK), container = see)
 }
 
-/** "14 of 34 km lit", and which week it is unless it is this one. A plan has weeks to go to. */
+/** "14 of 34 km this week", and which week it is unless it is this one. A plan has weeks to go to. */
 @Composable
 private fun WeekWords(s: CalendarUiState, onPrevious: () -> Unit, onNext: () -> Unit) {
     val dates = Dates.longRange(s.weekStart, s.weekStart.plus(DatePeriod(days = 6))).resolve()
-    val lit = s.week?.let { litWords(it, s.today, s.units) }?.resolve()
+    val run = s.week?.let { weekLine(it, s.today, s.units) }?.resolve()
     val window = stringResource(if (s.units == UnitSystem.IMPERIAL) Res.string.plan_window_mile else Res.string.plan_window_km)
-    val title = lit ?: dates
+    val title = run ?: dates
     Column(Modifier.fillMaxWidth().testTag(TestTags.CALENDAR_WEEK).semantics(mergeDescendants = true) { }) {
         Text(title, style = headlineFor(title))
-        if (lit != null) SkyLineText(if (s.isThisWeek) window else dates)
+        if (run != null) SkyLineText(if (s.isThisWeek) window else dates)
     }
     if (s.currentPlan != null) Row(Modifier.padding(top = 10.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         PagerButtons(Res.string.calendar_previous_week, Res.string.calendar_next_week, onPrevious, onNext)

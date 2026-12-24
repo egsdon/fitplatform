@@ -287,7 +287,7 @@ private object FixedClock : Clock {
 internal class FakeProfiles(restDays: Set<Int> = emptySet(), units: UnitSystem = UnitSystem.METRIC) : ProfileRepository {
     val cache = MutableStateFlow<Profile?>(
         Profile(
-            userId = "u1", email = "a@b.c", displayName = "Ada", timezone = "Europe/Belgrade", unitSystem = units,
+            userId = "u1", email = "a@b.c", displayName = "Ada", timezone = "Europe/Rome", unitSystem = units,
             birthDate = null, sex = Sex.UNSPECIFIED, heightCm = null, weightKg = null, maxHr = null, maxHrSource = null,
             restingHr = null, restingHrSource = null, preferredRestDays = restDays, version = 1,
             updatedAt = Instant.parse("2026-12-01T00:00:00Z"),

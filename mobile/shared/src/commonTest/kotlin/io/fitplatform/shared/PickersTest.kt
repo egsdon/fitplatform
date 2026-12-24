@@ -33,10 +33,11 @@ import io.fitplatform.shared.calendar.TrainingFormat
 import io.fitplatform.shared.calendar.startPace
 import io.fitplatform.shared.calendar.weekWords
 import io.fitplatform.shared.calendar.wheelValues
+import io.fitplatform.shared.profile.Zone
+import io.fitplatform.shared.profile.Zones
 import io.fitplatform.shared.profile.initials
 import io.fitplatform.shared.profile.dayOf
 import io.fitplatform.shared.profile.tenthsOf
-import io.fitplatform.shared.profile.zoneCity
 import kotlinx.datetime.LocalDate
 import kotlin.math.abs
 import kotlin.test.Test
@@ -61,14 +62,27 @@ class PickersTest {
     }
 
     @Test
+    fun inKosovoTheTimeZoneIsKosovo() {
+        val shared = "Europe/Belgrade"
+        fun zones(country: String?, language: String? = "en") = Zones(country, language, "Kosovo", "Central Europe")
+        fun name(id: String, country: String? = null, language: String? = "en") = zones(country, language).name(id)
+        assertEquals("New York", name("America/New_York"))
+        assertEquals("UTC", name("UTC"))
+        assertEquals("Kosovo", name(shared, "xk"))
+        assertEquals("Kosovo", name(shared, "AL", "sq"))
+        assertEquals("Belgrade", name(shared, "RS"))
+        assertEquals("Central Europe", name(shared, "US"), "whose it is isn't known")
+        assertEquals(listOf(Zone("Kosovo", shared, "XK"), Zone("Paris", "Europe/Paris")), zones("XK").toPick(listOf(shared, "Europe/Paris")))
+        assertEquals(listOf("Belgrade", "Kosovo", "Paris"), zones(null).toPick(listOf(shared, "Europe/Paris")).map { it.name })
+    }
+
+    @Test
     fun datesAndNumbersOfAProfile() {
         assertEquals(LocalDate(2027, 2, 28), dayOf(2027, 2, 31))
         assertEquals(LocalDate(2028, 2, 29), dayOf(2028, 2, 31))
         assertEquals(LocalDate(1995, 12, 31), dayOf(1995, 12, 31))
         assertEquals(583, tenthsOf(58.3, usual = 70))
         assertEquals(700, tenthsOf(null, usual = 70))
-        assertEquals("New York", zoneCity("America/New_York"))
-        assertEquals("UTC", zoneCity("UTC"))
         assertEquals("RK", initials("Robin van der Kamp"))
         assertEquals("A", initials(" Ada "))
         assertEquals("", initials(""))

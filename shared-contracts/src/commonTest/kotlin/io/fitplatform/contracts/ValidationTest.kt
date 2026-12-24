@@ -13,7 +13,7 @@ class ValidationTest {
     private val today = LocalDate(2026, 12, 13)
     private val valid = UpdateProfileRequest(
         displayName = "Runner",
-        timezone = "Europe/Belgrade",
+        timezone = "Europe/Rome",
         unitSystem = UnitSystem.METRIC,
         birthDate = LocalDate(1995, 5, 1),
         heightCm = 180.0,

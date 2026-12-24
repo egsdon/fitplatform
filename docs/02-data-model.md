@@ -35,7 +35,7 @@ refresh_token (id uuid pk, user_id fk, token_hash text unique, family_id uuid,
 user_profile (
   user_id uuid pk fk, display_name text, birth_date date, sex text,
   height_cm numeric, weight_kg numeric,
-  timezone text not null,              -- IANA, e.g. 'Europe/Belgrade'
+  timezone text not null,              -- IANA, e.g. 'Europe/Rome'
   unit_system text not null,           -- METRIC | IMPERIAL
   max_hr int, resting_hr int, lthr int,   -- each nullable, with *_source
   max_hr_source text,                  -- MEASURED | ESTIMATED | USER_ENTERED
@@ -181,7 +181,7 @@ The activity tables follow the sketch above, with these changes:
 
 - `run_easy_pace` (`V27`): each run's pace at an easy heart rate, worked out from its samples once and again only when the zone changes; a null pace is a run that wasn't easy.
 - `personal_record` became `activity_best_effort`: each run keeps its fastest stretch per standard distance, and records are a query over those. Importing old activities after new ones, or deleting one, keeps records right without "superseded" bookkeeping.
-- `start_tz` became `utc_offset_s`. A FIT file records the local time offset, not a zone name like Europe/Belgrade.
+- `start_tz` became `utc_offset_s`. A FIT file records the local time offset, not a zone name like Europe/Rome.
 - `connected_device` is deferred: the recording device's manufacturer, product and firmware are columns on `activity` until Garmin sync (Phase 3) needs a device list.
 - No `processing_status`: imports are processed before the upload request returns, so an activity row exists only once parsing succeeded.
 - Streams are stored as gzip-compressed, scaled, delta-encoded varints with an explicit "no value" marker (`StreamCodec`); a 26-minute run's 1 Hz time column packs into a few hundred bytes.

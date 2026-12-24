@@ -3,6 +3,7 @@ package io.fitplatform.shared.calendar
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.tween
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyListScope
@@ -116,11 +117,14 @@ internal fun goalHills(aim: PlanAim): SkyHills {
 /** Between how many heights a hill is drawn. */
 private const val HEIGHTS = 64
 
+/** The hill to a goal under the page's words, with someone on the way up. */
+@Composable
+internal fun GoalTop(aim: PlanAim, modifier: Modifier = Modifier, words: @Composable ColumnScope.() -> Unit) =
+    SkyTop(modifier, goalHills(aim), room = 176.dp, lines = GoalLine, dots = listOf(GoalFlag), runner = SkyRunner(to = SUMMIT), content = words)
+
 /** The top of Plan while there is none: the hill to the goal picked below, with someone on the way up. */
 @Composable
-internal fun PlanStartTop(aim: PlanAim) = SkyTop(
-    hills = goalHills(aim), room = 176.dp, lines = GoalLine, dots = listOf(GoalFlag), runner = SkyRunner(to = SUMMIT),
-) {
+internal fun PlanStartTop(aim: PlanAim) = GoalTop(aim) {
     Text(stringResource(Res.string.plan_start_title), Modifier.semantics { heading() }, style = MaterialTheme.typography.headlineMedium)
 }
 

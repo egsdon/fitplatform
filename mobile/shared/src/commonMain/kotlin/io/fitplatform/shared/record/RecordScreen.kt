@@ -72,7 +72,6 @@ import io.fitplatform.shared.resources.record_ride
 import io.fitplatform.shared.resources.record_run
 import io.fitplatform.shared.resources.record_start
 import io.fitplatform.shared.resources.record_walk
-import io.fitplatform.shared.streets.AreaPill
 import io.fitplatform.shared.streets.TerritoryState
 import io.fitplatform.shared.ui.BackButton
 import io.fitplatform.shared.ui.TestTags
@@ -243,7 +242,7 @@ fun RecordScreen(onBack: () -> Unit, onOpenActivity: (String) -> Unit) {
         waits != null -> Kept(waits, units, onBack)
         else -> Column(Modifier.fillMaxSize().background(FitColors.Ground)) {
             Box(Modifier.weight(1f).fillMaxWidth().background(MapColors.Block)) {
-                RecordMap(s, board, Modifier.fillMaxSize())
+                RecordMap(s, board, Modifier.fillMaxSize(), plain = true)
                 Row(
                     Modifier.align(Alignment.TopStart).windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal))
                         .padding(horizontal = 16.dp, vertical = 10.dp),
@@ -251,7 +250,6 @@ fun RecordScreen(onBack: () -> Unit, onOpenActivity: (String) -> Unit) {
                 ) {
                     BackButton(onBack)
                     if (!s.found && access.allowed() && finished == null) TopPill(stringResource(Res.string.record_finding))
-                    else s.here?.let { at -> board?.takeIf { s.sport == Sport.RUNNING }?.let { b -> remember(b, at) { b.at(at.first, at.second) }?.let { AreaPill(it.area, b) } } }
                 }
             }
             Column(

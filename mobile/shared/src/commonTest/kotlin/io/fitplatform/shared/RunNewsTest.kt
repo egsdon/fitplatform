@@ -66,7 +66,7 @@ class RunNewsTest {
         override suspend fun refreshDetail(id: String): Outcome<ActivityDetailBundle> = error("unused")
     }
 
-    private val zone = TimeZone.of("Europe/Belgrade")
+    private val zone = TimeZone.of("Europe/Rome")
 
     private fun at(time: String) = object : Clock { override fun now() = Instant.parse(time) }
 
@@ -164,7 +164,7 @@ class RunNewsTest {
     fun mondaysRecapSaysLastWeekAndTheWeeksInARow() {
         val sunday = NewsWords.recap(weeks, Instant.parse("2026-12-20T18:00:00Z"), zone, UnitSystem.METRIC)!!
         assertEquals(LocalDate(2026, 12, 21), sunday.monday)
-        assertEquals(Instant.parse("2026-12-21T08:00:00Z"), sunday.at, "09:00 in Belgrade")
+        assertEquals(Instant.parse("2026-12-21T08:00:00Z"), sunday.at, "09:00 in Rome")
         assertEquals("Last week: 15.2 km", sunday.title.english())
         assertEquals("3 runs · 1 h 30 min · 3 weeks in a row", sunday.text.english())
 

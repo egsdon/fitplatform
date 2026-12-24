@@ -66,7 +66,7 @@ class UseCasesTest {
 
     private val draft = ProfileDraft(
         displayName = " Ada ",
-        timezone = "Europe/Belgrade",
+        timezone = "Europe/Rome",
         unitSystem = UnitSystem.METRIC,
         birthDate = LocalDate(1990, 1, 1),
         sex = Sex.FEMALE,

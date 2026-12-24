@@ -50,7 +50,7 @@ class GarminTest {
         capabilities = IntegrationCapabilitiesDto(activityImport = true, workoutPublish = false),
     )
 
-    private fun home(garmin: IntegrationDto?) = GarminStatus.home(garmin, TimeZone.of("Europe/Belgrade"), LocalDate(2026, 12, 20)).english()
+    private fun home(garmin: IntegrationDto?) = GarminStatus.home(garmin, TimeZone.of("Europe/Rome"), LocalDate(2026, 12, 20)).english()
 
     @Test
     fun homeSaysWhatGarminDoes() {

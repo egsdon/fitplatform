@@ -114,7 +114,7 @@ Names, comments and crew names with a word from `rude-words.txt` are refused.
 Every metric carries its provenance, so the UI and the coach never present an estimate as a measurement:
 
 ```json
-{ "id": "0193…", "sport": "RUNNING", "startAt": "2026-12-13T06:31:00Z", "startTz": "Europe/Belgrade",
+{ "id": "0193…", "sport": "RUNNING", "startAt": "2026-12-13T06:31:00Z", "startTz": "Europe/Rome",
   "distanceM": 10012.4, "movingS": 2730, "avgSpeedMps": 3.667,
   "avgHr": 152, "trainingLoad": { "value": 118, "source": "CALCULATED", "method": "banister-trimp" },
   "vo2max": { "value": 54, "source": "GARMIN_DEVICE" },

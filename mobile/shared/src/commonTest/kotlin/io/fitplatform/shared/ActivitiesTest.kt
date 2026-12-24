@@ -142,7 +142,7 @@ class ActivitiesViewModelTest {
     private class FakeProfiles(units: UnitSystem) : ProfileRepository {
         val cache = MutableStateFlow<Profile?>(
             Profile(
-                userId = "u1", email = "a@b.c", displayName = "Ada", timezone = "Europe/Belgrade", unitSystem = units,
+                userId = "u1", email = "a@b.c", displayName = "Ada", timezone = "Europe/Rome", unitSystem = units,
                 birthDate = null, sex = Sex.UNSPECIFIED, heightCm = null, weightKg = null, maxHr = null, maxHrSource = null,
                 restingHr = null, restingHrSource = null, preferredRestDays = emptySet(), version = 1,
                 updatedAt = Instant.parse("2026-12-13T06:31:00Z"),
@@ -163,7 +163,7 @@ class ActivitiesViewModelTest {
         assertEquals(listOf("run", "ride"), s.activities.map { it.id })
         assertEquals(listOf(Sport.RUNNING, Sport.CYCLING), s.sports)
         assertEquals(UnitSystem.IMPERIAL, s.units)
-        assertEquals("Europe/Belgrade", s.timezone)
+        assertEquals("Europe/Rome", s.timezone)
 
         vm.setFilter(Sport.CYCLING)
         assertEquals(listOf("ride"), vm.state.value.activities.map { it.id })

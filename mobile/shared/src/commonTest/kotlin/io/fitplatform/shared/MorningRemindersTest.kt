@@ -47,10 +47,10 @@ class MorningRemindersTest {
         override fun show(nudge: Nudge) = error("no notes here")
     }
 
-    private val zone = TimeZone.of("Europe/Belgrade")
+    private val zone = TimeZone.of("Europe/Rome")
     private val monday = LocalDate(2026, 12, 14)
 
-    /** Tuesday 15 December, 08:30 in Belgrade: today's 07:00 has passed. */
+    /** Tuesday 15 December, 08:30 in Rome: today's 07:00 has passed. */
     private fun at(time: String) = object : Clock { override fun now() = Instant.parse(time) }
 
     private fun reminders(training: FakeTraining, settings: ReminderSettings, phone: Phone, now: String = "2026-12-15T07:30:00Z") =
@@ -114,7 +114,7 @@ class MorningRemindersTest {
     @Test
     fun theBestTimeIsToldWhileAForecastKnowsTheDay() = runTest {
         val place = Place.around(44.8, 20.5)
-        // Rain in Belgrade all Wednesday but for the hour from 14:00, which is 13:00 UTC.
+        // Rain in Rome all Wednesday but for the hour from 14:00, which is 13:00 UTC.
         val from = Instant.parse("2026-12-16T00:00:00Z")
         val hours = (0 until 24).map { HourWeather(from + it.hours, WeatherKind.RAIN, 8.0, 7.0, if (it == 13) 0.0 else 1.0, 10.0) }
         val sky = object : SkySettings {
@@ -166,7 +166,7 @@ class MorningRemindersTest {
     fun theTimeIsTheOnePickedOnThePhonesClock() = runTest {
         val phone = Phone()
         reminders(training(), Saved(MorningReminder(on = true, minuteOfDay = 5 * 60 + 45)), phone, now = "2026-12-15T04:00:00Z").refresh()
-        assertEquals(Instant.parse("2026-12-15T04:45:00Z"), phone.scheduled!!.first().at, "05:45 in Belgrade, still to come")
+        assertEquals(Instant.parse("2026-12-15T04:45:00Z"), phone.scheduled!!.first().at, "05:45 in Rome, still to come")
         assertEquals(listOf("07:00", "05:45", "23:55"), listOf(7 * 60, 5 * 60 + 45, 23 * 60 + 55).map(::clockText))
     }
 }

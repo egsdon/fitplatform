@@ -1,5 +1,6 @@
 package io.fitplatform.android
 
+import android.telephony.TelephonyManager
 import android.text.format.DateFormat
 import io.fitplatform.shared.AndroidCrashes
 import io.fitplatform.shared.CrashFile
@@ -7,11 +8,13 @@ import io.fitplatform.shared.PhoneHours
 import io.fitplatform.shared.health.AndroidHealth
 import io.fitplatform.shared.health.HealthStore
 import io.fitplatform.shared.plus.PlusShop
+import io.fitplatform.shared.profile.PhoneCountry
 import io.fitplatform.shared.record.Gps
 import io.fitplatform.shared.record.HeartStrap
 import io.fitplatform.shared.record.RunVoice
 import io.fitplatform.shared.widget.HomeWidgets
 import io.fitplatform.shared.reminders.Notifier
+import java.util.Locale
 import org.koin.dsl.module
 import android.app.Application
 import android.content.Intent
@@ -38,6 +41,12 @@ class FitApplication : Application() {
                 module {
                     single<CrashFile> { crashes }
                     single<Notifier> { AndroidNotifier(this@FitApplication) }
+                    single {
+                        PhoneCountry {
+                            val phone = getSystemService(TelephonyManager::class.java)
+                            listOf(phone?.networkCountryIso, phone?.simCountryIso, Locale.getDefault().country).firstOrNull { !it.isNullOrBlank() }
+                        }
+                    }
                     single { PhoneHours { DateFormat.is24HourFormat(this@FitApplication) } }
                     single<Gps> { AndroidGps(this@FitApplication) }
                     single<RunVoice> { AndroidRunVoice(this@FitApplication) }

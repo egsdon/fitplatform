@@ -204,7 +204,7 @@ fun SettingsScreen(onBack: () -> Unit, onOpenAccount: () -> Unit, onOpenPlanHist
                             },
                         )
                     },
-                    { FitRow(stringResource(Res.string.profile_time_zone), value = zoneCity(form.timezone), onClick = { pickZone = true }) },
+                    { FitRow(stringResource(Res.string.profile_time_zone), value = rememberZones().name(form.timezone), onClick = { pickZone = true }) },
                 ),
             )
             errors["timezone"]?.let { FieldError(it.resolve()) }
@@ -268,6 +268,3 @@ private const val TAPS = 7
 @Composable
 private fun SignOut(vm: ProfileViewModel) =
     FitSecondaryButton(stringResource(Res.string.profile_sign_out), vm::signOut, Modifier.fillMaxWidth().testTag(TestTags.SIGN_OUT), icon = FitIcons.SignOut)
-
-/** "Europe/Belgrade" is "Belgrade", "America/Argentina/Buenos_Aires" "Buenos Aires". */
-internal fun zoneCity(id: String): String = id.substringAfterLast('/').replace('_', ' ')

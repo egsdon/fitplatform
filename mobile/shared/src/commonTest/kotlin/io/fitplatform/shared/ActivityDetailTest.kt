@@ -206,7 +206,7 @@ class ActivityDetailViewModelTest {
     private class FakeProfiles : ProfileRepository {
         override fun observe(): Flow<Profile?> = MutableStateFlow(
             Profile(
-                userId = "u1", email = "a@b.c", displayName = "Ada", timezone = "Europe/Belgrade", unitSystem = UnitSystem.IMPERIAL,
+                userId = "u1", email = "a@b.c", displayName = "Ada", timezone = "Europe/Rome", unitSystem = UnitSystem.IMPERIAL,
                 birthDate = null, sex = Sex.UNSPECIFIED, heightCm = null, weightKg = null, maxHr = null, maxHrSource = null,
                 restingHr = null, restingHrSource = null, preferredRestDays = emptySet(), version = 1,
                 updatedAt = Instant.parse("2026-12-13T06:31:00Z"),

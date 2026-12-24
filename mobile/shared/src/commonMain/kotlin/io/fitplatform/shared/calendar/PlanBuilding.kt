@@ -11,6 +11,7 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
@@ -54,6 +55,7 @@ import io.fitplatform.designsystem.TrailColor
 import io.fitplatform.designsystem.pageTopPadding
 import io.fitplatform.domain.Plan
 import io.fitplatform.shared.Dates
+import io.fitplatform.shared.reminders.RunDayReminderRow
 import io.fitplatform.shared.resolve
 import io.fitplatform.shared.resources.Res
 import io.fitplatform.shared.resources.count_weeks
@@ -114,7 +116,12 @@ internal fun PlanBuilding(plan: Plan, today: LocalDate, units: UnitSystem, onDon
         AnimatedVisibility(
             ready, Modifier.align(Alignment.BottomCenter).widthIn(max = 720.dp),
             enter = fadeIn(tween(320, 180)) + slideInVertically(tween(420, 180, FitMotion.Ease)) { it / 2 },
-        ) { FitPrimaryButton(stringResource(Res.string.plan_see), onDone, Modifier.navigationBarsPadding().padding(horizontal = 22.dp, vertical = 18.dp).fillMaxWidth().testTag(TestTags.PLAN_BUILT)) }
+        ) {
+            Column(Modifier.navigationBarsPadding().padding(horizontal = 22.dp, vertical = 18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                RunDayReminderRow()
+                FitPrimaryButton(stringResource(Res.string.plan_see), onDone, Modifier.fillMaxWidth().testTag(TestTags.PLAN_BUILT))
+            }
+        }
     }
 }
 

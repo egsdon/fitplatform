@@ -19,7 +19,7 @@ class SerializationTest {
             userId = "0193d6f2-0000-7000-8000-000000000001",
             email = "runner@example.com",
             displayName = "Runner",
-            timezone = "Europe/Belgrade",
+            timezone = "Europe/Rome",
             unitSystem = UnitSystem.METRIC,
             birthDate = LocalDate(1995, 5, 1),
             maxHr = 192,

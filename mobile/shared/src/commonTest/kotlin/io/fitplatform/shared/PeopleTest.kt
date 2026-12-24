@@ -132,7 +132,7 @@ class PeopleTest {
             override suspend fun photo(id: String, photo: String) = null
         }
         val clock = object : Clock { override fun now() = Instant.parse("2026-12-23T09:08:00Z") }
-        val vm = AddActivityViewModel(story, YearProfiles(), clock, TimeZone.of("Europe/Belgrade"))
+        val vm = AddActivityViewModel(story, YearProfiles(), clock, TimeZone.of("Europe/Rome"))
         assertEquals(9 * 60 + 5, vm.state.value.minute)
         vm.set { copy(minute = 7 * 60 + 30, seconds = 1500, meters = 5000, note = " Treadmill ") }
         vm.save()

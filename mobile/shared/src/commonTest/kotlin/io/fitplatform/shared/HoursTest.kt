@@ -9,7 +9,7 @@ import kotlin.time.Instant
 import kotlinx.datetime.TimeZone
 
 class HoursTest {
-    private val kept = object : HourSettings { override var twentyFour: Boolean? = null }
+    private val kept = object : HourSettings { override var twentyFour: Boolean? = null; override var zoneCountry: String? = null }
 
     @AfterTest
     fun back() = Hours.pick(true)

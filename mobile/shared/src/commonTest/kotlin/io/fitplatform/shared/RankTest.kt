@@ -125,7 +125,7 @@ class RankTest {
 
     @Test
     fun runners_with_the_same_points_share_a_place_and_yours_are_the_phones() {
-        val t = TownRankDto("Belgrade", true, listOf(TownRunnerDto("Ana", 300), TownRunnerDto("Ben", 200), TownRunnerDto("You", 100, you = true), TownRunnerDto("Cleo", 50)))
+        val t = TownRankDto("Rome", true, listOf(TownRunnerDto("Ana", 300), TownRunnerDto("Ben", 200), TownRunnerDto("You", 100, you = true), TownRunnerDto("Cleo", 50)))
         assertEquals(listOf(1 to "Ana", 2 to "Ben", 2 to "You", 4 to "Cleo"), TownRankMath.places(t, 200).map { it.place to it.runner.name })
         assertEquals("You", TownRankMath.places(t, 400).first().runner.name)
     }

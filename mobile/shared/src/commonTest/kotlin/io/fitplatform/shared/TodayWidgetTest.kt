@@ -23,7 +23,7 @@ class TodayWidgetTest {
     private val monday = LocalDate(2026, 12, 14)
     private val tuesday = LocalDate(2026, 12, 15)
 
-    /** Tuesday 15 December, 11:00 in Belgrade. */
+    /** Tuesday 15 December, 11:00 in Rome. */
     private val clock = object : Clock { override fun now() = Instant.parse("2026-12-15T10:00:00Z") }
 
     private class Town(private val at: Instant?, private vararg val loose: LooseStreetDto) : StreetsRepository {
@@ -48,7 +48,7 @@ class TodayWidgetTest {
     }
 
     private suspend fun card(training: FakeTraining, town: StreetsRepository? = null): TodayCard =
-        TodayWidget(training, streets = town, clock = clock, zone = { TimeZone.of("Europe/Belgrade") }, words = { it.english() }).card()
+        TodayWidget(training, streets = town, clock = clock, zone = { TimeZone.of("Europe/Rome") }, words = { it.english() }).card()
 
     @Test
     fun todaysWorkoutLargeThenTheWeekAgainstItsPlan() = runTest {

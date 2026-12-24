@@ -501,8 +501,8 @@
     <string name="vo2max_poor">E dobët</string>
     <string name="vo2max_add_you">Vendos datëlindjen dhe gjininë te Unë për të parë nivelin tënd.</string>
     <string name="auth_password">Fjalëkalimi</string>
-    <string name="first_title">Qyteti yt është në errësirë</string>
-    <string name="first_text">Vrapo për ta ndriçuar.</string>
+    <string name="first_title">Një plan vrapimi që të përshtatet</string>
+    <string name="first_text">Nga vrapimi i parë deri në maratonë.</string>
     <string name="sign_in_title">Mirë se u ktheve</string>
     <string name="sign_in_subtitle">Hyr për të parë stërvitjen tënde.</string>
     <string name="sign_in">Hyr</string>
@@ -555,6 +555,8 @@
     <string name="units_imperial">Imperiale</string>
     <string name="profile_miles">milje</string>
     <string name="profile_time_zone">Zona orare</string>
+    <string name="zone_kosovo">Kosova</string>
+    <string name="zone_central_europe">Evropa Qendrore</string>
     <string name="profile_save_changes">Ruaj ndryshimet</string>
     <string name="profile_discard">Hidhi</string>
     <string name="profile_offline">Pa lidhje. Të dhëna të ruajtura.</string>
@@ -640,9 +642,11 @@
     <string name="calendar_not_saved_week">Kjo javë kërkon internet herën e parë.</string>
     <string name="calendar_not_saved_month">Ky muaj kërkon internet herën e parë.</string>
     <string name="plan_start_title">Cili është synimi yt i radhës?</string>
-    <string name="plan_lit_of">%1$s nga %2$s ndezur</string>
-    <string name="plan_lit">%1$s ndezur</string>
-    <string name="plan_to_light">%1$s për t’u ndezur</string>
+    <string name="plan_remind">Më kujto në ditët e vrapimit</string>
+    <string name="plan_week_planned">%1$s të planifikuara</string>
+    <string name="plan_week_run">%1$s këtë javë</string>
+    <string name="plan_week_run_of">%1$s nga %2$s këtë javë</string>
+    <string name="plan_run_of">%1$s nga %2$s</string>
     <string name="plan_window_km">Një dritare për çdo kilometër.</string>
     <string name="plan_window_mile">Një dritare për çdo milje.</string>
     <string name="plan_today">Sot: %1$s</string>

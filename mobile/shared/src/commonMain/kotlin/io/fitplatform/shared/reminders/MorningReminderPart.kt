@@ -30,6 +30,7 @@ import io.fitplatform.designsystem.SmallNote
 import io.fitplatform.designsystem.WheelColumn
 import io.fitplatform.domain.NoteStyle
 import io.fitplatform.domain.RunNewsSettings
+import io.fitplatform.shared.Hours
 import io.fitplatform.shared.resolve
 import io.fitplatform.shared.resources.Res
 import io.fitplatform.shared.resources.notify_arrivals_name
@@ -61,6 +62,7 @@ import io.fitplatform.shared.resources.notify_run_days_text
 import io.fitplatform.shared.resources.notify_weekly
 import io.fitplatform.shared.resources.notify_weekly_text
 import io.fitplatform.shared.resources.reminder_time
+import io.fitplatform.shared.resources.wheel_half
 import io.fitplatform.shared.resources.wheel_hours
 import io.fitplatform.shared.resources.wheel_minutes
 import io.fitplatform.shared.ui.TestTags
@@ -177,12 +179,17 @@ private fun TimeOfDaySheet(value: Int, onUse: (Int) -> Unit, onDismiss: () -> Un
 /** A time of day, in minutes since midnight, to five of them. */
 @Composable
 internal fun ClockWheels(minute: Int, onChange: (Int) -> Unit) {
-    val hours = remember { (0..23).toList() }
     val minutes = remember { ((0..55 step 5) + minute % 60).distinct().sorted() }
+    val hour = minute / 60
+    val minuteWheel = WheelColumn(stringResource(Res.string.wheel_minutes), minutes.map { "$it".padStart(2, '0') }, minutes.indexOf(minute % 60).coerceAtLeast(0), null, 56.dp) { onChange(hour * 60 + minutes[it]) }
     FitWheels(
-        listOf(
-            WheelColumn(stringResource(Res.string.wheel_hours), hours.map { "$it".padStart(2, '0') }, minute / 60, null, 56.dp) { onChange(hours[it] * 60 + minute % 60) },
-            WheelColumn(stringResource(Res.string.wheel_minutes), minutes.map { "$it".padStart(2, '0') }, minutes.indexOf(minute % 60).coerceAtLeast(0), null, 56.dp) { onChange(minute / 60 * 60 + minutes[it]) },
+        if (Hours.twentyFour) listOf(
+            WheelColumn(stringResource(Res.string.wheel_hours), (0..23).map { "$it".padStart(2, '0') }, hour, null, 56.dp) { onChange(it * 60 + minute % 60) },
+            minuteWheel,
+        ) else listOf(
+            WheelColumn(stringResource(Res.string.wheel_hours), (0..11).map { "${Hours.ofTwelve(it)}" }, hour % 12, null, 56.dp) { onChange((hour / 12 * 12 + it) * 60 + minute % 60) },
+            minuteWheel,
+            WheelColumn(stringResource(Res.string.wheel_half), listOf(Hours.AM, Hours.PM), hour / 12, null, 56.dp) { onChange((it * 12 + hour % 12) * 60 + minute % 60) },
         ),
     )
 }

@@ -123,7 +123,7 @@ class TrophiesTest {
         assertEquals("37 runs", TrophyWords.under(Trophy(TrophyKind.RUNS_100, best = 37.0, goal = 100.0), m, 2026).english())
         assertEquals("Best: 1 h 32 min", TrophyWords.under(Trophy(TrophyKind.TWO_HOURS, best = 5520.0, goal = 7200.0), m, 2026).english())
         // Nothing to get closer to: what earns it.
-        assertEquals("A run before 6:00", TrophyWords.under(Trophy(TrophyKind.EARLY_BIRD), m, 2026).english())
+        assertEquals("A run before 06:00", TrophyWords.under(Trophy(TrophyKind.EARLY_BIRD), m, 2026).english())
         assertEquals("100 mi in one month", TrophyWords.under(Trophy(TrophyKind.MONTH_100), UnitSystem.IMPERIAL, 2026).english())
     }
 

@@ -1,7 +1,9 @@
 package io.fitplatform.android
 
+import android.text.format.DateFormat
 import io.fitplatform.shared.AndroidCrashes
 import io.fitplatform.shared.CrashFile
+import io.fitplatform.shared.PhoneHours
 import io.fitplatform.shared.health.AndroidHealth
 import io.fitplatform.shared.health.HealthStore
 import io.fitplatform.shared.plus.PlusShop
@@ -35,6 +37,7 @@ class FitApplication : Application() {
                 module {
                     single<CrashFile> { crashes }
                     single<Notifier> { AndroidNotifier(this@FitApplication) }
+                    single { PhoneHours { DateFormat.is24HourFormat(this@FitApplication) } }
                     single<Gps> { AndroidGps(this@FitApplication) }
                     single<RunVoice> { AndroidRunVoice(this@FitApplication) }
                     single<HeartStrap> { AndroidHeartStrap(this@FitApplication) }

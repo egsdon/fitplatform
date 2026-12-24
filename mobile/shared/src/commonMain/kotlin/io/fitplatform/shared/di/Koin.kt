@@ -1,6 +1,7 @@
 package io.fitplatform.shared.di
 
 import io.fitplatform.shared.CrashReports
+import io.fitplatform.shared.Hours
 import io.fitplatform.shared.ServerLinks
 import io.fitplatform.shared.activities.AddActivityViewModel
 import io.fitplatform.shared.activities.ArrivedViewModel
@@ -207,4 +208,4 @@ fun initKoin(config: ApiConfig, platform: KoinAppDeclaration = {}): KoinApplicat
     ServerLinks.server = config.baseUrl
     platform()
     modules(platformDataModule(), dataModule(config), sharedModule, module { single { AppVersion(config.version) } })
-}
+}.also { it.koin.run { Hours.start(get(), getOrNull()) } }

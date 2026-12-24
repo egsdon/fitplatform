@@ -3,6 +3,7 @@ package io.fitplatform.shared.trophies
 import io.fitplatform.contracts.api.profile.UnitSystem
 import io.fitplatform.contracts.units.Units
 import io.fitplatform.shared.Dates
+import io.fitplatform.shared.Hours
 import io.fitplatform.shared.UiText
 import io.fitplatform.shared.activities.ActivityFormat
 import io.fitplatform.shared.calendar.TrainingFormat
@@ -135,8 +136,8 @@ object TrophyWords {
         TrophyKind.MARATHON -> uiText(Res.string.trophy_marathon_text)
         TrophyKind.TWO_HOURS -> uiText(Res.string.trophy_two_hours_text)
         TrophyKind.CLIMB -> uiText(Res.string.trophy_climb_text, ActivityFormat.elevation(500.0, units)!!)
-        TrophyKind.EARLY_BIRD -> uiText(Res.string.trophy_early_bird_text)
-        TrophyKind.NIGHT_OWL -> uiText(Res.string.trophy_night_owl_text)
+        TrophyKind.EARLY_BIRD -> uiText(Res.string.trophy_early_bird_text, Hours.full(6))
+        TrophyKind.NIGHT_OWL -> uiText(Res.string.trophy_night_owl_text, Hours.full(21))
         TrophyKind.CHRISTMAS -> uiText(Res.string.trophy_christmas_text)
         TrophyKind.NEW_YEAR -> uiText(Res.string.trophy_new_year_text)
         TrophyKind.DAYS_7 -> uiText(Res.string.trophy_days_text)
@@ -147,7 +148,7 @@ object TrophyWords {
         TrophyKind.FIVE_K -> uiText(Res.string.trophy_five_k_text)
         TrophyKind.THIRTY_K -> uiText(Res.string.trophy_thirty_k_text)
         TrophyKind.EVEREST -> uiText(Res.string.trophy_everest_text, ActivityFormat.elevation(TrophyMath.EVEREST_M, units)!!)
-        TrophyKind.LUNCH -> uiText(Res.string.trophy_lunch_text)
+        TrophyKind.LUNCH -> uiText(Res.string.trophy_lunch_text, Hours.full(12), Hours.full(14))
         TrophyKind.VALENTINE -> uiText(Res.string.trophy_valentine_text)
         TrophyKind.LONGEST_DAY -> uiText(Res.string.trophy_longest_day_text)
         TrophyKind.HALLOWEEN -> uiText(Res.string.trophy_halloween_text)

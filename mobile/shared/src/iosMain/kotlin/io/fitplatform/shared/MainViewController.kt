@@ -17,6 +17,9 @@ import io.fitplatform.shared.reminders.IosNotifier
 import io.fitplatform.shared.reminders.Notifier
 import org.koin.dsl.module
 import platform.Foundation.NSBundle
+import platform.Foundation.NSDateFormatter
+import platform.Foundation.NSLocale
+import platform.Foundation.currentLocale
 import platform.UIKit.UIViewController
 
 private var koinStarted = false
@@ -31,7 +34,7 @@ fun startApp(baseUrl: String, debugLogging: Boolean) {
         val version = NSBundle.mainBundle.objectForInfoDictionaryKey("CFBundleShortVersionString") as? String ?: ""
         val crashes = IosCrashes(version).also { it.watch() }
         initKoin(ApiConfig(baseUrl = baseUrl, logging = debugLogging, version = version)) {
-            modules(module { single<CrashFile> { crashes }; single<Notifier> { IosNotifier() }; single<Gps> { IosGps() }; single<RunVoice> { IosRunVoice() }; single<HeartStrap> { IosHeartStrap() }; single<HealthStore> { IosHealth() }; IosShop.kit?.let { kit -> single<PlusShop> { IosShop(kit) } } })
+            modules(module { single<CrashFile> { crashes }; single { PhoneHours { "a" !in NSDateFormatter.dateFormatFromTemplate("j", 0u, NSLocale.currentLocale).orEmpty() } }; single<Notifier> { IosNotifier() }; single<Gps> { IosGps() }; single<RunVoice> { IosRunVoice() }; single<HeartStrap> { IosHeartStrap() }; single<HealthStore> { IosHealth() }; IosShop.kit?.let { kit -> single<PlusShop> { IosShop(kit) } } })
         }
         koinStarted = true
     }

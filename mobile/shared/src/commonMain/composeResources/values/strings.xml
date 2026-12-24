@@ -1294,7 +1294,7 @@
     <string name="trophy_everest">Everest</string>
     <string name="trophy_everest_text">%1$s of climbing, all runs together</string>
     <string name="trophy_lunch">Lunch run</string>
-    <string name="trophy_lunch_text">A run between 12:00 and 14:00</string>
+    <string name="trophy_lunch_text">A run between %1$s and %2$s</string>
     <string name="trophy_valentine">Valentine</string>
     <string name="trophy_valentine_text">A run on 14 February</string>
     <string name="trophy_longest_day">Midsummer</string>
@@ -1343,9 +1343,9 @@
     <string name="trophy_climb">Climber</string>
     <string name="trophy_climb_text">%1$s up in one run</string>
     <string name="trophy_early_bird">Early bird</string>
-    <string name="trophy_early_bird_text">A run before 6:00</string>
+    <string name="trophy_early_bird_text">A run before %1$s</string>
     <string name="trophy_night_owl">Night owl</string>
-    <string name="trophy_night_owl_text">A run after 21:00</string>
+    <string name="trophy_night_owl_text">A run after %1$s</string>
     <string name="trophy_christmas">Christmas run</string>
     <string name="trophy_christmas_text">A run on 25 December</string>
     <string name="trophy_new_year">New Year's run</string>
@@ -1603,8 +1603,8 @@
     <string name="challenge_days">Run on %1$d days</string>
     <string name="challenge_minutes">Run %1$d minutes in all</string>
     <string name="challenge_long">One run of %1$d minutes</string>
-    <string name="challenge_early">A run before %1$d:00</string>
-    <string name="challenge_late">A run after %1$d:00</string>
+    <string name="challenge_early">A run before %1$s</string>
+    <string name="challenge_late">A run after %1$s</string>
     <string name="challenge_weekend">A run at the weekend</string>
     <string name="challenge_points">+%1$d</string>
     <string name="challenge_so_far">%1$d of %2$d</string>
@@ -1983,4 +1983,8 @@
     <string name="progress_month_more">%1$s more than last month by now</string>
     <string name="progress_month_less">%1$s less than last month by now</string>
     <string name="progress_month_same">As much as last month by now</string>
+    <string name="profile_hours">Time</string>
+    <string name="hours_twelve">12 hours</string>
+    <string name="hours_twenty_four">24 hours</string>
+    <string name="wheel_half">AM or PM</string>
 </resources>

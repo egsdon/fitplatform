@@ -24,6 +24,7 @@ import io.fitplatform.designsystem.FitBarChart
 import io.fitplatform.designsystem.FitCard
 import io.fitplatform.designsystem.FitColors
 import io.fitplatform.domain.ServerClock
+import io.fitplatform.shared.Hours
 import io.fitplatform.shared.resolve
 import io.fitplatform.shared.resources.Res
 import io.fitplatform.shared.resources.best_now
@@ -63,7 +64,7 @@ internal fun BestTimeCard(h: RunHours, units: UnitSystem, onPeek: (RunHour?) -> 
         }
         val most = h.hours.maxOf { it.cost }.coerceAtLeast(20.0)
         val nowWord = stringResource(Res.string.best_now)
-        val clocks = remember(h, nowWord) { ServerClock.now().let { now -> h.hours.map { if (it.at <= now) nowWord else it.clock() } } }
+        val clocks = remember(h, nowWord, Hours.twentyFour) { ServerClock.now().let { now -> h.hours.map { if (it.at <= now) nowWord else it.clock() } } }
         val words = h.hours.map { BestTime.words(it, units).resolve() }
         FitBarChart(
             values = remember(h) { h.hours.map { (most - it.cost) / most * 0.88 + 0.12 } },
@@ -79,7 +80,7 @@ internal fun BestTimeCard(h: RunHours, units: UnitSystem, onPeek: (RunHour?) -> 
             },
             barDescription = { i -> "${clocks[i]}, ${words[i]}" },
             valueLabel = { clocks[picked ?: h.best] },
-            xLabels = remember(h) { h.hours.indices.filter { h.hours[it].hour % 3 == 0 }.associateWith { "${h.hours[it].hour}" } },
+            xLabels = remember(h, Hours.twentyFour) { h.hours.indices.filter { h.hours[it].hour % 3 == 0 }.associateWith { Hours.short(h.hours[it].hour) } },
             modifier = Modifier.padding(top = 4.dp),
             height = 128.dp,
             ongoing = h.best,

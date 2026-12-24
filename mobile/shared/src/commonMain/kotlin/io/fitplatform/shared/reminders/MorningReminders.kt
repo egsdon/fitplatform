@@ -17,6 +17,7 @@ import io.fitplatform.domain.SkySettings
 import io.fitplatform.domain.TrainingRepository
 import io.fitplatform.shared.AppPage
 import io.fitplatform.shared.Dates
+import io.fitplatform.shared.Hours
 import io.fitplatform.shared.UiText
 import io.fitplatform.shared.calendar.TrainingFormat
 import io.fitplatform.shared.calendar.WorkoutState
@@ -220,4 +221,4 @@ class MorningReminders(
 }
 
 /** "07:00". */
-fun clockText(minuteOfDay: Int): String = "${(minuteOfDay / 60).toString().padStart(2, '0')}:${(minuteOfDay % 60).toString().padStart(2, '0')}"
+fun clockText(minuteOfDay: Int): String = Hours.time(minuteOfDay / 60, minuteOfDay % 60)

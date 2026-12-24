@@ -6,6 +6,7 @@ import io.fitplatform.domain.ActivitySummary
 import io.fitplatform.domain.Forecast
 import io.fitplatform.domain.HourWeather
 import io.fitplatform.domain.WeatherKind
+import io.fitplatform.shared.Hours
 import io.fitplatform.shared.UiText
 import io.fitplatform.shared.activities.ActivityFormat
 import io.fitplatform.shared.joinedBy
@@ -111,4 +112,4 @@ object BestTime {
 }
 
 /** "17:00". */
-internal fun RunHour.clock(): String = "${hour.toString().padStart(2, '0')}:00"
+internal fun RunHour.clock(): String = Hours.full(hour)

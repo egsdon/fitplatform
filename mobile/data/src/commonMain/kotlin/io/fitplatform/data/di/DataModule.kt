@@ -6,6 +6,7 @@ import io.fitplatform.data.repository.FriendsRepositoryImpl
 import io.fitplatform.data.repository.GymRepositoryImpl
 import io.fitplatform.data.repository.HealthRepositoryImpl
 import io.fitplatform.data.repository.HealthSettingsImpl
+import io.fitplatform.data.repository.HourSettingsImpl
 import io.fitplatform.data.repository.JourneyRepositoryImpl
 import io.fitplatform.data.repository.NewsRepositoryImpl
 import io.fitplatform.data.repository.PeopleRepositoryImpl
@@ -27,6 +28,7 @@ import io.fitplatform.domain.FriendsRepository
 import io.fitplatform.domain.GymRepository
 import io.fitplatform.domain.HealthRepository
 import io.fitplatform.domain.HealthSettings
+import io.fitplatform.domain.HourSettings
 import io.fitplatform.domain.JourneyRepository
 import io.fitplatform.domain.NewsRepository
 import io.fitplatform.domain.PeopleRepository
@@ -109,6 +111,7 @@ fun dataModule(config: ApiConfig): Module = module {
     single<IntegrationRepository> { IntegrationRepositoryImpl(get()) }
     single<IntervalsRepository> { IntervalsRepositoryImpl(get()).also { get<SessionManager>().onSignOut(it::forget) } }
     single<ReminderSettings> { ReminderSettingsImpl(get()) }
+    single<HourSettings> { HourSettingsImpl(get()) }
     single<SkySettings> { SkySettingsImpl(get()) }
     single<WeatherRepository> { WeatherRepositoryImpl(get()) }
     single<StreetsRepository> { StreetsRepositoryImpl(get(), get(), get(), Dispatchers.IO) }

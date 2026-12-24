@@ -24,6 +24,7 @@ import io.fitplatform.designsystem.FitColors
 import io.fitplatform.designsystem.FitIcons
 import io.fitplatform.designsystem.RowsCard
 import io.fitplatform.designsystem.SectionTitle
+import io.fitplatform.shared.Hours
 import io.fitplatform.shared.UiText
 import io.fitplatform.shared.resolve
 import io.fitplatform.shared.resources.Res
@@ -46,9 +47,9 @@ internal object ChallengeWords {
         ChallengeKind.DAYS -> uiText(Res.string.challenge_days, c.goal)
         ChallengeKind.MINUTES -> uiText(Res.string.challenge_minutes, c.goal)
         ChallengeKind.LONG -> uiText(Res.string.challenge_long, c.goal)
-        ChallengeKind.EARLY -> uiText(Res.string.challenge_early, Challenges.EARLY)
+        ChallengeKind.EARLY -> uiText(Res.string.challenge_early, Hours.full(Challenges.EARLY))
         ChallengeKind.WEEKEND -> uiText(Res.string.challenge_weekend)
-        ChallengeKind.LATE -> uiText(Res.string.challenge_late, Challenges.LATE)
+        ChallengeKind.LATE -> uiText(Res.string.challenge_late, Hours.full(Challenges.LATE))
     }
 }
 

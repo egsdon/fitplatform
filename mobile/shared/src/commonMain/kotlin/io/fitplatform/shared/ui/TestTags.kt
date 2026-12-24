@@ -314,6 +314,7 @@ object TestTags {
     const val FIND_PEOPLE = "find-people"
     const val FINDABLE = "findable"
     const val PRIVACY = "privacy-"
+    const val HOURS = "hours"
     const val PRIVACY_FOLLOW = "privacy-follow-"
     const val NEW_FOLLOWERS = "new-followers"
     const val OPEN_TERRITORY = "open-territory"

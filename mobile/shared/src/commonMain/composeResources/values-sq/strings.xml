@@ -1119,7 +1119,7 @@
     <string name="trophy_everest">Everesti</string>
     <string name="trophy_everest_text">%1$s ngjitje, të gjitha vrapimet bashkë</string>
     <string name="trophy_lunch">Vrapim dreke</string>
-    <string name="trophy_lunch_text">Një vrapim mes 12:00 dhe 14:00</string>
+    <string name="trophy_lunch_text">Një vrapim mes orës %1$s dhe %2$s</string>
     <string name="trophy_valentine">Shën Valentini</string>
     <string name="trophy_valentine_text">Një vrapim më 14 shkurt</string>
     <string name="trophy_longest_day">Mesi i verës</string>
@@ -1166,9 +1166,9 @@
     <string name="trophy_climb">Ngjitësi</string>
     <string name="trophy_climb_text">%1$s lart në një vrapim</string>
     <string name="trophy_early_bird">Zogu i mëngjesit</string>
-    <string name="trophy_early_bird_text">Një vrapim para 6:00</string>
+    <string name="trophy_early_bird_text">Një vrapim para orës %1$s</string>
     <string name="trophy_night_owl">Bufi i natës</string>
-    <string name="trophy_night_owl_text">Një vrapim pas 21:00</string>
+    <string name="trophy_night_owl_text">Një vrapim pas orës %1$s</string>
     <string name="trophy_christmas">Vrapimi i Krishtlindjes</string>
     <string name="trophy_christmas_text">Një vrapim më 25 dhjetor</string>
     <string name="trophy_new_year">Vrapimi i Vitit të Ri</string>
@@ -1412,8 +1412,8 @@
     <string name="challenge_days">Vrapo në %1$d ditë</string>
     <string name="challenge_minutes">Vrapo %1$d minuta gjithsej</string>
     <string name="challenge_long">Një vrapim prej %1$d minutash</string>
-    <string name="challenge_early">Një vrapim para %1$d:00</string>
-    <string name="challenge_late">Një vrapim pas %1$d:00</string>
+    <string name="challenge_early">Një vrapim para orës %1$s</string>
+    <string name="challenge_late">Një vrapim pas orës %1$s</string>
     <string name="challenge_weekend">Një vrapim në fundjavë</string>
     <string name="challenge_so_far">%1$d nga %2$d</string>
     <string name="challenge_done">e kryer, %1$s</string>
@@ -1757,4 +1757,8 @@
     <string name="progress_month_more">%1$s më shumë se muajin e kaluar deri tani</string>
     <string name="progress_month_less">%1$s më pak se muajin e kaluar deri tani</string>
     <string name="progress_month_same">Sa muajin e kaluar deri tani</string>
+    <string name="profile_hours">Ora</string>
+    <string name="hours_twelve">12 orë</string>
+    <string name="hours_twenty_four">24 orë</string>
+    <string name="wheel_half">AM ose PM</string>
 </resources>

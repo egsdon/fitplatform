@@ -5,17 +5,21 @@ import androidx.compose.ui.text.style.TextAlign
 import io.fitplatform.designsystem.FitSwitchRow
 import io.fitplatform.designsystem.LocalSky
 import io.fitplatform.designsystem.SmallNote
+import io.fitplatform.shared.Hours
 import io.fitplatform.shared.activities.ImportViewModel
 import io.fitplatform.shared.activities.rememberFilePicker
 import io.fitplatform.shared.health.HealthRow
 import io.fitplatform.shared.resources.action_dismiss
 import io.fitplatform.shared.resources.add_title
+import io.fitplatform.shared.resources.hours_twelve
+import io.fitplatform.shared.resources.hours_twenty_four
 import io.fitplatform.shared.resources.import_text
 import io.fitplatform.shared.resources.import_title
 import io.fitplatform.shared.resources.legal_title
 import io.fitplatform.shared.resources.plan_history
 import io.fitplatform.shared.resources.plus_title
 import io.fitplatform.shared.resources.privacy_title
+import io.fitplatform.shared.resources.profile_hours
 import io.fitplatform.shared.resources.profile_units
 import io.fitplatform.shared.resources.settings_sky
 import io.fitplatform.shared.resources.settings_title
@@ -176,6 +180,17 @@ fun SettingsScreen(onBack: () -> Unit, onOpenAccount: () -> Unit, onOpenPlanHist
                                 FitSegments(
                                     listOf(UnitSystem.METRIC to stringResource(Res.string.units_metric), UnitSystem.IMPERIAL to stringResource(Res.string.units_imperial)),
                                     form.unitSystem, { u -> vm.pick { copy(unitSystem = u) } }, Modifier.width(196.dp).testTag(TestTags.UNITS), container = FitColors.Raised,
+                                )
+                            },
+                        )
+                    },
+                    {
+                        FitRow(
+                            stringResource(Res.string.profile_hours),
+                            trailing = {
+                                FitSegments(
+                                    listOf(false to stringResource(Res.string.hours_twelve), true to stringResource(Res.string.hours_twenty_four)),
+                                    Hours.twentyFour, Hours::pick, Modifier.width(196.dp).testTag(TestTags.HOURS), container = FitColors.Raised,
                                 )
                             },
                         )

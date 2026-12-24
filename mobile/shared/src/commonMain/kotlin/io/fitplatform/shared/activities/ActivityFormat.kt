@@ -1,5 +1,6 @@
 package io.fitplatform.shared.activities
 
+import io.fitplatform.shared.Hours
 import kotlin.math.roundToInt
 import io.fitplatform.shared.calendar.TrainingFormat
 import io.fitplatform.domain.ActivitySummary
@@ -315,7 +316,7 @@ object ActivityFormat {
      */
     fun startLabel(startAt: Instant, utcOffsetS: Int?, fallbackZone: TimeZone, today: LocalDate): UiText {
         val local = localStart(startAt, utcOffsetS, fallbackZone)
-        val time = "${two(local.hour.toLong())}:${two(local.minute.toLong())}"
+        val time = clockTime(local)
         val date = local.date
         val day = when (date) {
             today -> uiText(Res.string.date_today)
@@ -331,7 +332,7 @@ object ActivityFormat {
         return uiText(Res.string.day_with_time, Dates.dayWords(local.date, today), clockTime(local))
     }
 
-    fun clockTime(at: LocalDateTime): String = "${two(at.hour.toLong())}:${two(at.minute.toLong())}"
+    fun clockTime(at: LocalDateTime): String = Hours.time(at.hour, at.minute)
 
     fun localStart(startAt: Instant, utcOffsetS: Int?, fallbackZone: TimeZone): LocalDateTime {
         val zone = utcOffsetS?.let { FixedOffsetTimeZone(UtcOffset(seconds = it)) } ?: fallbackZone

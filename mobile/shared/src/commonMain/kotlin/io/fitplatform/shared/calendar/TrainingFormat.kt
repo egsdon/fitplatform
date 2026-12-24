@@ -2,6 +2,7 @@ package io.fitplatform.shared.calendar
 
 import io.fitplatform.contracts.api.plan.ComparisonNote
 import io.fitplatform.contracts.api.plan.InputSource
+import io.fitplatform.contracts.api.plan.PlanFocus
 import io.fitplatform.contracts.api.plan.PlanStatus
 import io.fitplatform.contracts.api.plan.ScheduledWorkoutStatus
 import io.fitplatform.contracts.api.plan.StepAlignment
@@ -34,6 +35,11 @@ import io.fitplatform.shared.resources.estimate_gap_no_max_hr
 import io.fitplatform.shared.resources.estimate_gap_no_zone_paces
 import io.fitplatform.shared.resources.estimate_gap_open_ended
 import io.fitplatform.shared.resources.estimate_gap_unknown_intensity
+import io.fitplatform.shared.resources.focus_comeback
+import io.fitplatform.shared.resources.focus_endurance
+import io.fitplatform.shared.resources.focus_maintain
+import io.fitplatform.shared.resources.focus_speed
+import io.fitplatform.shared.resources.focus_vo2max
 import io.fitplatform.shared.resources.goal_10k
 import io.fitplatform.shared.resources.goal_5k
 import io.fitplatform.shared.resources.goal_first_5k
@@ -78,7 +84,19 @@ import kotlin.math.roundToInt
 /** Words for plans, workouts and the calendar, as [UiText] in the phone's language (formats.xml). */
 object TrainingFormat {
 
-    fun goal(goal: TrainingGoal): UiText = uiText(
+    fun focus(focus: PlanFocus): UiText = uiText(
+        when (focus) {
+            PlanFocus.VO2MAX -> Res.string.focus_vo2max
+            PlanFocus.SPEED -> Res.string.focus_speed
+            PlanFocus.ENDURANCE -> Res.string.focus_endurance
+            PlanFocus.FITNESS -> Res.string.goal_general_fitness
+            PlanFocus.MAINTAIN -> Res.string.focus_maintain
+            PlanFocus.COMEBACK -> Res.string.focus_comeback
+        },
+    )
+
+    /** What a plan is for: its race, or its purpose without one. */
+    fun goal(goal: TrainingGoal, focus: PlanFocus? = null): UiText = if (focus != null && goal == TrainingGoal.GENERAL_FITNESS) focus(focus) else uiText(
         when (goal) {
             TrainingGoal.FIRST_FIVE_K -> Res.string.goal_first_5k
             TrainingGoal.FIVE_K -> Res.string.goal_5k
@@ -89,7 +107,7 @@ object TrainingFormat {
         },
     )
 
-    fun planTitle(goal: TrainingGoal): UiText = uiText(Res.string.plan_title_for_goal, goal(goal))
+    fun planTitle(goal: TrainingGoal, focus: PlanFocus? = null): UiText = uiText(Res.string.plan_title_for_goal, goal(goal, focus))
 
     fun isRace(goal: TrainingGoal) = goal.isRace
 

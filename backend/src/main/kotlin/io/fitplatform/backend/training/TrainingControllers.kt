@@ -12,13 +12,16 @@ import io.fitplatform.contracts.api.plan.MatchActivityRequest
 import io.fitplatform.contracts.api.plan.PlanDto
 import io.fitplatform.contracts.api.plan.PlanLengthDto
 import io.fitplatform.contracts.api.plan.PlanListDto
+import io.fitplatform.contracts.api.plan.ReshapePlanRequest
 import io.fitplatform.contracts.api.plan.RunningZonesDto
 import io.fitplatform.contracts.api.plan.ScheduledWorkoutDto
+import io.fitplatform.contracts.api.plan.SetFeelingRequest
 import io.fitplatform.contracts.api.plan.SetPlanStrengthRequest
 import io.fitplatform.contracts.api.plan.TrainingGoal
 import io.fitplatform.contracts.api.plan.UpdateScheduledWorkoutRequest
 import io.fitplatform.contracts.api.plan.WorkoutComparisonDto
 import jakarta.servlet.http.HttpServletResponse
+import java.util.UUID
 import org.springframework.http.HttpHeaders
 import org.springframework.http.HttpStatus
 import org.springframework.http.ResponseEntity
@@ -35,7 +38,6 @@ import org.springframework.web.bind.annotation.RequestHeader
 import org.springframework.web.bind.annotation.RequestParam
 import org.springframework.web.bind.annotation.ResponseStatus
 import org.springframework.web.bind.annotation.RestController
-import java.util.UUID
 
 @RestController
 class PlanController(private val plans: PlanService, private val runningNow: RunningNow) {
@@ -70,6 +72,9 @@ class PlanController(private val plans: PlanService, private val runningNow: Run
 
     @PostMapping(ApiPaths.PLAN_RESUME)
     fun resume(@AuthenticationPrincipal jwt: Jwt, @PathVariable id: UUID): PlanDto = plans.resume(jwt.userId(), id)
+
+    @PostMapping(ApiPaths.PLAN_RESHAPE)
+    fun reshape(@AuthenticationPrincipal jwt: Jwt, @PathVariable id: UUID, @RequestBody req: ReshapePlanRequest): PlanDto = plans.reshape(jwt.userId(), id, req)
 
     @DeleteMapping(ApiPaths.PLAN)
     fun delete(@AuthenticationPrincipal jwt: Jwt, @PathVariable id: UUID): ResponseEntity<Void> {
@@ -126,6 +131,10 @@ class ScheduledWorkoutController(
     @PostMapping(ApiPaths.SCHEDULED_WORKOUT_UNSKIP)
     fun unskip(@AuthenticationPrincipal jwt: Jwt, @PathVariable id: UUID): ResponseEntity<ScheduledWorkoutDto> =
         workouts.unskip(jwt.userId(), id).withETag()
+
+    @PutMapping(ApiPaths.SCHEDULED_WORKOUT_FEELING)
+    fun setFeeling(@AuthenticationPrincipal jwt: Jwt, @PathVariable id: UUID, @RequestBody req: SetFeelingRequest): ResponseEntity<ScheduledWorkoutDto> =
+        workouts.setFeeling(jwt.userId(), id, req.feeling).withETag()
 
     @PostMapping(ApiPaths.SCHEDULED_WORKOUT_MATCH)
     fun match(@AuthenticationPrincipal jwt: Jwt, @PathVariable id: UUID, @RequestBody req: MatchActivityRequest): ResponseEntity<ScheduledWorkoutDto> =

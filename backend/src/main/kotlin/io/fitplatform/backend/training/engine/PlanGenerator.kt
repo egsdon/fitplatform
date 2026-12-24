@@ -1,5 +1,6 @@
 package io.fitplatform.backend.training.engine
 
+import io.fitplatform.contracts.api.plan.PlanFocus
 import io.fitplatform.contracts.api.error.FieldError
 import io.fitplatform.contracts.workout.EstimateContext
 import io.fitplatform.contracts.workout.StepDuration
@@ -49,6 +50,8 @@ import kotlin.math.roundToInt
  * - **Days:** never on a rest day. Hard sessions go on the days furthest from the long run and from each other;
  *   easy runs fill the rest, in 5-minute steps, and are dropped, nearest the long run first, if the week is too small
  *   for 20 minutes each.
+ *
+ * What someone wants from the plan chooses among these rules, and never past them: [PlanShape].
  *
  * Everything is rounded down to 5 minutes, so a plan never asks for more than these rules allow.
  */
@@ -153,6 +156,19 @@ object PlanGenerator {
             }
             if (inputs.targetTimeSeconds != null) add(FieldError("targetTimeSeconds", "NOT_FOR_GOAL", "A target time needs a race"))
         }
+
+        if (inputs.focus != null && goal != PlanGoal.GENERAL_FITNESS) add(FieldError("focus", "NOT_FOR_GOAL", "This goal has its own purpose"))
+        if (inputs.focus == PlanFocus.COMEBACK) {
+            if (inputs.away == null) add(FieldError("away", "REQUIRED", "Say how long the break was"))
+            val usual = inputs.usualWeeklySeconds
+            if (usual == null) {
+                add(FieldError("usualWeeklySeconds", "REQUIRED", "Say how much you ran a week before the break"))
+            } else if (usual !in 0..MAX_WEEKLY) {
+                add(FieldError("usualWeeklySeconds", "OUT_OF_RANGE", "Enter 0 to 20 hours a week"))
+            }
+        }
+        val most = inputs.wishes.maxRunSeconds
+        if (most != null && most !in PlanShape.MAX_RUN_RANGE) add(FieldError("wishes.maxRunSeconds", "OUT_OF_RANGE", "Choose 45 minutes to 4 hours"))
     }
 
     fun generate(inputs: PlanInputs): GeneratedPlan {
@@ -166,8 +182,8 @@ object PlanGenerator {
 
     fun monday(date: LocalDate): LocalDate = date.minus(date.dayOfWeek.isoDayNumber - 1, DateTimeUnit.DAY)
 
-    /** Each week's phase. */
-    fun phases(goal: PlanGoal, weeks: Int): List<WeekPhase> {
+    /** Each week's phase; without a race the first [baseWeeks] are base. */
+    fun phases(goal: PlanGoal, weeks: Int, baseWeeks: Int = weeks - weeks / 2): List<WeekPhase> {
         val taperStart = weeks - goal.taperWeeks
         val phases = MutableList(weeks) { WeekPhase.BASE }
         if (goal.isRace) {
@@ -179,7 +195,7 @@ object PlanGenerator {
             for (i in base until base + build) phases[i] = WeekPhase.BUILD
             for (i in base + build until taperStart) phases[i] = WeekPhase.PEAK
         } else {
-            for (i in weeks - weeks / 2 until weeks) phases[i] = WeekPhase.BUILD
+            for (i in baseWeeks until weeks) phases[i] = WeekPhase.BUILD
         }
         var recovery = taperStart - 4
         while (recovery > 0) {
@@ -220,20 +236,21 @@ object PlanGenerator {
     /** [fast] is how much of it is run faster than easy. */
     private class Session(val role: SessionRole, val workout: WorkoutDefinition, val seconds: Int, val fast: Int = 0)
 
-    private enum class Hard { HILLS, INTERVALS, THRESHOLD, RACE_PACE }
-
     private class Builder(private val inputs: PlanInputs) {
         private val goal = inputs.goal
+        private val shape = PlanShape.of(inputs)
         private val firstMonday = monday(inputs.startDate)
         private val weekCount = inputs.raceDate?.let { weekCount(inputs.startDate, it) } ?: inputs.weeks!!
         private val endDate = inputs.raceDate ?: firstMonday.plus(weekCount * 7 - 1, DateTimeUnit.DAY)
         private val goalPace: Int? = goal.raceMeters?.let { meters ->
             inputs.targetTimeSeconds?.let { (it / (meters / 1000.0)).roundToInt() }
         }
-        private val library = WorkoutLibrary(inputs.paces, goalPace)
+        private val library = WorkoutLibrary(inputs.paces, goalPace, shape.strides)
         private val context = EstimateContext(inputs.zonePaces, inputs.maxHr)
-        private val startWeekly = max(inputs.currentWeeklySeconds, MIN_START_WEEKLY)
-        private val cap = max(goal.peakCapSeconds, startWeekly)
+        private val startWeekly = shape.startWeeklySeconds
+
+        /** The first day of the weeks built here: later than the plan's when it is built anew. */
+        private val firstDay = maxOf(inputs.startDate, firstMonday.plus(inputs.fromWeek * 7, DateTimeUnit.DAY))
 
         /** The run days, the long run day first, then spread out from it. */
         private val runDays: List<DayOfWeek> = listOf(inputs.longRunDay) +
@@ -266,21 +283,24 @@ object PlanGenerator {
         private var mostSoFar = startWeekly
 
         /** Long runs by day, the recent one counted from the start. */
-        private val longs = mutableListOf(inputs.startDate to max(inputs.longestRecentRunSeconds, MIN_LONG))
+        private val longs = mutableListOf(firstDay to max(inputs.longestRecentRunSeconds, MIN_LONG))
         private var lastFinished = false
-        private val longCap = min(goal.longRunCapSeconds, inputs.paces?.let { floor5(LONG_MAX_METERS / 1000.0 * it.easy) } ?: Int.MAX_VALUE)
+        private val longCap = min(shape.longCapSeconds, inputs.paces?.let { floor5(LONG_MAX_METERS / 1000.0 * it.easy) } ?: Int.MAX_VALUE)
 
         fun build(): GeneratedPlan {
-            val phases = phases(goal, weekCount)
-            val taperFactors = TAPER_FACTORS.getValue(goal.taperWeeks - (if (goal.isRace) 1 else 0)).iterator()
-            // The taper is measured from the biggest week actually planned, and never goes back up.
-            var peak = 0
+            val phases = phases(goal, weekCount, shape.baseWeeks(weekCount))
+            val taperFactors = TAPER_FACTORS.getValue(goal.taperWeeks - (if (goal.isRace) 1 else 0))
+            // The taper is measured from the biggest week actually planned, and never goes back up. Built anew inside
+            // it, from what is run now.
+            var peak = if (inputs.fromWeek > 0) startWeekly else 0
             var previous = Double.MAX_VALUE
-            val weeks = phases.mapIndexed { i, phase ->
+            val weeks = (inputs.fromWeek until weekCount).map { i ->
+                val phase = phases[i]
                 val target = when (phase) {
-                    WeekPhase.BASE, WeekPhase.BUILD, WeekPhase.PEAK -> if (i == 0) startWeekly.toDouble() else min(cap.toDouble(), mostSoFar * GROWTH)
+                    WeekPhase.BASE, WeekPhase.BUILD, WeekPhase.PEAK ->
+                        if (i == inputs.fromWeek) startWeekly.toDouble() else min(shape.peakCapSeconds.toDouble(), shape.next(mostSoFar, phase))
                     WeekPhase.RECOVERY -> mostSoFar * RECOVERY_FACTOR
-                    WeekPhase.TAPER -> min(peak * taperFactors.next(), previous)
+                    WeekPhase.TAPER -> min(peak * taperFactors[i - (weekCount - goal.taperWeeks)], previous)
                     WeekPhase.RACE -> min(peak * RACE_WEEK_FACTOR, previous)
                 }
                 val week = if (phase == WeekPhase.RACE) raceWeek(i, target) else trainingWeek(i, phase, target, place(phases, i))
@@ -308,15 +328,16 @@ object PlanGenerator {
                 WeekPhase.TAPER -> taperLong(weekCount - 1 - index) * longs.maxOf { it.second }
                 else -> longCap.toDouble()
             }
-            val long = max(MIN_RUN, floor5(minOf(longCap.toDouble(), eased, longShare(goal, inputs.runDaysPerWeek) * target, longestNext(longest).toDouble())))
-            val easyCap = max(MIN_RUN, min(EASY_MAX, floor5(long * EASY_OF_LONG)))
-            val finish = finish(phase, place.first, long, min(target, long + (inputs.runDaysPerWeek - 1.0) * easyCap))
+            val long = max(MIN_RUN, floor5(minOf(longCap.toDouble(), eased, shape.longShare * target, longestNext(longest).toDouble())))
+            val easyCap = max(MIN_RUN, minOf(EASY_MAX, floor5(long * EASY_OF_LONG), shape.maxRunSeconds?.let { floor5(it.toDouble()) } ?: EASY_MAX))
+            val walks = shape.walks(index)
+            val finish = if (shape.quiet(index)) 0 else finish(phase, place.first, long, min(target, long + (inputs.runDaysPerWeek - 1.0) * easyCap))
             lastFinished = finish > 0
-            val sessions = mutableMapOf(inputs.longRunDay to session(SessionRole.LONG, library.long(long, goal, finish), finish))
+            val sessions = mutableMapOf(inputs.longRunDay to session(SessionRole.LONG, if (walks) library.runWalk(long) else library.long(long, goal, finish), finish))
 
             // Hard sessions (warm-up and cool-down included) take at most HARD_SHARE of the week and leave room for an
             // easy run; the last one listed goes first.
-            val hard = hardSessions(phase, target, place, finish > 0, index == 0).toMutableList()
+            val hard = (if (shape.quiet(index)) emptyList() else hardSessions(phase, target, place, finish > 0)).toMutableList()
             fun easy() = easyRuns(target - long - hard.sumOf { it.seconds }, inputs.runDaysPerWeek - 1 - hard.size, easyCap)
             fun tooMuch(): Boolean {
                 val work = hard.sumOf { it.seconds }
@@ -332,7 +353,7 @@ object PlanGenerator {
             val placed = easyDays.zip(easy()).sortedBy { it.first.isoDayNumber }
             val stridesDay = placed.firstOrNull { it.second >= WorkoutLibrary.MIN_EASY_WITH_STRIDES }?.first
             placed.forEach { (day, seconds) ->
-                sessions[day] = session(SessionRole.EASY, library.easy(seconds, strides = day == stridesDay))
+                sessions[day] = session(SessionRole.EASY, if (walks) library.runWalk(seconds) else library.easy(seconds, strides = day == stridesDay))
             }
             return week(index, phase, sessions)
         }
@@ -363,35 +384,24 @@ object PlanGenerator {
             return floor5(min(share * long, most)).takeIf { it >= 10 * 60 } ?: 0
         }
 
-        private fun hardSessions(phase: WeekPhase, target: Double, place: Pair<Int, Double>, finish: Boolean, first: Boolean): List<Session> {
+        private fun hardSessions(phase: WeekPhase, target: Double, place: Pair<Int, Double>, finish: Boolean): List<Session> {
             val (week, progress) = place
-            val runs = inputs.runDaysPerWeek
-            val kinds = when (phase) {
-                WeekPhase.RECOVERY, WeekPhase.RACE -> emptyList()
-                WeekPhase.BASE -> if (first) emptyList() else listOf(if (week % 2 == 1) Hard.HILLS else Hard.THRESHOLD)
-                WeekPhase.BUILD -> {
-                    val both = if (goal == PlanGoal.FIVE_K) listOf(Hard.INTERVALS, Hard.THRESHOLD) else listOf(Hard.THRESHOLD, Hard.INTERVALS)
-                    if (runs >= 5 && goal.isRace) both else listOf(both[week % 2])
-                }
-                WeekPhase.PEAK -> {
-                    val both = when (goal) {
-                        PlanGoal.FIVE_K -> listOf(Hard.RACE_PACE, Hard.THRESHOLD)
-                        PlanGoal.TEN_K -> listOf(Hard.RACE_PACE, if (week % 2 == 0) Hard.THRESHOLD else Hard.INTERVALS)
-                        else -> listOf(Hard.THRESHOLD, Hard.INTERVALS)
-                    }
-                    if (runs >= 4) both else both.take(1)
-                }
-                WeekPhase.TAPER -> listOf(Hard.RACE_PACE)
-            }.take(if (finish) 1 else 2).take(runs - 2)
+            val kinds = shape.hard(phase, week).take(if (finish) 1 else 2)
             // A taper week keeps the speed and halves the work.
             val ease = if (phase == WeekPhase.TAPER) 0.5 else 1.0
-            return kinds.map { kind ->
+            return kinds.mapIndexed { n, kind ->
                 when (kind) {
-                    Hard.HILLS -> hard(SessionRole.INTERVALS, library.hills((HILL_SHARE * target).toInt(), progress))
-                    Hard.INTERVALS -> hard(SessionRole.INTERVALS, library.intervals((INTERVAL_SHARE * target).toInt().coerceIn(INTERVAL_WORK_MIN, INTERVAL_WORK_MAX), progress))
+                    Hard.HILLS -> fitting((HILL_SHARE * target).toInt()) { hard(SessionRole.INTERVALS, library.hills(it, progress)) }
+                    Hard.FAST -> fitting((HILL_SHARE * target).toInt()) { hard(SessionRole.INTERVALS, library.fast(it, progress)) }
+                    Hard.INTERVALS -> {
+                        val (share, least, most) = shape.intervalWork
+                        // A second one in the same week has the shorter repeats.
+                        val of = if (n > 0 && kinds[0] == kind) 0.0 else progress
+                        fitting((share * target).toInt().coerceIn(least, most)) { hard(SessionRole.INTERVALS, library.intervals(it, of)) }
+                    }
                     Hard.THRESHOLD -> {
                         val share = if (finish) THRESHOLD_SHARE * 0.7 else THRESHOLD_SHARE
-                        hard(SessionRole.THRESHOLD, library.threshold(floor5(share * target).coerceIn(THRESHOLD_MIN, THRESHOLD_MAX), if (phase == WeekPhase.BASE) 0.0 else progress))
+                        tempo(floor5(share * target).coerceIn(THRESHOLD_MIN, THRESHOLD_MAX), if (phase == WeekPhase.BASE) 0.0 else progress)
                     }
                     Hard.RACE_PACE -> {
                         val (share, most) = when (goal) {
@@ -401,10 +411,27 @@ object PlanGenerator {
                             else -> 0.15 to 60
                         }
                         val role = if (goal == PlanGoal.FIVE_K || goal == PlanGoal.TEN_K) SessionRole.INTERVALS else SessionRole.THRESHOLD
-                        hard(role, library.racePace(goal, (ease * min(share * target, most * 60.0)).toInt(), if (phase == WeekPhase.TAPER) 0.0 else progress))
+                        fitting((ease * min(share * target, most * 60.0)).toInt()) { hard(role, library.racePace(goal, it, if (phase == WeekPhase.TAPER) 0.0 else progress)) }
                     }
                 }
             }
+        }
+
+        private fun tempo(work: Int, progress: Double): Session = fitting(work) { hard(SessionRole.THRESHOLD, library.threshold(it, progress)) }
+
+        /**
+         * The session with [work] seconds of hard running, or as much as there is time for: less work, never a shorter
+         * warm-up. One whose shortest form takes too long becomes a tempo run, which always fits.
+         */
+        private fun fitting(work: Int, session: (Int) -> Session): Session {
+            val limit = shape.maxRunSeconds ?: return session(work)
+            return generateSequence(work) { it - 60 }.takeWhile { it >= THRESHOLD_MIN / 2 }.map(session).firstOrNull { it.seconds <= limit }
+                ?: tempoWithin(limit)
+        }
+
+        private fun tempoWithin(limit: Int): Session {
+            val work = min(THRESHOLD_MIN.coerceAtLeast(floor5((limit - WorkoutLibrary.WARMUP - WorkoutLibrary.COOLDOWN).toDouble())), WorkoutLibrary.CONTINUOUS_TEMPO_MAX)
+            return hard(SessionRole.THRESHOLD, library.threshold(work, 0.0))
         }
 
         /** A session with how much of it is fast: its active steps. */
@@ -424,11 +451,11 @@ object PlanGenerator {
             val weekStart = firstMonday.plus(index * 7, DateTimeUnit.DAY)
             val runs = runDays.filter { day ->
                 val date = weekStart.plus(day.isoDayNumber - 1, DateTimeUnit.DAY)
-                date < dayBefore && date >= inputs.startDate
+                date < dayBefore && date >= firstDay
             }.sortedByDescending { it.isoDayNumber } // the runs nearest the race are kept
             val sessions = mutableMapOf<DayOfWeek, Session>()
             // Three to five days before the race, as near to four as the run days allow.
-            val opener = session(SessionRole.INTERVALS, library.opener(goal)).takeIf { it.seconds <= target }
+            val opener = session(SessionRole.INTERVALS, library.opener(goal)).takeIf { it.seconds <= target && !shape.quiet(index) }
             val openerDay = runs.filter { weekStart.plus(it.isoDayNumber - 1, DateTimeUnit.DAY).daysUntil(race) in 3..5 }
                 .minByOrNull { abs(weekStart.plus(it.isoDayNumber - 1, DateTimeUnit.DAY).daysUntil(race) - 4) }
             if (opener != null && openerDay != null) sessions[openerDay] = opener
@@ -445,7 +472,7 @@ object PlanGenerator {
         private fun week(index: Int, phase: WeekPhase, sessions: Map<DayOfWeek, Session>): PlannedWeek {
             val start = firstMonday.plus(index * 7, DateTimeUnit.DAY)
             val days = (0 until 7).map { start.plus(it, DateTimeUnit.DAY) }
-                .filter { it >= inputs.startDate && it <= endDate }
+                .filter { it >= firstDay && it <= endDate }
                 .map { date ->
                     val s = sessions[date.dayOfWeek]
                     when {
@@ -460,12 +487,14 @@ object PlanGenerator {
         }
 
         private fun warnings(weeks: List<PlannedWeek>): List<PlanWarning> = buildList {
-            if (inputs.currentWeeklySeconds < MIN_START_WEEKLY) {
+            if (inputs.currentWeeklySeconds < MIN_START_WEEKLY && inputs.focus != PlanFocus.COMEBACK) {
                 add(PlanWarning("LOW_START", "You run ${WorkoutText.time(inputs.currentWeeklySeconds)} a week now; the plan starts at ${WorkoutText.time(MIN_START_WEEKLY)}."))
             }
             if (inputs.paces == null) {
                 add(PlanWarning("NO_PACES", "Sessions use heart-rate zones. Choose your paces for pace targets."))
             }
+            // Built anew in its last weeks, there is nothing left to grow.
+            if (weeks.none { it.phase == WeekPhase.BASE || it.phase == WeekPhase.BUILD || it.phase == WeekPhase.PEAK }) return@buildList
             val peak = weeks.maxOf { it.trainingSeconds }
             goal.recommendedPeakSeconds?.let { if (peak < it) add(PlanWarning("LIGHT_PEAK", "The plan peaks at ${WorkoutText.time(peak)} a week; ${goalLabel(goal)} plans usually reach ${WorkoutText.time(it)}. A longer plan would allow more.")) }
             val longest = weeks.flatMap { it.days }.filter { it.role == SessionRole.LONG }.maxOfOrNull { it.estimate?.durationSeconds ?: 0 } ?: 0

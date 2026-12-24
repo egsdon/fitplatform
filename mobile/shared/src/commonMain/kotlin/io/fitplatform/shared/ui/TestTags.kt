@@ -275,6 +275,16 @@ object TestTags {
     const val PLAN_HISTORY = "plan-history"
     const val PLAN_NEXT = "plan-next"
     fun planGoal(goal: String) = "plan-goal-$goal"
+    fun planEffort(effort: String) = "plan-effort-${effort.lowercase()}"
+    fun planAway(away: String) = "plan-away-${away.lowercase()}"
+    const val PLAN_USUAL = "plan-usual"
+    const val PLAN_HURTS = "plan-hurts"
+    const val PLAN_HILLS = "plan-hills"
+
+    /** An answer among all of them, which leads back to its question. */
+    fun planAnswer(step: String) = "plan-answer-${step.lowercase()}"
+    const val PLAN_CHANGE = "plan-change"
+    fun feeling(feeling: String) = "feeling-${feeling.lowercase()}"
     const val PLAN_PACES_ON = "plan-paces-on"
 
     fun planPace(kind: String) = "plan-pace-${kind.lowercase()}"

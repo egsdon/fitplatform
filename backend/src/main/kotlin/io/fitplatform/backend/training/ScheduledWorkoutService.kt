@@ -1,14 +1,15 @@
 package io.fitplatform.backend.training
 
-import io.fitplatform.backend.integration.garmin.GarminHealthRepository
 import io.fitplatform.backend.common.ApiException
 import io.fitplatform.backend.common.Uuid7
+import io.fitplatform.backend.integration.garmin.GarminHealthRepository
 import io.fitplatform.backend.training.fit.WorkoutFitFile
 import io.fitplatform.backend.training.matching.MatchSuggestions
 import io.fitplatform.contracts.api.error.ErrorCodes
 import io.fitplatform.contracts.api.error.FieldError
 import io.fitplatform.contracts.api.plan.CreateScheduledWorkoutRequest
 import io.fitplatform.contracts.api.plan.PlanInputsDto
+import io.fitplatform.contracts.api.plan.RunFeeling
 import io.fitplatform.contracts.api.plan.ScheduledWorkoutDto
 import io.fitplatform.contracts.api.plan.ScheduledWorkoutKind
 import io.fitplatform.contracts.api.plan.ScheduledWorkoutStatus
@@ -17,14 +18,14 @@ import io.fitplatform.contracts.workout.EstimateContext
 import io.fitplatform.contracts.workout.WorkoutDefinition
 import io.fitplatform.contracts.workout.WorkoutEstimator
 import io.fitplatform.contracts.workout.WorkoutValidation
+import java.util.UUID
+import java.util.zip.CRC32
 import kotlinx.datetime.DateTimeUnit
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.plus
 import org.springframework.http.HttpStatus
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
-import java.util.UUID
-import java.util.zip.CRC32
 
 /**
  * Workouts on the calendar: add your own, move or change one, skip it (and take that back), delete it. Only planned
@@ -114,6 +115,16 @@ class ScheduledWorkoutService(
     @Transactional
     fun unskip(userId: UUID, id: UUID): ScheduledWorkoutDto =
         changeStatus(userId, id, from = ScheduledWorkoutStatus.SKIPPED, to = ScheduledWorkoutStatus.PLANNED, "Only a skipped workout can be planned again")
+
+    /** How a completed workout felt: the plan's suggestions to go easier or harder come from it. */
+    @Transactional
+    fun setFeeling(userId: UUID, id: UUID, feeling: RunFeeling?): ScheduledWorkoutDto {
+        val time = support.userTime(userId)
+        val workout = plans.findWorkout(userId, id, forUpdate = true) ?: throw notFound("Workout")
+        if (workout.status != ScheduledWorkoutStatus.COMPLETED) throw invalidState("Not done", "Only a completed workout can have felt like something; this one is ${workout.status}.")
+        plans.setFeeling(userId, id, feeling, time.now)
+        return plans.findWorkout(userId, id)!!
+    }
 
     @Transactional
     fun delete(userId: UUID, id: UUID) {

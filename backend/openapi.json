@@ -5414,6 +5414,18 @@
         "summary": "Read what the plan suggests changing",
         "description": "At most one suggestion, from fixed rules and measured values: a hard day after a rough night, a missed hard session or long run, or paces the last sessions show to be too slow or too fast. None during a break. Nothing changes until it is accepted.",
         "operationId": "planAdviceGet",
+        "parameters": [
+          {
+            "name": "reshape",
+            "in": "query",
+            "required": false,
+            "description": "Whether the app knows the suggestions that build the plan anew; without it they are left out.",
+            "schema": {
+              "type": "boolean",
+              "default": false
+            }
+          }
+        ],
         "responses": {
           "200": {
             "description": "OK",
@@ -5424,6 +5436,9 @@
                 }
               }
             }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
           },
           "401": {
             "$ref": "#/components/responses/Unauthenticated"
@@ -5443,6 +5458,16 @@
         "description": "Answers with what is suggested after it. `409 INVALID_STATE` when the plan changed since it was read.",
         "operationId": "planAdviceAccept",
         "parameters": [
+          {
+            "name": "reshape",
+            "in": "query",
+            "required": false,
+            "description": "Whether the app knows the suggestions that build the plan anew; without it they are left out.",
+            "schema": {
+              "type": "boolean",
+              "default": false
+            }
+          },
           {
             "$ref": "#/components/parameters/IdempotencyKey"
           }
@@ -5489,6 +5514,16 @@
         "description": "The same change isn't suggested again. `409 INVALID_STATE` when the plan changed since it was read.",
         "operationId": "planAdviceDecline",
         "parameters": [
+          {
+            "name": "reshape",
+            "in": "query",
+            "required": false,
+            "description": "Whether the app knows the suggestions that build the plan anew; without it they are left out.",
+            "schema": {
+              "type": "boolean",
+              "default": false
+            }
+          },
           {
             "$ref": "#/components/parameters/IdempotencyKey"
           }
@@ -6022,6 +6057,62 @@
             "$ref": "#/components/parameters/IdempotencyKey"
           }
         ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlanDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        }
+      }
+    },
+    "/api/v1/plans/{id}/reshape": {
+      "post": {
+        "tags": [
+          "Plan"
+        ],
+        "summary": "Build the rest of a plan anew",
+        "description": "From the next Monday on (today's while nothing was run yet), starting from what was run lately: with other days, or other wishes. Its weeks, phases and last day stay, and so do the race and what is done. Fields left out stay as they are. `409 INVALID_STATE` unless the plan is active, during a break, when no week is left, and for a first 5 km.",
+        "operationId": "planReshape",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "The plan's id.",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/IdempotencyKey"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReshapePlanRequest"
+              }
+            }
+          }
+        },
         "responses": {
           "200": {
             "description": "OK",
@@ -6902,6 +6993,70 @@
             "headers": {
               "ETag": {
                 "description": "The workout's version, e.g. `\"3\"`.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ScheduledWorkoutDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        }
+      }
+    },
+    "/api/v1/scheduled-workouts/{id}/feeling": {
+      "put": {
+        "tags": [
+          "ScheduledWorkout"
+        ],
+        "summary": "Say how a workout felt",
+        "description": "Null takes it back. `409 INVALID_STATE` unless it is completed.",
+        "operationId": "scheduledWorkoutSetFeeling",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "The workout's id.",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/IdempotencyKey"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SetFeelingRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "headers": {
+              "ETag": {
+                "description": "The new version. The workout's version, e.g. `\"3\"`.",
                 "schema": {
                   "type": "string"
                 }
@@ -9054,6 +9209,27 @@
                 "type": "null"
               }
             ]
+          },
+          "plannedSeconds": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int32"
+          },
+          "ranSeconds": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int32"
+          },
+          "from": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date"
           }
         }
       },
@@ -9064,7 +9240,10 @@
           "MISSED_RUN",
           "DROP_MISSED",
           "FASTER_PACES",
-          "SLOWER_PACES"
+          "SLOWER_PACES",
+          "FIT_TO_RUNS",
+          "EASIER_PLAN",
+          "HARDER_PLAN"
         ]
       },
       "AdviceNightDto": {
@@ -10090,6 +10269,36 @@
           },
           "strengthPerWeek": {
             "type": "integer",
+            "format": "int32"
+          },
+          "focus": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PlanFocus"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "wishes": {
+            "$ref": "#/components/schemas/PlanWishesDto"
+          },
+          "away": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/TimeAway"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "usualWeeklySeconds": {
+            "type": [
+              "integer",
+              "null"
+            ],
             "format": "int32"
           }
         }
@@ -12324,6 +12533,25 @@
           }
         }
       },
+      "PlanEffort": {
+        "type": "string",
+        "enum": [
+          "EASIER",
+          "BALANCED",
+          "HARDER"
+        ]
+      },
+      "PlanFocus": {
+        "type": "string",
+        "enum": [
+          "VO2MAX",
+          "SPEED",
+          "ENDURANCE",
+          "FITNESS",
+          "MAINTAIN",
+          "COMEBACK"
+        ]
+      },
       "PlanInputsDto": {
         "type": "object",
         "required": [
@@ -12336,7 +12564,8 @@
           "longestRecentRunSeconds",
           "longestRecentRunSource",
           "zonePacesSecondsPerKm",
-          "strengthPerWeek"
+          "strengthPerWeek",
+          "wishes"
         ],
         "properties": {
           "runDaysPerWeek": {
@@ -12421,6 +12650,50 @@
           "strengthPerWeek": {
             "type": "integer",
             "format": "int32"
+          },
+          "focus": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PlanFocus"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "wishes": {
+            "$ref": "#/components/schemas/PlanWishesDto"
+          },
+          "away": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/TimeAway"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "usualWeeklySeconds": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int32"
+          },
+          "reshapedFrom": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date"
+          },
+          "quietUntil": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date"
           }
         }
       },
@@ -12582,6 +12855,16 @@
           "version": {
             "type": "integer",
             "format": "int64"
+          },
+          "focus": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PlanFocus"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         }
       },
@@ -12599,6 +12882,13 @@
             "type": "string"
           }
         }
+      },
+      "PlanWeakSpot": {
+        "type": "string",
+        "enum": [
+          "SPEED",
+          "DISTANCE"
+        ]
       },
       "PlanWeekDto": {
         "type": "object",
@@ -12641,6 +12931,37 @@
             "items": {
               "$ref": "#/components/schemas/ScheduledWorkoutDto"
             }
+          }
+        }
+      },
+      "PlanWishesDto": {
+        "type": "object",
+        "properties": {
+          "effort": {
+            "$ref": "#/components/schemas/PlanEffort"
+          },
+          "weakSpot": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PlanWeakSpot"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "hills": {
+            "type": "boolean"
+          },
+          "hurts": {
+            "type": "boolean"
+          },
+          "maxRunSeconds": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int32"
           }
         }
       },
@@ -13690,6 +14011,45 @@
           }
         }
       },
+      "ReshapePlanRequest": {
+        "type": "object",
+        "properties": {
+          "runDaysPerWeek": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int32"
+          },
+          "restDays": {
+            "type": [
+              "array",
+              "null"
+            ],
+            "items": {
+              "type": "integer",
+              "format": "int32"
+            }
+          },
+          "longRunDay": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int32"
+          },
+          "wishes": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PlanWishesDto"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        }
+      },
       "ResultSnapshotDto": {
         "type": "object",
         "required": [
@@ -13801,6 +14161,14 @@
           }
         }
       },
+      "RunFeeling": {
+        "type": "string",
+        "enum": [
+          "EASY",
+          "RIGHT",
+          "HARD"
+        ]
+      },
       "RunSharingRequest": {
         "type": "object",
         "required": [
@@ -13836,6 +14204,43 @@
             "items": {
               "type": "string"
             }
+          }
+        }
+      },
+      "RunningHabitsDto": {
+        "type": "object",
+        "required": [
+          "weeklySeconds",
+          "longestRunSeconds",
+          "runsPerWeek",
+          "runDays"
+        ],
+        "properties": {
+          "weeklySeconds": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "longestRunSeconds": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "runsPerWeek": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "runDays": {
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "format": "int32"
+            }
+          },
+          "longRunDay": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int32"
           }
         }
       },
@@ -13933,6 +14338,16 @@
             "anyOf": [
               {
                 "$ref": "#/components/schemas/PlanPacesDto"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "habits": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/RunningHabitsDto"
               },
               {
                 "type": "null"
@@ -14087,6 +14502,16 @@
             "type": [
               "string",
               "null"
+            ]
+          },
+          "feeling": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/RunFeeling"
+              },
+              {
+                "type": "null"
+              }
             ]
           },
           "version": {
@@ -14286,6 +14711,21 @@
           "GARMIN",
           "OWN_MAP"
         ]
+      },
+      "SetFeelingRequest": {
+        "type": "object",
+        "properties": {
+          "feeling": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/RunFeeling"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        }
       },
       "SetGarminPredictionRequest": {
         "type": "object",
@@ -15488,6 +15928,14 @@
             }
           }
         }
+      },
+      "TimeAway": {
+        "type": "string",
+        "enum": [
+          "WEEKS",
+          "MONTHS",
+          "LONGER"
+        ]
       },
       "TokenResponse": {
         "type": "object",

@@ -37,6 +37,7 @@ import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import io.fitplatform.contracts.api.plan.PlanEffort
 import io.fitplatform.contracts.api.plan.PlanStatus
 import io.fitplatform.contracts.api.plan.RunningZonesDto
 import io.fitplatform.contracts.api.plan.TrainingGoal
@@ -92,6 +93,9 @@ import io.fitplatform.shared.resources.plan_approve
 import io.fitplatform.shared.resources.plan_built_from
 import io.fitplatform.shared.resources.plan_calculated_from_result
 import io.fitplatform.shared.resources.plan_calculated_from_result_method
+import io.fitplatform.shared.resources.plan_careful
+import io.fitplatform.shared.resources.plan_change
+import io.fitplatform.shared.resources.plan_change_text
 import io.fitplatform.shared.resources.plan_chart
 import io.fitplatform.shared.resources.plan_chart_now
 import io.fitplatform.shared.resources.plan_delete
@@ -104,10 +108,13 @@ import io.fitplatform.shared.resources.plan_discard_title
 import io.fitplatform.shared.resources.plan_draft_line
 import io.fitplatform.shared.resources.plan_draft_passed
 import io.fitplatform.shared.resources.plan_draft_text
+import io.fitplatform.shared.resources.plan_effort
 import io.fitplatform.shared.resources.plan_finished_on
 import io.fitplatform.shared.resources.plan_history
 import io.fitplatform.shared.resources.plan_history_empty
 import io.fitplatform.shared.resources.plan_history_empty_text
+import io.fitplatform.shared.resources.plan_most_time
+import io.fitplatform.shared.resources.plan_no_hills
 import io.fitplatform.shared.resources.plan_pace_easy
 import io.fitplatform.shared.resources.plan_pace_intervals
 import io.fitplatform.shared.resources.plan_pace_tempo
@@ -158,6 +165,7 @@ import io.fitplatform.shared.resources.plan_week_n
 import io.fitplatform.shared.resources.plan_week_of
 import io.fitplatform.shared.resources.plan_weeks_from
 import io.fitplatform.shared.resources.plan_weeks_small
+import io.fitplatform.shared.resources.plan_why
 import io.fitplatform.shared.resources.plan_you_entered_this
 import io.fitplatform.shared.resources.plan_your_paces
 import io.fitplatform.shared.resources.value_bpm
@@ -202,6 +210,7 @@ fun PlanScreen(id: String, onBack: () -> Unit, onOpenWorkout: (String) -> Unit, 
     var stopping by remember { mutableStateOf(false) }
     var discarding by remember { mutableStateOf(false) }
     var deleting by remember { mutableStateOf(false) }
+    var changing by remember { mutableStateOf(false) }
     var all by rememberSaveable { mutableStateOf(false) }
     // The weeks opened to see their workouts, by their Monday.
     var opened by rememberSaveable { mutableStateOf(listOf<String>()) }
@@ -214,7 +223,7 @@ fun PlanScreen(id: String, onBack: () -> Unit, onOpenWorkout: (String) -> Unit, 
         return
     }
 
-    val title = plan?.let { TrainingFormat.planTitle(it.summary.goal).resolve() } ?: stringResource(Res.string.plan_title)
+    val title = plan?.let { TrainingFormat.planTitle(it.summary.goal, it.summary.focus).resolve() } ?: stringResource(Res.string.plan_title)
     FitPage(
         sky = true,
         top = { PlanTop(plan.takeIf { !s.gone }, title, s.today) },
@@ -278,6 +287,19 @@ fun PlanScreen(id: String, onBack: () -> Unit, onOpenWorkout: (String) -> Unit, 
                 }
                 // A first 5K has the same sessions for everyone: no strength, no paces, nothing measured.
                 val first = plan.summary.goal == TrainingGoal.FIRST_FIVE_K
+                if (!first) part(key = "why", top = 24.dp) { HowBuilt(plan) }
+                if (!first && plan.summary.status == PlanStatus.ACTIVE) {
+                    part(key = "change", top = 12.dp) {
+                        RowsCard(
+                            listOf({
+                                FitRow(
+                                    stringResource(Res.string.plan_change), Modifier.testTag(TestTags.PLAN_CHANGE), remark = stringResource(Res.string.plan_change_text),
+                                    onClick = { changing = true }, icon = FitIcons.Edit, enabled = !s.busy,
+                                )
+                            }),
+                        )
+                    }
+                }
                 if (!first && (plan.summary.status == PlanStatus.ACTIVE || plan.summary.status == PlanStatus.DRAFT)) {
                     part(key = "strength", top = 24.dp) { StrengthDays(s.strengthAsked ?: plan.inputs.strengthPerWeek, vm::setStrength) }
                 }
@@ -308,6 +330,7 @@ fun PlanScreen(id: String, onBack: () -> Unit, onOpenWorkout: (String) -> Unit, 
     if (deleting) {
         DeletePlanDialog({ discarding = true; vm.delete() }) { deleting = false }
     }
+    if (changing && plan != null) ChangePlanSheet(plan, vm::reshape) { changing = false }
     if (stopping && plan != null) {
         val draft = plan.summary.status == PlanStatus.DRAFT
         ConfirmDialog(
@@ -321,6 +344,15 @@ fun PlanScreen(id: String, onBack: () -> Unit, onOpenWorkout: (String) -> Unit, 
             onDismiss = { stopping = false },
         )
     }
+}
+
+/** Why the plan is as it is, and what it comes to: where you are now, how far it goes and which runs are hard. */
+@Composable
+private fun HowBuilt(plan: Plan) {
+    SectionTitle(stringResource(Res.string.plan_why))
+    Text(planWhy(plan).resolve(), Modifier.padding(start = 4.dp, bottom = 12.dp), style = MaterialTheme.typography.bodyLarge)
+    val facts = remember(plan) { planFacts(plan) }
+    if (facts.isNotEmpty()) RowsCard(facts.map { (label, value) -> { FitRow(stringResource(label), remark = value.resolve()) } })
 }
 
 /** How often a week strength goes beside the runs; picking another number plans it anew from today. */
@@ -585,6 +617,11 @@ private fun BuiltFrom(plan: Plan, units: UnitSystem) {
                 )
             }
             add { FitRow(stringResource(Res.string.plan_long_run), value = TrainingFormat.dayName(i.longRunDay).resolve()) }
+            i.wishes.maxRunSeconds?.let { most -> add { FitRow(stringResource(Res.string.plan_most_time), value = TrainingFormat.hoursMinutes(most).resolve()) } }
+            if (i.wishes.effort != PlanEffort.BALANCED || i.wishes.hurts) {
+                add { FitRow(stringResource(Res.string.plan_effort), value = stringResource(if (i.wishes.hurts) Res.string.plan_careful else effortName(i.wishes.effort))) }
+            }
+            if (!i.wishes.hills) add { FitRow(stringResource(Res.string.plan_no_hills)) }
             add {
                 FitRow(
                     stringResource(Res.string.plan_running_a_week_now), remark = TrainingFormat.source(i.currentWeeklySource).resolve(),
@@ -758,7 +795,7 @@ private fun PlanSummaryCard(p: PlanSummary, today: LocalDate, onDelete: (() -> U
     }
     FitCard(Modifier.padding(bottom = 10.dp), onClick = onClick, padding = PaddingValues(horizontal = 20.dp, vertical = 18.dp)) {
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            Text(TrainingFormat.planTitle(p.goal).resolve(), Modifier.weight(1f).alignByBaseline(), style = MaterialTheme.typography.headlineSmall)
+            Text(TrainingFormat.planTitle(p.goal, p.focus).resolve(), Modifier.weight(1f).alignByBaseline(), style = MaterialTheme.typography.headlineSmall)
             Text(
                 TrainingFormat.planStatus(p.status).resolve(), Modifier.alignByBaseline(), style = MaterialTheme.typography.titleSmall,
                 color = if (p.status == PlanStatus.ACTIVE) FitColors.Accent else FitColors.Muted,

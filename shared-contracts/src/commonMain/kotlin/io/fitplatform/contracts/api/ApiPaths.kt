@@ -175,8 +175,11 @@ object ApiPaths {
     const val PLAN_PAUSE = "$PLANS/{id}/pause"
     const val PLAN_STRENGTH = "$PLANS/{id}/strength"
     const val PLAN_RESUME = "$PLANS/{id}/resume"
+    /** Builds the rest of an active plan anew: `POST` a `ReshapePlanRequest`. */
+    const val PLAN_RESHAPE = "$PLANS/{id}/reshape"
 
-    /** What the plan suggests changing, if anything: `GET` a `PlanAdviceDto`; the answers are `POST`s of an `AdviceAnswerRequest`. */
+    /** What the plan suggests changing, if anything: `GET` a `PlanAdviceDto`; the answers are `POST`s of an `AdviceAnswerRequest`.
+     * `?reshape=true` from apps that know the suggestions which build the plan anew. */
     const val PLAN_ADVICE = "$BASE/plan-advice"
     const val PLAN_ADVICE_ACCEPT = "$PLAN_ADVICE/accept"
     const val PLAN_ADVICE_DECLINE = "$PLAN_ADVICE/decline"
@@ -188,6 +191,7 @@ object ApiPaths {
 
     const val SCHEDULED_WORKOUTS = "$BASE/scheduled-workouts"
     const val SCHEDULED_WORKOUT = "$SCHEDULED_WORKOUTS/{id}"
+    const val SCHEDULED_WORKOUT_FEELING = "$SCHEDULED_WORKOUTS/{id}/feeling"
     const val SCHEDULED_WORKOUT_SKIP = "$SCHEDULED_WORKOUTS/{id}/skip"
     const val SCHEDULED_WORKOUT_UNSKIP = "$SCHEDULED_WORKOUTS/{id}/unskip"
     const val SCHEDULED_WORKOUT_MATCH = "$SCHEDULED_WORKOUTS/{id}/match"
@@ -242,10 +246,12 @@ object ApiPaths {
     fun planPause(id: String) = "$PLANS/$id/pause"
     fun planStrength(id: String) = "$PLANS/$id/strength"
     fun planResume(id: String) = "$PLANS/$id/resume"
+    fun planReshape(id: String) = "$PLANS/$id/reshape"
     fun planBreak(id: String) = "$PLAN_BREAKS/$id"
     fun coachProposalApply(id: String) = "$COACH_PROPOSALS/$id/apply"
     fun coachProposalDismiss(id: String) = "$COACH_PROPOSALS/$id/dismiss"
     fun scheduledWorkout(id: String) = "$SCHEDULED_WORKOUTS/$id"
+    fun scheduledWorkoutFeeling(id: String) = "$SCHEDULED_WORKOUTS/$id/feeling"
     fun scheduledWorkoutSkip(id: String) = "$SCHEDULED_WORKOUTS/$id/skip"
     fun scheduledWorkoutUnskip(id: String) = "$SCHEDULED_WORKOUTS/$id/unskip"
     fun scheduledWorkoutMatch(id: String) = "$SCHEDULED_WORKOUTS/$id/match"

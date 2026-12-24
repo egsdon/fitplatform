@@ -1,20 +1,23 @@
 package io.fitplatform.backend.training
 
 import io.fitplatform.backend.common.ApiException
-import io.fitplatform.backend.progress.GarminPredictionRepository
-import io.fitplatform.backend.training.engine.PlanLength
-import io.fitplatform.backend.training.engine.RunLoad
-import io.fitplatform.backend.training.engine.StrengthPlanner
-import io.fitplatform.backend.training.engine.WeekPhase
-import io.fitplatform.backend.training.matching.MatchSuggestions
 import io.fitplatform.backend.common.Uuid7
+import io.fitplatform.backend.progress.GarminPredictionRepository
+import io.fitplatform.backend.training.advice.PlanAdviceRepository
+import io.fitplatform.backend.training.advice.PlanAdvisor
 import io.fitplatform.backend.training.engine.DayKind
 import io.fitplatform.backend.training.engine.GeneratedPlan
+import io.fitplatform.backend.training.engine.Paces
 import io.fitplatform.backend.training.engine.PlanGenerator
 import io.fitplatform.backend.training.engine.PlanGoal
 import io.fitplatform.backend.training.engine.PlanInputs
-import io.fitplatform.backend.training.engine.Paces
+import io.fitplatform.backend.training.engine.PlanLength
+import io.fitplatform.backend.training.engine.PlanShape
+import io.fitplatform.backend.training.engine.RunLoad
 import io.fitplatform.backend.training.engine.RunningFitness
+import io.fitplatform.backend.training.engine.StrengthPlanner
+import io.fitplatform.backend.training.engine.WeekPhase
+import io.fitplatform.backend.training.matching.MatchSuggestions
 import io.fitplatform.contracts.api.activity.Sport
 import io.fitplatform.contracts.api.error.ErrorCodes
 import io.fitplatform.contracts.api.error.FieldError
@@ -27,6 +30,7 @@ import io.fitplatform.contracts.api.plan.PlanListDto
 import io.fitplatform.contracts.api.plan.PlanStatus
 import io.fitplatform.contracts.api.plan.PlanWarningDto
 import io.fitplatform.contracts.api.plan.PlanWeekDto
+import io.fitplatform.contracts.api.plan.ReshapePlanRequest
 import io.fitplatform.contracts.api.plan.RunningZonesDto
 import io.fitplatform.contracts.api.plan.ScheduledWorkoutKind
 import io.fitplatform.contracts.api.plan.ScheduledWorkoutStatus
@@ -34,7 +38,9 @@ import io.fitplatform.contracts.api.plan.TrainingGoal
 import io.fitplatform.contracts.api.plan.TrainingPhase
 import io.fitplatform.contracts.api.plan.WorkoutRole
 import io.fitplatform.contracts.workout.WorkoutEstimator
+import java.util.UUID
 import kotlin.math.abs
+import kotlin.math.roundToInt
 import kotlinx.datetime.DateTimeUnit
 import kotlinx.datetime.DayOfWeek
 import kotlinx.datetime.LocalDate
@@ -44,8 +50,6 @@ import kotlinx.datetime.plus
 import org.springframework.http.HttpStatus
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
-import java.util.UUID
-import kotlin.math.roundToInt
 
 /**
  * Running plans: a draft from the plan generator, then approve, pause, resume, abandon. A plan's weeks are the calendar
@@ -58,6 +62,7 @@ class PlanService(
     private val suggestions: MatchSuggestions,
     private val runningNow: RunningNow,
     private val garminPredictions: GarminPredictionRepository,
+    private val advice: PlanAdviceRepository,
 ) {
 
     /** How long to train for [goal], by what the last weeks of running show ([PlanLength]). */
@@ -133,6 +138,10 @@ class PlanService(
             paces = paces,
             zonePaces = if (chosen != null) paces!!.zonePaces() else (fitness?.zonePaces() ?: fromRuns?.zonePaces()).orEmpty(),
             maxHr = profile.maxHr,
+            focus = req.focus,
+            wishes = req.wishes,
+            away = req.away,
+            usualWeeklySeconds = req.usualWeeklySeconds,
         )
         PlanGenerator.validate(inputs).takeIf { it.isNotEmpty() }?.let { throw ApiException.validation(it) }
         val generated = PlanGenerator.generate(inputs)
@@ -163,6 +172,10 @@ class PlanService(
                 paceMethod = if (fromRuns != null) RunningZonesDto.METHOD else fitness?.let { RunningFitness.METHOD },
                 maxHr = inputs.maxHr,
                 strengthPerWeek = req.strengthPerWeek,
+                focus = req.focus,
+                wishes = req.wishes,
+                away = req.away,
+                usualWeeklySeconds = req.usualWeeklySeconds,
             ),
             warnings = generated.warnings.map { PlanWarningDto(it.code, it.message) },
             generator = GeneratedPlan.GENERATOR,
@@ -226,12 +239,114 @@ class PlanService(
         }
         val from = maxOf(time.today, plan.startDate)
         plans.deleteStrengthFrom(plan, from, time.now)
+        insertStrength(plan, perWeek, from, time)
+        plans.updateInputs(plan, plan.inputs.copy(strengthPerWeek = perWeek), time.now)
+        return get(userId, id)
+    }
+
+    /** Strength around the runs as they are now, from [from] on. */
+    private fun insertStrength(plan: PlanRow, perWeek: Int, from: LocalDate, time: TrainingSupport.UserTime) {
         val (strength, others) = plans.workoutsOfPlan(plan.id).partition { it.definition.sport == Sport.STRENGTH }
         val runs = others.filter { it.status != ScheduledWorkoutStatus.SKIPPED }.groupBy { it.scheduledOn }.mapValues { (_, day) -> day.maxOf { loadOf(it.kind, it.role) } }
         val weeks = plans.weeksOf(plan.id).map { it.startsOn to WeekPhase.valueOf(it.phase.name) }
-        strengthOf(plan, weeks, runs, perWeek, from, strength.map { it.scheduledOn }).forEach { plans.insertWorkout(Uuid7.next(), userId, plan.id, it, time.now) }
-        plans.updateInputs(plan, plan.inputs.copy(strengthPerWeek = perWeek), time.now)
+        strengthOf(plan, weeks, runs, perWeek, from, strength.map { it.scheduledOn }).forEach { plans.insertWorkout(Uuid7.next(), plan.userId, plan.id, it, time.now) }
+    }
+
+    /**
+     * The Monday the rest of an active [plan] can be built anew from: today's while nothing was run yet, otherwise the
+     * next one. Null when no week of it is left, or for a first 5 km, whose sessions are the same for everyone.
+     */
+    fun reshapeFrom(plan: PlanRow, time: TrainingSupport.UserTime): LocalDate? {
+        if (plan.goal == TrainingGoal.FIRST_FIVE_K) return null
+        val monday = monday(time.today)
+        val ran = support.activitiesByDay(plan.userId, time.zone, time.today, time.today).values.flatten().any { it.summary.sport == Sport.RUNNING }
+        val next = if (monday == time.today && !ran) monday else monday.plus(7, DateTimeUnit.DAY)
+        return maxOf(next, monday(plan.startDate)).takeIf { from -> plans.weeksOf(plan.id).any { it.startsOn == from } }
+    }
+
+    /**
+     * The rest of an active plan built anew by the same engine: its weeks, phases and last day stay, and it starts from
+     * what was run lately. [share] below 1 starts from that part of it.
+     */
+    @Transactional
+    fun reshape(userId: UUID, id: UUID, req: ReshapePlanRequest, share: Double = 1.0): PlanDto {
+        val time = support.userTime(userId)
+        val plan = current(userId, id, time)
+        if (plan.status != PlanStatus.ACTIVE) throw invalidState("Not active", "Only an active plan can change; this plan is ${plan.status}.")
+        val from = reshapeFrom(plan, time) ?: throw invalidState("Nothing left to change", "No week of this plan is still to come.")
+        if (advice.openBreaks(userId, id, time.today).isNotEmpty()) throw invalidState("On a break", "End the break first.")
+        val rows = plans.weeksOf(id)
+        val week = rows.single { it.startsOn == from }.index
+        val old = plan.inputs
+        val wishes = req.wishes ?: old.wishes
+        // Something that started to hurt gets its quiet weeks from here on.
+        val quietUntil = if (wishes.hurts && !old.wishes.hurts) from.plus(PlanShape.HURTS_WEEKS * 7, DateTimeUnit.DAY) else old.quietUntil.takeIf { wishes.hurts }
+        val (weekly, longest) = runNow(plan, time)
+        val restDays = req.restDays ?: old.restDays
+        val longRunDay = req.longRunDay ?: old.longRunDay
+        val errors = mutableListOf<FieldError>()
+        if (restDays.any { it !in 1..7 }) errors += FieldError("restDays", "OUT_OF_RANGE", "Use days 1 (Monday) to 7 (Sunday)")
+        if (longRunDay !in 1..7) errors += FieldError("longRunDay", "OUT_OF_RANGE", "Use a day from 1 (Monday) to 7 (Sunday)")
+        if (errors.isNotEmpty()) throw ApiException.validation(errors)
+        val inputs = PlanInputs(
+            goal = PlanGoal.valueOf(plan.goal.name),
+            // A plan that was paused has a gap: counted back from this week, its weeks follow each other again.
+            startDate = if (week == 0) plan.startDate else from.minus(week * 7, DateTimeUnit.DAY),
+            raceDate = plan.raceDate,
+            weeks = if (plan.raceDate == null) rows.maxOf { it.index } + 1 else null,
+            currentWeeklySeconds = (weekly * share).roundToInt(),
+            longestRecentRunSeconds = longest,
+            runDaysPerWeek = req.runDaysPerWeek ?: old.runDaysPerWeek,
+            restDays = restDays.map { DayOfWeek(it) }.toSet(),
+            longRunDay = DayOfWeek(longRunDay),
+            targetTimeSeconds = plan.targetTimeSeconds,
+            paces = PlanAdvisor.pacesOf(old),
+            zonePaces = old.zonePacesSecondsPerKm,
+            maxHr = time.profile.maxHr,
+            focus = old.focus,
+            wishes = wishes,
+            away = old.away,
+            usualWeeklySeconds = old.usualWeeklySeconds,
+            fromWeek = week,
+            quietUntil = quietUntil,
+        )
+        PlanGenerator.validate(inputs).takeIf { it.isNotEmpty() }?.let { throw ApiException.validation(it) }
+        val generated = PlanGenerator.generate(inputs)
+        // A run of next week that was done early has its place already.
+        val done = plans.workoutsOfPlan(id).filter { it.status == ScheduledWorkoutStatus.COMPLETED && it.scheduledOn >= from }.map { it.scheduledOn }
+        val workouts = workoutsOf(generated).filter { it.kind != ScheduledWorkoutKind.RACE && it.scheduledOn !in done }
+        plans.replaceFrom(plan, from, weeksOf(generated), workouts, time.now)
+        val now = old.copy(
+            runDaysPerWeek = inputs.runDaysPerWeek,
+            restDays = restDays.distinct().sorted(),
+            restDaysSource = if (req.restDays != null) InputSource.ENTERED else old.restDaysSource,
+            longRunDay = longRunDay,
+            currentWeeklySeconds = inputs.currentWeeklySeconds,
+            currentWeeklySource = InputSource.ACTIVITIES,
+            longestRecentRunSeconds = longest,
+            longestRecentRunSource = InputSource.ACTIVITIES,
+            maxHr = inputs.maxHr,
+            wishes = wishes,
+            reshapedFrom = from,
+            quietUntil = quietUntil,
+        )
+        plans.updateInputs(plan, now, time.now, generated.warnings.map { PlanWarningDto(it.code, it.message) }, GeneratedPlan.VERSION)
+        val current = plans.findPlan(userId, id)!!
+        insertStrength(current, now.strengthPerWeek, from, time)
         return get(userId, id)
+    }
+
+    /**
+     * What the rest of a plan starts from: the bigger of the last two whole weeks, as one of them may have been an
+     * easier one, or the average of four weeks where that is more. A plan younger than that still counts what it
+     * was built from: the runs before it may not be in the app.
+     */
+    private fun runNow(plan: PlanRow, time: TrainingSupport.UserTime): Pair<Int, Int> {
+        val habits = runningNow.habits(plan.userId, time)
+        val young = plan.startDate.daysUntil(time.today) < YOUNG_DAYS
+        val weekly = maxOf(habits?.weeklySeconds ?: 0, runningNow.weeks(plan.userId, time, 2).max(), if (young) plan.inputs.currentWeeklySeconds else 0)
+        val longest = maxOf(habits?.longestRunSeconds ?: 0, if (young) plan.inputs.longestRecentRunSeconds else 0)
+        return weekly.coerceAtMost(PlanGenerator.MAX_WEEKLY) to longest.coerceAtMost(PlanGenerator.MAX_LONGEST)
     }
 
     private fun strengthError(field: String) = FieldError(field, "OUT_OF_RANGE", "Choose 0, 1 or 2 times a week")
@@ -337,15 +452,8 @@ class PlanService(
     }
 
     /** Running time a week over the last 4 weeks, and the longest run in them, from the user's activities. */
-    private fun measure(userId: UUID, time: TrainingSupport.UserTime): Measured {
-        val runs = support.activitiesByDay(userId, time.zone, time.today.minus(MEASURE_DAYS, DateTimeUnit.DAY), time.today.minus(1, DateTimeUnit.DAY))
-            .values.flatten().filter { it.summary.sport == Sport.RUNNING }
-        val seconds = runs.map { it.timerS ?: it.summary.elapsedS ?: 0.0 }
-        return Measured(
-            weeklySeconds = (seconds.sum() / (MEASURE_DAYS / 7)).roundToInt(),
-            longestSeconds = (seconds.maxOrNull() ?: 0.0).roundToInt(),
-        )
-    }
+    private fun measure(userId: UUID, time: TrainingSupport.UserTime): Measured =
+        runningNow.habits(userId, time).let { Measured(it?.weeklySeconds ?: 0, it?.longestRunSeconds ?: 0) }
 
     private class Measured(val weeklySeconds: Int, val longestSeconds: Int)
 
@@ -364,7 +472,8 @@ class PlanService(
     }
 
     companion object {
-        const val MEASURE_DAYS = 28
+        /** How long a plan counts what it was built from as running now. */
+        const val YOUNG_DAYS = 14
         const val MAX_START_AHEAD_DAYS = 365
     }
 }

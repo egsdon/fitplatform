@@ -25,8 +25,9 @@ The text names only features that work today. Automatic Garmin sync and the AI c
 > - Opened activities stay readable offline.
 >
 > **Training plans**
-> - Plans for a 5K, 10K, half marathon or marathon on your race date, or for general fitness.
-> - Built from your recent running and the days you can train.
+> - Plans for your first 5K, or a 5K, 10K, half marathon or marathon on your race date.
+> - No race? Raise your VO2max, get faster, run longer, get fitter, stay fit, or come back after a break.
+> - Built from your recent running, the days you can train and how hard you want it, and changed with you as you go.
 > - Base, build and peak phases, recovery weeks and a taper.
 > - Weekly volume and long runs grow within safe limits.
 > - Paces come from a recent race or best effort, or heart-rate zones when there's none.

@@ -16,6 +16,9 @@ import io.fitplatform.contracts.api.plan.PlanLengthDto
 import io.fitplatform.contracts.api.plan.PlanLengthReason
 import io.fitplatform.contracts.api.plan.PlanPacesDto
 import io.fitplatform.contracts.api.plan.PlanStatus
+import io.fitplatform.contracts.api.plan.PlanWishesDto
+import io.fitplatform.contracts.api.plan.ReshapePlanRequest
+import io.fitplatform.contracts.api.plan.RunFeeling
 import io.fitplatform.contracts.api.plan.RunningZonesDto
 import io.fitplatform.contracts.api.plan.ScheduledWorkoutKind
 import io.fitplatform.contracts.api.plan.ScheduledWorkoutStatus
@@ -63,6 +66,7 @@ import io.fitplatform.domain.Volume
 import io.fitplatform.domain.WorkoutComparison
 import io.fitplatform.shared.calendar.BlockDraft
 import io.fitplatform.shared.calendar.CalendarMode
+import io.fitplatform.shared.calendar.CalendarUiState
 import io.fitplatform.shared.calendar.CalendarViewModel
 import io.fitplatform.shared.calendar.DurationKind
 import io.fitplatform.shared.calendar.PaceKind
@@ -76,6 +80,7 @@ import io.fitplatform.shared.calendar.WorkoutEditorViewModel
 import io.fitplatform.shared.calendar.WorkoutState
 import io.fitplatform.shared.calendar.WorkoutViewModel
 import io.fitplatform.shared.calendar.WorkoutWords
+import io.fitplatform.shared.calendar.asksFeeling
 import io.fitplatform.shared.calendar.beforeStart
 import io.fitplatform.shared.calendar.dayDescription
 import io.fitplatform.shared.calendar.dayGlance
@@ -311,6 +316,7 @@ internal class FakeActivities(vararg runs: ActivitySummary) : ActivityRepository
     var syncs = 0
     var garminChecks = 0
     var newFromGarmin = false
+    var newFromSync = 0
     override suspend fun fetchFromGarmin(): Boolean {
         garminChecks++
         return newFromGarmin
@@ -319,7 +325,7 @@ internal class FakeActivities(vararg runs: ActivitySummary) : ActivityRepository
     override fun observeSports(): Flow<Set<Sport>> = cache.map { l -> l.map { it.sport }.toSet() }
     override suspend fun sync(): Outcome<Int> {
         syncs++
-        return Outcome.Success(0)
+        return Outcome.Success(newFromSync)
     }
     override suspend fun import(fileName: String, bytes: ByteArray): Outcome<ImportSummary> = error("unused")
     override suspend fun cachedSummary(id: String) = cache.value.firstOrNull { it.id == id }
@@ -351,6 +357,9 @@ internal open class FakeTraining : TrainingRepository {
     override suspend fun workout(id: String) = call("get")
     override suspend fun skip(id: String) = call("skip")
     override suspend fun unskip(id: String) = call("unskip")
+    override suspend fun setFeeling(id: String, feeling: RunFeeling) = call("feel $id $feeling")
+    val reshaped = mutableListOf<ReshapePlanRequest>()
+    override suspend fun reshape(id: String, change: ReshapePlanRequest) = plan.also { reshaped += change }
     override suspend fun move(id: String, to: LocalDate, expectedVersion: Long) = call("move $to v$expectedVersion")
     val sent = mutableListOf<WorkoutDefinition>()
     override suspend fun create(on: LocalDate, definition: WorkoutDefinition, requestKey: String): Outcome<PlannedWorkout> {
@@ -715,6 +724,45 @@ class WorkoutViewModelTest {
     }
 
     @Test
+    fun howItFeltIsAskedForHardAndLongRunsOfThePlan() = runTest {
+        val done = workout("w", wed, ScheduledWorkoutStatus.COMPLETED)
+        assertFalse(done.asksFeeling, "an easy run")
+        assertTrue(done.copy(role = WorkoutRole.INTERVALS).asksFeeling)
+        assertFalse(done.copy(role = WorkoutRole.LONG, planId = null).asksFeeling)
+        assertFalse(workout("w", wed).copy(role = WorkoutRole.LONG).asksFeeling, "not run yet")
+
+        val training = FakeTraining()
+        training.workout = done.copy(role = WorkoutRole.LONG)
+        training.onWorkoutCall = { call -> Outcome.Success(training.workout!!.copy(feeling = RunFeeling.HARD.takeIf { call.startsWith("feel") })) }
+        val vm = WorkoutViewModel("w", training, FakeActivities(), FakeProfiles(), FixedClock)
+        vm.setFeeling(RunFeeling.HARD)
+        assertEquals("feel w HARD", training.calls.last { it.startsWith("feel") })
+        assertEquals(RunFeeling.HARD, vm.state.value.workout?.feeling)
+    }
+
+    @Test
+    fun thePlanTabAsksAboutTheLastHardRunForThreeDays() = runTest {
+        val monday = LocalDate(2026, 12, 7)
+        val hard = workout("hard", LocalDate(2026, 12, 8), ScheduledWorkoutStatus.COMPLETED).copy(role = WorkoutRole.THRESHOLD)
+        val s = CalendarUiState(today = wed, weekStart = monday, currentPlan = planSummary, weeks = mapOf(monday to week(monday, workout("easy", wed, ScheduledWorkoutStatus.COMPLETED), hard)))
+        assertEquals("hard", s.toFeel?.id)
+        assertNull(s.copy(today = LocalDate(2026, 12, 11)).toFeel, "too long ago to say")
+        assertNull(s.copy(weeks = mapOf(monday to week(monday, hard.copy(feeling = RunFeeling.RIGHT)))).toFeel, "said")
+        assertNull(s.copy(currentPlan = null).toFeel)
+
+        val training = FakeTraining()
+        training.server = { _, _ -> Outcome.Success(CalendarSnapshot(wed, planSummary, s.weeks.values.toList(), FixedClock.now())) }
+        training.onWorkoutCall = { Outcome.Success(hard.copy(feeling = RunFeeling.EASY)) }
+        val vm = CalendarViewModel(training, FakeProfiles(), FixedClock)
+        vm.refresh()
+        var told = 0
+        vm.setFeeling("hard", RunFeeling.EASY) { told++ }
+        assertEquals(listOf("feel hard EASY"), training.calls)
+        assertNull(vm.state.value.toFeel)
+        assertEquals(1, told, "what the plan suggests may be another thing now")
+    }
+
+    @Test
     fun deletedHereOrElsewhereIsGone() = runTest {
         val training = FakeTraining()
         training.workout = workout("w", wed)
@@ -749,6 +797,17 @@ class PlanViewModelsTest {
         warnings = emptyList(),
         weeks = emptyList(),
     )
+
+    @Test
+    fun aChangedPlanSaysFromWhen() = runTest {
+        val training = FakeTraining()
+        training.plan = Outcome.Success(plan(PlanStatus.ACTIVE).let { it.copy(inputs = it.inputs.copy(reshapedFrom = LocalDate(2026, 12, 14))) })
+        val vm = PlanViewModel("plan", training, FakeProfiles(), FixedClock)
+        vm.reshape(ReshapePlanRequest(runDaysPerWeek = 3))
+        assertEquals(listOf(ReshapePlanRequest(runDaysPerWeek = 3)), training.reshaped)
+        assertEquals("Changed from 14 December.", vm.state.value.message?.english())
+        assertFalse(vm.state.value.messageIsError || vm.state.value.busy)
+    }
 
     @Test
     fun strengthIsAskedForAndShownAtOnce() = runTest {
@@ -839,7 +898,7 @@ class PlanViewModelsTest {
     fun aGoalPickedOnPlanIsAnsweredOnce() = runTest {
         val vm = PlanDraftViewModel(FakeTraining(), FakeProfiles())
         vm.startWith(TrainingGoal.MARATHON)
-        assertEquals(PlanStep.WHEN to TrainingGoal.MARATHON, vm.state.value.step to vm.state.value.goal)
+        assertEquals(PlanStep.NOW to TrainingGoal.MARATHON, vm.state.value.step to vm.state.value.goal)
         assertTrue(vm.back(), "the goal can still be changed")
         vm.pickGoal(TrainingGoal.FIVE_K)
         vm.startWith(TrainingGoal.MARATHON)
@@ -874,6 +933,8 @@ class PlanViewModelsTest {
         assertFalse(vm.back(), "back from the first question leaves")
 
         vm.next()
+        assertEquals(PlanStep.NOW, vm.state.value.step)
+        vm.next()
         assertEquals(PlanStep.WHEN, vm.state.value.step)
         vm.next()
         assertEquals(PlanStep.WHEN, vm.state.value.step, "a race needs its day")
@@ -882,6 +943,10 @@ class PlanViewModelsTest {
         vm.next()
         assertEquals(PlanStep.WEEK, vm.state.value.step)
         assertTrue(vm.state.value.errors.isEmpty())
+        vm.next()
+        assertEquals(PlanStep.EFFORT, vm.state.value.step)
+        vm.next()
+        assertEquals(PlanStep.EXTRAS, vm.state.value.step)
         vm.next()
         assertEquals(PlanStep.PACES, vm.state.value.step)
 
@@ -893,7 +958,7 @@ class PlanViewModelsTest {
         assertEquals(setOf("paces"), vm.state.value.errors.keys)
         vm.setPace(PaceKind.EASY, 330)
         vm.next()
-        assertEquals(PlanStep.NOW, vm.state.value.step)
+        assertEquals(PlanStep.SUMMARY, vm.state.value.step)
         assertTrue(vm.back())
         assertEquals(PlanStep.PACES, vm.state.value.step)
         assertTrue(training.drafts.isEmpty())
@@ -903,7 +968,7 @@ class PlanViewModelsTest {
     fun aMistakeFoundWhenSendingGoesBackToItsQuestion() = runTest {
         val training = FakeTraining()
         val vm = PlanDraftViewModel(training, FakeProfiles())
-        vm.goTo(PlanStep.NOW)
+        vm.goTo(PlanStep.SUMMARY)
         vm.update { it.copy(targetTime = "1:75") }
         vm.submit()
         assertEquals(setOf("raceDate", "targetTimeSeconds"), vm.state.value.errors.keys)
@@ -931,6 +996,7 @@ class PlanViewModelsTest {
 
         vm.opened()
         vm.toggleRestDay(5)
+        assertEquals(PlanWishesDto(), sent.wishes, "nothing wished for")
         vm.usePaces(false)
         vm.update { it.copy(goal = TrainingGoal.GENERAL_FITNESS, weeklyMinutes = "180") }
         vm.submit()
@@ -968,7 +1034,7 @@ class PlanViewModelsTest {
         training.draft = Outcome.Failure(AppError.Validation(mapOf("longRunDay" to "The long run day is one of your rest days"), "Check the plan"))
         val vm = PlanDraftViewModel(training, FakeProfiles())
         vm.update { it.copy(raceDate = LocalDate(2027, 3, 14)) }
-        vm.goTo(PlanStep.NOW)
+        vm.goTo(PlanStep.SUMMARY)
         vm.submit()
         assertEquals(UiText.Plain("The long run day is one of your rest days"), vm.state.value.errors["longRunDay"])
         assertEquals(PlanStep.WEEK, vm.state.value.step, "back to the question it is about")
@@ -1257,6 +1323,20 @@ class HomeViewModelTest {
         integrations.result = Outcome.Success(connected.copy(status = IntegrationStatus.NOT_CONNECTED))
         vm.refresh()
         assertEquals(2, activities.garminChecks)
+    }
+
+    @Test
+    fun aRunThatCameInIsLookedForInTheCalendarOrLeftToThePageWithItsOwn() = runTest {
+        val training = FakeTraining()
+        val activities = FakeActivities()
+        val vm = HomeViewModel(FakeProfiles(), training, FakeIntegrations(), activities, FixedClock)
+        vm.refresh(calendar = false)
+        assertEquals(0 to 0, training.fetches.size to vm.state.value.brought)
+        activities.newFromSync = 1
+        vm.refresh(calendar = false)
+        assertEquals(0 to 1, training.fetches.size to vm.state.value.brought)
+        vm.refresh()
+        assertEquals(2 to 2, training.fetches.size to vm.state.value.brought, "read, and again for the run")
     }
 
     @Test

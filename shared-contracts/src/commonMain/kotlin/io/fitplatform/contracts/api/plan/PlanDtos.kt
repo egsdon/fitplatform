@@ -21,6 +21,56 @@ enum class TrainingGoal {
 }
 
 /**
+ * What a plan without a race is for. It goes with [TrainingGoal.GENERAL_FITNESS]: an app that doesn't know this field
+ * reads such a plan as general fitness. [usualWeeks] is where its length starts.
+ */
+@Serializable
+enum class PlanFocus(val usualWeeks: Int) {
+    /** Hard repeats of 2 to 4 minutes every week of the build. */
+    VO2MAX(8),
+
+    /** Hills and short fast repeats, for a quicker top speed. */
+    SPEED(8),
+
+    /** More time a week and a longer long run. */
+    ENDURANCE(12),
+
+    /** A bit of everything. */
+    FITNESS(12),
+
+    /** The same running every week, one of the runs fast: what keeps fitness for months. */
+    MAINTAIN(8),
+
+    /** Back after a break: from a part of the usual week up to all of it. See [TimeAway]. */
+    COMEBACK(10),
+}
+
+/** How hard a plan may be: how fast its weeks grow and how many harder runs they have. */
+@Serializable
+enum class PlanEffort { EASIER, BALANCED, HARDER }
+
+/** What someone finds harder, and the plan works on more. */
+@Serializable
+enum class PlanWeakSpot { SPEED, DISTANCE }
+
+/** How long someone hasn't run: 2 to 4 weeks, 1 to 2 months, or longer. */
+@Serializable
+enum class TimeAway(val usualWeeks: Int) { WEEKS(8), MONTHS(10), LONGER(12) }
+
+/** What someone wants from their plan, apart from its goal and days. The defaults leave a plan as it always was. */
+@Serializable
+data class PlanWishesDto(
+    val effort: PlanEffort = PlanEffort.BALANCED,
+    val weakSpot: PlanWeakSpot? = null,
+    /** Whether there are hills to run on. Without them, short fast repeats on the flat take their place. */
+    val hills: Boolean = true,
+    /** Something hurts, or did lately: slower growth, a quiet start, no sprints or hills. */
+    val hurts: Boolean = false,
+    /** The most time for any run but the long one, 45 minutes or more; null for no limit. */
+    val maxRunSeconds: Int? = null,
+)
+
+/**
  * `DRAFT`: generated, waiting for approval; its workouts are not on the calendar. `ACTIVE`: on the calendar.
  * `PAUSED`: on hold (see resume). `COMPLETED`: past its last day. `ABANDONED`: stopped; its future workouts were removed.
  * At most one plan is `ACTIVE` or `PAUSED` at a time.
@@ -93,11 +143,38 @@ data class CreatePlanDraftRequest(
     val recentResult: RecentResultDto? = null,
     /** Strength sessions a week beside the runs, 0 to 2. */
     val strengthPerWeek: Int = 0,
+    /** General fitness only: what it is for. */
+    val focus: PlanFocus? = null,
+    val wishes: PlanWishesDto = PlanWishesDto(),
+    /** [PlanFocus.COMEBACK]: how long the break was. */
+    val away: TimeAway? = null,
+    /** [PlanFocus.COMEBACK]: the weekly running time before the break. */
+    val usualWeeklySeconds: Int? = null,
+)
+
+/**
+ * `POST /plans/{id}/reshape`: builds the rest of an active plan anew from the next Monday, starting from what was run
+ * lately. Its goal, last day and phases stay, and so does what is done. Fields left out stay as they are.
+ */
+@Serializable
+data class ReshapePlanRequest(
+    val runDaysPerWeek: Int? = null,
+    val restDays: List<Int>? = null,
+    val longRunDay: Int? = null,
+    val wishes: PlanWishesDto? = null,
 )
 
 /** `PUT /plans/{id}/strength`: how often from today on, 0 to 2 a week. Strength still to do is planned anew. */
 @Serializable
 data class SetPlanStrengthRequest(val perWeek: Int)
+
+/** How a run felt. */
+@Serializable
+enum class RunFeeling { EASY, RIGHT, HARD }
+
+/** `PUT /scheduled-workouts/{id}/feeling`: how a completed workout felt; null takes it back. */
+@Serializable
+data class SetFeelingRequest(val feeling: RunFeeling? = null)
 
 /** The inputs a plan was generated from, with where each came from. Kept with the plan. */
 @Serializable
@@ -122,6 +199,14 @@ data class PlanInputsDto(
     val maxHr: Int? = null,
     /** Strength sessions a week you chose, 0 to 2. Fewer late in the plan, none in the last week before the race. */
     val strengthPerWeek: Int = 0,
+    val focus: PlanFocus? = null,
+    val wishes: PlanWishesDto = PlanWishesDto(),
+    val away: TimeAway? = null,
+    val usualWeeklySeconds: Int? = null,
+    /** The Monday the plan was last built anew from, if it was. */
+    val reshapedFrom: LocalDate? = null,
+    /** Something started to hurt along the way: no harder runs in weeks that start before this day. */
+    val quietUntil: LocalDate? = null,
 )
 
 /** Something about the plan worth knowing, e.g. `LIGHT_PEAK` or `NO_PACES`. */
@@ -134,12 +219,26 @@ data class PlanWarningDto(val code: String, val message: String)
  * those don't show them.
  */
 @Serializable
-data class RunningZonesDto(val heartRate: List<HeartRateZoneDto> = emptyList(), val paces: PlanPacesDto? = null) {
+data class RunningZonesDto(val heartRate: List<HeartRateZoneDto> = emptyList(), val paces: PlanPacesDto? = null, val habits: RunningHabitsDto? = null) {
     companion object {
         /** [PlanInputsDto.paceMethod] of a plan by heart rate, whose distances are estimated from [paces]: no workout aims at them. */
         const val METHOD = "recent-runs"
     }
 }
+
+/** How someone has run in the last four weeks, measured: where the questions before a plan start. */
+@Serializable
+data class RunningHabitsDto(
+    /** On average. */
+    val weeklySeconds: Int,
+    val longestRunSeconds: Int,
+    /** On average, to the nearest whole run. */
+    val runsPerWeek: Int,
+    /** The days of the week they ran on in at least two of the four weeks, 1 (Monday) to 7. */
+    val runDays: List<Int>,
+    /** The day most weeks' longest run was on. */
+    val longRunDay: Int? = null,
+)
 
 /** What decides how long a [PlanLengthDto] is. */
 @Serializable
@@ -182,6 +281,8 @@ data class PlanSummaryDto(
     @Serializable(with = IsoInstantSerializer::class)
     val approvedAt: Instant? = null,
     val version: Long,
+    /** Without a race: what it is for. */
+    val focus: PlanFocus? = null,
 )
 
 /**
@@ -213,6 +314,8 @@ data class ScheduledWorkoutDto(
      * completing another workout, not declined for this one). Ask, then match it or decline it.
      */
     val suggestedActivityId: String? = null,
+    /** How it felt, for a completed workout, once you said so. */
+    val feeling: RunFeeling? = null,
     val version: Long,
     @Serializable(with = IsoInstantSerializer::class)
     val updatedAt: Instant,

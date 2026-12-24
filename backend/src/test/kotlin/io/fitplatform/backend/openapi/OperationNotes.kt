@@ -34,6 +34,7 @@ data class ParamNote(
 
 private const val ETAG_FORMAT = "The profile's version, e.g. `\"3\"`."
 private const val WORKOUT_ETAG = "The workout's version, e.g. `\"3\"`."
+private val RESHAPE = ParamNote("Whether the app knows the suggestions that build the plan anew; without it they are left out.")
 
 val operationNotes: Map<String, OperationNotes> = mapOf(
     "authRegister" to OperationNotes(
@@ -306,6 +307,14 @@ val operationNotes: Map<String, OperationNotes> = mapOf(
             "had not started when it was paused to start on the first Monday from today. `409 INVALID_STATE` unless paused.",
         params = mapOf("id" to ParamNote("The plan's id.")),
     ),
+    "planReshape" to OperationNotes(
+        summary = "Build the rest of a plan anew",
+        description = "From the next Monday on (today's while nothing was run yet), starting from what was run lately: with other " +
+            "days, or other wishes. Its weeks, phases and last day stay, and so do the race and what is done. Fields left " +
+            "out stay as they are. `409 INVALID_STATE` unless the plan is active, during a break, when no week is left, and " +
+            "for a first 5 km.",
+        params = mapOf("id" to ParamNote("The plan's id.")),
+    ),
     "planDelete" to OperationNotes(
         summary = "Delete a draft or abandon a plan",
         description = "A draft is deleted. An active or paused plan is abandoned: its planned workouts from today on are " +
@@ -323,14 +332,17 @@ val operationNotes: Map<String, OperationNotes> = mapOf(
         description = "At most one suggestion, from fixed rules and measured values: a hard day after a rough night, a missed " +
             "hard session or long run, or paces the last sessions show to be too slow or too fast. None during a break. " +
             "Nothing changes until it is accepted.",
+        params = mapOf("reshape" to RESHAPE),
     ),
     "planAdviceAccept" to OperationNotes(
         summary = "Make the suggested change",
         description = "Answers with what is suggested after it. `409 INVALID_STATE` when the plan changed since it was read.",
+        params = mapOf("reshape" to RESHAPE),
     ),
     "planAdviceDecline" to OperationNotes(
         summary = "Keep the plan as it is",
         description = "The same change isn't suggested again. `409 INVALID_STATE` when the plan changed since it was read.",
+        params = mapOf("reshape" to RESHAPE),
     ),
     "planAdviceStartBreak" to OperationNotes(
         summary = "Take days off",
@@ -387,6 +399,12 @@ val operationNotes: Map<String, OperationNotes> = mapOf(
     "scheduledWorkoutUnskip" to OperationNotes(
         summary = "Plan a skipped workout again",
         description = "`409 INVALID_STATE` unless it is skipped.",
+        params = mapOf("id" to ParamNote("The workout's id.")),
+        responseHeaders = mapOf("ETag" to "The new version. $WORKOUT_ETAG"),
+    ),
+    "scheduledWorkoutSetFeeling" to OperationNotes(
+        summary = "Say how a workout felt",
+        description = "Null takes it back. `409 INVALID_STATE` unless it is completed.",
         params = mapOf("id" to ParamNote("The workout's id.")),
         responseHeaders = mapOf("ETag" to "The new version. $WORKOUT_ETAG"),
     ),

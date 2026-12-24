@@ -1,11 +1,25 @@
 package io.fitplatform.shared.calendar
 
 import io.fitplatform.contracts.api.coach.HeartRateZoneDto
+import io.fitplatform.contracts.api.plan.PlanEffort
+import io.fitplatform.contracts.api.plan.PlanFocus
 import io.fitplatform.contracts.api.plan.PlanLengthDto
+import io.fitplatform.contracts.api.plan.PlanWeakSpot
+import io.fitplatform.contracts.api.plan.PlanWishesDto
+import io.fitplatform.contracts.api.plan.ReshapePlanRequest
+import io.fitplatform.contracts.api.plan.RunningHabitsDto
 import io.fitplatform.contracts.api.plan.RunningZonesDto
+import io.fitplatform.contracts.api.plan.TimeAway
 import io.fitplatform.contracts.api.progress.ProgressDto
 import io.fitplatform.domain.ProgressRepository
 import io.fitplatform.domain.ServerClock
+import io.fitplatform.shared.Dates
+import io.fitplatform.shared.resources.advice_done
+import io.fitplatform.shared.resources.plan_changed_from
+import io.fitplatform.shared.resources.plan_enter_usual
+import io.fitplatform.shared.resources.plan_long_on_rest
+import io.fitplatform.shared.resources.plan_pick_away
+import io.fitplatform.shared.resources.plan_rest_too_many
 import kotlin.math.roundToInt
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -132,6 +146,11 @@ class PlanViewModel(
         }
     }
 
+    /** The rest of the plan built anew; says from when. */
+    fun reshape(change: ReshapePlanRequest) = change({ p ->
+        p.inputs.reshapedFrom?.let { uiText(Res.string.plan_changed_from, Dates.dayMonthLong(it)) } ?: uiText(Res.string.advice_done)
+    }) { training.reshape(id, change) }
+
     fun pause() = change(uiText(Res.string.plan_paused)) { training.pause(id) }
 
     fun resume() = change(uiText(Res.string.plan_resumed)) { training.resume(id) }
@@ -172,14 +191,16 @@ class PlanViewModel(
 
     fun dismissMessage() = _state.update { it.copy(message = null) }
 
-    private fun change(done: UiText, call: suspend () -> Outcome<Plan>) {
+    private fun change(done: UiText, call: suspend () -> Outcome<Plan>) = change({ done }, call)
+
+    private fun change(done: (Plan) -> UiText, call: suspend () -> Outcome<Plan>) {
         if (_state.value.busy) return
         _state.update { it.copy(busy = true) }
         viewModelScope.launch {
             val result = call()
             _state.update { it.copy(busy = false) }
             when (result) {
-                is Outcome.Success -> _state.update { it.copy(plan = result.value, message = done, messageIsError = false) }
+                is Outcome.Success -> _state.update { it.copy(plan = result.value, message = done(result.value), messageIsError = false) }
                 is Outcome.Failure -> fail(result.error)
             }
         }
@@ -240,18 +261,21 @@ class PlansViewModel(private val training: TrainingRepository) : ViewModel() {
     }
 }
 
-/** The new-plan builder, one question at a time. */
+/** The new-plan builder, one question at a time. Which of them a plan asks is [PlanFormState.steps]. */
 enum class PlanStep {
-    GOAL, WHEN, WEEK, PACES, NOW;
+    GOAL, NOW, WHEN, WEEK, EFFORT, EXTRAS, PACES, SUMMARY;
 
     /** The server's fields this step asks for, to go back to the step with a problem. */
     val fields: Set<String>
         get() = when (this) {
-            GOAL -> setOf("goal")
+            GOAL -> setOf("goal", "focus")
+            NOW -> setOf("currentWeeklySeconds", "longestRecentRunSeconds", "away", "usualWeeklySeconds")
             WHEN -> setOf("raceDate", "targetTimeSeconds", "weeks", "startDate")
-            WEEK -> setOf("runDaysPerWeek", "restDays", "longRunDay", "strengthPerWeek")
+            WEEK -> setOf("runDaysPerWeek", "restDays", "longRunDay", "wishes.maxRunSeconds")
+            EFFORT -> setOf("wishes")
+            EXTRAS -> setOf("strengthPerWeek")
             PACES -> setOf("paces", "recentResult")
-            NOW -> setOf("currentWeeklySeconds", "longestRecentRunSeconds")
+            SUMMARY -> emptySet()
         }
 }
 
@@ -260,7 +284,11 @@ enum class PaceKind { EASY, TEMPO, INTERVALS }
 
 data class PlanFormState(
     val step: PlanStep = PlanStep.GOAL,
+    /** Opened from [PlanStep.SUMMARY] to change an answer: on or back returns there. */
+    val revisiting: Boolean = false,
     val goal: TrainingGoal = TrainingGoal.TEN_K,
+    /** What a plan without a race is for. */
+    val focus: PlanFocus? = null,
     val raceDate: LocalDate? = null,
     val weeks: String = "12",
     /** "h:mm:ss" or "mm:ss"; blank for none. */
@@ -276,6 +304,19 @@ data class PlanFormState(
     /** Minutes; blank to measure from recent runs. */
     val weeklyMinutes: String = "",
     val longestMinutes: String = "",
+    /** Coming back: how long the break was, and minutes of running a week before it. */
+    val away: TimeAway? = null,
+    val usualMinutes: String = "",
+    /** Something hurts, or did lately. */
+    val hurts: Boolean = false,
+    val effort: PlanEffort = PlanEffort.BALANCED,
+    val weakSpot: PlanWeakSpot? = null,
+    val hills: Boolean = true,
+    /** The most time for any run but the long one; null for no limit. */
+    val maxRunMinutes: Int? = null,
+    /** How you ran in the last four weeks; null without a run in them, or while [habitsKnown] is false. */
+    val habits: RunningHabitsDto? = null,
+    val habitsKnown: Boolean = false,
     /** Whether sessions aim at [paces]; otherwise at heart-rate zones. */
     val pacesOn: Boolean = false,
     /** The paces your recent runs show until you pick others, in seconds per km. */
@@ -296,8 +337,31 @@ data class PlanFormState(
     /** How long this race and target take by your recent runs; null until the server has said. */
     val length: PlanLengthDto? = null,
 ) {
-    /** The questions this goal has: a first 5K comes with its own number of runs, and without paces. */
-    val steps: List<PlanStep> get() = if (goal == TrainingGoal.FIRST_FIVE_K) listOf(PlanStep.GOAL, PlanStep.WHEN, PlanStep.WEEK) else PlanStep.entries
+    /**
+     * The questions this goal has; one whose answer would change nothing isn't asked. A first 5K comes with its own
+     * number of runs, and without paces.
+     */
+    val steps: List<PlanStep>
+        get() = if (goal == TrainingGoal.FIRST_FIVE_K) listOf(PlanStep.GOAL, PlanStep.WHEN, PlanStep.WEEK)
+        else PlanStep.entries.filter { it != PlanStep.EFFORT || asksEffort || asksWeakSpot }
+
+    val comesBack: Boolean get() = goal == TrainingGoal.GENERAL_FITNESS && focus == PlanFocus.COMEBACK
+    private val staysTheSame: Boolean get() = goal == TrainingGoal.GENERAL_FITNESS && focus == PlanFocus.MAINTAIN
+
+    /** Something that hurts keeps the plan careful whatever is asked, and one that stays the same doesn't grow. */
+    val asksEffort: Boolean get() = !hurts && !staysTheSame
+    val asksWeakSpot: Boolean get() = goal.isRace || (goal == TrainingGoal.GENERAL_FITNESS && (focus == null || focus == PlanFocus.FITNESS))
+    val asksHills: Boolean get() = !hurts && !staysTheSame && !(asksWeakSpot && weakSpot == PlanWeakSpot.DISTANCE)
+
+    /** What was asked and answered; the rest stays as every plan has it. */
+    val wishes: PlanWishesDto
+        get() = PlanWishesDto(
+            effort = if (asksEffort) effort else PlanEffort.BALANCED,
+            weakSpot = weakSpot.takeIf { asksWeakSpot },
+            hills = hills || !asksHills,
+            hurts = hurts,
+            maxRunSeconds = maxRunMinutes?.times(60),
+        )
 
     /** A Sunday with that many whole weeks before it: where the calendar for the race day opens. */
     fun suggestedRaceDay(today: LocalDate): LocalDate {
@@ -306,7 +370,16 @@ data class PlanFormState(
         return monday.plus(DatePeriod(days = (length?.weeks ?: 12) * 7 - 1))
     }
 
-    val shownRestDays: Set<Int> get() = restDays ?: profileRestDays
+    /** The days without a run in most of the last weeks, as long as the runs asked for fit beside them. */
+    private val usualRestDays: Set<Int>
+        get() = habits?.runDays.orEmpty().takeIf { it.size >= runDaysPerWeek }?.let { days -> (1..7).toSet() - days.toSet() }.orEmpty()
+
+    /** Yours, the profile's, or else the days you don't usually run on. */
+    val shownRestDays: Set<Int> get() = restDays ?: profileRestDays.ifEmpty { usualRestDays }
+
+    /** The minutes a week and of the longest run shown: entered, or else measured. */
+    val weeklyShown: Int? get() = weeklyMinutes.trim().toIntOrNull() ?: habits?.let { (it.weeklySeconds / 60.0).roundToInt() }
+    val longestShown: Int? get() = longestMinutes.trim().toIntOrNull() ?: habits?.let { (it.longestRunSeconds / 60.0).roundToInt() }
 
     fun pace(kind: PaceKind): Int = when (kind) {
         PaceKind.EASY -> paces.easySecondsPerKm
@@ -317,6 +390,10 @@ data class PlanFormState(
     companion object {
         /** How long a plan without a race can be. */
         val WEEKS = 4..24
+        val RUNS = 3..6
+
+        /** What the other runs can be held to, in minutes; null for no limit. */
+        val MOST_TIMES = listOf(45, 60, 90, null)
 
         /** Where the paces start, to be changed: 6:00, 5:00 and 4:30 a km. */
         val DEFAULT_PACES = PlanPacesDto(easySecondsPerKm = 360, tempoSecondsPerKm = 300, intervalSecondsPerKm = 270)
@@ -335,6 +412,11 @@ class PlanDraftViewModel(
     /** Whether you picked a pace, and whether you chose between paces and heart rate. */
     private var picked = false
     private var chose = false
+
+    /** What you picked yourself is no longer filled in. */
+    private var pickedWeeks = false
+    private var pickedRuns = false
+    private var pickedLongDay = false
 
     init {
         viewModelScope.launch {
@@ -364,27 +446,62 @@ class PlanDraftViewModel(
     /** The paces your runs show are filled in, unless you were faster and picked some. */
     private fun known(z: RunningZonesDto) = _state.update { s ->
         val paces = z.paces?.takeIf { !picked }
-        s.copy(zones = z.heartRate, paces = paces ?: s.paces, pacesFromRuns = paces != null, pacesOn = if (paces != null && !chose) true else s.pacesOn)
+        val h = z.habits
+        s.copy(
+            zones = z.heartRate, paces = paces ?: s.paces, pacesFromRuns = paces != null, pacesOn = if (paces != null && !chose) true else s.pacesOn,
+            habits = h, habitsKnown = true,
+            runDaysPerWeek = h?.runsPerWeek?.takeIf { !pickedRuns }?.coerceIn(PlanFormState.RUNS) ?: s.runDaysPerWeek,
+            longRunDay = h?.longRunDay?.takeIf { !pickedLongDay && it !in s.profileRestDays } ?: s.longRunDay,
+        )
     }
 
     fun update(change: (PlanFormState) -> PlanFormState) = _state.update { change(it).copy(message = null) }
 
-    /** Another race has another time to aim for. */
-    fun pickGoal(goal: TrainingGoal) = update { it.copy(goal = goal, targetTime = if (goal == it.goal) it.targetTime else "") }
+    /** Another race has another time to aim for, and another purpose its own usual length. */
+    fun pickGoal(goal: TrainingGoal, focus: PlanFocus? = null) = update { s ->
+        val on = if (goal == TrainingGoal.GENERAL_FITNESS) focus ?: PlanFocus.FITNESS else null
+        s.copy(
+            goal = goal, focus = on, targetTime = if (goal == s.goal) s.targetTime else "",
+            weeks = if (pickedWeeks) s.weeks else usualWeeks(on, s.away), errors = s.errors - "goal" - "focus",
+        )
+    }
+
+    private fun usualWeeks(focus: PlanFocus?, away: TimeAway?) =
+        ((if (focus == PlanFocus.COMEBACK) away?.usualWeeks else null) ?: focus?.usualWeeks ?: PlanFocus.FITNESS.usualWeeks).toString()
+
+    fun setAway(away: TimeAway) = update { s ->
+        s.copy(away = away, weeks = if (pickedWeeks) s.weeks else usualWeeks(s.focus, away), errors = s.errors - "away")
+    }
+
+    fun setWeeks(weeks: Int) {
+        pickedWeeks = true
+        update { it.copy(weeks = weeks.toString(), errors = it.errors - "weeks") }
+    }
+
+    fun setRuns(perWeek: Int) {
+        pickedRuns = true
+        update { it.copy(runDaysPerWeek = perWeek, errors = it.errors - "runDaysPerWeek" - "restDays") }
+    }
+
+    fun setLongRunDay(day: Int) {
+        pickedLongDay = true
+        update { it.copy(longRunDay = day, errors = it.errors - "longRunDay") }
+    }
 
     private var started = false
 
     /** The goal was picked before the builder opened: on with the next question. Only once, however often the page comes back. */
-    fun startWith(goal: TrainingGoal) {
+    fun startWith(goal: TrainingGoal, focus: PlanFocus? = null) {
         if (started) return
         started = true
-        pickGoal(goal)
-        update { it.copy(step = PlanStep.WHEN) }
+        pickGoal(goal, focus)
+        // Fitter how? That is still to pick.
+        if (goal != TrainingGoal.GENERAL_FITNESS || focus != null) update { it.copy(step = it.steps[1]) }
     }
 
     fun toggleRestDay(day: Int) = update { s ->
         val days = s.shownRestDays
-        s.copy(restDays = if (day in days) days - day else days + day)
+        s.copy(restDays = if (day in days) days - day else days + day, errors = s.errors - "restDays" - "longRunDay")
     }
 
     fun usePaces(on: Boolean) {
@@ -415,24 +532,37 @@ class PlanDraftViewModel(
             _state.update { it.copy(errors = it.errors + problems, message = null) }
             return
         }
-        val following = s.steps.getOrNull(s.step.ordinal + 1)
-        if (following == null) submit() else _state.update { it.copy(step = following, errors = it.errors - s.step.fields, message = null) }
+        val following = if (s.revisits) {
+            // The new answer may have opened another question, such as a race's day.
+            stepOf(s, problems(s).keys) ?: PlanStep.SUMMARY
+        } else {
+            s.steps.getOrNull(s.steps.indexOf(s.step) + 1)
+        }
+        if (following == null) submit() else _state.update { it.copy(step = following, revisiting = s.revisits && following != PlanStep.SUMMARY, errors = it.errors - s.step.fields, message = null) }
     }
 
     /** Back a question; false on the first, which leaves the builder. */
     fun back(): Boolean {
         val s = _state.value
-        val previous = PlanStep.entries.getOrNull(s.step.ordinal - 1) ?: return false
-        _state.update { it.copy(step = previous, message = null) }
+        val previous = if (s.revisits) PlanStep.SUMMARY else s.steps.getOrNull(s.steps.indexOf(s.step) - 1) ?: return false
+        _state.update { it.copy(step = previous, revisiting = false, message = null) }
         return true
     }
 
-    fun goTo(step: PlanStep) = _state.update { it.copy(step = step, message = null) }
+    private val PlanFormState.revisits: Boolean get() = revisiting && step != PlanStep.SUMMARY && PlanStep.SUMMARY in steps
+
+    /** To a question; from the plan as it stands so far, to come back to it. */
+    fun goTo(step: PlanStep) = _state.update { it.copy(step = step, revisiting = it.step == PlanStep.SUMMARY, message = null) }
 
     /** What can be told before asking the server, by its field names. */
     private fun problems(s: PlanFormState): Map<String, UiText> = buildMap {
         val race = TrainingFormat.isRace(s.goal)
         if (race && s.raceDate == null) put("raceDate", uiText(Res.string.plan_choose_race_date))
+        if (s.comesBack && s.away == null) put("away", uiText(Res.string.plan_pick_away))
+        if (s.comesBack && (s.usualMinutes.trim().toIntOrNull() ?: 0) <= 0) put("usualWeeklySeconds", uiText(Res.string.plan_enter_usual))
+        val runs = if (s.goal == TrainingGoal.FIRST_FIVE_K) 3 else s.runDaysPerWeek
+        if (7 - s.shownRestDays.size < runs) put("restDays", uiText(Res.string.plan_rest_too_many, runs))
+        else if (s.goal != TrainingGoal.FIRST_FIVE_K && s.longRunDay in s.shownRestDays) put("longRunDay", uiText(Res.string.plan_long_on_rest))
         if (s.goal == TrainingGoal.GENERAL_FITNESS && s.weeks.trim().toIntOrNull() == null) put("weeks", uiText(Res.string.plan_enter_weeks))
         if (race && s.targetTime.isNotBlank() && TrainingFormat.parseTime(s.targetTime) == null) put("targetTimeSeconds", uiText(Res.string.plan_enter_target_time))
         if (s.pacesOn && s.goal != TrainingGoal.FIRST_FIVE_K) {
@@ -445,14 +575,15 @@ class PlanDraftViewModel(
     }
 
     /** The first question with a problem: where the builder goes back to. */
-    private fun stepOf(fields: Set<String>): PlanStep? = PlanStep.entries.firstOrNull { step -> step.fields.any { it in fields } }
+    private fun stepOf(s: PlanFormState, fields: Set<String>): PlanStep? =
+        s.steps.firstOrNull { step -> fields.any { it in step.fields || it.substringBefore('.') in step.fields } }
 
     fun submit() {
         val s = _state.value
         if (s.submitting) return
         val errors = problems(s)
         if (errors.isNotEmpty()) {
-            _state.update { it.copy(errors = errors, message = uiText(Res.string.plan_check_fields), step = stepOf(errors.keys) ?: it.step) }
+            _state.update { it.copy(errors = errors, message = uiText(Res.string.plan_check_fields), step = stepOf(s, errors.keys) ?: it.step, revisiting = false) }
             return
         }
         val race = TrainingFormat.isRace(s.goal)
@@ -467,12 +598,17 @@ class PlanDraftViewModel(
                     targetTimeSeconds = s.targetTime.takeIf { race && it.isNotBlank() }?.let(TrainingFormat::parseTime),
                     startDate = s.startDate,
                     runDaysPerWeek = if (first) 3 else s.runDaysPerWeek,
-                    restDays = s.restDays,
+                    // The profile's are the server's to look up; the ones from your runs it can't know you saw.
+                    restDays = s.restDays ?: s.shownRestDays.takeIf { s.profileRestDays.isEmpty() && it.isNotEmpty() },
                     longRunDay = if (first) (7 downTo 1).firstOrNull { it !in s.shownRestDays } ?: 7 else s.longRunDay,
                     strengthPerWeek = if (first) 0 else s.strengthPerWeek,
                     currentWeeklySeconds = s.weeklyMinutes.trim().toIntOrNull()?.times(60),
                     longestRecentRunSeconds = s.longestMinutes.trim().toIntOrNull()?.times(60),
                     paces = s.paces.takeIf { s.pacesOn && !first },
+                    focus = s.focus.takeIf { s.goal == TrainingGoal.GENERAL_FITNESS },
+                    wishes = if (first) PlanWishesDto() else s.wishes,
+                    away = s.away.takeIf { s.comesBack },
+                    usualWeeklySeconds = if (s.comesBack) s.usualMinutes.trim().toIntOrNull()?.times(60) else null,
                 ),
             )
             _state.update { st ->
@@ -485,7 +621,8 @@ class PlanDraftViewModel(
                                 submitting = false,
                                 errors = error.fieldErrors.mapValues { (_, v) -> UiText.Plain(v) },
                                 message = error.message?.let(UiText::Plain) ?: uiText(Res.string.plan_check_fields),
-                                step = stepOf(error.fieldErrors.keys) ?: st.step,
+                                step = stepOf(st, error.fieldErrors.keys) ?: st.step,
+                                revisiting = false,
                             )
                         } else {
                             st.copy(submitting = false, message = UiText.Plain(error.userMessage()))

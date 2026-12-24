@@ -67,6 +67,7 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.toRoute
 import io.fitplatform.contracts.api.activity.Sport
+import io.fitplatform.contracts.api.plan.PlanFocus
 import io.fitplatform.contracts.api.plan.TrainingGoal
 import io.fitplatform.designsystem.FitColors
 import io.fitplatform.designsystem.FitIcons
@@ -193,8 +194,8 @@ import org.koin.compose.viewmodel.koinViewModel
 @Serializable data class RaceRoute(val planId: String)
 @Serializable data object PlansRoute
 @Serializable data object PlanHistoryRoute
-/** [goal]: a TrainingGoal picked already. */
-@Serializable data class NewPlanRoute(val goal: String? = null)
+/** [goal]: a TrainingGoal picked already, and [focus] the PlanFocus of one without a race. */
+@Serializable data class NewPlanRoute(val goal: String? = null, val focus: String? = null)
 @Serializable data object YouRoute
 @Serializable data object BodyRoute
 @Serializable data object ShoesRoute
@@ -231,9 +232,9 @@ import org.koin.compose.viewmodel.koinViewModel
 
 /** A tab: [title] is what it says, in the reader's language; [key] names it for the UI tests, in any language. */
 private enum class Tab(val route: Any, val routeClass: KClass<*>, val key: String, val title: StringResource, val icon: ImageVector) {
-    TOWN(TownRoute, TownRoute::class, "Town", Res.string.tab_town, FitIcons.Home),
     PLAN(CalendarRoute, CalendarRoute::class, "Plan", Res.string.tab_plan, FitIcons.Calendar),
     FEED(FeedRoute, FeedRoute::class, "Feed", Res.string.tab_feed, FitIcons.Activity),
+    TOWN(TownRoute, TownRoute::class, "Town", Res.string.tab_town, FitIcons.Home),
     YOU(YouRoute, YouRoute::class, "You", Res.string.tab_you, FitIcons.Profile),
 }
 
@@ -367,7 +368,7 @@ private fun MainShell() {
     val recording by koinInject<RunRecorder>().state.collectAsStateWithLifecycle()
     val backStack by nav.currentBackStack.collectAsStateWithLifecycle()
     // The tab of the nearest tab screen in the back stack: a run opened from the plan keeps Plan selected.
-    val current = backStack.lastOrNull { it.tab() != null }?.tab() ?: Tab.TOWN
+    val current = backStack.lastOrNull { it.tab() != null }?.tab() ?: Tab.PLAN
     // A page opened from a tab has the whole screen, with its own way back.
     val onTab = backStack.lastOrNull()?.let { it.tab() != null } ?: true
 
@@ -448,7 +449,7 @@ private fun MainShellLayout(nav: NavHostController, current: Tab, onTab: Boolean
         )
     }
     val content: @Composable (Modifier) -> Unit = { modifier ->
-        NavHost(nav, startDestination = TownRoute, modifier = modifier, enterTransition = { Enter }, exitTransition = { Exit }) {
+        NavHost(nav, startDestination = CalendarRoute, modifier = modifier, enterTransition = { Enter }, exitTransition = { Exit }) {
             composable<TownRoute> {
                 TownScreen(
                     onOpenMap = openMap,
@@ -457,13 +458,9 @@ private fun MainShellLayout(nav: NavHostController, current: Tab, onTab: Boolean
                     onOpenActivity = { id -> nav.navigate(ActivityDetailRoute(id)) },
                     onNewPlan = { nav.navigate(NewPlanRoute()) },
                     onRecord = record,
-                    onOpenPlanTab = { nav.selectTab(Tab.PLAN, current = Tab.TOWN) },
                     onOpenSeason = openSeason,
-                    onOpenWeek = openWeek,
                     onOpenRank = openRank,
                     onOpenTrophies = { nav.navigate(TrophiesRoute) { launchSingleTop = true } },
-                    onWatchYear = { year -> nav.navigate(YearRoute(year)) { launchSingleTop = true } },
-                    onOpenSettings = openSettings,
                     onSetUpWatch = setUpWatch,
                 )
             }
@@ -492,11 +489,14 @@ private fun MainShellLayout(nav: NavHostController, current: Tab, onTab: Boolean
                     onOpenWorkout = { id -> nav.navigate(WorkoutRoute(id)) },
                     onOpenActivity = { id -> nav.navigate(ActivityDetailRoute(id)) },
                     onOpenPlan = { id -> nav.navigate(PlanRoute(id)) },
-                    onNewPlan = { goal -> nav.navigate(NewPlanRoute(goal.name)) },
+                    onNewPlan = { aim -> nav.navigate(NewPlanRoute(aim.goal.name, aim.focus?.name)) },
                     onAllPlans = { nav.navigate(PlansRoute) },
                     onNewWorkout = { date -> nav.navigate(NewWorkoutRoute(date.toString())) },
                     onRecord = record,
                     onOpenRace = { id -> nav.navigate(RaceRoute(id)) { launchSingleTop = true } },
+                    onOpenWeek = openWeek,
+                    onWatchYear = { year -> nav.navigate(YearRoute(year)) { launchSingleTop = true } },
+                    onOpenSettings = openSettings,
                 )
             }
             composable<WorkoutRoute> { entry ->
@@ -568,8 +568,10 @@ private fun MainShellLayout(nav: NavHostController, current: Tab, onTab: Boolean
                 PlanHistoryScreen(onBack = { nav.popIfOn(PlanHistoryRoute::class) }, onOpenPlan = { id -> nav.navigate(PlanRoute(id)) })
             }
             composable<NewPlanRoute> { entry ->
+                val route = entry.toRoute<NewPlanRoute>()
                 PlanDraftScreen(
-                    goal = entry.toRoute<NewPlanRoute>().goal?.let { name -> TrainingGoal.entries.firstOrNull { it.name == name } },
+                    goal = route.goal?.let { name -> TrainingGoal.entries.firstOrNull { it.name == name } },
+                    focus = route.focus?.let { name -> PlanFocus.entries.firstOrNull { it.name == name } },
                     onBack = { nav.popIfOn(NewPlanRoute::class) },
                     // The form gives way to the draft: Back from the draft returns to where the form was opened.
                     onCreated = { id -> nav.navigate(PlanRoute(id)) { popUpTo<NewPlanRoute> { inclusive = true } } },
@@ -713,7 +715,7 @@ private fun MainShellLayout(nav: NavHostController, current: Tab, onTab: Boolean
                     if (recording) RecordingStrip(record, if (wide || !onTab) Modifier.navigationBarsPadding() else Modifier)
                     if (!wide && onTab) NavigationBar(containerColor = FitColors.Ground, tonalElevation = 0.dp) {
                         Tab.entries.forEach { tab ->
-                            if (tab == Tab.FEED) RunItem(run, Modifier.weight(1f).heightIn(min = 80.dp))
+                            if (tab == Tab.TOWN) RunItem(run, Modifier.weight(1f).heightIn(min = 80.dp))
                             NavigationBarItem(
                                 modifier = Modifier.testTag(TestTags.tab(tab.key)),
                                 selected = tab == current,

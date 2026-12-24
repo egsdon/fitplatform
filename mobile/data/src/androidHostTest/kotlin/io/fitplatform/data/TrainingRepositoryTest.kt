@@ -6,21 +6,34 @@ import io.fitplatform.contracts.api.ContractsJson
 import io.fitplatform.contracts.api.activity.Sport
 import io.fitplatform.contracts.api.error.ApiProblem
 import io.fitplatform.contracts.api.error.ErrorCodes
+import io.fitplatform.contracts.api.plan.AdviceDto
+import io.fitplatform.contracts.api.plan.AdviceKind
 import io.fitplatform.contracts.api.plan.CalendarDayDto
 import io.fitplatform.contracts.api.plan.CalendarDto
 import io.fitplatform.contracts.api.plan.CalendarWeekDto
 import io.fitplatform.contracts.api.plan.ComplianceSummaryDto
 import io.fitplatform.contracts.api.plan.CreatePlanDraftRequest
 import io.fitplatform.contracts.api.plan.CreateScheduledWorkoutRequest
+import io.fitplatform.contracts.api.plan.InputSource
 import io.fitplatform.contracts.api.plan.MatchActivityRequest
 import io.fitplatform.contracts.api.plan.MatchMethod
+import io.fitplatform.contracts.api.plan.PlanAdviceDto
+import io.fitplatform.contracts.api.plan.PlanDto
+import io.fitplatform.contracts.api.plan.PlanEffort
+import io.fitplatform.contracts.api.plan.PlanFocus
+import io.fitplatform.contracts.api.plan.PlanInputsDto
 import io.fitplatform.contracts.api.plan.PlanStatus
 import io.fitplatform.contracts.api.plan.PlanSummaryDto
 import io.fitplatform.contracts.api.plan.PlanPacesDto
+import io.fitplatform.contracts.api.plan.PlanWishesDto
+import io.fitplatform.contracts.api.plan.ReshapePlanRequest
+import io.fitplatform.contracts.api.plan.RunFeeling
 import io.fitplatform.contracts.api.plan.ScheduledWorkoutDto
 import io.fitplatform.contracts.api.plan.ScheduledWorkoutKind
 import io.fitplatform.contracts.api.plan.ScheduledWorkoutStatus
+import io.fitplatform.contracts.api.plan.SetFeelingRequest
 import io.fitplatform.contracts.api.plan.StepAlignment
+import io.fitplatform.contracts.api.plan.TimeAway
 import io.fitplatform.contracts.api.plan.TrainingGoal
 import io.fitplatform.contracts.api.plan.UpdateScheduledWorkoutRequest
 import io.fitplatform.contracts.api.plan.VolumeDto
@@ -112,6 +125,11 @@ class TrainingRepositoryTest {
         endDate = LocalDate(2027, 2, 28),
         createdAt = Instant.parse("2026-12-01T00:00:00Z"),
         version = 1,
+    )
+
+    private val inputs = PlanInputsDto(
+        runDaysPerWeek = 4, restDays = listOf(1), restDaysSource = InputSource.PROFILE, longRunDay = 7,
+        currentWeeklySeconds = 10_800, currentWeeklySource = InputSource.ACTIVITIES, longestRecentRunSeconds = 3600, longestRecentRunSource = InputSource.ACTIVITIES,
     )
 
     private inner class Harness(val server: suspend MockRequestHandleScope.(HttpRequestData) -> HttpResponseData) {
@@ -304,6 +322,51 @@ class TrainingRepositoryTest {
         )
         assertIs<AppError.Validation>(assertIs<Outcome.Failure>(result).error)
         assertTrue(h.requests.single().url.encodedPath == ApiPaths.PLAN_DRAFTS)
+    }
+
+    @Test
+    fun aPlanForAPurposeSendsWhatWasWishedFor() = runTest {
+        val wishes = PlanWishesDto(effort = PlanEffort.HARDER, hills = false, maxRunSeconds = 3600)
+        val made = PlanDto(plan.copy(goal = TrainingGoal.GENERAL_FITNESS, focus = PlanFocus.COMEBACK), inputs, emptyList(), "test", "1", emptyList())
+        val h = Harness { req ->
+            val body = ContractsJson.decodeFromString(CreatePlanDraftRequest.serializer(), req.bodyText())
+            assertEquals(PlanFocus.COMEBACK to wishes, body.focus to body.wishes)
+            assertEquals(TimeAway.MONTHS to 14_400, body.away to body.usualWeeklySeconds)
+            json(PlanDto.serializer(), made)
+        }
+        val input = PlanDraftInput(TrainingGoal.GENERAL_FITNESS, weeks = 10, runDaysPerWeek = 4, longRunDay = 7, focus = PlanFocus.COMEBACK, wishes = wishes, away = TimeAway.MONTHS, usualWeeklySeconds = 14_400)
+        assertEquals(PlanFocus.COMEBACK, assertIs<Outcome.Success<io.fitplatform.domain.Plan>>(h.repo.createDraft(input)).value.summary.focus)
+    }
+
+    @Test
+    fun howARunFeltIsSavedAndTheSuggestionsThatBuildAnewAreAskedFor() = runTest {
+        val wed = LocalDate(2026, 12, 9)
+        val advice = AdviceDto("a1", AdviceKind.FIT_TO_RUNS, plannedSeconds = 24_000, ranSeconds = 12_000, from = nextMonday)
+        val h = Harness { req ->
+            when (req.url.encodedPath) {
+                ApiPaths.CALENDAR -> json(CalendarDto.serializer(), calendar(week(monday, workout("w1", wed, ScheduledWorkoutStatus.COMPLETED))))
+                ApiPaths.scheduledWorkoutFeeling("w1") -> {
+                    val felt = ContractsJson.decodeFromString(SetFeelingRequest.serializer(), req.bodyText()).feeling
+                    json(ScheduledWorkoutDto.serializer(), workout("w1", wed, ScheduledWorkoutStatus.COMPLETED, version = 1).copy(feeling = felt))
+                }
+                ApiPaths.PLAN_ADVICE, ApiPaths.PLAN_ADVICE_ACCEPT -> {
+                    assertEquals("true", req.url.parameters["reshape"])
+                    json(PlanAdviceDto.serializer(), PlanAdviceDto(advice))
+                }
+                ApiPaths.planReshape("plan") -> {
+                    assertEquals(ReshapePlanRequest(runDaysPerWeek = 3), ContractsJson.decodeFromString(ReshapePlanRequest.serializer(), req.bodyText()))
+                    json(PlanDto.serializer(), PlanDto(plan, inputs, emptyList(), "test", "1", emptyList()))
+                }
+                else -> error("unexpected ${req.url}")
+            }
+        }
+        h.repo.refreshCalendar(monday, monday)
+        assertIs<Outcome.Success<*>>(h.repo.setFeeling("w1", RunFeeling.HARD))
+        assertEquals(RunFeeling.HARD, h.repo.cachedWorkout("w1")?.feeling, "saved with its week")
+        val news = assertIs<Outcome.Success<io.fitplatform.domain.PlanNews>>(h.repo.planNews()).value.advice
+        assertEquals(listOf(24_000, 12_000, nextMonday), listOf(news?.plannedSeconds, news?.ranSeconds, news?.from))
+        assertIs<Outcome.Success<*>>(h.repo.answerAdvice("a1", accept = true))
+        assertIs<Outcome.Success<*>>(h.repo.reshape("plan", ReshapePlanRequest(runDaysPerWeek = 3)))
     }
 
     @Test

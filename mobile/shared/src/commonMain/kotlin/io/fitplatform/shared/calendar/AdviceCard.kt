@@ -44,13 +44,19 @@ import io.fitplatform.shared.resources.advice_change
 import io.fitplatform.shared.resources.advice_drop_text
 import io.fitplatform.shared.resources.advice_drop_title
 import io.fitplatform.shared.resources.advice_drop_yesterday_title
+import io.fitplatform.shared.resources.advice_easier_title
 import io.fitplatform.shared.resources.advice_faster_title
+import io.fitplatform.shared.resources.advice_fit_text
+import io.fitplatform.shared.resources.advice_fit_title
+import io.fitplatform.shared.resources.advice_from
+import io.fitplatform.shared.resources.advice_harder_title
 import io.fitplatform.shared.resources.advice_instead_of
 import io.fitplatform.shared.resources.advice_keep
 import io.fitplatform.shared.resources.advice_let_go
 import io.fitplatform.shared.resources.advice_missed_title
 import io.fitplatform.shared.resources.advice_missed_yesterday_title
 import io.fitplatform.shared.resources.advice_move
+import io.fitplatform.shared.resources.advice_new_weeks
 import io.fitplatform.shared.resources.advice_night_hrv
 import io.fitplatform.shared.resources.advice_night_sleep
 import io.fitplatform.shared.resources.advice_night_title
@@ -124,6 +130,22 @@ internal fun adviceWords(a: PlanAdvice, today: LocalDate, units: UnitSystem): Ad
                     uiText(Res.string.plan_pace_tempo) to pace(now.tempoSecondsPerKm, new.tempoSecondsPerKm),
                     uiText(Res.string.plan_pace_intervals) to pace(now.intervalSecondsPerKm, new.intervalSecondsPerKm),
                 ),
+                uiText(Res.string.advice_change),
+            )
+        }
+        AdviceKind.FIT_TO_RUNS, AdviceKind.EASIER_PLAN, AdviceKind.HARDER_PLAN -> {
+            val planned = a.plannedSeconds
+            val ran = a.ranSeconds
+            AdviceWords(
+                uiText(
+                    when (a.kind) {
+                        AdviceKind.FIT_TO_RUNS -> Res.string.advice_fit_title
+                        AdviceKind.EASIER_PLAN -> Res.string.advice_easier_title
+                        else -> Res.string.advice_harder_title
+                    },
+                ),
+                if (planned != null && ran != null) uiText(Res.string.advice_fit_text, TrainingFormat.hoursMinutes(ran), TrainingFormat.hoursMinutes(planned)) else null,
+                listOfNotNull(a.from?.let { uiText(Res.string.advice_from, Dates.fullDate(it, today.year)) to uiText(Res.string.advice_new_weeks) }),
                 uiText(Res.string.advice_change),
             )
         }

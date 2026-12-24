@@ -56,9 +56,13 @@ final class SmokeUITests: XCTestCase {
         }
         signIn()
 
-        // Town: the seeded run was two days ago, so today's card offers a plan. The first sign-in meets a cold server on a
+        // The app opens on Plan: none yet, so the page for starting one. The first sign-in meets a cold server on a
         // runner still busy from the build: in CI it has taken 14 s, so this wait allows more.
-        waitFor(tagged("home-today"), "today on Town", timeout: firstSignInTimeout, audit: true)
+        waitFor(tagged("plan-goal-FIVE_K"), "the start of a plan on Plan", timeout: firstSignInTimeout, audit: true)
+
+        // Town: the seeded run was two days ago, so today's card offers a plan.
+        openTab("tab-Town")
+        waitFor(tagged("home-today"), "today on Town", audit: true)
 
         // A run starts from the middle of the tab bar. Nothing is recorded here.
         tap(tagged("record"))
@@ -84,7 +88,7 @@ final class SmokeUITests: XCTestCase {
 
         // Plan: no plan yet, so the page for starting one.
         openTab("tab-Plan")
-        waitFor(tagged("plan-goal-FIVE_K"), "the start of a plan on Plan", audit: true)
+        waitFor(tagged("plan-goal-FIVE_K"), "the start of a plan again")
 
         // A workout of your own: started from a kind, named, then shown on its own page.
         tap(tagged("add-workout"))
@@ -109,20 +113,20 @@ final class SmokeUITests: XCTestCase {
         tap(tagged("back"))
         awaitGone(tagged("edit-workout"), "the workout's page to close")
 
-        // A plan to get fitter: its goal is picked on Plan, the other answers are filled in already.
-        let fitter = tagged("plan-goal-GENERAL_FITNESS")
-        reveal(fitter, "the goal without a race", direction: .down)
-        fitter.tap()
+        // A plan for VO2max: what it is for is picked on Plan, the other answers are filled in already.
+        let purpose = tagged("plan-goal-VO2MAX")
+        reveal(purpose, "a purpose without a race")
+        purpose.tap()
         let makePlan = tagged("new-plan")
         reveal(makePlan, "the Make a plan button")
         makePlan.tap()
-        for step in 2...4 {
-            waitFor(labelContaining("Step \(step) of 5"), "question \(step) of a new plan", audit: true)
+        for step in 2...7 {
+            waitFor(labelContaining("Step \(step) of 8"), "question \(step) of a new plan", audit: true)
             let next = tagged("plan-next")
             reveal(next, "the Next button")
             next.tap()
         }
-        waitFor(labelContaining("Step 5 of 5"), "the last question of a new plan", audit: true)
+        waitFor(labelContaining("Step 8 of 8"), "all the answers of a new plan", audit: true)
         let create = tagged("create-draft")
         reveal(create, "the button that makes the plan")
         create.tap()
@@ -174,7 +178,7 @@ final class SmokeUITests: XCTestCase {
         // Sign out, sign back in: the weight is still there.
         signOut()
         signIn()
-        waitFor(tagged("tab-Town"), "Town after signing in again")
+        waitFor(tagged("tab-Plan"), "Plan after signing in again")
         openProfile()
         XCTAssertTrue(shows(weight), "Expected the saved weight \(weight) after signing in again")
 

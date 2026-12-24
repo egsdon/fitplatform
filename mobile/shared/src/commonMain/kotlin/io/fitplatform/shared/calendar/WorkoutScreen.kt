@@ -39,6 +39,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.fitplatform.contracts.api.activity.Sport
 import io.fitplatform.contracts.api.coach.HeartRateZoneDto
 import io.fitplatform.contracts.api.plan.MatchMethod
+import io.fitplatform.contracts.api.plan.RunFeeling
 import io.fitplatform.contracts.api.plan.ScheduledWorkoutKind
 import io.fitplatform.contracts.api.plan.ScheduledWorkoutStatus
 import io.fitplatform.contracts.api.plan.StepComparisonDto
@@ -230,7 +231,7 @@ fun WorkoutScreen(id: String, onBack: () -> Unit, onOpenActivity: (String) -> Un
                     action = { FitPrimaryButton(text = stringResource(Res.string.action_try_again), onClick = vm::refresh) },
                 )
             }
-            w.status == ScheduledWorkoutStatus.COMPLETED -> doneParts(w, s, targets, zone, onOpenActivity) { dialog = it }
+            w.status == ScheduledWorkoutStatus.COMPLETED -> doneParts(w, s, targets, zone, onOpenActivity, vm::setFeeling) { dialog = it }
             else -> plannedParts(w, s, zone, onOpenActivity, onEdit, vm, garmin, sending::workout, onSetUpWatch, onStart) { dialog = it }
         }
     }
@@ -396,7 +397,7 @@ private fun LazyListScope.plannedParts(
 /** A plan's race stays with its plan. */
 private val PlannedWorkout.canDelete: Boolean get() = !(kind == ScheduledWorkoutKind.RACE && planId != null)
 
-private fun LazyListScope.doneParts(w: PlannedWorkout, s: WorkoutUiState, targets: TargetChart?, zone: TimeZone, onOpenActivity: (String) -> Unit, open: (WorkoutDialog) -> Unit) {
+private fun LazyListScope.doneParts(w: PlannedWorkout, s: WorkoutUiState, targets: TargetChart?, zone: TimeZone, onOpenActivity: (String) -> Unit, onFeeling: (RunFeeling) -> Unit, open: (WorkoutDialog) -> Unit) {
     val c = w.compliance
     if (c != null) {
         part(key = "title") {
@@ -409,6 +410,7 @@ private fun LazyListScope.doneParts(w: PlannedWorkout, s: WorkoutUiState, target
             )
         }
     }
+    if (w.asksFeeling) part(key = "feeling", top = 12.dp) { FeelingCard(null, w.feeling, !s.busy, onFeeling) }
     if (targets != null) {
         part(key = "targets", top = 12.dp) {
             FitCard {

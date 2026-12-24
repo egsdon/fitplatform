@@ -3,8 +3,12 @@ package io.fitplatform.backend.training.advice
 import io.fitplatform.contracts.api.activity.Sport
 import io.fitplatform.contracts.api.plan.AdviceKind
 import io.fitplatform.contracts.api.plan.InputSource
+import io.fitplatform.contracts.api.plan.PlanEffort
+import io.fitplatform.contracts.api.plan.PlanFocus
 import io.fitplatform.contracts.api.plan.PlanInputsDto
 import io.fitplatform.contracts.api.plan.PlanPacesDto
+import io.fitplatform.contracts.api.plan.PlanWishesDto
+import io.fitplatform.contracts.api.plan.RunFeeling
 import io.fitplatform.contracts.api.plan.ScheduledWorkoutDto
 import io.fitplatform.contracts.api.plan.ScheduledWorkoutKind
 import io.fitplatform.contracts.api.plan.ScheduledWorkoutStatus
@@ -18,13 +22,13 @@ import io.fitplatform.contracts.workout.StepTarget
 import io.fitplatform.contracts.workout.WorkoutDefinition
 import io.fitplatform.contracts.workout.WorkoutEstimate
 import io.fitplatform.contracts.workout.WorkoutStep
-import kotlinx.datetime.LocalDate
-import org.junit.jupiter.api.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlin.time.Instant
+import kotlinx.datetime.LocalDate
+import org.junit.jupiter.api.Test
 
 class PlanAdvisorTest {
     private fun day(d: Int) = LocalDate(2026, 12, d)
@@ -203,5 +207,53 @@ class PlanAdvisorTest {
         assertEquals(day(28), long.easyUntil)
         assertEquals(listOf("e2 easy Time(seconds=1200)", "l1 easy Time(seconds=2700)", "e3 easy Time(seconds=1200)"), moves(Advice(AdviceKind.EASE_TODAY, "", long.changes.filterIsInstance<PlanChange.Ease>())).take(3))
         assertEquals("l2 easy Time(seconds=4200)", moves(Advice(AdviceKind.EASE_TODAY, "", long.changes)).last())
+    }
+
+    /** What the running plan asked for and got, with the next Monday free to build it anew from. */
+    private fun lately(
+        weeks: List<PlannedAndRun> = emptyList(), felt: List<FeltRun> = emptyList(), wishes: PlanWishesDto = PlanWishesDto(), focus: PlanFocus? = null,
+        answered: Map<String, LocalDate> = emptyMap(), missed: Boolean = false, from: LocalDate? = day(21),
+    ) = AdviceInput(
+        day(16), "p", day(31), inputs.copy(wishes = wishes, focus = focus), if (missed) doneBut(day(16), "t0", workouts = calendar + w("t0", day(9), WorkoutRole.THRESHOLD)) else doneBut(day(16)),
+        emptyMap(), null, false, emptyList(), answered, maxHr = 190, lately = weeks, felt = felt, from = from,
+    )
+
+    private fun weeks(vararg w: Pair<Int, Int>) = w.map { (planned, run) -> PlannedAndRun(planned * 60, run * 60) }
+
+    @Test
+    fun `two weeks with much less running than planned fit the rest to what is run`() {
+        val advice = PlanAdvisor.advise(lately(weeks(200 to 90, 210 to 120)))
+        assertEquals(AdviceKind.FIT_TO_RUNS, advice?.kind)
+        assertEquals(410 * 60 to 210 * 60, advice?.planned to advice?.ran)
+        assertEquals(PlanWishesDto(), advice?.reshape?.wishes)
+        assertNull(PlanAdvisor.advise(lately(weeks(200 to 150, 210 to 140))), "a run missed here and there changes nothing")
+        assertNull(PlanAdvisor.advise(lately(weeks(200 to 90))), "one week says little")
+        assertNull(PlanAdvisor.advise(lately(weeks(200 to 90, 210 to 120), from = null)), "nothing left to build anew")
+        val subject = PlanAdvisor.fitSubject("p")
+        assertNull(PlanAdvisor.advise(lately(weeks(200 to 90, 210 to 120), answered = mapOf(subject to day(3)))), "a no holds for two weeks")
+        assertEquals(AdviceKind.FIT_TO_RUNS, PlanAdvisor.advise(lately(weeks(200 to 90, 210 to 120), answered = mapOf(subject to day(2))))?.kind)
+    }
+
+    private fun felt(vararg f: Pair<Int, RunFeeling>) = f.map { (d, feeling) -> FeltRun(day(d), feeling) }
+
+    @Test
+    fun `runs that felt too hard make the plan a step easier, and easy ones a step harder`() {
+        val hard = felt(8 to RunFeeling.HARD, 10 to RunFeeling.RIGHT, 13 to RunFeeling.HARD)
+        val easier = PlanAdvisor.advise(lately(felt = hard))
+        assertEquals(AdviceKind.EASIER_PLAN, easier?.kind)
+        assertEquals(PlanEffort.EASIER, easier?.reshape?.wishes?.effort)
+        assertEquals(1.0, easier?.reshape?.share)
+        val lowest = PlanAdvisor.advise(lately(felt = hard, wishes = PlanWishesDto(effort = PlanEffort.EASIER)))
+        assertEquals(PlanEffort.EASIER to 0.9, lowest?.reshape?.let { it.wishes.effort to it.share }, "already the easiest: a tenth less running")
+        assertNull(PlanAdvisor.advise(lately(felt = felt(8 to RunFeeling.HARD, 10 to RunFeeling.RIGHT, 13 to RunFeeling.RIGHT))))
+        assertNull(PlanAdvisor.advise(lately(felt = felt(8 to RunFeeling.HARD, 10 to RunFeeling.HARD))), "two runs are too few to say")
+
+        val easy = felt(8 to RunFeeling.EASY, 10 to RunFeeling.EASY, 13 to RunFeeling.EASY)
+        assertEquals(PlanEffort.HARDER, PlanAdvisor.advise(lately(felt = easy))?.takeIf { it.kind == AdviceKind.HARDER_PLAN }?.reshape?.wishes?.effort)
+        assertNull(PlanAdvisor.advise(lately(felt = easy, wishes = PlanWishesDto(effort = PlanEffort.HARDER))), "there is nothing harder")
+        assertNull(PlanAdvisor.advise(lately(felt = easy, wishes = PlanWishesDto(hurts = true))), "never when something hurts")
+        assertNull(PlanAdvisor.advise(lately(felt = easy, focus = PlanFocus.COMEBACK)), "nor on the way back")
+        assertNull(PlanAdvisor.advise(lately(felt = easy, missed = true)), "nor when a run was missed")
+        assertNull(PlanAdvisor.advise(lately(felt = easy, answered = mapOf(PlanAdvisor.feltSubject("p") to day(9)))), "only runs since the last answer count")
     }
 }

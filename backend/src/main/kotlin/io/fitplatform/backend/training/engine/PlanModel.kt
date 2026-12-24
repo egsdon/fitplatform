@@ -1,5 +1,8 @@
 package io.fitplatform.backend.training.engine
 
+import io.fitplatform.contracts.api.plan.PlanFocus
+import io.fitplatform.contracts.api.plan.PlanWishesDto
+import io.fitplatform.contracts.api.plan.TimeAway
 import io.fitplatform.contracts.workout.WorkoutDefinition
 import io.fitplatform.contracts.workout.WorkoutEstimate
 import kotlinx.datetime.DayOfWeek
@@ -62,6 +65,19 @@ data class PlanInputs(
     /** The athlete's usual pace per heart-rate zone (seconds per km), for distance estimates only. */
     val zonePaces: Map<Int, Int> = emptyMap(),
     val maxHr: Int? = null,
+    /** General fitness: what it is for. */
+    val focus: PlanFocus? = null,
+    val wishes: PlanWishesDto = PlanWishesDto(),
+    /** Coming back: how long the break was, and the weekly running time before it. */
+    val away: TimeAway? = null,
+    val usualWeeklySeconds: Int? = null,
+    /**
+     * Builds the plan anew from this week on, 0 being the first: the weeks and phases of the whole plan, with
+     * [currentWeeklySeconds] and [longestRecentRunSeconds] as they are now.
+     */
+    val fromWeek: Int = 0,
+    /** No harder runs in weeks that start before this day; worked out from the wishes when left out. */
+    val quietUntil: LocalDate? = null,
 )
 
 /** Paces in seconds per km, as the athlete chose them: easy and long running, tempo, and intervals. */
@@ -130,6 +146,6 @@ data class GeneratedPlan(
 
     companion object {
         const val GENERATOR = "fitplatform-periodization"
-        const val VERSION = "2"
+        const val VERSION = "3"
     }
 }

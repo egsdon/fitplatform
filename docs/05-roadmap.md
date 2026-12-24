@@ -148,6 +148,8 @@ Done: **the plan generator** (`backend/…/training/engine`).
 - **Paces:** from a recent result, with the Daniels–Gilbert equations (VO2max, threshold and interval paces, race predictions). Without one, hard sessions use heart-rate zones and the plan says so. A target well ahead of the prediction gets a warning. *(Later replaced: you pick your paces, and nothing is predicted. See "Plan builder" below.)*
 - **Tests:** 18. The pace model and a 12-week half-marathon plan are checked against values worked out by hand. Hundreds of random plans (every goal, start day, rest-day pattern, volume and fitness, from a fixed seed) are checked against every rule: weekly growth, long-run growth and cap, rest days, recovery weeks, the taper stepping down, the race on race day, valid workouts and the same plan twice.
 
+**Plans that fit each runner (24 Dec 2026).** Six purposes besides races and the first 5K, questions before a plan is made (where you are now, your week, how hard, what is harder for you, hills, pain), and a plan that changes with you while it runs. What it rests on and what each answer does: [the design](superpowers/specs/2026-12-24-plans-that-fit-design.md).
+
 **Rules rewritten from research (22 Dec 2026, generator version 2).** Plans already on the calendar stay as they are.
 - **Each distance has its own sessions:** hills and short tempo in base, threshold and 2 to 4 minute intervals in build, then the race's pace: 3 to 5 minute repeats for 5K, 5 to 8 for 10K, and the end of every other long run for the half and the marathon. Repeats get longer week by week.
 - **Long runs:** at most 10 % longer than the longest of the last 30 days ([5,200 runners](https://pmc.ncbi.nlm.nih.gov/articles/PMC12421110)), a fifth shorter in recovery weeks, and up to 90 minutes (5K), 105 (10K), 130 (half) or 3 hours and 32 km (marathon). The longest is three weeks before a marathon.
@@ -397,7 +399,7 @@ Done: **the plan that adapts, plan history, and the best time to run**.
 - **Suggestions, never changes:** after a rough night an easier today, a missed session moved or let go, other paces after three sessions off the same way. "Take a break" for sick or away days.
 - **Plan history** (Settings, and "Your plans"): finished and stopped plans, each to look at or delete. The runs stay.
 - **Plan without a plan** is a page for starting one: pick the race and the hill grows with it. A stopped plan's workouts leave the calendar and are no longer matched to runs; its history keeps them.
-- **Best time to run** (a line on Town, and the morning reminder): the best of the hours left today, from the forecast, daylight and the hour you usually run. The weights are the app's own.
+- **Best time to run** (a line under today's run on Plan and Town, and the morning reminder): the best of the hours left today, from the forecast, daylight and the hour you usually run. The weights are the app's own.
 
 Done: **"Town at dusk"** (app), the design of today: [the plan](superpowers/specs/2026-12-24-town-at-dusk-design.md). Its pages are under step 9.
 - **Pieces that come back:** the street sign, a lamp for a day, a window for a kilometre, the stone for a distance. Signs and large numbers are in Barlow Semi Condensed (SIL Open Font License).
@@ -566,29 +568,29 @@ Done: **Home, Settings, Profile and My account** (backend and app).
 - **The phone comes first:** today's workout starts on the phone from Home or its own page. Sending to a watch shows only where one is connected.
   - The page has the points to the next rank, the day it drops if you don't run, the last 12 weeks and every rank. A climb shows as a card on Town until it is seen.
 - **A poster of your year** (Progress → Your year): the shape of every run outdoors in rows, the longest in white, shared as a picture of 1200 × 1800. Shapes only: it shows no place.
-- **Your year is ready:** a card on Town from 28 December to 10 January that plays the year's video, and goes once opened.
-- **Last week of the plan** (Town): from Monday to Wednesday the week before: what was planned, what you ran, and one thing for this week.
+- **Your year is ready:** a card on Plan from 28 December to 10 January that plays the year's video, and goes once opened.
+- **Last week of the plan** (Plan): from Monday to Wednesday the week before: what was planned, what you ran, and one thing for this week.
 - **Legal** (Settings → Legal): terms, privacy policy, community rules and credits. A new account agrees to the terms and to the use of its health data before anything else.
 - **Report or block** (a friend, a comment, a runner in town): someone blocked and whoever blocked them no longer see each other.
 - **People** (the round button on Feed) is one house ([PeopleHouse.kt](../mobile/shared/src/commonMain/kotlin/io/fitplatform/shared/friends/PeopleHouse.kt)): a floor for you and each friend by this week's points, a window for each day run, and your next rank as the sign on the roof. Five floors around yours; all of them are a tap away. Someone who doesn't share their runs has the curtains drawn.
 - **What Plus holds:** territory (to hold streets, take them and lose them), town runs (Run this loop, Find a route), a street's page, ranks, seasons and the town's ranking, and as before racing yourself, live runs, relays and segments. Free: the feed, friends, points and the friends' leaderboard, plans, recording, trophies, and your own town with the streets you ran. The server decides ([PlusService.kt](../backend/src/main/kotlin/io/fitplatform/backend/plus/PlusService.kt)); the app shows a lock and opens Plus. Everyone has it all until "Plus costs money" is on in the admin panel.
-- **Plus:** by the month or the year, with two free weeks set in the stores. Two days before a trial ends, the phone reminds and Town has a card. Once a month, someone who pays can give 30 days of it to a friend who never had it.
-- **A message for everyone:** an admin writes it, and it is on Town until closed or taken down. The app asks for it every two minutes while in front, which is also how the panel knows who is online; that is kept in memory only.
+- **Plus:** by the month or the year, with two free weeks set in the stores. Two days before a trial ends, the phone reminds and Plan has a card. Once a month, someone who pays can give 30 days of it to a friend who never had it.
+- **A message for everyone:** an admin writes it, and it is on Plan until closed or taken down. The app asks for it every two minutes while in front, which is also how the panel knows who is online; that is kept in memory only.
 - **Admin panel** (`/admin` on the server): who is online, numbers by day, people and a page for each, crews, reports, switches, the server's health and a log ([03-api-contracts.md](03-api-contracts.md) §3.2).
 - **Leaderboard** (Progress → Leaderboard): friends by this week's points, and the town by the last 28 days. Progress and Your rank keep only your own numbers.
 - **Awards:** what you won among your friends in a season that is over, by distance, runs, longest run, climbing and early starts.
-- **Your last week:** a card on Town from Monday to Wednesday, and a page with its days that can be shared.
+- **Your last week:** a card on Plan from Monday to Wednesday, and a page with its days that can be shared.
 - **Following:** a note when someone asks to follow you, and an invite link that opens the app with the code filled in. People see each other's pictures, unless turned off under Privacy.
 - **Safety link** (Record → Safety link): a web page for someone at home that says you are out and when you finished. Where you were last shows only when the phone was quiet for 15 minutes.
 - **Apple Health and Health Connect** (Settings): sleep, heart, steps, weight and runs from other watches come in, and runs recorded here are saved there. It is read only while the app is open, and runs from there come without a map.
 - **A run from a watch:** once, a sheet greets it with what is special about it and a button to give it a name or a photo. The Feed tab counts those not looked at. Runs recorded in the app, a history that comes in, and what arrives two days late are left out ([RunArrivals.kt](../mobile/shared/src/commonMain/kotlin/io/fitplatform/shared/reminders/RunArrivals.kt)).
 - **Out of the feed:** the menu on your own card takes a run out of the feed, yours and your friends', while it still counts. The feed's filter lists those taken out. The same menu deletes a run for good; a watch's isn't fetched again.
 - **Notifications open their page:** each carries a link (`fitplatform://open/…`, [AppPage.kt](../mobile/shared/src/commonMain/kotlin/io/fitplatform/shared/AppPage.kt)), which only ever shows a page.
-- **Four tabs:** Town, Plan, Feed and You, with the sign that starts a run in the middle. While something is recorded, every other page has a strip that leads back to it.
-- **Town**, the first page ([TownScreen.kt](../mobile/shared/src/commonMain/kotlin/io/fitplatform/shared/town/TownScreen.kt)): your streets from above under the evening sky, with signs over up to three that are about to go.
+- **Four tabs:** Plan, Feed, Town and You, with the sign that starts a run in the middle. The app opens on Plan: running and plans come first, the town is the game beside them. While something is recorded, every other page has a strip that leads back to it.
+- **Town** ([TownScreen.kt](../mobile/shared/src/commonMain/kotlin/io/fitplatform/shared/town/TownScreen.kt)): your streets from above under the evening sky, with signs over up to three that are about to go.
   - "Run this loop" is as long as today's workout, or your usual run, and goes along the streets you would lose. A workout with steps, a rest day and a day already run have none. Any other run starts from the sign in the middle of the tab bar, on every tab.
   - The saved town shows at once, the server's behind it. The map with its houses is a picture made once and kept; until it is there, the streets are drawn.
-  - One piece of news at a time, and one line on the night's sleep or the best hour to run.
+  - One piece of news at a time (a season, a rank or a trophy), and one line on the night's sleep or the best hour to run.
 - **A street** ([StreetScreen.kt](../mobile/shared/src/commonMain/kotlin/io/fitplatform/shared/town/StreetScreen.kt)): a lamp for each day of the last 30 that you ran it, whose it is, and how many runs decide it. Nobody else's days are shown.
 - **Running** ([RunningPage.kt](../mobile/shared/src/commonMain/kotlin/io/fitplatform/shared/record/RunningPage.kt)): a road that moves as fast as you do, bends where the route does, and has a stone at each kilometre. The map takes its place with a tap. The small lock is opened by holding it.
 - **After a run:** the streets it took get their new sign, over the run on your town.

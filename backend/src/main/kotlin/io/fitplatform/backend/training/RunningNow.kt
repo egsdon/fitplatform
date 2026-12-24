@@ -1,13 +1,17 @@
 package io.fitplatform.backend.training
 
 import io.fitplatform.backend.activity.ActivityRepository
+import io.fitplatform.backend.activity.TimedActivity
 import io.fitplatform.backend.integration.garmin.GarminHealthRepository
 import io.fitplatform.backend.training.engine.EasyPace
 import io.fitplatform.backend.training.engine.PaceSamples
 import io.fitplatform.backend.training.engine.Paces
+import io.fitplatform.backend.training.engine.PlanGenerator
 import io.fitplatform.backend.training.engine.RunningFitness
+import io.fitplatform.contracts.api.activity.Sport
 import io.fitplatform.contracts.api.activity.StreamMetric
 import io.fitplatform.contracts.api.plan.PlanPacesDto
+import io.fitplatform.contracts.api.plan.RunningHabitsDto
 import io.fitplatform.contracts.api.plan.RunningZonesDto
 import io.fitplatform.contracts.api.progress.EasyPaceDto
 import io.fitplatform.contracts.api.progress.EasyPaceMonthDto
@@ -16,6 +20,8 @@ import kotlin.math.roundToInt
 import kotlinx.datetime.DateTimeUnit
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.atStartOfDayIn
+import kotlinx.datetime.daysUntil
+import kotlinx.datetime.isoDayNumber
 import kotlinx.datetime.minus
 import kotlinx.datetime.toLocalDateTime
 import org.springframework.stereotype.Service
@@ -38,8 +44,38 @@ class RunningNow(
     fun zones(userId: UUID): RunningZonesDto {
         val time = support.userTime(userId)
         val hr = garminHealth.hrZones(userId) ?: time.profile.maxHr?.let(HrZones::ofMax)
-        return RunningZonesDto(hr?.ranges().orEmpty(), paces(userId, time, hr))
+        return RunningZonesDto(hr?.ranges().orEmpty(), paces(userId, time, hr), habits(userId, time))
     }
+
+    /** How much and when they ran in the [HABIT_WEEKS] weeks up to yesterday; null without a run. */
+    fun habits(userId: UUID, time: TrainingSupport.UserTime): RunningHabitsDto? {
+        val yesterday = time.today.minus(1, DateTimeUnit.DAY)
+        val runs = support.activitiesByDay(userId, time.zone, time.today.minus(HABIT_WEEKS * 7, DateTimeUnit.DAY), yesterday)
+            .mapValues { (_, day) -> day.filter { it.summary.sport == Sport.RUNNING }.map(::seconds) }.filterValues { it.isNotEmpty() }
+        if (runs.isEmpty()) return null
+        fun week(day: LocalDate) = day.daysUntil(yesterday) / 7
+        val longest = runs.entries.groupBy { week(it.key) }.values.map { week -> week.maxBy { it.value.max() }.key.dayOfWeek.isoDayNumber }.groupingBy { it }.eachCount()
+        return RunningHabitsDto(
+            weeklySeconds = (runs.values.sumOf { it.sum() } / HABIT_WEEKS).roundToInt(),
+            longestRunSeconds = runs.values.maxOf { it.max() }.roundToInt(),
+            runsPerWeek = (runs.values.sumOf { it.size } / HABIT_WEEKS.toDouble()).roundToInt(),
+            runDays = runs.keys.groupBy({ it.dayOfWeek.isoDayNumber }, ::week).filterValues { it.distinct().size >= 2 }.keys.sorted(),
+            // A day it was in one week only is chance, not a habit.
+            longRunDay = longest.filterValues { it >= 2 }.entries.sortedByDescending { it.key }.maxByOrNull { it.value }?.key,
+        )
+    }
+
+    /** Running time in each of the [weeks] whole weeks before this one, the oldest first. */
+    fun weeks(userId: UUID, time: TrainingSupport.UserTime, weeks: Int): List<Int> {
+        val monday = PlanGenerator.monday(time.today)
+        val from = monday.minus(weeks * 7, DateTimeUnit.DAY)
+        val runs = support.activitiesByDay(userId, time.zone, from, monday.minus(1, DateTimeUnit.DAY))
+        return (0 until weeks).map { w ->
+            runs.filterKeys { from.daysUntil(it) / 7 == w }.values.flatten().filter { it.summary.sport == Sport.RUNNING }.sumOf(::seconds).roundToInt()
+        }
+    }
+
+    private fun seconds(run: TimedActivity): Double = run.timerS ?: run.summary.elapsedS ?: 0.0
 
     /**
      * Tempo and intervals from the best recent effort. Easy is what easy runs were run at, by heart rate; where those
@@ -85,6 +121,9 @@ class RunningNow(
 
     companion object {
         const val DAYS = 42
+
+        /** What someone does in a usual week shows in the last four. */
+        const val HABIT_WEEKS = 4
 
         /** How far back easy running is compared, this month included. */
         const val MONTHS = 12

@@ -4,6 +4,7 @@ import io.fitplatform.contracts.api.plan.AdviceKind
 import io.fitplatform.contracts.api.plan.AdviceNightDto
 import io.fitplatform.contracts.api.plan.BreakReason
 import io.fitplatform.contracts.api.plan.PlanBreakDto
+import io.fitplatform.contracts.api.plan.PlanFocus
 import io.fitplatform.contracts.api.plan.PlanLengthDto
 import io.fitplatform.contracts.api.plan.PlanPacesDto
 import io.fitplatform.contracts.api.plan.ComparisonNote
@@ -12,11 +13,15 @@ import io.fitplatform.contracts.api.plan.MatchMethod
 import io.fitplatform.contracts.api.plan.PlanInputsDto
 import io.fitplatform.contracts.api.plan.PlanStatus
 import io.fitplatform.contracts.api.plan.PlanWarningDto
+import io.fitplatform.contracts.api.plan.PlanWishesDto
 import io.fitplatform.contracts.api.plan.RepeatResultDto
+import io.fitplatform.contracts.api.plan.ReshapePlanRequest
+import io.fitplatform.contracts.api.plan.RunFeeling
 import io.fitplatform.contracts.api.plan.RunningZonesDto
 import io.fitplatform.contracts.api.plan.ScheduledWorkoutKind
 import io.fitplatform.contracts.api.plan.ScheduledWorkoutStatus
 import io.fitplatform.contracts.api.plan.StepComparisonDto
+import io.fitplatform.contracts.api.plan.TimeAway
 import io.fitplatform.contracts.api.plan.TrainingGoal
 import io.fitplatform.contracts.api.plan.TrainingPhase
 import io.fitplatform.contracts.api.plan.WorkoutRole
@@ -46,6 +51,8 @@ data class PlannedWorkout(
     /** A run that looks like this workout, for a planned one up to tomorrow. */
     val suggestedActivityId: String?,
     val version: Long,
+    /** How it felt, once you said so. */
+    val feeling: RunFeeling? = null,
 )
 
 data class CalendarDay(
@@ -77,6 +84,8 @@ data class PlanSummary(
     val endDate: LocalDate,
     val pausedOn: LocalDate?,
     val version: Long,
+    /** Without a race: what it is for. */
+    val focus: PlanFocus? = null,
 )
 
 /** Weeks of the calendar, from the server or as saved on this device the last time they were fetched. */
@@ -123,6 +132,12 @@ data class PlanDraftInput(
     val paces: PlanPacesDto? = null,
     /** Strength sessions a week beside the runs, 0 to 2. */
     val strengthPerWeek: Int = 0,
+    /** Without a race: what it is for. */
+    val focus: PlanFocus? = null,
+    val wishes: PlanWishesDto = PlanWishesDto(),
+    /** Coming back: how long the break was, and the weekly running before it. */
+    val away: TimeAway? = null,
+    val usualWeeklySeconds: Int? = null,
 )
 
 /** A completed workout compared step by step with the run matched to it. */
@@ -148,6 +163,11 @@ data class PlanAdvice(
     val night: AdviceNightDto? = null,
     val pacesNow: PlanPacesDto? = null,
     val pacesNew: PlanPacesDto? = null,
+    /** Two weeks' running as planned and as run, when much less was run. */
+    val plannedSeconds: Int? = null,
+    val ranSeconds: Int? = null,
+    /** The Monday the plan would be built anew from. */
+    val from: LocalDate? = null,
 )
 
 /** What the plan suggests now, if anything, and the break you are on or the next one. */
@@ -170,6 +190,9 @@ interface TrainingRepository {
     suspend fun workout(id: String): Outcome<PlannedWorkout>
     suspend fun skip(id: String): Outcome<PlannedWorkout>
     suspend fun unskip(id: String): Outcome<PlannedWorkout>
+
+    /** How a completed workout felt. */
+    suspend fun setFeeling(id: String, feeling: RunFeeling): Outcome<PlannedWorkout>
 
     /** Fails with [AppError.Conflict] if the workout changed since [expectedVersion]. */
     suspend fun move(id: String, to: LocalDate, expectedVersion: Long): Outcome<PlannedWorkout>
@@ -217,6 +240,9 @@ interface TrainingRepository {
 
     /** Strength [perWeek] times a week from today on, 0 to 2, in place of what was still to do. */
     suspend fun setStrength(id: String, perWeek: Int): Outcome<Plan>
+
+    /** The rest of a running plan built anew from the next Monday, starting from what you run now. */
+    suspend fun reshape(id: String, change: ReshapePlanRequest): Outcome<Plan>
 
     /** Deletes a plan that is over, with its workouts; the runs stay. */
     suspend fun deletePast(id: String): Outcome<Unit>

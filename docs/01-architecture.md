@@ -73,7 +73,7 @@ mobile/
   │   ├─ domain/             entities, repository interfaces, use cases
   │   ├─ data/               Ktor API, SQLDelight DB, repositories, sync engine
   │   ├─ designsystem/       the look, lettering, charts, pickers, and the pieces of the town
-  │   └─ feature/            town (the first page), activities, calendar (Plan), friends (People), progress (You), profile
+  │   └─ feature/            calendar (Plan, the first page), town, activities, friends (People), progress (You), profile
   ├─ androidApp/
   └─ iosApp/                 Xcode project, Swift glue (auth session)
 infra/                       docker-compose (postgres, seaweedfs), later IaC

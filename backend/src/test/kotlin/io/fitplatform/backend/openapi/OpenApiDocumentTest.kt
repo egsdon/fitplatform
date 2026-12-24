@@ -53,6 +53,11 @@ import io.fitplatform.contracts.api.plan.AdviceAnswerRequest
 import io.fitplatform.contracts.api.plan.BreakReason
 import io.fitplatform.contracts.api.plan.CreatePlanBreakRequest
 import io.fitplatform.contracts.api.plan.PlanBreakDto
+import io.fitplatform.contracts.api.plan.PlanEffort
+import io.fitplatform.contracts.api.plan.PlanWishesDto
+import io.fitplatform.contracts.api.plan.ReshapePlanRequest
+import io.fitplatform.contracts.api.plan.RunFeeling
+import io.fitplatform.contracts.api.plan.SetFeelingRequest
 import io.fitplatform.contracts.api.plan.SetPlanStrengthRequest
 import io.fitplatform.contracts.api.plus.PlusGiftRequest
 import io.fitplatform.contracts.api.plus.PlusPurchaseRequest
@@ -283,6 +288,7 @@ class OpenApiDocumentTest : IntegrationTest() {
         )
         api.call("scheduledWorkoutSkip", 200, postAction(ApiPaths.scheduledWorkoutSkip(easy), token))
         api.call("scheduledWorkoutUnskip", 200, postAction(ApiPaths.scheduledWorkoutUnskip(easy), token))
+        api.call("scheduledWorkoutSetFeeling", 409, put(ApiPaths.scheduledWorkoutFeeling(easy), SetFeelingRequest(RunFeeling.EASY), token))
         val own = api.call("scheduledWorkoutCreate", 201, post(ApiPaths.SCHEDULED_WORKOUTS, CreateScheduledWorkoutRequest(today, everyStep), token))
             .decode<ScheduledWorkoutDto>()
         api.call("scheduledWorkoutDelete", 204, delete(ApiPaths.scheduledWorkout(own.id), token))
@@ -297,7 +303,9 @@ class OpenApiDocumentTest : IntegrationTest() {
         api.call("planAdviceEndBreak", 204, delete(ApiPaths.planBreak(pause.id), token))
         api.call("planAdviceEndBreak", 404, delete(ApiPaths.planBreak(pause.id), token))
         api.call("planSetStrength", 200, put(ApiPaths.planStrength(planId), SetPlanStrengthRequest(1), token))
+        api.call("planReshape", 200, post(ApiPaths.planReshape(planId), ReshapePlanRequest(wishes = PlanWishesDto(effort = PlanEffort.EASIER)), token))
         api.call("planPause", 200, postAction(ApiPaths.planPause(planId), token))
+        api.call("planReshape", 409, post(ApiPaths.planReshape(planId), ReshapePlanRequest(), token))
         api.call("planResume", 200, postAction(ApiPaths.planResume(planId), token))
         api.call("planRunningZones", 200, get(ApiPaths.RUNNING_ZONES, token))
         api.call("planLength", 200, get("${ApiPaths.PLAN_LENGTH}?goal=HALF_MARATHON&targetTimeSeconds=5400", token))
@@ -341,6 +349,7 @@ class OpenApiDocumentTest : IntegrationTest() {
         val runId = assertNotNull(api.call("activityImport", 200, todaysRun).decode<ImportResultDto>().items.single().activityId)
         val compared = api.call("scheduledWorkoutComparison", 200, get(ApiPaths.scheduledWorkoutComparison(laps.id), token))
         assertEquals(10, compared.decode<WorkoutComparisonDto>().steps.count { it.actual != null && it.inTargetPercent != null || it.target == StepTarget.Open })
+        api.call("scheduledWorkoutSetFeeling", 200, put(ApiPaths.scheduledWorkoutFeeling(laps.id), SetFeelingRequest(RunFeeling.RIGHT), token))
         api.call("scheduledWorkoutFitFile", 200, get(ApiPaths.scheduledWorkoutFit(laps.id), token))
         api.call("scheduledWorkoutUnmatch", 200, postAction(ApiPaths.scheduledWorkoutUnmatch(laps.id), token))
         assertEquals(runId, api.call("scheduledWorkoutGet", 200, get(ApiPaths.scheduledWorkout(mine.id), token)).decode<ScheduledWorkoutDto>().suggestedActivityId)

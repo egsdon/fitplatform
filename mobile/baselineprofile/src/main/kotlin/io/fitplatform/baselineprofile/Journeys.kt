@@ -47,7 +47,7 @@ internal fun MacrobenchmarkScope.everyTab() {
     flingDown()
     device.pressBack()
 
-    for (name in listOf("Plan", "Feed", "You", "Town")) {
+    for (name in listOf("Feed", "Town", "You", "Plan")) {
         tab(name)
         device.waitForIdle()
         flingDown()

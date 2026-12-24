@@ -60,7 +60,10 @@ import io.fitplatform.contracts.api.plan.CreatePlanBreakRequest
 import io.fitplatform.contracts.api.plan.PlanAdviceDto
 import io.fitplatform.contracts.api.plan.PlanBreakDto
 import io.fitplatform.contracts.api.plan.PlanLengthDto
+import io.fitplatform.contracts.api.plan.ReshapePlanRequest
+import io.fitplatform.contracts.api.plan.RunFeeling
 import io.fitplatform.contracts.api.plan.RunningZonesDto
+import io.fitplatform.contracts.api.plan.SetFeelingRequest
 import io.fitplatform.contracts.api.plan.SetPlanStrengthRequest
 import io.fitplatform.contracts.api.plan.TrainingGoal
 import io.fitplatform.contracts.api.plus.PlusDto
@@ -656,6 +659,9 @@ class FitApi(engine: HttpClientEngine, config: ApiConfig, private val session: S
 
     suspend fun unskipWorkout(id: String): ScheduledWorkoutDto = client.post(ApiPaths.scheduledWorkoutUnskip(id)).bodyOrThrow()
 
+    suspend fun setWorkoutFeeling(id: String, feeling: RunFeeling): ScheduledWorkoutDto =
+        client.put(ApiPaths.scheduledWorkoutFeeling(id)) { setBody(SetFeelingRequest(feeling)) }.bodyOrThrow()
+
     suspend fun matchWorkout(id: String, activityId: String): ScheduledWorkoutDto =
         client.post(ApiPaths.scheduledWorkoutMatch(id)) { setBody(MatchActivityRequest(activityId)) }.bodyOrThrow()
 
@@ -679,6 +685,8 @@ class FitApi(engine: HttpClientEngine, config: ApiConfig, private val session: S
     suspend fun setPlanStrength(id: String, perWeek: Int): PlanDto =
         client.put(ApiPaths.planStrength(id)) { setBody(SetPlanStrengthRequest(perWeek)) }.bodyOrThrow()
 
+    suspend fun reshapePlan(id: String, req: ReshapePlanRequest): PlanDto = client.post(ApiPaths.planReshape(id)) { setBody(req) }.bodyOrThrow()
+
     suspend fun resumePlan(id: String): PlanDto = client.post(ApiPaths.planResume(id)).bodyOrThrow()
 
     suspend fun journeys(): JourneysDto = client.get(ApiPaths.JOURNEYS).bodyOrThrow()
@@ -698,10 +706,14 @@ class FitApi(engine: HttpClientEngine, config: ApiConfig, private val session: S
     suspend fun writePlanLetter(planId: String, text: String): PlanLetterDto =
         client.post(ApiPaths.planLetter(planId)) { setBody(NewLetterRequest(text)) }.bodyOrThrow()
 
-    suspend fun planAdvice(): PlanAdviceDto = client.get(ApiPaths.PLAN_ADVICE).bodyOrThrow()
+    /** This app knows the suggestions that build the plan anew, and says so. */
+    suspend fun planAdvice(): PlanAdviceDto = client.get(ApiPaths.PLAN_ADVICE) { parameter("reshape", true) }.bodyOrThrow()
 
     suspend fun answerAdvice(id: String, accept: Boolean): PlanAdviceDto =
-        client.post(if (accept) ApiPaths.PLAN_ADVICE_ACCEPT else ApiPaths.PLAN_ADVICE_DECLINE) { setBody(AdviceAnswerRequest(id)) }.bodyOrThrow()
+        client.post(if (accept) ApiPaths.PLAN_ADVICE_ACCEPT else ApiPaths.PLAN_ADVICE_DECLINE) {
+            parameter("reshape", true)
+            setBody(AdviceAnswerRequest(id))
+        }.bodyOrThrow()
 
     suspend fun startBreak(req: CreatePlanBreakRequest): PlanBreakDto = client.post(ApiPaths.PLAN_BREAKS) { setBody(req) }.bodyOrThrow()
 

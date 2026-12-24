@@ -21,6 +21,15 @@ enum class AdviceKind {
 
     /** The last hard sessions were slower than asked. */
     SLOWER_PACES,
+
+    /** Much less was run than planned: the rest is built anew from what was. Only for apps that ask with `reshape=true`, like the two below. */
+    FIT_TO_RUNS,
+
+    /** The last harder runs felt too hard: the rest is built anew, a step easier. */
+    EASIER_PLAN,
+
+    /** The last runs felt easy: the rest is built anew, a step harder. */
+    HARDER_PLAN,
 }
 
 /** One workout after the change: on another day ([to]), as something else ([definition]), or [skipped]. */
@@ -61,6 +70,11 @@ data class AdviceDto(
     val night: AdviceNightDto? = null,
     val pacesNow: PlanPacesDto? = null,
     val pacesNew: PlanPacesDto? = null,
+    /** [AdviceKind.FIT_TO_RUNS]: what the last two weeks had planned, and what was run in them. */
+    val plannedSeconds: Int? = null,
+    val ranSeconds: Int? = null,
+    /** The Monday a plan built anew starts from. */
+    val from: LocalDate? = null,
 )
 
 @Serializable

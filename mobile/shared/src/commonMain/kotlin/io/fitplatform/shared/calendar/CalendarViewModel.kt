@@ -1,6 +1,8 @@
 package io.fitplatform.shared.calendar
 
+import io.fitplatform.contracts.api.plan.RunFeeling
 import io.fitplatform.domain.CalendarDay
+import io.fitplatform.domain.PlannedWorkout
 import io.fitplatform.domain.ServerClock
 import io.fitplatform.shared.widget.HomeWidgets
 import io.fitplatform.shared.reminders.MorningReminders
@@ -28,12 +30,16 @@ import kotlinx.coroutines.launch
 import kotlinx.datetime.DatePeriod
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
+import kotlinx.datetime.daysUntil
 import kotlinx.datetime.minus
 import kotlinx.datetime.plus
 import kotlinx.datetime.todayIn
 import kotlin.time.Clock
 
 enum class CalendarMode { WEEK, MONTH }
+
+/** For how many days, today included, a run is asked about. */
+private const val FEEL_DAYS = 3
 
 data class CalendarUiState(
     val today: LocalDate,
@@ -58,6 +64,17 @@ data class CalendarUiState(
 
     /** The days from today on with a workout of your own. */
     val coming: List<CalendarDay> get() = weeks.values.flatMap { it.days }.filter { it.date >= today && it.workouts.isNotEmpty() }.sortedBy { it.date }
+
+    /** Today's workout still to do. */
+    val toDo: PlannedWorkout?
+        get() = weeks[TrainingFormat.monday(today)]?.days?.firstOrNull { it.date == today }?.workouts?.firstOrNull { TrainingFormat.state(it, today) == WorkoutState.PLANNED }
+
+    /** The plan's last hard or long run, for as long as you still know how it felt and haven't said. */
+    val toFeel: PlannedWorkout?
+        get() = currentPlan?.let { p ->
+            weeks.values.flatMap { it.days }.filter { it.date <= today && it.date.daysUntil(today) < FEEL_DAYS }.flatMap { it.workouts }
+                .filter { it.planId == p.id && it.asksFeeling }.maxByOrNull { it.scheduledOn }?.takeIf { it.feeling == null }
+        }
 
     val week: CalendarWeek? get() = weeks[weekStart]
     val isThisWeek: Boolean get() = weekStart == TrainingFormat.monday(today)
@@ -157,6 +174,25 @@ class CalendarViewModel(
     }
 
     fun dismissMessage() = _state.update { it.copy(message = null) }
+
+    /** How a run felt; [said] once it's kept, as what the plan suggests listens to it. */
+    fun setFeeling(id: String, feeling: RunFeeling, said: () -> Unit) {
+        viewModelScope.launch {
+            when (val result = training.setFeeling(id, feeling)) {
+                is Outcome.Success -> {
+                    _state.update { s ->
+                        s.copy(
+                            weeks = s.weeks.mapValues { (_, w) ->
+                                w.copy(days = w.days.map { d -> if (d.workouts.none { it.id == id }) d else d.copy(workouts = d.workouts.map { if (it.id == id) result.value else it }) })
+                            },
+                        )
+                    }
+                    said()
+                }
+                is Outcome.Failure -> _state.update { it.copy(message = UiText.Plain(result.error.userMessage()), messageIsError = true) }
+            }
+        }
+    }
 
     private suspend fun readSaved(on: CalendarUiState) {
         val (from, to) = window(on)

@@ -78,6 +78,14 @@ class AdviceTest {
     }
 
     @Test
+    fun aPlanBuiltAnewSaysWhyAndFromWhen() {
+        val fit = words(PlanAdvice("a", AdviceKind.FIT_TO_RUNS, plannedSeconds = 26_400, ranSeconds = 14_400, from = day(14)))
+        assertEquals(listOf("You run less than the plan. Fit it to you?", "You ran 4 h of 7 h 20 min in two weeks.", "From Monday 14 December: the weeks are built anew", "Change it"), fit)
+        assertEquals("Your hard runs feel too hard. Make them easier?", words(PlanAdvice("a", AdviceKind.EASIER_PLAN, from = day(14)))[0])
+        assertEquals("Your hard runs feel easy. Step it up?", words(PlanAdvice("a", AdviceKind.HARDER_PLAN, from = day(14)))[0])
+    }
+
+    @Test
     fun anAnswerChangesThePlanOnceAndAnOldOneSaysSo() = runTest {
         val training = FakeTraining()
         training.news = Outcome.Success(PlanNews(PlanAdvice("a", AdviceKind.DROP_MISSED)))

@@ -36,6 +36,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -47,8 +48,12 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.fitplatform.contracts.api.activity.Sport
+import io.fitplatform.contracts.api.plan.PlanEffort
+import io.fitplatform.contracts.api.plan.PlanFocus
 import io.fitplatform.contracts.api.plan.PlanLengthDto
 import io.fitplatform.contracts.api.plan.PlanLengthReason
+import io.fitplatform.contracts.api.plan.PlanWeakSpot
+import io.fitplatform.contracts.api.plan.TimeAway
 import io.fitplatform.contracts.api.plan.TrainingGoal
 import io.fitplatform.contracts.api.profile.UnitSystem
 import io.fitplatform.designsystem.DayPicker
@@ -62,6 +67,7 @@ import io.fitplatform.designsystem.FitSecondaryButton
 import io.fitplatform.designsystem.FitSegments
 import io.fitplatform.designsystem.FitSheet
 import io.fitplatform.designsystem.FitStepper
+import io.fitplatform.designsystem.FitSwitchRow
 import io.fitplatform.designsystem.FitWheels
 import io.fitplatform.designsystem.MessageBanner
 import io.fitplatform.designsystem.PickField
@@ -87,6 +93,7 @@ import io.fitplatform.shared.resources.count_weeks
 import io.fitplatform.shared.resources.date_today
 import io.fitplatform.shared.resources.editor_fewer
 import io.fitplatform.shared.resources.editor_more
+import io.fitplatform.shared.resources.focus_vo2max
 import io.fitplatform.shared.resources.goal_first_5k
 import io.fitplatform.shared.resources.paces_from_runs
 import io.fitplatform.shared.resources.pick_day
@@ -95,13 +102,42 @@ import io.fitplatform.shared.resources.pick_no_target
 import io.fitplatform.shared.resources.pick_use
 import io.fitplatform.shared.resources.plan_a_race
 import io.fitplatform.shared.resources.plan_a_week
+import io.fitplatform.shared.resources.plan_away_longer
+import io.fitplatform.shared.resources.plan_away_months
+import io.fitplatform.shared.resources.plan_away_weeks
+import io.fitplatform.shared.resources.plan_break_is
+import io.fitplatform.shared.resources.plan_break_long
+import io.fitplatform.shared.resources.plan_careful
 import io.fitplatform.shared.resources.plan_create_draft
+import io.fitplatform.shared.resources.plan_effort_balanced
+import io.fitplatform.shared.resources.plan_effort_balanced_text
+import io.fitplatform.shared.resources.plan_effort_easier
+import io.fitplatform.shared.resources.plan_effort_easier_text
+import io.fitplatform.shared.resources.plan_effort_harder
+import io.fitplatform.shared.resources.plan_effort_harder_back
+import io.fitplatform.shared.resources.plan_effort_harder_text
 import io.fitplatform.shared.resources.plan_first_day
+import io.fitplatform.shared.resources.plan_first_day_is
 import io.fitplatform.shared.resources.plan_first_days
+import io.fitplatform.shared.resources.plan_for_better
+import io.fitplatform.shared.resources.plan_goal_comeback
+import io.fitplatform.shared.resources.plan_goal_comeback_text
+import io.fitplatform.shared.resources.plan_goal_endurance
+import io.fitplatform.shared.resources.plan_goal_endurance_text
 import io.fitplatform.shared.resources.plan_goal_first_text
-import io.fitplatform.shared.resources.plan_goal_fitter
-import io.fitplatform.shared.resources.plan_goal_fitter_text
+import io.fitplatform.shared.resources.plan_goal_fitness
+import io.fitplatform.shared.resources.plan_goal_fitness_text
+import io.fitplatform.shared.resources.plan_goal_maintain
+import io.fitplatform.shared.resources.plan_goal_maintain_text
+import io.fitplatform.shared.resources.plan_goal_speed
+import io.fitplatform.shared.resources.plan_goal_speed_text
+import io.fitplatform.shared.resources.plan_goal_vo2max_text
+import io.fitplatform.shared.resources.plan_hills_near
+import io.fitplatform.shared.resources.plan_hills_text
 import io.fitplatform.shared.resources.plan_how_many_weeks
+import io.fitplatform.shared.resources.plan_hurts
+import io.fitplatform.shared.resources.plan_hurts_note
+import io.fitplatform.shared.resources.plan_hurts_when
 import io.fitplatform.shared.resources.plan_length_target
 import io.fitplatform.shared.resources.plan_length_too_far
 import io.fitplatform.shared.resources.plan_length_unknown
@@ -112,9 +148,15 @@ import io.fitplatform.shared.resources.plan_longest_is
 import io.fitplatform.shared.resources.plan_longest_recent_run
 import io.fitplatform.shared.resources.plan_measure_it
 import io.fitplatform.shared.resources.plan_measured_from_runs
+import io.fitplatform.shared.resources.plan_most_time
 import io.fitplatform.shared.resources.plan_new
 import io.fitplatform.shared.resources.plan_next
+import io.fitplatform.shared.resources.plan_no_hills
+import io.fitplatform.shared.resources.plan_no_limit
+import io.fitplatform.shared.resources.plan_no_runs_here
 import io.fitplatform.shared.resources.plan_no_target
+import io.fitplatform.shared.resources.plan_none
+import io.fitplatform.shared.resources.plan_others_up_to
 import io.fitplatform.shared.resources.plan_pace_easy
 import io.fitplatform.shared.resources.plan_pace_easy_text
 import io.fitplatform.shared.resources.plan_pace_for
@@ -126,6 +168,9 @@ import io.fitplatform.shared.resources.plan_paces_heart_rate
 import io.fitplatform.shared.resources.plan_paces_hr_note
 import io.fitplatform.shared.resources.plan_paces_mine
 import io.fitplatform.shared.resources.plan_paces_note
+import io.fitplatform.shared.resources.plan_pick
+import io.fitplatform.shared.resources.plan_q_effort
+import io.fitplatform.shared.resources.plan_q_extras
 import io.fitplatform.shared.resources.plan_q_goal
 import io.fitplatform.shared.resources.plan_q_now
 import io.fitplatform.shared.resources.plan_q_paces
@@ -146,6 +191,12 @@ import io.fitplatform.shared.resources.plan_summary_long_run
 import io.fitplatform.shared.resources.plan_summary_runs
 import io.fitplatform.shared.resources.plan_summary_weeks
 import io.fitplatform.shared.resources.plan_target_time
+import io.fitplatform.shared.resources.plan_usual_week
+import io.fitplatform.shared.resources.plan_weak_distance
+import io.fitplatform.shared.resources.plan_weak_is
+import io.fitplatform.shared.resources.plan_weak_neither
+import io.fitplatform.shared.resources.plan_weak_speed
+import io.fitplatform.shared.resources.plan_weak_spot
 import io.fitplatform.shared.resources.plan_you_entered_this
 import io.fitplatform.shared.resources.plan_your_paces
 import io.fitplatform.shared.resources.unit_hours_short
@@ -169,22 +220,24 @@ import org.koin.compose.viewmodel.koinViewModel
 import kotlin.math.abs
 import kotlin.math.roundToInt
 
-private enum class PlanChoice { RACE_DAY, START_DAY, TARGET, WEEKLY, LONGEST }
+private enum class PlanChoice { RACE_DAY, START_DAY, TARGET, WEEKLY, LONGEST, USUAL }
 
 /**
- * A new plan, one question at a time: what for, when, your week, your paces and how much you run now. Every answer
- * is picked, most of them already filled in. A [goal] picked on Plan is answered already. The server builds it as a draft, which you see before anything is added.
+ * A new plan, one question at a time: what for, where you are now, when, your week, how hard, hills and strength, and
+ * your paces, then all of it to look over. Every answer is picked, most of them already filled in, and only what
+ * changes the plan is asked. A [goal] picked on Plan is answered already. The server builds it as a draft, which you
+ * see before anything is added.
  */
 @Composable
-fun PlanDraftScreen(goal: TrainingGoal?, onBack: () -> Unit, onCreated: (String) -> Unit) {
+fun PlanDraftScreen(goal: TrainingGoal?, focus: PlanFocus?, onBack: () -> Unit, onCreated: (String) -> Unit) {
     val vm = koinViewModel<PlanDraftViewModel>()
-    LaunchedEffect(Unit) { goal?.let(vm::startWith) }
+    LaunchedEffect(Unit) { goal?.let { vm.startWith(it, focus) } }
     val s by vm.state.collectAsStateWithLifecycle()
     var choice by remember { mutableStateOf<PlanChoice?>(null) }
     var pace by remember { mutableStateOf<PaceKind?>(null) }
     val today = remember { ServerClock.todayIn(TimeZone.currentSystemDefault()) }
     val errors = s.errors.mapValues { (_, v) -> v.resolve() }
-    val race = TrainingFormat.isRace(s.goal)
+    val at = s.steps.indexOf(s.step)
 
     LaunchedEffect(s.createdPlanId) {
         s.createdPlanId?.let {
@@ -196,11 +249,11 @@ fun PlanDraftScreen(goal: TrainingGoal?, onBack: () -> Unit, onCreated: (String)
     FitPage(
         sky = true,
         top = {
-            val along by animateFloatAsState((s.step.ordinal + 1f) / (s.steps.size + 1), tween(700), label = "along")
-            SkyTop(hills = goalHills(s.goal), room = 150.dp, lines = GoalLine, dots = listOf(SkyDot(along, 8.dp, FitColors.Accent), GoalFlag)) {
-                StepBar(s.step, s.steps)
+            val along by animateFloatAsState((at + 1f) / (s.steps.size + 1), tween(700), label = "along")
+            SkyTop(hills = goalHills(PlanAim(s.goal, s.focus)), room = 150.dp, lines = GoalLine, dots = listOf(SkyDot(along, 8.dp, FitColors.Accent), GoalFlag)) {
+                StepBar(at, s.steps.size)
                 AnimatedContent(s.step, transitionSpec = { fadeIn(tween(240)) togetherWith fadeOut(tween(120)) }, label = "question") { step ->
-                    Text(stringResource(question(step, s.goal)), Modifier.padding(top = 8.dp).semantics { heading() }, style = MaterialTheme.typography.headlineMedium)
+                    Text(stringResource(question(step, s)), Modifier.padding(top = 8.dp).semantics { heading() }, style = MaterialTheme.typography.headlineMedium)
                 }
             }
         },
@@ -226,8 +279,11 @@ fun PlanDraftScreen(goal: TrainingGoal?, onBack: () -> Unit, onCreated: (String)
                         PlanStep.GOAL -> GoalStep(s, vm, errors)
                         PlanStep.WHEN -> WhenStep(s, vm, today, errors) { choice = it }
                         PlanStep.WEEK -> WeekStep(s, vm, errors)
+                        PlanStep.EFFORT -> EffortStep(s, vm, errors)
+                        PlanStep.EXTRAS -> ExtrasStep(s, vm)
                         PlanStep.PACES -> PacesStep(s, vm, errors) { pace = it }
-                        PlanStep.NOW -> NowStep(s, today, errors, { choice = it }, vm::goTo)
+                        PlanStep.NOW -> NowStep(s, vm, errors) { choice = it }
+                        PlanStep.SUMMARY -> SummaryStep(s, today, vm::goTo)
                     }
                 }
             }
@@ -235,7 +291,7 @@ fun PlanDraftScreen(goal: TrainingGoal?, onBack: () -> Unit, onCreated: (String)
         part(key = "buttons", top = 26.dp) {
             val last = s.step == s.steps.last()
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                if (s.step != PlanStep.entries.first()) FitSecondaryButton(stringResource(Res.string.action_back), { vm.back() }, enabled = !s.submitting)
+                if (at > 0) FitSecondaryButton(stringResource(Res.string.action_back), { vm.back() }, enabled = !s.submitting)
                 FitPrimaryButton(
                     stringResource(if (last) Res.string.plan_create_draft else Res.string.plan_next), vm::next,
                     Modifier.weight(1f).testTag(if (last) TestTags.CREATE_DRAFT else TestTags.PLAN_NEXT), loading = s.submitting,
@@ -269,20 +325,27 @@ fun PlanDraftScreen(goal: TrainingGoal?, onBack: () -> Unit, onCreated: (String)
         )
         PlanChoice.TARGET -> TargetTimeSheet(s, { seconds -> vm.update { it.copy(targetTime = seconds?.let(TrainingFormat::clock).orEmpty(), errors = it.errors - "targetTimeSeconds") } }) { choice = null }
         PlanChoice.WEEKLY -> MinutesSheet(
-            stringResource(Res.string.plan_running_a_week), s.weeklyMinutes.toIntOrNull() ?: 180, 24,
+            stringResource(Res.string.plan_running_a_week), s.weeklyShown ?: 180, 24,
             { minutes -> vm.update { it.copy(weeklyMinutes = minutes?.toString().orEmpty()) } },
         ) { choice = null }
         PlanChoice.LONGEST -> MinutesSheet(
-            stringResource(Res.string.plan_longest_recent_run), s.longestMinutes.toIntOrNull() ?: 60, 8,
+            stringResource(Res.string.plan_longest_recent_run), s.longestShown ?: 60, 8,
             { minutes -> vm.update { it.copy(longestMinutes = minutes?.toString().orEmpty()) } },
+        ) { choice = null }
+        PlanChoice.USUAL -> MinutesSheet(
+            stringResource(Res.string.plan_usual_week), s.usualMinutes.toIntOrNull() ?: 180, 24,
+            { minutes -> vm.update { it.copy(usualMinutes = minutes?.toString().orEmpty(), errors = it.errors - "usualWeeklySeconds") } }, measured = false,
         ) { choice = null }
     }
     pace?.let { kind -> PaceSheet(kind, s, { vm.setPace(kind, it) }) { pace = null } }
 }
 
-private fun question(step: PlanStep, goal: TrainingGoal): StringResource = when (step) {
+private fun question(step: PlanStep, s: PlanFormState): StringResource = when (step) {
     PlanStep.GOAL -> Res.string.plan_q_goal
-    PlanStep.WHEN -> if (goal.isRace) Res.string.plan_q_race else if (goal == TrainingGoal.FIRST_FIVE_K) Res.string.plan_q_start else Res.string.plan_q_weeks
+    PlanStep.EFFORT -> if (s.asksEffort) Res.string.plan_q_effort else Res.string.plan_weak_spot
+    PlanStep.EXTRAS -> if (s.asksHills) Res.string.plan_q_extras else Res.string.plan_strength_a_week
+    PlanStep.SUMMARY -> Res.string.plan_summary
+    PlanStep.WHEN -> if (s.goal.isRace) Res.string.plan_q_race else if (s.goal == TrainingGoal.FIRST_FIVE_K) Res.string.plan_q_start else Res.string.plan_q_weeks
     PlanStep.WEEK -> Res.string.plan_q_week
     PlanStep.PACES -> Res.string.plan_q_paces
     PlanStep.NOW -> Res.string.plan_q_now
@@ -290,11 +353,11 @@ private fun question(step: PlanStep, goal: TrainingGoal): StringResource = when 
 
 /** How far along the builder is: a short bar for each question, orange up to this one. */
 @Composable
-private fun StepBar(step: PlanStep, steps: List<PlanStep>) {
-    val words = stringResource(Res.string.plan_step_of, step.ordinal + 1, steps.size)
+private fun StepBar(at: Int, steps: Int) {
+    val words = stringResource(Res.string.plan_step_of, at + 1, steps)
     Row(Modifier.fillMaxWidth().semantics { contentDescription = words }.padding(vertical = 10.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-        steps.forEach { each ->
-            val color by animateColorAsState(if (each.ordinal <= step.ordinal) FitColors.Accent else FitColors.Field, tween(320), label = "step-bar")
+        repeat(steps) { each ->
+            val color by animateColorAsState(if (each <= at) FitColors.Accent else FitColors.Field, tween(320), label = "step-bar")
             Box(Modifier.weight(1f).height(4.dp).clip(CircleShape).background(color))
         }
     }
@@ -302,30 +365,44 @@ private fun StepBar(step: PlanStep, steps: List<PlanStep>) {
 
 @Composable
 private fun GoalStep(s: PlanFormState, vm: PlanDraftViewModel, errors: Map<String, String>) {
-    GoalTiles(s.goal, s.units, vm::pickGoal)
-    errors["goal"]?.let { FieldError(it) }
+    GoalTiles(PlanAim(s.goal, s.focus), s.units) { vm.pickGoal(it.goal, it.focus) }
+    listOf("goal", "focus").forEach { f -> errors[f]?.let { FieldError(it) } }
 }
 
-/** What a plan can be for: a race, or just to get fitter. */
+/** What a plan can be for: a race, or a purpose without one. */
 @Composable
-internal fun GoalTiles(picked: TrainingGoal, units: UnitSystem, onPick: (TrainingGoal) -> Unit) {
+internal fun GoalTiles(picked: PlanAim, units: UnitSystem, onPick: (PlanAim) -> Unit) {
     GoalTile(
-        stringResource(Res.string.goal_first_5k), stringResource(Res.string.plan_goal_first_text), picked == TrainingGoal.FIRST_FIVE_K,
+        stringResource(Res.string.goal_first_5k), stringResource(Res.string.plan_goal_first_text), picked.goal == TrainingGoal.FIRST_FIVE_K,
         Modifier.fillMaxWidth().padding(bottom = 8.dp).testTag(TestTags.planGoal(TrainingGoal.FIRST_FIVE_K.name)),
-    ) { onPick(TrainingGoal.FIRST_FIVE_K) }
+    ) { onPick(PlanAim(TrainingGoal.FIRST_FIVE_K)) }
     TileGrid(
         TrainingGoal.entries.filter { it.isRace }.map { goal ->
             { m: Modifier ->
                 val meters = TrainingFormat.raceMeters(goal) ?: 0
                 val note = if (meters > 10_000) ActivityFormat.distanceRound(meters.toDouble(), units)?.resolve().orEmpty() else stringResource(Res.string.plan_a_race)
-                GoalTile(TrainingFormat.goal(goal).resolve(), note, picked == goal, m.testTag(TestTags.planGoal(goal.name))) { onPick(goal) }
+                GoalTile(TrainingFormat.goal(goal).resolve(), note, picked.goal == goal, m.testTag(TestTags.planGoal(goal.name))) { onPick(PlanAim(goal)) }
             }
         },
     )
-    GoalTile(
-        stringResource(Res.string.plan_goal_fitter), stringResource(Res.string.plan_goal_fitter_text), picked == TrainingGoal.GENERAL_FITNESS,
-        Modifier.fillMaxWidth().padding(top = 8.dp).testTag(TestTags.planGoal(TrainingGoal.GENERAL_FITNESS.name)),
-    ) { onPick(TrainingGoal.GENERAL_FITNESS) }
+    Label(stringResource(Res.string.plan_for_better), Modifier.padding(top = 20.dp))
+    TileGrid(
+        PlanFocus.entries.map { focus ->
+            { m: Modifier ->
+                val (title, note) = purpose(focus)
+                GoalTile(stringResource(title), stringResource(note), picked.focus == focus, m.testTag(TestTags.planGoal(focus.name))) { onPick(PlanAim(TrainingGoal.GENERAL_FITNESS, focus)) }
+            }
+        },
+    )
+}
+
+private fun purpose(focus: PlanFocus): Pair<StringResource, StringResource> = when (focus) {
+    PlanFocus.VO2MAX -> Res.string.focus_vo2max to Res.string.plan_goal_vo2max_text
+    PlanFocus.SPEED -> Res.string.plan_goal_speed to Res.string.plan_goal_speed_text
+    PlanFocus.ENDURANCE -> Res.string.plan_goal_endurance to Res.string.plan_goal_endurance_text
+    PlanFocus.FITNESS -> Res.string.plan_goal_fitness to Res.string.plan_goal_fitness_text
+    PlanFocus.MAINTAIN -> Res.string.plan_goal_maintain to Res.string.plan_goal_maintain_text
+    PlanFocus.COMEBACK -> Res.string.plan_goal_comeback to Res.string.plan_goal_comeback_text
 }
 
 @Composable
@@ -345,7 +422,7 @@ private fun WhenStep(s: PlanFormState, vm: PlanDraftViewModel, today: LocalDate,
         Row(Modifier.fillMaxWidth().heightIn(min = 62.dp), verticalAlignment = Alignment.CenterVertically) {
             Text(stringResource(Res.string.plan_how_many_weeks), Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
             FitStepper(
-                s.weeks.toIntOrNull() ?: 12, PlanFormState.WEEKS, { n -> vm.update { it.copy(weeks = n.toString()) } },
+                s.weeks.toIntOrNull() ?: 12, PlanFormState.WEEKS, vm::setWeeks,
                 lessLabel = stringResource(Res.string.editor_fewer), moreLabel = stringResource(Res.string.editor_more), container = FitColors.Raised,
             )
         }
@@ -384,16 +461,79 @@ private fun WeekStep(s: PlanFormState, vm: PlanDraftViewModel, errors: Map<Strin
         return
     }
     Label(stringResource(Res.string.plan_runs_a_week))
-    FitSegments((3..6).map { it to "$it" }, s.runDaysPerWeek, { n -> vm.update { it.copy(runDaysPerWeek = n) } }, container = FitColors.Top)
+    FitSegments(PlanFormState.RUNS.map { it to "$it" }, s.runDaysPerWeek, vm::setRuns, container = FitColors.Top)
     errors["runDaysPerWeek"]?.let { FieldError(it) }
     Label(stringResource(Res.string.plan_rest_days), Modifier.padding(top = 18.dp))
     DayPicker(initials, names, s.shownRestDays, vm::toggleRestDay)
     errors["restDays"]?.let { FieldError(it) }
     Label(stringResource(Res.string.plan_long_run_day), Modifier.padding(top = 18.dp))
-    DayPicker(initials, names, setOf(s.longRunDay), { d -> vm.update { it.copy(longRunDay = d) } }, single = true)
+    DayPicker(initials, names, setOf(s.longRunDay), vm::setLongRunDay, single = true)
     errors["longRunDay"]?.let { FieldError(it) }
-    Label(stringResource(Res.string.plan_strength_a_week), Modifier.padding(top = 18.dp))
+    Label(stringResource(Res.string.plan_most_time), Modifier.padding(top = 18.dp))
+    MostTime(s.maxRunMinutes) { m -> vm.update { it.copy(maxRunMinutes = m, errors = it.errors - "wishes.maxRunSeconds") } }
+    errors["wishes.maxRunSeconds"]?.let { FieldError(it) }
+}
+
+@Composable
+internal fun MostTime(minutes: Int?, container: Color = FitColors.Top, onPick: (Int?) -> Unit) = FitSegments(
+    PlanFormState.MOST_TIMES.map { m -> m to (m?.let { TrainingFormat.hoursMinutesShort(it * 60).resolve() } ?: stringResource(Res.string.plan_no_limit)) },
+    minutes, onPick, container = container,
+)
+
+/** How hard the plan pushes, and what is harder for you: speed or distance. */
+@Composable
+private fun EffortStep(s: PlanFormState, vm: PlanDraftViewModel, errors: Map<String, String>) {
+    if (s.asksEffort) EffortTiles(s.effort, s.comesBack) { e -> vm.update { it.copy(effort = e) } }
+    if (s.asksWeakSpot) {
+        if (s.asksEffort) Label(stringResource(Res.string.plan_weak_spot), Modifier.padding(top = 20.dp))
+        FitSegments(
+            listOf(
+                PlanWeakSpot.SPEED to stringResource(Res.string.plan_weak_speed), PlanWeakSpot.DISTANCE to stringResource(Res.string.plan_weak_distance),
+                null to stringResource(Res.string.plan_weak_neither),
+            ),
+            s.weakSpot, { w -> vm.update { it.copy(weakSpot = w) } }, container = FitColors.Top,
+        )
+    }
+    errors.filterKeys { it.startsWith("wishes") }.values.forEach { FieldError(it) }
+}
+
+@Composable
+internal fun EffortTiles(picked: PlanEffort, comesBack: Boolean, onPick: (PlanEffort) -> Unit) = Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    PlanEffort.entries.forEach { e ->
+        val note = when (e) {
+            PlanEffort.EASIER -> Res.string.plan_effort_easier_text
+            PlanEffort.BALANCED -> Res.string.plan_effort_balanced_text
+            PlanEffort.HARDER -> if (comesBack) Res.string.plan_effort_harder_back else Res.string.plan_effort_harder_text
+        }
+        GoalTile(stringResource(effortName(e)), stringResource(note), picked == e, Modifier.fillMaxWidth().testTag(TestTags.planEffort(e.name))) { onPick(e) }
+    }
+}
+
+internal fun effortName(effort: PlanEffort): StringResource = when (effort) {
+    PlanEffort.EASIER -> Res.string.plan_effort_easier
+    PlanEffort.BALANCED -> Res.string.plan_effort_balanced
+    PlanEffort.HARDER -> Res.string.plan_effort_harder
+}
+
+/** What goes beside the plain runs: hills, and strength. */
+@Composable
+private fun ExtrasStep(s: PlanFormState, vm: PlanDraftViewModel) {
+    if (s.asksHills) {
+        RowsCard(listOf({ HillsSwitch(s.hills) { on -> vm.update { it.copy(hills = on) } } }))
+        Label(stringResource(Res.string.plan_strength_a_week), Modifier.padding(top = 20.dp))
+    }
     StrengthPicker(s.strengthPerWeek) { n -> vm.update { it.copy(strengthPerWeek = n) } }
+}
+
+@Composable
+internal fun HillsSwitch(on: Boolean, onChange: (Boolean) -> Unit) =
+    FitSwitchRow(stringResource(Res.string.plan_hills_near), on, onChange, Modifier.testTag(TestTags.PLAN_HILLS), remark = stringResource(Res.string.plan_hills_text))
+
+/** Something hurts: the plan then stays careful. It is no doctor, and says so. */
+@Composable
+internal fun HurtsSwitch(on: Boolean, modifier: Modifier = Modifier, onChange: (Boolean) -> Unit) = Column(modifier) {
+    RowsCard(listOf({ FitSwitchRow(stringResource(Res.string.plan_hurts), on, onChange, Modifier.testTag(TestTags.PLAN_HURTS), remark = stringResource(Res.string.plan_hurts_when)) }))
+    AnimatedVisibility(on) { SmallNote(stringResource(Res.string.plan_hurts_note), Modifier.padding(top = 10.dp, start = 4.dp)) }
 }
 
 /** Your heart rate zones, or three paces: the ones your recent runs show, to change on wheels. */
@@ -440,57 +580,99 @@ private fun paceUse(kind: PaceKind) = when (kind) {
     PaceKind.INTERVALS -> Res.string.plan_pace_intervals_text
 }
 
-/** How much you run now, then the whole plan in three rows, each leading back to its question. */
+/** How much you run now, as your runs show it or as you say; after a break also how long it was and what came before. */
 @Composable
-private fun NowStep(s: PlanFormState, today: LocalDate, errors: Map<String, String>, open: (PlanChoice) -> Unit, goTo: (PlanStep) -> Unit) {
-    val measured = stringResource(Res.string.plan_measured_from_runs)
+private fun NowStep(s: PlanFormState, vm: PlanDraftViewModel, errors: Map<String, String>, open: (PlanChoice) -> Unit) {
+    if (s.comesBack) {
+        Label(stringResource(Res.string.plan_break_long))
+        FitSegments(TimeAway.entries.map { it to stringResource(awayWords(it)) }, s.away, vm::setAway, container = FitColors.Top, tag = { TestTags.planAway(it.name) })
+        errors["away"]?.let { FieldError(it) }
+        PickField(
+            stringResource(Res.string.plan_usual_week), s.usualMinutes.toIntOrNull()?.let { TrainingFormat.hoursMinutes(it * 60).resolve() } ?: stringResource(Res.string.plan_pick),
+            { open(PlanChoice.USUAL) }, Modifier.padding(top = 12.dp, bottom = 18.dp).testTag(TestTags.PLAN_USUAL), error = errors["usualWeeklySeconds"], container = FitColors.Top, unset = s.usualMinutes.isBlank(),
+        )
+    }
+    val measured = stringResource(if (s.habitsKnown && s.habits == null) Res.string.plan_no_runs_here else Res.string.plan_measured_from_runs)
     val entered = stringResource(Res.string.plan_you_entered_this)
-    val weekly = s.weeklyMinutes.toIntOrNull()
-    val longest = s.longestMinutes.toIntOrNull()
     RowsCard(
         listOf(
             {
                 FitRow(
-                    weekly?.let { stringResource(Res.string.plan_a_week, TrainingFormat.hoursMinutes(it * 60).resolve()) } ?: stringResource(Res.string.plan_running_a_week),
-                    remark = if (weekly != null) entered else measured, onClick = { open(PlanChoice.WEEKLY) },
+                    s.weeklyShown?.let { stringResource(Res.string.plan_a_week, TrainingFormat.hoursMinutes(it * 60).resolve()) } ?: stringResource(Res.string.plan_running_a_week),
+                    remark = if (s.weeklyMinutes.isNotBlank()) entered else measured, onClick = { open(PlanChoice.WEEKLY) },
                 )
             },
             {
                 FitRow(
-                    longest?.let { stringResource(Res.string.plan_longest_is, TrainingFormat.hoursMinutes(it * 60).resolve()) } ?: stringResource(Res.string.plan_longest_recent_run),
-                    remark = if (longest != null) entered else measured, onClick = { open(PlanChoice.LONGEST) },
+                    s.longestShown?.let { stringResource(Res.string.plan_longest_is, TrainingFormat.hoursMinutes(it * 60).resolve()) } ?: stringResource(Res.string.plan_longest_recent_run),
+                    remark = if (s.longestMinutes.isNotBlank()) entered else measured, onClick = { open(PlanChoice.LONGEST) },
                 )
             },
         ),
     )
     listOf("currentWeeklySeconds", "longestRecentRunSeconds").forEach { f -> errors[f]?.let { FieldError(it) } }
+    HurtsSwitch(s.hurts, Modifier.padding(top = 18.dp)) { on -> vm.update { it.copy(hurts = on) } }
+}
 
-    SectionTitle(stringResource(Res.string.plan_summary), Modifier.padding(top = 24.dp))
-    val race = TrainingFormat.isRace(s.goal)
+private fun awayWords(away: TimeAway) = when (away) {
+    TimeAway.WEEKS -> Res.string.plan_away_weeks
+    TimeAway.MONTHS -> Res.string.plan_away_months
+    TimeAway.LONGER -> Res.string.plan_away_longer
+}
+
+/** Every answer in a row that leads back to its question. */
+@Composable
+private fun SummaryStep(s: PlanFormState, today: LocalDate, goTo: (PlanStep) -> Unit) {
     val day = s.raceDate?.let { Dates.fullDate(it, today.year).resolve() }
     val whenWords = when {
-        !race -> stringResource(Res.string.plan_summary_weeks, s.weeks.toIntOrNull() ?: 12)
+        !s.goal.isRace -> stringResource(Res.string.plan_summary_weeks, s.weeks.toIntOrNull() ?: 12)
         day != null && s.targetTime.isNotBlank() -> stringResource(Res.string.plan_summary_aiming, day, s.targetTime)
         else -> day.orEmpty()
+    }
+    val starts = stringResource(Res.string.plan_first_day_is, s.startDate?.let { Dates.fullDate(it, today.year).resolve() } ?: stringResource(Res.string.date_today))
+    val now = listOfNotNull(
+        s.away?.takeIf { s.comesBack }?.let { stringResource(Res.string.plan_break_is, stringResource(awayWords(it))) },
+        s.longestShown?.let { stringResource(Res.string.plan_longest_is, TrainingFormat.hoursMinutes(it * 60).resolve()) },
+        if (s.hurts) stringResource(Res.string.plan_hurts) else null,
+    )
+    val week = listOfNotNull(
+        stringResource(Res.string.plan_summary_long_run, TrainingFormat.dayName(s.longRunDay).resolve()),
+        s.maxRunMinutes?.let { stringResource(Res.string.plan_others_up_to, TrainingFormat.hoursMinutes(it * 60).resolve()) },
+    )
+    val weak = when (s.wishes.weakSpot) {
+        PlanWeakSpot.SPEED -> stringResource(Res.string.plan_weak_is, stringResource(Res.string.plan_weak_speed))
+        PlanWeakSpot.DISTANCE -> stringResource(Res.string.plan_weak_is, stringResource(Res.string.plan_weak_distance))
+        null -> null
     }
     val unit = WorkoutWords.paceUnit(Sport.RUNNING, s.units).resolve()
     val paces = if (s.pacesOn) PaceKind.entries.joinToString(" · ") { WorkoutDrafts.paceText(s.pace(it), s.units) } + " $unit" else stringResource(Res.string.plan_paces_heart_rate)
     RowsCard(
-        listOf(
-            { FitRow(TrainingFormat.goal(s.goal).resolve(), remark = whenWords, onClick = { goTo(PlanStep.WHEN) }) },
-            {
+        buildList<@Composable () -> Unit> {
+            add { FitRow(TrainingFormat.goal(s.goal, s.focus).resolve(), Modifier.testTag(TestTags.planAnswer(PlanStep.GOAL.name)), onClick = { goTo(PlanStep.GOAL) }) }
+            add { FitRow(whenWords, remark = starts, onClick = { goTo(PlanStep.WHEN) }) }
+            add {
                 FitRow(
-                    stringResource(Res.string.plan_summary_runs, s.runDaysPerWeek),
-                    remark = stringResource(Res.string.plan_summary_long_run, TrainingFormat.dayName(s.longRunDay).resolve()), onClick = { goTo(PlanStep.WEEK) },
+                    s.weeklyShown?.let { stringResource(Res.string.plan_a_week, TrainingFormat.hoursMinutes(it * 60).resolve()) } ?: stringResource(Res.string.plan_q_now),
+                    remark = now.joinToString(", ").ifEmpty { null }, onClick = { goTo(PlanStep.NOW) },
                 )
-            },
-            { FitRow(stringResource(Res.string.plan_your_paces), remark = paces, onClick = { goTo(PlanStep.PACES) }) },
-        ),
+            }
+            add { FitRow(stringResource(Res.string.plan_summary_runs, s.runDaysPerWeek), Modifier.testTag(TestTags.planAnswer(PlanStep.WEEK.name)), remark = week.joinToString(", "), onClick = { goTo(PlanStep.WEEK) }) }
+            if (PlanStep.EFFORT in s.steps) {
+                add { FitRow(stringResource(if (s.asksEffort) effortName(s.effort) else Res.string.plan_careful), remark = weak, onClick = { goTo(PlanStep.EFFORT) }) }
+            }
+            add {
+                FitRow(
+                    stringResource(Res.string.plan_strength_a_week), remark = if (s.wishes.hills) null else stringResource(Res.string.plan_no_hills),
+                    value = if (s.strengthPerWeek == 0) stringResource(Res.string.plan_none) else "${s.strengthPerWeek}", onClick = { goTo(PlanStep.EXTRAS) },
+                )
+            }
+            add { FitRow(stringResource(Res.string.plan_your_paces), remark = paces, onClick = { goTo(PlanStep.PACES) }) }
+        },
     )
 }
 
 @Composable
-private fun Label(text: String, modifier: Modifier = Modifier) =
+internal fun Label(text: String, modifier: Modifier = Modifier) =
     Text(text, modifier.padding(start = 4.dp, bottom = 6.dp), style = MaterialTheme.typography.bodyMedium, color = FitColors.Muted)
 
 @Composable
@@ -573,7 +755,7 @@ private fun PaceSheet(kind: PaceKind, s: PlanFormState, onUse: (Int) -> Unit, on
 
 /** Hours and minutes, or back to measuring it from your runs. */
 @Composable
-private fun MinutesSheet(title: String, initial: Int, maxHours: Int, onUse: (Int?) -> Unit, onDismiss: () -> Unit) {
+private fun MinutesSheet(title: String, initial: Int, maxHours: Int, onUse: (Int?) -> Unit, measured: Boolean = true, onDismiss: () -> Unit) {
     var total by remember { mutableIntStateOf(initial) }
     val words: UiText = TrainingFormat.hoursMinutes(total * 60)
     FitSheet(
@@ -583,7 +765,7 @@ private fun MinutesSheet(title: String, initial: Int, maxHours: Int, onUse: (Int
         draggable = false,
         buttons = { sheet ->
             FitPrimaryButton(stringResource(Res.string.pick_use, words.resolve()), { sheet.close { onUse(total) } }, Modifier.weight(1f).testTag(TestTags.PICK_USE))
-            FitSecondaryButton(stringResource(Res.string.plan_measure_it), { sheet.close { onUse(null) } }, container = FitColors.Field)
+            if (measured) FitSecondaryButton(stringResource(Res.string.plan_measure_it), { sheet.close { onUse(null) } }, container = FitColors.Field)
         },
     ) {
         val hours = remember { (0..maxHours).toList() }

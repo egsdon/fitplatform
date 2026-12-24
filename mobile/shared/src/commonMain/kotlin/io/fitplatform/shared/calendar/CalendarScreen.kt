@@ -41,6 +41,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.fitplatform.contracts.api.activity.Sport
+import io.fitplatform.contracts.api.plan.PlanFocus
 import io.fitplatform.contracts.api.plan.PlanStatus
 import io.fitplatform.contracts.api.plan.TrainingGoal
 import io.fitplatform.contracts.api.profile.UnitSystem
@@ -71,6 +72,11 @@ import io.fitplatform.domain.PlannedWorkout
 import io.fitplatform.shared.Dates
 import io.fitplatform.shared.UiText
 import io.fitplatform.shared.activities.ActivityFormat
+import io.fitplatform.shared.home.HomeViewModel
+import io.fitplatform.shared.home.WeekDone
+import io.fitplatform.shared.home.firstWords
+import io.fitplatform.shared.home.lookingBack
+import io.fitplatform.shared.home.todayHint
 import io.fitplatform.shared.joinedBy
 import io.fitplatform.shared.record.RecordSports
 import io.fitplatform.shared.resolve
@@ -144,17 +150,20 @@ import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
 
-/** Plan: a week at a time as a street of seven houses with the coming weeks up the road, or a month as circles with its weeks below. Without a plan, where the next one starts. */
+/** Plan, the page the app opens on: a week at a time as a street of seven houses with the coming weeks up the road, or a month as circles with its weeks below. Without a plan, where the next one starts. */
 @Composable
 fun CalendarScreen(
     onOpenWorkout: (String) -> Unit,
     onOpenActivity: (String) -> Unit,
     onOpenPlan: (String) -> Unit,
-    onNewPlan: (TrainingGoal) -> Unit,
+    onNewPlan: (PlanAim) -> Unit,
     onAllPlans: () -> Unit,
     onNewWorkout: (LocalDate) -> Unit,
     onRecord: () -> Unit,
     onOpenRace: (String) -> Unit,
+    onOpenWeek: (LocalDate) -> Unit,
+    onWatchYear: (Int) -> Unit,
+    onOpenSettings: () -> Unit,
 ) {
     val vm = koinViewModel<CalendarViewModel>()
     val s by vm.state.collectAsStateWithLifecycle()
@@ -164,21 +173,38 @@ fun CalendarScreen(
     var opened by rememberSaveable { mutableStateOf<String?>(null) }
 
     // Fetch whenever the tab comes back, so changes made on a workout's page or another device show.
+    val days = koinViewModel<HomeViewModel>()
+    val home by days.state.collectAsStateWithLifecycle()
     LifecycleResumeEffect(Unit) {
         vm.refresh()
         advisor.refresh()
+        days.refresh(calendar = false)
         onPauseOrDispose { }
+    }
+    LaunchedEffect(home.brought) {
+        if (home.brought > 0) {
+            vm.refresh()
+            advisor.refresh()
+        }
     }
     LaunchedEffect(adviceState.changed) { if (adviceState.changed > 0) vm.refresh() }
 
     val week = s.week
     val start = s.withoutPlan
     var goal by rememberSaveable { mutableStateOf(TrainingGoal.TEN_K) }
+    var focus by rememberSaveable { mutableStateOf<PlanFocus?>(null) }
+    val aim = PlanAim(goal, focus)
     val isMonth = s.mode == CalendarMode.MONTH
     val hasContent = if (isMonth) s.monthMondays.any { it in s.weeks } else week != null
 
     val street = remember(week, s.weekStart, s.today, s.currentPlan) { weekStreet(s.weekStart, week, s.today, s.currentPlan) }
     val stands = street.any { it.plot != Plot.Nothing }
+
+    val words = firstWords(home, onOpenSettings)
+    val lastMonday = TrainingFormat.monday(s.today).minus(DatePeriod(days = 7))
+    val weekDone = remember(s.weeks, s.currentPlan, s.today) { WeekDone.of(s.weeks[lastMonday], s.currentPlan, s.today) }
+    val back = lookingBack(days, home, weekDone, onOpenWeek, { vm.showWeek(lastMonday) }, onWatchYear)
+    val hint = todayHint(home, s.toDo)
 
     // The page of a plan just made opens at its top, not where the start page had been scrolled to.
     val list = rememberSaveable(start, saver = LazyListState.Saver) { LazyListState() }
@@ -188,7 +214,7 @@ fun CalendarScreen(
         sky = true,
         top = {
             when {
-                start && !stands -> PlanStartTop(goal)
+                start && !stands -> PlanStartTop(aim)
                 // Nothing known yet: no week to page from.
                 s.currentPlan == null && !start -> SkyTop(room = 196.dp)
                 isMonth -> SkyTop { Pager(s, vm::previous, vm::next) }
@@ -211,16 +237,31 @@ fun CalendarScreen(
         onRefresh = vm::refresh,
     ) {
         messagePart(s.message, s.messageIsError, vm::dismissMessage)
-        if (start) planStartParts(s, goal, titled = stands, { goal = it }, onNewPlan, onOpenWorkout)
+        words()
+        if (start) planStartParts(
+            s, aim, titled = stands,
+            onAim = {
+                goal = it.goal
+                focus = it.focus
+            },
+            onNewPlan, onOpenWorkout,
+        )
         if (s.currentPlan != null) adviceParts(adviceState, s.today, s.units, advisor)
+        s.toFeel?.let { w ->
+            part(key = "feeling") {
+                Box(Modifier.padding(bottom = 14.dp)) {
+                    FeelingCard("${Dates.weekday(w.scheduledOn.dayOfWeek).resolve()}, ${w.title.resolve()}", null, enabled = true) { f -> vm.setFeeling(w.id, f, advisor::refresh) }
+                }
+            }
+        }
         s.currentPlan?.takeIf { it.raceAhead(s.today, within = RACE_DAYS) }?.let { p -> part(key = "race") { Box(Modifier.padding(bottom = 14.dp)) { RaceCard(p, s.today) { onOpenRace(p.id) } } } }
         if (isMonth && s.currentPlan != null) part(key = "mode") { FitSecondaryButton(stringResource(Res.string.plan_back_to_week), { vm.setMode(CalendarMode.WEEK) }, Modifier.testTag(TestTags.MODE_WEEK), icon = FitIcons.ChevronLeft) }
         if (isMonth && s.currentPlan != null) part(key = "month", top = 12.dp) { FitCard(padding = PaddingValues(horizontal = 4.dp, vertical = 14.dp)) { MonthGrid(s, vm::openDay) } }
         when {
-            start -> Unit
+            start -> back()
             s.currentPlan == null && s.refreshing -> loadingPart()
             isMonth && hasContent -> monthParts(s, vm::showWeek)
-            !isMonth && week != null -> weekParts(week, s, stands, onOpenWorkout, onOpenPlan, onRecord, vm::showWeek)
+            !isMonth && week != null -> weekParts(week, s, stands, hint, back.takeIf { s.isCurrent }, onOpenWorkout, onOpenPlan, onRecord, vm::showWeek)
             !s.loaded || s.refreshing -> loadingPart()
             else -> part(key = "unavailable") {
                 EmptyState(
@@ -290,6 +331,9 @@ private fun LazyListScope.weekParts(
     week: CalendarWeek,
     s: CalendarUiState,
     stands: Boolean,
+    hint: String?,
+    /** What comes after today, on the week the page opens on. */
+    after: (LazyListScope.() -> Unit)?,
     onOpenWorkout: (String) -> Unit,
     onOpenPlan: (String) -> Unit,
     onRecord: () -> Unit,
@@ -297,7 +341,8 @@ private fun LazyListScope.weekParts(
 ) {
     val plan = s.currentPlan ?: return
     val now = week.days.firstOrNull { it.date == s.today }?.workouts.orEmpty().let { all -> all.firstOrNull { TrainingFormat.state(it, s.today) == WorkoutState.PLANNED } ?: all.firstOrNull() }
-    if (now != null) part(key = "today", top = 4.dp) { TodayCard(now, s, { onOpenWorkout(now.id) }, onRecord) }
+    if (now != null) part(key = "today", top = 4.dp) { TodayCard(now, s, hint, { onOpenWorkout(now.id) }, onRecord) }
+    after?.invoke(this)
     if (!stands) part(key = "starts", top = 12.dp) {
         Text(stringResource(Res.string.calendar_plan_starts, Dates.dayMonthLong(plan.startDate, s.today.year).resolve()), style = MaterialTheme.typography.bodyLarge, color = FitColors.Muted)
     }
@@ -312,7 +357,7 @@ private fun LazyListScope.weekParts(
 
 /** What today asks for, one tap from its start. */
 @Composable
-private fun TodayCard(w: PlannedWorkout, s: CalendarUiState, onOpen: () -> Unit, onRecord: () -> Unit) = FitCard(Modifier.testTag(TestTags.WORKOUT_CARD), onClick = onOpen) {
+private fun TodayCard(w: PlannedWorkout, s: CalendarUiState, hint: String?, onOpen: () -> Unit, onRecord: () -> Unit) = FitCard(Modifier.testTag(TestTags.WORKOUT_CARD), onClick = onOpen) {
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
         Column(Modifier.weight(1f)) {
             Text(stringResource(Res.string.plan_today, w.title.resolve()), style = MaterialTheme.typography.titleMedium)
@@ -321,6 +366,7 @@ private fun TodayCard(w: PlannedWorkout, s: CalendarUiState, onOpen: () -> Unit,
         if (TrainingFormat.state(w, s.today) != WorkoutState.PLANNED) DayStateMark(DayState.DONE.takeIf { TrainingFormat.state(w, s.today) == WorkoutState.DONE } ?: DayState.SKIPPED)
         else if (w.definition.sport in RecordSports) FitPrimaryButton(stringResource(Res.string.record_start), onRecord)
     }
+    if (hint != null && TrainingFormat.state(w, s.today) == WorkoutState.PLANNED) Text(hint, Modifier.padding(top = 10.dp), style = MaterialTheme.typography.bodyMedium)
 }
 
 /** What is on a day, or a workout to put there. */
@@ -345,7 +391,7 @@ internal fun planWeek(plan: PlanSummary, monday: LocalDate): Pair<Int, Int> {
 
 @Composable
 private fun PlanCard(plan: PlanSummary, week: CalendarWeek, today: LocalDate, onOpenPlan: (String) -> Unit) {
-    val title = TrainingFormat.planTitle(plan.goal).resolve()
+    val title = TrainingFormat.planTitle(plan.goal, plan.focus).resolve()
     val ends = plan.raceDate?.let { uiText(Res.string.plan_race_on, Dates.dayMonthLong(it, today.year)) } ?: uiText(Res.string.calendar_plan_until, Dates.dayMonthLong(plan.endDate, today.year))
     val phase = week.phase?.takeIf { week.planId == plan.id }?.let { uiText(Res.string.calendar_phase, TrainingFormat.phase(it)) }
     val paused = if (plan.status == PlanStatus.PAUSED) uiText(Res.string.plan_paused_since_short, Dates.dayMonthLong(plan.pausedOn ?: today)) else null

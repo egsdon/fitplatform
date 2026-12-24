@@ -15,13 +15,13 @@ import kotlin.math.roundToInt
  * without them at heart-rate zones 2, 4 and 5. Race pace only appears when there is a goal pace. Every session is
  * timed, so its duration is always known.
  */
-internal class WorkoutLibrary(private val paces: Paces?, private val goalPaceSecondsPerKm: Int?) {
+internal class WorkoutLibrary(private val paces: Paces?, private val goalPaceSecondsPerKm: Int?, private val strides: Boolean = true) {
     private val easyTarget: StepTarget = paces?.let { StepTarget.Pace(it.easy, EASY_TOLERANCE) } ?: StepTarget.HeartRateZone(2)
     private val thresholdTarget: StepTarget = paces?.let { StepTarget.Pace(it.tempo, PACE_TOLERANCE) } ?: StepTarget.HeartRateZone(4)
     private val intervalTarget: StepTarget = paces?.let { StepTarget.Pace(it.interval, PACE_TOLERANCE) } ?: StepTarget.HeartRateZone(5)
 
     /** Strides need a pace: at heart rate they would be over before the heart rate rose. */
-    val hasStrides: Boolean get() = paces != null
+    val hasStrides: Boolean get() = strides && paces != null
 
     fun easy(seconds: Int, strides: Boolean = false): WorkoutDefinition {
         if (!strides || !hasStrides || seconds < MIN_EASY_WITH_STRIDES) return run("Easy run", WorkoutStep.Single(StepIntent.ACTIVE, StepDuration.Time(seconds), easyTarget))
@@ -33,6 +33,21 @@ internal class WorkoutLibrary(private val paces: Paces?, private val goalPaceSec
                 listOf(
                     WorkoutStep.Single(StepIntent.ACTIVE, StepDuration.Time(STRIDE_SECONDS), StepTarget.Pace(paces!!.interval, 10), notes = "Quick and relaxed, not a sprint"),
                     WorkoutStep.Single(StepIntent.RECOVERY, StepDuration.Time(STRIDE_RECOVERY_SECONDS), notes = "Walk or jog"),
+                ),
+            ),
+        )
+    }
+
+    /** Four minutes of easy running and one of walking, in turns: the first weeks after a long break. */
+    fun runWalk(seconds: Int): WorkoutDefinition {
+        val turns = seconds / (RUN_PIECE + WALK_PIECE)
+        return run(
+            "Walk and run $turns × ${WorkoutText.time(RUN_PIECE)}",
+            WorkoutStep.Repeat(
+                turns,
+                listOf(
+                    WorkoutStep.Single(StepIntent.ACTIVE, StepDuration.Time(RUN_PIECE), easyTarget),
+                    WorkoutStep.Single(StepIntent.RECOVERY, StepDuration.Time(WALK_PIECE), notes = WorkoutStep.WALK),
                 ),
             ),
         )
@@ -69,9 +84,20 @@ internal class WorkoutLibrary(private val paces: Paces?, private val goalPaceSec
     /** Short climbs for strength and stride, before the fast work on the flat. The range is wide, from easy to interval pace: the hill sets the speed. */
     fun hills(workSeconds: Int, progress: Double): WorkoutDefinition {
         val rep = pick(HILL_REPS, progress)
-        val reps = (workSeconds / rep).coerceIn(HILLS_MIN, HILLS_MAX)
+        val reps = (workSeconds / rep).coerceIn(SHORT_MIN, SHORT_MAX)
         val target = paces?.let { StepTarget.Pace((it.interval + it.easy) / 2, max(PACE_TOLERANCE, (it.easy - it.interval) / 2)) } ?: StepTarget.HeartRateZone(4)
         return repeats("Hills $reps × ${WorkoutText.time(rep)}", reps, rep, target, rep * 2, "Uphill, strong and upright. No hill: run it quick on the flat", "Jog back down")
+    }
+
+    /**
+     * Short and quicker than intervals, with a long rest: for speed and an easy stride, not to get tired. Without
+     * paces it goes by feel, as the heart rate comes too late to say anything.
+     */
+    fun fast(workSeconds: Int, progress: Double): WorkoutDefinition {
+        val rep = pick(HILL_REPS, progress)
+        val reps = (workSeconds / rep).coerceIn(SHORT_MIN, SHORT_MAX)
+        val target = paces?.let { StepTarget.Pace(fastPace(it), FAST_TOLERANCE) } ?: StepTarget.Open
+        return repeats("Fast repeats $reps × ${WorkoutText.time(rep)}", reps, rep, target, rep * 2, "Quick and relaxed, not a sprint", "Walk or jog")
     }
 
     /** Repeats at the race's own pace, longer as the race comes nearer. */
@@ -166,8 +192,16 @@ internal class WorkoutLibrary(private val paces: Paces?, private val goalPaceSec
         const val THRESHOLD_RECOVERY = 2 * 60
         const val RACE_PACE_RECOVERY = 2 * 60
         const val INTERVALS_MIN = 3
-        const val HILLS_MIN = 6
-        const val HILLS_MAX = 10
+
+        /** How many hills or fast repeats. */
+        const val SHORT_MIN = 6
+        const val SHORT_MAX = 10
+        const val FAST_TOLERANCE = 10
+        const val RUN_PIECE = 4 * 60
+        const val WALK_PIECE = 60
+
+        /** A little quicker than interval pace. */
+        fun fastPace(paces: Paces): Int = (paces.interval - 10).coerceAtLeast(Paces.RANGE.first)
         const val OPENER_WARMUP = 10 * 60
         const val OPENER_COOLDOWN = 5 * 60
 

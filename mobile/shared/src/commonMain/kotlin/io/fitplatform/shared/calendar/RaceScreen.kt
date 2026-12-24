@@ -172,7 +172,7 @@ private fun RaceTop(p: PlanSummary, race: LocalDate, s: RaceUiState) {
     val sky = remember(race, progress, s.zone, s.place, s.weather, living) { Race.sky(race, progress, s.zone, s.place, s.weather, living) }
     val at = 0.06f + (GoalFlag.at - 0.06f) * progress
     SkyTop(
-        Modifier.testTag(TestTags.RACE_TOP), goalHills(p.goal), room = 190.dp, sky = sky,
+        Modifier.testTag(TestTags.RACE_TOP), goalHills(PlanAim(p.goal)), room = 190.dp, sky = sky,
         lines = remember(at) { listOf(SkyLine(TrailColor, to = GoalFlag.at, dotted = true), SkyLine(FitColors.Accent, to = at)) },
         dots = remember(at) { listOf(GoalFlag, SkyDot(at, 8.dp, FitColors.Accent, pulse = true)) },
         gone = rememberGoing(at),

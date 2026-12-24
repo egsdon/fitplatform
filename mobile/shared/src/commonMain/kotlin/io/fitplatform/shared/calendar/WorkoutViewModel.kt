@@ -3,6 +3,7 @@ package io.fitplatform.shared.calendar
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import io.fitplatform.contracts.api.coach.HeartRateZoneDto
+import io.fitplatform.contracts.api.plan.RunFeeling
 import io.fitplatform.contracts.api.plan.ScheduledWorkoutStatus
 import io.fitplatform.contracts.api.profile.UnitSystem
 import io.fitplatform.domain.ActivityRepository
@@ -113,6 +114,8 @@ class WorkoutViewModel(
     fun skip() = change { training.skip(id) }
 
     fun unskip() = change { training.unskip(id) }
+
+    fun setFeeling(feeling: RunFeeling) = change { training.setFeeling(id, feeling) }
 
     fun move(to: LocalDate) {
         val workout = _state.value.workout ?: return

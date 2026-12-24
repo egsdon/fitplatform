@@ -63,14 +63,19 @@ class SmokeTest {
         nothingScrolls("the sign-in screen")
         signIn()
 
+        // The app opens on Plan: none yet, so the page for starting one.
+        await(hasTestTag(TestTags.planGoal("FIVE_K")), "the start of a plan on Plan")
+        audit.check("the start of a plan")
+
         // Town: no plan yet, so today's card offers one.
+        compose.onNodeWithTag(TestTags.tab("Town")).performClick()
         // Scrolled to and seen in one go: cards that arrive above it push it off the screen again.
         waitFor("today on Town", TIMEOUT_MS) { runCatching { scrollTo(TestTags.HOME_TODAY) }.isSuccess }
         compose.waitForIdle()
         audit.check("today on Town")
 
         // A run starts from every tab, whatever today holds. Nothing is recorded here.
-        for (tab in listOf("Town", "Plan", "Feed", "You")) {
+        for (tab in listOf("Plan", "Feed", "Town", "You")) {
             compose.onNodeWithTag(TestTags.tab(tab)).performClick()
             compose.onNodeWithTag(TestTags.RECORD).performClick()
             await(hasTestTag(TestTags.RECORD_OPTIONS), "the page a run starts on, from $tab")
@@ -138,17 +143,26 @@ class SmokeTest {
         compose.onNodeWithTag(TestTags.BACK).performClick()
         awaitGone(hasTestTag(TestTags.EDIT_WORKOUT), "the workout's page to close")
 
-        // A plan to get fitter: its goal is picked on Plan, the other answers are filled in already.
-        scrollTo(TestTags.planGoal("GENERAL_FITNESS"))
-        compose.onNodeWithTag(TestTags.planGoal("GENERAL_FITNESS")).performClick()
+        // A plan for VO2max: what it is for is picked on Plan, the other answers are filled in already.
+        scrollTo(TestTags.planGoal("VO2MAX"))
+        compose.onNodeWithTag(TestTags.planGoal("VO2MAX")).performClick()
         scrollTo(TestTags.NEW_PLAN)
         compose.onNodeWithTag(TestTags.NEW_PLAN).performClick()
-        repeat(3) { i ->
-            await(hasContentDescription("Step ${i + 2} of 5"), "question ${i + 2} of a new plan")
+        repeat(6) { i ->
+            await(hasContentDescription("Step ${i + 2} of 8"), "question ${i + 2} of a new plan")
+            compose.waitForIdle()
+            audit.check("question ${i + 2} of a new plan")
             scrollTo(TestTags.PLAN_NEXT)
             compose.onNodeWithTag(TestTags.PLAN_NEXT).performClick()
         }
-        await(hasContentDescription("Step 5 of 5"), "the last question of a new plan")
+        await(hasContentDescription("Step 8 of 8"), "all the answers of a new plan")
+        // An answer leads back to its question, and on from there to the answers again.
+        scrollTo(TestTags.planAnswer("WEEK"))
+        compose.onNodeWithTag(TestTags.planAnswer("WEEK")).performClick()
+        await(hasContentDescription("Step 4 of 8"), "your week again")
+        scrollTo(TestTags.PLAN_NEXT)
+        compose.onNodeWithTag(TestTags.PLAN_NEXT).performClick()
+        await(hasContentDescription("Step 8 of 8"), "all the answers again")
         scrollTo(TestTags.CREATE_DRAFT)
         compose.onNodeWithTag(TestTags.CREATE_DRAFT).performClick()
         awaitGone(hasTestTag(TestTags.CREATE_DRAFT), "the draft")
@@ -189,7 +203,7 @@ class SmokeTest {
         // Sign out, sign back in: the weight is still there.
         signOut()
         signIn()
-        await(hasTestTag(TestTags.tab("Town")), "Town after signing in again")
+        await(hasTestTag(TestTags.tab("Plan")), "Plan after signing in again")
         openProfile()
         scrollTo(TestTags.WEIGHT)
         await(hasTestTag(TestTags.WEIGHT) and hasText(weight, substring = true), "the saved weight after signing in again")

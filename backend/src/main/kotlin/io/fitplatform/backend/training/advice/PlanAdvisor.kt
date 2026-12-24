@@ -6,7 +6,11 @@ import io.fitplatform.backend.training.engine.WorkoutLibrary
 import io.fitplatform.backend.training.monday
 import io.fitplatform.contracts.api.activity.Sport
 import io.fitplatform.contracts.api.plan.AdviceKind
+import io.fitplatform.contracts.api.plan.PlanEffort
+import io.fitplatform.contracts.api.plan.PlanFocus
 import io.fitplatform.contracts.api.plan.PlanInputsDto
+import io.fitplatform.contracts.api.plan.PlanWishesDto
+import io.fitplatform.contracts.api.plan.RunFeeling
 import io.fitplatform.contracts.api.plan.RunningZonesDto
 import io.fitplatform.contracts.api.plan.ScheduledWorkoutDto
 import io.fitplatform.contracts.api.plan.ScheduledWorkoutKind
@@ -18,13 +22,13 @@ import io.fitplatform.contracts.workout.StepIntent
 import io.fitplatform.contracts.workout.StepTarget
 import io.fitplatform.contracts.workout.WorkoutDefinition
 import io.fitplatform.contracts.workout.WorkoutStep
+import kotlin.math.abs
+import kotlin.math.roundToInt
 import kotlinx.datetime.DateTimeUnit
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.isoDayNumber
 import kotlinx.datetime.minus
 import kotlinx.datetime.plus
-import kotlin.math.abs
-import kotlin.math.roundToInt
 
 /** What would change about one workout. */
 sealed interface PlanChange {
@@ -63,6 +67,15 @@ data class PaceSession(
     val calm: Boolean,
 )
 
+/** A whole week of the plan: the running it had, and the running that was done. */
+data class PlannedAndRun(val plannedSeconds: Int, val ranSeconds: Int)
+
+/** How a harder or long run of the plan felt. */
+data class FeltRun(val on: LocalDate, val feeling: RunFeeling)
+
+/** The rest of the plan built anew: with these [wishes], from [share] of what is run now. */
+data class Reshape(val wishes: PlanWishesDto, val share: Double = 1.0)
+
 /** The plan and the days around today. */
 class AdviceInput(
     val today: LocalDate,
@@ -81,9 +94,24 @@ class AdviceInput(
     /** What was answered before, by subject, and when. */
     val answered: Map<String, LocalDate>,
     val maxHr: Int?,
+    /** The last two whole weeks, when both were in the plan as it is now and without days off. */
+    val lately: List<PlannedAndRun> = emptyList(),
+    /** Oldest first. */
+    val felt: List<FeltRun> = emptyList(),
+    /** The Monday the plan could be built anew from; null when it can't, or for an app that doesn't know of it. */
+    val from: LocalDate? = null,
 )
 
-class Advice(val kind: AdviceKind, val subject: String, val changes: List<PlanChange> = emptyList(), val paces: Paces? = null)
+class Advice(
+    val kind: AdviceKind,
+    val subject: String,
+    val changes: List<PlanChange> = emptyList(),
+    val paces: Paces? = null,
+    val reshape: Reshape? = null,
+    /** For [AdviceKind.FIT_TO_RUNS]: seconds planned and run in the last two weeks. */
+    val planned: Int? = null,
+    val ran: Int? = null,
+)
 
 /**
  * When the plan suggests changing itself, from fixed rules: one suggestion at a time, the most pressing first.
@@ -95,6 +123,10 @@ class Advice(val kind: AdviceKind, val subject: String, val changes: List<PlanCh
  *   run's place; without room it is let go. A missed easy run isn't worth a word.
  * - **Paces:** the last three sessions at the plan's paces were all faster than asked at a normal heart rate, or all
  *   slower.
+ * - **Much less run than planned:** under [FIT_BELOW] of two whole weeks. The rest is built anew from what is run now.
+ * - **How it felt:** two of the last three harder or long runs too hard, and the rest gets a step easier; all three
+ *   easy with nothing missed, and it gets a step harder. Trials that adjusted training to how runners recover had
+ *   better results than fixed programs (Nuuttila et al., 2022).
  *
  * Demanding days (hard, long or a race) never end up next to each other, no week gets more than [MAX_HARD] hard
  * sessions or loses its last rest day, and easier weeks stay easy. What wasn't measured suggests nothing.
@@ -115,6 +147,17 @@ object PlanAdvisor {
     const val EASY_MIN_SECONDS = 20 * 60
 
     const val PACE_SESSIONS = 3
+    /** The part of the planned running below which the plan no longer fits, and how long a no to that holds. */
+    const val FIT_BELOW = 0.65
+    const val FIT_WEEKS = 2
+    const val FIT_AGAIN_DAYS = 14
+
+    const val FELT_RUNS = 3
+    const val FELT_HARD = 2
+
+    /** What is left of the running for someone whose plan is the easiest already and still too hard. */
+    const val LESS = 0.9
+
     const val FASTER_BY = 6.0
     const val SLOWER_BY = 8.0
 
@@ -124,7 +167,39 @@ object PlanAdvisor {
     fun missedSubject(workoutId: String) = "MISSED:$workoutId"
     fun pacesSubject(planId: String) = "PACES:$planId"
 
-    fun advise(input: AdviceInput): Advice? = roughNight(input) ?: missed(input) ?: paces(input)
+    fun fitSubject(planId: String) = "FIT:$planId"
+    fun feltSubject(planId: String) = "FELT:$planId"
+
+    fun advise(input: AdviceInput): Advice? = roughNight(input) ?: fitToRuns(input) ?: missed(input) ?: felt(input) ?: paces(input)
+
+    fun fitToRuns(i: AdviceInput): Advice? {
+        if (i.from == null || i.lately.size < FIT_WEEKS) return null
+        val subject = fitSubject(i.planId)
+        if (i.answered[subject]?.let { i.today <= it.plus(FIT_AGAIN_DAYS - 1, DateTimeUnit.DAY) } == true) return null
+        val planned = i.lately.sumOf { it.plannedSeconds }
+        val ran = i.lately.sumOf { it.ranSeconds }
+        if (ran >= FIT_BELOW * planned) return null
+        return Advice(AdviceKind.FIT_TO_RUNS, subject, reshape = Reshape(i.inputs.wishes), planned = planned, ran = ran)
+    }
+
+    fun felt(i: AdviceInput): Advice? {
+        if (i.from == null) return null
+        val subject = feltSubject(i.planId)
+        val answered = i.answered[subject]
+        val last = i.felt.filter { answered == null || it.on > answered }.takeLast(FELT_RUNS)
+        if (last.size < FELT_RUNS) return null
+        val wishes = i.inputs.wishes
+        if (last.count { it.feeling == RunFeeling.HARD } >= FELT_HARD) {
+            val lower = PlanEffort.entries.getOrNull(wishes.effort.ordinal - 1)
+            val reshape = if (lower != null) Reshape(wishes.copy(effort = lower)) else Reshape(wishes, LESS)
+            return Advice(AdviceKind.EASIER_PLAN, subject, reshape = reshape)
+        }
+        val higher = PlanEffort.entries.getOrNull(wishes.effort.ordinal + 1) ?: return null
+        val careful = wishes.hurts || i.inputs.focus == PlanFocus.COMEBACK || i.inputs.focus == PlanFocus.MAINTAIN
+        val missed = i.workouts.any { it.planId == i.planId && it.open && it.scheduledOn < i.today }
+        if (careful || missed || last.any { it.feeling != RunFeeling.EASY }) return null
+        return Advice(AdviceKind.HARDER_PLAN, subject, reshape = Reshape(wishes.copy(effort = higher)))
+    }
 
     fun roughNight(i: AdviceInput): Advice? {
         val subject = easeSubject(i.today)
@@ -222,7 +297,7 @@ object PlanAdvisor {
     /** The paces a plan's sessions use, the chosen ones first: see [WorkoutLibrary]. */
     private fun derived(p: Paces) = listOf(
         p.easy, p.tempo, p.interval, (p.interval + p.easy) / 2, (p.interval + p.tempo) / 2,
-        p.tempo + (p.easy - p.tempo) / 3, p.tempo + (p.easy - p.tempo) / 10,
+        p.tempo + (p.easy - p.tempo) / 3, p.tempo + (p.easy - p.tempo) / 10, WorkoutLibrary.fastPace(p),
     )
 
     private val ScheduledWorkoutDto.open: Boolean get() = status == ScheduledWorkoutStatus.PLANNED

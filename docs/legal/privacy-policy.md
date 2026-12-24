@@ -17,7 +17,7 @@ In short:
 - **Your profile**, if you fill it in: birth date, sex, height, weight, heart rates, units and rest days.
 - **Your activities:** time, distance, the route (GPS), pace, heart rate, cadence, power, height, calories, the device's name, the original file, your notes and your pictures.
 - **From your phone's health app** (Apple Health or Health Connect), only if you switch it on: sleep, heart rate variability, resting heart rate, steps and weight by day, and activities other watches recorded.
-- **Your training:** plans, workouts, strength sets, shoes, journeys and letters to yourself.
+- **Your training:** plans, workouts, how hard they felt, whether something hurts, strength sets, shoes, journeys and letters to yourself.
 - **Safety link**, only if you make one: how your run goes and where you were last. It is gone 24 hours after the run.
 - **Friends:** who follows you and whom you follow, your crew, cheers, comments, races and relays, segments you made, awards of past seasons, and whom you blocked. Also the bets, found treasures and birthday wishes from before these left the app.
 - **Reports:** what you report about someone, with their words, for whoever looks after the server.
@@ -25,7 +25,7 @@ In short:
 - **Crash reports:** when the app stops by itself, the kind of error, where in the code it was, the app's version, and your phone's model and system, for 90 days. The app sends this by itself, so that we can fix it.
 - **For the app to work:** sign-ins (as hashes), your phone's push address, and for 24 hours a fingerprint of each change, so that a bad connection doesn't do it twice.
 
-**Health data.** Heart rate, weight, sleep and the like are health data. We use them only to show and plan your training, only because you agreed to that in the app, and never for advertising. You can take it back at any time by deleting the values or your account; switching the phone's health app off deletes the days that came from it. What we read from Apple Health or Health Connect goes to nobody else.
+**Health data.** Heart rate, weight, sleep, pain and the like are health data. We use them only to show and plan your training, only because you agreed to that in the app, and never for advertising. You can take it back at any time by deleting the values or your account; switching the phone's health app off deletes the days that came from it. What we read from Apple Health or Health Connect goes to nobody else.
 
 **Location.** The app uses it while you record, also with the screen off, and when you look for a route near you. At no other time.
 

@@ -14,6 +14,8 @@ import io.fitplatform.contracts.api.plan.PlanDto
 import io.fitplatform.contracts.api.plan.PlanLengthDto
 import io.fitplatform.contracts.api.plan.PlanSummaryDto
 import io.fitplatform.contracts.api.plan.PlanWeekDto
+import io.fitplatform.contracts.api.plan.ReshapePlanRequest
+import io.fitplatform.contracts.api.plan.RunFeeling
 import io.fitplatform.contracts.api.plan.RunningZonesDto
 import io.fitplatform.contracts.api.plan.ScheduledWorkoutDto
 import io.fitplatform.contracts.api.plan.TrainingGoal
@@ -123,6 +125,8 @@ class TrainingRepositoryImpl(
 
     override suspend fun unskip(id: String) = workoutCall(id) { api.unskipWorkout(id) }
 
+    override suspend fun setFeeling(id: String, feeling: RunFeeling) = workoutCall(id) { api.setWorkoutFeeling(id, feeling) }
+
     override suspend fun move(id: String, to: LocalDate, expectedVersion: Long) =
         workoutCall(id) { api.updateScheduledWorkout(id, UpdateScheduledWorkoutRequest(scheduledOn = to), expectedVersion) }
 
@@ -201,6 +205,10 @@ class TrainingRepositoryImpl(
                 currentWeeklySeconds = input.currentWeeklySeconds,
                 longestRecentRunSeconds = input.longestRecentRunSeconds,
                 paces = input.paces,
+                focus = input.focus,
+                wishes = input.wishes,
+                away = input.away,
+                usualWeeklySeconds = input.usualWeeklySeconds,
             ),
         )
     }.map { it.toDomain() }
@@ -212,6 +220,8 @@ class TrainingRepositoryImpl(
     override suspend fun resume(id: String): Outcome<Plan> = apiCall { api.resumePlan(id) }.map { it.toDomain() }
 
     override suspend fun setStrength(id: String, perWeek: Int): Outcome<Plan> = apiCall { api.setPlanStrength(id, perWeek) }.map { it.toDomain() }
+
+    override suspend fun reshape(id: String, change: ReshapePlanRequest): Outcome<Plan> = apiCall { api.reshapePlan(id, change) }.map { it.toDomain() }
 
     override suspend fun runningZones(): Outcome<RunningZonesDto> = apiCall { api.runningZones() }
 
@@ -319,6 +329,9 @@ private fun AdviceDto.toDomain() = PlanAdvice(
     night = night,
     pacesNow = pacesNow,
     pacesNew = pacesNew,
+    plannedSeconds = plannedSeconds,
+    ranSeconds = ranSeconds,
+    from = from,
 )
 
 internal fun VolumeDto.toDomain() = Volume(seconds, meters, complete)
@@ -337,6 +350,7 @@ internal fun ScheduledWorkoutDto.toDomain() = PlannedWorkout(
     compliance = compliance,
     suggestedActivityId = suggestedActivityId,
     version = version,
+    feeling = feeling,
 )
 
 internal fun CalendarWeekDto.toDomain() = CalendarWeek(
@@ -359,6 +373,7 @@ internal fun PlanSummaryDto.toDomain() = PlanSummary(
     endDate = endDate,
     pausedOn = pausedOn,
     version = version,
+    focus = focus,
 )
 
 internal fun PlanWeekDto.toDomain() = PlanWeek(index, startsOn, phase, planned.toDomain(), actual.toDomain(), workouts.map { it.toDomain() })

@@ -14,6 +14,7 @@ import io.fitplatform.contracts.api.plan.PlanInputsDto
 import io.fitplatform.contracts.api.plan.PlanStatus
 import io.fitplatform.contracts.api.plan.PlanSummaryDto
 import io.fitplatform.contracts.api.plan.PlanWarningDto
+import io.fitplatform.contracts.api.plan.RunFeeling
 import io.fitplatform.contracts.api.plan.ScheduledWorkoutDto
 import io.fitplatform.contracts.api.plan.ScheduledWorkoutKind
 import io.fitplatform.contracts.api.plan.ScheduledWorkoutStatus
@@ -22,16 +23,16 @@ import io.fitplatform.contracts.api.plan.TrainingPhase
 import io.fitplatform.contracts.api.plan.WorkoutRole
 import io.fitplatform.contracts.workout.WorkoutDefinition
 import io.fitplatform.contracts.workout.WorkoutEstimate
+import java.sql.ResultSet
 import java.sql.Types
+import java.util.UUID
+import kotlin.time.Instant
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.toJavaLocalDate
 import kotlinx.datetime.toKotlinLocalDate
 import kotlinx.serialization.builtins.ListSerializer
 import org.springframework.jdbc.core.simple.JdbcClient
 import org.springframework.stereotype.Repository
-import java.sql.ResultSet
-import java.util.UUID
-import kotlin.time.Instant
 
 class PlanRow(
     val id: UUID,
@@ -54,7 +55,7 @@ class PlanRow(
 ) {
     fun summary() = PlanSummaryDto(
         id.toString(), status, goal, raceDate, targetTimeSeconds, goalPaceSecondsPerKm, startDate, endDate, pausedOn,
-        createdAt, approvedAt, version,
+        createdAt, approvedAt, version, inputs.focus,
     )
 }
 
@@ -102,16 +103,36 @@ class PlanRepository(private val jdbc: JdbcClient) {
             .param("generator", plan.generator).param("generatorVersion", plan.generatorVersion)
             .param("now", now.toOffsetDateTime())
             .update()
-        weeks.forEach { w ->
-            jdbc.sql(
-                """
-                insert into training_week (plan_id, week_index, starts_on, phase, planned_duration_s, planned_distance_m, planned_load)
-                values (:plan, :index, :starts, :phase, :seconds, :meters, :load)
-                """,
-            ).param("plan", plan.id).param("index", w.index).param("starts", w.startsOn.toJavaLocalDate())
-                .param("phase", w.phase.name).param("seconds", w.seconds).param("meters", w.meters).param("load", w.load)
-                .update()
-        }
+        insertWeeks(plan.id, weeks)
+        workouts.forEach { insertWorkout(Uuid7.next(), plan.userId, plan.id, it, now, lock = false) }
+    }
+
+    private fun insertWeeks(planId: UUID, weeks: List<NewWeek>) = weeks.forEach { w ->
+        jdbc.sql(
+            """
+            insert into training_week (plan_id, week_index, starts_on, phase, planned_duration_s, planned_distance_m, planned_load)
+            values (:plan, :index, :starts, :phase, :seconds, :meters, :load)
+            """,
+        ).param("plan", planId).param("index", w.index).param("starts", w.startsOn.toJavaLocalDate())
+            .param("phase", w.phase.name).param("seconds", w.seconds).param("meters", w.meters).param("load", w.load)
+            .update()
+    }
+
+    /**
+     * Puts [weeks] and [workouts] in the place of the plan's from [from], a Monday, on. What was done stays, and so does
+     * the race, which others may hold on to.
+     */
+    fun replaceFrom(plan: PlanRow, from: LocalDate, weeks: List<NewWeek>, workouts: List<NewWorkout>, now: Instant) {
+        jdbc.lockUserChanges(plan.userId)
+        jdbc.sql(
+            """
+            update scheduled_workout set deleted_at = :now, updated_at = :now, version = version + 1, change_seq = nextval('sync_seq')
+            where plan_id = :p and deleted_at is null and status <> 'COMPLETED' and kind <> 'RACE' and scheduled_on >= :from
+            """,
+        ).param("p", plan.id).param("from", from.toJavaLocalDate()).param("now", now.toOffsetDateTime()).update()
+        jdbc.sql("delete from training_week where plan_id = :p and starts_on >= :from")
+            .param("p", plan.id).param("from", from.toJavaLocalDate()).update()
+        insertWeeks(plan.id, weeks)
         workouts.forEach { insertWorkout(Uuid7.next(), plan.userId, plan.id, it, now, lock = false) }
     }
 
@@ -169,15 +190,16 @@ class PlanRepository(private val jdbc: JdbcClient) {
         touchWorkoutsOfPlan(plan.id)
     }
 
-    /** The paces a plan aims at from now on; its workouts are changed one by one. */
-    fun updateInputs(plan: PlanRow, inputs: PlanInputsDto, now: Instant) {
+    /** What a plan is built from from now on; its workouts are changed one by one. */
+    fun updateInputs(plan: PlanRow, inputs: PlanInputsDto, now: Instant, warnings: List<PlanWarningDto> = plan.warnings, generatorVersion: String = plan.generatorVersion) {
         jdbc.lockUserChanges(plan.userId)
         jdbc.sql(
             """
-            update training_plan set inputs = cast(:inputs as jsonb), updated_at = :now, version = version + 1,
-              change_seq = nextval('sync_seq') where id = :id
+            update training_plan set inputs = cast(:inputs as jsonb), warnings = cast(:warnings as jsonb), generator_version = :generator,
+              updated_at = :now, version = version + 1, change_seq = nextval('sync_seq') where id = :id
             """,
         ).param("id", plan.id).param("inputs", ContractsJson.encodeToString(PlanInputsDto.serializer(), inputs))
+            .param("warnings", ContractsJson.encodeToString(warningsSerializer, warnings)).param("generator", generatorVersion)
             .param("now", now.toOffsetDateTime()).update()
     }
 
@@ -329,6 +351,16 @@ class PlanRepository(private val jdbc: JdbcClient) {
         ).param("id", id).param("u", userId).param("status", status.name).param("now", now.toOffsetDateTime()).update()
     }
 
+    fun setFeeling(userId: UUID, id: UUID, feeling: RunFeeling?, now: Instant) {
+        jdbc.lockUserChanges(userId)
+        jdbc.sql(
+            """
+            update scheduled_workout set feeling = :feeling, updated_at = :now, version = version + 1, change_seq = nextval('sync_seq')
+            where id = :id and user_id = :u
+            """,
+        ).param("id", id).param("u", userId).param("feeling", feeling?.name, Types.VARCHAR).param("now", now.toOffsetDateTime()).update()
+    }
+
     fun deleteWorkout(userId: UUID, id: UUID, now: Instant) {
         jdbc.lockUserChanges(userId)
         jdbc.sql(
@@ -369,7 +401,7 @@ class PlanRepository(private val jdbc: JdbcClient) {
         jdbc.sql(
             """
             update scheduled_workout set status = :status, completed_activity_id = :a, matched_by = :by, matched_at = :at,
-              compliance = cast(:compliance as jsonb), updated_at = :now, version = version + 1, change_seq = nextval('sync_seq')
+              compliance = cast(:compliance as jsonb), feeling = case when :status = 'COMPLETED' then feeling end, updated_at = :now, version = version + 1, change_seq = nextval('sync_seq')
             where id = :id and user_id = :u
             """,
         )
@@ -424,7 +456,7 @@ class PlanRepository(private val jdbc: JdbcClient) {
         jdbc.sql(
             """
             update scheduled_workout set status = 'PLANNED', completed_activity_id = null, matched_by = null, matched_at = null,
-              compliance = null, updated_at = :now, version = version + 1, change_seq = nextval('sync_seq')
+              compliance = null, feeling = null, updated_at = :now, version = version + 1, change_seq = nextval('sync_seq')
             where user_id = :u and completed_activity_id = :a
             """,
         ).param("u", userId).param("a", activityId).param("now", now.toOffsetDateTime()).update()
@@ -499,6 +531,7 @@ class PlanRepository(private val jdbc: JdbcClient) {
         status = ScheduledWorkoutStatus.valueOf(getString("status")),
         completedActivityId = getObject("completed_activity_id", UUID::class.java)?.toString(),
         matchedBy = getString("matched_by")?.let(MatchMethod::valueOf),
+        feeling = getString("feeling")?.let(RunFeeling::valueOf),
         compliance = getString("compliance_summary")?.let { ContractsJson.decodeFromString(ComplianceSummaryDto.serializer(), it) },
         version = getLong("version"),
         updatedAt = instant("updated_at"),

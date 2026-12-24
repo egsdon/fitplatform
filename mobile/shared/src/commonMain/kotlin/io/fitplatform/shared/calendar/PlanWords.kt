@@ -22,10 +22,15 @@ import io.fitplatform.shared.resources.plan_effort_5k
 import io.fitplatform.shared.resources.plan_effort_half
 import io.fitplatform.shared.resources.plan_effort_marathon
 import io.fitplatform.shared.resources.plan_effort_race
+import io.fitplatform.shared.resources.plan_fast
 import io.fitplatform.shared.resources.plan_first_5k
 import io.fitplatform.shared.resources.plan_hills
 import io.fitplatform.shared.resources.plan_intervals
 import io.fitplatform.shared.resources.plan_long_finish
+import io.fitplatform.shared.resources.plan_note_fast
+import io.fitplatform.shared.resources.plan_note_jog_down
+import io.fitplatform.shared.resources.plan_note_uphill
+import io.fitplatform.shared.resources.plan_note_walk_jog
 import io.fitplatform.shared.resources.plan_race_10k
 import io.fitplatform.shared.resources.plan_race_5k
 import io.fitplatform.shared.resources.plan_race_repeats
@@ -70,6 +75,7 @@ internal object PlanWords {
         Regex("Threshold (\\d+) × (.+)") to Res.string.plan_threshold,
         Regex("Intervals (\\d+) × (.+)") to Res.string.plan_intervals,
         Regex("Hills (\\d+) × (.+)") to Res.string.plan_hills,
+        Regex("Fast repeats (\\d+) × (.+)") to Res.string.plan_fast,
         Regex("Sharpen (\\d+) × (.+)") to Res.string.plan_sharpen,
         Regex("(\\d+) × (.+) at (.+)") to Res.string.plan_race_repeats,
         Regex("Run (\\d.*)") to Res.string.plan_run,
@@ -85,6 +91,10 @@ internal object PlanWords {
     )
 
     private val notes = mapOf(
+        "Quick and relaxed, not a sprint" to Res.string.plan_note_fast,
+        "Walk or jog" to Res.string.plan_note_walk_jog,
+        "Uphill, strong and upright. No hill: run it quick on the flat" to Res.string.plan_note_uphill,
+        "Jog back down" to Res.string.plan_note_jog_down,
         "Move, no weights" to Res.string.gym_warm_up,
         "Squats" to Res.string.gym_squats,
         "Romanian deadlifts" to Res.string.gym_deadlifts,

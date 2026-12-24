@@ -86,6 +86,8 @@ data class HomeState(
     val messageIsError: Boolean = false,
     /** Sleep, HRV and the like, with their weeks, as last fetched or saved; null until then. */
     val progress: ProgressDto? = null,
+    /** How often new runs came in while the page was open: each may have completed a planned one. */
+    val brought: Int = 0,
 ) {
     val recovery: RecoveryDto? get() = progress?.recovery
     val todayDay: CalendarDay? get() = week?.days?.firstOrNull { it.date == today }
@@ -97,8 +99,8 @@ data class HomeState(
 
 /**
  * Today: what is planned and how the week stands, from the calendar, where the last run was, and Garmin's connection.
- * The saved copy of the calendar shows at once. Opening the app lands here, so this also has the server look for
- * new activities at Garmin.
+ * The saved copy of the calendar shows at once. The page the app opens on has one, so this also sends what was
+ * recorded and has the server look for new activities at Garmin.
  */
 class HomeViewModel(
     private val profiles: ProfileRepository,
@@ -188,14 +190,16 @@ class HomeViewModel(
         }
     }
 
-    fun refresh() {
+    /** [calendar]: whether to read the calendar too; a page with its own watches [HomeState.brought]. */
+    fun refresh(calendar: Boolean = true) {
         viewModelScope.launch { profiles.refresh() }
         fetchJob?.cancel()
-        fetchJob = viewModelScope.launch { fetchCalendar() }
+        if (calendar) fetchJob = viewModelScope.launch { fetchCalendar() }
         if (garminJob?.isActive != true) garminJob = viewModelScope.launch {
             recorder?.catchUp()
-            activities.sync() // the map above shows the last run, also for someone who just signed in
-            checkGarmin()
+            val came = activities.sync() // also for someone who just signed in
+            if (came is Outcome.Success && came.value > 0) broughtRuns(calendar)
+            checkGarmin(calendar)
             // Shown here: no note about these runs later.
             news?.seenInApp()
             fetchRecovery()
@@ -204,11 +208,16 @@ class HomeViewModel(
         }
     }
 
-    private suspend fun checkGarmin() {
+    /** A new run may have completed a planned workout. */
+    private suspend fun broughtRuns(calendar: Boolean) {
+        if (calendar) fetchCalendar()
+        _state.update { it.copy(brought = it.brought + 1) }
+    }
+
+    private suspend fun checkGarmin(calendar: Boolean) {
         val garmin = readGarmin() ?: return
         if (garmin.status != IntegrationStatus.CONNECTED || !garmin.capabilities.activityImport) return
-        // A new activity may have completed a planned workout.
-        if (activities.fetchFromGarmin()) fetchCalendar()
+        if (activities.fetchFromGarmin()) broughtRuns(calendar)
         readGarmin()
     }
 

@@ -1,23 +1,29 @@
 package io.fitplatform.backend.training.engine
 
+import io.fitplatform.contracts.api.plan.PlanEffort
+import io.fitplatform.contracts.api.plan.PlanFocus
+import io.fitplatform.contracts.api.plan.PlanWeakSpot
+import io.fitplatform.contracts.api.plan.PlanWishesDto
+import io.fitplatform.contracts.api.plan.TimeAway
 import io.fitplatform.contracts.workout.StepDuration
 import io.fitplatform.contracts.workout.StepIntent
 import io.fitplatform.contracts.workout.WorkoutStep
 import io.fitplatform.contracts.workout.WorkoutValidation
+import kotlin.math.max
+import kotlin.math.roundToInt
+import kotlin.random.Random
+import kotlin.test.assertTrue
+import kotlin.test.fail
 import kotlinx.datetime.DateTimeUnit
 import kotlinx.datetime.DayOfWeek
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.daysUntil
 import kotlinx.datetime.plus
 import org.junit.jupiter.api.Test
-import kotlin.math.max
-import kotlin.math.roundToInt
-import kotlin.random.Random
-import kotlin.test.assertTrue
-import kotlin.test.fail
 
 /**
- * The plan rules, checked on hundreds of random plans: every goal, start day, rest-day pattern, volume and fitness.
+ * The plan rules, checked on hundreds of random plans: every goal, purpose, wish, start day, rest-day pattern, volume
+ * and fitness, whole or built anew from the middle.
  * The seed is fixed, so a failure names an input that fails every time.
  */
 class PlanGeneratorPropertyTest {
@@ -40,7 +46,8 @@ class PlanGeneratorPropertyTest {
     @Test
     fun everyDayFromStartToEndOnceAndRestDaysRespected() = forAll { inputs, plan ->
         val dates = plan.days.map { it.date }
-        check(dates.first() == inputs.startDate) { "starts ${dates.first()}" }
+        val first = if (inputs.fromWeek == 0) inputs.startDate else PlanGenerator.monday(inputs.startDate).plus(inputs.fromWeek * 7, DateTimeUnit.DAY)
+        check(dates.first() == first) { "starts ${dates.first()}" }
         check(dates.last() == plan.endDate) { "ends ${dates.last()}" }
         dates.zipWithNext().forEach { (a, b) -> check(a.plus(1, DateTimeUnit.DAY) == b) { "gap or repeat between $a and $b" } }
         plan.days.filter { it.kind == DayKind.WORKOUT }.forEach { check(it.date.dayOfWeek !in inputs.restDays) { "workout on rest day ${it.date}" } }
@@ -54,6 +61,8 @@ class PlanGeneratorPropertyTest {
             val phases = plan.weeks.map { it.phase }
             check(phases.last() == WeekPhase.RACE) { "last week ${phases.last()}" }
             check(phases.takeLast(inputs.goal.taperWeeks).dropLast(1).all { it == WeekPhase.TAPER }) { "taper $phases" }
+            // Built anew inside the taper, there is no peak left to compare with.
+            if (phases.all { it == WeekPhase.TAPER || it == WeekPhase.RACE }) return@forAll
             // The taper steps down: no taper week above the peak, and none above the one before it.
             val peak = plan.weeks.filter { it.phase !in setOf(WeekPhase.TAPER, WeekPhase.RACE) }.maxOf { it.trainingSeconds }
             val taper = plan.weeks.takeLast(inputs.goal.taperWeeks).map { it.trainingSeconds }
@@ -61,7 +70,7 @@ class PlanGeneratorPropertyTest {
             check(taper.zipWithNext().all { (a, b) -> b <= a }) { "taper not decreasing: $taper" }
         } else {
             check(races.isEmpty()) { "a race in a general plan" }
-            check(plan.weeks.size == inputs.weeks) { "${plan.weeks.size} weeks" }
+            check(plan.weeks.size == inputs.weeks!! - inputs.fromWeek) { "${plan.weeks.size} weeks" }
             check(plan.endDate.dayOfWeek == DayOfWeek.SUNDAY) { "ends on ${plan.endDate.dayOfWeek}" }
         }
     }
@@ -77,11 +86,11 @@ class PlanGeneratorPropertyTest {
 
     @Test
     fun longRunsGrowGraduallyWithinTheCapOnTheChosenDay() = forAll { inputs, plan ->
-        val longs = mutableListOf(inputs.startDate to max(inputs.longestRecentRunSeconds, PlanGenerator.MIN_LONG))
+        val longs = mutableListOf(plan.days.first().date to max(inputs.longestRecentRunSeconds, PlanGenerator.MIN_LONG))
         plan.days.filter { it.role == SessionRole.LONG }.forEach { day ->
             val s = day.estimate!!.durationSeconds!!
             check(day.date.dayOfWeek == inputs.longRunDay) { "long run on ${day.date.dayOfWeek}" }
-            check(s <= inputs.goal.longRunCapSeconds) { "long run $s s over the cap" }
+            check(s <= PlanShape.of(inputs).longCapSeconds) { "long run $s s over the cap" }
             inputs.paces?.let { check(s <= PlanGenerator.LONG_MAX_METERS / 1000.0 * it.easy) { "long run $s s is too far" } }
             val longest = longs.filter { it.first.daysUntil(day.date) <= PlanGenerator.LONG_WINDOW_DAYS }.maxOfOrNull { it.second } ?: PlanGenerator.MIN_LONG
             check(s <= max(longest * PlanGenerator.LONG_GROWTH, longest + PlanGenerator.LONG_MIN_STEP * 1.0)) { "long run $s s after at most $longest s in 30 days" }
@@ -129,7 +138,7 @@ class PlanGeneratorPropertyTest {
             val hard = week.days.count { it.role == SessionRole.THRESHOLD || it.role == SessionRole.INTERVALS }
             check(runs <= inputs.runDaysPerWeek) { "week ${week.index}: $runs runs" }
             check(hard <= inputs.runDaysPerWeek - 2) { "week ${week.index}: $hard hard sessions" }
-            if (week.phase == WeekPhase.RECOVERY || week === plan.weeks.first() && week.phase == WeekPhase.BASE) check(hard == 0) { "hard session in a ${week.phase} week" }
+            if (week.phase == WeekPhase.RECOVERY || week.index == 0 && week.phase == WeekPhase.BASE) check(hard == 0) { "hard session in a ${week.phase} week" }
             check(hard <= if (week.phase in setOf(WeekPhase.BASE, WeekPhase.TAPER, WeekPhase.RACE)) 1 else 2) { "$hard hard sessions in a ${week.phase} week" }
             week.days.filter { it.kind == DayKind.WORKOUT }.forEach {
                 check(it.estimate!!.durationSeconds!! >= PlanGenerator.MIN_RUN) { "a ${it.estimate.durationSeconds} s run" }
@@ -138,11 +147,29 @@ class PlanGeneratorPropertyTest {
     }
 
     @Test
+    fun wishesAreKept() = forAll { inputs, plan ->
+        val wishes = inputs.wishes
+        plan.weeks.forEach { week ->
+            val hard = week.days.count { it.role in HARD }
+            if (wishes.effort == PlanEffort.EASIER || wishes.hurts || inputs.focus == PlanFocus.COMEBACK) check(hard <= 1) { "week ${week.index}: $hard hard sessions" }
+            week.days.filter { it.kind == DayKind.WORKOUT && it.role != SessionRole.LONG }.forEach { day ->
+                wishes.maxRunSeconds?.let { check(day.estimate!!.durationSeconds!! <= it) { "${day.workout!!.name} is longer than $it s" } }
+            }
+        }
+        val names = plan.days.mapNotNull { it.workout?.name }
+        if (wishes.hurts) check(names.none { it.startsWith("Hills") || it.startsWith("Fast") || "strides" in it }) { "$names" }
+        if (!wishes.hills) check(names.none { it.startsWith("Hills") }) { "$names" }
+        if (inputs.focus == PlanFocus.MAINTAIN) check(plan.weeks.all { it.trainingSeconds <= plan.startWeeklySeconds }) { "more than now" }
+    }
+
+    @Test
     fun theSameInputsGiveTheSamePlan() = forAll { inputs, plan ->
         check(PlanGenerator.generate(inputs) == plan) { "a second run differed" }
     }
 
     private fun fast(day: PlannedDay): Int {
+        // Running and walking in turns is easy running.
+        if (day.workout!!.name.startsWith("Walk")) return 0
         fun sum(steps: List<WorkoutStep>, skipFirst: Boolean): Int = steps.withIndex().sumOf { (i, s) ->
             when (s) {
                 is WorkoutStep.Repeat -> s.count * sum(s.steps, false)
@@ -183,11 +210,29 @@ class PlanGeneratorPropertyTest {
             paces = if (r.nextBoolean()) r.nextInt(200, 420).let { tempo -> Paces(easy = tempo + r.nextInt(30, 120), tempo = tempo, interval = tempo - r.nextInt(5, 40)) } else null,
             zonePaces = if (r.nextBoolean()) mapOf(1 to 420, 2 to 390, 3 to 340, 4 to 300, 5 to 280) else emptyMap(),
             maxHr = if (r.nextBoolean()) r.nextInt(160, 205) else null,
+        ).let { if (r.nextInt(4) == 0) it else wishing(r, it) }
+    }
+
+    /** Three in four also want something: a purpose, wishes, or the rest of a plan built anew. */
+    private fun wishing(r: Random, inputs: PlanInputs): PlanInputs {
+        val weeks = inputs.weeks ?: PlanGenerator.weekCount(inputs.startDate, inputs.raceDate!!)
+        return inputs.copy(
+            focus = if (inputs.goal == PlanGoal.GENERAL_FITNESS) PlanFocus.entries.random(r) else null,
+            wishes = PlanWishesDto(
+                effort = PlanEffort.entries.random(r),
+                weakSpot = (PlanWeakSpot.entries + null).random(r),
+                hills = r.nextBoolean(),
+                hurts = r.nextInt(4) == 0,
+                maxRunSeconds = listOf(null, null, 45 * 60, 60 * 60, 90 * 60).random(r),
+            ),
+            away = TimeAway.entries.random(r),
+            usualWeeklySeconds = r.nextInt(0, 10 * 3600),
+            fromWeek = if (r.nextInt(3) == 0) r.nextInt(0, weeks.coerceAtLeast(1)) else 0,
         )
     }
 
     private companion object {
-        const val CASES = 600
+        const val CASES = 1500
         val HARD = setOf(SessionRole.THRESHOLD, SessionRole.INTERVALS)
     }
 }

@@ -294,6 +294,8 @@ What Home shows today moves too:
 
 ## What the server has to add
 
+Built on 24 Dec 2026: [the plan, with what was measured](../plans/2026-12-24-town-at-dusk-3-server.md). Not live yet.
+
 | What | Why |
 |---|---|
 | Loops that prefer loose streets | It has loops through new streets today; this is the same search with other weights |
@@ -303,7 +305,8 @@ What Home shows today moves too:
 | The days each friend ran this week | The windows. It sends only the latest 20 runs of all friends together |
 
 **First of all, a faster streets answer.** Every opening of the app will ask for it. From reading the code it goes
-through every player on the server, not only those in the town. It has to be measured and fixed before Town goes live.
+through every player on the server, not only those in the town. It was measured and fixed: with 150 players in another
+town the first answer of a day took 39 seconds, now a quarter of one.
 
 What others may see does not change. Streets near where a run starts or ends stay hidden from them, and A street gives
 nobody else's days.

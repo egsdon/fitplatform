@@ -36,7 +36,11 @@ import kotlin.time.Instant
 import kotlin.time.toKotlinInstant
 import kotlinx.datetime.DatePeriod
 import kotlinx.datetime.LocalDate
+import kotlinx.datetime.TimeZone
+import kotlinx.datetime.UtcOffset
+import kotlinx.datetime.asTimeZone
 import kotlinx.datetime.atStartOfDayIn
+import kotlinx.datetime.isoDayNumber
 import kotlinx.datetime.minus
 import kotlinx.datetime.plus
 import kotlinx.datetime.toLocalDateTime
@@ -88,6 +92,25 @@ class FriendRuns(private val jdbc: JdbcClient, private val activities: ActivityR
     fun share(userId: UUID, on: Boolean, racing: Boolean?) {
         jdbc.sql("update user_profile set runs_for = case when not :on then 'ME' when runs_for = 'ME' then 'FOLLOWERS' else runs_for end, share_routes = :on and coalesce(cast(:racing as boolean), share_routes) where user_id = :u")
             .param("on", on).param("racing", racing).param("u", userId).update()
+    }
+
+    /** The days each of [runners] ran this week, 1 for Monday, by the clock their points go by; without those who don't let [userId] see their runs. */
+    fun days(userId: UUID, runners: List<UUID>): Map<UUID, List<Int>> {
+        val now = clock.instant().toKotlinInstant()
+        return jdbc.sql(
+            """
+            select p.user_id, p.timezone, a.start_at, a.utc_offset_s from user_profile p
+            left join activity a on a.user_id = p.user_id and a.sport = 'RUNNING' and a.deleted_at is null and a.start_at >= :from and (a.user_id = :u or not a.hidden)
+            where p.user_id in (:runners) and (p.user_id = :u or p.runs_for = 'EVERYONE'
+              or p.runs_for = 'FOLLOWERS' and exists (select 1 from follow f where f.user_id = :u and f.followed_id = p.user_id and f.accepted))
+            """,
+        ).param("u", userId).param("runners", runners).param("from", (now - 9.days).toOffsetDateTime()).query { rs, _ ->
+            val zone = runCatching { TimeZone.of(rs.getString("timezone")) }.getOrDefault(TimeZone.UTC)
+            val at = rs.getObject("start_at")?.let { rs.instant("start_at") }
+            val clock = (rs.getObject("utc_offset_s") as Int?)?.let { UtcOffset(seconds = it).asTimeZone() } ?: zone
+            val monday = Challenges.monday(now.toLocalDateTime(zone).date)
+            rs.uuid("user_id") to at?.toLocalDateTime(clock)?.date?.takeIf { it in monday..monday.plus(DatePeriod(days = 6)) }?.dayOfWeek?.isoDayNumber
+        }.list().groupBy({ it.first }, { it.second }).mapValues { (_, days) -> days.filterNotNull().distinct().sorted() }
     }
 
     /** Of everyone [userId] follows. */

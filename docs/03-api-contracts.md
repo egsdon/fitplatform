@@ -75,7 +75,9 @@ Names, comments and crew names with a word from `rude-words.txt` are refused.
 | GET, POST | `/journeys` | Journeys to real cities, newest first. `POST {cityId}` looks up the road from the town of your last outdoor run and replaces one that hasn't arrived; `503 ROADS_UNAVAILABLE` when the road can't be looked up |
 | DELETE | `/journeys/{id}` | Gives it up |
 | GET | `/streets/routes?area=` | One loop through an area of the territory, along what isn't yours there or could be lost |
-| GET | `/streets/routes?meters=` | Up to three loops of about that length (2 to 30 km) through streets you haven't run, from where your runs usually start. Empty until the town's streets are here |
+| GET | `/streets/routes?meters=&loose=` | Up to three loops of about that length (2 to 30 km) through streets you haven't run, from where your runs usually start; with `loose=true` past those of yours about to go, while one run saves any. `saves` names the streets a loop saves, `streets` every street on the way with where it begins. Empty until the town's streets are here |
+| GET | `/streets/street?name=` | One street of your town: its line, the days you ran it, who has it, and on how many more days you or a rival have to run it. Of others never a day |
+| GET | `/streets/runs/{id}` | The streets a run of yours took, and from whom, and those it saved from going; empty after a week |
 | PUT | `/streets/sharing` | `{sharing}`: play for the streets against the others in your town, or stop. While on, `territory.others` lists them with what they hold; they see your name and yours, never near where your runs start or end |
 | GET, PUT | `/rank/town` | The runners of the town where most of your runs start who joined its ranking, most points first; empty until you join. `PUT {joined}` joins or leaves. The others see your name and points, nothing else |
 | GET | `/people?q=` | People by the start of any word of their name, at least 2 letters. Only those who let themselves be found, and those you have to do with |
@@ -87,7 +89,7 @@ Names, comments and crew names with a word from `rude-words.txt` are refused.
 | DELETE | `/people/{id}/follower` | Take away a follower |
 | GET | `/people/{id}/followers`, `/people/{id}/following` | Those lists, where the page is open to you |
 | POST | `/crashes` | Where the app stopped by itself, without the error's own words |
-| GET, POST | `/friends` | You and your friends, most points this week first. `POST {code}` uses a friend's code: you are both on each other's list from then on |
+| GET, POST | `/friends` | You and your friends, most points this week first, with the `days` each ran this week, `null` for who doesn't share runs. `POST {code}` uses a friend's code: you are both on each other's list from then on |
 | DELETE | `/friends/{id}` | Takes you both off each other's list |
 | POST | `/friends/invites` | A code for one friend: 8 letters, once, for 14 days. `opensAccount` says whether it also lets someone sign up |
 | PUT | `/friends/rival` | `{id}`: the friend to beat, or null. `GET /friends` then has `rival`: both sides' points this week, and who was ahead in the last 4 weeks |
@@ -106,7 +108,7 @@ Names, comments and crew names with a word from `rude-words.txt` are refused.
 | GET | `/map/streets/{z}/{x}/{y}.pbf` | A tile of the map (Shortbread layout), without a token: the server's own, or `302` to VersaTiles' |
 | GET | `/map/{z}/{x}/{y}.pbf` | The same in the layout older apps draw (OpenMapTiles), from OpenFreeMap where the server has none. `503 MAP_UNAVAILABLE` while that can't be asked |
 | GET | `/map/fonts/{font}/{range}.pbf` | The letters for the map's names, the same way |
-| GET | `/streets` | The streets of the town where most of your runs start, which of them you ran, what each run added and how much of the town was run after it, and `territory`: those run in the last 30 days, those run on 3 days or more, and what goes within a week, in `areas` the town in hexagons with who holds each, and in `news` the areas that changed hands with a run of the last 7 days: all yours won, and what others took from you, with the day but not the hour. `status` is `LOOKING` until the town's streets are here, `NO_RUNS` without a run outside |
+| GET | `/streets` | The streets of the town where most of your runs start, which of them you ran, what each run added and how much of the town was run after it, and `territory`: those run in the last 30 days, those run on 3 days or more, what goes within a week, in `loose` what goes in under 3 days or with a rival's next run, in `areas` the town in hexagons with who holds each, and in `news` the areas that changed hands with a run of the last 7 days: all yours won, and what others took from you, with the day but not the hour. `status` is `LOOKING` until the town's streets are here, `NO_RUNS` without a run outside |
 | GET | `/gym` | Every strength session with a log |
 | GET | `/cities?q=` | Cities whose name starts with `q`; without it, the nearest capitals |
 | GET, POST | `/plans/{id}/letter` | A letter to yourself on race day, written once. Its text is held back until that day |

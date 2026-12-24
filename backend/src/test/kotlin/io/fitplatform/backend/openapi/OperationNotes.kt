@@ -707,11 +707,21 @@ val operationNotes: Map<String, OperationNotes> = mapOf(
         fileResponse = "application/x-protobuf",
         redirect = "The letters at OpenFreeMap.",
     ),
+    "streetsOne" to OperationNotes(
+        summary = "One street of your town",
+        description = "The days you ran it, who has it and how many runs decide it. Of others never a day.",
+        params = mapOf("name" to ParamNote("The street's name, as the map has it.")),
+    ),
+    "streetsRun" to OperationNotes(
+        summary = "The streets a run of yours took and saved",
+        description = "Seen on its day. Empty for a run more than a week ago.",
+        params = mapOf("id" to ParamNote("The run's id.")),
+    ),
     "streetsRoutes" to OperationNotes(
         summary = "Loops through streets you haven't run",
         description = "Up to three loops of about `meters`, best first, or one through an `area` of the town, along what isn't yours there. From where your latest runs usually start, along the streets of your town. " +
             "Worked out from the map alone: nobody checked the traffic. Empty until the town's streets are here.",
-        params = mapOf("meters" to ParamNote("How long, 2000 to 30000; not with an area."), "area" to ParamNote("The id of an area, from the territory.")),
+        params = mapOf("meters" to ParamNote("How long, 2000 to 30000; not with an area."), "area" to ParamNote("The id of an area, from the territory."), "loose" to ParamNote("Past your streets that go soon, while one run saves any; otherwise through new ones.")),
     ),
     "shoeAll" to OperationNotes(
         summary = "List your shoes",

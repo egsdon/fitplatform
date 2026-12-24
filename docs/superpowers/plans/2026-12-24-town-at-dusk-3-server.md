@@ -28,29 +28,24 @@ kept too (`runner_town`), so that only players of the same town are looked at. E
 4. A loop that touches a loose street only at a corner: not named as saved.
 5. A friend who stops sharing runs: no days, not "no runs".
 
-## Measured first, 24 Dec 2026
+## Measured, 24 Dec 2026
 
-A pretend town with 2,000 streets, 15 players with 60 runs each, on the computer this was written on. The first answer is
-the first after the server starts, and the first of each day.
+A pretend town with 2,000 streets, 11 players with 60 runs of 6 to 9 km each, on the computer this was written on
+(`SPEED=1 ./gradlew :backend:test --tests "*StreetsSpeedTest" -i`).
 
-| | First answer | The next ones | After someone's run |
-|---|---|---|---|
-| 15 players in town | 2.9 to 3.9 s | 24 to 32 ms | 281 to 385 ms |
-| The same, and 150 in another town | 21.8 s | 62 ms | 296 ms |
-
-Two causes: every player anywhere is worked out, and each time from every recording they ever made.
-
-**Limits for after:** the 150 elsewhere make no difference, and the first answer of a day takes under 0.5 s.
-
-**After tasks 1 and 2,** with 16 players in town (`SPEED=1 ./gradlew :backend:test --tests "*StreetsSpeedTest" -i`):
-
-| | After a restart | The next ones | After someone's run | A new day |
+| | After a restart | The next ones | After someone's run | First of a new day |
 |---|---|---|---|---|
-| 16 players in town | 0.46 s | 1 ms | 27 ms | 72 ms |
-| The same, and 150 in another town | 0.16 s | 1 ms | 25 ms | 69 ms |
+| **Before:** 11 players in town | 4.8 s | 129 ms | 522 ms | 4.3 s |
+| The same, and 150 in another town | 32.5 s | 166 ms | 569 ms | 38.9 s |
+| **After tasks 1 and 2:** 11 players in town | 0.45 s | 1 ms | 138 ms | 0.26 s |
+| The same, and 150 in another town | 0.36 s | 1 ms | 110 ms | 0.24 s |
 
-The very first answer reads every recording of the players in town once: 1.7 s. A third cause turned up on the way: what
-is hidden near a door was looked for in the whole town, not nearby (`StreetMap.around`, 1.13 ms, now 0.16 ms).
+Three causes: every player anywhere was worked out, each time from every recording they ever made, and what is hidden
+near a door was looked for in the whole town, not nearby. The very first answer after the change reads every recording of
+the players in town once: 2.2 s. A loop past loose streets takes 0.05 to 0.2 s.
+
+**Limits:** the 150 elsewhere make no difference, and the first answer of a day takes under 0.5 s. Both are kept. Old and
+new code gave ten pretend players the same answer to the letter.
 
 ---
 
@@ -111,14 +106,14 @@ data class LooseStreetDto(val name: String, val daysLeft: Int, val threat: Strin
 
 "Hold" is one thing everywhere from here on: three quarters of the street is yours, as `territory.names` counts it.
 
-- [ ] **Step 1: Failing tests** `a street about to go is loose, and a loop that saves it says so`: a run 28 days ago gives one loose
+- [x] **Step 1: Failing tests** `a street about to go is loose, and a loop that saves it says so`: a run 28 days ago gives one loose
   street with `daysLeft` 1; a loop with `loose=true` has its name in `saves`; a run two days ago gives none, and the loop
   goes through new streets with `saves` empty. `a rival one run away makes a street loose`.
-- [ ] **Step 2: Run them.** Expected: FAIL, `loose` not defined.
-- [ ] **Step 3: Build it.** Saved is worked out as if the loop were run today: its points every 10 m through
+- [x] **Step 2: Run them.** Expected: FAIL, `loose` not defined.
+- [x] **Step 3: Build it.** Saved is worked out as if the loop were run today: its points every 10 m through
   `StreetMap.along`, then the same rules again. Loops are those of `RouteFinder` with the loose streets as the new ones,
   most saved first; when none saves anything, the loops through new streets.
-- [ ] **Step 4: Run `*streets*`.** Expected: PASS. **Step 5: Commit.**
+- [x] **Step 4: Run `*streets*`.** Expected: PASS. **Step 5: Commit.**
 
 ### Task 4: Names along a route
 
@@ -127,9 +122,9 @@ data class LooseStreetDto(val name: String, val daysLeft: Int, val threat: Strin
 **Interfaces:** Produces `data class RouteStreetDto(val fromM: Int, val name: String?)` and
 `StreetRouteDto.streets: List<RouteStreetDto> = emptyList()`: each street from where the route comes onto it.
 
-- [ ] **Step 1: Failing test** `a route names its streets in order`: round one block of a named grid gives four names, the first
+- [x] **Step 1: Failing test** `a route names its streets in order`: round one block of a named grid gives four names, the first
   from 0 m, the others from each corner, to within 1 m.
-- [ ] **Step 2: Run it** (FAIL). **Step 3: Build it** from the edges in `RouteFinder.route`. **Step 4: Run** (PASS).
+- [x] **Step 2: Run it** (FAIL). **Step 3: Build it** from the edges in `RouteFinder.route`. **Step 4: Run** (PASS).
   **Step 5: Commit.**
 
 ### Task 5: One street
@@ -151,10 +146,10 @@ data class StreetDto(
 )
 ```
 
-- [ ] **Step 1: Failing test** `a street tells your days, and of others only how many runs decide it`: Ana ran it 1 and 3 days ago,
+- [x] **Step 1: Failing test** `a street tells your days, and of others only how many runs decide it`: Ana ran it 1 and 3 days ago,
   Ben 2 days ago: hers has `days` [1, 3], `yours`, `rival` Ben, `rivalNeeds` 1; his has `days` [2], `owner` Ana, `needs` 1
   and no days of hers; an unknown name is 404.
-- [ ] **Step 2: Run it** (FAIL). **Step 3: Build it.** **Step 4: Run** (PASS). **Step 5: Commit.**
+- [x] **Step 2: Run it** (FAIL). **Step 3: Build it.** **Step 4: Run** (PASS). **Step 5: Commit.**
 
 ### Task 6: What a run took and saved
 
@@ -169,9 +164,9 @@ data class TakenStreetDto(val name: String, val meters: Int, /** Who had it; nul
 data class RunStreetsDto(val took: List<TakenStreetDto> = emptyList(), val saved: List<String> = emptyList())
 ```
 
-- [ ] **Step 1: Failing test** `a run tells the streets it took and those it saved`: Ben's run takes Ana's street (`from` Ana to him);
+- [x] **Step 1: Failing test** `a run tells the streets it took and those it saved`: Ben's run takes Ana's street (`from` Ana to him);
   a run 28 days ago and one today: today's `saved` has the street, `took` is empty; someone else's run is 404.
-- [ ] **Step 2: Run it** (FAIL). **Step 3: Build it:** who holds each piece after the runs up to this one and without it, seen on
+- [x] **Step 2: Run it** (FAIL). **Step 3: Build it:** who holds each piece after the runs up to this one and without it, seen on
   its day, as `news` does for areas. **Step 4: Run** (PASS). **Step 5: Commit.**
 
 ### Task 7: The days friends ran this week
@@ -181,12 +176,12 @@ data class RunStreetsDto(val took: List<TakenStreetDto> = emptyList(), val saved
 **Interfaces:** Produces `FriendDto.days: List<Int>? = null`: 1 for Monday to 7, in their own time zone; null for a friend
 who doesn't share runs. Runs taken out of the feed don't count.
 
-- [ ] **Step 1: Failing test** `friends' days this week, and curtains for who doesn't share`. **Step 2: Run it** (FAIL).
+- [x] **Step 1: Failing test** `friends' days this week, and curtains for who doesn't share`. **Step 2: Run it** (FAIL).
   **Step 3: Build it** with one query for all of them. **Step 4: Run** (PASS). **Step 5: Commit.**
 
 ### Task 8: Docs and every test
 
-- [ ] **Step 1:** `./gradlew :backend:updateOpenApi`; `docs/02-data-model.md` (V44), `docs/03-api-contracts.md`, the design's
+- [x] **Step 1:** `./gradlew :backend:updateOpenApi`; `docs/02-data-model.md` (V44), `docs/03-api-contracts.md`, the design's
   "What the server has to add".
 - [ ] **Step 2: Every test:** shared-contracts, backend and all app modules. Expected: 0 failed.
 - [ ] **Step 3: The smoke test** on the emulator against `:backend:uiTestServer`. Expected: PASS.

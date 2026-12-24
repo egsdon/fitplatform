@@ -230,6 +230,7 @@ The connection tables follow the sketch above, with these changes:
 - **`V41__pictures_awards_safety.sql`** keeps whether others see the profile picture (`user_profile.photo_shown`; off for those who had one before), what someone won in a season that is over (`season_award`), and the page for someone at home (`safety_link`: one run at a time, forgotten after a day).
 - **`V42__phone_health.sql`** keeps a day as the phone's health app has it (`phone_health_day`). Where Garmin has any day the phone's aren't shown, so the two are never mixed. Activities from there have the source `HEALTH`.
 - **`V43__who_may_follow.sql`** keeps who may follow someone (`user_profile.follow_rule`: `ANYONE`, `ASK` or `NOBODY`) and whether a new follower is news to the one followed (`follow.known`).
+- **`V44__run_streets.sql`** keeps what a run did in its runner's town (`run_streets`: the pieces of street, and where it began and ended), worked out once from its recording and gone with it, and the town most of someone's runs start in (`runner_town`), so that the streets answer only looks at players of the same town. A run more or less sets the town back to unknown; it is worked out when somebody asks.
 
 ## 2.4 Mobile cache (SQLDelight)
 

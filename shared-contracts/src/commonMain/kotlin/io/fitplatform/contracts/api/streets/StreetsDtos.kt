@@ -62,6 +62,43 @@ data class FadingStreetDto(val name: String, val daysLeft: Int)
 @Serializable
 data class LooseStreetDto(val name: String, val daysLeft: Int, val threat: String? = null, val lat: Double, val lng: Double)
 
+/** One street of your town: [lines] are encoded polylines. Of others it tells only how many runs decide it, never their days. */
+@Serializable
+data class StreetDto(
+    val name: String,
+    val lines: List<String>,
+    val meters: Int,
+    /** How many days ago you ran along it, up to [TerritoryDto.DAYS], the latest first. */
+    val days: List<Int> = emptyList(),
+    val yours: Boolean = false,
+    /** Yours for so many more days, today not counted; null when it isn't. */
+    val daysLeft: Int? = null,
+    /** Who has it, when you don't, with their [StreetOwnerDto.slot]. */
+    val owner: String? = null,
+    val slot: Int? = null,
+    /** On how many more days you have to run it to have it; 0 when it is yours. */
+    val needs: Int = 0,
+    /** Who could have it soonest when it is yours, and on how many days they have to run it. */
+    val rival: String? = null,
+    val rivalNeeds: Int? = null,
+) {
+    companion object {
+        /** So much of a street in one day is running it; of a short one, half. */
+        const val RAN_M = 50
+    }
+}
+
+/** A street a run made yours. [from]: who had it; null when it was nobody's. */
+@Serializable
+data class TakenStreetDto(val name: String, val meters: Int, val from: String? = null)
+
+/**
+ * What a run of yours did for your streets: those it [took], the longest first, and those it [saved], which would have
+ * gone soon. Both are empty for a run more than [TerritoryNewsDto.DAYS] days ago.
+ */
+@Serializable
+data class RunStreetsDto(val took: List<TakenStreetDto> = emptyList(), val saved: List<String> = emptyList())
+
 /** Another runner in your town, and the streets they hold. */
 @Serializable
 data class StreetOwnerDto(

@@ -7482,6 +7482,16 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "name": "loose",
+            "in": "query",
+            "required": false,
+            "description": "Past your streets that go soon, while one run saves any; otherwise through new ones.",
+            "schema": {
+              "type": "boolean",
+              "default": false
+            }
           }
         ],
         "responses": {
@@ -7491,6 +7501,49 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/StreetRoutesDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        }
+      }
+    },
+    "/api/v1/streets/runs/{id}": {
+      "get": {
+        "tags": [
+          "Streets"
+        ],
+        "summary": "The streets a run of yours took and saved",
+        "description": "Seen on its day. Empty for a run more than a week ago.",
+        "operationId": "streetsRun",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "The run's id.",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RunStreetsDto"
                 }
               }
             }
@@ -7629,6 +7682,48 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/TownStreetsDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        }
+      }
+    },
+    "/api/v1/streets/street": {
+      "get": {
+        "tags": [
+          "Streets"
+        ],
+        "summary": "One street of your town",
+        "description": "The days you ran it, who has it and how many runs decide it. Of others never a day.",
+        "operationId": "streetsOne",
+        "parameters": [
+          {
+            "name": "name",
+            "in": "query",
+            "required": true,
+            "description": "The street's name, as the map has it.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StreetDto"
                 }
               }
             }
@@ -10628,6 +10723,16 @@
               "string",
               "null"
             ]
+          },
+          "days": {
+            "type": [
+              "array",
+              "null"
+            ],
+            "items": {
+              "type": "integer",
+              "format": "int32"
+            }
           }
         }
       },
@@ -11969,6 +12074,38 @@
           "startAt": {
             "type": "string",
             "format": "date-time"
+          }
+        }
+      },
+      "LooseStreetDto": {
+        "type": "object",
+        "required": [
+          "name",
+          "daysLeft",
+          "lat",
+          "lng"
+        ],
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "daysLeft": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "threat": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "lat": {
+            "type": "number",
+            "format": "double"
+          },
+          "lng": {
+            "type": "number",
+            "format": "double"
           }
         }
       },
@@ -13903,6 +14040,24 @@
           }
         }
       },
+      "RouteStreetDto": {
+        "type": "object",
+        "required": [
+          "fromM"
+        ],
+        "properties": {
+          "fromM": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "name": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      },
       "RunCommentDto": {
         "type": "object",
         "required": [
@@ -13944,6 +14099,27 @@
               "boolean",
               "null"
             ]
+          }
+        }
+      },
+      "RunStreetsDto": {
+        "type": "object",
+        "required": [
+          "took",
+          "saved"
+        ],
+        "properties": {
+          "took": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TakenStreetDto"
+            }
+          },
+          "saved": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
           }
         }
       },
@@ -15120,6 +15296,79 @@
           "TEMPERATURE"
         ]
       },
+      "StreetDto": {
+        "type": "object",
+        "required": [
+          "name",
+          "lines",
+          "meters",
+          "days",
+          "yours",
+          "needs"
+        ],
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "lines": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "meters": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "days": {
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "format": "int32"
+            }
+          },
+          "yours": {
+            "type": "boolean"
+          },
+          "daysLeft": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int32"
+          },
+          "owner": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "slot": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int32"
+          },
+          "needs": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "rival": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "rivalNeeds": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int32"
+          }
+        }
+      },
       "StreetOwnerDto": {
         "type": "object",
         "required": [
@@ -15158,7 +15407,9 @@
         "required": [
           "meters",
           "newM",
-          "line"
+          "line",
+          "saves",
+          "streets"
         ],
         "properties": {
           "meters": {
@@ -15171,6 +15422,18 @@
           },
           "line": {
             "type": "string"
+          },
+          "saves": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "streets": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RouteStreetDto"
+            }
           }
         }
       },
@@ -15341,6 +15604,28 @@
           "DELETE"
         ]
       },
+      "TakenStreetDto": {
+        "type": "object",
+        "required": [
+          "name",
+          "meters"
+        ],
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "meters": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "from": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      },
       "TargetCheckGap": {
         "type": "string",
         "enum": [
@@ -15390,6 +15675,7 @@
           "held",
           "often",
           "fading",
+          "loose",
           "sharing",
           "others",
           "names",
@@ -15422,6 +15708,12 @@
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/FadingStreetDto"
+            }
+          },
+          "loose": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/LooseStreetDto"
             }
           },
           "sharing": {

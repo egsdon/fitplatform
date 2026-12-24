@@ -73,10 +73,12 @@ import io.fitplatform.contracts.api.activity.ShoeChangeRequest
 import io.fitplatform.contracts.api.activity.ShoeDto
 import io.fitplatform.contracts.api.activity.NewShoeRequest
 import io.fitplatform.backend.IntegrationTest
+import io.fitplatform.backend.activity.ActivityMetrics
 import io.fitplatform.backend.activity.FitFixtures
 import io.fitplatform.backend.decode
 import io.fitplatform.backend.delete
 import io.fitplatform.backend.get
+import io.fitplatform.backend.journey.Cities
 import io.fitplatform.backend.patch
 import io.fitplatform.backend.post
 import io.fitplatform.backend.postAction
@@ -166,6 +168,9 @@ class OpenApiDocumentTest : IntegrationTest() {
 
     @Autowired
     private lateinit var jdbc: JdbcClient
+
+    @Autowired
+    private lateinit var cities: Cities
 
     private val document: JsonObject by lazy { OpenApiGenerator(mappings).generate() }
 
@@ -534,6 +539,14 @@ class OpenApiDocumentTest : IntegrationTest() {
         api.call("streetsRoutes", 200, get(ApiPaths.STREET_ROUTES, token).param("meters", "8000"))
         api.call("streetsRoutes", 200, get(ApiPaths.STREET_ROUTES, token).param("area", "0_0"))
         api.call("streetsRoutes", 400, get(ApiPaths.STREET_ROUTES, token).param("meters", "1"))
+        val town = cities.nearest(44.8, 20.45).id
+        jdbc.sql("insert into town_streets (city_id, next_try) values (:c, now()) on conflict do nothing").param("c", town).update()
+        jdbc.sql("""update town_streets set streets = '[{"name":"Long street","line":"${ActivityMetrics.encodePolyline(listOf(44.8 to 20.45, 44.846 to 20.45))}"}]', fetched_at = now() where city_id = :c""").param("c", town).update()
+        api.call("streetsOne", 200, get(ApiPaths.STREET, token).param("name", "Long street"))
+        api.call("streetsOne", 404, get(ApiPaths.STREET, token).param("name", "Nowhere"))
+        jdbc.sql("delete from town_streets where city_id = :c").param("c", town).update()
+        api.call("streetsRun", 200, get(ApiPaths.runStreets(id), token))
+        api.call("streetsRun", 404, get(ApiPaths.runStreets(UUID.randomUUID().toString()), token))
         // Shoes: one added (the default), changed, put on the run and taken off, then deleted.
         val shoe = api.call("shoeAdd", 201, post(ApiPaths.ME_SHOES, NewShoeRequest("Pegasus 41", 120_000.0), token)).decode<ShoeDto>()
         api.call("shoeAdd", 400, post(ApiPaths.ME_SHOES, NewShoeRequest(" "), token))

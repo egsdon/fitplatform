@@ -187,10 +187,11 @@ class FriendsService(
         val all = listOf(userId to repo.name(userId)) + repo.of(userId)
         val crew = crews.of(userId)
         val photos = repo.photos(all.map { it.first })
+        val days = runs.days(userId, all.map { it.first })
         return FriendsDto(
             all.map { (id, name) ->
                 val p = points.of(id)
-                FriendDto(id.toString(), name, p.month, p.week, you = id == userId, badge = bets.badge(id), birthday = id in birthday, wished = birthday[id] == true, photo = photos[id])
+                FriendDto(id.toString(), name, p.month, p.week, you = id == userId, badge = bets.badge(id), birthday = id in birthday, wished = birthday[id] == true, photo = photos[id], days = days[id])
             }.sortedWith(compareByDescending<FriendDto> { it.weekPoints }.thenByDescending { it.points }.thenBy { it.name }),
             invites.opensAccounts(userId),
             rivals.of(userId), runs.shares(userId), runs.of(userId), cheers = runs.cheered(userId), crew = crew, crews = if (crew == null) crews.open(userId) else emptyList(),

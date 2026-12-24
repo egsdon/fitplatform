@@ -12,6 +12,7 @@ import io.fitplatform.backend.journey.City
 import io.fitplatform.backend.journey.decodePolyline
 import io.fitplatform.backend.profile.ProfileRepository
 import io.fitplatform.backend.safety.Blocks
+import io.fitplatform.backend.training.notFound
 import io.fitplatform.contracts.api.ApiPaths
 import io.fitplatform.contracts.api.ContractsJson
 import io.fitplatform.contracts.api.activity.StreamMetric
@@ -20,6 +21,8 @@ import io.fitplatform.contracts.api.streets.AreaDto
 import io.fitplatform.contracts.api.streets.AreaStreetDto
 import io.fitplatform.contracts.api.streets.FadingStreetDto
 import io.fitplatform.contracts.api.streets.LooseStreetDto
+import io.fitplatform.contracts.api.streets.RunStreetsDto
+import io.fitplatform.contracts.api.streets.StreetDto
 import io.fitplatform.contracts.api.streets.StreetOwnerDto
 import io.fitplatform.contracts.api.streets.StreetRouteDto
 import io.fitplatform.contracts.api.streets.StreetRoutesDto
@@ -27,6 +30,7 @@ import io.fitplatform.contracts.api.streets.StreetRunDto
 import io.fitplatform.contracts.api.streets.StreetSharingRequest
 import io.fitplatform.contracts.api.streets.StreetToTakeDto
 import io.fitplatform.contracts.api.streets.StreetsStatus
+import io.fitplatform.contracts.api.streets.TakenStreetDto
 import io.fitplatform.contracts.api.streets.TerritoryDto
 import io.fitplatform.contracts.api.streets.TerritoryNewsDto
 import io.fitplatform.contracts.api.streets.TownStreetsDto
@@ -62,6 +66,7 @@ import org.springframework.security.oauth2.jwt.Jwt
 import org.springframework.stereotype.Repository
 import org.springframework.stereotype.Service
 import org.springframework.web.bind.annotation.GetMapping
+import org.springframework.web.bind.annotation.PathVariable
 import org.springframework.web.bind.annotation.PutMapping
 import org.springframework.web.bind.annotation.RequestBody
 import org.springframework.web.bind.annotation.RequestParam
@@ -118,6 +123,9 @@ class StreetsRepository(private val jdbc: JdbcClient) {
     fun share(userId: UUID, on: Boolean) {
         jdbc.sql("update user_profile set share_streets = :on where user_id = :u").param("on", on).param("u", userId).update()
     }
+
+    fun isTheirs(userId: UUID, run: UUID): Boolean =
+        jdbc.sql("select 1 from activity where id = :a and user_id = :u and deleted_at is null").param("a", run).param("u", userId).query(Int::class.java).optional().isPresent
 
     /** Who plays in a town, and those whose town isn't known. */
     fun players(cityId: String): List<PlayerRow> = jdbc.sql(
@@ -445,12 +453,13 @@ class StreetsService(
         return work.dto
     }
 
+    private fun ready(userId: UUID): Answer? = if (alone(userId).status == StreetsStatus.READY) answers[userId] else null
+
     /** The streets of someone's town, once they are here. */
     class Town(val id: String, val name: String, val lat: Double, val lng: Double, val streets: List<Street>, val map: StreetMap)
 
     fun playground(userId: UUID): Town? {
-        if (alone(userId).status != StreetsStatus.READY) return null
-        val a = answers[userId] ?: return null
+        val a = ready(userId) ?: return null
         val city = cities.find(a.town) ?: return null
         return Town(city.id, city.name, city.lat, city.lng, a.plan.streets, a.plan.map)
     }
@@ -463,8 +472,7 @@ class StreetsService(
         if (meters !in StreetRoutesDto.MIN_METERS..StreetRoutesDto.MAX_METERS) {
             throw ApiException(HttpStatus.BAD_REQUEST, ErrorCodes.VALIDATION_FAILED, "A route is ${StreetRoutesDto.MIN_METERS} to ${StreetRoutesDto.MAX_METERS} metres long")
         }
-        if (alone(userId).status != StreetsStatus.READY) return StreetRoutesDto()
-        val a = answers[userId] ?: return StreetRoutesDto()
+        val a = ready(userId) ?: return StreetRoutesDto()
         val now = standing(userId, a)
         if (loose) {
             val named = a.plan.named.pieces
@@ -486,8 +494,7 @@ class StreetsService(
 
     /** From where they usually start through an area, along what isn't theirs there, or could be lost. */
     fun routeTo(userId: UUID, area: String): StreetRoutesDto {
-        if (alone(userId).status != StreetsStatus.READY) return StreetRoutesDto()
-        val a = answers[userId] ?: return StreetRoutesDto()
+        val a = ready(userId) ?: return StreetRoutesDto()
         val place = a.plan.areas.find(area) ?: return StreetRoutesDto()
         val now = standing(userId, a)
         val owner = now.owner
@@ -496,6 +503,48 @@ class StreetsService(
         val finder = RouteFinder(a.plan.streets) { street, meters -> a.plan.map.pieceAt(street, meters) in wanted }
         val r = finder.through(a.start) ?: return StreetRoutesDto()
         return StreetRoutesDto(listOf(route(a, now, r).copy(newM = r.newMeters.roundToInt())))
+    }
+
+    /** One street of their town. */
+    fun street(userId: UUID, name: String): StreetDto {
+        val a = ready(userId) ?: throw notFound("Street")
+        val pieces = a.plan.named.pieces[name] ?: throw notFound("Street")
+        val meters = a.plan.named.meters.getValue(name)
+        val now = standing(userId, a)
+        val ran = HashMap<Int, Double>()
+        for (piece in pieces) a.work.recent.ago[piece]?.forEach { ran.merge(it, a.plan.map.length(piece), Double::plus) }
+        val needs = now.hold.needs(userId, name)
+        val owner = if (needs == 0) null else now.others.firstOrNull { now.hold.needs(it.id, name) == 0 }
+        val rival = if (needs == 0) now.hold.rivals(name).firstOrNull() else null
+        val here = pieces.toSet()
+        return StreetDto(
+            name, a.plan.map.lines { it in here }.map(ActivityMetrics::encodePolyline), meters.roundToInt(),
+            days = ran.filterValues { it >= minOf(StreetDto.RAN_M.toDouble(), meters / 2) }.keys.sorted(), yours = needs == 0, daysLeft = now.hold.daysLeft(name).takeIf { needs == 0 },
+            owner = owner?.name, slot = owner?.slot, needs = needs, rival = rival?.let { r -> now.others.first { it.id == r.first }.name }, rivalNeeds = rival?.second,
+        )
+    }
+
+    /** What a run of theirs did for their streets, seen on its day. */
+    fun runStreets(userId: UUID, run: UUID): RunStreetsDto {
+        if (!repo.isTheirs(userId, run)) throw notFound("Run")
+        val a = ready(userId) ?: return RunStreetsDto()
+        val it = a.work.recent.lately.firstOrNull { p -> p.run == run && p.ago < TerritoryNewsDto.DAYS } ?: return RunStreetsDto()
+        val others = standing(userId, a).others
+        fun until(passages: List<Passage>): DaysAgo {
+            val ago = HashMap<Int, MutableSet<Int>>()
+            for (p in passages) {
+                val days = p.ago - it.ago
+                if (compareValuesBy(p, it, { x -> x.at }, { x -> x.run }) < 0 && days in 0 until TerritoryDto.DAYS) p.pieces.forEach { piece -> ago.getOrPut(piece) { HashSet() } += days }
+            }
+            return ago
+        }
+        val before = Hold(a.plan.named, userId, until(a.work.recent.lately), others.map { p -> p.id to until(p.lately) })
+        val after = before.after(it.pieces)
+        val through = a.plan.named.of(it.pieces)
+        val took = through.filter { name -> before.needs(userId, name) > 0 && after.needs(userId, name) == 0 }.map { name ->
+            TakenStreetDto(name, a.plan.named.meters.getValue(name).roundToInt(), others.firstOrNull { p -> before.needs(p.id, name) == 0 }?.name)
+        }
+        return RunStreetsDto(took.sortedWith(compareByDescending<TakenStreetDto> { t -> t.meters }.thenBy { t -> t.name }), before.allLoose().map { l -> l.name }.filter { name -> name in through && after.loose(name) == null })
     }
 
     private fun today(zone: ZoneId): LocalDate = LocalDate.ofInstant(clock.instant(), zone)
@@ -653,4 +702,10 @@ class StreetsController(private val streets: StreetsService) {
     @GetMapping(ApiPaths.STREET_ROUTES)
     fun routes(@AuthenticationPrincipal jwt: Jwt, @RequestParam(defaultValue = "0") meters: Int, @RequestParam(required = false) area: String?, @RequestParam(defaultValue = "false") loose: Boolean): StreetRoutesDto =
         if (area != null) streets.routeTo(jwt.userId(), area) else streets.routes(jwt.userId(), meters, loose)
+
+    @GetMapping(ApiPaths.STREET)
+    fun one(@AuthenticationPrincipal jwt: Jwt, @RequestParam name: String): StreetDto = streets.street(jwt.userId(), name)
+
+    @GetMapping(ApiPaths.RUN_STREETS)
+    fun run(@AuthenticationPrincipal jwt: Jwt, @PathVariable id: UUID): RunStreetsDto = streets.runStreets(jwt.userId(), id)
 }

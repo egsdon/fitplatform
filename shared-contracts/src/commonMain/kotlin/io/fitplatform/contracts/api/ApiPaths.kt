@@ -73,6 +73,9 @@ object ApiPaths {
     const val ACTIVITY_WATCH_SETS = "$ACTIVITIES/{id}/watch-sets"
     /** `GET` the streets of your town, and those you ran. */
     const val STREETS = "$BASE/streets"
+    const val STREET = "$BASE/streets/street"
+    const val RUN_STREETS = "$BASE/streets/runs/{id}"
+    fun runStreets(id: String) = "$BASE/streets/runs/$id"
     const val STREETS_SHARING = "$BASE/streets/sharing"
     const val STREETS_PLAY = "$BASE/streets/play"
     const val STREET_SEGMENTS = "$BASE/streets/segments"

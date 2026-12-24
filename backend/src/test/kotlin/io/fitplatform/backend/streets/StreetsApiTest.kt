@@ -14,9 +14,12 @@ import io.fitplatform.backend.put
 import io.fitplatform.contracts.api.ApiPaths
 import io.fitplatform.contracts.api.error.ErrorCodes
 import io.fitplatform.contracts.api.streets.AreaDto
+import io.fitplatform.contracts.api.streets.RunStreetsDto
+import io.fitplatform.contracts.api.streets.StreetDto
 import io.fitplatform.contracts.api.streets.StreetRoutesDto
 import io.fitplatform.contracts.api.streets.StreetSharingRequest
 import io.fitplatform.contracts.api.streets.StreetsStatus
+import io.fitplatform.contracts.api.streets.TakenStreetDto
 import io.fitplatform.contracts.api.streets.TownStreetsDto
 import java.time.Instant
 import java.util.UUID
@@ -287,8 +290,9 @@ class StreetsApiTest : IntegrationTest() {
         listOf(ana, ben).forEach(::play)
         // Two days against one: Ben's next run draws level and takes it, unless Ana runs first.
         val loose = streets(ana).territory!!.loose
-        // Not where he starts and ends: nothing tells her that he runs there.
-        assertTrue(loose.size in 3..7 && loose.all { it.threat == "Ben" && it.daysLeft == 24 }, "$loose")
+        assertTrue(loose.size in 3..8 && loose.all { it.threat == "Ben" && it.daysLeft == 24 }, "$loose")
+        // Not where he starts: nothing tells her that he runs there.
+        assertTrue(loose.none { it.name == "North 4 2" }, "$loose")
         assertEquals(emptyList(), streets(ben).territory!!.loose)
         assertTrue(loops(ana, loose = true).first().saves.isNotEmpty())
 
@@ -296,5 +300,63 @@ class StreetsApiTest : IntegrationTest() {
         runAgo(ben, 7)
         assertTrue(streets(ana).territory!!.loose.isNotEmpty())
         assertTrue(loops(ana, loose = true).all { it.saves.isEmpty() })
+    }
+
+    private fun street(token: String, name: String) = perform(get(ApiPaths.STREET, token).param("name", name))
+
+    @Test
+    fun `a street tells your days, and of others only how many runs decide it`() {
+        shortStreets()
+        val (ana, ben) = listOf("Ana", "Ben").map { register(displayName = it).accessToken }
+        listOf(1, 3).forEach { runAgo(ana, it) }
+        runAgo(ben, 2)
+        listOf(ana, ben).forEach(::play)
+        // One in the middle: where he starts and ends she wouldn't hear of him.
+        val name = "North 4 7"
+        val hers = street(ana, name).decode<StreetDto>()
+        assertEquals(listOf(1, 3) to true, hers.days to hers.yours)
+        assertEquals(Triple("Ben", 1, 28), Triple(hers.rival, hers.rivalNeeds, hers.daysLeft))
+        assertTrue(hers.meters in 540..570 && hers.lines.size == 1 && hers.owner == null && hers.needs == 0, "$hers")
+
+        val his = street(ben, name).decode<StreetDto>()
+        assertEquals(listOf(2) to false, his.days to his.yours)
+        assertEquals(Triple("Ana", 0, 1), Triple(his.owner, his.slot, his.needs))
+        assertTrue(his.daysLeft == null && his.rival == null && his.rivalNeeds == null, "nothing of her days: $his")
+
+        val nobodys = street(ana, "Across 5 0").decode<StreetDto>()
+        assertEquals(StreetDto("Across 5 0", nobodys.lines, nobodys.meters, needs = 1), nobodys)
+        assertEquals(404, street(ana, "Nowhere").response.status)
+        assertEquals(404, street(register().accessToken, name).response.status)
+    }
+
+    @Test
+    fun `a run tells the streets it took and those it saved`() {
+        shortStreets()
+        val (ana, ben) = listOf("Ana", "Ben").map { register(displayName = it).accessToken }
+        fun did(token: String, run: String) = perform(get(ApiPaths.runStreets(run), token)).decode<RunStreetsDto>()
+        val first = runAgo(ana, 31)
+        // 28 days later, so they had one day left.
+        val saving = runAgo(ana, 3)
+        val hers = did(ana, saving)
+        assertTrue(hers.took.isEmpty() && hers.saved.size in 7..9, "$hers")
+        assertEquals(RunStreetsDto(), did(ana, first), "too long ago to tell")
+
+        // Ben draws level on the way she ran twice with his second run; the one before took only what was nobody's.
+        listOf(ana, ben).forEach(::play)
+        runAgo(ana, 2)
+        val one = runAgo(ben, 1)
+        val two = runAgo(ben, 0)
+        assertTrue(did(ben, one).took.none { it.from == "Ana" }, "${did(ben, one)}")
+        val took = did(ben, two)
+        assertTrue((4..8).all { k -> TakenStreetDto("North 4 $k", 557, "Ana") in took.took } && took.saved.isEmpty(), "$took")
+        // Where she starts he isn't told whose it was.
+        assertTrue(took.took.none { it.name == "North 4 2" && it.from != null }, "$took")
+        // Someone who plays for themself took them from nobody.
+        val cleo = register(displayName = "Cleo").accessToken
+        val own = runAgo(cleo, 1)
+        assertTrue(did(cleo, own).took.let { t -> t.size in 7..9 && t.all { it.from == null } })
+
+        assertEquals(404, perform(get(ApiPaths.runStreets(two), ana)).response.status)
+        assertEquals(404, perform(get(ApiPaths.runStreets(UUID.randomUUID().toString()), ana)).response.status)
     }
 }

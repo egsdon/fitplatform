@@ -19,6 +19,7 @@ import java.time.ZoneOffset
 import java.util.UUID
 import kotlin.math.PI
 import kotlin.math.cos
+import kotlin.math.sin
 import kotlin.random.Random
 import kotlin.test.Test
 import kotlin.time.Duration.Companion.days
@@ -50,34 +51,35 @@ class StreetsSpeedTest : IntegrationTest() {
         }
     }
 
-    /** 6 to 9 km round some blocks, a point a second. */
+    /** 6 to 9 km round some blocks, a point a second, up to 4 m beside the street: GPS strays slowly. */
     private fun track(c: Pair<Double, Double>, random: Random): List<Pair<Double, Double>> {
         val (x0, y0) = random.nextInt(-20, 8) * 120.0 to random.nextInt(-20, 8) * 120.0
         val (w, h) = random.nextInt(10, 20) * 120.0 to random.nextInt(14, 19) * 120.0
         val round = 2 * (w + h)
+        val drift = random.nextDouble(100.0)
         return (0..(round / 3.2).toInt()).map { i ->
             val m = i * 3.2
             val (x, y) = when { m < w -> m to 0.0; m < w + h -> w to m - w; m < 2 * w + h -> 2 * w + h - m to h; else -> 0.0 to round - m }
-            at(c, x0 + x + random.nextDouble(-3.0, 3.0), y0 + y + random.nextDouble(-3.0, 3.0))
+            at(c, x0 + x + 4 * sin(drift + i / 40.0), y0 + y + 4 * cos(drift + i / 55.0))
         }
     }
 
     private fun clone(template: UUID, n: Int, c: Pair<Double, Double>, runs: Int, random: Random): List<UUID> {
         val run = jdbc.sql("select id from activity where user_id = :u").param("u", template).query { rs, _ -> rs.uuid("id") }.single()
-        val tracks = List(30) { track(c, random).let { t -> Triple(t, StreamCodec.encode(DoubleArray(t.size) { i -> t[i].first }, 1e-6), StreamCodec.encode(DoubleArray(t.size) { i -> t[i].second }, 1e-6)) } }
+        val tracks = List(30) { track(c, random).let { t -> Triple(t, StreamCodec.encode(DoubleArray(t.size) { i -> t[i].first }, 1e7), StreamCodec.encode(DoubleArray(t.size) { i -> t[i].second }, 1e7)) } }
         return List(n) {
-            val u = UUID.randomUUID()
+            val u = UUID(random.nextLong(), random.nextLong())
             jdbc.sql("insert into user_account select (jsonb_populate_record(t, jsonb_build_object('id', cast(:n as text), 'email', cast(:e as text)))).* from user_account t where id = :t").param("n", u.toString()).param("e", uniqueEmail()).param("t", template).update()
             jdbc.sql("insert into user_profile select (jsonb_populate_record(t, jsonb_build_object('user_id', cast(:n as text), 'share_streets', true, 'display_name', cast(:name as text)))).* from user_profile t where user_id = :t").param("n", u.toString()).param("name", "Runner $it").param("t", template).update()
             jdbc.sql("insert into runner_town (user_id, changed) values (:u, nextval('sync_seq'))").param("u", u).update()
             repeat(runs) { r ->
-                val id = UUID.randomUUID()
+                val id = UUID(random.nextLong(), random.nextLong())
                 val (t, lat, lng) = tracks[random.nextInt(tracks.size)]
                 val start = kotlin.time.Clock.System.now() - (if (r % 2 == 0) random.nextInt(0, 36) else random.nextInt(40, 700)).days - (r + 5).minutes
                 jdbc.sql("insert into activity select (jsonb_populate_record(t, jsonb_build_object('id', cast(:n as text), 'user_id', cast(:u as text), 'start_at', cast(:at as timestamptz), 'fit_sha256', null, 'external_id', null, 'start_lat', cast(:la as double precision), 'start_lng', cast(:ln as double precision), 'change_seq', nextval('sync_seq')))).* from activity t where id = :t")
                     .param("n", id.toString()).param("u", u.toString()).param("at", start.toOffsetDateTime()).param("la", t[0].first).param("ln", t[0].second).param("t", run).update()
                 for ((m, data) in listOf(StreamMetric.LAT to lat, StreamMetric.LNG to lng)) {
-                    jdbc.sql("insert into activity_stream (activity_id, metric, encoding, scale, sample_count, data) values (:a, :m, :e, 1e-6, :n, :d)").param("a", id).param("m", m.name).param("e", StreamCodec.ENCODING).param("n", t.size).param("d", data).update()
+                    jdbc.sql("insert into activity_stream (activity_id, metric, encoding, scale, sample_count, data) values (:a, :m, :e, 1e7, :n, :d)").param("a", id).param("m", m.name).param("e", StreamCodec.ENCODING).param("n", t.size).param("d", data).update()
                 }
             }
             u
@@ -127,12 +129,15 @@ class StreetsSpeedTest : IntegrationTest() {
             val dto = s.of(here[0])
             var json = ""
             val write = List(5) { ms { json = ContractsJson.encodeToString(TownStreetsDto.serializer(), dto) } }.sorted()[2]
-            val loop = ms { s.routes(here[0], 8_000, loose = true) }
-            val again = ms { s.routes(here[0], 8_000, loose = true) }
-            println("SPEED loop past %d loose streets: %.0f ms, again %.0f ms".format(dto.territory!!.loose.size, loop, again))
-            println("SPEED $name (%d): after a restart %.0f ms, next %.0f ms, another player %.0f ms, after a run %.0f ms, a new day %.0f ms; %d KB, written in %.0f ms".format(here.size, restart, next, mate, changed, tomorrow, json.length / 1024, write))
+            day = 25 // for streets to be about to go
+            val (most, loose) = here.map { it to s.of(it).territory!!.loose.size }.maxBy { it.second }
+            val loop = ms { s.routes(most, 8_000, loose = true) }
+            val again = ms { s.routes(most, 8_000, loose = true) }
+            println("SPEED loop past %d loose streets: %.0f ms, again %.0f ms".format(loose, loop, again))
+            println("SPEED $name (%d): after a restart %.0f ms, next %.0f ms, another player %.0f ms, after a run %.0f ms, a new day %.0f ms; %d KB, written in %.0f ms; %d m held, %d m by others".format(here.size, restart, next, mate, changed, tomorrow, json.length / 1024, write, dto.territory!!.heldM, dto.territory!!.others.sumOf { it.heldM }))
         }
         measure("in town, nothing known")
+        println("SPEED kept: " + jdbc.sql("select count(*) || ' with ' || avg(cardinality(pieces)) || ' pieces' from run_streets").query(String::class.java).single())
         measure("in town")
         clone(me, 150, there, 30, random)
         measure("in town, 150 elsewhere, their towns not known")

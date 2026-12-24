@@ -42,6 +42,16 @@ class WeatherRepositoryTest {
     }
 
     @Test
+    fun aTraceOfRainIsOnlyClouds() = runTest {
+        suspend fun now(code: Int, rain: String) =
+            WeatherRepositoryImpl(MockEngine { respond("{\"current\":{\"temperature_2m\":5.0,\"weather_code\":$code$rain}}") }).now(place)?.kind
+        assertEquals(WeatherKind.CLOUDS, now(51, ",\"precipitation\":0.03"))
+        assertEquals(WeatherKind.RAIN, now(61, ",\"precipitation\":0.3"))
+        assertEquals(WeatherKind.RAIN, now(61, ""), "an amount that isn't told changes nothing")
+        assertEquals(WeatherKind.RAIN, now(95, ",\"precipitation\":0.0"), "thunder is heard also when it is dry")
+    }
+
+    @Test
     fun theComingHoursAndWhatIsKeptOfThem() = runTest {
         val asked = mutableListOf<HttpRequestData>()
         val body = """{"hourly":{"time":[1797940800,1797944400,1797948000],"temperature_2m":[4.1,3.8,null],"apparent_temperature":[1.2,0.4,null],

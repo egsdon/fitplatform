@@ -39,9 +39,9 @@ class WeatherRepositoryImpl(engine: HttpClientEngine, private val clock: Clock =
     }
     private val json = Json { ignoreUnknownKeys = true }
 
-    override suspend fun now(place: Place): Weather? = ask(place, "current" to "temperature_2m,weather_code") { body ->
+    override suspend fun now(place: Place): Weather? = ask(place, "current" to "temperature_2m,weather_code,precipitation") { body ->
         val now = json.decodeFromString<Answer>(body).current
-        Weather(place, kind(now.code), now.temperature, clock.now())
+        Weather(place, kind(now.code, now.rain, FELT_NOW_MM), now.temperature, clock.now())
     }
 
     override suspend fun hours(place: Place): Forecast? = ask(
@@ -55,7 +55,7 @@ class WeatherRepositoryImpl(engine: HttpClientEngine, private val clock: Clock =
             val temperature = h.temperature.getOrNull(i) ?: return@mapNotNull null
             val code = h.code.getOrNull(i) ?: return@mapNotNull null
             HourWeather(
-                Instant.fromEpochSeconds(h.time[i]), kind(code), temperature, h.feels.getOrNull(i) ?: temperature,
+                Instant.fromEpochSeconds(h.time[i]), kind(code, h.rain.getOrNull(i), FELT_HOUR_MM), temperature, h.feels.getOrNull(i) ?: temperature,
                 h.chance.getOrNull(i) ?: 0, h.rain.getOrNull(i) ?: 0.0, h.wind.getOrNull(i) ?: 0.0, storm = code >= 95,
             )
         }
@@ -117,7 +117,7 @@ class WeatherRepositoryImpl(engine: HttpClientEngine, private val clock: Clock =
     )
 
     @Serializable
-    private class Current(@SerialName("temperature_2m") val temperature: Double, @SerialName("weather_code") val code: Int)
+    private class Current(@SerialName("temperature_2m") val temperature: Double, @SerialName("weather_code") val code: Int, @SerialName("precipitation") val rain: Double? = null)
 
     companion object {
         private const val URL = "https://api.open-meteo.com/v1/forecast"
@@ -130,6 +130,14 @@ class WeatherRepositoryImpl(engine: HttpClientEngine, private val clock: Clock =
             in 51..99 -> WeatherKind.RAIN
             else -> WeatherKind.CLOUDS
         }
+
+        /** The least rain that is felt, in mm: in the quarter of an hour "now" is, and in an hour. */
+        private const val FELT_NOW_MM = 0.1
+        private const val FELT_HOUR_MM = 0.2
+
+        /** As [kind], but a trace of rain nobody outside would notice is only clouds. Unknown amounts count as told. */
+        internal fun kind(code: Int, mm: Double?, felt: Double) =
+            kind(code).let { if (it == WeatherKind.RAIN && code < 95 && mm != null && mm < felt) WeatherKind.CLOUDS else it }
     }
 }
 

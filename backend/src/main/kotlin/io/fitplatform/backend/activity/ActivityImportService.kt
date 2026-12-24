@@ -144,7 +144,8 @@ class ActivityImportService(
             originalFileName = fileName.takeLast(255),
             parsed = p,
             name = defaultName(p.sport, p.subSport, p.startAt, p.utcOffsetS, ctx.zone),
-            movingS = moving?.lastOrNull()?.let(ActivityMetrics::round1),
+            // Without a distance along the way, on a treadmill, nobody stood: the watch or the phone was paused then.
+            movingS = (moving?.lastOrNull() ?: p.timerS?.takeIf { distance == null && p.sport in ON_FOOT })?.let(ActivityMetrics::round1),
             trainingLoad = trainingLoad,
             trainingLoadMaxHr = trainingLoad?.let { ctx.maxHr },
             startLat = firstFix?.let { lat[it] },
@@ -219,6 +220,7 @@ class ActivityImportService(
 
     companion object {
         const val SAME_START_TOLERANCE_S = 60
+        private val ON_FOOT = setOf(Sport.RUNNING, Sport.WALKING)
         private const val SAME_TIME = "You already have an activity from that time."
         private const val ALREADY_IMPORTED = "You already imported this file."
         private const val MIB = 1024 * 1024

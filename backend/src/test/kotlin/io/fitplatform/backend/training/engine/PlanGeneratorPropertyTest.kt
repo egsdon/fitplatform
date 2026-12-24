@@ -91,6 +91,11 @@ class PlanGeneratorPropertyTest {
             val s = day.estimate!!.durationSeconds!!
             check(day.date.dayOfWeek == inputs.longRunDay) { "long run on ${day.date.dayOfWeek}" }
             check(s <= PlanShape.of(inputs).longCapSeconds) { "long run $s s over the cap" }
+            // In a whole week whose other runs may be as long as they come.
+            val week = plan.weeks.first { day in it.days }
+            if (week.days.size == 7 && inputs.wishes.maxRunSeconds == null) {
+                check(s <= max(PlanGenerator.MIN_RUN, week.trainingSeconds * 6 / 10)) { "long run $s s of a week of ${week.trainingSeconds} s" }
+            }
             inputs.paces?.let { check(s <= PlanGenerator.LONG_MAX_METERS / 1000.0 * it.easy) { "long run $s s is too far" } }
             val longest = longs.filter { it.first.daysUntil(day.date) <= PlanGenerator.LONG_WINDOW_DAYS }.maxOfOrNull { it.second } ?: PlanGenerator.MIN_LONG
             check(s <= max(longest * PlanGenerator.LONG_GROWTH, longest + PlanGenerator.LONG_MIN_STEP * 1.0)) { "long run $s s after at most $longest s in 30 days" }

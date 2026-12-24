@@ -1,1 +1,17 @@
 DROP TABLE cached_journeys;
+
+-- A treadmill run has no places.
+ALTER TABLE recording ADD COLUMN indoor INTEGER NOT NULL DEFAULT 0;
+ALTER TABLE recording_point RENAME TO recording_point_old;
+DROP INDEX recording_point_recording;
+CREATE TABLE recording_point (
+    recording_id TEXT NOT NULL,
+    elapsed_ms INTEGER NOT NULL,
+    lat REAL,
+    lng REAL,
+    distance_m REAL NOT NULL,
+    hr INTEGER
+);
+INSERT INTO recording_point SELECT recording_id, elapsed_ms, lat, lng, distance_m, hr FROM recording_point_old;
+DROP TABLE recording_point_old;
+CREATE INDEX recording_point_recording ON recording_point (recording_id);

@@ -7,8 +7,8 @@ import io.fitplatform.contracts.units.Units
 internal data class RoadAhead(
     /** How fast it moves, in metres a second; 0 where one stands. */
     val speed: Float,
-    /** The next kilometre or mile, and how much of one is left to it. */
-    val stone: Int,
+    /** The next kilometre or mile, and how much of one is left to it. None on a treadmill. */
+    val stone: Int?,
     val stoneIn: Float,
     /** How many metres the one you race is ahead of you, below zero behind; null without one. */
     val rivalIn: Float? = null,
@@ -18,11 +18,12 @@ internal data class RoadAhead(
     companion object {
         fun of(s: RecordState, units: UnitSystem): RoadAhead {
             val along = s.distanceM / if (units == UnitSystem.IMPERIAL) Units.METERS_PER_MILE else Units.METERS_PER_KM
-            val speed = if (s.phase == RecordPhase.RUNNING) s.speedMps ?: 0.0 else 0.0
+            // How fast a treadmill goes, nobody knows: the road only says that the time runs.
+            val speed = if (s.phase != RecordPhase.RUNNING) 0.0 else if (s.indoor) USUAL_MPS else s.speedMps ?: 0.0
             val usual = if (s.timerMs > 0 && s.distanceM > 0) s.distanceM * 1000 / s.timerMs else USUAL_MPS
             return RoadAhead(
                 speed = speed.toFloat(),
-                stone = along.toInt() + 1,
+                stone = (along.toInt() + 1).takeUnless { s.indoor },
                 stoneIn = (along.toInt() + 1 - along).toFloat(),
                 rivalIn = s.race?.takeIf { !it.done }?.aheadS?.let { (-it * (s.speedMps?.takeIf { v -> v > 1 } ?: usual)).toFloat() },
                 bend = s.way?.takeIf { !it.off && !it.done }?.let(::bend) ?: 0f,

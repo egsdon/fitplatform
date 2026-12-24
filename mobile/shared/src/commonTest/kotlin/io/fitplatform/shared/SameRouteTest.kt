@@ -11,7 +11,7 @@ import kotlin.test.assertNull
 class SameRouteTest {
     /** A loop of about 5 km: 1 km north, 1.5 km east, back south and west; [north] and [east] move it, in degrees. */
     private fun loop(north: Double = 0.0, east: Double = 0.0, backwards: Boolean = false): String {
-        val corners = listOf(44.800 to 20.460, 44.809 to 20.460, 44.809 to 20.479, 44.800 to 20.479, 44.800 to 20.460)
+        val corners = listOf(44.800 to 10.360, 44.809 to 10.360, 44.809 to 10.379, 44.800 to 10.379, 44.800 to 10.360)
             .map { (a, o) -> a + north to o + east }
         val points = corners.zipWithNext().flatMap { (p, q) -> List(10) { i -> p.first + (q.first - p.first) * i / 10 to p.second + (q.second - p.second) * i / 10 } } + corners.last()
         return encodePolyline(if (backwards) points.reversed() else points)

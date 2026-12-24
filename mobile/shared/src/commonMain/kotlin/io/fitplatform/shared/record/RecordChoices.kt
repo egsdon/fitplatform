@@ -18,6 +18,7 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import io.fitplatform.contracts.api.activity.Sport
 import io.fitplatform.contracts.api.plan.HeartRateZoneDto
 import io.fitplatform.contracts.api.profile.UnitSystem
 import io.fitplatform.contracts.units.Units
@@ -72,6 +73,7 @@ import io.fitplatform.shared.resources.record_then
 import io.fitplatform.shared.resources.record_workout
 import io.fitplatform.shared.resources.record_workout_done
 import io.fitplatform.shared.resources.record_workout_none
+import io.fitplatform.shared.resources.treadmill_on
 import io.fitplatform.shared.resources.value_bpm
 import io.fitplatform.shared.resources.way_done
 import io.fitplatform.shared.resources.way_find
@@ -98,6 +100,9 @@ internal fun RecordToday(vm: RecordViewModel, s: RecordState, units: UnitSystem,
     var picking by remember { mutableStateOf(false) }
     val fits = workouts.filter { it.sport == s.sport }
     val rows = listOfNotNull<@Composable () -> Unit>(
+        if (s.sport == Sport.CYCLING || s.way != null) null else {
+            { FitSwitchRow(stringResource(Res.string.treadmill_on), s.indoor, vm::indoors, Modifier.testTag(TestTags.RECORD_TREADMILL)) }
+        },
         s.way?.let { way ->
             {
                 FitRow(
@@ -250,12 +255,13 @@ internal fun GuideSign(g: Guide, s: RecordState, units: UnitSystem, bpm: Int?, z
     val sport = g.definition.sport
     val target = WorkoutWords.target(step.target, sport, units)?.let { if (step.target is StepTarget.Pace) listOf(it, WorkoutWords.paceUnit(sport, units)).joinedBy(" ") else it }
     val then = g.next?.let { n -> uiText(Res.string.record_then, listOf(uiText(WorkoutWords.purpose(n, sport)), WorkoutWords.length(n.duration)).joinedBy(", ")) }
-    val how = if (s.phase == RecordPhase.RUNNING) effort(step.target, s.speedMps, bpm, zones) else null
+    val next = s.phase == RecordPhase.RUNNING && !g.endsItself(bpm != null, s.indoor)
+    val how = if (s.phase == RecordPhase.RUNNING && !next) effort(step.target, s.speedMps, bpm, zones) else null
     RoadSign(
         listOf(uiText(WorkoutWords.purpose(step, sport)), left(g, s, units, timer) ?: WorkoutWords.length(step.duration)).joinedBy(", ").resolve(), tag,
         line = listOfNotNull(target?.resolve()?.replaceFirstChar(Char::uppercase), then?.resolve()).joinToString("\n").ifEmpty { null },
         value = how?.let { stringResource(when (it) { Effort.FASTER -> Res.string.record_faster; Effort.SLOWER -> Res.string.record_slower; Effort.GOOD -> Res.string.record_good }) },
-        end = if (how == null && s.phase == RecordPhase.RUNNING && !g.endsItself(bpm != null)) ({
+        end = if (next) ({
             FitSecondaryButton(stringResource(Res.string.record_next), onNext, Modifier.testTag(TestTags.RECORD_NEXT), container = TownColors.Ink)
         }) else null,
     )
@@ -273,5 +279,5 @@ private fun left(g: Guide, s: RecordState, units: UnitSystem, timer: () -> Long)
         }
     }
     g.secondsLeft(ms)?.let { return uiText(Res.string.record_left, UiText.Plain(Units.formatDuration(it.toDouble()))) }
-    return g.metersLeft(s.distanceM)?.let { m -> uiText(Res.string.record_left, UiText.Plain(io.fitplatform.contracts.workout.WorkoutText.distance(if (m >= 100) m / 10 * 10 else m))) }
+    return g.metersLeft(s.distanceM)?.takeUnless { s.indoor }?.let { m -> uiText(Res.string.record_left, UiText.Plain(io.fitplatform.contracts.workout.WorkoutText.distance(if (m >= 100) m / 10 * 10 else m))) }
 }

@@ -357,6 +357,11 @@
     <string name="record_discard_text">It can't be brought back.</string>
     <string name="record_kept">Saved on your phone</string>
     <string name="record_kept_line">It joins your feed once you're online.</string>
+    <string name="treadmill_save_none">Save without a distance</string>
+    <string name="treadmill_save">Save %1$s</string>
+    <string name="treadmill_how_far">How far does the treadmill say?</string>
+    <string name="treadmill_on">On a treadmill</string>
+    <string name="treadmill">Treadmill</string>
     <string name="record_done">Done</string>
     <string name="record_workout">Workout</string>
     <string name="record_workout_none">None, just go</string>

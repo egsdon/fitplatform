@@ -26,9 +26,10 @@ data class Guide(
     val next: WorkoutStep.Single? get() = steps.getOrNull(step + 1)
     val done: Boolean get() = step >= steps.size
 
-    /** The step ends by itself; otherwise Next does it. A pulse ends one only with a strap. */
-    fun endsItself(hasHr: Boolean): Boolean = when (now?.duration) {
-        is StepDuration.Time, is StepDuration.Distance -> true
+    /** The step ends by itself; otherwise Next does it. A pulse ends one only with a strap, a distance not on a treadmill. */
+    fun endsItself(hasHr: Boolean, indoor: Boolean = false): Boolean = when (now?.duration) {
+        is StepDuration.Time -> true
+        is StepDuration.Distance -> !indoor
         is StepDuration.HeartRateBelow, is StepDuration.HeartRateAbove -> hasHr
         else -> false
     }

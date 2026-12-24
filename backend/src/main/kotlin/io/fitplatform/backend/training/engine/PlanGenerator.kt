@@ -33,7 +33,8 @@ import kotlin.math.roundToInt
  *   week aims [GROWTH] above the most done in any week so far, never more than [MAX_GROWTH], up to the goal's cap
  *   (or the current volume, if that is higher). A recovery week is [RECOVERY_FACTOR] of the most so far. The taper
  *   steps down from the biggest week planned to [RACE_WEEK_FACTOR] of it in race week, and never goes back up.
- * - **Long run** on the chosen day, a larger part of the week the longer the race ([longShare]); at most a tenth, or
+ * - **Long run** on the chosen day, a larger part of the week the longer the race ([longShare]), and never shorter than
+ *   the one already run while that is at most half of the week; at most a tenth, or
  *   [LONG_MIN_STEP], longer than the longest of the [LONG_WINDOW_DAYS] days before it (Schuster Brandt Frandsen et
  *   al., 2025: more than that went with more injuries); within the goal's cap, and [LONG_MAX_METERS] where the easy
  *   pace is known. A fifth shorter in a recovery
@@ -327,7 +328,7 @@ object PlanGenerator {
                 WeekPhase.TAPER -> taperLong(weekCount - 1 - index) * longs.maxOf { it.second }
                 else -> longCap.toDouble()
             }
-            val long = max(MIN_RUN, floor5(minOf(longCap.toDouble(), eased, shape.longShare * target, longestNext(longest).toDouble())))
+            val long = max(MIN_RUN, floor5(minOf(longCap.toDouble(), eased, shape.longMost(target), longestNext(longest).toDouble())))
             val easyCap = max(MIN_RUN, minOf(EASY_MAX, floor5(long * EASY_OF_LONG), shape.maxRunSeconds?.let { floor5(it.toDouble()) } ?: EASY_MAX))
             val walks = shape.walks(index)
             val finish = if (shape.quiet(index)) 0 else finish(phase, place.first, long, min(target, long + (inputs.runDaysPerWeek - 1.0) * easyCap))

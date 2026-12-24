@@ -24,6 +24,7 @@ import io.fitplatform.domain.ServerClock
 import io.fitplatform.shared.UiText
 import io.fitplatform.shared.load
 import io.fitplatform.shared.resources.Res
+import io.fitplatform.shared.resources.record_paused
 import io.fitplatform.shared.resources.voice_language
 import io.fitplatform.shared.uiText
 import kotlin.math.roundToInt
@@ -77,6 +78,8 @@ data class RecordState(
     /** Paused by itself, as the phone stands still: it goes on by itself too. */
     val auto: Boolean = false,
     val sport: Sport = Sport.RUNNING,
+    /** On a treadmill: the time and the pulse. How far it was, the treadmill says at the end. */
+    val indoor: Boolean = false,
     val distanceM: Double = 0.0,
     /** Moving on while [runningSince] is set: see [RunRecorder.timerMs]. */
     val timerMs: Long = 0,
@@ -129,7 +132,7 @@ class RunRecorder(
     private val _state = MutableStateFlow(RecordState())
     val state: StateFlow<RecordState> = _state.asStateFlow()
 
-    private class Run(val id: String, val sport: Sport, val startAt: Instant, val tracker: Tracker, /** When it started, on the GPS's clock. */ var origin: Long) {
+    private class Run(val id: String, val sport: Sport, val startAt: Instant, val tracker: Tracker, /** When it started, on the GPS's clock. */ var origin: Long, val indoor: Boolean = false) {
         /** The kilometres or miles said so far, and when the last one was, on the run's clock; unknown after a break. */
         var marks = 0
         var markedAt: Long? = 0
@@ -159,7 +162,7 @@ class RunRecorder(
     /** The page is open: look for the phone's place, and the strap, before the start, so the first metres count. */
     fun warmUp() {
         settings?.strap?.let { strap?.connect(it.id) }
-        if (_state.value.phase == RecordPhase.READY && gps.start(::onFix)) gps.rough { at -> _state.update { it.copy(near = at) } }
+        if (_state.value.phase == RecordPhase.READY && !_state.value.indoor && gps.start(::onFix)) gps.rough { at -> _state.update { it.copy(near = at) } }
     }
 
     /** The page closed again. A run goes on. */
@@ -171,14 +174,34 @@ class RunRecorder(
         }
     }
 
-    fun pick(sport: Sport) = _state.update { if (it.active) it else it.copy(sport = sport, guide = it.guide?.takeIf { g -> g.definition.sport == sport }) }
+    fun pick(sport: Sport) {
+        _state.update { if (it.active) it else it.copy(sport = sport, guide = it.guide?.takeIf { g -> g.definition.sport == sport }) }
+        if (sport == Sport.CYCLING) indoors(false)
+    }
+
+    /** On a treadmill, where no place is needed; or out again. */
+    fun indoors(on: Boolean) {
+        val s = _state.value
+        if (s.active || s.indoor == on) return
+        if (on) {
+            followWay(null)
+            gps.stop()
+            settings?.strap?.let { strap?.connect(it.id) }
+        }
+        _state.update { it.copy(indoor = on, found = false, here = null, near = it.here ?: it.near) }
+        if (!on) warmUp()
+    }
 
     /** Follow this workout; null for none. */
-    fun follow(workout: WorkoutDefinition?) = _state.update { if (it.active) it else it.copy(guide = workout?.let(::Guide), sport = workout?.sport ?: it.sport) }
+    fun follow(workout: WorkoutDefinition?) {
+        _state.update { if (it.active) it else it.copy(guide = workout?.let(::Guide), sport = workout?.sport ?: it.sport) }
+        if (workout?.sport == Sport.CYCLING) indoors(false)
+    }
 
     /** Follow this route, an encoded polyline; null for none. [streets] are along it, and [saves] those of yours it keeps. */
     fun followWay(line: String?, streets: List<RouteStreetDto> = emptyList(), saves: List<String> = emptyList()) {
         if (_state.value.active) return
+        if (line != null) indoors(false)
         follower = line?.let { WayFollower.of(it, streets, saves.toSet()) }
         racer = null
         _state.update { it.copy(way = follower?.state, race = null) }
@@ -209,14 +232,14 @@ class RunRecorder(
 
     fun start() {
         val s = _state.value
-        if (s.active || s.saving || !gps.start(::onFix)) return
+        if (s.active || s.saving || !s.indoor && !gps.start(::onFix)) return
         val now = gps.now()
-        val r = Run(Uuid.random().toString(), s.sport, clock.now(), Tracker(s.sport), now)
+        val r = Run(Uuid.random().toString(), s.sport, clock.now(), Tracker(s.sport), now, s.indoor)
         run = r
         drawnAt = 0
         movedAt = now
         _state.update { it.copy(phase = RecordPhase.RUNNING, distanceM = 0.0, timerMs = 0, runningSince = now, speedMps = null, route = emptyList()) }
-        scope.launch(disk) { store.begin(r.id, r.sport, r.startAt) }
+        scope.launch(disk) { store.begin(r.id, r.sport, r.startAt, r.indoor) }
         scope.launch {
             loadUnits()
             say()
@@ -244,7 +267,7 @@ class RunRecorder(
     }
 
     fun resume() {
-        if (_state.value.phase != RecordPhase.PAUSED || !gps.start(::onFix)) return
+        if (_state.value.phase != RecordPhase.PAUSED || !_state.value.indoor && !gps.start(::onFix)) return
         movedAt = gps.now()
         _state.update { it.copy(phase = RecordPhase.RUNNING, auto = false, runningSince = movedAt) }
         settings?.strap?.let { strap?.connect(it.id) }
@@ -253,10 +276,13 @@ class RunRecorder(
         run?.let { if (live == null && watched == null) show(it, goingOn = true) }
     }
 
-    /** Ends it and sends it. What it became at the server, or null while it waits on the phone for a connection. */
-    suspend fun finish(): String? = scope.async { end() }.await() // goes on when the page that asked is closed
+    /**
+     * Ends it and sends it. What it became at the server, or null while it waits on the phone for a connection.
+     * [treadmillM]: what the treadmill said, where the phone couldn't measure.
+     */
+    suspend fun finish(treadmillM: Double = 0.0): String? = scope.async { end(treadmillM) }.await() // goes on when the page that asked is closed
 
-    private suspend fun end(): String? {
+    private suspend fun end(treadmillM: Double): String? {
         val r = run ?: return null
         if (_state.value.saving) return null
         pause()
@@ -265,7 +291,10 @@ class RunRecorder(
         // The end is the last pause, not when Finish was tapped; never before the last point or the time run.
         val elapsed = maxOf(pausedAt - r.origin, points.lastOrNull()?.elapsedMs ?: 0, s.timerMs)
         _state.update { it.copy(saving = true) }
-        val track = Track(r.sport, r.startAt, TimeZone.currentSystemDefault().offsetAt(r.startAt).totalSeconds, elapsed, s.timerMs, points, s.guide?.lapsUntil(s.timerMs, elapsed, r.tracker.distanceM).orEmpty())
+        val track = Track(
+            r.sport, r.startAt, TimeZone.currentSystemDefault().offsetAt(r.startAt).totalSeconds, elapsed, s.timerMs, points,
+            s.guide?.lapsUntil(s.timerMs, elapsed, r.tracker.distanceM).orEmpty(), r.indoor, if (r.indoor) treadmillM else r.tracker.distanceM,
+        )
         withContext(disk) { store.finish(r.id, FitWriter.write(track)) }
         clear()
         _state.update { it.copy(saving = true) }
@@ -289,13 +318,13 @@ class RunRecorder(
             if (open != null && run == null) {
                 // The time since it broke off passed too, whatever the phone did.
                 val elapsed = maxOf((clock.now() - open.startAt).inWholeMilliseconds, open.points.lastOrNull()?.elapsedMs ?: 0)
-                run = Run(open.id, open.sport, open.startAt, Tracker(open.sport, open.points), gps.now() - elapsed)
+                run = Run(open.id, open.sport, open.startAt, Tracker(open.sport, open.points), gps.now() - elapsed, open.indoor)
                 val followed = open.guide?.let(::followedOf)
                 follower = followed?.way?.let { WayFollower.of(it, followed.streets, followed.saves, followed.back) }
                 racer = followed?.ghost?.let { g -> follower?.takeIf { it.fits(g.seconds) }?.let { Racer(g, it) } }
                 followed?.raceFromMs?.let { racer?.goOn(it, followed.raceFromS) }
                 pausedAt = gps.now() - elapsed + maxOf(open.points.lastOrNull()?.elapsedMs ?: 0, open.timerMs)
-                _state.update { it.copy(phase = RecordPhase.PAUSED, sport = open.sport, distanceM = run!!.tracker.distanceM, timerMs = open.timerMs, runningSince = null, guide = followed?.guide, way = follower?.state, race = racer?.state) }
+                _state.update { it.copy(phase = RecordPhase.PAUSED, sport = open.sport, indoor = open.indoor, distanceM = run!!.tracker.distanceM, timerMs = open.timerMs, runningSince = null, guide = followed?.guide, way = follower?.state, race = racer?.state) }
                 loadUnits()
                 run?.let { it.marks = marks(it); it.markedAt = null }
                 draw()
@@ -329,8 +358,9 @@ class RunRecorder(
         sent
     }
 
-    /** Friends see it, if they may. */
+    /** Friends see it, if they may. A treadmill goes nowhere they could follow. */
     private fun show(r: Run, goingOn: Boolean) {
+        if (r.indoor) return
         if (safety != null && settings?.safety != null) watched = SafetyShow(safety, settings, scope) {
             val at = r.tracker.points.lastOrNull()
             SafetyRunRequest(r.startAt, r.tracker.distanceM, (timerMs() / 1000).toInt(), at?.lat, at?.lng)
@@ -505,21 +535,34 @@ class RunRecorder(
         null
     }
 
-    /** Steps by time end on time, also under a bridge, where no position comes. */
+    /** Steps by time end on time, also under a bridge, where no position comes. On a treadmill it is all there is. */
     private fun tick() {
         ticking?.cancel()
-        if (_state.value.guide == null) return
+        if (_state.value.guide == null && !_state.value.indoor) return
         ticking = scope.launch {
-            while (_state.value.phase == RecordPhase.RUNNING && _state.value.guide?.done == false) {
+            while (_state.value.let { it.phase == RecordPhase.RUNNING && (it.indoor || it.guide?.done == false) }) {
                 delay(TICK_MS)
-                run?.let(::guide)
+                run?.let {
+                    guide(it)
+                    if (it.indoor) beat(it)
+                }
             }
         }
     }
 
+    /** Each second on a treadmill: the pulse, and how long it has been, for a recording that is broken off. */
+    private fun beat(r: Run) {
+        if (_state.value.phase != RecordPhase.RUNNING) return
+        val elapsed = gps.now() - r.origin
+        if (elapsed - (r.tracker.points.lastOrNull()?.elapsedMs ?: 0) < BEAT_MS) return
+        val point = r.tracker.beat(elapsed, strap?.state?.value?.bpm)
+        val timer = timerMs()
+        scope.launch(disk) { store.add(r.id, point, timer) }
+    }
+
     private fun draw() {
         drawnAt = gps.now()
-        val route = run?.tracker?.points.orEmpty().map(TrackPoint::place)
+        val route = run?.tracker?.points.orEmpty().mapNotNull(TrackPoint::place)
         _state.update { it.copy(route = route, here = it.here ?: route.lastOrNull()) }
     }
 
@@ -529,18 +572,23 @@ class RunRecorder(
         val now = gps.now()
         scope.launch {
             val w = runNote(s, units)
-            val note = RunNote(words(w.title), w.text?.let { words(it) }, w.left?.let { words(it) }, w.paused)
-            if (run == null || note == said || (note.paused == said?.paused && now - saidAt < NOTE_MS)) return@launch
+            val note = RunNote(words(w.title), w.text?.let { words(it) }, w.left?.let { words(it) }, w.paused, s.indoor)
+            val since = now - saidAt
+            if (run == null || (note == said && since < STILL_THERE_MS) || (note.paused == said?.paused && since < NOTE_MS)) return@launch
             said = note
             saidAt = now
-            gps.hold(note)
+            val line = note.text ?: if (w.paused) words(uiText(Res.string.record_paused)) else null
+            gps.hold(note.copy(lock = RunLock(w.distance?.let { words(it) }, w.pace?.let { words(it) }, line, w.fromMs, w.time, w.along, w.stone)))
         }
     }
 
     private companion object {
         const val SHOUT_SHOWS_MS = 20_000L
         const val TICK_MS = 500L
+        const val BEAT_MS = 1_000L
         const val NOTE_MS = 4_000L
+        /** Reading the same, it is shown again: an iPhone takes silence for an app that is gone. */
+        const val STILL_THERE_MS = 300_000L
         /** Farther off than this, the map would show another part of town. */
         private const val ROUGH_M = 1_000.0
         const val DRAW_EVERY_MS = 3_000L
@@ -554,4 +602,4 @@ class RunRecorder(
 @Serializable
 private data class Followed(val guide: Guide? = null, val way: String? = null, val ghost: GhostDto? = null, val raceFromMs: Long? = null, val raceFromS: Double = 0.0, val streets: List<RouteStreetDto> = emptyList(), val saves: Set<String> = emptySet(), val back: Boolean = false)
 
-private fun TrackPoint.place() = lat to lng
+private fun TrackPoint.place(): Pair<Double, Double>? = lat?.let { lat -> lng?.let { lat to it } }

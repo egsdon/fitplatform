@@ -89,7 +89,7 @@ Ready. In Xcode, which opens now:
   1. Menu Xcode > Settings > Accounts (Apple Accounts): add your own Apple ID, with +.
   2. Connect the iPhone with a cable. Tap Trust on it.
   3. In the list on the left click FitPlatform (the top line), then the target iosApp, then Signing & Capabilities.
-     Under Team, choose your name (Personal Team).
+     Under Team, choose your name (Personal Team). Then the same for the target iosWidgets.
   4. At the top of the window, choose your iPhone instead of a simulator, and press the play button.
   5. The iPhone asks for Developer Mode the first time: Settings > Privacy & Security > Developer Mode, then restart it.
      It may also ask you to trust the app: Settings > General > VPN & Device Management > your Apple ID > Trust.

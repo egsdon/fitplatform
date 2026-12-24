@@ -13,6 +13,7 @@ captures/
 mobile/iosApp/*.xcodeproj
 # Written by XcodeGen and install-on-iphone.sh
 mobile/iosApp/iosApp/Info.plist
+mobile/iosApp/iosWidgets/Info.plist
 mobile/iosApp/iosApp/*.entitlements
 mobile/iosApp/.tools/
 xcuserdata/

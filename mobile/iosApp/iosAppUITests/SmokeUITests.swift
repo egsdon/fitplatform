@@ -198,6 +198,12 @@ final class SmokeUITests: XCTestCase {
         tagged("register-repeat").tap()
         // Return sends the form, as the keyboard's Go key does.
         app.typeText(password + "\n")
+        // It says yes to the terms, and to the use of health data.
+        for tag in ["agree-terms", "agree-health", "agree-go"] {
+            let yes = tagged(tag)
+            reveal(yes, "the terms: \(tag)")
+            yes.tap()
+        }
         // What it is here for: to compete, which leads to its friends.
         tap(tagged("welcome-COMPETE"), waitingFor: "the welcome page", audit: true)
         reveal(tagged("welcome-go"), "the button that goes on")
@@ -394,7 +400,8 @@ final class SmokeUITests: XCTestCase {
 
     private enum Direction { case up, down }
 
-    /// Scrolls until the element is on screen. Compose lists only create rows as they scroll into view.
+    /// Scrolls until the element is on screen: towards it once it exists, and in [direction] until then. Compose lists only
+    /// create rows as they scroll into view.
     /// Each drag holds still before lifting, so the list does not keep coasting after it.
     private func reveal(_ element: XCUIElement, _ what: String, direction: Direction = .up) {
         for _ in 0..<12 {
@@ -402,8 +409,9 @@ final class SmokeUITests: XCTestCase {
                 waitUntilStill(element)
                 return
             }
-            let start = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: direction == .up ? 0.7 : 0.3))
-            let end = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: direction == .up ? 0.35 : 0.65))
+            let way: Direction = element.exists && !element.frame.isEmpty ? (element.frame.midY > app.frame.midY ? .up : .down) : direction
+            let start = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: way == .up ? 0.7 : 0.3))
+            let end = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: way == .up ? 0.35 : 0.65))
             start.press(forDuration: 0.05, thenDragTo: end, withVelocity: .slow, thenHoldForDuration: 0.5)
         }
         XCTFail("Scrolled but never reached \(what)")

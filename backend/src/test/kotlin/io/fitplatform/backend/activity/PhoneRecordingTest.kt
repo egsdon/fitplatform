@@ -11,6 +11,7 @@ import io.fitplatform.contracts.api.activity.StreamMetric
 import io.fitplatform.contracts.api.activity.displayName
 import io.fitplatform.contracts.fit.FitWriter
 import io.fitplatform.contracts.fit.Track
+import io.fitplatform.contracts.fit.TrackLap
 import io.fitplatform.contracts.fit.TrackPoint
 import kotlin.time.toJavaInstant
 import io.fitplatform.backend.get
@@ -65,6 +66,33 @@ class PhoneRecordingTest : IntegrationTest() {
         assertEquals(1500.0, detail.summary.movingS!!, 2.0)
         assertNotNull(detail.summary.polyline)
         assertTrue(detail.bestEfforts.isNotEmpty())
+    }
+
+    @Test
+    fun `a treadmill run has the time and pulse the phone measured, the distance read off it, and no place`() {
+        val points = (1..1800).map { TrackPoint(it * 1000L, null, null, 0.0, if (it <= 900) 130 else 150) }
+        val track = Track(Sport.RUNNING, start, 3600, 1_860_000, 1_800_000, points, listOf(TrackLap(0, 900_000, 900_000, 0.0, 0)), indoor = true, distanceM = 5200.0)
+        val p = FitActivityParser.parse(FitWriter.write(track))
+        assertEquals("TREADMILL", p.subSport)
+        assertEquals(5200.0, p.distanceM)
+        assertEquals(2.889, p.avgSpeedMps!!, 0.001)
+        assertEquals(140, p.avgHr)
+        assertEquals(1800, p.samples.size)
+        assertEquals(setOf(StreamMetric.HR), p.samples.columns.keys, "nothing it didn't measure")
+        assertEquals(null, p.laps.single().distanceM)
+        assertEquals(130, p.laps.single().avgHr)
+
+        val token = register().accessToken
+        val detail = perform(get(ApiPaths.activity(importFit(token, FitWriter.write(track))), token)).decode<ActivityDetailDto>()
+        assertEquals("Morning Treadmill Run", detail.summary.name)
+        assertEquals(1800.0, detail.summary.movingS, "without the pause")
+        assertTrue(detail.summary.polyline == null && detail.splitsKm.isEmpty() && detail.bestEfforts.isEmpty())
+
+        val bare = FitWriter.write(track.copy(startAt = start + 60.minutes, points = emptyList(), laps = emptyList(), distanceM = 0.0))
+        val told = perform(get(ApiPaths.activity(importFit(token, bare)), token)).decode<ActivityDetailDto>().summary
+        assertEquals(null, told.distanceM, "nobody said how far")
+        assertEquals(1800.0, told.movingS)
+        assertEquals("INDOOR_WALKING", FitActivityParser.parse(FitWriter.write(track.copy(sport = Sport.WALKING))).subSport)
     }
 
     @Test

@@ -39,7 +39,7 @@ import kotlin.time.Instant
 private val UTC = TimeZone.UTC
 
 /** A route of two points in Rome, a little apart for each [n]. */
-private fun route(n: Int) = encodePolyline(listOf(44.80 + n * 0.001 to 20.46, 44.81 + n * 0.001 to 20.47))
+private fun route(n: Int) = encodePolyline(listOf(44.80 + n * 0.001 to 10.36, 44.81 + n * 0.001 to 10.37))
 
 private fun run(
     id: String, at: String, km: Double, offsetS: Int? = null, sport: Sport = Sport.RUNNING, subSport: String? = null,

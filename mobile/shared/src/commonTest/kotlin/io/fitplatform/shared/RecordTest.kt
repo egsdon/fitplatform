@@ -71,7 +71,7 @@ import kotlinx.coroutines.test.setMain
 private const val M = 1 / 111_194.93 // a metre in degrees of latitude
 
 class TrackerTest {
-    private fun fix(s: Int, m: Double, accuracy: Double = 5.0) = Fix(s * 1000L, 44.8 + m * M, 20.45, accuracy)
+    private fun fix(s: Int, m: Double, accuracy: Double = 5.0) = Fix(s * 1000L, 44.8 + m * M, 10.33, accuracy)
 
     @Test
     fun metres_add_up_and_the_pace_is_the_last_seconds() {
@@ -132,14 +132,14 @@ class RunRecorderTest {
         fun run(seconds: Int, mps: Double = 3.0) = repeat(seconds) {
             ms += 1000
             place += mps
-            onFix?.invoke(Fix(ms, 44.8 + place * M, 20.45, 5.0))
+            onFix?.invoke(Fix(ms, 44.8 + place * M, 10.33, 5.0))
         }
     }
 
     private class FakeStore : RecordingStore {
         var open: OpenRecording? = null
         val files = linkedMapOf<String, ByteArray>()
-        override fun begin(id: String, sport: Sport, startAt: Instant) { open = OpenRecording(id, sport, startAt, 0, emptyList()) }
+        override fun begin(id: String, sport: Sport, startAt: Instant, indoor: Boolean) { open = OpenRecording(id, sport, startAt, 0, emptyList(), indoor = indoor) }
         override fun add(id: String, point: TrackPoint, timerMs: Long) { open = open!!.let { it.copy(timerMs = timerMs, points = it.points + point) } }
         override fun guide(id: String, guide: String) { open = open!!.copy(guide = guide) }
         override fun open() = open
@@ -196,23 +196,23 @@ class RunRecorderTest {
     @Test
     fun the_map_has_a_rough_place_before_the_exact_one_and_it_never_counts() = runTest {
         val r = recorder()
-        gps.about = 44.8 to 20.4
+        gps.about = 44.8 to 10.28
         r.warmUp()
-        assertEquals(44.8 to 20.4, r.state.value.near)
+        assertEquals(44.8 to 10.28, r.state.value.near)
         assertNull(r.state.value.here)
         assertFalse(r.state.value.found)
-        gps.onFix!!(Fix(gps.ms, 44.81, 20.41, 300.0))
-        assertEquals(44.81 to 20.41, r.state.value.near)
+        gps.onFix!!(Fix(gps.ms, 44.81, 10.29, 300.0))
+        assertEquals(44.81 to 10.29, r.state.value.near)
         gps.onFix!!(Fix(gps.ms, 44.9, 20.5, 5_000.0))
-        assertEquals(44.81 to 20.41, r.state.value.near, "too far off to show")
+        assertEquals(44.81 to 10.29, r.state.value.near, "too far off to show")
         r.start()
-        gps.onFix!!(Fix(gps.ms + 1000, 44.81, 20.41, 300.0))
+        gps.onFix!!(Fix(gps.ms + 1000, 44.81, 10.29, 300.0))
         assertEquals(0, store.open?.points?.size ?: 0)
     }
 
     @Test
     fun the_lock_screen_says_how_far_how_fast_the_next_turn_and_how_far_round() = runTest {
-        val line = encodePolyline(listOf(44.8 to 20.45, 44.8 + 300 * M to 20.45, 44.8 + 300 * M to 20.455))
+        val line = encodePolyline(listOf(44.8 to 10.33, 44.8 + 300 * M to 10.33, 44.8 + 300 * M to 10.355))
         val r = recorder { it.english() }
         r.followWay(line, listOf(RouteStreetDto(0, "Mill Street"), RouteStreetDto(300, "River Road")))
         r.start()
@@ -228,6 +228,23 @@ class RunRecorderTest {
     }
 
     @Test
+    fun the_iphones_lock_screen_gets_the_numbers_one_by_one_and_a_clock_that_runs_by_itself() {
+        val s = RecordState(phase = RecordPhase.RUNNING, distanceM = 3_420.0, speedMps = 3.0, timerMs = 60_000, runningSince = 1_000_000)
+        val lock = runNote(s, UnitSystem.METRIC)
+        assertEquals("3.4 km", lock.distance?.english())
+        assertEquals("5:33 /km", lock.pace?.english())
+        assertEquals(940_000, lock.fromMs, "a minute before it went on")
+        assertEquals(0.42, lock.along!!, 0.001)
+        assertEquals("4", lock.stone)
+        val paused = runNote(s.copy(phase = RecordPhase.PAUSED, runningSince = null, speedMps = null), UnitSystem.METRIC)
+        assertNull(paused.fromMs)
+        assertEquals("1:00", paused.time)
+        val inside = runNote(RecordState(phase = RecordPhase.RUNNING, indoor = true, runningSince = 5), UnitSystem.METRIC)
+        assertTrue(inside.distance == null && inside.along == null && inside.stone == null)
+        assertEquals(5, inside.fromMs)
+    }
+
+    @Test
     fun the_note_names_the_street_of_the_next_turn_and_what_is_left() {
         val way = WayState("", 1000.0, alongM = 250.0, next = WayTurn(370.0, Turn.LEFT, "River Road"))
         val s = RecordState(phase = RecordPhase.RUNNING, distanceM = 250.0, speedMps = 3.0, way = way)
@@ -238,6 +255,89 @@ class RunRecorderTest {
         assertEquals("Off the route", note(s.copy(way = way.copy(off = true))).second)
         assertEquals(Triple("0.3 km, 5:33 /km", null, null), note(s.copy(way = null)))
         assertEquals(null, note(s.copy(way = way.copy(alongM = null))).third)
+    }
+
+    /** Time goes by on both clocks, and no position comes. */
+    private fun TestScope.inside(seconds: Int) = repeat(seconds) {
+        gps.ms += 1000
+        advanceTimeBy(1000)
+    }
+
+    @Test
+    fun a_treadmill_run_needs_no_place_and_says_no_distance_it_doesnt_know() = runTest {
+        gps.allowed = false
+        settings.live = true
+        pulse.value = StrapState(connected = true, bpm = 140)
+        val r = recorder { it.english() }
+        r.indoors(true)
+        r.start()
+        inside(60)
+        assertEquals(RecordPhase.RUNNING, r.state.value.phase)
+        assertEquals(60_000, r.timerMs())
+        assertEquals(0.0, r.state.value.distanceM)
+        assertEquals("Treadmill", gps.held!!.title)
+        val kept = store.open!!
+        assertTrue(kept.indoor)
+        assertTrue(kept.points.size in 55..60, "${kept.points.size}")
+        assertTrue(kept.points.all { it.lat == null && it.hr == 140 })
+        assertTrue(kept.timerMs in 58_000..60_000, "a phone that breaks it off loses no more than a moment")
+        r.pause()
+        inside(20)
+        r.resume()
+        inside(10)
+        r.pause()
+        assertEquals(70_000, r.timerMs())
+        assertEquals("run0", r.finish(250.0))
+        assertTrue(updates.isEmpty(), "friends would see a run that goes nowhere")
+        assertFalse(r.state.value.indoor, "the next one is outside again")
+    }
+
+    @Test
+    fun a_treadmill_run_broken_off_comes_back_as_one() = runTest {
+        gps.allowed = false
+        store.open = OpenRecording("a", Sport.RUNNING, Instant.parse("2026-12-23T06:50:00Z"), 300_000, listOf(TrackPoint(300_000, null, null, 0.0)), indoor = true)
+        val r = recorder()
+        r.catchUp()
+        assertTrue(r.state.value.indoor)
+        r.resume()
+        inside(10)
+        assertEquals(310_000, r.timerMs())
+        r.discard()
+    }
+
+    @Test
+    fun a_ride_or_a_route_leads_off_the_treadmill() = runTest {
+        val r = recorder()
+        r.indoors(true)
+        assertNull(gps.onFix, "no need to look for a place")
+        r.pick(Sport.WALKING)
+        assertTrue(r.state.value.indoor)
+        r.pick(Sport.CYCLING)
+        assertFalse(r.state.value.indoor)
+        assertTrue(gps.onFix != null)
+        r.pick(Sport.RUNNING)
+        r.indoors(true)
+        r.followWay(encodePolyline(listOf(44.8 to 10.33, 44.81 to 10.33)))
+        assertFalse(r.state.value.indoor)
+        r.indoors(true)
+        assertNull(r.state.value.way)
+    }
+
+    @Test
+    fun on_a_treadmill_a_step_by_distance_waits_for_next() = runTest {
+        val r = recorder()
+        val step = WorkoutStep.Single(StepIntent.ACTIVE, StepDuration.Distance(400))
+        r.follow(WorkoutDefinition(sport = Sport.RUNNING, name = "Repeats", steps = listOf(step, WorkoutStep.Single(StepIntent.RECOVERY, StepDuration.Time(5)), step)))
+        r.indoors(true)
+        r.start()
+        assertFalse(r.state.value.guide!!.endsItself(hasHr = false, indoor = true))
+        assertTrue(r.state.value.guide!!.endsItself(hasHr = false, indoor = false))
+        inside(120)
+        assertEquals(0, r.state.value.guide!!.step)
+        r.nextStep()
+        inside(7)
+        assertEquals(2, r.state.value.guide!!.step, "the rest ends by the clock")
+        r.discard()
     }
 
     @Test
@@ -393,7 +493,7 @@ class RunRecorderTest {
 
     @Test
     fun a_recording_broken_off_comes_back_paused_and_can_go_on() = runTest {
-        store.open = OpenRecording("a", Sport.WALKING, Instant.parse("2026-12-23T06:50:00Z"), 300_000, listOf(TrackPoint(1_000, 44.8, 20.45, 0.0), TrackPoint(300_000, 44.801, 20.45, 111.0)))
+        store.open = OpenRecording("a", Sport.WALKING, Instant.parse("2026-12-23T06:50:00Z"), 300_000, listOf(TrackPoint(1_000, 44.8, 10.33, 0.0), TrackPoint(300_000, 44.801, 10.33, 111.0)))
         val r = recorder()
         r.catchUp()
         assertEquals(RecordPhase.PAUSED, r.state.value.phase)
@@ -410,7 +510,7 @@ class RunRecorderTest {
     @Test
     fun a_route_is_said_and_comes_back_after_a_break() = runTest {
         // 300 m north, then east: the phone runs straight on north.
-        val line = "__mpGocy{B{O??wV"
+        val line = encodePolyline(listOf(44.8 to 10.33, 44.8027 to 10.33, 44.8027 to 10.3338))
         val r = recorder()
         r.followWay(line, listOf(RouteStreetDto(0, "Mill Street"), RouteStreetDto(300, "River Road")), listOf("River Road"))
         r.start()
@@ -430,7 +530,7 @@ class RunRecorderTest {
 
     /** 1.2 km north from 110 m after the start, which Ana ran at 3 m/s; every 100 m a point. */
     private fun ana(mps: Double = 3.0): GhostDto {
-        val points = (0..12).map { 44.8 + (110 + it * 100) * M to 20.45 }
+        val points = (0..12).map { 44.8 + (110 + it * 100) * M to 10.33 }
         return GhostDto("run", "Ana", encode(points), points.indices.map { (it * 100 / mps).toInt() })
     }
 

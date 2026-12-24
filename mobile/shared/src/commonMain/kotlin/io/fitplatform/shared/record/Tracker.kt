@@ -51,6 +51,9 @@ class Tracker(private val sport: Sport, points: List<TrackPoint> = emptyList()) 
         return TrackPoint(elapsedMs, fix.lat, fix.lng, distanceM + step, hr).also { all += it }
     }
 
+    /** On a treadmill: only the time and the pulse. */
+    fun beat(elapsedMs: Long, hr: Int?): TrackPoint = TrackPoint(elapsedMs, null, null, distanceM, hr).also { all += it }
+
     /** Over the last [WINDOW_MS]; null when there is too little to say. */
     fun speedMps(elapsedMs: Long): Double? {
         val end = all.lastOrNull()?.takeIf { elapsedMs - it.elapsedMs <= STALE_MS } ?: return null

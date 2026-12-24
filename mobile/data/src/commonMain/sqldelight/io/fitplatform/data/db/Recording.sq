@@ -6,14 +6,15 @@ CREATE TABLE recording (
     started_at INTEGER NOT NULL,
     timer_ms INTEGER NOT NULL,
     file BLOB,
-    guide TEXT
+    guide TEXT,
+    indoor INTEGER NOT NULL DEFAULT 0
 );
 
 CREATE TABLE recording_point (
     recording_id TEXT NOT NULL,
     elapsed_ms INTEGER NOT NULL,
-    lat REAL NOT NULL,
-    lng REAL NOT NULL,
+    lat REAL,
+    lng REAL,
     distance_m REAL NOT NULL,
     hr INTEGER
 );
@@ -21,7 +22,7 @@ CREATE TABLE recording_point (
 CREATE INDEX recording_point_recording ON recording_point (recording_id);
 
 begin:
-INSERT INTO recording (id, user_id, sport, started_at, timer_ms, file, guide) VALUES (?, ?, ?, ?, 0, NULL, NULL);
+INSERT INTO recording (id, user_id, sport, started_at, timer_ms, file, guide, indoor) VALUES (?, ?, ?, ?, 0, NULL, NULL, ?);
 
 addPoint:
 INSERT INTO recording_point (recording_id, elapsed_ms, lat, lng, distance_m, hr) VALUES (?, ?, ?, ?, ?, ?);

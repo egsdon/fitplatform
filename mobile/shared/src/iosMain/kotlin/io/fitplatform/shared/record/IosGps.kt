@@ -18,6 +18,12 @@ import platform.Foundation.NSError
 import platform.Foundation.timeIntervalSince1970
 import platform.darwin.NSObject
 
+/** The run on the lock screen and in the Dynamic Island, which only Swift can put there: the app sets it as [IosGps.sign] before it starts (RunActivity.swift). */
+interface RunSign {
+    fun show(note: RunNote)
+    fun end()
+}
+
 /** The iPhone's GPS. It goes on with the screen off: the app's background mode "location", with iOS's own sign for it. */
 class IosGps : Gps {
     private var onFix: ((Fix) -> Unit)? = null
@@ -54,11 +60,19 @@ class IosGps : Gps {
     }
 
     override fun hold(note: RunNote) {
-        manager.allowsBackgroundLocationUpdates = true
+        // On a treadmill the page keeps the screen on, and the time is the clock's.
+        if (!note.indoor) manager.allowsBackgroundLocationUpdates = true
+        sign?.show(note)
     }
 
     override fun release() {
         manager.allowsBackgroundLocationUpdates = false
+        sign?.end()
+    }
+
+    companion object {
+        /** `IosGps.companion.sign` in Swift. */
+        var sign: RunSign? = null
     }
 
     private class Delegate(private val onFix: (Fix) -> Unit) : NSObject(), CLLocationManagerDelegateProtocol {

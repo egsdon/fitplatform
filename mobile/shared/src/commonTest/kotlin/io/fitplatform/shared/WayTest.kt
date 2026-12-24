@@ -17,7 +17,7 @@ import kotlin.test.assertTrue
 
 class WayTest {
     private val lat0 = 44.8
-    private val lng0 = 20.45
+    private val lng0 = 10.35
     private fun at(north: Double, east: Double) = lat0 + north / 111_195.0 to lng0 + east / (111_195.0 * cos(lat0 * PI / 180))
 
     private fun encode(points: List<Pair<Double, Double>>): String = buildString {

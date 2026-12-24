@@ -44,6 +44,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.keepScreenOn
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
@@ -67,6 +68,7 @@ import io.fitplatform.designsystem.FitColors
 import io.fitplatform.designsystem.FitIcons
 import io.fitplatform.designsystem.FitPrimaryButton
 import io.fitplatform.designsystem.FitSecondaryButton
+import io.fitplatform.designsystem.FitSheet
 import io.fitplatform.designsystem.MapColors
 import io.fitplatform.designsystem.Road
 import io.fitplatform.designsystem.RoadLight
@@ -82,6 +84,7 @@ import io.fitplatform.shared.activities.ActivityFormat
 import io.fitplatform.shared.activities.LiveRunMap
 import io.fitplatform.shared.activities.RouteGeometry
 import io.fitplatform.shared.activities.decodePolyline
+import io.fitplatform.shared.calendar.DistancePicker
 import io.fitplatform.shared.resolve
 import io.fitplatform.shared.resources.Res
 import io.fitplatform.shared.resources.record_auto_paused
@@ -100,6 +103,9 @@ import io.fitplatform.shared.resources.record_show_road
 import io.fitplatform.shared.resources.record_stay
 import io.fitplatform.shared.resources.record_time
 import io.fitplatform.shared.resources.record_unlock
+import io.fitplatform.shared.resources.treadmill_how_far
+import io.fitplatform.shared.resources.treadmill_save
+import io.fitplatform.shared.resources.treadmill_save_none
 import io.fitplatform.shared.streets.AreaPill
 import io.fitplatform.shared.streets.TerritoryState
 import io.fitplatform.shared.ui.BackButton
@@ -113,14 +119,17 @@ import org.jetbrains.compose.resources.stringResource
 internal fun RunningPage(s: RecordState, units: UnitSystem, bpm: Int?, zones: List<HeartRateZoneDto>, board: TerritoryState?, vm: RecordViewModel, onBack: () -> Unit, onDiscard: () -> Unit) {
     var map by rememberSaveable { mutableStateOf(false) }
     var locked by remember { mutableStateOf(false) }
-    Box(Modifier.fillMaxSize().background(FitColors.Ground)) {
+    var asks by rememberSaveable { mutableStateOf(false) }
+    // On a treadmill the phone stands before one's eyes.
+    val awake = if (s.indoor && s.phase == RecordPhase.RUNNING) Modifier.keepScreenOn() else Modifier
+    Box(Modifier.fillMaxSize().background(FitColors.Ground).then(awake)) {
         Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally) {
             val words: @Composable ColumnScope.() -> Unit = {
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
                     BackButton(onBack)
                     when {
                         s.phase == RecordPhase.PAUSED && !s.saving -> TopPill(stringResource(if (s.auto) Res.string.record_auto_paused else Res.string.record_paused))
-                        !s.found && !s.saving -> TopPill(stringResource(Res.string.record_finding))
+                        !s.found && !s.saving && !s.indoor -> TopPill(stringResource(Res.string.record_finding))
                         map -> s.here?.let { at -> board?.let { b -> remember(b, at) { b.at(at.first, at.second) }?.let { AreaPill(it.area, b) } } }
                     }
                 }
@@ -137,11 +146,23 @@ internal fun RunningPage(s: RecordState, units: UnitSystem, bpm: Int?, zones: Li
                 Modifier.fillMaxWidth().windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom + WindowInsetsSides.Horizontal)).padding(horizontal = SIDE, vertical = 14.dp).widthIn(max = WIDEST),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
-                Buttons(s, vm, map, onMap = { map = !map }, onLock = { locked = true }, onDiscard)
+                Buttons(s, vm, map, onMap = { map = !map }, onLock = { locked = true }, onFinish = { if (s.indoor) asks = true else vm.finish() }, onDiscard)
             }
         }
         if (locked) Locked(s) { locked = false }
     }
+    if (asks) TreadmillSaid(s.sport, units, { asks = false }, vm::finish)
+}
+
+/** At the end of a treadmill run: only the treadmill knows how far it was. */
+@Composable
+private fun TreadmillSaid(sport: Sport, units: UnitSystem, onDismiss: () -> Unit, onSave: (Double) -> Unit) {
+    var meters by rememberSaveable { mutableStateOf(0) }
+    val words = if (meters > 0) stringResource(Res.string.treadmill_save, ActivityFormat.distanceShort(meters.toDouble(), units).resolve()) else stringResource(Res.string.treadmill_save_none)
+    FitSheet(
+        stringResource(Res.string.treadmill_how_far), onDismiss, draggable = false,
+        buttons = { sheet -> FitPrimaryButton(words, { sheet.close { onSave(meters.toDouble()) } }, Modifier.weight(1f).testTag(TestTags.TREADMILL_SAVE)) },
+    ) { DistancePicker(meters, sport, units) { meters = it } }
 }
 
 private val SIDE = 18.dp
@@ -160,7 +181,7 @@ private fun OnRoad(s: RecordState, units: UnitSystem, modifier: Modifier, words:
                 content = {
                     // Still: the road is what moves here.
                     SkyScene(RoadHills, Modifier.fillMaxSize(), living = false, wordsDownTo = 40.dp)
-                    Road(ahead.speed, Modifier.fillMaxSize(), bend, RoadStone("${ahead.stone}", ahead.stoneIn), ahead.rivalIn?.let { RoadLight(it, rival) })
+                    Road(ahead.speed, Modifier.fillMaxSize(), bend, ahead.stone?.let { RoadStone("$it", ahead.stoneIn) }, ahead.rivalIn?.let { RoadLight(it, rival) })
                     Words(words)
                     Signs(signs)
                 },
@@ -190,7 +211,7 @@ private val HILLS = 64.dp
 private val LEAST_ROAD = 90.dp
 
 /** Low ones, so that the numbers have the sky to themselves. */
-private val RoadHills = SkyHills.plain(0.42f).let { h -> h.copy(near = { _, _ -> 1f }, mid = { x, w -> h.mid.at(x, w) * 0.8f }) }
+internal val RoadHills = SkyHills.plain(0.42f).let { h -> h.copy(near = { _, _ -> 1f }, mid = { x, w -> h.mid.at(x, w) * 0.8f }) }
 
 /** The map between the numbers and the buttons, with the signs on it. */
 @Composable
@@ -239,6 +260,12 @@ internal fun Numbers(s: RecordState, units: UnitSystem, bpm: Int?, timer: () -> 
             delay((1000 - ms % 1000).milliseconds)
         }
     }
+    if (s.indoor && s.distanceM <= 0) {
+        val time = ActivityFormat.duration((ms / 1000).toDouble()).orEmpty()
+        Large(time, null, time)
+        if (bpm != null) Row(Modifier.fillMaxWidth().padding(top = 6.dp)) { Small("$bpm", stringResource(Res.string.record_heart)) }
+        return
+    }
     Distance(s.distanceM, units)
     val average = if (ms > 0 && s.distanceM >= MIN_FOR_AVERAGE_M) s.distanceM * 1000 / ms else null
     val unit = ActivityFormat.paceOrSpeedUnit(s.sport, units).resolve()
@@ -259,16 +286,21 @@ internal fun Distance(meters: Double, units: UnitSystem) {
     val whole = ActivityFormat.distanceUnit(UiText.Number(number), units).resolve()
     // What the words around the number are, in the reader's language: "km".
     val unit = whole.replace(Regex("[0-9.,\u00a0\u202f]+"), "").trim()
-    val shown = whole.removeSuffix(unit).trim()
+    Large(whole.removeSuffix(unit).trim(), unit, whole)
+}
+
+/** The number the page is about. [spoken]: how a screen reader says it. */
+@Composable
+private fun Large(shown: String, unit: String?, spoken: String) {
     val style = signType().number
     // It is large already: it doesn't grow with the phone's text size.
     val most = with(LocalDensity.current) { LARGEST.toSp() }
-    Row(Modifier.fillMaxWidth().testTag(TestTags.RECORD_DISTANCE).clearAndSetSemantics { text = AnnotatedString(whole) }, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+    Row(Modifier.fillMaxWidth().testTag(TestTags.RECORD_DISTANCE).clearAndSetSemantics { text = AnnotatedString(spoken) }, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         BasicText(
             shown, Modifier.weight(1f, fill = false).alignByBaseline(), style.copy(color = FitColors.White, fontSize = most, lineHeight = most), maxLines = 1, softWrap = false,
             autoSize = TextAutoSize.StepBased(minFontSize = 40.sp.coerceAtMost(most), maxFontSize = most, stepSize = 2.sp),
         )
-        Text(unit, Modifier.alignByBaseline(), style = style.copy(fontSize = 28.sp, lineHeight = 32.sp), color = FitColors.White, maxLines = 1)
+        if (unit != null) Text(unit, Modifier.alignByBaseline(), style = style.copy(fontSize = 28.sp, lineHeight = 32.sp), color = FitColors.White, maxLines = 1)
     }
 }
 
@@ -284,9 +316,9 @@ private fun RowScope.Small(value: String, label: String) {
 }
 
 @Composable
-private fun Buttons(s: RecordState, vm: RecordViewModel, map: Boolean, onMap: () -> Unit, onLock: () -> Unit, onDiscard: () -> Unit) {
+private fun Buttons(s: RecordState, vm: RecordViewModel, map: Boolean, onMap: () -> Unit, onLock: () -> Unit, onFinish: () -> Unit, onDiscard: () -> Unit) {
     val swap: @Composable () -> Unit = {
-        RoundButton(
+        if (!s.indoor) RoundButton(
             if (map) FitIcons.Road else FitIcons.Map, stringResource(if (map) Res.string.record_show_road else Res.string.record_show_map), onMap,
             Modifier.size(56.dp).testTag(TestTags.RECORD_MAP), container = FitColors.Raised,
         )
@@ -300,11 +332,11 @@ private fun Buttons(s: RecordState, vm: RecordViewModel, map: Boolean, onMap: ()
         return
     }
     // Nothing measured, nothing to keep.
-    val worth = s.distanceM > 0
+    val worth = s.distanceM > 0 || s.indoor
     Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
         if (s.auto) FitSecondaryButton(stringResource(Res.string.record_stay), vm::pause, Modifier.weight(1f).testTag(TestTags.RECORD_PAUSE), enabled = !s.saving)
         else FitSecondaryButton(stringResource(Res.string.record_resume), vm::resume, Modifier.weight(1f).testTag(TestTags.RECORD_RESUME), enabled = !s.saving)
-        FitPrimaryButton(stringResource(Res.string.record_finish), vm::finish, Modifier.weight(1f).testTag(TestTags.RECORD_FINISH), enabled = worth || s.saving, loading = s.saving)
+        FitPrimaryButton(stringResource(Res.string.record_finish), onFinish, Modifier.weight(1f).testTag(TestTags.RECORD_FINISH), enabled = worth || s.saving, loading = s.saving)
         swap()
     }
     if (!s.saving) TextButton(onDiscard, Modifier.fillMaxWidth().testTag(TestTags.RECORD_DISCARD)) { Text(stringResource(Res.string.record_discard), color = FitColors.Muted) }

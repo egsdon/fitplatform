@@ -118,10 +118,10 @@ class ChartsTest {
     @Test
     fun theRouteKeepsGpsGaps() {
         val data = Charts.build(
-            streams(time, distance, StreamMetric.LAT to listOf(44.8, 44.801, null, 44.803), StreamMetric.LNG to listOf(20.45, 20.45, null, 20.45)),
+            streams(time, distance, StreamMetric.LAT to listOf(44.8, 44.801, null, 44.803), StreamMetric.LNG to listOf(10.33, 10.33, null, 10.33)),
             Sport.RUNNING,
         )!!
-        assertEquals(listOf(44.8 to 20.45, 44.801 to 20.45, null, 44.803 to 20.45), data.route)
+        assertEquals(listOf(44.8 to 10.33, 44.801 to 10.33, null, 44.803 to 10.33), data.route)
         assertTrue(Charts.build(streams(time, distance), Sport.RUNNING)!!.route.isEmpty())
     }
 
@@ -265,9 +265,9 @@ class ActivityDetailViewModelTest {
         assertEquals(38.5 to -120.2, vm.state.value.route?.start, "the list's line shows while the server answers")
 
         val indoor = bundle("No GPS")
-        val recorded = streams(time, distance, StreamMetric.LAT to listOf(44.8, 44.801, 44.802, 44.803), StreamMetric.LNG to List(4) { 20.45 })
+        val recorded = streams(time, distance, StreamMetric.LAT to listOf(44.8, 44.801, 44.802, 44.803), StreamMetric.LNG to List(4) { 10.33 })
         repo.server.complete(Outcome.Success(indoor.copy(detail = indoor.detail.copy(summary = listed), streams = recorded)))
-        assertEquals(44.8 to 20.45, vm.state.value.route?.start)
+        assertEquals(44.8 to 10.33, vm.state.value.route?.start)
 
         repo.server = CompletableDeferred(Outcome.Success(indoor))
         vm.refresh()

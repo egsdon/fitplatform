@@ -19,6 +19,10 @@ targets:
     entitlements:
       properties:REPLACE:
         com.apple.developer.healthkit: true
+  iosWidgets:
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: io.fitplatform.app.personal.run
 schemes:
   FitPlatform:
     build:

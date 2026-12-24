@@ -37,6 +37,7 @@ final class AppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCent
         didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]? = nil
     ) -> Bool {
         IosShop.companion.kit = Store()
+        IosGps.companion.sign = RunActivity()
         // Before launching ends, so the tap that launched the app is heard too.
         UNUserNotificationCenter.current().delegate = self
         // Before any screen: a push can launch the app in the background, without one.

@@ -68,6 +68,15 @@ class PlanShapeTest {
     }
 
     @Test
+    fun aLongRunIsNotCutShorterThanTheOneAlreadyRun() {
+        val used = half.copy(longestRecentRunSeconds = 110 * 60)
+        fun first(inputs: PlanInputs) = PlanGenerator.generate(inputs).days.first { it.role == SessionRole.LONG }.estimate!!.durationSeconds!!
+        assertEquals(110 * 60, first(used), "three eighths of the week would be 90 minutes")
+        assertEquals(90 * 60, first(used.copy(currentWeeklySeconds = 3 * 3600)), "half of a small week at most")
+        assertEquals(90 * 60, first(used.copy(wishes = PlanWishesDto(hurts = true))), "less when something hurts")
+    }
+
+    @Test
     fun aPlanForSpeedHasShortFastRepeatsAndHills() {
         val plan = plan(PlanFocus.SPEED, weeks = 8)
         assertTrue(plan.names.any { it.startsWith("Fast repeats") }, "${plan.names}")

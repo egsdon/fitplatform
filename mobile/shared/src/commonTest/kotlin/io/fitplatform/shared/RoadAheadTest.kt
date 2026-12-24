@@ -28,6 +28,14 @@ class RoadAheadTest {
     }
 
     @Test
+    fun on_a_treadmill_the_road_moves_with_the_time_and_counts_nothing() {
+        val s = RecordState(phase = RecordPhase.RUNNING, indoor = true, timerMs = 60_000)
+        assertTrue(of(s).speed > 0)
+        assertEquals(0f, of(s.copy(phase = RecordPhase.PAUSED)).speed)
+        assertNull(of(s).stone)
+    }
+
+    @Test
     fun the_one_you_race_is_a_light_ahead_or_behind() {
         fun light(aheadS: Double?, done: Boolean = false) = of(run(2_000.0).copy(race = RaceState("Ana", fromMs = 0, aheadS = aheadS, done = done))).rivalIn
         // Ten seconds at 3 m/s are thirty metres.

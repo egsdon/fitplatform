@@ -93,7 +93,9 @@ class AndroidGps(private val context: Context) : Gps {
             context.getSystemService(NotificationManager::class.java).notify(RECORD_NOTE, recordNote(context, note))
         } else {
             // Started from the page, with the app in front: Android allows it only then.
-            context.startForegroundService(Intent(context, RecordService::class.java).putExtra(RecordService.TITLE, note.title))
+            context.startForegroundService(
+                Intent(context, RecordService::class.java).putExtra(RecordService.TITLE, note.title).putExtra(RecordService.INDOOR, note.indoor).putExtra(RecordService.FROM, note.lock?.fromMs),
+            )
             held = true
         }
     }
@@ -111,8 +113,15 @@ class RecordService : Service() {
     override fun onBind(intent: Intent?): IBinder? = null
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
-        val note = recordNote(this, RunNote(intent?.getStringExtra(TITLE).orEmpty(), null, null, paused = false))
-        if (Build.VERSION.SDK_INT >= 29) startForeground(RECORD_NOTE, note, ServiceInfo.FOREGROUND_SERVICE_TYPE_LOCATION) else startForeground(RECORD_NOTE, note)
+        val from = intent?.extras?.getLong(FROM, NOT_YET)?.takeIf { it != NOT_YET }
+        val note = recordNote(this, RunNote(intent?.getStringExtra(TITLE).orEmpty(), null, null, paused = false), from)
+        val indoor = intent?.getBooleanExtra(INDOOR, false) == true
+        when {
+            // A treadmill run needs no place, and may be recorded where the phone doesn't allow one.
+            indoor && Build.VERSION.SDK_INT >= 34 -> startForeground(RECORD_NOTE, note, ServiceInfo.FOREGROUND_SERVICE_TYPE_HEALTH)
+            !indoor && Build.VERSION.SDK_INT >= 29 -> startForeground(RECORD_NOTE, note, ServiceInfo.FOREGROUND_SERVICE_TYPE_LOCATION)
+            else -> startForeground(RECORD_NOTE, note)
+        }
         if (awake == null) {
             awake = getSystemService(PowerManager::class.java).newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "fitplatform:record").apply { acquire(LONGEST_MS) }
         }
@@ -128,6 +137,9 @@ class RecordService : Service() {
 
     companion object {
         const val TITLE = "title"
+        const val INDOOR = "indoor"
+        const val FROM = "from"
+        private const val NOT_YET = -1L
         private const val LONGEST_MS = 24 * 60 * 60 * 1000L
     }
 }
@@ -138,7 +150,7 @@ private const val RECORD_NOTE = 7001
 private const val RECORD_CHANNEL = "recording"
 
 /** On the lock screen too: how far and how fast, the next turn, and what is left of the route. */
-private fun recordNote(context: Context, note: RunNote): Notification {
+private fun recordNote(context: Context, note: RunNote, /** When its clock began. */ from: Long? = note.lock?.fromMs): Notification {
     // Low: it is there to look at, without a sound.
     context.getSystemService(NotificationManager::class.java)
         .createNotificationChannel(NotificationChannel(RECORD_CHANNEL, context.getString(R.string.record_channel), NotificationManager.IMPORTANCE_LOW))
@@ -156,6 +168,9 @@ private fun recordNote(context: Context, note: RunNote): Notification {
         .setOnlyAlertOnce(true)
         .setCategory(Notification.CATEGORY_WORKOUT)
         .setSubText(note.left)
+        .apply {
+            if (from != null) setWhen(System.currentTimeMillis() - (SystemClock.elapsedRealtime() - from)).setShowWhen(true).setUsesChronometer(true)
+        }
         .apply { if (Build.VERSION.SDK_INT >= 31) setForegroundServiceBehavior(Notification.FOREGROUND_SERVICE_IMMEDIATE) }
         .build()
 }

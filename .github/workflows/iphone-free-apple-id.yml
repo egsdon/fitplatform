@@ -50,6 +50,8 @@ jobs:
           [ "$(lipo -archs "$app/FitPlatform")" = arm64 ]
           [ "$(value APIBaseURL)" = https://fitplatform.example.test/ ]
           [ "$(value CFBundleIdentifier)" = io.fitplatform.app.personal ]
+          # The run on the lock screen: an extension, whose ID must begin with the app's.
+          [ "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$app/PlugIns/FitPlatformRun.appex/Info.plist")" = io.fitplatform.app.personal.run ]
           # Without an icon the iPhone shows a blank one with grid lines.
           [ "$(value CFBundleIcons:CFBundlePrimaryIcon:CFBundleIconName)" = AppIcon ]
           xcrun assetutil --info "$app/Assets.car" | grep '"Name" : "AppIcon"'

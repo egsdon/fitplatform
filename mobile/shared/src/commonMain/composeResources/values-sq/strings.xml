@@ -309,6 +309,11 @@
     <string name="record_discard_text">Nuk kthehet më.</string>
     <string name="record_kept">U ruajt në telefon</string>
     <string name="record_kept_line">Del te Lajmet sapo të kesh internet.</string>
+    <string name="treadmill_save_none">Ruaj pa distancë</string>
+    <string name="treadmill_save">Ruaj %1$s</string>
+    <string name="treadmill_how_far">Sa thotë shiriti që vrapove?</string>
+    <string name="treadmill_on">Në shirit vrapimi</string>
+    <string name="treadmill">Shirit vrapimi</string>
     <string name="record_done">U krye</string>
     <string name="record_workout">Stërvitja</string>
     <string name="record_workout_none">Asnjë, thjesht vrapo</string>

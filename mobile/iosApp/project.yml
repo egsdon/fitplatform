@@ -10,6 +10,9 @@ options:
 settings:
   base:
     ENABLE_USER_SCRIPT_SANDBOXING: NO
+    # The app and the extension in it must have the same.
+    MARKETING_VERSION: "0.3.0"
+    CURRENT_PROJECT_VERSION: "3"
 targets:
   iosApp:
     type: application
@@ -21,6 +24,8 @@ targets:
         - iosAppUITests
     sources:
       - iosApp
+    dependencies:
+      - target: iosWidgets
     info:
       path: iosApp/Info.plist
       properties:
@@ -39,6 +44,8 @@ targets:
           - CFBundleURLName: io.fitplatform.app
             CFBundleURLSchemes: [fitplatform]
         APIBaseURL: $(API_BASE_URL)
+        # The run on the lock screen: RunActivity.swift, drawn by iosWidgets.
+        NSSupportsLiveActivities: true
         # The app's sign before its road is on it, where Opening.kt goes on from.
         UILaunchScreen:
           UIColorName: Ground
@@ -68,8 +75,6 @@ targets:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: io.fitplatform.app
         PRODUCT_NAME: FitPlatform
-        MARKETING_VERSION: "0.3.0"
-        CURRENT_PROJECT_VERSION: "3"
         TARGETED_DEVICE_FAMILY: "1,2"
         # Assets.xcassets: the Android icon's drawing (ic_launcher_foreground.xml), the part a launcher shows.
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
@@ -101,6 +106,31 @@ targets:
           if [ -f "$SRCROOT/.tools/env.sh" ]; then . "$SRCROOT/.tools/env.sh"; fi
           cd "$SRCROOT/../.."
           ./gradlew :mobile:shared:embedAndSignAppleFrameworkForXcode
+
+  # The run being recorded, on the lock screen and in the Dynamic Island. It has no words and no data of its own.
+  iosWidgets:
+    type: app-extension
+    platform: iOS
+    deploymentTarget: "16.2"
+    sources:
+      - iosWidgets
+      - path: iosApp/RunAttributes.swift
+    info:
+      path: iosWidgets/Info.plist
+      properties:
+        CFBundleDisplayName: Streethold
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.widgetkit-extension
+    settings:
+      base:
+        # Apple wants it to begin with the app's.
+        PRODUCT_BUNDLE_IDENTIFIER: io.fitplatform.app.run
+        PRODUCT_NAME: FitPlatformRun
+        CODE_SIGN_STYLE: Automatic
+        SKIP_INSTALL: YES
+        TARGETED_DEVICE_FAMILY: "1,2"
 
   # UI smoke test: launches the app on a simulator and drives it like a user, against the UI test
   # server running on the Mac (`./gradlew :backend:uiTestServer`). See iosAppUITests/SmokeUITests.swift.

@@ -8,11 +8,11 @@ import kotlin.test.assertNull
 class RouteGeometryTest {
     @Test
     fun gpsGapsBreakTheLineAndLoneFixesAreNotDrawnAsLines() {
-        val a = 44.80 to 20.46
-        val b = 44.81 to 20.47
-        val lone = 44.82 to 20.45
-        val c = 44.79 to 20.48
-        val d = 44.78 to 20.49
+        val a = 44.80 to 10.36
+        val b = 44.81 to 10.37
+        val lone = 44.82 to 10.35
+        val c = 44.79 to 10.38
+        val d = 44.78 to 10.39
 
         val route = RouteGeometry.of(listOf(null, a, b, null, lone, null, null, c, d, null))!!
 
@@ -22,13 +22,13 @@ class RouteGeometryTest {
         assertEquals(d, route.finish)
         assertEquals(44.78, route.south)
         assertEquals(44.82, route.north)
-        assertEquals(20.45, route.west)
-        assertEquals(20.49, route.east)
+        assertEquals(10.35, route.west)
+        assertEquals(10.39, route.east)
     }
 
     @Test
     fun nothingToDrawWithoutTwoFixesInARow() {
         assertNull(RouteGeometry.of(emptyList()))
-        assertNull(RouteGeometry.of(listOf(null, 44.8 to 20.4, null, 44.9 to 20.5)))
+        assertNull(RouteGeometry.of(listOf(null, 44.8 to 10.3, null, 44.9 to 20.5)))
     }
 }

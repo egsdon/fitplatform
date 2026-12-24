@@ -6,7 +6,7 @@ import io.fitplatform.contracts.fit.TrackPoint
 import kotlin.time.Instant
 
 /** A recording that wasn't finished: the app was closed, or the phone went off. */
-data class OpenRecording(val id: String, val sport: Sport, val startAt: Instant, val timerMs: Long, val points: List<TrackPoint>, /** How far the workout it follows had come, as the recorder wrote it. */ val guide: String? = null)
+data class OpenRecording(val id: String, val sport: Sport, val startAt: Instant, val timerMs: Long, val points: List<TrackPoint>, /** How far the workout it follows had come, as the recorder wrote it. */ val guide: String? = null, /** On a treadmill. */ val indoor: Boolean = false)
 
 /** Finished, and not at the server yet. */
 class WaitingRecording(val id: String, val file: ByteArray)
@@ -16,7 +16,7 @@ class WaitingRecording(val id: String, val file: ByteArray)
  * when they sign out: it exists nowhere else. These block: call them away from the main thread.
  */
 interface RecordingStore {
-    fun begin(id: String, sport: Sport, startAt: Instant)
+    fun begin(id: String, sport: Sport, startAt: Instant, indoor: Boolean = false)
     fun add(id: String, point: TrackPoint, timerMs: Long)
     fun guide(id: String, guide: String) = Unit
     fun open(): OpenRecording?

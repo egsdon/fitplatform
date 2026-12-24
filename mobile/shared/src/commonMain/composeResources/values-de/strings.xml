@@ -302,6 +302,11 @@
     <string name="record_discard_text">Sie kann nicht zurückgeholt werden.</string>
     <string name="record_kept">Auf deinem Handy gespeichert</string>
     <string name="record_kept_line">Er kommt in den Feed, sobald du online bist.</string>
+    <string name="treadmill_save_none">Ohne Distanz speichern</string>
+    <string name="treadmill_save">%1$s speichern</string>
+    <string name="treadmill_how_far">Wie weit sagt das Laufband?</string>
+    <string name="treadmill_on">Auf dem Laufband</string>
+    <string name="treadmill">Laufband</string>
     <string name="record_done">Fertig</string>
     <string name="record_workout">Training</string>
     <string name="record_workout_none">Keins, einfach los</string>

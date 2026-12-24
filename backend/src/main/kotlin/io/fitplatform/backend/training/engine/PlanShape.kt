@@ -64,6 +64,16 @@ internal class PlanShape private constructor(private val inputs: PlanInputs) {
         if (wishes.weakSpot == PlanWeakSpot.DISTANCE) min(0.50, share + 0.05) else share
     }
 
+    /**
+     * The most the long run takes of a week of [target] seconds: its share, or as long as it already is while that is no
+     * more than half. After a break, or when something hurts, only its share.
+     */
+    fun longMost(target: Double): Double {
+        val share = longShare * target
+        if (focus == PlanFocus.COMEBACK || wishes.hurts) return share
+        return max(share, min(KEEPS_SHARE * target, inputs.longestRecentRunSeconds.toDouble()))
+    }
+
     /** The most harder runs in a week. */
     private val most = if (effort == PlanEffort.EASIER || focus == PlanFocus.COMEBACK) 1 else 2
 
@@ -184,6 +194,7 @@ internal class PlanShape private constructor(private val inputs: PlanInputs) {
         private const val MINUTE = 60
         private const val HOUR = 3600
         private const val LONGEST = 150 * MINUTE
+        private const val KEEPS_SHARE = 0.5
 
         /** Weeks without a harder run when something hurts. */
         const val HURTS_WEEKS = 3

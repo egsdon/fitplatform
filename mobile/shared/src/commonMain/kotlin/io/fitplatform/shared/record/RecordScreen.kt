@@ -45,7 +45,9 @@ import io.fitplatform.designsystem.FitPrimaryButton
 import io.fitplatform.designsystem.FitSecondaryButton
 import io.fitplatform.designsystem.FitSegments
 import io.fitplatform.designsystem.MapColors
+import io.fitplatform.designsystem.Road
 import io.fitplatform.designsystem.RoundButton
+import io.fitplatform.designsystem.SkyScene
 import io.fitplatform.designsystem.SmallNote
 import io.fitplatform.designsystem.TopPill
 import io.fitplatform.domain.Outcome
@@ -96,7 +98,7 @@ sealed interface Finished {
     /** On its way: the page goes on showing [run] as it ended, until the next page is there. */
     data class Sending(val run: RecordState) : Finished
     data class Sent(val activityId: String, val run: RecordState) : Finished
-    data class Waiting(val sport: Sport, val distanceM: Double, val timerMs: Long) : Finished
+    data class Waiting(val run: RecordState) : Finished
 }
 
 class RecordViewModel(
@@ -156,6 +158,7 @@ class RecordViewModel(
     fun warmUp() = recorder.warmUp()
     fun coolDown() = recorder.coolDown()
     fun pick(sport: Sport) = recorder.pick(sport)
+    fun indoors(on: Boolean) = recorder.indoors(on)
     fun follow(workout: WorkoutDefinition?) = recorder.follow(workout)
     fun nextStep() = recorder.nextStep()
     fun dropWay() = recorder.followWay(null)
@@ -196,11 +199,12 @@ class RecordViewModel(
     fun resume() = recorder.resume()
     fun discard() = recorder.discard()
 
-    fun finish() {
+    /** [treadmillM]: how far the treadmill says it was. */
+    fun finish(treadmillM: Double = 0.0) {
         if (state.value.saving || ended() != null) return
-        val run = state.value.copy(timerMs = recorder.timerMs(), runningSince = null, saving = true)
+        val run = state.value.let { it.copy(timerMs = recorder.timerMs(), runningSince = null, saving = true, distanceM = if (it.indoor) treadmillM else it.distanceM) }
         _finished.value = Finished.Sending(run)
-        viewModelScope.launch { _finished.value = recorder.finish()?.let { Finished.Sent(it, run) } ?: Finished.Waiting(run.sport, run.distanceM, run.timerMs) }
+        viewModelScope.launch { _finished.value = recorder.finish(treadmillM)?.let { Finished.Sent(it, run) } ?: Finished.Waiting(run.copy(saving = false, speedMps = null)) }
     }
 }
 
@@ -242,14 +246,18 @@ fun RecordScreen(onBack: () -> Unit, onOpenActivity: (String) -> Unit) {
         waits != null -> Kept(waits, units, onBack)
         else -> Column(Modifier.fillMaxSize().background(FitColors.Ground)) {
             Box(Modifier.weight(1f).fillMaxWidth().background(MapColors.Block)) {
-                RecordMap(s, board, Modifier.fillMaxSize(), plain = true)
+                // The road stands until Start sets it going.
+                if (s.indoor) Column(Modifier.fillMaxSize()) {
+                    SkyScene(RoadHills, Modifier.weight(0.55f).fillMaxWidth(), living = false)
+                    Road(0f, Modifier.weight(0.45f).fillMaxWidth())
+                } else RecordMap(s, board, Modifier.fillMaxSize(), plain = true)
                 Row(
                     Modifier.align(Alignment.TopStart).windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal))
                         .padding(horizontal = 16.dp, vertical = 10.dp),
                     horizontalArrangement = Arrangement.spacedBy(10.dp),
                 ) {
                     BackButton(onBack)
-                    if (!s.found && access.allowed() && finished == null) TopPill(stringResource(Res.string.record_finding))
+                    if (!s.found && !s.indoor && access.allowed() && finished == null) TopPill(stringResource(Res.string.record_finding))
                 }
             }
             Column(
@@ -265,9 +273,9 @@ fun RecordScreen(onBack: () -> Unit, onOpenActivity: (String) -> Unit) {
                         FitSecondaryButton(stringResource(risk.button), risk.open)
                     }
                 }
-                if (refused) SmallNote(stringResource(Res.string.record_refused))
+                if (refused && !s.indoor) SmallNote(stringResource(Res.string.record_refused))
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    if (access.allowed()) {
+                    if (access.allowed() || s.indoor) {
                         FitPrimaryButton(stringResource(Res.string.record_start), vm::start, Modifier.weight(1f).testTag(TestTags.RECORD_START))
                     } else {
                         FitPrimaryButton(stringResource(Res.string.record_allow), access.ask, Modifier.weight(1f).testTag(TestTags.RECORD_ALLOW))
@@ -299,7 +307,7 @@ private fun Kept(run: Finished.Waiting, units: UnitSystem, onDone: () -> Unit) =
     verticalArrangement = Arrangement.spacedBy(16.dp),
 ) {
     Column(Modifier.weight(1f).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        Numbers(remember(run) { RecordState(sport = run.sport, distanceM = run.distanceM, timerMs = run.timerMs, speedMps = null) }, units, null, { run.timerMs }, now = false)
+        Numbers(run.run, units, null, { run.run.timerMs }, now = false)
         Text(stringResource(Res.string.record_kept), Modifier.padding(top = 26.dp).testTag(TestTags.RECORD_KEPT), style = MaterialTheme.typography.titleLarge)
         SmallNote(stringResource(Res.string.record_kept_line))
     }

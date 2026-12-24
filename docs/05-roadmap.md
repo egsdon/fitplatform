@@ -152,7 +152,7 @@ Done: **the plan generator** (`backend/…/training/engine`).
 
 **Rules rewritten from research (22 Dec 2026, generator version 2).** Plans already on the calendar stay as they are.
 - **Each distance has its own sessions:** hills and short tempo in base, threshold and 2 to 4 minute intervals in build, then the race's pace: 3 to 5 minute repeats for 5K, 5 to 8 for 10K, and the end of every other long run for the half and the marathon. Repeats get longer week by week.
-- **Long runs:** at most 10 % longer than the longest of the last 30 days ([5,200 runners](https://pmc.ncbi.nlm.nih.gov/articles/PMC12421110)), a fifth shorter in recovery weeks, and up to 90 minutes (5K), 105 (10K), 130 (half) or 3 hours and 32 km (marathon). The longest is three weeks before a marathon.
+- **Long runs:** at most 10 % longer than the longest of the last 30 days ([5,200 runners](https://pmc.ncbi.nlm.nih.gov/articles/PMC12421110)), a fifth shorter in recovery weeks, not cut below one already run while that is at most half the week (except after a break or with pain), and up to 90 minutes (5K), 105 (10K), 130 (half) or 3 hours and 32 km (marathon). The longest is three weeks before a marathon.
 - **Mostly easy:** all fast running is at most 22 % of a week, 28 % with a race-pace long run.
 - **Taper:** 1 week for 5K, 2 for 10K and half, 3 for the marathon, always stepping down ([158,117 marathon runners](https://pmc.ncbi.nlm.nih.gov/articles/PMC8506252/)). It keeps some speed ([Bosquet 2007](https://pubmed.ncbi.nlm.nih.gov/17762369/)), with a short session 3 to 5 days before the race.
 - **How long:** a race day starts at the longest of three: what is usual for the distance (8, 10, 12 or 16 weeks), what your week and long run need to grow, and how far a target time is from your best effort of the last six weeks, never an older record. That last one counts five weeks a point of VO2max: Daniels raises a runner a point every four to six weeks, and [a trial](https://pubmed.ncbi.nlm.nih.gov/23752040/) saw recreational runners get 4 to 5 % faster over 10 km in ten weeks. A plan to a race can be 52 weeks; the extra ones are base.
@@ -546,7 +546,8 @@ Done: **Home, Settings, Profile and My account** (backend and app).
 - **Signing in** goes by username or email. Signing up is two short pages, name and username, then email and password twice, and a third for the emailed code. None of them scrolls. Accounts from before choose a username on their account page.
 - **Friends** find each other by name or username. An invite is a link and nothing else: no code to type.
 - **A street about to go** is told by a note, once until it is safe again, if you play against others, and hangs as a crooked sign on the Android widget.
-- **The run on the lock screen** (Android): how far and how fast, the next turn, and what is left of the route. On an iPhone this needs a Live Activity, which isn't built.
+- **The run on the lock screen:** how far and how fast, the time, and the next turn. On Android a notification; on an iPhone from iOS 16.2 a Live Activity, also in the Dynamic Island, with the road to the next stone ([iosWidgets](../mobile/iosApp/iosWidgets/RunOnLockScreen.swift)).
+- **On a treadmill** (a switch before the start): time and heart rate without GPS, and at the end the distance the treadmill says. It counts for points and the plan, not for records or streets.
 - **The race** is on Plan from two weeks before.
 - **The map's credit** goes after five seconds; it stays in Settings, with the other licences.
 - **Crew page** (Friends → Crew): its distance this week.
@@ -554,7 +555,6 @@ Done: **Home, Settings, Profile and My account** (backend and app).
 - **Gone:** journeys to cities, segments, rivals, battles, relays, weekly challenges, seasons and their awards, a run through its runner's eyes, the gym's own page (what was lifted last stands in the plan's strength day), bets, the treasure run, birthdays, "Then and now", the easy-day card, the bars for the best hour, "If you raced today", and the device names and Garmin notes ([04-garmin-integration.md](04-garmin-integration.md) §4.7).
 
 Still to do:
-- The run on an iPhone's lock screen, as a Live Activity.
 - Performance: record the baseline profile again, with the new pages, and measure it on a real Android phone.
 - Accessibility: a pass by hand with TalkBack and VoiceOver.
 - Languages: a native reader for German and Albanian; the server's errors and notes, and workouts' steps as text (see [01-architecture.md](01-architecture.md) §1.6).

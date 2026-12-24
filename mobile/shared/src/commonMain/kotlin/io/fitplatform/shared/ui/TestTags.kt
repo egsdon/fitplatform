@@ -213,6 +213,8 @@ object TestTags {
     const val RECORD_DISCARD = "record-discard"
     const val RECORD_DISTANCE = "record-distance"
     const val RECORD_KEPT = "record-kept"
+    const val RECORD_TREADMILL = "record-treadmill"
+    const val TREADMILL_SAVE = "treadmill-save"
     const val OPEN_STREET_ROUTE = "open-street-route"
     const val STREET_ROUTE = "street-route"
     const val STREET_ROUTE_MAP = "street-route-map"

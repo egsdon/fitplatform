@@ -172,8 +172,8 @@ class StreetsTest {
 
     @Test
     fun the_file_has_every_corner_in_order() {
-        val gpx = Gpx.of("8 km new", listOf(44.8 to 20.45, 44.81 to 20.46))
-        assertTrue(gpx.indexOf("lat=\"44.8\" lon=\"20.45\"") in 1 until gpx.indexOf("lat=\"44.81\" lon=\"20.46\""))
+        val gpx = Gpx.of("8 km new", listOf(44.8 to 10.35, 44.81 to 10.36))
+        assertTrue(gpx.indexOf("lat=\"44.8\" lon=\"10.35\"") in 1 until gpx.indexOf("lat=\"44.81\" lon=\"10.36\""))
         assertEquals(2, gpx.split("<trkpt").size - 1)
         assertTrue("<trk><name>8 km new</name>" in gpx && gpx.trim().endsWith("</gpx>"))
     }

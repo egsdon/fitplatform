@@ -18,8 +18,8 @@ import kotlin.time.Instant
 class RecordingStoreImpl(private val db: FitDatabase, private val session: SessionManager) : RecordingStore {
     private val q get() = db.recordingQueries
 
-    override fun begin(id: String, sport: Sport, startAt: Instant) {
-        q.begin(id, session.currentUserId ?: return, sport.name, startAt.toEpochMilliseconds())
+    override fun begin(id: String, sport: Sport, startAt: Instant, indoor: Boolean) {
+        q.begin(id, session.currentUserId ?: return, sport.name, startAt.toEpochMilliseconds(), if (indoor) 1 else 0)
     }
 
     override fun add(id: String, point: TrackPoint, timerMs: Long) = db.transaction {
@@ -35,7 +35,7 @@ class RecordingStoreImpl(private val db: FitDatabase, private val session: Sessi
         val row = q.selectOpen(session.currentUserId ?: return null).executeAsOneOrNull() ?: return null
         val sport = Sport.entries.firstOrNull { it.name == row.sport } ?: Sport.OTHER
         val points = q.points(row.id).executeAsList().map { TrackPoint(it.elapsed_ms, it.lat, it.lng, it.distance_m, it.hr?.toInt()) }
-        return OpenRecording(row.id, sport, Instant.fromEpochMilliseconds(row.started_at), row.timer_ms, points, row.guide)
+        return OpenRecording(row.id, sport, Instant.fromEpochMilliseconds(row.started_at), row.timer_ms, points, row.guide, row.indoor != 0L)
     }
 
     override fun finish(id: String, file: ByteArray) = db.transaction {

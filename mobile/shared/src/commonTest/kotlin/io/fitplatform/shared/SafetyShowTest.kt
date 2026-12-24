@@ -43,7 +43,7 @@ class SafetyShowTest {
 
     @Test
     fun theEndIsToldOnceThereIsAConnectionAndWithoutAPlace() = runTest {
-        val show = SafetyShow(safety, settings, backgroundScope) { SafetyRunRequest(start, 3000.0, 1000, 44.8, 20.4) }
+        val show = SafetyShow(safety, settings, backgroundScope) { SafetyRunRequest(start, 3000.0, 1000, 44.8, 10.3) }
         runCurrent()
         advanceTimeBy(61_000)
         assertEquals(2, told.size)

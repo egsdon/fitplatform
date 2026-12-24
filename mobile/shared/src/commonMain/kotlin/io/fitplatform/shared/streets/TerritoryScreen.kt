@@ -60,6 +60,7 @@ import io.fitplatform.designsystem.RowsCard
 import io.fitplatform.designsystem.SectionTitle
 import io.fitplatform.designsystem.SmallNote
 import io.fitplatform.designsystem.TopPill
+import io.fitplatform.designsystem.TownColors
 import io.fitplatform.designsystem.part
 import io.fitplatform.shared.activities.ActivityFormat
 import io.fitplatform.shared.activities.Dot
@@ -211,9 +212,7 @@ fun TerritoryScreen(onBack: () -> Unit, onWay: (String) -> Unit, onRecord: () ->
 internal fun areaName(a: AreaDto): String = a.name ?: stringResource(Res.string.area_none)
 
 /** Yours is orange. The first few others keep a colour each, told apart by eye and by name; the rest share one. */
-internal fun colorOf(slot: Int?): Color = if (slot == null || slot == TerritoryState.YOU) FitColors.Accent else Players.getOrElse(slot) { FitColors.Muted }
-
-private val Players = listOf(Color(0xFF3E8BE0), Color(0xFFD2487F), Color(0xFFF5E07A))
+internal fun colorOf(slot: Int?): Color = if (slot == null || slot == TerritoryState.YOU) FitColors.Accent else TownColors.Others.getOrElse(slot) { FitColors.Muted }
 
 /** How it stands: how many areas are yours, and who holds the most. */
 @Composable

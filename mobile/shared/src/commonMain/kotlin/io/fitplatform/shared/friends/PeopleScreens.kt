@@ -27,8 +27,6 @@ import io.fitplatform.shared.resources.privacy_follow_nobody
 import io.fitplatform.shared.resources.privacy_follow_nobody_text
 import io.fitplatform.shared.resources.privacy_photo
 import io.fitplatform.shared.ui.messagePart
-import io.fitplatform.shared.resources.friends_share_birthday
-import io.fitplatform.shared.resources.friends_share_birthday_text
 import io.fitplatform.shared.resources.friends_share_race
 import io.fitplatform.shared.resources.friends_share_race_text
 import io.fitplatform.shared.resources.people_asked
@@ -243,7 +241,6 @@ fun PrivacyScreen(onBack: () -> Unit) {
                         { FitSwitchRow(stringResource(Res.string.privacy_findable), p.findable, { vm.change(p.copy(findable = it)) }, Modifier.testTag(TestTags.FINDABLE), enabled = !s.busy) },
                         p.photo?.let { on -> { FitSwitchRow(stringResource(Res.string.privacy_photo), on, { vm.change(p.copy(photo = it)) }, Modifier.testTag(TestTags.SHOW_PHOTO), enabled = !s.busy) } },
                         racing?.let { on -> { FitSwitchRow(stringResource(Res.string.friends_share_race), on, { friends.shareRuns(true, it) }, Modifier.testTag(TestTags.SHARE_RACE), stringResource(Res.string.friends_share_race_text), enabled = !f.busy) } },
-                        f.friends?.sharesBirthday?.let { on -> { FitSwitchRow(stringResource(Res.string.friends_share_birthday), on, { friends.shareBirthday(it) }, Modifier.testTag(TestTags.SHARE_BIRTHDAY), stringResource(Res.string.friends_share_birthday_text), enabled = !f.busy) } },
                     ),
                 )
             }

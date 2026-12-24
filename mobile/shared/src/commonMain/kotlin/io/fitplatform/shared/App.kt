@@ -113,7 +113,6 @@ import io.fitplatform.shared.profile.ProfileScreen
 import io.fitplatform.shared.profile.SettingsScreen
 import io.fitplatform.shared.profile.WatchSetupScreen
 import io.fitplatform.shared.progress.ProgressScreen
-import io.fitplatform.shared.progress.ThenNowScreen
 import io.fitplatform.shared.progress.YearScreen
 import io.fitplatform.shared.rank.LeaderboardScreen
 import io.fitplatform.shared.rank.RankScreen
@@ -188,7 +187,6 @@ import org.koin.compose.viewmodel.koinViewModel
 @Serializable data object LeaderboardRoute
 @Serializable data class WeekRoute(/** Its Monday. */ val monday: String)
 @Serializable data class SeasonRoute(/** Its first day. */ val start: String)
-@Serializable data object ThenNowRoute
 @Serializable data object FriendsRoute
 @Serializable data object CrewRoute
 @Serializable data object FindPeopleRoute
@@ -522,7 +520,6 @@ private fun MainShellLayout(nav: NavHostController, current: Tab, onTab: Boolean
                     onOpenFriends = { nav.navigate(FriendsRoute) { launchSingleTop = true } },
                     onOpenBoard = openBoard,
                     onOpenWeek = { openWeek(lastWeek.last()) },
-                    onOpenThenNow = { nav.navigate(ThenNowRoute) { launchSingleTop = true } },
                 )
             }
             composable<StreetsRoute> { StreetsScreen(onBack = { nav.popIfOn(StreetsRoute::class) }, onOpenActivity = { id -> nav.navigate(ActivityDetailRoute(id)) }, onFindRoute = { nav.navigate(StreetRouteRoute()) { launchSingleTop = true } }, onRecord = { nav.navigate(RecordRoute) { launchSingleTop = true } }) }
@@ -590,7 +587,6 @@ private fun MainShellLayout(nav: NavHostController, current: Tab, onTab: Boolean
                 // What was added takes the page's place.
                 AddActivityScreen(onBack = { nav.popIfOn(AddActivityRoute::class) }, onAdded = { id -> nav.navigate(ActivityDetailRoute(id)) { popUpTo<AddActivityRoute> { inclusive = true } } })
             }
-            composable<ThenNowRoute> { ThenNowScreen(onBack = { nav.popIfOn(ThenNowRoute::class) }) }
             composable<WatchSetupRoute> { WatchSetupScreen(onBack = { nav.popIfOn(WatchSetupRoute::class) }) }
             composable<LegalRoute> {
                 LegalScreen(

@@ -26,7 +26,6 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
-import io.fitplatform.contracts.api.friends.BetDto
 import io.fitplatform.contracts.api.friends.CrewBattleState
 import io.fitplatform.contracts.api.friends.FriendDto
 import io.fitplatform.contracts.api.friends.FriendRunDto
@@ -68,15 +67,11 @@ import io.fitplatform.shared.progress.RecoveryFormat
 import io.fitplatform.shared.rank.RankBadge
 import io.fitplatform.shared.rank.RankMath
 import io.fitplatform.shared.record.RunRecorder
-import io.fitplatform.shared.reminders.BirthdayNews
 import io.fitplatform.shared.reminders.RivalNews
 import io.fitplatform.shared.reminders.RivalNoteRow
 import io.fitplatform.shared.resources.Res
 import io.fitplatform.shared.resources.action_try_again
 import io.fitplatform.shared.resources.battle_invited
-import io.fitplatform.shared.resources.bet_ask
-import io.fitplatform.shared.resources.birthday_today
-import io.fitplatform.shared.resources.birthday_wish
 import io.fitplatform.shared.resources.crew_text
 import io.fitplatform.shared.resources.crew_title
 import io.fitplatform.shared.resources.friends_share_link
@@ -131,7 +126,6 @@ import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
-import kotlinx.datetime.LocalDate
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.koinInject
 import org.koin.compose.viewmodel.koinViewModel
@@ -156,14 +150,13 @@ data class FriendsState(
     val raceReady: Boolean = false,
 )
 
-class FriendsViewModel(private val repo: FriendsRepository, profiles: ProfileRepository? = null, news: RivalNews? = null, private val recorder: RunRecorder? = null, private val games: FriendGamesRepository? = null, birthdays: BirthdayNews? = null) : ViewModel() {
+class FriendsViewModel(private val repo: FriendsRepository, profiles: ProfileRepository? = null, news: RivalNews? = null, private val recorder: RunRecorder? = null, private val games: FriendGamesRepository? = null) : ViewModel() {
     private val _state = MutableStateFlow(FriendsState())
     val state: StateFlow<FriendsState> = _state.asStateFlow()
 
     init {
         // Seen here, so no note about it later.
         if (news != null) viewModelScope.launch { _state.map { it.friends }.filterNotNull().distinctUntilChanged().collect { news.seenInApp(it.rival) } }
-        if (birthdays != null) viewModelScope.launch { _state.map { it.friends }.filterNotNull().distinctUntilChanged().collect { birthdays.seenInApp(it) } }
         if (profiles != null) viewModelScope.launch { profiles.observe().collect { p -> if (p != null) _state.update { it.copy(units = p.unitSystem) } } }
     }
 
@@ -204,10 +197,6 @@ class FriendsViewModel(private val repo: FriendsRepository, profiles: ProfileRep
     fun shout(run: LiveRunDto, cheer: LiveCheer) = play({ shout(run.id, cheer) })
     fun startRelay(legM: Int) = play({ startRelay(legM) })
     fun stopRelay() = play({ stopRelay() })
-    fun shareBirthday(on: Boolean) = play({ shareBirthday(on) })
-    fun wish(friend: FriendDto) = play({ wish(friend.id) })
-    fun askBet(friend: FriendDto, meters: Int, until: LocalDate) = play({ askBet(friend.id, meters, until) })
-    fun answerBet(bet: BetDto, yes: Boolean) = play({ answerBet(bet.id, yes) })
 
     private fun play(call: suspend FriendGamesRepository.() -> Outcome<FriendsDto>) {
         val games = games ?: return
@@ -281,7 +270,6 @@ fun FriendsScreen(onBack: () -> Unit, onFindPeople: () -> Unit, onOpenPerson: (S
     var removing by remember { mutableStateOf<FriendDto?>(null) }
     var picked by remember { mutableStateOf<FriendDto?>(null) }
     var other by remember { mutableStateOf<Other?>(null) }
-    var betting by remember { mutableStateOf<FriendDto?>(null) }
     val plus = koinInject<PlusBook>()
     val plusNow by plus.state.collectAsStateWithLifecycle()
     var giving by remember { mutableStateOf<FriendDto?>(null) }
@@ -336,7 +324,7 @@ fun FriendsScreen(onBack: () -> Unit, onFindPeople: () -> Unit, onOpenPerson: (S
                                 PersonAvatar(f.id, f.name, f.photo, 40.dp)
                                 RankBadge(rank?.tier, rank?.division, size = 28.dp)
                                 FitRow(
-                                    f.name, Modifier.weight(1f), remark = if (f.birthday) stringResource(Res.string.birthday_today) else f.badge?.let { "${it.face()} ${stringResource(it.words())}" }, value = RecoveryFormat.grouped(f.weekPoints), titleColor = if (f.you) FitColors.Accent else FitColors.White,
+                                    f.name, Modifier.weight(1f), value = RecoveryFormat.grouped(f.weekPoints), titleColor = if (f.you) FitColors.Accent else FitColors.White,
                                     onClick = if (f.you) null else ({ picked = f }),
                                 )
                             }
@@ -345,7 +333,6 @@ fun FriendsScreen(onBack: () -> Unit, onFindPeople: () -> Unit, onOpenPerson: (S
                     Modifier.testTag(TestTags.FRIENDS),
                 )
             }
-            betParts(s, vm)
             part(key = "crew", top = 26.dp) {
                 val crew = s.friends?.crew
                 val asked = s.friends?.battles.orEmpty().firstOrNull { it.state == CrewBattleState.INVITED }
@@ -393,19 +380,14 @@ fun FriendsScreen(onBack: () -> Unit, onFindPeople: () -> Unit, onOpenPerson: (S
             FitTextField(s.code, vm::code, stringResource(Res.string.friends_code), Modifier.testTag(TestTags.FRIENDS_CODE + "-field"), error = s.codeError, container = FitColors.Field)
         }
     }
-    betting?.let { f -> BetSheet(f, s.units, onBet = { meters, until -> vm.askBet(f, meters, until) }) { betting = null } }
     picked?.let { f ->
         val rival = s.friends?.rival?.id == f.id
         FitSheet(f.name, onDismiss = { picked = null }) {
-            if (f.birthday && !f.wished) {
-                FitSecondaryButton(stringResource(Res.string.birthday_wish), { picked = null; vm.wish(f) }, Modifier.fillMaxWidth().padding(bottom = 8.dp), container = FitColors.Lifted)
-            }
             FitPrimaryButton(
                 stringResource(if (rival) Res.string.friends_drop_rival else Res.string.friends_make_rival),
                 { picked = null; vm.rival(f.id.takeIf { !rival }) }, Modifier.fillMaxWidth().testTag(TestTags.MAKE_RIVAL),
             )
             FitSecondaryButton(stringResource(Res.string.person_open), { picked = null; onOpenPerson(f.id) }, Modifier.fillMaxWidth().padding(top = 8.dp).testTag(TestTags.OPEN_PERSON), container = FitColors.Lifted)
-            FitSecondaryButton(stringResource(Res.string.bet_ask), { picked = null; plus.need { betting = f } }, Modifier.fillMaxWidth().padding(top = 8.dp).testTag(TestTags.BET_ASK), container = FitColors.Lifted)
             if (f.id in plusNow?.giveTo.orEmpty()) {
                 FitSecondaryButton(stringResource(Res.string.plus_give), { picked = null; giving = f }, Modifier.fillMaxWidth().padding(top = 8.dp).testTag(TestTags.PLUS_GIVE), container = FitColors.Lifted)
             }

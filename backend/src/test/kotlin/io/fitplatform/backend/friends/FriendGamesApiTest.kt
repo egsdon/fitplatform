@@ -11,9 +11,6 @@ import io.fitplatform.backend.put
 import io.fitplatform.contracts.api.ApiPaths
 import io.fitplatform.contracts.api.auth.TokenResponse
 import io.fitplatform.contracts.api.friends.AddFriendRequest
-import io.fitplatform.contracts.api.friends.BetAnswerRequest
-import io.fitplatform.contracts.api.friends.BetRequest
-import io.fitplatform.contracts.api.friends.BetState
 import io.fitplatform.contracts.api.friends.CrewRequest
 import io.fitplatform.contracts.api.friends.FriendsDto
 import io.fitplatform.contracts.api.friends.InviteDto
@@ -35,10 +32,7 @@ import kotlin.time.Duration.Companion.hours
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Instant
 import kotlin.time.toJavaInstant
-import kotlinx.datetime.DatePeriod
-import kotlinx.datetime.TimeZone
 import kotlinx.datetime.plus
-import kotlinx.datetime.toLocalDateTime
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.jdbc.core.simple.JdbcClient
 
@@ -127,53 +121,5 @@ class FriendGamesApiTest : IntegrationTest() {
         assertEquals(1_000, start(order[0], 1_000).decode<FriendsDto>().relay!!.legM)
         assertNull(perform(delete(ApiPaths.FRIENDS_RELAY, order[2].accessToken)).decode<FriendsDto>().relay)
         perform(delete(ApiPaths.FRIENDS_RELAY, order[2].accessToken)).problem(404)
-    }
-
-    @Test
-    fun `whoever runs the distance first wins a bet and the other wears a badge`() {
-        val me = register(displayName = "Me")
-        val ana = register(displayName = "Ana")
-        val stranger = register()
-        befriend(me, ana)
-        val today = now.toLocalDateTime(TimeZone.of("Europe/Belgrade")).date
-        val until = today.plus(DatePeriod(days = 3))
-        fun ask(who: TokenResponse, friend: String, m: Int = 10_000, day: kotlinx.datetime.LocalDate = until) = perform(post(ApiPaths.FRIENDS_BETS, BetRequest(friend, m, day), who.accessToken))
-        fun answer(who: TokenResponse, id: String, yes: Boolean) = perform(put(ApiPaths.friendsBet(id), BetAnswerRequest(yes), who.accessToken))
-        ask(me, stranger.userId).problem(404)
-        ask(me, ana.userId, 100).problem(400)
-        ask(me, ana.userId, day = today.plus(DatePeriod(days = 15))).problem(400)
-        val asked = ask(me, ana.userId).decode<FriendsDto>().bets.single()
-        assertEquals("Ana" to BetState.ASKED, asked.name to asked.state)
-        ask(ana, me.userId).problem(409)
-        assertEquals(BetState.INVITED, friends(ana).bets.single().state)
-        answer(me, asked.id, true).problem(404)
-        assertTrue(answer(ana, asked.id, false).decode<FriendsDto>().bets.isEmpty())
-
-        val bet = ask(me, ana.userId).decode<FriendsDto>().bets.single()
-        run(ana, now - 5.hours, 9_000.0) // before she said yes
-        assertEquals(BetState.RUNNING, answer(ana, bet.id, true).decode<FriendsDto>().bets.single().state)
-        answer(ana, bet.id, false).problem(404)
-        fun take(ago: Int, ends: Int) = jdbc.sql("update bet set taken_at = :t, ends_at = :e where id = :b").param("t", java.time.OffsetDateTime.now().minusHours(ago.toLong())).param("e", java.time.OffsetDateTime.now().plusHours(ends.toLong())).param("b", UUID.fromString(bet.id)).update()
-        take(ago = 4, ends = 40)
-        run(me, now - 3.hours, 6_000.0)
-        val on = friends(me).bets.single()
-        assertEquals(BetState.RUNNING, on.state)
-        assertEquals(6_000.0, on.yourM, 60.0)
-        assertEquals(0.0, on.theirM)
-        run(me, now - 1.hours, 4_500.0)
-        assertEquals(BetState.WON, friends(me).bets.single().state)
-        val lost = friends(ana)
-        assertEquals(BetState.LOST, lost.bets.single().state)
-        assertNotNull(lost.runners.single { it.you }.badge)
-        assertNull(lost.runners.single { !it.you }.badge)
-        assertEquals(BetState.ASKED, ask(ana, me.userId).decode<FriendsDto>().bets.first().state, "she wants it back")
-
-        // Nobody got there in time: both wear one, for a week.
-        take(ago = 100, ends = -90)
-        assertEquals(BetState.BOTH_LOST, friends(me).bets.last().state)
-        assertTrue(friends(me).runners.all { it.badge != null })
-        take(ago = 400, ends = -169)
-        assertTrue(friends(me).runners.all { it.badge == null })
-        assertEquals(1, friends(me).bets.size)
     }
 }

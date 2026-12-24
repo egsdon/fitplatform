@@ -23,8 +23,6 @@ data class RunNewsSettings(
     val rival: Boolean = false,
     /** When someone in town takes one of your streets. */
     val streets: Boolean = false,
-    /** On your birthday, and on friends' who share theirs. */
-    val birthdays: Boolean = false,
     /** When someone follows you or asks to; on until switched off. */
     val follows: Boolean = true,
     /** Of all of them, the morning's too. */
@@ -59,10 +57,6 @@ interface ReminderSettings {
     fun streetsSeen(): String? = null
     fun seeStreets(standing: String?) {}
 
-    /** The day whose easy-day card was turned over. */
-    fun easyCardTurned(): LocalDate? = null
-    fun turnEasyCard(day: LocalDate?) {}
-
     /** A new account is still to be asked what it is here for. */
     fun welcomeDue(): Boolean = false
     fun setWelcomeDue(due: Boolean) {}
@@ -78,10 +72,6 @@ interface ReminderSettings {
     /** The first day of the season whose end was looked at last. */
     fun seasonSeen(): LocalDate? = null
     fun seeSeason(start: LocalDate?) {}
-
-    /** What was told about birthdays today, each thing by a name of its own. */
-    fun birthdaysTold(): Set<String> = emptySet()
-    fun tellBirthdays(told: Set<String>) {}
 
     /** Whether the phone was asked to allow notes about followers. */
     fun followsAsked(): Boolean = true

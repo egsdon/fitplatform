@@ -19,11 +19,9 @@ import kotlin.math.cos
 import kotlin.math.sin
 import kotlin.test.Test
 import kotlin.test.assertEquals
-import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlin.time.Clock
-import kotlin.time.Duration.Companion.days
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.toJavaInstant
 import org.springframework.beans.factory.annotation.Autowired
@@ -39,16 +37,15 @@ class TownPlayApiTest : IntegrationTest() {
         importFit(token, FitFixtures.activity(FitFixtures.Spec(start = (Clock.System.now() - minutes.minutes).toJavaInstant(), speedMps = mps, pauseAtM = null)))
 
     @Test
-    fun `a segment lists the best time of everyone who plays, and the first at the hidden spot wins the week`() {
+    fun `a segment lists the best time of everyone who plays`() {
         jdbc.sql("delete from town_streets").update()
-        jdbc.sql("delete from treasure").update()
         jdbc.sql("update user_profile set share_streets = false").update() // others' tests run in the same town
         val a = register(displayName = "Ana").accessToken
         val b = register(displayName = "Ben").accessToken
         val c = register(displayName = "Cleo").accessToken
         assertEquals(TownPlayDto(), play(a))
         val run = runAgo(a, 60)
-        assertNull(play(a).treasure, "its streets aren't here yet")
+        assertNull(play(a).town, "its streets aren't here yet")
         perform(get(ApiPaths.STREETS, a))
         service.lookUp(Clock.System.now() + 1.minutes)
         assertEquals(StreetsStatus.READY, perform(get(ApiPaths.STREETS, a)).decode<TownStreetsDto>().status)
@@ -75,23 +72,6 @@ class TownPlayApiTest : IntegrationTest() {
         assertTrue(play(c).segments.isEmpty())
         perform(delete(ApiPaths.streetSegment(both.id), b)).problem(404)
 
-        // The spot isn't on their way. Hidden again where Ana was before Ben, and Cleo first of all.
-        val hidden = assertNotNull(play(a).treasure)
-        assertTrue(hidden.radiusM in 150..1_200)
-        jdbc.sql("delete from town_checked").update()
-        val (lat, lng) = decodePolyline(mine.line).first()
-        jdbc.sql("update treasure set lat = :lat, lng = :lng").param("lat", lat).param("lng", lng).update()
-        val monday = Clock.System.now().toString().let { java.time.OffsetDateTime.parse(it) }.dayOfWeek == java.time.DayOfWeek.MONDAY
-        if (!monday) { // an hour ago could be last week
-            val circle = metersOver(play(c).let { it.treasure!!.lat to it.treasure!!.lng }, lat to lng)
-            assertTrue(circle < 5.0, "found: the spot itself")
-            val t = play(b).treasure!!
-            assertEquals(listOf("Ana", "Ben"), t.finders)
-            assertTrue(t.found && !t.first && t.trophies == 0)
-            assertEquals(1 to true, play(a).treasure!!.let { it.trophies to it.first })
-            perform(delete(ApiPaths.activity(run), a))
-            assertEquals(1, play(b).treasure!!.trophies, "gone with her run")
-        }
         assertTrue(perform(delete(ApiPaths.streetSegment(mine.id), a)).decode<TownPlayDto>().segments.isEmpty())
     }
 

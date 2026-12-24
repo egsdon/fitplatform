@@ -7,8 +7,6 @@ import io.fitplatform.contracts.rank.Season
 import io.fitplatform.domain.ActivitySummary
 import io.fitplatform.domain.MorningReminder
 import io.fitplatform.domain.ReminderSettings
-import io.fitplatform.shared.progress.Ago
-import io.fitplatform.shared.progress.ThenNowMath
 import io.fitplatform.shared.progress.YearPoster
 import io.fitplatform.shared.rank.Rank
 import io.fitplatform.shared.rank.RankMath
@@ -109,20 +107,6 @@ class RankTest {
         val t = TownRankDto("Belgrade", true, listOf(TownRunnerDto("Ana", 300), TownRunnerDto("Ben", 200), TownRunnerDto("You", 100, you = true), TownRunnerDto("Cleo", 50)))
         assertEquals(listOf(1 to "Ana", 2 to "Ben", 2 to "You", 4 to "Cleo"), TownRankMath.places(t, 200).map { it.place to it.runner.name })
         assertEquals("You", TownRankMath.places(t, 400).first().runner.name)
-    }
-
-    @Test
-    fun four_weeks_stand_beside_the_same_ones_a_year_ago() {
-        val t = ThenNowMath.of(
-            listOf(run("2026-12-20", 60, 12.0, hr = 150), run("2026-12-21", 30, 6.0, hr = 120), run("2025-12-23", 60, 10.0), run("2025-11-25", 60, 10.0)), today, TimeZone.UTC,
-        )
-        assertEquals(setOf(Ago.YEAR), t.then.keys)
-        assertEquals(2, t.now.runs)
-        assertEquals(18_000.0, t.now.meters)
-        assertEquals(12_000.0, t.now.longestM)
-        assertEquals(140, t.now.bpm)
-        assertEquals(1, t.then.getValue(Ago.YEAR).runs, "the day before those four weeks is left out")
-        assertNull(t.then.getValue(Ago.YEAR).bpm)
     }
 
     @Test

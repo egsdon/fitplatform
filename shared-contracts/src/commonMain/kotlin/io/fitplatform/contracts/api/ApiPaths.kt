@@ -122,9 +122,6 @@ object ApiPaths {
     const val CRASHES = "$BASE/crashes"
     const val FRIENDS_RIVAL = "$FRIENDS/rival"
     const val FRIENDS_SHARING = "$FRIENDS/sharing"
-    const val FRIENDS_BIRTHDAY = "$FRIENDS/birthday"
-    const val FRIENDS_WISH = "$FRIEND/wish"
-    fun friendsWish(id: String) = "$FRIENDS/$id/wish"
     const val FRIENDS_SEASON = "$FRIENDS/season"
     const val FRIENDS_CREW = "$FRIENDS/crew"
     const val FRIENDS_CHEER = "$FRIENDS/runs/{id}/cheer"
@@ -145,9 +142,6 @@ object ApiPaths {
     const val FRIENDS_LIVE_CHEERS = "$FRIENDS_LIVE/{id}/cheers"
     fun friendsLiveCheers(id: String) = "$FRIENDS_LIVE/$id/cheers"
     const val FRIENDS_RELAY = "$FRIENDS_CREW/relay"
-    const val FRIENDS_BETS = "$FRIENDS/bets"
-    const val FRIENDS_BET = "$FRIENDS_BETS/{id}"
-    fun friendsBet(id: String) = "$FRIENDS_BETS/$id"
 
     /** The map's tiles and letters, for anyone: `{z}/{x}/{y}.pbf` and `fonts/{fontstack}/{range}.pbf`. */
     const val MAP = "$BASE/map"

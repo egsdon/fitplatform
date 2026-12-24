@@ -6,8 +6,6 @@ import io.fitplatform.contracts.api.plan.WorkoutRole
 import io.fitplatform.domain.CalendarSnapshot
 import io.fitplatform.domain.Outcome
 import io.fitplatform.domain.Volume
-import io.fitplatform.shared.home.EasyCard
-import io.fitplatform.shared.home.HomeState
 import io.fitplatform.shared.home.HomeViewModel
 import io.fitplatform.shared.home.WeekDone
 import io.fitplatform.shared.home.WeekTip
@@ -25,7 +23,6 @@ import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
-import kotlinx.datetime.DatePeriod
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.plus
@@ -49,22 +46,6 @@ class HomeCardsTest {
         assertEquals(YearReady(2026, 22_400.0, 4), ready)
         assertNull(YearReady.of(runs.take(2), TimeZone.UTC, LocalDate(2027, 1, 2)), "too few for a video")
         assertNull(YearReady.of(runs, TimeZone.UTC, LocalDate(2027, 2, 2)))
-    }
-
-    @Test
-    fun an_easy_day_has_a_card_and_every_card_comes_before_one_comes_again() {
-        val day = LocalDate(2026, 12, 14)
-        fun of(role: WorkoutRole?, status: ScheduledWorkoutStatus = ScheduledWorkoutStatus.PLANNED) =
-            EasyCard.of(HomeState(day, week = week(day, workout("w", day, status).copy(role = role)), currentPlan = planSummary))
-        assertEquals(false, of(WorkoutRole.EASY)!!.rest)
-        assertEquals(of(WorkoutRole.EASY), of(WorkoutRole.EASY, ScheduledWorkoutStatus.COMPLETED), "the same all day")
-        assertNull(of(WorkoutRole.EASY, ScheduledWorkoutStatus.SKIPPED))
-        assertNull(of(WorkoutRole.LONG))
-        assertNull(EasyCard.of(HomeState(day, week = week(day))), "no plan, no day of rest")
-        for (rest in listOf(true, false)) {
-            val deck = EasyCard.entries.filter { it.rest == rest }
-            assertEquals(deck.toSet(), deck.indices.map { EasyCard.pick(day.plus(DatePeriod(days = it)), rest) }.toSet())
-        }
     }
 
     private val last = LocalDate(2026, 12, 14)

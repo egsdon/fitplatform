@@ -231,6 +231,7 @@ The connection tables follow the sketch above, with these changes:
 - **`V42__phone_health.sql`** keeps a day as the phone's health app has it (`phone_health_day`). Where Garmin has any day the phone's aren't shown, so the two are never mixed. Activities from there have the source `HEALTH`.
 - **`V43__who_may_follow.sql`** keeps who may follow someone (`user_profile.follow_rule`: `ANYONE`, `ASK` or `NOBODY`) and whether a new follower is news to the one followed (`follow.known`).
 - **`V44__run_streets.sql`** keeps what a run did in its runner's town (`run_streets`: the pieces of street, and where it began and ended), worked out once from its recording and gone with it, and the town most of someone's runs start in (`runner_town`), so that the streets answer only looks at players of the same town. A run more or less sets the town back to unknown; it is worked out when somebody asks.
+- **Left in place:** `bet`, `treasure`, `treasure_find`, `birthday_wish` and `share_birthday` belong to parts the app no longer has. Nothing writes to them; what is in them stays in the export and goes with the account.
 - **`V45__door.sql`** gives everyone a random value (`user_profile.door`) that says which way the circle hidden around their home is shifted. It never leaves the server: no answer and no export has it.
 
 ## 2.4 Mobile cache (SQLDelight)

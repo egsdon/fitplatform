@@ -367,7 +367,7 @@ class OpenApiGenerator(
             "Friends" to "Your friends by points, and the one-time codes that make friends.",
             "People" to "Who follows whom, their pages, finding someone by name, and who sees your runs.",
             "Crash" to "What the apps say when they stopped by themselves.",
-            "TownPlay" to "Games in your town: segments and the treasure run.",
+            "TownPlay" to "Segments in your town.",
             "Plus" to "FitPlatform Plus, the subscription.",
             "News" to "What everyone is told on Home.",
             "TownRank" to "The ranking of the runners in your town.",

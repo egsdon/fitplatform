@@ -25,7 +25,6 @@ import io.fitplatform.shared.gym.GymEditViewModel
 import io.fitplatform.shared.gym.GymViewModel
 import io.fitplatform.shared.health.HealthBook
 import io.fitplatform.shared.health.HealthViewModel
-import io.fitplatform.shared.home.EasyCardBook
 import io.fitplatform.shared.home.HomeNews
 import io.fitplatform.shared.home.YearSeen
 import io.fitplatform.shared.journey.JourneyViewModel
@@ -36,7 +35,6 @@ import io.fitplatform.shared.plus.PlusViewModel
 import io.fitplatform.shared.profile.AppVersion
 import io.fitplatform.shared.profile.MyAccountViewModel
 import io.fitplatform.shared.profile.PhotoViewModel
-import io.fitplatform.shared.progress.ThenNowViewModel
 import io.fitplatform.shared.rank.RankBook
 import io.fitplatform.shared.rank.RankViewModel
 import io.fitplatform.shared.rank.SeasonBook
@@ -47,7 +45,6 @@ import io.fitplatform.shared.rank.WeekViewModel
 import io.fitplatform.shared.rank.WonAwardsViewModel
 import io.fitplatform.shared.record.RecordViewModel
 import io.fitplatform.shared.record.RunRecorder
-import io.fitplatform.shared.reminders.BirthdayNews
 import io.fitplatform.shared.reminders.FollowNews
 import io.fitplatform.shared.reminders.RivalNews
 import io.fitplatform.shared.reminders.RunArrivals
@@ -116,7 +113,7 @@ val sharedModule = module {
     viewModelOf(::AgreeViewModel)
     viewModelOf(::SafetyViewModel)
     viewModelOf(::WelcomeViewModel)
-    viewModel { FriendsViewModel(get(), get(), get(), get(), get(), get()) }
+    viewModel { FriendsViewModel(get(), get(), get(), get(), get()) }
     single { PlusBook(get(), getOrNull(), get(), onTrial = { get<MorningReminders>().refreshQuietly() }) }
     single { HomeNews(get(), get()) }
     viewModel { PlusViewModel(get(), getOrNull()) }
@@ -154,7 +151,7 @@ val sharedModule = module {
     single(createdAtStart = true) {
         MorningReminders(get(), get(), get(), get(), activities = get(), sky = get()).also { r ->
             val widgets = getOrNull<HomeWidgets>()
-            get<SessionManager>().onSignOut { r.clear(); get<RunRecorder>().leave(); get<RunNews>().forget(); get<RunArrivals>().forget(); get<RivalNews>().forget(); get<BirthdayNews>().forget(); get<FollowNews>().forget(); get<HealthBook>().leave(); get<PeoplePhotos>().forget(); get<WeekBook>().forget(); get<SeasonBook>().forget(); get<PlusBook>().forget(); get<StreetNews>().forget(); get<GymDrafts>().forget(); get<TrophyBook>().forget(); get<RankBook>().forget(); get<YearSeen>().see(null); get<EasyCardBook>().turn(null); get<WelcomeBook>().expect(false); get<TermsBook>().forget(); get<SkyModel>().forget(); get<RunPhotos>().forget(); widgets?.update() }
+            get<SessionManager>().onSignOut { r.clear(); get<RunRecorder>().leave(); get<RunNews>().forget(); get<RunArrivals>().forget(); get<RivalNews>().forget(); get<FollowNews>().forget(); get<HealthBook>().leave(); get<PeoplePhotos>().forget(); get<WeekBook>().forget(); get<SeasonBook>().forget(); get<PlusBook>().forget(); get<StreetNews>().forget(); get<GymDrafts>().forget(); get<TrophyBook>().forget(); get<RankBook>().forget(); get<YearSeen>().see(null); get<WelcomeBook>().expect(false); get<TermsBook>().forget(); get<SkyModel>().forget(); get<RunPhotos>().forget(); widgets?.update() }
         }
     }
     single { RunNews(get(), get(), get(), training = get(), profiles = get(), journeys = get()) }
@@ -162,7 +159,6 @@ val sharedModule = module {
     viewModelOf(::ArrivedViewModel)
     viewModel { (id: String, ask: Boolean) -> RunDoneViewModel(id, ask, get(), get(), get(), get()) }
     single { RivalNews(get(), get(), get()) }
-    single { BirthdayNews(get(), get(), get()) }
     single { HealthBook(get(), get(), get(), get()) }
     viewModelOf(::HealthViewModel)
     single { FollowNews(get(), get(), get()) }
@@ -178,12 +174,10 @@ val sharedModule = module {
     viewModel { (start: LocalDate) -> SeasonViewModel(start, get(), get(), get()) }
     viewModelOf(::RankViewModel)
     viewModelOf(::TownRankViewModel)
-    single { EasyCardBook(get()) }
-    viewModel { ThenNowViewModel(get(), get()) }
     // Android's worker and iOS's background refresh run it, and a push where there is one.
     single {
         val session = get<SessionManager>()
-        BackgroundCheck({ session.state.value is SessionState.SignedIn }, get(), get(), get(), get(), rival = get(), streets = get(), birthdays = get(), follows = get(), widgets = getOrNull(), forecast = { get<SkyModel>().updateForecast() }, recordings = { get<RunRecorder>().catchUp() })
+        BackgroundCheck({ session.state.value is SessionState.SignedIn }, get(), get(), get(), get(), rival = get(), streets = get(), follows = get(), widgets = getOrNull(), forecast = { get<SkyModel>().updateForecast() }, recordings = { get<RunRecorder>().catchUp() })
     }
     single { SkyModel(get(), get(), get(), onForecast = { get<MorningReminders>().refreshQuietly() }) }
     single { RunPhotos(get()) }

@@ -2,7 +2,6 @@ package io.fitplatform.contracts.api.friends
 
 import io.fitplatform.contracts.api.IsoInstantSerializer
 import kotlin.time.Instant
-import kotlinx.datetime.LocalDate
 import kotlinx.serialization.Serializable
 
 /** What a friend can shout at a runner. The runner's phone has the words. */
@@ -67,38 +66,3 @@ data class RelayDto(val legM: Int, val legs: List<RelayLegDto>) {
 /** `POST /friends/crew/relay`: one of [RelayDto.LEGS]. */
 @Serializable
 data class RelayRequest(val legM: Int)
-
-enum class BetState {
-    /** You asked and wait. */
-    ASKED,
-
-    /** A friend asked you. */
-    INVITED,
-    RUNNING,
-    WON,
-    LOST,
-
-    /** The day passed and neither got there. */
-    BOTH_LOST,
-}
-
-/** Who runs [meters] first, all runs since the yes together, up to the end of [until]. */
-@Serializable
-data class BetDto(val id: String, val name: String, val meters: Int, val until: LocalDate, val state: BetState, val yourM: Double = 0.0, val theirM: Double = 0.0) {
-    companion object {
-        const val MIN_KM = 3
-        const val MAX_KM = 100
-        const val MAX_DAYS = 14
-    }
-}
-
-/** `POST /friends/bets`. */
-@Serializable
-data class BetRequest(val friendId: String, val meters: Int, val until: LocalDate)
-
-/** `PUT /friends/bets/{id}`: takes it, or not; whoever asked takes it back with no. */
-@Serializable
-data class BetAnswerRequest(val yes: Boolean)
-
-/** Worn for a week by who lost a bet. */
-enum class SillyBadge { SNAIL, SLOTH, SOFA, TURTLE }

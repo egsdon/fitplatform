@@ -19,7 +19,7 @@ In short:
 - **From your phone's health app** (Apple Health or Health Connect), only if you switch it on: sleep, heart rate variability, resting heart rate, steps and weight by day, and activities other watches recorded.
 - **Your training:** plans, workouts, strength sets, shoes, journeys and letters to yourself.
 - **Safety link**, only if you make one: how your run goes and where you were last. It is gone 24 hours after the run.
-- **Friends:** who follows you and whom you follow, your crew, cheers, comments, races, bets and relays, segments you made, treasures you found, birthday wishes, awards of past seasons, and whom you blocked.
+- **Friends:** who follows you and whom you follow, your crew, cheers, comments, races and relays, segments you made, awards of past seasons, and whom you blocked. Also the bets, found treasures and birthday wishes from before these left the app.
 - **Reports:** what you report about someone, with their words, for whoever looks after the server.
 - **Plus:** which store you bought it in, the store's number for it, and until when it lasts. Never your card.
 - **Crash reports:** when the app stops by itself, the kind of error, where in the code it was, the app's version, and your phone's model and system, for 90 days. The app sends this by itself, so that we can fix it.
@@ -35,7 +35,7 @@ In short:
 
 - **Anyone with an account:** your name, your picture unless you turn that off, and how many follow you and are followed. They find you by your name unless you turn that off.
 - **Followers:** also your points, who follows you and whom you follow, and your runs of the last four weeks (day, distance, time, cheers and comments), never the map. You let each follower in, unless you choose that everyone may see this. You can also keep all runs, or a single one, to yourself.
-- **Friends,** who follow each other: if you turn it on, a race against your runs, with the route cut off near where it starts and ends; while you run, how far you are, never where; and that it is your birthday, on the day, never the date or your age.
+- **Friends,** who follow each other: if you turn it on, a race against your runs, with the route cut off near where it starts and ends; and while you run, how far you are, never where.
 - **Whoever has your safety link**, without an account: your name, whether you are out running, how far you are and when you finished. Where you were last shows only when nothing was heard from your phone for 15 minutes.
 - **Whoever has a link you invited them with:** your name.
 - **Your crew:** your name and distance of the week.

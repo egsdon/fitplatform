@@ -25,9 +25,6 @@ import io.fitplatform.contracts.api.friends.AddFriendRequest
 import io.fitplatform.contracts.api.friends.Audience
 import io.fitplatform.contracts.api.friends.BattleAnswerRequest
 import io.fitplatform.contracts.api.friends.BattleRequest
-import io.fitplatform.contracts.api.friends.BetAnswerRequest
-import io.fitplatform.contracts.api.friends.BetRequest
-import io.fitplatform.contracts.api.friends.BirthdaySharingRequest
 import io.fitplatform.contracts.api.friends.CheerRequest
 import io.fitplatform.contracts.api.friends.CommentRequest
 import io.fitplatform.contracts.api.friends.CrewRequest
@@ -473,11 +470,6 @@ class OpenApiDocumentTest : IntegrationTest() {
         api.call("friendsStopRelay", 200, delete(ApiPaths.FRIENDS_RELAY, token))
         api.call("friendsStopRelay", 404, delete(ApiPaths.FRIENDS_RELAY, token))
         val tomorrow = kotlin.time.Clock.System.now().toLocalDateTime(TimeZone.UTC).date.plus(DatePeriod(days = 2))
-        api.call("friendsAskBet", 200, post(ApiPaths.FRIENDS_BETS, BetRequest(runner.userId, 10_000, tomorrow), token))
-        api.call("friendsAskBet", 400, post(ApiPaths.FRIENDS_BETS, BetRequest(runner.userId, 1, tomorrow), token))
-        val bet = perform(get(ApiPaths.FRIENDS, runner.accessToken)).decode<FriendsDto>().bets.single()
-        api.call("friendsAnswerBet", 200, put(ApiPaths.friendsBet(bet.id), BetAnswerRequest(true), runner.accessToken))
-        api.call("friendsAnswerBet", 404, put(ApiPaths.friendsBet(bet.id), BetAnswerRequest(true), runner.accessToken))
         api.call("townPlayAll", 200, get(ApiPaths.STREETS_PLAY, token))
         api.call("townPlayPick", 404, post(ApiPaths.STREET_SEGMENTS, SegmentRequest("nothing", 0, 300), token))
         api.call("townPlayDrop", 404, delete(ApiPaths.streetSegment(UUID.randomUUID().toString()), token))
@@ -486,8 +478,6 @@ class OpenApiDocumentTest : IntegrationTest() {
         api.call("plusBought", 503, post(ApiPaths.ME_PLUS, PlusPurchaseRequest(PlusStore.GOOGLE, "nothing"), token))
         api.call("plusGive", 409, post(ApiPaths.ME_PLUS_GIFTS, PlusGiftRequest("nobody"), token))
         api.call("newsNews", 200, get(ApiPaths.NEWS, token))
-        api.call("friendsShareBirthday", 200, put(ApiPaths.FRIENDS_BIRTHDAY, BirthdaySharingRequest(true), token))
-        api.call("friendsWish", 404, postAction(ApiPaths.friendsWish("00000000-0000-0000-0000-000000000000"), token))
         api.call("friendsSeason", 200, get(ApiPaths.FRIENDS_SEASON, token))
         api.call("friendsCrew", 200, put(ApiPaths.FRIENDS_CREW, CrewRequest(null), token))
         api.call("friendsCrew", 404, put(ApiPaths.FRIENDS_CREW, CrewRequest("nothing"), token))

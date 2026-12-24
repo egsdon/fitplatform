@@ -469,7 +469,6 @@ Done: **sleep, HRV, Body Battery, weight and heart rate zones from Garmin** (bac
   - **After a run:** when a new run comes in, a note with its distance, time and pace. Its title says what is true from the runs saved on the phone: a new hundred km (or miles) this year, the year's longest run, the planned workout done, or else the run's name. Nothing for runs already seen in the app, for old runs that arrive late, or for other sports.
   - **Monday recap:** at 09:00 on Monday, last week's distance, runs, time and weeks in a row. Nothing after a week without a run.
   - **Your rival:** when they get ahead of you this week, once each time, between 7:00 and 22:00 and not when the app already showed it. Also switched on beside the week against them on Friends.
-  - **Birthdays:** yours at 10:00, and from the check in the background a friend's, of those who share it, and who wished you a happy one.
   - **The check in the background:** pulls new runs and this fortnight's calendar, sets the reminders again, redraws the widget and tells about a new run, or that your rival got ahead. Android runs it about every quarter hour with a connection (WorkManager); iOS when it allows (background refresh, which free Apple IDs have too). A push, where Firebase is set up, runs the check at once: after a run of yours or of your rival, and when someone asks to follow you.
 - **Motion:** one quick curve, nothing that bounces or glows ([Motion.kt](../mobile/designsystem/src/commonMain/kotlin/io/fitplatform/designsystem/Motion.kt)).
   - As a page comes up its cards rise into place one after another; then bars grow, line charts are drawn from the left, a run's route draws itself from start to finish, the days of the week grow in and large numbers roll up figure by figure (and roll again where they change).
@@ -549,9 +548,9 @@ Done: **Home, Settings, Profile and My account** (backend and app).
   - **The end of a season:** for three weeks Home says which rank it came to, until its page was opened: the rank, what was run, and where your friends finished ([SeasonScreen.kt](../mobile/shared/src/commonMain/kotlin/io/fitplatform/shared/rank/SeasonScreen.kt)). Past seasons on the Rank page open the same page. Whoever has any notification on is told at 10:00 on the first morning of the next.
   - **Runners in your town:** off until you join. Then those who joined there see each other's name and points, nothing else. Apart from playing for streets, which shows other things.
 - **People** (Me, Friends and the names in the Feed): a page for everyone with followers, following, rank and runs ([PersonScreen.kt](../mobile/shared/src/commonMain/kotlin/io/fitplatform/shared/friends/PersonScreen.kt)). People are found by name and followed; each picks whether anyone may follow at once, asks first, or nobody new can. The phone tells of new followers and of those who ask, unless switched off. Two who follow each other are friends, which bets, crews, rivals and races need.
-  - **Privacy** (Settings): who sees the runs, whether you are found by name, who can follow you, racing and the birthday. A single run can be kept to yourself where its name is changed.
+  - **Privacy** (Settings): who sees the runs, whether you are found by name, who can follow you and racing. A single run can be kept to yourself where its name is changed.
 - **Points go by pace too:** a minute is worth 1 up to 6:30 a kilometre and more in proportion above that, up to 2 at 3:15 ([Points.kt](../shared-contracts/src/commonMain/kotlin/io/fitplatform/contracts/rank/Points.kt)). Challenges still count minutes.
-- **Added by hand** (Record, Settings) or from a GPX file: in the log, the plan and your own numbers, without points, streets, segments, bets or relays. A recording of the same run takes its place.
+- **Added by hand** (Record, Settings) or from a GPX file: in the log, the plan and your own numbers, without points, streets, segments or relays. A recording of the same run takes its place.
 - **Recording:** it pauses by itself while you stand still, not in a workout or a race, and Android's battery saver is named before the start, as it can cut a run short.
 - **Shared pictures and videos** leave out the first and last 400 m around where the run starts and ends; a switch brings them back.
 - **Crash reports:** the app writes down where it stopped and sends it by itself at the next start; the admin panel lists them.
@@ -566,8 +565,6 @@ Done: **Home, Settings, Profile and My account** (backend and app).
 - **First 5K:** a plan from walking to 5 km, 27 sessions, three a week, with no pace or heart rate to hold (`FirstFiveK`).
 - **The phone comes first:** today's workout starts on the phone from Home or its own page. Sending to a watch shows only where one is connected.
   - The page has the points to the next rank, the day it drops if you don't run, the last 12 weeks and every rank. A climb shows as a card on Home until it is seen.
-- **A card for an easy day** (Home): on a day with an easy run, or a day of rest in a plan, one small thing to do, face down until tapped ([EasyCards.kt](../mobile/shared/src/commonMain/kotlin/io/fitplatform/shared/home/EasyCards.kt)). Nothing is counted or asked about afterwards.
-- **Then and now** (Progress): the last four weeks beside the same four 3, 6, 12 or 24 months ago: distance, time, runs, longest run, pace and heart rate. Only spans with a run in them are offered.
 - **A poster of your year** (Progress → Your year): the shape of every run outdoors in rows, the longest in white, shared as a picture of 1200 × 1800. Shapes only: it shows no place.
 - **Your year is ready:** a card on Home from 28 December to 10 January that plays the year's video, and goes once opened.
 - **Plan weeks on Home:** the days to go and the first week before a plan starts; from Monday to Wednesday the week before: what was planned, what you ran, and one thing for this week.
@@ -576,7 +573,6 @@ Done: **Home, Settings, Profile and My account** (backend and app).
 - **The climb** (Home): you and your friends on a hill by this week's points, and what is missing to the next one; alone, the way to the next rank. A friend out running glows there, and a tap cheers. Today's run is a card below it.
 - **Plus:** by the month or the year, with two free weeks set in the stores. Two days before a trial ends, the phone reminds and Home has a card. Once a month, someone who pays can give 30 days of it to a friend who never had it.
 - **A message for everyone:** an admin writes it, and it is on Home until closed or taken down. The app asks for it every two minutes while in front, which is also how the panel knows who is online; that is kept in memory only.
-- **Birthdays:** a cake on Home on your day, with the names of the friends who wished you a happy one. Friends hear about yours only if you turn it on, and never the date or your age.
 - **Admin panel** (`/admin` on the server): who is online, numbers by day, people and a page for each, crews, reports, switches, the server's health and a log ([03-api-contracts.md](03-api-contracts.md) §3.2).
 - **Leaderboard** (Progress → Leaderboard): friends by this week's points, and the town by the last 28 days. Progress and Your rank keep only your own numbers.
 - **Awards:** what you won among your friends in a season that is over, by distance, runs, longest run, climbing and early starts.
@@ -587,7 +583,7 @@ Done: **Home, Settings, Profile and My account** (backend and app).
 - **A run from a watch:** once, a sheet greets it with what is special about it and a button to give it a name or a photo. The Feed tab counts those not looked at. Runs recorded in the app, a history that comes in, and what arrives two days late are left out ([RunArrivals.kt](../mobile/shared/src/commonMain/kotlin/io/fitplatform/shared/reminders/RunArrivals.kt)).
 - **Out of the feed:** the menu on your own card takes a run out of the feed, yours and your friends', while it still counts. The feed's filter lists those taken out. The same menu deletes a run for good; a watch's isn't fetched again.
 - **Notifications open their page:** each carries a link (`fitplatform://open/…`, [AppPage.kt](../mobile/shared/src/commonMain/kotlin/io/fitplatform/shared/AppPage.kt)), which only ever shows a page.
-- **Home, calmer:** one piece of news at a time, the race from two weeks before, and either the best hour or the easy day's card. The last run is in the Feed, the week against your rival on Friends, the journey on Progress.
+- **Home, calmer:** one piece of news at a time, the race from two weeks before, and the best hour. The last run is in the Feed, the week against your rival on Friends, the journey on Progress.
 - **Crew page** (Friends → Crew): its distance, relay and weeks against others.
 - **German and Albanian**, by the phone's language.
 - **Being tried, switched off:** a run through its runner's eyes. Settings, seven taps on the version, First person ([Features.kt](../mobile/domain/src/commonMain/kotlin/io/fitplatform/domain/Features.kt)).

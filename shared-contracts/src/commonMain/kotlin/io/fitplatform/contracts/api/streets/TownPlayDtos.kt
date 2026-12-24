@@ -1,7 +1,5 @@
 package io.fitplatform.contracts.api.streets
 
-import io.fitplatform.contracts.api.IsoInstantSerializer
-import kotlin.time.Instant
 import kotlinx.serialization.Serializable
 
 @Serializable
@@ -29,30 +27,6 @@ data class SegmentDto(
 @Serializable
 data class SegmentRequest(val activityId: String, val fromS: Int, val toS: Int)
 
-/**
- * This week's hidden spot is somewhere in the circle, which gets smaller every day. Running within [NEAR_M] of it finds it.
- */
-@Serializable
-data class TreasureDto(
-    val lat: Double,
-    val lng: Double,
-    val radiusM: Int,
-    /** The next one is hidden then. */
-    @Serializable(with = IsoInstantSerializer::class) val until: Instant,
-    /** You found it: then the circle is the spot itself. */
-    val found: Boolean = false,
-    /** Who found it, the first one first. */
-    val finders: List<String> = emptyList(),
-    /** You were the first. */
-    val first: Boolean = false,
-    /** How many weeks you were the first. */
-    val trophies: Int = 0,
-) {
-    companion object {
-        const val NEAR_M = 30.0
-    }
-}
-
 /** The games in your town. The others are those who play for the streets too. */
 @Serializable
 data class TownPlayDto(
@@ -60,5 +34,4 @@ data class TownPlayDto(
     /** See [TerritoryDto.sharing]. */
     val sharing: Boolean = false,
     val segments: List<SegmentDto> = emptyList(),
-    val treasure: TreasureDto? = null,
 )

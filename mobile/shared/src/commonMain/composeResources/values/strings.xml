@@ -260,18 +260,6 @@
     <string name="notify_weekly_text">Last week in one line</string>
     <string name="notify_rival">Your rival</string>
     <string name="notify_rival_text">When they pass you</string>
-    <string name="notify_birthdays">Birthdays</string>
-    <string name="notify_birthdays_text">Yours and your friends'</string>
-    <string name="birthday_happy">Happy birthday, %1$s!</string>
-    <string name="birthday_own">Cake counts as carbs today.</string>
-    <string name="birthday_own_plain">Have a great day.</string>
-    <string name="birthday_from">%1$s wished you a good one.</string>
-    <string name="birthday_wished_you">%1$s wished you a happy birthday</string>
-    <string name="birthday_friend">It's %1$s's birthday</string>
-    <string name="birthday_friend_text">Send a wish.</string>
-    <string name="birthday_wish">Wish a happy birthday</string>
-    <string name="birthday_sent">You sent a wish.</string>
-    <string name="birthday_today">Birthday today</string>
     <string name="notify_streets">Your streets</string>
     <string name="notify_streets_text">When someone takes one</string>
     <string name="notify_streets_name">Tell me when a street is taken</string>
@@ -1546,8 +1534,6 @@
     <string name="friends_cheer">Cheer</string>
     <string name="friends_cheer_count">Cheer %1$d</string>
     <string name="friends_cheered">%1$s cheered</string>
-    <string name="friends_share_birthday">Friends hear about my birthday</string>
-    <string name="friends_share_birthday_text">Only the day, never my age</string>
     <string name="friends_share_race">Friends can race my runs</string>
     <string name="friends_share_race_text">They see the way, but not near where it starts or ends</string>
     <string name="friends_say">Comment</string>
@@ -1605,43 +1591,10 @@
     <string name="challenge_so_far">%1$d of %2$d</string>
     <string name="challenge_done">done, %1$s</string>
     <!-- A card for an easy day, face down until tapped. -->
-    <string name="easy_card">Your card for this run</string>
-    <string name="easy_card_rest">Your card for a rest day</string>
-    <string name="easy_card_turn">Tap to turn it over.</string>
-    <string name="easy_talk">Slow enough to talk the whole way.</string>
-    <string name="easy_orange">Take a photo of something orange.</string>
-    <string name="easy_quiet">No music today.</string>
-    <string name="easy_new_street">Turn into a street you've never run.</string>
-    <string name="easy_hello">Say hello to three people.</string>
-    <string name="easy_no_pace">Don't look at your pace until you're done.</string>
-    <string name="easy_view">Find the best view near you.</string>
-    <string name="easy_dogs">Count the dogs.</string>
-    <string name="easy_slower">Finish slower than you started.</string>
-    <string name="easy_nose">Five minutes breathing only through your nose.</string>
-    <string name="easy_backwards">Your usual route, the other way round.</string>
-    <string name="easy_hill">Smile up every hill.</string>
-    <string name="rest_stretch">Stretch for ten minutes.</string>
-    <string name="rest_legs_up">Legs up for ten minutes.</string>
-    <string name="rest_bed">In bed half an hour earlier.</string>
-    <string name="rest_walk">A slow walk without your phone.</string>
-    <string name="rest_call">Call someone you miss.</string>
-    <string name="rest_shoes">Clean your running shoes.</string>
     <!-- The last four weeks beside the same ones some time ago. -->
-    <string name="then_title">Then and now</string>
-    <string name="then_line">your last four weeks beside earlier ones</string>
-    <string name="then_now">Now</string>
-    <string name="then_three_months">3 months ago</string>
-    <string name="then_six_months">6 months ago</string>
-    <string name="then_year">A year ago</string>
-    <string name="then_two_years">2 years ago</string>
     <string name="then_distance">Distance</string>
     <string name="then_time">Time</string>
     <string name="then_runs">Runs</string>
-    <string name="then_longest">Longest run</string>
-    <string name="then_pace">Average pace</string>
-    <string name="then_heart">Average heart rate</string>
-    <string name="then_none_title">Nothing to compare yet</string>
-    <string name="then_none_text">Runs from three months ago show up here.</string>
     <!-- Racing one's own best run: stands where a friend's name would, in the middle of a sentence and at its start. -->
     <string name="ghost_best">your best</string>
     <string name="ghost_best_first">Your best</string>
@@ -1669,38 +1622,7 @@
     <string name="relay_stop_text">The legs run so far are lost for everyone.</string>
     <string name="relay_stop_ok">Stop</string>
     <!-- A bet between two friends. -->
-    <string name="bet_title">Bets</string>
-    <string name="bet_ask">Bet against them</string>
-    <string name="bet_new">Bet against %1$s</string>
-    <string name="bet_text">First to run it wins. The loser wears a silly badge for a week.</string>
-    <string name="bet_send">Bet</string>
-    <string name="bet_distance">Distance</string>
-    <string name="bet_day">Last day</string>
-    <string name="bet_by">%1$s by %2$s</string>
-    <string name="bet_waiting">Waiting for %1$s</string>
-    <string name="bet_invited">%1$s bets you</string>
-    <string name="bet_won">You beat %1$s to %2$s</string>
-    <string name="bet_lost">%1$s beat you to %2$s</string>
-    <string name="bet_both_lost">Neither you nor %1$s ran %2$s</string>
-    <string name="badge_snail">wears the snail</string>
-    <string name="badge_sloth">wears the sloth</string>
-    <string name="badge_sofa">wears the sofa</string>
-    <string name="badge_turtle">wears the turtle</string>
     <!-- The games in town. -->
-    <string name="town_treasure">Treasure run</string>
-    <string name="town_treasure_text">Somewhere in this circle. It shrinks every day.</string>
-    <string name="town_treasure_first">You got there first.</string>
-    <string name="town_treasure_found">You found it.</string>
-    <string name="town_treasure_by">Found by %1$s</string>
-    <string name="town_treasure_map">Map of where the treasure is</string>
-    <plurals name="town_treasure_days">
-        <item quantity="one">%1$d day left</item>
-        <item quantity="other">%1$d days left</item>
-    </plurals>
-    <plurals name="town_trophies">
-        <item quantity="one">First once</item>
-        <item quantity="other">First %1$d times</item>
-    </plurals>
     <string name="town_segments">Segments</string>
     <string name="town_segments_none">Pick one on the page of any run in town.</string>
     <string name="town_segment">Segment</string>
@@ -1747,10 +1669,6 @@
     <string name="plus_relay_line">One leg each, one time together</string>
     <string name="plus_segments">Segments</string>
     <string name="plus_segments_line">The fastest on any road in town</string>
-    <string name="plus_bets">Bets</string>
-    <string name="plus_bets_line">The loser wears a silly badge</string>
-    <string name="plus_treasure">Treasure run</string>
-    <string name="plus_treasure_line">A new hidden spot in town every week</string>
     <string name="plus_friends_free">Friends join your bets and relays for free.</string>
     <string name="plus_get">Get Plus</string>
     <string name="plus_try">Try %1$s free</string>

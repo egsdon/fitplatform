@@ -114,7 +114,6 @@ import io.fitplatform.shared.resources.runs_count
 import io.fitplatform.shared.resources.streets_title
 import io.fitplatform.shared.resources.tab_progress
 import io.fitplatform.shared.resources.territory_title
-import io.fitplatform.shared.resources.then_title
 import io.fitplatform.shared.resources.trophies_count
 import io.fitplatform.shared.resources.trophies_title
 import io.fitplatform.shared.resources.week_title
@@ -137,7 +136,7 @@ import org.koin.compose.viewmodel.koinViewModel
 /** The Progress tab: where you ran, how much each week, and what it did to your fitness. */
 @Composable
 fun ProgressScreen(
-    onOpenActivity: (String) -> Unit, onOpenYear: () -> Unit = {}, onOpenJourney: () -> Unit = {}, onOpenTrophies: () -> Unit = {}, onOpenRank: () -> Unit = {}, onOpenFriends: () -> Unit = {}, onOpenThenNow: () -> Unit = {},
+    onOpenActivity: (String) -> Unit, onOpenYear: () -> Unit = {}, onOpenJourney: () -> Unit = {}, onOpenTrophies: () -> Unit = {}, onOpenRank: () -> Unit = {}, onOpenFriends: () -> Unit = {},
     onOpenStreets: () -> Unit = {}, onOpenBoard: () -> Unit = {}, onOpenWeek: () -> Unit = {}, onOpenTerritory: () -> Unit = {},
 ) {
     val vm = koinViewModel<ProgressViewModel>()
@@ -163,7 +162,7 @@ fun ProgressScreen(
         if (s.offline) part(key = "offline") { SmallNote(stringResource(Res.string.progress_offline), Modifier.padding(bottom = 12.dp)) }
         s.error?.takeIf { p != null }?.let { part(key = "error") { MessageBanner(it, Modifier.padding(bottom = 12.dp), isError = true) } }
         when {
-            p != null -> progressParts(p, s, vm, onOpenActivity, onOpenYear, onOpenJourney, onOpenTrophies, onOpenStreets, onOpenRank, onOpenFriends, onOpenThenNow, onOpenBoard, onOpenWeek, onOpenTerritory)
+            p != null -> progressParts(p, s, vm, onOpenActivity, onOpenYear, onOpenJourney, onOpenTrophies, onOpenStreets, onOpenRank, onOpenFriends, onOpenBoard, onOpenWeek, onOpenTerritory)
             s.loading -> loadingPart()
             else -> part(key = "failed") {
                 EmptyState(
@@ -187,7 +186,6 @@ private fun LazyListScope.progressParts(
     onOpenTrophies: () -> Unit,
     onOpenStreets: () -> Unit,
     onOpenRank: () -> Unit, onOpenFriends: () -> Unit,
-    onOpenThenNow: () -> Unit,
     onOpenBoard: () -> Unit,
     onOpenWeek: () -> Unit,
     onOpenTerritory: () -> Unit,
@@ -261,7 +259,6 @@ private fun LazyListScope.progressParts(
                         }
                     },
                     if (p.weeks.dropLast(1).lastOrNull()?.let { it.runs > 0 } == true) ({ FitRow(stringResource(Res.string.week_title), Modifier.testTag(TestTags.OPEN_WEEK), onClick = onOpenWeek) }) else null,
-                    meters?.let { { FitRow(stringResource(Res.string.then_title), Modifier.testTag(TestTags.OPEN_THEN), onClick = onOpenThenNow) } },
                 ),
             )
         }

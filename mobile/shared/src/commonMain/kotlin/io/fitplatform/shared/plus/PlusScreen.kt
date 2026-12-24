@@ -55,8 +55,6 @@ import io.fitplatform.shared.resources.count_weeks
 import io.fitplatform.shared.resources.plus_a_month
 import io.fitplatform.shared.resources.plus_a_year
 import io.fitplatform.shared.resources.plus_after_trial
-import io.fitplatform.shared.resources.plus_bets
-import io.fitplatform.shared.resources.plus_bets_line
 import io.fitplatform.shared.resources.plus_failed
 import io.fitplatform.shared.resources.plus_free
 import io.fitplatform.shared.resources.plus_friends_free
@@ -82,8 +80,6 @@ import io.fitplatform.shared.resources.plus_self
 import io.fitplatform.shared.resources.plus_self_line
 import io.fitplatform.shared.resources.plus_terms
 import io.fitplatform.shared.resources.plus_title
-import io.fitplatform.shared.resources.plus_treasure
-import io.fitplatform.shared.resources.plus_treasure_line
 import io.fitplatform.shared.resources.plus_trial_until
 import io.fitplatform.shared.resources.plus_try
 import io.fitplatform.shared.resources.plus_until
@@ -207,8 +203,6 @@ fun PlusScreen(onBack: () -> Unit) {
                     { FitRow(stringResource(Res.string.plus_live), remark = stringResource(Res.string.plus_live_line), icon = FitIcons.Heart) },
                     { FitRow(stringResource(Res.string.plus_relay), remark = stringResource(Res.string.plus_relay_line), icon = FitIcons.TurnRight) },
                     { FitRow(stringResource(Res.string.plus_segments), remark = stringResource(Res.string.plus_segments_line), icon = FitIcons.Straight) },
-                    { FitRow(stringResource(Res.string.plus_bets), remark = stringResource(Res.string.plus_bets_line), icon = FitIcons.Check) },
-                    { FitRow(stringResource(Res.string.plus_treasure), remark = stringResource(Res.string.plus_treasure_line), icon = FitIcons.Medal) },
                 ),
                 Modifier.testTag(TestTags.PLUS),
             )

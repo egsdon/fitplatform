@@ -138,7 +138,7 @@
     },
     {
       "name": "TownPlay",
-      "description": "Games in your town: segments and the treasure run."
+      "description": "Segments in your town."
     },
     {
       "name": "TownRank",
@@ -2300,154 +2300,6 @@
         }
       }
     },
-    "/api/v1/friends/bets": {
-      "post": {
-        "tags": [
-          "Friends"
-        ],
-        "summary": "Bet a friend that you run a distance first",
-        "description": "All runs since their yes count together, up to the end of `until`. The loser wears a badge for 7 days; both do when neither got there. Part of Plus for who asks.",
-        "operationId": "friendsAskBet",
-        "parameters": [
-          {
-            "$ref": "#/components/parameters/IdempotencyKey"
-          }
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/BetRequest"
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "OK",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/FriendsDto"
-                }
-              }
-            }
-          },
-          "400": {
-            "$ref": "#/components/responses/BadRequest"
-          },
-          "401": {
-            "$ref": "#/components/responses/Unauthenticated"
-          },
-          "default": {
-            "$ref": "#/components/responses/Problem"
-          }
-        }
-      }
-    },
-    "/api/v1/friends/bets/{id}": {
-      "put": {
-        "tags": [
-          "Friends"
-        ],
-        "summary": "Take a bet, or not",
-        "description": "Whoever asked takes it back with no. A bet that was taken stays.",
-        "operationId": "friendsAnswerBet",
-        "parameters": [
-          {
-            "name": "id",
-            "in": "path",
-            "required": true,
-            "description": "The bet's id.",
-            "schema": {
-              "type": "string",
-              "format": "uuid"
-            }
-          },
-          {
-            "$ref": "#/components/parameters/IdempotencyKey"
-          }
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/BetAnswerRequest"
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "OK",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/FriendsDto"
-                }
-              }
-            }
-          },
-          "400": {
-            "$ref": "#/components/responses/BadRequest"
-          },
-          "401": {
-            "$ref": "#/components/responses/Unauthenticated"
-          },
-          "default": {
-            "$ref": "#/components/responses/Problem"
-          }
-        }
-      }
-    },
-    "/api/v1/friends/birthday": {
-      "put": {
-        "tags": [
-          "Friends"
-        ],
-        "summary": "Let friends know about your birthday, or stop",
-        "description": "Off at first. They hear that it is today, never the date or your age.",
-        "operationId": "friendsShareBirthday",
-        "parameters": [
-          {
-            "$ref": "#/components/parameters/IdempotencyKey"
-          }
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/BirthdaySharingRequest"
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "OK",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/FriendsDto"
-                }
-              }
-            }
-          },
-          "400": {
-            "$ref": "#/components/responses/BadRequest"
-          },
-          "401": {
-            "$ref": "#/components/responses/Unauthenticated"
-          },
-          "default": {
-            "$ref": "#/components/responses/Problem"
-          }
-        }
-      }
-    },
     "/api/v1/friends/comments/{id}": {
       "delete": {
         "tags": [
@@ -3191,51 +3043,6 @@
             "in": "path",
             "required": true,
             "description": "The friend's id.",
-            "schema": {
-              "type": "string",
-              "format": "uuid"
-            }
-          },
-          {
-            "$ref": "#/components/parameters/IdempotencyKey"
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "OK",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/FriendsDto"
-                }
-              }
-            }
-          },
-          "400": {
-            "$ref": "#/components/responses/BadRequest"
-          },
-          "401": {
-            "$ref": "#/components/responses/Unauthenticated"
-          },
-          "default": {
-            "$ref": "#/components/responses/Problem"
-          }
-        }
-      }
-    },
-    "/api/v1/friends/{id}/wish": {
-      "post": {
-        "tags": [
-          "Friends"
-        ],
-        "summary": "Wish a friend a happy birthday",
-        "description": "Once, on the day. `404` when it isn't their birthday, or they don't share it.",
-        "operationId": "friendsWish",
-        "parameters": [
-          {
-            "name": "id",
-            "in": "path",
-            "required": true,
             "schema": {
               "type": "string",
               "format": "uuid"
@@ -9561,99 +9368,6 @@
           }
         }
       },
-      "BetAnswerRequest": {
-        "type": "object",
-        "required": [
-          "yes"
-        ],
-        "properties": {
-          "yes": {
-            "type": "boolean"
-          }
-        }
-      },
-      "BetDto": {
-        "type": "object",
-        "required": [
-          "id",
-          "name",
-          "meters",
-          "until",
-          "state",
-          "yourM",
-          "theirM"
-        ],
-        "properties": {
-          "id": {
-            "type": "string"
-          },
-          "name": {
-            "type": "string"
-          },
-          "meters": {
-            "type": "integer",
-            "format": "int32"
-          },
-          "until": {
-            "type": "string",
-            "format": "date"
-          },
-          "state": {
-            "$ref": "#/components/schemas/BetState"
-          },
-          "yourM": {
-            "type": "number",
-            "format": "double"
-          },
-          "theirM": {
-            "type": "number",
-            "format": "double"
-          }
-        }
-      },
-      "BetRequest": {
-        "type": "object",
-        "required": [
-          "friendId",
-          "meters",
-          "until"
-        ],
-        "properties": {
-          "friendId": {
-            "type": "string"
-          },
-          "meters": {
-            "type": "integer",
-            "format": "int32"
-          },
-          "until": {
-            "type": "string",
-            "format": "date"
-          }
-        }
-      },
-      "BetState": {
-        "type": "string",
-        "enum": [
-          "ASKED",
-          "INVITED",
-          "RUNNING",
-          "WON",
-          "LOST",
-          "BOTH_LOST"
-        ]
-      },
-      "BirthdaySharingRequest": {
-        "type": "object",
-        "required": [
-          "sharing"
-        ],
-        "properties": {
-          "sharing": {
-            "type": "boolean"
-          }
-        }
-      },
       "BlockRequest": {
         "type": "object",
         "required": [
@@ -10680,9 +10394,7 @@
           "name",
           "points",
           "weekPoints",
-          "you",
-          "birthday",
-          "wished"
+          "you"
         ],
         "properties": {
           "id": {
@@ -10700,22 +10412,6 @@
             "format": "int32"
           },
           "you": {
-            "type": "boolean"
-          },
-          "badge": {
-            "anyOf": [
-              {
-                "$ref": "#/components/schemas/SillyBadge"
-              },
-              {
-                "type": "null"
-              }
-            ]
-          },
-          "birthday": {
-            "type": "boolean"
-          },
-          "wished": {
             "type": "boolean"
           },
           "photo": {
@@ -10819,9 +10515,7 @@
           "crews",
           "battles",
           "opponents",
-          "live",
-          "bets",
-          "wishes"
+          "live"
         ],
         "properties": {
           "runners": {
@@ -10904,24 +10598,6 @@
                 "type": "null"
               }
             ]
-          },
-          "bets": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/BetDto"
-            }
-          },
-          "sharesBirthday": {
-            "type": [
-              "boolean",
-              "null"
-            ]
-          },
-          "wishes": {
-            "type": "array",
-            "items": {
-              "type": "string"
-            }
           }
         }
       },
@@ -14698,15 +14374,6 @@
           }
         }
       },
-      "SillyBadge": {
-        "type": "string",
-        "enum": [
-          "SNAIL",
-          "SLOTH",
-          "SOFA",
-          "TURTLE"
-        ]
-      },
       "SnapshotFact": {
         "type": "object",
         "required": [
@@ -15832,16 +15499,6 @@
             "items": {
               "$ref": "#/components/schemas/SegmentDto"
             }
-          },
-          "treasure": {
-            "anyOf": [
-              {
-                "$ref": "#/components/schemas/TreasureDto"
-              },
-              {
-                "type": "null"
-              }
-            ]
           }
         }
       },
@@ -16037,53 +15694,6 @@
           "RECOVERY",
           "RACE"
         ]
-      },
-      "TreasureDto": {
-        "type": "object",
-        "required": [
-          "lat",
-          "lng",
-          "radiusM",
-          "until",
-          "found",
-          "finders",
-          "first",
-          "trophies"
-        ],
-        "properties": {
-          "lat": {
-            "type": "number",
-            "format": "double"
-          },
-          "lng": {
-            "type": "number",
-            "format": "double"
-          },
-          "radiusM": {
-            "type": "integer",
-            "format": "int32"
-          },
-          "until": {
-            "type": "string",
-            "format": "date-time"
-          },
-          "found": {
-            "type": "boolean"
-          },
-          "finders": {
-            "type": "array",
-            "items": {
-              "type": "string"
-            }
-          },
-          "first": {
-            "type": "boolean"
-          },
-          "trophies": {
-            "type": "integer",
-            "format": "int32"
-          }
-        }
       },
       "UnitSystem": {
         "type": "string",

@@ -16,7 +16,7 @@ Talk to a doctor before you start or change your training, above all with a heal
 
 ## 3. Outside
 
-You are responsible for your own safety on the road. Watch the traffic, follow the law, and stay off private and closed ground. A route, a segment or a treasure is never a reason to go somewhere unsafe: the app doesn't know roadworks, weather or closed paths. Keep the sound low enough to hear what is around you.
+You are responsible for your own safety on the road. Watch the traffic, follow the law, and stay off private and closed ground. A route or a segment is never a reason to go somewhere unsafe: the app doesn't know roadworks, weather or closed paths. Keep the sound low enough to hear what is around you.
 
 ## 4. Your account
 
@@ -31,7 +31,7 @@ Your runs, pictures, plans and comments stay yours. You allow us to store them a
 
 The [community rules](/legal/rules) are part of these terms. We can remove what breaks them, and close the account of whoever keeps doing it.
 
-## 6. Bets, relays and trophies
+## 6. Relays, segments and trophies
 
 They are for fun. No money or prize of any value is ever part of them, and you may not add one.
 

@@ -54,7 +54,6 @@ import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
-import kotlinx.datetime.LocalDate
 
 private const val M = 1 / 111_194.93 // a metre in degrees of latitude
 
@@ -176,8 +175,6 @@ class RunRecorderTest {
         override suspend fun shout(liveId: String, cheer: LiveCheer) = error("unused")
         override suspend fun startRelay(legM: Int) = error("unused")
         override suspend fun stopRelay() = error("unused")
-        override suspend fun askBet(friendId: String, meters: Int, until: LocalDate) = error("unused")
-        override suspend fun answerBet(id: String, yes: Boolean) = error("unused")
     }
     private val gps = FakeGps()
     private val store = FakeStore()

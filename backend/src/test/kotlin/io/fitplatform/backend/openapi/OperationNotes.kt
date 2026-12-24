@@ -549,8 +549,6 @@ val operationNotes: Map<String, OperationNotes> = mapOf(
         summary = "Let friends see your runs, or stop",
         description = "Off until you turn it on. They see the day, distance and time of the last 14 days' runs. With `racing` they can also race them, which shows the way, but never near where a run starts or ends.",
     ),
-    "friendsShareBirthday" to OperationNotes(summary = "Let friends know about your birthday, or stop", description = "Off at first. They hear that it is today, never the date or your age."),
-    "friendsWish" to OperationNotes(summary = "Wish a friend a happy birthday", description = "Once, on the day. `404` when it isn't their birthday, or they don't share it."),
     "friendsSeason" to OperationNotes(summary = "How you and your friends did in the season that ended last", description = "By the most points each had on a day of it."),
     "friendsAwards" to OperationNotes(summary = "What you won in seasons that are over", description = "Kept from the first look at the season's end."),
     "friendsCheer" to OperationNotes(
@@ -613,15 +611,6 @@ val operationNotes: Map<String, OperationNotes> = mapOf(
         description = "Everyone in the crew runs `legM` once, in a random order. The baton goes on when a run begun after it came holds that distance. Part of Plus for who starts it.",
     ),
     "friendsStopRelay" to OperationNotes(summary = "End your crew's relay", description = "Anyone in the crew can."),
-    "friendsAskBet" to OperationNotes(
-        summary = "Bet a friend that you run a distance first",
-        description = "All runs since their yes count together, up to the end of `until`. The loser wears a badge for 7 days; both do when neither got there. Part of Plus for who asks.",
-    ),
-    "friendsAnswerBet" to OperationNotes(
-        summary = "Take a bet, or not",
-        description = "Whoever asked takes it back with no. A bet that was taken stays.",
-        params = mapOf("id" to ParamNote("The bet's id.")),
-    ),
     "townPlayAll" to OperationNotes(
         summary = "The segments and this week's hidden spot in your town",
         description = "The others are those who play for the streets too. The circle around the spot gets smaller every day. Part of Plus.",

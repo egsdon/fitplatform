@@ -25,7 +25,6 @@ class ReminderSettingsImpl(private val settings: Settings) : ReminderSettings {
         skipped = settings.getBoolean(SKIPPED, false),
         rival = settings.getBoolean(RIVAL, false),
         streets = settings.getBoolean(STREETS, false),
-        birthdays = settings.getBoolean(BIRTHDAYS, false),
         follows = settings.getBoolean(FOLLOWS, true),
         style = settings.getStringOrNull(STYLE)?.let { saved -> NoteStyle.entries.firstOrNull { it.name == saved } } ?: NoteStyle.FUNNY,
     )
@@ -36,7 +35,6 @@ class ReminderSettingsImpl(private val settings: Settings) : ReminderSettings {
         settings.putBoolean(SKIPPED, news.skipped)
         settings.putBoolean(RIVAL, news.rival)
         settings.putBoolean(STREETS, news.streets)
-        settings.putBoolean(BIRTHDAYS, news.birthdays)
         settings.putBoolean(FOLLOWS, news.follows)
         settings.putString(STYLE, news.style.name)
     }
@@ -69,12 +67,6 @@ class ReminderSettingsImpl(private val settings: Settings) : ReminderSettings {
         if (standing == null) settings.remove(STREETS_SEEN) else settings.putString(STREETS_SEEN, standing)
     }
 
-    override fun easyCardTurned(): LocalDate? = settings.getIntOrNull(EASY_CARD)?.let { LocalDate.fromEpochDays(it) }
-
-    override fun turnEasyCard(day: LocalDate?) {
-        if (day == null) settings.remove(EASY_CARD) else settings.putInt(EASY_CARD, day.toEpochDays().toInt())
-    }
-
     override fun welcomeDue(): Boolean = settings.getBoolean(WELCOME, false)
 
     override fun setWelcomeDue(due: Boolean) = settings.putBoolean(WELCOME, due)
@@ -92,10 +84,6 @@ class ReminderSettingsImpl(private val settings: Settings) : ReminderSettings {
     override fun seasonSeen(): LocalDate? = settings.getStringOrNull(SEASON)?.let { runCatching { LocalDate.parse(it) }.getOrNull() }
 
     override fun seeSeason(start: LocalDate?) = keep(SEASON, start?.toString())
-
-    override fun birthdaysTold(): Set<String> = settings.getString(BIRTHDAYS_TOLD, "").split('\n').filter { it.isNotBlank() }.toSet()
-
-    override fun tellBirthdays(told: Set<String>) = keep(BIRTHDAYS_TOLD, told.sorted().joinToString("\n").ifEmpty { null })
 
     override fun followsAsked() = settings.getBoolean(FOLLOWS_ASKED, false)
 
@@ -151,8 +139,6 @@ class ReminderSettingsImpl(private val settings: Settings) : ReminderSettings {
         const val FOLLOWS = "news_follows_on"
         const val FOLLOWS_ASKED = "news_follows_asked"
         const val FOLLOWS_TOLD = "follows_told"
-        const val BIRTHDAYS = "notify_birthdays"
-        const val BIRTHDAYS_TOLD = "birthdays_told"
         const val GIFT = "plus_gift_seen"
         const val TRIAL = "plus_trial_ends"
         const val ON = "morning_reminder_on"
@@ -169,7 +155,6 @@ class ReminderSettingsImpl(private val settings: Settings) : ReminderSettings {
         const val YEAR = "year_seen"
         const val TERMS = "terms.agreed"
         const val WELCOME = "welcome_due"
-        const val EASY_CARD = "easy_card_turned"
         const val RANK = "rank_seen"
         const val TROPHIES = "trophies_seen"
     }

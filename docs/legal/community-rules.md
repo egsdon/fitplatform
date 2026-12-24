@@ -8,7 +8,7 @@ Friends, crews and towns are more fun when everyone keeps to a few rules.
 - **Run it yourself.** No runs by car or bike, and no made-up files.
 - **Respect others' privacy.** Don't share where someone lives or runs.
 - **No advertising.**
-- **Stay safe.** No place, segment or treasure is worth a risk.
+- **Stay safe.** No place or segment is worth a risk.
 
 ## If someone breaks them
 

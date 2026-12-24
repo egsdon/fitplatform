@@ -3,7 +3,6 @@ package io.fitplatform.shared.reminders
 import androidx.compose.runtime.Composable
 import io.fitplatform.contracts.api.activity.Sport
 import io.fitplatform.contracts.api.profile.UnitSystem
-import io.fitplatform.contracts.rank.Birthday
 import io.fitplatform.contracts.rank.Season
 import io.fitplatform.domain.ActivityRepository
 import io.fitplatform.domain.ActivitySummary
@@ -27,9 +26,6 @@ import io.fitplatform.shared.load
 import io.fitplatform.shared.rank.RankWords
 import io.fitplatform.shared.rank.SeasonOver
 import io.fitplatform.shared.resources.Res
-import io.fitplatform.shared.resources.birthday_happy
-import io.fitplatform.shared.resources.birthday_own
-import io.fitplatform.shared.resources.birthday_own_plain
 import io.fitplatform.shared.resources.notify_evening
 import io.fitplatform.shared.resources.notify_quiet
 import io.fitplatform.shared.resources.plus_trial_cancel
@@ -102,7 +98,7 @@ class MorningReminders(
         val tz = zone()
         val now = clock.now()
         val any = reminder.on || news.copy(style = RunNewsSettings().style) != RunNewsSettings()
-        val dates = listOfNotNull(trialEnd(tz, now), if (news.birthdays) birthday(news.style, tz, now) else null, if (any) seasonEnd(tz, now) else null)
+        val dates = listOfNotNull(trialEnd(tz, now), if (any) seasonEnd(tz, now) else null)
         if (!reminder.on && !weekly && !skipped) return@withLock notifier.replace(dates.sortedBy { it.at })
         val units = profiles?.observe()?.first()?.unitSystem ?: UnitSystem.METRIC
         val runDays = if (reminder.on) runDays(reminder, news.style, tz, now, units) else emptyList()
@@ -122,15 +118,6 @@ class MorningReminders(
 
     private fun soon(day: LocalDate, tz: TimeZone, now: Instant): Instant? =
         LocalDateTime(day, LocalTime(DATE_HOUR, 0)).toInstant(tz).takeIf { it > now && day < clock.todayIn(tz).plus(DatePeriod(days = DAYS)) }
-
-    /** Your own. */
-    private suspend fun birthday(style: NoteStyle, tz: TimeZone, now: Instant): Nudge? {
-        val p = profiles?.observe()?.first() ?: return null
-        val born = p.birthDate ?: return null
-        val year = clock.todayIn(tz).year
-        val at = listOf(year, year + 1).firstNotNullOfOrNull { soon(Birthday.inYear(born, it), tz, now) } ?: return null
-        return Nudge(BIRTHDAY_ID, at, words(uiText(Res.string.birthday_happy, p.displayName.substringBefore(' '))), words(uiText(if (style == NoteStyle.PLAIN) Res.string.birthday_own_plain else Res.string.birthday_own)))
-    }
 
     /** The first morning of a new season: how the last one went, as far as it is known by now. */
     private suspend fun seasonEnd(tz: TimeZone, now: Instant): Nudge? {
@@ -209,7 +196,6 @@ class MorningReminders(
         const val QUIET_ID = 3_000_000
         const val TRIAL_ID = 4_000_000
         const val SEASON_ID = 5_000_000
-        const val BIRTHDAY_ID = 6_000_000
         const val EVENING_HOUR = 19
         const val DATE_HOUR = 10
         const val TRIAL_HOUR = 10

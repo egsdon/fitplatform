@@ -17,9 +17,6 @@ import io.fitplatform.contracts.api.ApiPaths
 import io.fitplatform.contracts.api.friends.AddFriendRequest
 import io.fitplatform.contracts.api.friends.BattleAnswerRequest
 import io.fitplatform.contracts.api.friends.BattleRequest
-import io.fitplatform.contracts.api.friends.BetAnswerRequest
-import io.fitplatform.contracts.api.friends.BetRequest
-import io.fitplatform.contracts.api.friends.BirthdaySharingRequest
 import io.fitplatform.contracts.api.friends.CheerRequest
 import io.fitplatform.contracts.api.friends.CommentRequest
 import io.fitplatform.contracts.api.friends.CrewRequest
@@ -388,10 +385,6 @@ class FitApi(engine: HttpClientEngine, config: ApiConfig, private val session: S
 
     suspend fun rival(id: String?): FriendsDto = client.put(ApiPaths.FRIENDS_RIVAL) { setBody(RivalRequest(id)) }.bodyOrThrow()
 
-    suspend fun shareBirthday(on: Boolean): FriendsDto = client.put(ApiPaths.FRIENDS_BIRTHDAY) { setBody(BirthdaySharingRequest(on)) }.bodyOrThrow()
-
-    suspend fun wish(friendId: String): FriendsDto = client.post(ApiPaths.friendsWish(friendId)).bodyOrThrow()
-
     suspend fun sendHealth(health: HealthRequest): HealthResultDto = client.put(ApiPaths.ME_HEALTH) { setBody(health) }.bodyOrThrow()
 
     suspend fun forgetHealth() = client.delete(ApiPaths.ME_HEALTH).ensureSuccess()
@@ -443,10 +436,6 @@ class FitApi(engine: HttpClientEngine, config: ApiConfig, private val session: S
     suspend fun startRelay(legM: Int): FriendsDto = client.post(ApiPaths.FRIENDS_RELAY) { setBody(RelayRequest(legM)) }.bodyOrThrow()
 
     suspend fun stopRelay(): FriendsDto = client.delete(ApiPaths.FRIENDS_RELAY).bodyOrThrow()
-
-    suspend fun askBet(bet: BetRequest): FriendsDto = client.post(ApiPaths.FRIENDS_BETS) { setBody(bet) }.bodyOrThrow()
-
-    suspend fun answerBet(id: String, yes: Boolean): FriendsDto = client.put(ApiPaths.friendsBet(id)) { setBody(BetAnswerRequest(yes)) }.bodyOrThrow()
 
     suspend fun townPlay(): TownPlayDto = client.get(ApiPaths.STREETS_PLAY).bodyOrThrow()
 

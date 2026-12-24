@@ -11,7 +11,6 @@ import androidx.compose.ui.layout.Layout
 import io.fitplatform.contracts.api.activity.Sport
 import io.fitplatform.contracts.api.friends.LiveRunDto
 import io.fitplatform.contracts.api.plan.ScheduledWorkoutStatus
-import io.fitplatform.contracts.rank.Birthday
 import io.fitplatform.designsystem.RowsCard
 import io.fitplatform.domain.ServerClock
 import io.fitplatform.shared.UiText
@@ -185,8 +184,6 @@ fun HomeScreen(
     val garmin by sending.state.collectAsStateWithLifecycle()
     val profile by vm.profile.collectAsStateWithLifecycle()
     val s by vm.state.collectAsStateWithLifecycle()
-    val easyCards = koinInject<EasyCardBook>()
-    val turned by easyCards.turned.collectAsStateWithLifecycle()
     val climbed by vm.climbed.collectAsStateWithLifecycle()
     val newTrophies by vm.newTrophies.collectAsStateWithLifecycle()
     val yearReady by vm.yearReady.collectAsStateWithLifecycle()
@@ -285,10 +282,6 @@ fun HomeScreen(
         }
         garmin.error?.let { messagePart(UiText.Plain(it), true, sending::dismissError, key = "garmin-error") }
         profile?.let { p ->
-            if (p.birthDate?.let { Birthday.on(it, s.today) } == true) part(key = "birthday") { BirthdayCard(p.displayName, together.friends?.wishes.orEmpty(), Modifier.padding(bottom = 14.dp)) }
-        }
-        together.friends?.runners.orEmpty().filter { it.birthday && !it.you }.forEach { f ->
-            part(key = "birthday-${f.id}") { FriendBirthdayCard(f, together.busy, Modifier.padding(bottom = 14.dp)) { friends.wish(f) } }
         }
         if (recording.active) part(key = "recording") { Box(Modifier.padding(bottom = 14.dp)) { RecordingCard(recording, s.units, onRecord) } }
         else if (recording.waiting > 0) part(key = "recording") { SmallNote(pluralStringResource(Res.plurals.record_waiting, recording.waiting, recording.waiting), Modifier.padding(bottom = 14.dp)) }
@@ -323,9 +316,7 @@ fun HomeScreen(
                 Latest.TROPHIES -> NewTrophyCard(newTrophies, s.units, onOpenTrophies)
             }
         }
-        val easy = EasyCard.of(s)
         if (runHours != null) part(key = "best-time", top = CARD_GAP) { BestTimeCard(runHours, s.units, skyModel::peek) }
-        else if (easy != null) part(key = "easy-card", top = CARD_GAP) { EasyDayCard(easy, turned == s.today) { easyCards.turn(s.today) } }
         val progress = s.progress
         if (progress != null && cards.isNotEmpty()) {
             part(key = "insights", top = CARD_GAP) { InsightGrid(progress, cards) }

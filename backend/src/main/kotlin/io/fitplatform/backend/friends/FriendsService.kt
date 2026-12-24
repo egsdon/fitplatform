@@ -16,9 +16,6 @@ import io.fitplatform.contracts.api.error.FieldError
 import io.fitplatform.contracts.api.friends.AddFriendRequest
 import io.fitplatform.contracts.api.friends.BattleAnswerRequest
 import io.fitplatform.contracts.api.friends.BattleRequest
-import io.fitplatform.contracts.api.friends.BetAnswerRequest
-import io.fitplatform.contracts.api.friends.BetRequest
-import io.fitplatform.contracts.api.friends.BirthdaySharingRequest
 import io.fitplatform.contracts.api.friends.CheerRequest
 import io.fitplatform.contracts.api.friends.CommentRequest
 import io.fitplatform.contracts.api.friends.CrewRequest
@@ -177,13 +174,10 @@ class FriendsService(
     private val battles: Battles,
     private val live: LiveRuns,
     private val relays: Relays,
-    private val bets: Bets,
-    private val birthdays: Birthdays,
     private val awards: SeasonAwards,
     private val clock: Clock,
 ) {
     fun of(userId: UUID): FriendsDto {
-        val birthday = birthdays.of(userId)
         val all = listOf(userId to repo.name(userId)) + repo.of(userId)
         val crew = crews.of(userId)
         val photos = repo.photos(all.map { it.first })
@@ -191,13 +185,12 @@ class FriendsService(
         return FriendsDto(
             all.map { (id, name) ->
                 val p = points.of(id)
-                FriendDto(id.toString(), name, p.month, p.week, you = id == userId, badge = bets.badge(id), birthday = id in birthday, wished = birthday[id] == true, photo = photos[id], days = days[id])
+                FriendDto(id.toString(), name, p.month, p.week, you = id == userId, photo = photos[id], days = days[id])
             }.sortedWith(compareByDescending<FriendDto> { it.weekPoints }.thenByDescending { it.points }.thenBy { it.name }),
             invites.opensAccounts(userId),
             rivals.of(userId), runs.shares(userId), runs.of(userId), cheers = runs.cheered(userId), crew = crew, crews = if (crew == null) crews.open(userId) else emptyList(),
             racing = runs.racing(userId), battles = battles.of(userId), opponents = battles.opponents(userId),
-            live = live.of(userId), relay = relays.of(userId), bets = bets.of(userId),
-            sharesBirthday = birthdays.shares(userId), wishes = birthdays.wishes(userId),
+            live = live.of(userId), relay = relays.of(userId),
         )
     }
 
@@ -232,8 +225,6 @@ class FriendsController(
     private val battles: Battles,
     private val live: LiveRuns,
     private val relays: Relays,
-    private val bets: Bets,
-    private val birthdays: Birthdays,
     private val awards: SeasonAwards,
 ) {
     @GetMapping(ApiPaths.FRIENDS)
@@ -250,12 +241,6 @@ class FriendsController(
 
     @PutMapping(ApiPaths.FRIENDS_SHARING)
     fun share(@AuthenticationPrincipal jwt: Jwt, @RequestBody request: RunSharingRequest): FriendsDto = after(jwt) { runs.share(it, request.sharing, request.racing) }
-
-    @PutMapping(ApiPaths.FRIENDS_BIRTHDAY)
-    fun shareBirthday(@AuthenticationPrincipal jwt: Jwt, @RequestBody request: BirthdaySharingRequest): FriendsDto = after(jwt) { birthdays.share(it, request.sharing) }
-
-    @PostMapping(ApiPaths.FRIENDS_WISH)
-    fun wish(@AuthenticationPrincipal jwt: Jwt, @PathVariable id: UUID): FriendsDto = after(jwt) { birthdays.wish(it, id) }
 
     @GetMapping(ApiPaths.FRIENDS_SEASON)
     fun season(@AuthenticationPrincipal jwt: Jwt): SeasonEndDto = friends.season(jwt.userId())
@@ -298,12 +283,6 @@ class FriendsController(
 
     @DeleteMapping(ApiPaths.FRIENDS_RELAY)
     fun stopRelay(@AuthenticationPrincipal jwt: Jwt): FriendsDto = after(jwt) { relays.stop(it) }
-
-    @PostMapping(ApiPaths.FRIENDS_BETS)
-    fun askBet(@AuthenticationPrincipal jwt: Jwt, @RequestBody request: BetRequest): FriendsDto = after(jwt) { bets.ask(it, id(request.friendId, "Friend"), request.meters, request.until) }
-
-    @PutMapping(ApiPaths.FRIENDS_BET)
-    fun answerBet(@AuthenticationPrincipal jwt: Jwt, @PathVariable id: UUID, @RequestBody request: BetAnswerRequest): FriendsDto = after(jwt) { bets.answer(it, id, request.yes) }
 
     @PostMapping(ApiPaths.FRIENDS_CREW)
     fun startCrew(@AuthenticationPrincipal jwt: Jwt, @RequestBody request: NewCrewRequest): FriendsDto = after(jwt) { crews.start(it, request.name) }

@@ -143,6 +143,10 @@
     {
       "name": "TownRank",
       "description": "The ranking of the runners in your town."
+    },
+    {
+      "name": "Weather",
+      "description": "The forecast, worked out by this server."
     }
   ],
   "paths": {
@@ -4006,12 +4010,77 @@
         }
       }
     },
-    "/api/v1/map/{z}/{x}/{y}.pbf": {
+    "/api/v1/map/streets/{z}/{x}/{y}.pbf": {
       "get": {
         "tags": [
           "Map"
         ],
         "summary": "A tile of the map",
+        "description": "Needs no token. In the Shortbread layout: the server's own where it has one, otherwise a `302` to VersaTiles'. The data is OpenStreetMap's, which has to be named beside the map.",
+        "operationId": "mapStreets",
+        "security": [],
+        "parameters": [
+          {
+            "name": "z",
+            "in": "path",
+            "required": true,
+            "description": "Zoom, 0 to 14.",
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          },
+          {
+            "name": "x",
+            "in": "path",
+            "required": true,
+            "description": "Column.",
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          },
+          {
+            "name": "y",
+            "in": "path",
+            "required": true,
+            "description": "Row, from the north.",
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/x-protobuf": {
+                "schema": {
+                  "type": "string",
+                  "contentMediaType": "application/x-protobuf"
+                }
+              }
+            }
+          },
+          "302": {
+            "description": "The tile at VersaTiles."
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        }
+      }
+    },
+    "/api/v1/map/{z}/{x}/{y}.pbf": {
+      "get": {
+        "tags": [
+          "Map"
+        ],
+        "summary": "A tile of the map, as older apps draw it",
         "description": "Needs no token. In the OpenMapTiles layout: the server's own where it has one, otherwise a `302` to OpenFreeMap's; `503` while that can't be asked.",
         "operationId": "mapTile",
         "security": [],
@@ -7618,6 +7687,68 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/SyncChangesDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        }
+      }
+    },
+    "/api/v1/weather": {
+      "get": {
+        "tags": [
+          "Weather"
+        ],
+        "summary": "The weather",
+        "description": "By the hour for about three days and by the day for about two weeks, worked out by the server from the American weather service's model. `503` while there is no forecast.",
+        "operationId": "weatherForecast",
+        "parameters": [
+          {
+            "name": "lat",
+            "in": "query",
+            "required": true,
+            "description": "Latitude; a tenth of a degree is enough.",
+            "schema": {
+              "type": "number",
+              "format": "double"
+            }
+          },
+          {
+            "name": "lng",
+            "in": "query",
+            "required": true,
+            "description": "Longitude, the same.",
+            "schema": {
+              "type": "number",
+              "format": "double"
+            }
+          },
+          {
+            "name": "zone",
+            "in": "query",
+            "required": true,
+            "description": "The time zone the days are told in, such as `Europe/Belgrade`.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WeatherDto"
                 }
               }
             }
@@ -15871,6 +16002,107 @@
             }
           }
         }
+      },
+      "WeatherDayDto": {
+        "type": "object",
+        "required": [
+          "date",
+          "sky",
+          "lowC",
+          "highC",
+          "windKmh"
+        ],
+        "properties": {
+          "date": {
+            "type": "string",
+            "format": "date"
+          },
+          "sky": {
+            "$ref": "#/components/schemas/WeatherSky"
+          },
+          "lowC": {
+            "type": "number",
+            "format": "double"
+          },
+          "highC": {
+            "type": "number",
+            "format": "double"
+          },
+          "windKmh": {
+            "type": "number",
+            "format": "double"
+          }
+        }
+      },
+      "WeatherDto": {
+        "type": "object",
+        "required": [
+          "hours",
+          "days"
+        ],
+        "properties": {
+          "hours": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/WeatherHourDto"
+            }
+          },
+          "days": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/WeatherDayDto"
+            }
+          }
+        }
+      },
+      "WeatherHourDto": {
+        "type": "object",
+        "required": [
+          "at",
+          "sky",
+          "temperatureC",
+          "feelsC",
+          "rainMm",
+          "windKmh",
+          "storm"
+        ],
+        "properties": {
+          "at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "sky": {
+            "$ref": "#/components/schemas/WeatherSky"
+          },
+          "temperatureC": {
+            "type": "number",
+            "format": "double"
+          },
+          "feelsC": {
+            "type": "number",
+            "format": "double"
+          },
+          "rainMm": {
+            "type": "number",
+            "format": "double"
+          },
+          "windKmh": {
+            "type": "number",
+            "format": "double"
+          },
+          "storm": {
+            "type": "boolean"
+          }
+        }
+      },
+      "WeatherSky": {
+        "type": "string",
+        "enum": [
+          "CLEAR",
+          "CLOUDS",
+          "RAIN",
+          "SNOW"
+        ]
       },
       "WonAreaDto": {
         "type": "object",

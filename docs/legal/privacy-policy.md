@@ -45,8 +45,8 @@ In short:
 ## 3. Who else gets something
 
 - **The hosting company** whose server this runs on, and **the email service** that delivers the codes: both only for us.
-- **Weather:** the app asks Open-Meteo for the weather with a rough location (about 10 km), without your name or account.
-- **Maps:** parts of the map come from this server or from OpenFreeMap, which then sees your phone's internet address and which part of the map it asks for.
+- **Weather:** the app asks this server for the weather with a rough location (about 10 km). It isn't kept or passed on.
+- **Maps:** parts of the map come from this server or from VersaTiles and OpenFreeMap, who then see your phone's internet address and which part of the map it asks for.
 - **Streets and roads:** our server asks OpenStreetMap services about a town or two cities, never about you.
 - **Google or Apple**, for pushes: your phone's push address and the word "refresh". For Plus: your purchase, and a random account number.
 - **Garmin and intervals.icu**, only if you connect them: what you send there, and what you let us read. Their keys are kept encrypted.

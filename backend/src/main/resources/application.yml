@@ -85,9 +85,14 @@ fitplatform:
     # An OSRM server, for the road to a city someone runs to. It is asked with two cities' centres and nothing else.
     base-url: ${ROADS_BASE_URL:https://router.project-osrm.org}
   map:
-    # The app's own map, made by infra/map/build.py. Empty: everything comes from OpenFreeMap.
+    # The app's own map, made by infra/map/build.py. Empty: everything comes from elsewhere.
     dir: ${MAP_DIR:}
     elsewhere-url: ${MAP_ELSEWHERE_URL:https://tiles.openfreemap.org}
+    streets-url: ${MAP_STREETS_URL:https://tiles.versatiles.org/tiles/osm-vector}
+  weather:
+    # Where the forecast of the whole world is kept, about 1.5 GB. Empty: no weather in the app.
+    dir: ${WEATHER_DIR:}
+    source-url: ${WEATHER_SOURCE_URL:https://noaa-gfs-bdp-pds.s3.amazonaws.com}
   streets:
     # An Overpass server, for the streets of a town someone runs in. It is asked once a town, when someone opens its page, with the town's centre.
     base-url: ${STREETS_BASE_URL:https://overpass-api.de}

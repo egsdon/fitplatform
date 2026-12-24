@@ -46,14 +46,15 @@ At the end it prints the address the apps are built with.
   ```powershell
   Get-Content "$HOME\.fitplatform\garmin.env" | ssh -i "$HOME\.ssh\fitplatform_server" root@<server IP> /opt/fitplatform/infra/server/garmin-key.sh
   ```
-- **The map:** the server can have the map of some countries itself; the phone gets the rest of the world from OpenFreeMap. Without this step everything comes from there. Areas are named as on [download.geofabrik.de](https://download.geofabrik.de/). It needs Java 25 and Python, about 3 GB of memory, and is worth doing again once or twice a year:
+- **The map:** the server can have the map of one part of the world itself; the phone gets the rest from VersaTiles. Without this step everything comes from there. The part is a box in degrees: west, south, east, north. It needs Python, and is worth doing again once or twice a year:
 
   ```powershell
-  python infra/map/build.py build/map europe/monaco
+  python infra/map/build.py build/map 7.40,43.72,7.45,43.76
   scp -i "$HOME\.ssh\fitplatform_server" build/map/map.tar root@<server IP>:/var/lib/fitplatform/map.tar
   ssh -i "$HOME\.ssh\fitplatform_server" root@<server IP> "mkdir -p /var/lib/fitplatform/map && tar -xf /var/lib/fitplatform/map.tar -C /var/lib/fitplatform/map --no-same-owner && rm /var/lib/fitplatform/map.tar"
   ```
   It isn't in the backups: it can be made again.
+- **The weather:** nothing to do. The server fetches the forecast by itself every six hours, some 700 MB each time, and keeps about 1.5 GB of it.
 - **Backups:**
   - `backup.sh` runs every night at 03:30 UTC. It writes the database and the original activity files to `/var/backups/fitplatform` and keeps the last 14.
   - These sit on the same server, so they don't survive losing it. Turn on your provider's backups (usually about 20% of the server's price), or copy that folder to your computer now and then:

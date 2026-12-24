@@ -16,8 +16,8 @@ RUN --mount=type=cache,target=/root/.gradle \
 
 FROM eclipse-temurin:21-jre AS base
 RUN useradd --system --uid 10001 --home-dir /app fitplatform \
-    && mkdir -p /app/data \
-    && chown fitplatform /app/data
+    && mkdir -p /app/data /app/weather \
+    && chown fitplatform /app/data /app/weather
 WORKDIR /app
 USER fitplatform
 # Original FIT files, when STORAGE_TYPE is local (the default): mount a volume here so they outlive the

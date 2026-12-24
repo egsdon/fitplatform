@@ -43,6 +43,7 @@ services:
       JAVA_TOOL_OPTIONS: ${BACKEND_JAVA_OPTIONS:-}
       MALLOC_ARENA_MAX: 2
       MAP_DIR: /app/map
+      WEATHER_DIR: /app/weather
       SPRING_SERVLET_MULTIPART_MAX_FILE_SIZE: ${MAX_UPLOAD:-100MB}
       SPRING_SERVLET_MULTIPART_MAX_REQUEST_SIZE: ${MAX_UPLOAD:-100MB}
     # The Java heap takes 75% of this, unless BACKEND_JAVA_OPTIONS sets it.
@@ -52,7 +53,9 @@ services:
     security_opt: [no-new-privileges:true]
     volumes:
       - blobs:/app/data
-      # The app's own map, from infra/map/build.py; while it is empty, OpenFreeMap's is used.
+      # The forecast, which the server works out anew every six hours: nothing to back up.
+      - weather:/app/weather
+      # The app's own map, from infra/map/build.py; while it is empty, VersaTiles' is used.
       - ${MAP_FILES:-/var/lib/fitplatform/map}:/app/map:ro
 
   caddy:
@@ -77,5 +80,6 @@ services:
 volumes:
   pgdata:
   blobs:
+  weather:
   caddy_data:
   caddy_config:

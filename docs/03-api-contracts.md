@@ -102,7 +102,9 @@ Names, comments and crew names with a word from `rude-words.txt` are refused.
 | GET | `/activities/{id}/replays` | Your run beside those of friends you may race, from the last 28 days: the longest stretch of at least 1 km you both ran in one direction, each with its line and seconds, one per friend. Theirs is cut at both ends as for a race |
 | POST | `/friends/crew/battles` | `{crewId}`: ask another crew for a battle, over the next whole week. `PUT /friends/crew/battles/{id}` `{yes}` accepts, refuses or takes back |
 | POST, PUT | `/friends/crew` | `POST {name}` starts a crew, `PUT {id}` joins a friend's, `{id: null}` leaves. Up to 8 runners, one distance to run together each week |
-| GET | `/map/{z}/{x}/{y}.pbf` | A tile of the map, without a token: the server's own, or `302` to OpenFreeMap's. `503 MAP_UNAVAILABLE` while that can't be asked |
+| GET | `/weather?lat=&lng=&zone=` | The forecast around a tenth of a degree: about three days by the hour, about two weeks by the day. `503 WEATHER_UNAVAILABLE` while there is none |
+| GET | `/map/streets/{z}/{x}/{y}.pbf` | A tile of the map (Shortbread layout), without a token: the server's own, or `302` to VersaTiles' |
+| GET | `/map/{z}/{x}/{y}.pbf` | The same in the layout older apps draw (OpenMapTiles), from OpenFreeMap where the server has none. `503 MAP_UNAVAILABLE` while that can't be asked |
 | GET | `/map/fonts/{font}/{range}.pbf` | The letters for the map's names, the same way |
 | GET | `/streets` | The streets of the town where most of your runs start, which of them you ran, what each run added and how much of the town was run after it, and `territory`: those run in the last 30 days, those run on 3 days or more, and what goes within a week, in `areas` the town in hexagons with who holds each, and in `news` the areas that changed hands with a run of the last 7 days: all yours won, and what others took from you, with the day but not the hour. `status` is `LOOKING` until the town's streets are here, `NO_RUNS` without a run outside |
 | GET | `/gym` | Every strength session with a log |

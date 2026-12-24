@@ -39,7 +39,7 @@ class RunHours(val hours: List<RunHour>, val best: Int) {
     val bestHour: RunHour get() = hours[best]
 }
 
-private val HourWeather.dry: Boolean get() = kind != WeatherKind.SNOW && rainChance < 50 && rainMm < 0.2
+private val HourWeather.dry: Boolean get() = kind != WeatherKind.SNOW && rainMm < 0.2
 
 /**
  * When to run: the hour with the least against it. The weights are the app's own, not measured ones: rain and heat
@@ -82,7 +82,7 @@ object BestTime {
     private fun against(h: HourWeather): Double {
         val heat = (h.feelsC - 15).coerceAtLeast(0.0) * 1.5
         val cold = (3 - h.feelsC).coerceAtLeast(0.0)
-        val wet = h.rainChance * 0.12 + h.rainMm.coerceAtMost(3.0) * 6 + if (h.kind == WeatherKind.SNOW) 6 else 0
+        val wet = h.rainMm.coerceAtMost(3.0) * 10 + if (h.kind == WeatherKind.SNOW) 6 else 0
         val wind = (h.windKmh - 20).coerceAtLeast(0.0) * 0.4
         return heat + cold + wet + wind + if (h.storm) 40 else 0
     }

@@ -25,8 +25,8 @@ class BestTimeTest {
     private val winter = LocalDate(2026, 12, 22) to Instant.parse("2026-12-21T23:00:00Z")
 
     private fun day(on: Pair<LocalDate, Instant>, hour: (Int) -> HourWeather) = Forecast(place, on.second, (0 until 26).map { hour(it).copy(at = on.second + it.hours) })
-    private fun fine(c: Double) = HourWeather(Instant.fromEpochSeconds(0), WeatherKind.CLEAR, c, c, 0, 0.0, 8.0)
-    private val wet = fine(8.0).copy(kind = WeatherKind.RAIN, rainChance = 90, rainMm = 1.2)
+    private fun fine(c: Double) = HourWeather(Instant.fromEpochSeconds(0), WeatherKind.CLEAR, c, c, 0.0, 8.0)
+    private val wet = fine(8.0).copy(kind = WeatherKind.RAIN, rainMm = 1.2)
 
     private fun best(on: Pair<LocalDate, Instant>, f: Forecast?, from: Int = 0, minutes: Int = 45, usual: Int? = null) =
         BestTime.of(f, on.first, on.second + from.hours, zone, minutes * 60, usual, asOf = on.second)

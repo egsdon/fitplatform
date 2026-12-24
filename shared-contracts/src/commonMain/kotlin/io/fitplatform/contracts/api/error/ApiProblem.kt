@@ -80,6 +80,9 @@ object ErrorCodes {
     /** The coach's language model isn't set up on this server. */
     const val ROADS_UNAVAILABLE = "ROADS_UNAVAILABLE"
     const val MAP_UNAVAILABLE = "MAP_UNAVAILABLE"
+
+    /** This server has no forecast yet, or keeps none. */
+    const val WEATHER_UNAVAILABLE = "WEATHER_UNAVAILABLE"
     const val COACH_NOT_CONNECTED = "COACH_NOT_CONNECTED"
 
     /** The coach's model failed, or its answers broke the training rules: nothing was proposed. Try again later. */

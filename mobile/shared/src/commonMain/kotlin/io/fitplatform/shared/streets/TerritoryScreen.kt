@@ -186,7 +186,7 @@ fun TerritoryScreen(onBack: () -> Unit, onWay: (String) -> Unit, onRecord: () ->
             TopPill(town.town ?: stringResource(Res.string.territory_title))
         }
         Column(Modifier.align(Alignment.BottomCenter).widthIn(max = 720.dp).fillMaxWidth()) {
-            MapCredit(Modifier.padding(start = 18.dp, bottom = 6.dp))
+            MapCredit(Modifier.padding(start = 18.dp, bottom = 6.dp), again = true)
             // Another area starts at its top again.
             key(s.picked) {
                 Column(

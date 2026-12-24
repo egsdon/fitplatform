@@ -55,7 +55,7 @@ final class SmokeUITests: XCTestCase {
         openTab("tab-Activities")
         tap(tagged("activity-card"), waitingFor: "the seeded run in the list", audit: true)
 
-        // The map button appears only once the map has loaded its style and tiles from OpenFreeMap.
+        // The map button appears only once the map has loaded its style and tiles.
         waitFor(tagged("map-expand"), "the map to load", timeout: 60, audit: true)
         tap(tagged("map-expand"))
         tap(tagged("map-close"), waitingFor: "the full-screen map", audit: true)

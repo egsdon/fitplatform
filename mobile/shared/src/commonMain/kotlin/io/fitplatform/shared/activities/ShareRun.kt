@@ -174,10 +174,12 @@ fun RunPicture(summary: ActivitySummary, route: RouteGeometry?, units: UnitSyste
     val description = stringResource(Res.string.share_picture)
     Column(modifier.background(FitColors.Top)) {
         if (route != null) {
-            RoutePicture(
-                route, Modifier.fillMaxWidth().weight(1f),
-                padding = PaddingValues(28.dp), lineWidth = 4.dp, creditBottom = 6.dp, description = description,
-            )
+            CompositionLocalProvider(LocalCreditStays provides true) {
+                RoutePicture(
+                    route, Modifier.fillMaxWidth().weight(1f),
+                    padding = PaddingValues(28.dp), lineWidth = 4.dp, creditBottom = 6.dp, description = description,
+                )
+            }
         }
         Column(
             Modifier.fillMaxWidth().then(if (route == null) Modifier.weight(1f) else Modifier).padding(horizontal = 22.dp, vertical = 18.dp),

@@ -14,6 +14,8 @@ import androidx.compose.foundation.layout.calculateStartPadding
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.wrapContentSize
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -23,8 +25,10 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.Offset
@@ -40,6 +44,7 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
@@ -59,8 +64,10 @@ import io.fitplatform.designsystem.LocalPageMoving
 import io.fitplatform.designsystem.MapColors
 import io.fitplatform.designsystem.rememberAppearing
 import io.fitplatform.shared.resources.Res
+import io.fitplatform.shared.resources.licence_streets_text
 import io.fitplatform.shared.resources.map_of_route
 import io.fitplatform.shared.resources.route_shape
+import kotlinx.coroutines.delay
 import org.jetbrains.compose.resources.stringResource
 
 /** A numbered place on the route: after 1 km, 2 km, … */
@@ -153,13 +160,54 @@ private fun BoxScope.Picture(
     }
 }
 
-/** Whose map it is. */
+/** Where the credit has to stay: on pictures that leave the app. */
+internal val LocalCreditStays = staticCompositionLocalOf { false }
+
+/** The credit is read once each time the app is started; after that it is behind a tap, and under Licences. */
+private object CreditSeen {
+    var yes by mutableStateOf(false)
+}
+
+/**
+ * Whose data the map is drawn from. OpenStreetMap's guidelines let it fade after five seconds while it stays easy to find: with
+ * [again], a small "i" brings it back.
+ */
 @Composable
-internal fun MapCredit(modifier: Modifier = Modifier) = Text(
-    MapStyle.CREDIT, modifier.clearAndSetSemantics { },
-    style = MaterialTheme.typography.labelSmall.copy(fontSize = 11.sp, lineHeight = 14.sp, fontWeight = FontWeight.Normal),
-    color = FitColors.Muted,
-)
+internal fun MapCredit(modifier: Modifier = Modifier, again: Boolean = false) {
+    val stays = LocalCreditStays.current
+    val links = LocalUriHandler.current
+    var asked by remember { mutableStateOf(false) }
+    if (!stays) {
+        LaunchedEffect(Unit) {
+            delay(READ_FOR)
+            CreditSeen.yes = true
+        }
+        LaunchedEffect(asked) {
+            if (asked) {
+                delay(READ_FOR)
+                asked = false
+            }
+        }
+    }
+    val shown = stays || asked || !CreditSeen.yes
+    val there by animateFloatAsState(if (shown) 1f else 0f)
+    if (there > 0f) {
+        Text(
+            MapStyle.CREDIT, modifier.graphicsLayer { alpha = there }.then(if (again && shown) Modifier.clickable { runCatching { links.openUri(MapStyle.CREDIT_URL) } } else Modifier.clearAndSetSemantics { }),
+            style = MaterialTheme.typography.labelSmall.copy(fontSize = 11.sp, lineHeight = 14.sp, fontWeight = FontWeight.Normal),
+            color = FitColors.Muted,
+        )
+    } else if (again) {
+        val about = stringResource(Res.string.licence_streets_text)
+        Text(
+            "i",
+            modifier.clip(CircleShape).background(MapColors.Block.copy(alpha = 0.7f)).clickable { asked = true }.size(24.dp).wrapContentSize().semantics { contentDescription = about },
+            style = MaterialTheme.typography.labelMedium, color = FitColors.Muted,
+        )
+    }
+}
+
+private const val READ_FOR = 5_000L
 
 /**
  * Drawn once and then moved or faded as one picture: lines of hundreds of points would be drawn anew in each frame while

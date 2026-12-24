@@ -63,7 +63,7 @@ class SmokeTest {
         await(hasTestTag(TestTags.ACTIVITY_CARD), "the seeded run in the list")
         compose.onAllNodesWithTag(TestTags.ACTIVITY_CARD).onFirst().performClick()
 
-        // Its button appears only once the map has its style and tiles from OpenFreeMap.
+        // Its button appears only once the map has its style and tiles.
         await(hasTestTag(TestTags.MAP_EXPAND), "the map to load", MAP_TIMEOUT_MS)
         // On a small phone the map's button is below the screen.
         compose.onNodeWithTag(TestTags.MAP_EXPAND).performScrollTo().performClick()

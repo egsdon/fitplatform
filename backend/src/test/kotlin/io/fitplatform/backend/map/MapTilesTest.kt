@@ -39,7 +39,11 @@ class MapTilesTest {
             map.tile(3, 1, 1)
             assertEquals(1, asked, "asked once for all of them")
             assertEquals("$url/fonts/Noto%20Sans%20Regular/0-255.pbf", map.letters("Noto Sans Regular", "0-255").headers.location.toString())
-            for (wrong in listOf({ map.tile(15, 0, 0) }, { map.tile(2, 4, 0) }, { map.letters("..", "0-255") })) assertFailsWith<ApiException> { wrong() }
+            Files.createDirectories(dir.resolve("streets/14/9000"))
+            Files.write(dir.resolve("streets/14/9000/6000.pbf"), byteArrayOf(3))
+            assertContentEquals(byteArrayOf(3), map.streets(14, 9000, 6000).body)
+            assertEquals("https://tiles.versatiles.org/tiles/osm-vector/14/9001/6000", map.streets(14, 9001, 6000).headers.location.toString())
+            for (wrong in listOf({ map.streets(15, 0, 0) }, { map.tile(15, 0, 0) }, { map.tile(2, 4, 0) }, { map.letters("..", "0-255") })) assertFailsWith<ApiException> { wrong() }
         } finally {
             server.stop(0)
         }

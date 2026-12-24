@@ -34,8 +34,6 @@ import io.fitplatform.shared.resources.licence_roads
 import io.fitplatform.shared.resources.licence_roads_text
 import io.fitplatform.shared.resources.licence_streets
 import io.fitplatform.shared.resources.licence_streets_text
-import io.fitplatform.shared.resources.licence_tiles
-import io.fitplatform.shared.resources.licence_tiles_text
 import io.fitplatform.shared.resources.licence_weather
 import io.fitplatform.shared.resources.licence_weather_text
 import io.fitplatform.shared.resources.licences_data
@@ -84,9 +82,8 @@ fun LegalScreen(onBack: () -> Unit, onOpenCredits: () -> Unit, onOpenBlocked: ()
 private class Credit(val name: StringResource, val terms: StringResource, val url: String)
 
 private val DATA = listOf(
-    Credit(Res.string.licence_weather, Res.string.licence_weather_text, "https://open-meteo.com/en/licence"),
+    Credit(Res.string.licence_weather, Res.string.licence_weather_text, "https://registry.opendata.aws/noaa-gfs-bdp-pds/"),
     Credit(Res.string.licence_streets, Res.string.licence_streets_text, "https://www.openstreetmap.org/copyright"),
-    Credit(Res.string.licence_tiles, Res.string.licence_tiles_text, "https://openmaptiles.org/"),
     Credit(Res.string.licence_cities, Res.string.licence_cities_text, "https://www.geonames.org/"),
     Credit(Res.string.licence_roads, Res.string.licence_roads_text, "https://project-osrm.org/"),
 )

@@ -682,11 +682,23 @@ val operationNotes: Map<String, OperationNotes> = mapOf(
         description = "Google Play is asked about its token; Apple's signed transaction is checked here. `422` when it isn't yours or is over, `503` when the store can't be asked.",
     ),
     "mapTile" to OperationNotes(
-        summary = "A tile of the map",
+        summary = "A tile of the map, as older apps draw it",
         description = "Needs no token. In the OpenMapTiles layout: the server's own where it has one, otherwise a `302` to OpenFreeMap's; `503` while that can't be asked.",
         params = mapOf("z" to ParamNote("Zoom, 0 to 14."), "x" to ParamNote("Column."), "y" to ParamNote("Row, from the north.")),
         fileResponse = "application/x-protobuf",
         redirect = "The tile at OpenFreeMap.",
+    ),
+    "mapStreets" to OperationNotes(
+        summary = "A tile of the map",
+        description = "Needs no token. In the Shortbread layout: the server's own where it has one, otherwise a `302` to VersaTiles'. The data is OpenStreetMap's, which has to be named beside the map.",
+        params = mapOf("z" to ParamNote("Zoom, 0 to 14."), "x" to ParamNote("Column."), "y" to ParamNote("Row, from the north.")),
+        fileResponse = "application/x-protobuf",
+        redirect = "The tile at VersaTiles.",
+    ),
+    "weatherForecast" to OperationNotes(
+        summary = "The weather",
+        description = "By the hour for about three days and by the day for about two weeks, worked out by the server from the American weather service's model. `503` while there is no forecast.",
+        params = mapOf("lat" to ParamNote("Latitude; a tenth of a degree is enough."), "lng" to ParamNote("Longitude, the same."), "zone" to ParamNote("The time zone the days are told in, such as `Europe/Belgrade`.")),
     ),
     "mapLetters" to OperationNotes(
         summary = "Letters for the map's names",

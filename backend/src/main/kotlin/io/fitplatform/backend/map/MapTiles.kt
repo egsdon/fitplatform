@@ -30,11 +30,14 @@ import org.springframework.web.bind.annotation.GetMapping
 import org.springframework.web.bind.annotation.PathVariable
 import org.springframework.web.bind.annotation.RestController
 
-/** [dir]: the folder infra/map/build.py made. [elsewhereUrl]: OpenFreeMap, for everywhere it doesn't cover. */
+/**
+ * [dir]: the folder infra/map/build.py made. [elsewhereUrl]: OpenFreeMap, for the letters and for apps from before the map's
+ * new layout. [streetsUrl]: VersaTiles, for everywhere the folder doesn't cover.
+ */
 @ConfigurationProperties("fitplatform.map")
-data class MapProperties(val dir: String = "", val elsewhereUrl: String = "https://tiles.openfreemap.org")
+data class MapProperties(val dir: String = "", val elsewhereUrl: String = "https://tiles.openfreemap.org", val streetsUrl: String = "https://tiles.versatiles.org/tiles/osm-vector")
 
-/** The app's map: its own tiles where there are some, and the way to OpenFreeMap's for the rest of the world. */
+/** The app's map: its own tiles where there are some, and the way to someone else's for the rest of the world. */
 @Service
 class MapTiles(private val props: MapProperties, private val clock: Clock) {
     private val log = LoggerFactory.getLogger(javaClass)
@@ -44,6 +47,9 @@ class MapTiles(private val props: MapProperties, private val clock: Clock) {
 
     /** OpenFreeMap's tiles move with each new version of its map: where they are now, and when to ask again. */
     @Volatile private var template: Pair<String, Instant>? = null
+
+    fun streets(z: Int, x: Int, y: Int): ByteArray? = file("streets/$z/$x/$y.pbf")
+    fun streetsElsewhere(z: Int, x: Int, y: Int): URI = URI.create("${props.streetsUrl.trimEnd('/')}/$z/$x/$y")
 
     fun tile(z: Int, x: Int, y: Int): ByteArray? = file("$z/$x/$y.pbf")
     fun letters(font: String, range: String): ByteArray? = file("fonts/$font/$range.pbf")
@@ -90,11 +96,17 @@ class MapTiles(private val props: MapProperties, private val clock: Clock) {
 /** Open to anyone: it is a map, and says nothing about who asks. */
 @RestController
 class MapController(private val map: MapTiles) {
+    @GetMapping("${ApiPaths.MAP_STREETS}/{z}/{x}/{y}.pbf")
+    fun streets(@PathVariable z: Int, @PathVariable x: Int, @PathVariable y: Int): ResponseEntity<ByteArray> {
+        if (!there(z, x, y)) throw notFound()
+        return map.streets(z, x, y)?.let(::own) ?: sendTo(map.streetsElsewhere(z, x, y))
+    }
+
+    /** The map's old layout, for apps from before 24 December 2026. */
     @GetMapping("${ApiPaths.MAP}/{z}/{x}/{y}.pbf")
     fun tile(@PathVariable z: Int, @PathVariable x: Int, @PathVariable y: Int): ResponseEntity<ByteArray> {
-        if (z !in 0..DEEPEST || x !in 0 until (1 shl z) || y !in 0 until (1 shl z)) throw notFound()
-        // The files are gzipped as they are.
-        map.tile(z, x, y)?.let { return kept(OWN_DAYS).header(HttpHeaders.CONTENT_ENCODING, "gzip").contentType(TILE).body(it) }
+        if (!there(z, x, y)) throw notFound()
+        map.tile(z, x, y)?.let { return own(it) }
         return map.tileElsewhere(z, x, y)?.let(::sendTo) ?: throw ApiException(HttpStatus.SERVICE_UNAVAILABLE, ErrorCodes.MAP_UNAVAILABLE, "The map can't be reached")
     }
 
@@ -105,6 +117,10 @@ class MapController(private val map: MapTiles) {
         return sendTo(map.lettersElsewhere(font, range))
     }
 
+    private fun there(z: Int, x: Int, y: Int) = z in 0..DEEPEST && x in 0 until (1 shl z) && y in 0 until (1 shl z)
+
+    /** The files are gzipped as they are. */
+    private fun own(tile: ByteArray) = kept(OWN_DAYS).header(HttpHeaders.CONTENT_ENCODING, "gzip").contentType(TILE).body(tile)
     private fun notFound() = ApiException(HttpStatus.NOT_FOUND, ErrorCodes.NOT_FOUND, "No such part of the map")
 
     private fun sendTo(uri: URI): ResponseEntity<ByteArray> = ResponseEntity.status(HttpStatus.FOUND).location(uri).cacheControl(CacheControl.maxAge(Duration.ofHours(6)).cachePublic()).build()

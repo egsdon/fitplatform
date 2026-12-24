@@ -179,7 +179,7 @@ fun FullScreenRouteMap(
             ) {
                 if (status == MapStatus.READY) {
                     ZoomButtons(state)
-                    MapCredit(Modifier.align(Alignment.Start).padding(start = 6.dp))
+                    MapCredit(Modifier.align(Alignment.Start).padding(start = 6.dp), again = true)
                 }
                 if (status == MapStatus.FAILED || (status == MapStatus.LOADING && waitedLong)) {
                     TopPill(stringResource(Res.string.map_shape_only), Modifier.align(Alignment.CenterHorizontally))
@@ -229,7 +229,7 @@ internal fun LiveRunMap(route: RouteGeometry?, here: Pair<Double, Double>, /** F
         overlay = {
             if (other != null) Dot(other, 20.dp, 4.dp, edge = false)
             if (exact) Dot(here, 22.dp, 4.dp, edge = true)
-            MapCredit(Modifier.align(Alignment.BottomStart).padding(horizontal = 20.dp, vertical = 8.dp))
+            MapCredit(Modifier.align(Alignment.BottomStart).padding(horizontal = 20.dp, vertical = 8.dp), again = true)
         },
     )
 }

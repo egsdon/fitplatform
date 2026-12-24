@@ -111,7 +111,7 @@ class MorningRemindersTest {
         val place = Place.around(44.8, 20.5)
         // Rain in Belgrade all Wednesday but for the hour from 14:00, which is 13:00 UTC.
         val from = Instant.parse("2026-12-16T00:00:00Z")
-        val hours = (0 until 24).map { HourWeather(from + it.hours, WeatherKind.RAIN, 8.0, 7.0, if (it == 13) 0 else 90, if (it == 13) 0.0 else 1.0, 10.0) }
+        val hours = (0 until 24).map { HourWeather(from + it.hours, WeatherKind.RAIN, 8.0, 7.0, if (it == 13) 0.0 else 1.0, 10.0) }
         val sky = object : SkySettings {
             override var living = true
             override var place: Place? = place

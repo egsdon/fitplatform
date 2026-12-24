@@ -83,7 +83,6 @@ import io.fitplatform.shared.resources.plan_target_small
 import io.fitplatform.shared.resources.plan_weeks_small
 import io.fitplatform.shared.resources.profile_kilometres
 import io.fitplatform.shared.resources.profile_miles
-import io.fitplatform.shared.resources.race_chance_rain
 import io.fitplatform.shared.resources.race_clock
 import io.fitplatform.shared.resources.race_course
 import io.fitplatform.shared.resources.race_even
@@ -220,9 +219,8 @@ private fun RaceWeather(w: DayWeather, units: UnitSystem) {
     val low = degrees(w.lowC, units)
     val high = degrees(w.highC, units)
     StatGrid(
-        listOfNotNull(
+        listOf(
             StatValue(if (low == high) stringResource(Res.string.best_degrees, "$high") else "$low–" + stringResource(Res.string.best_degrees, "$high"), stringResource(Res.string.race_the_temperature)),
-            w.rainChance?.let { StatValue("$it%", stringResource(Res.string.race_chance_rain)) },
             StatValue(
                 if (units == UnitSystem.IMPERIAL) stringResource(Res.string.race_wind_mph, "${(w.windKmh * 1000 / Units.METERS_PER_MILE).roundToInt()}")
                 else stringResource(Res.string.race_wind_kmh, "${w.windKmh.roundToInt()}"),

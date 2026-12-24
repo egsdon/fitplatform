@@ -45,12 +45,10 @@
     <string name="settings_sky">Living sky</string>
     <string name="licences_title">Credits</string>
     <string name="licences_data">Data</string>
-    <string name="licence_weather">Weather data by Open-Meteo.com</string>
-    <string name="licence_weather_text">CC BY 4.0. Rounded for the app.</string>
+    <string name="licence_weather">Weather model by NOAA</string>
+    <string name="licence_weather_text">Public domain. Worked out further for the app.</string>
     <string name="licence_streets">© OpenStreetMap contributors</string>
     <string name="licence_streets_text">Map data, ODbL</string>
-    <string name="licence_tiles">© OpenMapTiles, OpenFreeMap</string>
-    <string name="licence_tiles_text">Map style and tiles</string>
     <string name="home_offline">Offline. Showing saved data.</string>
     <!-- Beats per minute, after a heart rate -->
     <string name="unit_bpm">bpm</string>
@@ -296,7 +294,6 @@
     <string name="race_weather">Weather</string>
     <string name="race_weather_place">Around where you run.</string>
     <string name="race_the_temperature">temperature</string>
-    <string name="race_chance_rain">chance of rain</string>
     <string name="race_wind">wind</string>
     <string name="race_wind_kmh">%1$s km/h</string>
     <string name="race_wind_mph">%1$s mph</string>

@@ -154,7 +154,7 @@ class SkyTest {
         val saved = Saved()
         val service = Service()
         val at = Instant.parse("2026-12-22T23:00:00Z")
-        val rain = HourWeather(at, WeatherKind.RAIN, 8.0, 7.0, 90, 1.0, 10.0)
+        val rain = HourWeather(at, WeatherKind.RAIN, 8.0, 7.0, 1.0, 10.0)
         service.hours = { Forecast(it, time, listOf(rain)) }
         var heard = 0
         val model = SkyModel(saved, service, Runs(MutableStateFlow(listOf(run(route)))), clock, { TimeZone.of("America/Los_Angeles") }) { heard++ }

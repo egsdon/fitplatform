@@ -107,6 +107,7 @@ import io.fitplatform.contracts.api.streets.StreetSharingRequest
 import io.fitplatform.contracts.api.streets.TownPlayDto
 import io.fitplatform.contracts.api.streets.TownStreetsDto
 import io.fitplatform.contracts.api.sync.SyncChangesDto
+import io.fitplatform.contracts.api.weather.WeatherDto
 import io.fitplatform.data.auth.SessionManager
 import io.fitplatform.data.auth.StoredTokens
 import io.fitplatform.domain.ServerClock
@@ -424,6 +425,12 @@ class FitApi(engine: HttpClientEngine, config: ApiConfig, private val session: S
     suspend fun startCrew(name: String): FriendsDto = client.post(ApiPaths.FRIENDS_CREW) { setBody(NewCrewRequest(name)) }.bodyOrThrow()
 
     suspend fun crew(id: String?): FriendsDto = client.put(ApiPaths.FRIENDS_CREW) { setBody(CrewRequest(id)) }.bodyOrThrow()
+
+    suspend fun weather(lat: Double, lng: Double, zone: String): WeatherDto = client.get(ApiPaths.WEATHER) {
+        parameter("lat", lat)
+        parameter("lng", lng)
+        parameter("zone", zone)
+    }.bodyOrThrow()
 
     suspend fun replays(activityId: String): ReplaysDto = client.get(ApiPaths.activityReplays(activityId)).bodyOrThrow()
 

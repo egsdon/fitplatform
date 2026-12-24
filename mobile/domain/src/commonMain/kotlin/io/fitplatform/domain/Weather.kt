@@ -16,7 +16,7 @@ data class Place(val latTenths: Int, val lonTenths: Int) {
 
 enum class WeatherKind { CLEAR, CLOUDS, RAIN, SNOW }
 
-/** The weather at a [place], as the weather service had it [at] that moment. */
+/** The weather at a [place], as the forecast had it [at] that moment. */
 data class Weather(val place: Place, val kind: WeatherKind, val temperatureC: Double, val at: Instant)
 
 /** What is forecast for the hour from [at]. [feelsC] counts wind and damp in; [storm] is thunder. */
@@ -25,8 +25,6 @@ data class HourWeather(
     val kind: WeatherKind,
     val temperatureC: Double,
     val feelsC: Double,
-    /** Percent. */
-    val rainChance: Int,
     val rainMm: Double,
     val windKmh: Double,
     val storm: Boolean = false,
@@ -40,8 +38,6 @@ data class DayWeather(
     val kind: WeatherKind,
     val lowC: Double,
     val highC: Double,
-    /** Percent; null when it isn't forecast that far ahead. */
-    val rainChance: Int?,
     val windKmh: Double,
 )
 
@@ -49,10 +45,10 @@ interface WeatherRepository {
     /** The weather at [place] now; null when it can't be asked for, such as without internet. */
     suspend fun now(place: Place): Weather?
 
-    /** Today and the two days after it, hour by hour; null when it can't be asked for. */
+    /** About three days from now, hour by hour; null when it can't be asked for. */
     suspend fun hours(place: Place): Forecast?
 
-    /** The day [date] at [place], at most 15 days ahead; null when it can't be asked for. */
+    /** The day [date] at [place], about two weeks ahead at most; null when it can't be asked for. */
     suspend fun day(place: Place, date: LocalDate): DayWeather?
 }
 

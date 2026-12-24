@@ -1,6 +1,9 @@
 package io.fitplatform.data.repository
 
 import com.russhwolf.settings.Settings
+import io.fitplatform.contracts.api.weather.WeatherDto
+import io.fitplatform.contracts.api.weather.WeatherSky
+import io.fitplatform.data.api.FitApi
 import io.fitplatform.domain.DayWeather
 import io.fitplatform.domain.Forecast
 import io.fitplatform.domain.HourWeather
@@ -10,135 +13,52 @@ import io.fitplatform.domain.SkySettings
 import io.fitplatform.domain.Weather
 import io.fitplatform.domain.WeatherKind
 import io.fitplatform.domain.WeatherRepository
-import io.ktor.client.HttpClient
-import io.ktor.client.engine.HttpClientEngine
-import io.ktor.client.plugins.HttpTimeout
-import io.ktor.client.request.get
-import io.ktor.client.request.parameter
-import io.ktor.client.statement.bodyAsText
-import io.ktor.http.isSuccess
+import kotlin.time.Duration
+import kotlin.time.Duration.Companion.hours
+import kotlin.time.Duration.Companion.minutes
 import kotlinx.coroutines.CancellationException
 import kotlinx.datetime.LocalDate
-import kotlinx.serialization.SerialName
-import kotlinx.serialization.Serializable
-import kotlinx.serialization.json.Json
 import kotlin.time.Clock
 import kotlin.time.Instant
+import kotlinx.datetime.TimeZone
 
-/**
- * The weather from Open-Meteo. It has a client of its own, so nothing of the account goes along: only the [Place], a
- * town's worth of the map. Not logged either.
- */
-class WeatherRepositoryImpl(engine: HttpClientEngine, private val clock: Clock = ServerClock) : WeatherRepository {
-    private val client = HttpClient(engine) {
-        expectSuccess = false
-        install(HttpTimeout) {
-            connectTimeoutMillis = 10_000
-            requestTimeoutMillis = 15_000
-        }
-    }
-    private val json = Json { ignoreUnknownKeys = true }
+/** The weather from the app's own server. Only the [Place] goes along: a town's worth of the map. */
+class WeatherRepositoryImpl(private val api: FitApi, private val clock: Clock = ServerClock, private val zone: () -> TimeZone = { TimeZone.currentSystemDefault() }) : WeatherRepository {
+    /** The last answer: now, the coming hours and a day are in one. */
+    private var last: Triple<Place, Instant, WeatherDto>? = null
 
-    override suspend fun now(place: Place): Weather? = ask(place, "current" to "temperature_2m,weather_code,precipitation") { body ->
-        val now = json.decodeFromString<Answer>(body).current
-        Weather(place, kind(now.code, now.rain, FELT_NOW_MM), now.temperature, clock.now())
+    override suspend fun now(place: Place): Weather? {
+        val now = clock.now()
+        return ask(place)?.hours?.lastOrNull { it.at <= now && now - it.at < 1.hours }?.let { Weather(place, it.sky.kind(), it.temperatureC, now) }
     }
 
-    override suspend fun hours(place: Place): Forecast? = ask(
-        place,
-        "hourly" to "temperature_2m,apparent_temperature,precipitation_probability,precipitation,weather_code,wind_speed_10m",
-        // Hours as seconds since 1970, so they mean the same in every time zone. The days are UTC's: one more for the zones ahead or behind.
-        "timeformat" to "unixtime", "forecast_days" to "4",
-    ) { body ->
-        val h = json.decodeFromString<Hours>(body).hourly
-        val hours = h.time.indices.mapNotNull { i ->
-            val temperature = h.temperature.getOrNull(i) ?: return@mapNotNull null
-            val code = h.code.getOrNull(i) ?: return@mapNotNull null
-            HourWeather(
-                Instant.fromEpochSeconds(h.time[i]), kind(code, h.rain.getOrNull(i), FELT_HOUR_MM), temperature, h.feels.getOrNull(i) ?: temperature,
-                h.chance.getOrNull(i) ?: 0, h.rain.getOrNull(i) ?: 0.0, h.wind.getOrNull(i) ?: 0.0, storm = code >= 95,
-            )
-        }
-        Forecast(place, clock.now(), hours).takeIf { hours.isNotEmpty() }
+    override suspend fun hours(place: Place): Forecast? = ask(place)?.hours?.ifEmpty { null }?.let { hours ->
+        Forecast(place, clock.now(), hours.map { HourWeather(it.at, it.sky.kind(), it.temperatureC, it.feelsC, it.rainMm, it.windKmh, it.storm) })
     }
 
-    override suspend fun day(place: Place, date: LocalDate): DayWeather? = ask(
-        place,
-        "daily" to "weather_code,temperature_2m_min,temperature_2m_max,precipitation_probability_max,wind_speed_10m_max",
-        "timezone" to "auto", "start_date" to "$date", "end_date" to "$date",
-    ) { body ->
-        val d = json.decodeFromString<Days>(body).daily
-        DayWeather(
-            kind(d.code.firstOrNull() ?: return@ask null), d.low.firstOrNull() ?: return@ask null, d.high.firstOrNull() ?: return@ask null,
-            d.chance.firstOrNull(), d.wind.firstOrNull() ?: 0.0,
-        )
-    }
+    override suspend fun day(place: Place, date: LocalDate): DayWeather? =
+        ask(place)?.days?.firstOrNull { it.date == date }?.let { DayWeather(it.sky.kind(), it.lowC, it.highC, it.windKmh) }
 
-    private suspend fun <T> ask(place: Place, vararg what: Pair<String, String>, read: (String) -> T?): T? = try {
-        val response = client.get(URL) {
-            parameter("latitude", place.latitude)
-            parameter("longitude", place.longitude)
-            what.forEach { (name, value) -> parameter(name, value) }
-        }
-        if (response.status.isSuccess()) read(response.bodyAsText()) else null
+    private suspend fun ask(place: Place): WeatherDto? = try {
+        val now = clock.now()
+        last?.takeIf { (at, asked, _) -> at == place && now - asked in Duration.ZERO..KEPT }?.third
+            ?: api.weather(place.latitude, place.longitude, zone().id).also { last = Triple(place, now, it) }
     } catch (e: CancellationException) {
         throw e
     } catch (_: Exception) {
-        null // No internet, or an answer that can't be read: the sky does without.
+        null // No internet, or no forecast on the server: the sky does without.
     }
 
-    @Serializable
-    private class Answer(val current: Current)
-
-    @Serializable
-    private class Hours(val hourly: Hourly)
-
-    @Serializable
-    private class Hourly(
-        val time: List<Long>,
-        @SerialName("temperature_2m") val temperature: List<Double?>,
-        @SerialName("apparent_temperature") val feels: List<Double?> = emptyList(),
-        @SerialName("precipitation_probability") val chance: List<Int?> = emptyList(),
-        @SerialName("precipitation") val rain: List<Double?> = emptyList(),
-        @SerialName("weather_code") val code: List<Int?>,
-        @SerialName("wind_speed_10m") val wind: List<Double?> = emptyList(),
-    )
-
-    @Serializable
-    private class Days(val daily: Daily)
-
-    @Serializable
-    private class Daily(
-        @SerialName("weather_code") val code: List<Int?>,
-        @SerialName("temperature_2m_min") val low: List<Double?>,
-        @SerialName("temperature_2m_max") val high: List<Double?>,
-        @SerialName("precipitation_probability_max") val chance: List<Int?> = emptyList(),
-        @SerialName("wind_speed_10m_max") val wind: List<Double?> = emptyList(),
-    )
-
-    @Serializable
-    private class Current(@SerialName("temperature_2m") val temperature: Double, @SerialName("weather_code") val code: Int, @SerialName("precipitation") val rain: Double? = null)
-
-    companion object {
-        private const val URL = "https://api.open-meteo.com/v1/forecast"
-
-        /** From the WMO's weather codes: fog counts as clouds, thunder as rain. */
-        internal fun kind(code: Int) = when (code) {
-            0, 1 -> WeatherKind.CLEAR
-            in 2..48 -> WeatherKind.CLOUDS
-            in 71..77, 85, 86 -> WeatherKind.SNOW
-            in 51..99 -> WeatherKind.RAIN
-            else -> WeatherKind.CLOUDS
-        }
-
-        /** The least rain that is felt, in mm: in the quarter of an hour "now" is, and in an hour. */
-        private const val FELT_NOW_MM = 0.1
-        private const val FELT_HOUR_MM = 0.2
-
-        /** As [kind], but a trace of rain nobody outside would notice is only clouds. Unknown amounts count as told. */
-        internal fun kind(code: Int, mm: Double?, felt: Double) =
-            kind(code).let { if (it == WeatherKind.RAIN && code < 95 && mm != null && mm < felt) WeatherKind.CLOUDS else it }
+    private companion object {
+        val KEPT = 10.minutes
     }
+}
+
+private fun WeatherSky.kind() = when (this) {
+    WeatherSky.CLEAR -> WeatherKind.CLEAR
+    WeatherSky.CLOUDS -> WeatherKind.CLOUDS
+    WeatherSky.RAIN -> WeatherKind.RAIN
+    WeatherSky.SNOW -> WeatherKind.SNOW
 }
 
 class SkySettingsImpl(private val settings: Settings) : SkySettings {
@@ -178,17 +98,17 @@ class SkySettingsImpl(private val settings: Settings) : SkySettings {
             if (value == null) {
                 listOf(FORECAST, FORECAST_AT).forEach(settings::remove)
             } else {
-                settings.putString(FORECAST, value.hours.joinToString(";") { h -> listOf(h.at.epochSeconds, h.kind.name, h.temperatureC, h.feelsC, h.rainChance, h.rainMm, h.windKmh, h.storm).joinToString(",") })
+                settings.putString(FORECAST, value.hours.joinToString(";") { h -> listOf(h.at.epochSeconds, h.kind.name, h.temperatureC, h.feelsC, h.rainMm, h.windKmh, h.storm).joinToString(",") })
                 settings.putLong(FORECAST_AT, value.at.toEpochMilliseconds())
             }
         }
 
     private fun hour(text: String): HourWeather? {
-        val p = text.split(',').takeIf { it.size == 8 } ?: return null
+        val p = text.split(',').takeIf { it.size == 7 } ?: return null
         return HourWeather(
             Instant.fromEpochSeconds(p[0].toLongOrNull() ?: return null), WeatherKind.entries.firstOrNull { it.name == p[1] } ?: return null,
-            p[2].toDoubleOrNull() ?: return null, p[3].toDoubleOrNull() ?: return null, p[4].toIntOrNull() ?: return null,
-            p[5].toDoubleOrNull() ?: return null, p[6].toDoubleOrNull() ?: return null, p[7] == "true",
+            p[2].toDoubleOrNull() ?: return null, p[3].toDoubleOrNull() ?: return null, p[4].toDoubleOrNull() ?: return null,
+            p[5].toDoubleOrNull() ?: return null, p[6] == "true",
         )
     }
 

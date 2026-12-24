@@ -1,8 +1,12 @@
 package io.fitplatform.data
 
 import com.russhwolf.settings.MapSettings
+import io.fitplatform.data.api.ApiConfig
+import io.fitplatform.data.api.FitApi
 import io.fitplatform.data.repository.SkySettingsImpl
 import io.fitplatform.data.repository.WeatherRepositoryImpl
+import io.fitplatform.data.auth.SessionManager
+import io.fitplatform.data.auth.StoredTokens
 import io.fitplatform.domain.DayWeather
 import io.fitplatform.domain.HourWeather
 import io.fitplatform.domain.Place
@@ -12,94 +16,67 @@ import io.ktor.client.engine.mock.respond
 import io.ktor.client.request.HttpRequestData
 import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpStatusCode
-import kotlin.time.Instant
-import kotlinx.coroutines.test.runTest
+import io.ktor.http.headersOf
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
+import kotlin.time.Clock
+import kotlin.time.Duration.Companion.hours
+import kotlin.time.Duration.Companion.minutes
+import kotlin.time.Instant
+import kotlinx.coroutines.test.runTest
 import kotlinx.datetime.LocalDate
+import kotlinx.datetime.TimeZone
 
 class WeatherRepositoryTest {
     private val place = Place.around(52.5163, 13.3777)
+    private var now = Instant.parse("2026-12-24T08:40:00Z")
+    private val clock = object : Clock { override fun now() = now }
+    private val asked = mutableListOf<HttpRequestData>()
+    private val told = """{"hours":[
+        {"at":"2026-12-24T08:00:00Z","sky":"SNOW","temperatureC":-1.4,"feelsC":-5.0,"rainMm":0.6,"windKmh":14.0},
+        {"at":"2026-12-24T09:00:00Z","sky":"RAIN","temperatureC":0.4,"feelsC":-2.0,"rainMm":1.2,"windKmh":31.0,"storm":true}],
+        "days":[{"date":"2026-12-24","sky":"SNOW","lowC":-3.0,"highC":1.5,"windKmh":31.0}]}"""
+
+    private fun weather(status: HttpStatusCode = HttpStatusCode.OK, body: String = told) = WeatherRepositoryImpl(
+        FitApi(
+            MockEngine { asked += it; respond(body, status, headersOf(HttpHeaders.ContentType, "application/json")) }, ApiConfig("http://test.local/"),
+            SessionManager(MemoryTokenStore(StoredTokens("u1", "access", "refresh"))),
+        ),
+        clock, { TimeZone.of("Europe/Berlin") },
+    )
 
     @Test
-    fun onlyATownsWorthOfThePlaceIsSent() = runTest {
-        val asked = mutableListOf<HttpRequestData>()
-        val weather = WeatherRepositoryImpl(
-            MockEngine {
-                asked += it
-                respond("""{"latitude":52.5,"elevation":38,"current_units":{"temperature_2m":"°C"},"current":{"time":"2026-12-22T12:00","interval":900,"temperature_2m":-1.4,"weather_code":73}}""")
-            },
-        ).now(place)
-        assertEquals(WeatherKind.SNOW, assertNotNull(weather).kind)
-        assertEquals(-1.4, weather.temperatureC)
+    fun nowTheHoursAndTheDayComeFromOneAnswer() = runTest {
+        val weather = weather()
+        val at = assertNotNull(weather.now(place))
+        assertEquals(WeatherKind.SNOW to -1.4, at.kind to at.temperatureC)
+        val forecast = assertNotNull(weather.hours(place))
+        assertEquals(HourWeather(Instant.parse("2026-12-24T09:00:00Z"), WeatherKind.RAIN, 0.4, -2.0, 1.2, 31.0, storm = true), forecast.hours[1])
+        assertEquals(DayWeather(WeatherKind.SNOW, -3.0, 1.5, 31.0), weather.day(place, LocalDate(2026, 12, 24)))
+        assertNull(weather.day(place, LocalDate(2027, 1, 30)), "further ahead than there is a forecast")
         val url = asked.single().url
-        assertEquals("52.5", url.parameters["latitude"])
-        assertEquals("13.4", url.parameters["longitude"])
-        assertEquals(setOf("latitude", "longitude", "current"), url.parameters.names())
-        assertNull(asked.single().headers[HttpHeaders.Authorization])
-    }
+        assertEquals("test.local", url.host, "only the app's own server is asked")
+        assertEquals(listOf("52.5", "13.4", "Europe/Berlin"), listOf("lat", "lng", "zone").map { url.parameters[it] })
+        now += 20.minutes
+        assertEquals(WeatherKind.RAIN, weather.now(place)?.kind)
+        assertEquals(2, asked.size, "asked again after a while")
+        now += 3.hours
+        assertNull(weather.now(place), "a forecast that has run out says nothing about now")
 
-    @Test
-    fun aTraceOfRainIsOnlyClouds() = runTest {
-        suspend fun now(code: Int, rain: String) =
-            WeatherRepositoryImpl(MockEngine { respond("{\"current\":{\"temperature_2m\":5.0,\"weather_code\":$code$rain}}") }).now(place)?.kind
-        assertEquals(WeatherKind.CLOUDS, now(51, ",\"precipitation\":0.03"))
-        assertEquals(WeatherKind.RAIN, now(61, ",\"precipitation\":0.3"))
-        assertEquals(WeatherKind.RAIN, now(61, ""), "an amount that isn't told changes nothing")
-        assertEquals(WeatherKind.RAIN, now(95, ",\"precipitation\":0.0"), "thunder is heard also when it is dry")
-    }
-
-    @Test
-    fun theComingHoursAndWhatIsKeptOfThem() = runTest {
-        val asked = mutableListOf<HttpRequestData>()
-        val body = """{"hourly":{"time":[1797940800,1797944400,1797948000],"temperature_2m":[4.1,3.8,null],"apparent_temperature":[1.2,0.4,null],
-            "precipitation_probability":[10,null,0],"precipitation":[0.0,0.4,0.0],"weather_code":[3,95,0],"wind_speed_10m":[12.5,31.0,8.0]}}"""
-        val f = assertNotNull(WeatherRepositoryImpl(MockEngine { asked += it; respond(body) }).hours(place))
-        val url = asked.single().url
-        assertEquals(setOf("latitude", "longitude", "hourly", "timeformat", "forecast_days"), url.parameters.names())
-        assertEquals("52.5", url.parameters["latitude"])
-        assertEquals(
-            listOf(
-                HourWeather(Instant.fromEpochSeconds(1797940800), WeatherKind.CLOUDS, 4.1, 1.2, 10, 0.0, 12.5),
-                HourWeather(Instant.fromEpochSeconds(1797944400), WeatherKind.RAIN, 3.8, 0.4, 0, 0.4, 31.0, storm = true),
-            ),
-            f.hours,
-        )
         val saved = SkySettingsImpl(MapSettings())
         assertNull(saved.forecast)
-        saved.forecast = f
-        assertEquals(f.hours, saved.forecast?.hours)
+        saved.forecast = forecast
+        assertEquals(forecast.hours, saved.forecast?.hours)
         assertEquals(place, saved.forecast?.place)
         saved.forecast = null
         assertNull(saved.forecast)
-        assertNull(WeatherRepositoryImpl(MockEngine { respond("""{"hourly":{"time":[],"temperature_2m":[],"weather_code":[]}}""") }).hours(place))
-    }
-
-    @Test
-    fun theWeatherOfOneDay() = runTest {
-        val asked = mutableListOf<HttpRequestData>()
-        val body = """{"daily":{"time":["2027-01-03"],"weather_code":[61],"temperature_2m_min":[2.1],"temperature_2m_max":[8.6],"precipitation_probability_max":[null],"wind_speed_10m_max":[14.2]}}"""
-        val day = WeatherRepositoryImpl(MockEngine { asked += it; respond(body) }).day(place, LocalDate(2027, 1, 3))
-        assertEquals(DayWeather(WeatherKind.RAIN, 2.1, 8.6, null, 14.2), day)
-        val url = asked.single().url
-        assertEquals(setOf("latitude", "longitude", "daily", "timezone", "start_date", "end_date"), url.parameters.names())
-        assertEquals("2027-01-03", url.parameters["start_date"])
-        assertEquals("52.5", url.parameters["latitude"])
-        assertNull(WeatherRepositoryImpl(MockEngine { respond("""{"daily":{"weather_code":[null],"temperature_2m_min":[null],"temperature_2m_max":[null]}}""") }).day(place, LocalDate(2027, 1, 3)))
     }
 
     @Test
     fun withoutAnAnswerThereIsNoWeather() = runTest {
-        assertNull(WeatherRepositoryImpl(MockEngine { respond("busy", HttpStatusCode.TooManyRequests) }).now(place))
-        assertNull(WeatherRepositoryImpl(MockEngine { respond("""{"current":{}}""") }).now(place))
-        assertNull(WeatherRepositoryImpl(MockEngine { throw kotlinx.io.IOException("offline") }).now(place))
-    }
-
-    @Test
-    fun theWeatherCodes() {
-        val kinds = mapOf(0 to WeatherKind.CLEAR, 1 to WeatherKind.CLEAR, 2 to WeatherKind.CLOUDS, 3 to WeatherKind.CLOUDS, 45 to WeatherKind.CLOUDS, 51 to WeatherKind.RAIN, 65 to WeatherKind.RAIN, 71 to WeatherKind.SNOW, 77 to WeatherKind.SNOW, 80 to WeatherKind.RAIN, 86 to WeatherKind.SNOW, 95 to WeatherKind.RAIN)
-        for ((code, kind) in kinds) assertEquals(kind, WeatherRepositoryImpl.kind(code), "code $code")
+        assertNull(weather(HttpStatusCode.ServiceUnavailable, """{"title":"No forecast","status":503,"code":"WEATHER_UNAVAILABLE"}""").now(place))
+        assertNull(weather(body = "busy").hours(place))
     }
 }

@@ -318,6 +318,7 @@ class OpenApiGenerator(
             kclass == Int::class -> buildJsonObject { put("type", "integer"); put("format", "int32") }
             kclass == Long::class -> buildJsonObject { put("type", "integer"); put("format", "int64") }
             kclass == Boolean::class -> buildJsonObject { put("type", "boolean") }
+            kclass == Double::class -> buildJsonObject { put("type", "number"); put("format", "double") }
             kclass == UUID::class -> buildJsonObject { put("type", "string"); put("format", "uuid") }
             kclass.java.isEnum -> {
                 val descriptor = serializer(type).descriptor
@@ -360,6 +361,7 @@ class OpenApiGenerator(
             "Progress" to "Your running over weeks: volume, consistency, load, the VO2max estimate, predictions and records.",
             "Journey" to "Running to a real city: the road there and the towns along it.",
             "PlanLetter" to "A letter to yourself, closed until race day.",
+            "Weather" to "The forecast, worked out by this server.",
             "Gym" to "What you lifted in your strength activities, beside the sets your watch counted.",
             "Streets" to "Your town, street by street: which of its streets you ran.",
             "Friends" to "Your friends by points, and the one-time codes that make friends.",

@@ -35,11 +35,10 @@
     <string name="settings_sky">Qiell i gjallë</string>
     <string name="licences_title">Burimet</string>
     <string name="licences_data">Të dhënat</string>
-    <string name="licence_weather">Të dhënat e motit nga Open-Meteo.com</string>
-    <string name="licence_weather_text">CC BY 4.0. Të rrumbullakosura për aplikacionin.</string>
+    <string name="licence_weather">Modeli i motit nga NOAA</string>
+    <string name="licence_weather_text">Pronë publike. E përpunuar më tej për aplikacionin.</string>
     <string name="licence_streets">© Kontribuesit e OpenStreetMap</string>
     <string name="licence_streets_text">Të dhënat e hartës, ODbL</string>
-    <string name="licence_tiles_text">Stili dhe pllakat e hartës</string>
     <string name="home_offline">Pa lidhje. Të dhëna të ruajtura.</string>
     <string name="unit_bpm">rrahje/min</string>
     <string name="home_garmin_unknown">Aktivitete nga ora jote</string>
@@ -254,7 +253,6 @@
     <string name="race_weather">Moti</string>
     <string name="race_weather_place">Aty ku vrapon.</string>
     <string name="race_the_temperature">temperatura</string>
-    <string name="race_chance_rain">mundësi shiu</string>
     <string name="race_wind">era</string>
     <string name="sky_clear">Kthjellët</string>
     <string name="sky_clouds">Vranët</string>

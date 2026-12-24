@@ -380,6 +380,8 @@ class OpenApiDocumentTest : IntegrationTest() {
         api.call("gymSave", 400, put(ApiPaths.activityGym(gym), SaveGymSessionRequest(listOf(GymExerciseDto("Bench press", emptyList()))), token))
         api.call("gymSave", 404, put(ApiPaths.activityGym(id), lifted, token))
         api.call("gymAll", 200, get(ApiPaths.GYM, token))
+        // Another test's town may still be here.
+        jdbc.sql("delete from town_streets").update()
         api.call("streetsAll", 200, get(ApiPaths.STREETS, token))
         api.call("streetsShare", 200, put(ApiPaths.STREETS_SHARING, StreetSharingRequest(false), token))
         api.call("townRankAll", 200, get(ApiPaths.RANK_TOWN, token))

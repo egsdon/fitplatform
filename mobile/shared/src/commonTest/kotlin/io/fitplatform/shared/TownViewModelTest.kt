@@ -65,7 +65,7 @@ class TownViewModelTest {
         override fun now() = at
     }
 
-    private val followed = mutableListOf<String?>()
+    private val followed = mutableListOf<StreetRouteDto?>()
     private fun vm(repo: Repo, activities: FakeActivities = FakeActivities()) = TownViewModel(repo, activities, Now, main) { followed += it }
     private fun loop(meters: Int) = Outcome.Success(StreetRoutesDto(listOf(StreetRouteDto(meters, 0, line, saves = listOf("Main")))))
 
@@ -198,7 +198,7 @@ class TownViewModelTest {
         runCurrent()
         vm.runLoop()
         vm.justRun()
-        assertEquals(listOf<String?>(line, null), followed)
+        assertEquals(listOf(line, null), followed.map { it?.line })
     }
 
     @Test

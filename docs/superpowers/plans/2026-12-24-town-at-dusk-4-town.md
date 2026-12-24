@@ -39,10 +39,10 @@ signs hang and where the camera stands are plain functions with tests. The old p
 **Produces:** `StreetsRepository.routes(meters: Int, loose: Boolean = false)`, `street(name: String): Outcome<StreetDto>`,
 `refresh(left: Boolean = true)`; `GET /streets?left=false`.
 
-- [ ] Server test: `GET /streets?left=false` has `ran` and `territory` as before and an empty `left`. Fails, then build it.
-- [ ] App test: `routes(5000, loose = true)` asks for `meters=5000&loose=true`; `street("Rruga A/B")` sends the name whole;
+- [x] Server test: `GET /streets?left=false` has `ran` and `territory` as before and an empty `left`. Fails, then build it.
+- [x] App test: `routes(5000, loose = true)` asks for `meters=5000&loose=true`; `street("Rruga A/B")` sends the name whole;
       `refresh(left = false)` keeps the `left` saved before. Fails, then build it.
-- [ ] Commit.
+- [x] Commit.
 
 ### Task 2: What the page says, as plain functions
 
@@ -52,40 +52,40 @@ signs hang and where the camera stands are plain functions with tests. The old p
 `Tonight.usual(runs): Int?`, `Signs.pick(loose, saves): List<LooseStreetDto>`, `Signs.place(sizes, spots, room, gap): List<Offset?>`,
 `TiltedFrame.at(point, density): Offset?`, `TiltedFrame.over(first, others, size): TiltedFrame`.
 
-- [ ] `TonightTest`: one case for each row of the spec's table; the usual run is the middle one of the last ten; under 2 km or over 30 km there is no loop.
-- [ ] `SignsTest`: the soonest always hangs; those the loop saves come before others; three at most; no two signs overlap and the first stays.
-- [ ] `TiltedFrameTest`: the middle of the world lands in the middle; what is farther lands higher and closer together; there and
+- [x] `TonightTest`: one case for each row of the spec's table; the usual run is the middle one of the last ten; under 2 km or over 30 km there is no loop.
+- [x] `SignsTest`: the soonest always hangs; those the loop saves come before others; three at most; no two signs overlap and the first stays.
+- [x] `TiltedFrameTest`: the middle of the world lands in the middle; what is farther lands higher and closer together; there and
       back gives the same place; three near signs are all in view; of two 10 km apart the first is.
-- [ ] Build each until it passes. Commit.
+- [x] Build each until it passes. Commit.
 
 ### Task 3: The town as a picture
 
 **Files:** create `town/TownPicture.kt` (the still map with the streets under its houses, the same drawn, sky, signs), `town/DarkTown.kt`
 (the drawing before there is a town; its lamps go on one by one while the streets are looked up). Modify `MapPictures.kt`, `MapStyle.kt` (houses).
 
-- [ ] On the emulator, once: a point drawn by `TiltedFrame` lies on the same crossing in the picture, within 3 dp.
-- [ ] Commit.
+- [x] On the emulator, once: a point drawn by `TiltedFrame` lies on the same crossing in the picture, within 3 dp.
+- [x] Commit.
 
 ### Task 4: The Town page
 
 **Files:** create `town/TownViewModel.kt`, `town/TownScreen.kt`; slim down `home/HomeViewModel.kt`; delete `home/HomeScreen.kt`. Test `TownViewModelTest`.
 
-- [ ] Test: the saved town shows before the server answers; the loop is asked once for each length and set of loose streets; an
+- [x] Test: the saved town shows before the server answers; the loop is asked once for each length and set of loose streets; an
       answer for another length is dropped; `run()` hands the loop to the recorder.
-- [ ] Commit.
+- [x] Commit.
 
 ### Task 5: A street
 
 **Files:** create `town/StreetScreen.kt`, `town/StreetViewModel.kt`. Test `StreetViewModelTest`.
 
-- [ ] Test: lamps from `days`; the one that goes out next is `days.last()` only for a street of yours; the way there leads to the area that has the street.
-- [ ] Commit.
+- [x] Test: lamps from `days`; the one that goes out next is `days.last()` only for a street of yours; the way there leads to the area that has the street.
+- [x] Commit.
 
 ### Task 6: Four tabs
 
 **Files:** `App.kt`, `FriendsScreen.kt` (People, with the climb), `ProgressScreen.kt` (You, with your picture, settings and last night),
 `CalendarScreen.kt` (record button, race), `TerritoryScreen.kt` (your town, no round "i"), `SmokeTest.kt`, `SmokeUITests.swift`, `Journeys.kt`.
 
-- [ ] A strip on every page while recording leads back to it.
-- [ ] The smoke test walks the new tabs and passes on the emulator.
-- [ ] Docs, the spec's list of what is built, unused texts removed. Commit.
+- [x] A strip on every page while recording leads back to it.
+- [x] The smoke test walks the new tabs and passes on the emulator.
+- [x] Docs, the spec's list of what is built, unused texts removed. Commit.

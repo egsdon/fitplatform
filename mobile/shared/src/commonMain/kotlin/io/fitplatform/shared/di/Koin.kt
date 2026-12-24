@@ -143,7 +143,7 @@ val sharedModule = module {
     viewModel { (area: String?) -> StreetRouteViewModel(get(), get(), get(), area) }
     viewModel { TerritoryViewModel(get(), get(), news = get(), gps = getOrNull()) }
     viewModel { StreetsViewModel(get(), get()) }
-    viewModel { TownViewModel(get(), get()) { line -> get<RunRecorder>().followWay(line) } }
+    viewModel { TownViewModel(get(), get()) { loop -> get<RunRecorder>().followWay(loop?.line, loop?.streets.orEmpty(), loop?.saves.orEmpty()) } }
     viewModel { (name: String) -> StreetViewModel(name, get()) }
     single { GymDrafts() }
     viewModel { GymViewModel(get(), get(), get()) }

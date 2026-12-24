@@ -1,6 +1,7 @@
 package io.fitplatform.shared.record
 
 import io.fitplatform.contracts.api.profile.UnitSystem
+import io.fitplatform.contracts.api.streets.RouteStreetDto
 import io.fitplatform.contracts.units.Units
 import io.fitplatform.shared.UiText
 import io.fitplatform.shared.activities.ActivityFormat
@@ -29,8 +30,8 @@ import kotlin.math.roundToInt
 
 enum class Turn { LEFT, RIGHT, BACK }
 
-/** A turn [atM] metres along the route. */
-data class WayTurn(val atM: Double, val turn: Turn)
+/** A turn [atM] metres along the route, into [street] where that has a name. */
+data class WayTurn(val atM: Double, val turn: Turn, val street: String? = null)
 
 /** How it stands with the route a recording follows. */
 data class WayState(
@@ -42,6 +43,8 @@ data class WayState(
     val off: Boolean = false,
     val next: WayTurn? = null,
     val done: Boolean = false,
+    /** The streets of yours that go soon unless this is run. */
+    val saves: Set<String> = emptySet(),
 ) {
     val leftM: Double get() = lengthM - (alongM ?: 0.0)
     val toNextM: Double? get() = next?.let { it.atM - (alongM ?: 0.0) }
@@ -60,7 +63,7 @@ sealed interface WayCue {
  * Follows a route from one position to the next: how far along, which turn comes, and what to say. A route may cross or
  * run back over itself, so it looks near where it was before anywhere else.
  */
-class WayFollower(line: String) {
+class WayFollower(line: String, internal val streets: List<RouteStreetDto> = emptyList(), saves: Set<String> = emptySet()) {
     private val points = decodePolyline(line)
     private val origin = points.first()
     private val xs = points.map(::x).toDoubleArray()
@@ -69,7 +72,7 @@ class WayFollower(line: String) {
     private val length = at.last()
 
     val turns: List<WayTurn> = turns()
-    var state = WayState(line, length)
+    var state = WayState(line, length, saves = saves)
         private set
 
     private var misses = 0
@@ -196,7 +199,7 @@ class WayFollower(line: String) {
                 found += s to angle
             }
         }
-        return found.map { (s, angle) -> WayTurn(s, if (abs(angle) > ROUND) Turn.BACK else if (angle > 0) Turn.RIGHT else Turn.LEFT) }
+        return found.map { (s, angle) -> WayTurn(s, if (abs(angle) > ROUND) Turn.BACK else if (angle > 0) Turn.RIGHT else Turn.LEFT, streets.lastOrNull { it.fromM <= s + NAME_M }?.name) }
     }
 
     private fun place(s: Double): Pair<Double, Double> {
@@ -224,8 +227,11 @@ class WayFollower(line: String) {
         private const val ROUND = 150.0
         private const val MISSES = 4
 
+        /** The server measures the way a little differently, and a corner is not one point. */
+        private const val NAME_M = 15.0
+
         /** Null when [line] is no route. */
-        fun of(line: String): WayFollower? = runCatching { WayFollower(line) }.getOrNull()?.takeIf { it.length > END_M * 4 }
+        fun of(line: String, streets: List<RouteStreetDto> = emptyList(), saves: Set<String> = emptySet()): WayFollower? = runCatching { WayFollower(line, streets, saves) }.getOrNull()?.takeIf { it.length > END_M * 4 }
     }
 }
 

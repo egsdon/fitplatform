@@ -62,7 +62,7 @@ internal class TownViewModel(
     private val clock: Clock = ServerClock,
     work: CoroutineDispatcher = Dispatchers.Default,
     /** Has the next recording follow this way; null for none. */
-    private val follow: (String?) -> Unit,
+    private val follow: (StreetRouteDto?) -> Unit,
 ) : ViewModel() {
     private val _state = MutableStateFlow(TownState())
     val state: StateFlow<TownState> = _state.asStateFlow()
@@ -116,7 +116,7 @@ internal class TownViewModel(
         find()
     }
 
-    fun runLoop() = follow((_state.value.loop as? LoopNow.Found)?.route?.line)
+    fun runLoop() = follow((_state.value.loop as? LoopNow.Found)?.route)
 
     /** Wherever you like: also after a loop was looked at. */
     fun justRun() = follow(null)

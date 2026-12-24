@@ -1,6 +1,7 @@
 package io.fitplatform.shared
 
 import io.fitplatform.contracts.api.profile.UnitSystem
+import io.fitplatform.contracts.api.streets.RouteStreetDto
 import io.fitplatform.shared.record.Turn
 import io.fitplatform.shared.record.WayCue
 import io.fitplatform.shared.record.WayFollower
@@ -53,6 +54,18 @@ class WayTest {
         assertEquals("In 50 metres, right.", WayWords.say(cues[0], UnitSystem.METRIC).english())
         assertEquals(WayCue.Done, cues.last())
         assertTrue(f.state.done)
+    }
+
+    @Test
+    fun a_turn_has_the_name_of_the_street_that_begins_there() {
+        // The server measures the way itself: its metres are a few off.
+        val streets = listOf(RouteStreetDto(0, "Mill Street"), RouteStreetDto(306, "River Road"), RouteStreetDto(594), RouteStreetDto(900, "Mill Street"))
+        val f = WayFollower(encode(block), streets, setOf("River Road"))
+        assertEquals(listOf("River Road", null, "Mill Street"), f.turns.map { it.street })
+        f.go(listOf(at(0.0, 0.0), at(200.0, 0.0)))
+        assertEquals("River Road", f.state.next?.street)
+        assertEquals(setOf("River Road"), f.state.saves)
+        assertTrue(WayFollower(encode(block)).turns.all { it.street == null })
     }
 
     @Test

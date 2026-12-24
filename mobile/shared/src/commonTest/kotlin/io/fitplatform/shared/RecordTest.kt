@@ -1,5 +1,6 @@
 package io.fitplatform.shared
 
+import io.fitplatform.contracts.api.streets.RouteStreetDto
 import io.fitplatform.contracts.api.activity.Sport
 import io.fitplatform.contracts.api.coach.HeartRateZoneDto
 import io.fitplatform.contracts.api.friends.GhostDto
@@ -347,9 +348,11 @@ class RunRecorderTest {
         // 300 m north, then east: the phone runs straight on north.
         val line = "__mpGocy{B{O??wV"
         val r = recorder()
-        r.followWay(line)
+        r.followWay(line, listOf(RouteStreetDto(0, "Mill Street"), RouteStreetDto(300, "River Road")), listOf("River Road"))
         r.start()
-        gps.run(120)
+        gps.run(80)
+        assertEquals("River Road", r.state.value.way?.next?.street)
+        gps.run(40)
         runCurrent()
         assertTrue(store.open!!.guide!!.contains("way"))
         assertNotNull(r.state.value.way)
@@ -357,6 +360,7 @@ class RunRecorderTest {
         val again = recorder()
         again.catchUp()
         assertEquals(line, again.state.value.way?.line)
+        assertEquals(setOf("River Road"), again.state.value.way?.saves)
         assertNull(again.state.value.guide)
     }
 

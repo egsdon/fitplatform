@@ -75,7 +75,7 @@ class StreetRouteViewModel(private val streets: StreetsRepository, private val p
     fun another() = _state.value.let { s -> if (s.routes.size > 1) show((s.shown + 1) % s.routes.size) }
 
     /** The next recording follows the route shown. */
-    fun run() { _state.value.now?.let { recorder?.followWay(it.line) } }
+    fun run() { _state.value.now?.let { recorder?.followWay(it.line, it.streets, it.saves) } }
 
     private fun show(index: Int) = _state.update { s -> s.copy(shown = index, route = s.routes.getOrNull(index)?.let { RouteGeometry.of(decodePolyline(it.line)) }) }
 }

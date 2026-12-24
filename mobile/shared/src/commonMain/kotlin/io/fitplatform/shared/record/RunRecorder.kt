@@ -6,6 +6,7 @@ import io.fitplatform.contracts.api.friends.GhostDto
 import io.fitplatform.contracts.api.friends.LiveHeardDto
 import io.fitplatform.contracts.api.profile.UnitSystem
 import io.fitplatform.contracts.api.safety.SafetyRunRequest
+import io.fitplatform.contracts.api.streets.RouteStreetDto
 import io.fitplatform.contracts.fit.FitWriter
 import io.fitplatform.contracts.fit.Track
 import io.fitplatform.contracts.fit.TrackPoint
@@ -175,10 +176,10 @@ class RunRecorder(
     /** Follow this workout; null for none. */
     fun follow(workout: WorkoutDefinition?) = _state.update { if (it.active) it else it.copy(guide = workout?.let(::Guide), sport = workout?.sport ?: it.sport) }
 
-    /** Follow this route, an encoded polyline; null for none. */
-    fun followWay(line: String?) {
+    /** Follow this route, an encoded polyline; null for none. [streets] are along it, and [saves] those of yours it keeps. */
+    fun followWay(line: String?, streets: List<RouteStreetDto> = emptyList(), saves: List<String> = emptyList()) {
         if (_state.value.active) return
-        follower = line?.let(WayFollower::of)
+        follower = line?.let { WayFollower.of(it, streets, saves.toSet()) }
         racer = null
         _state.update { it.copy(way = follower?.state, race = null) }
     }
@@ -290,7 +291,7 @@ class RunRecorder(
                 val elapsed = maxOf((clock.now() - open.startAt).inWholeMilliseconds, open.points.lastOrNull()?.elapsedMs ?: 0)
                 run = Run(open.id, open.sport, open.startAt, Tracker(open.sport, open.points), gps.now() - elapsed)
                 val followed = open.guide?.let(::followedOf)
-                follower = followed?.way?.let(WayFollower::of)
+                follower = followed?.way?.let { WayFollower.of(it, followed.streets, followed.saves) }
                 racer = followed?.ghost?.let { g -> follower?.takeIf { it.fits(g.seconds) }?.let { Racer(g, it) } }
                 followed?.raceFromMs?.let { racer?.goOn(it, followed.raceFromS) }
                 pausedAt = gps.now() - elapsed + maxOf(open.points.lastOrNull()?.elapsedMs ?: 0, open.timerMs)
@@ -492,7 +493,7 @@ class RunRecorder(
 
     /** What it follows, for a recording that is broken off. */
     private fun keep(r: Run) {
-        val followed = Followed(_state.value.guide, follower?.state?.line, racer?.ghost, racer?.state?.fromMs, racer?.state?.fromS ?: 0.0)
+        val followed = Followed(_state.value.guide, follower?.state?.line, racer?.ghost, racer?.state?.fromMs, racer?.state?.fromS ?: 0.0, follower?.streets.orEmpty(), follower?.state?.saves.orEmpty())
         if (followed.guide != null || followed.way != null) scope.launch(disk) { store.guide(r.id, ContractsJson.encodeToString(Followed.serializer(), followed)) }
     }
 
@@ -545,6 +546,6 @@ class RunRecorder(
 }
 
 @Serializable
-private data class Followed(val guide: Guide? = null, val way: String? = null, val ghost: GhostDto? = null, val raceFromMs: Long? = null, val raceFromS: Double = 0.0)
+private data class Followed(val guide: Guide? = null, val way: String? = null, val ghost: GhostDto? = null, val raceFromMs: Long? = null, val raceFromS: Double = 0.0, val streets: List<RouteStreetDto> = emptyList(), val saves: Set<String> = emptySet())
 
 private fun TrackPoint.place() = lat to lng

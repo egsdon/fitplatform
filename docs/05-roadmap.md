@@ -399,6 +399,10 @@ Done: **the plan that adapts, plan history, and the best time to run**.
 - **Plan without a plan** is a page for starting one: pick the race and the hill grows with it. A stopped plan's workouts leave the calendar and are no longer matched to runs; its history keeps them.
 - **Best time to run** (Home, and the morning reminder): the hours left today from the forecast, daylight and the hour you usually run. Sliding across them shows the sky of that hour. The weights are the app's own.
 
+In progress: **"Town at dusk"** (app), the new design: [the plan](superpowers/specs/2026-12-24-town-at-dusk-design.md).
+- **The pieces are there,** not yet on any page: the street sign, a lamp for a day, a window for a kilometre, the stone for a distance. Signs and large numbers are in Barlow Semi Condensed (SIL Open Font License).
+- **Others' colours** on the territory map are the lighter blue, pink and yellow of the signs.
+
 Done: **the "Dusk" look** (app). It took the place of the "Map" look below.
 - **The top of every page is the sky of right now:** sun, moon (its real phase), stars, clouds, rain and snow, over hills that are the page's own numbers. On a run they are its climbs, on a workout its steps, on Plan the week, on a plan its weeks, on Progress VO2max in Garmin's level colours. A run keeps the sky of the hour it was run.
 - **Sunrise, sunset and the moon** are worked out on the phone. **Rain, clouds and the temperature** come from the server's own forecast, asked with a rough place (a tenth of a degree). Rain under 0.2 mm an hour is shown as clouds. Without internet the sky still follows the hour.

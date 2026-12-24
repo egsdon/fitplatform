@@ -72,7 +72,7 @@ mobile/
   │   ├─ core/               Result, dispatchers, clock, logging
   │   ├─ domain/             entities, repository interfaces, use cases
   │   ├─ data/               Ktor API, SQLDelight DB, repositories, sync engine
-  │   ├─ designsystem/       the dark "Map" look, typography, charts, pickers
+  │   ├─ designsystem/       the look, lettering, charts, pickers, and the pieces of the town
   │   └─ feature/            home (Today), activities, calendar (Plan), progress, profile
   ├─ androidApp/
   └─ iosApp/                 Xcode project, Swift glue (auth session)

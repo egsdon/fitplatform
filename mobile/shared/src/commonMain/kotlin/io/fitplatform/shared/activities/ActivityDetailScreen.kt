@@ -1,32 +1,5 @@
 package io.fitplatform.shared.activities
 
-import androidx.compose.foundation.layout.aspectRatio
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.pager.HorizontalPager
-import androidx.compose.foundation.pager.rememberPagerState
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.ui.text.style.TextOverflow
-import io.fitplatform.designsystem.FitSecondaryButton
-import io.fitplatform.designsystem.LocalSky
-import io.fitplatform.designsystem.RollingText
-import io.fitplatform.designsystem.SkyHills
-import io.fitplatform.designsystem.SkyLine
-import io.fitplatform.designsystem.SkyNow
-import io.fitplatform.designsystem.StatCards
-import io.fitplatform.domain.Features
-import io.fitplatform.domain.ServerClock
-import io.fitplatform.shared.eyes.EyesDialog
-import io.fitplatform.shared.film.Film
-import io.fitplatform.shared.gym.GymLogPart
-import io.fitplatform.shared.plus.PlusBook
-import io.fitplatform.shared.resources.eyes_see
-import io.fitplatform.shared.resources.film_replay
-import io.fitplatform.shared.resources.ghost_own
-import io.fitplatform.shared.resources.run_edit
-import io.fitplatform.shared.resources.segment_pick
-import io.fitplatform.shared.resources.share_run
-import io.fitplatform.shared.shoes.ActivityShoe
-import io.fitplatform.contracts.units.Units
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -36,6 +9,8 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
@@ -43,10 +18,13 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -60,14 +38,16 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.fitplatform.contracts.api.activity.BestEffortDto
 import io.fitplatform.contracts.api.activity.LapDto
-import io.fitplatform.contracts.api.activity.SplitDto
 import io.fitplatform.contracts.api.activity.MetricSource
+import io.fitplatform.contracts.api.activity.SplitDto
 import io.fitplatform.contracts.api.activity.Sport
 import io.fitplatform.contracts.api.profile.UnitSystem
+import io.fitplatform.contracts.units.Units
 import io.fitplatform.designsystem.BarItem
 import io.fitplatform.designsystem.EmptyState
 import io.fitplatform.designsystem.FitCard
@@ -76,13 +56,20 @@ import io.fitplatform.designsystem.FitIcons
 import io.fitplatform.designsystem.FitPage
 import io.fitplatform.designsystem.FitPrimaryButton
 import io.fitplatform.designsystem.FitRow
+import io.fitplatform.designsystem.FitSecondaryButton
 import io.fitplatform.designsystem.FitTextButton
 import io.fitplatform.designsystem.LabeledBars
+import io.fitplatform.designsystem.LocalSky
+import io.fitplatform.designsystem.RollingText
 import io.fitplatform.designsystem.RoundButton
 import io.fitplatform.designsystem.RowLine
 import io.fitplatform.designsystem.RowsCard
 import io.fitplatform.designsystem.SectionTitle
+import io.fitplatform.designsystem.SkyHills
+import io.fitplatform.designsystem.SkyLine
+import io.fitplatform.designsystem.SkyNow
 import io.fitplatform.designsystem.SmallNote
+import io.fitplatform.designsystem.StatCards
 import io.fitplatform.designsystem.StatGrid
 import io.fitplatform.designsystem.StatValue
 import io.fitplatform.designsystem.headlineFor
@@ -90,9 +77,16 @@ import io.fitplatform.designsystem.pageTopPadding
 import io.fitplatform.designsystem.part
 import io.fitplatform.domain.ActivityDetail
 import io.fitplatform.domain.ActivitySummary
+import io.fitplatform.domain.Features
+import io.fitplatform.domain.ServerClock
 import io.fitplatform.shared.Dates
 import io.fitplatform.shared.UiText
+import io.fitplatform.shared.eyes.EyesDialog
+import io.fitplatform.shared.film.Film
+import io.fitplatform.shared.gym.GymLogPart
 import io.fitplatform.shared.joinedBy
+import io.fitplatform.shared.plus.PlusBook
+import io.fitplatform.shared.progress.ProgressFormat
 import io.fitplatform.shared.resolve
 import io.fitplatform.shared.resources.Res
 import io.fitplatform.shared.resources.action_clear
@@ -102,18 +96,17 @@ import io.fitplatform.shared.resources.activity_deleted_title
 import io.fitplatform.shared.resources.activity_not_loaded
 import io.fitplatform.shared.resources.activity_unavailable_title
 import io.fitplatform.shared.resources.day_with_time
+import io.fitplatform.shared.resources.detail_aerobic
 import io.fitplatform.shared.resources.detail_all_numbers
+import io.fitplatform.shared.resources.detail_anaerobic
 import io.fitplatform.shared.resources.detail_at
 import io.fitplatform.shared.resources.detail_average_bpm
 import io.fitplatform.shared.resources.detail_average_power
+import io.fitplatform.shared.resources.detail_benefit
 import io.fitplatform.shared.resources.detail_best_parts
 import io.fitplatform.shared.resources.detail_cadence
 import io.fitplatform.shared.resources.detail_calculated_here
 import io.fitplatform.shared.resources.detail_calories
-import io.fitplatform.shared.resources.detail_benefit
-import io.fitplatform.shared.resources.detail_aerobic
-import io.fitplatform.shared.resources.detail_anaerobic
-import io.fitplatform.shared.resources.detail_training_effect
 import io.fitplatform.shared.resources.detail_climbed
 import io.fitplatform.shared.resources.detail_distance
 import io.fitplatform.shared.resources.detail_every_km
@@ -133,12 +126,20 @@ import io.fitplatform.shared.resources.detail_through_activity
 import io.fitplatform.shared.resources.detail_through_run
 import io.fitplatform.shared.resources.detail_time
 import io.fitplatform.shared.resources.detail_top_speed
+import io.fitplatform.shared.resources.detail_training_effect
 import io.fitplatform.shared.resources.detail_went_down
 import io.fitplatform.shared.resources.detail_with_stops
+import io.fitplatform.shared.resources.eyes_see
+import io.fitplatform.shared.resources.film_replay
+import io.fitplatform.shared.resources.ghost_own
 import io.fitplatform.shared.resources.map_open_full_screen
+import io.fitplatform.shared.resources.run_edit
+import io.fitplatform.shared.resources.segment_pick
+import io.fitplatform.shared.resources.share_run
 import io.fitplatform.shared.resources.sources_calculated
 import io.fitplatform.shared.resources.stat_from_watch
 import io.fitplatform.shared.resources.stat_training_load
+import io.fitplatform.shared.shoes.ActivityShoe
 import io.fitplatform.shared.sky.SkyModel
 import io.fitplatform.shared.sky.climbHills
 import io.fitplatform.shared.streets.NewStreets
@@ -146,11 +147,11 @@ import io.fitplatform.shared.ui.BackButton
 import io.fitplatform.shared.ui.SkyLineText
 import io.fitplatform.shared.ui.SkyTop
 import io.fitplatform.shared.ui.TestTags
-import io.fitplatform.shared.progress.ProgressFormat
 import io.fitplatform.shared.ui.heroHeight
 import io.fitplatform.shared.ui.loadingPart
 import io.fitplatform.shared.ui.messagePart
 import io.fitplatform.shared.uiText
+import kotlin.math.roundToLong
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toLocalDateTime
 import org.jetbrains.compose.resources.pluralStringResource
@@ -158,17 +159,15 @@ import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.koinInject
 import org.koin.compose.viewmodel.koinViewModel
 import org.koin.core.parameter.parametersOf
-import kotlin.math.roundToLong
 
 @Composable
-fun ActivityDetailScreen(id: String, onBack: () -> Unit, onOpenActivity: (String) -> Unit = {}, onWriteGym: () -> Unit = {}, onOpenStreets: () -> Unit = {}, onRecord: () -> Unit = {}, edit: Boolean = false, /** Just recorded: what it brought comes first. */ done: Boolean = false) {
+fun ActivityDetailScreen(id: String, onBack: () -> Unit, onOpenActivity: (String) -> Unit = {}, onWriteGym: () -> Unit = {}, onOpenStreets: () -> Unit = {}, onRecord: () -> Unit = {}, edit: Boolean = false) {
     // Keyed by the activity: beside the list (ActivitiesPanes) one screen shows one activity after another.
     val vm = koinViewModel<ActivityDetailViewModel>(key = "activity-$id") { parametersOf(id) }
     val s by vm.state.collectAsStateWithLifecycle()
     var fullScreen by rememberSaveable(id) { mutableStateOf(false) }
     var sharing by rememberSaveable(id) { mutableStateOf(false) }
     var editing by rememberSaveable(id) { mutableStateOf(edit) }
-    var summing by rememberSaveable(id) { mutableStateOf(done) }
     var replaying by rememberSaveable(id) { mutableStateOf(false) }
     var eyes by rememberSaveable(id) { mutableStateOf(false) }
     val firstPerson = koinInject<Features>().firstPerson
@@ -301,7 +300,6 @@ fun ActivityDetailScreen(id: String, onBack: () -> Unit, onOpenActivity: (String
         }
     }
     if (segment && charts != null) SegmentSheet(charts, s.units, s.segment, vm::makeSegment, onMade = { segment = false; vm.segmentSeen(); onOpenStreets() }) { segment = false; vm.segmentSeen() }
-    if (summing && summary != null) RunDoneSheet(id, onAdd = { vm.editing(); editing = true }) { summing = false }
     if (editing && summary != null) EditRunSheet(summary, s.story, vm) { editing = false }
     s.race?.takeIf { picking }?.let { race -> RaceAgainstSheet(race, zone, thisYear, onPick = { picking = false; vm.raceAgainst(it) }) { picking = false } }
     s.duel?.let { duel -> if (summary != null) DuelDialog(duel, summary, s.units, zone, thisYear, vm::endRace, firstPerson) }

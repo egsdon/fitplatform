@@ -58,6 +58,7 @@ internal data class TiltedFrame(val size: DpSize, val latitude: Double, val long
         const val PITCH = 60.0
         const val ZOOM = 15.6
         private const val FARTHEST = 14.0
+        private const val HIGHEST = 9.0
         private const val TILE = 512.0
         private val SIN = sin(PITCH * PI / 180)
         private val COS = cos(PITCH * PI / 180)
@@ -70,15 +71,23 @@ internal data class TiltedFrame(val size: DpSize, val latitude: Double, val long
         private fun longitude(x: Double) = x * 360 - 180
         private fun latitude(y: Double) = atan(sinh(PI * (1 - 2 * y))) * 180 / PI
 
-        /** The nearest look at all of [points] inside [room]; where that would be too far away, the last of them is left out. */
-        fun over(points: List<Pair<Double, Double>>, size: DpSize, room: Room): TiltedFrame {
+        /** The nearest look at a whole [way] inside [room], from as high as it takes. */
+        fun around(way: List<Pair<Double, Double>>, size: DpSize, room: Room): TiltedFrame {
+            val east = cos(way[0].first * PI / 180)
+            // Its outermost points in every direction stand for all of it.
+            val edge = (0 until 16).map { i -> (i * PI / 8).let { a -> way.maxBy { (lat, lng) -> lat * sin(a) + lng * east * cos(a) } } }.distinct()
+            return over(edge, size, room, HIGHEST)
+        }
+
+        /** The nearest look at all of [points] inside [room]; where that would be [farthest] away, the last of them is left out. */
+        fun over(points: List<Pair<Double, Double>>, size: DpSize, room: Room, farthest: Double = FARTHEST): TiltedFrame {
             val left = room.left.value
             val top = room.top.value
             val right = size.width.value - room.right.value
             val bottom = size.height.value - room.bottom.value
             val middle = Offset((left + right) / 2, (top + bottom) / 2)
             var zoom = ZOOM
-            while (zoom >= FARTHEST) {
+            while (zoom >= farthest) {
                 for (turn in TURNS) {
                     var frame = TiltedFrame(size, points.sumOf { it.first } / points.size, points.sumOf { it.second } / points.size, zoom, turn)
                     repeat(SETTLE) {
@@ -90,7 +99,7 @@ internal data class TiltedFrame(val size: DpSize, val latitude: Double, val long
                 }
                 zoom -= 0.2
             }
-            return if (points.size > 1) over(points.dropLast(1), size, room) else TiltedFrame(size, points[0].first, points[0].second, ZOOM, TURNS[0])
+            return if (points.size > 1) over(points.dropLast(1), size, room, farthest) else TiltedFrame(size, points[0].first, points[0].second, ZOOM, TURNS[0])
         }
 
         /** Moving the middle changes how far apart things look: a few times is enough. */

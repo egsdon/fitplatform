@@ -1,5 +1,6 @@
 package io.fitplatform.domain
 
+import io.fitplatform.contracts.api.streets.RunStreetsDto
 import io.fitplatform.contracts.api.streets.StreetDto
 import io.fitplatform.contracts.api.streets.StreetRoutesDto
 import io.fitplatform.contracts.api.streets.TownStreetsDto
@@ -24,4 +25,7 @@ interface StreetsRepository {
 
     /** One street of the town, by its name. */
     suspend fun street(name: String): Outcome<StreetDto> = Outcome.Failure(AppError.NotFound)
+
+    /** What one of their runs did for their streets. */
+    suspend fun ofRun(id: String): Outcome<RunStreetsDto> = Outcome.Failure(AppError.NotFound)
 }

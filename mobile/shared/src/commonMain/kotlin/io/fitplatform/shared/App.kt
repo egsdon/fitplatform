@@ -1,25 +1,19 @@
 package io.fitplatform.shared
 
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.navigationBarsPadding
-import io.fitplatform.shared.resources.tab_you
-import io.fitplatform.shared.resources.tab_people
-import io.fitplatform.shared.resources.tab_town
-import io.fitplatform.shared.record.RecordingStrip
-import io.fitplatform.shared.town.StreetScreen
-import io.fitplatform.shared.town.TownScreen
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -67,6 +61,7 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.toRoute
+import io.fitplatform.contracts.api.activity.Sport
 import io.fitplatform.contracts.api.plan.TrainingGoal
 import io.fitplatform.designsystem.FitColors
 import io.fitplatform.designsystem.FitIcons
@@ -77,6 +72,7 @@ import io.fitplatform.domain.SessionState
 import io.fitplatform.shared.activities.ActivitiesPanes
 import io.fitplatform.shared.activities.ActivityDetailScreen
 import io.fitplatform.shared.activities.AddActivityScreen
+import io.fitplatform.shared.activities.AfterRunScreen
 import io.fitplatform.shared.activities.ArrivedSheet
 import io.fitplatform.shared.activities.ArrivedViewModel
 import io.fitplatform.shared.auth.ForgotScreen
@@ -124,6 +120,7 @@ import io.fitplatform.shared.rank.SeasonScreen
 import io.fitplatform.shared.rank.WeekBook
 import io.fitplatform.shared.rank.WeekScreen
 import io.fitplatform.shared.record.RecordScreen
+import io.fitplatform.shared.record.RecordingStrip
 import io.fitplatform.shared.record.RunRecorder
 import io.fitplatform.shared.reminders.RunArrivals
 import io.fitplatform.shared.resources.Res
@@ -134,12 +131,17 @@ import io.fitplatform.shared.resources.error_offline
 import io.fitplatform.shared.resources.error_signed_out
 import io.fitplatform.shared.resources.error_unknown
 import io.fitplatform.shared.resources.feed_new
+import io.fitplatform.shared.resources.tab_people
 import io.fitplatform.shared.resources.tab_plan
+import io.fitplatform.shared.resources.tab_town
+import io.fitplatform.shared.resources.tab_you
 import io.fitplatform.shared.safety.BlockedScreen
 import io.fitplatform.shared.sky.SkyModel
 import io.fitplatform.shared.streets.StreetRouteScreen
 import io.fitplatform.shared.streets.StreetsScreen
 import io.fitplatform.shared.streets.TerritoryScreen
+import io.fitplatform.shared.town.StreetScreen
+import io.fitplatform.shared.town.TownScreen
 import io.fitplatform.shared.trophies.TrophiesScreen
 import io.fitplatform.shared.ui.TestTags
 import kotlin.reflect.KClass
@@ -159,7 +161,10 @@ import org.koin.compose.viewmodel.koinViewModel
 @Serializable data object TownRoute
 @Serializable data class StreetRoute(val name: String)
 @Serializable data class FeedRoute(/** Only your own runs. */ val mine: Boolean = false)
-@Serializable data class ActivityDetailRoute(val id: String, /** Opens ready to change its title and photos. */ val edit: Boolean = false, /** Just recorded: opens with what it brought. */ val done: Boolean = false)
+@Serializable data class ActivityDetailRoute(val id: String, /** Opens ready to change its title and photos. */ val edit: Boolean = false)
+
+/** What a run brought, once it is done. */
+@Serializable data class AfterRunRoute(val id: String)
 @Serializable data object CalendarRoute
 @Serializable data class WorkoutRoute(val id: String)
 
@@ -338,7 +343,12 @@ private fun MainShell() {
         MainShellLayout(nav, current, onTab, wide = maxWidth >= 600.dp, newInFeed, recording.active && backStack.lastOrNull()?.destination?.hasRoute(RecordRoute::class) == false)
     }
     val here = backStack.lastOrNull()
-    val shown = here?.takeIf { it.destination.hasRoute(ActivityDetailRoute::class) }?.toRoute<ActivityDetailRoute>()?.id
+    val shown = when {
+        here == null -> null
+        here.destination.hasRoute(ActivityDetailRoute::class) -> here.toRoute<ActivityDetailRoute>().id
+        here.destination.hasRoute(AfterRunRoute::class) -> here.toRoute<AfterRunRoute>().id
+        else -> null
+    }
     val run = arrived
     when {
         run == null -> Unit
@@ -346,7 +356,7 @@ private fun MainShell() {
         shown == run.run.id -> LaunchedEffect(run) { arrivals.greeted() }
         here != null && onTab && page == null && !recording.active -> ArrivedSheet(
             run,
-            onSee = { nav.navigate(ActivityDetailRoute(run.run.id)) },
+            onSee = { nav.navigate(if (run.run.sport == Sport.RUNNING && run.run.polyline != null) AfterRunRoute(run.run.id) else ActivityDetailRoute(run.run.id)) },
             onAdd = { nav.navigate(ActivityDetailRoute(run.run.id, edit = true)) },
             onDismiss = arrivals::greeted,
         )
@@ -419,7 +429,6 @@ private fun MainShellLayout(nav: NavHostController, current: Tab, onTab: Boolean
                 ActivityDetailScreen(
                     entry.toRoute<ActivityDetailRoute>().id,
                     edit = entry.toRoute<ActivityDetailRoute>().edit,
-                    done = entry.toRoute<ActivityDetailRoute>().done,
                     onBack = { nav.popIfOn(ActivityDetailRoute::class) },
                     onOpenActivity = { other -> nav.navigate(ActivityDetailRoute(other)) },
                     onOpenStreets = { nav.navigate(StreetsRoute) { launchSingleTop = true } },
@@ -530,7 +539,11 @@ private fun MainShellLayout(nav: NavHostController, current: Tab, onTab: Boolean
             composable<StreetsRoute> { StreetsScreen(onBack = { nav.popIfOn(StreetsRoute::class) }, onOpenActivity = { id -> nav.navigate(ActivityDetailRoute(id)) }, onFindRoute = { nav.navigate(StreetRouteRoute()) { launchSingleTop = true } }, onRecord = { nav.navigate(RecordRoute) { launchSingleTop = true } }) }
             composable<RecordRoute> {
                 // The finished run takes the page's place: Back from it goes to the tab it was opened from.
-                RecordScreen(onBack = { nav.popIfOn(RecordRoute::class) }, onOpenActivity = { id -> nav.navigate(ActivityDetailRoute(id, done = true)) { popUpTo<RecordRoute> { inclusive = true } } })
+                RecordScreen(onBack = { nav.popIfOn(RecordRoute::class) }, onOpenActivity = { id -> nav.navigate(AfterRunRoute(id)) { popUpTo<RecordRoute> { inclusive = true } } })
+            }
+            composable<AfterRunRoute> { entry ->
+                val id = entry.toRoute<AfterRunRoute>().id
+                AfterRunScreen(id, onDone = { nav.popIfOn(AfterRunRoute::class) }, onOpenRun = { nav.navigate(ActivityDetailRoute(id)) }, onEdit = { nav.navigate(ActivityDetailRoute(id, edit = true)) })
             }
             composable<TerritoryRoute> { entry ->
                 TerritoryScreen(

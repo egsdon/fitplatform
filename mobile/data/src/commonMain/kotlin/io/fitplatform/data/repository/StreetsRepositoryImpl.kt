@@ -2,6 +2,7 @@ package io.fitplatform.data.repository
 
 import com.russhwolf.settings.Settings
 import io.fitplatform.contracts.api.ContractsJson
+import io.fitplatform.contracts.api.streets.RunStreetsDto
 import io.fitplatform.contracts.api.streets.StreetDto
 import io.fitplatform.contracts.api.streets.StreetRoutesDto
 import io.fitplatform.contracts.api.streets.TownStreetsDto
@@ -49,6 +50,8 @@ class StreetsRepositoryImpl(
     override suspend fun routes(meters: Int, loose: Boolean): Outcome<StreetRoutesDto> = apiCall { api.streetRoutes(meters, loose) }
 
     override suspend fun street(name: String): Outcome<StreetDto> = apiCall { api.street(name) }
+
+    override suspend fun ofRun(id: String): Outcome<RunStreetsDto> = apiCall { api.runStreets(id) }
 
     private fun cached(): TownStreetsDto? {
         val json = settings.getStringOrNull(key(session.currentUserId ?: return null)) ?: return null

@@ -363,6 +363,11 @@
     <string name="record_average">average, %1$s</string>
     <string name="record_pause">Pause</string>
     <string name="record_resume">Resume</string>
+    <string name="record_lock">Lock the page</string>
+    <string name="record_unlock">Hold to unlock</string>
+    <string name="record_show_map">Show the map</string>
+    <string name="record_show_road">Show the road</string>
+    <string name="way_saves">Saves this street</string>
     <string name="record_finish">Finish</string>
     <string name="record_discard">Discard</string>
     <string name="record_discard_title">Discard this recording?</string>
@@ -1746,6 +1751,16 @@
     <string name="arrived_done">Nice work!</string>
     <string name="arrived_see">See it</string>
     <string name="arrived_add">Add a photo</string>
+    <plurals name="after_took">
+        <item quantity="one">You took a street</item>
+        <item quantity="other">You took %1$d streets</item>
+    </plurals>
+    <string name="after_also_saved">And saved %1$s</string>
+    <string name="after_saved">You saved %1$s</string>
+    <string name="after_share">Share it</string>
+    <string name="after_points">points</string>
+    <string name="after_add">Add a title or a photo</string>
+    <string name="after_whole">The whole run</string>
     <string name="notify_arrivals_name">Tell me when a run comes in</string>
     <string name="feed_hidden">Not in the feed</string>
     <string name="feed_put_back">Put back in the feed</string>

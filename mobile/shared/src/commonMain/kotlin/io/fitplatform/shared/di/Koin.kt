@@ -1,21 +1,41 @@
 package io.fitplatform.shared.di
 
-import io.fitplatform.shared.town.StreetViewModel
-import io.fitplatform.shared.town.TownViewModel
+import io.fitplatform.contracts.api.activity.Sport
+import io.fitplatform.data.api.ApiConfig
+import io.fitplatform.data.auth.SessionManager
+import io.fitplatform.data.di.dataModule
+import io.fitplatform.data.di.platformDataModule
+import io.fitplatform.domain.ProfileRepository
+import io.fitplatform.domain.ResetPasswordUseCase
+import io.fitplatform.domain.SessionState
+import io.fitplatform.shared.AppViewModel
 import io.fitplatform.shared.CrashReports
 import io.fitplatform.shared.Hours
 import io.fitplatform.shared.ServerLinks
+import io.fitplatform.shared.activities.ActivitiesViewModel
+import io.fitplatform.shared.activities.ActivityDetailViewModel
 import io.fitplatform.shared.activities.AddActivityViewModel
+import io.fitplatform.shared.activities.AfterRunViewModel
 import io.fitplatform.shared.activities.ArrivedViewModel
 import io.fitplatform.shared.activities.ImportViewModel
 import io.fitplatform.shared.activities.MapStyle
-import io.fitplatform.shared.activities.RunDoneViewModel
 import io.fitplatform.shared.activities.RunPhotos
+import io.fitplatform.shared.auth.ForgotViewModel
+import io.fitplatform.shared.auth.LoginViewModel
+import io.fitplatform.shared.auth.RegisterViewModel
 import io.fitplatform.shared.auth.WelcomeBook
 import io.fitplatform.shared.auth.WelcomeViewModel
 import io.fitplatform.shared.calendar.AdviceViewModel
+import io.fitplatform.shared.calendar.CalendarViewModel
 import io.fitplatform.shared.calendar.GarminSendingViewModel
+import io.fitplatform.shared.calendar.KnownPaces
+import io.fitplatform.shared.calendar.PlanDraftViewModel
+import io.fitplatform.shared.calendar.PlanViewModel
+import io.fitplatform.shared.calendar.PlansViewModel
 import io.fitplatform.shared.calendar.RaceViewModel
+import io.fitplatform.shared.calendar.WorkoutEditorViewModel
+import io.fitplatform.shared.calendar.WorkoutStart
+import io.fitplatform.shared.calendar.WorkoutViewModel
 import io.fitplatform.shared.friends.FindPeopleViewModel
 import io.fitplatform.shared.friends.FriendsViewModel
 import io.fitplatform.shared.friends.PeopleListViewModel
@@ -28,6 +48,7 @@ import io.fitplatform.shared.gym.GymViewModel
 import io.fitplatform.shared.health.HealthBook
 import io.fitplatform.shared.health.HealthViewModel
 import io.fitplatform.shared.home.HomeNews
+import io.fitplatform.shared.home.HomeViewModel
 import io.fitplatform.shared.home.YearSeen
 import io.fitplatform.shared.journey.JourneyViewModel
 import io.fitplatform.shared.legal.AgreeViewModel
@@ -35,8 +56,13 @@ import io.fitplatform.shared.legal.TermsBook
 import io.fitplatform.shared.plus.PlusBook
 import io.fitplatform.shared.plus.PlusViewModel
 import io.fitplatform.shared.profile.AppVersion
+import io.fitplatform.shared.profile.GarminViewModel
+import io.fitplatform.shared.profile.IntervalsViewModel
 import io.fitplatform.shared.profile.MyAccountViewModel
 import io.fitplatform.shared.profile.PhotoViewModel
+import io.fitplatform.shared.profile.ProfileViewModel
+import io.fitplatform.shared.progress.ProgressViewModel
+import io.fitplatform.shared.progress.YearViewModel
 import io.fitplatform.shared.rank.RankBook
 import io.fitplatform.shared.rank.RankViewModel
 import io.fitplatform.shared.rank.SeasonBook
@@ -47,53 +73,30 @@ import io.fitplatform.shared.rank.WeekViewModel
 import io.fitplatform.shared.rank.WonAwardsViewModel
 import io.fitplatform.shared.record.RecordViewModel
 import io.fitplatform.shared.record.RunRecorder
+import io.fitplatform.shared.reminders.BackgroundCheck
 import io.fitplatform.shared.reminders.FollowNews
+import io.fitplatform.shared.reminders.MorningReminders
+import io.fitplatform.shared.reminders.ReminderViewModel
 import io.fitplatform.shared.reminders.RivalNews
 import io.fitplatform.shared.reminders.RunArrivals
+import io.fitplatform.shared.reminders.RunNews
 import io.fitplatform.shared.reminders.StreetNews
 import io.fitplatform.shared.safety.SafetyLinkViewModel
 import io.fitplatform.shared.safety.SafetyViewModel
+import io.fitplatform.shared.shoes.ShoesViewModel
 import io.fitplatform.shared.sky.SkyModel
 import io.fitplatform.shared.streets.StreetRouteViewModel
 import io.fitplatform.shared.streets.StreetsViewModel
 import io.fitplatform.shared.streets.TerritoryViewModel
 import io.fitplatform.shared.streets.TownPlayViewModel
+import io.fitplatform.shared.town.StreetViewModel
+import io.fitplatform.shared.town.TownViewModel
 import io.fitplatform.shared.trophies.TrophiesViewModel
 import io.fitplatform.shared.trophies.TrophyBook
-import io.fitplatform.shared.widget.TodayWidget
 import io.fitplatform.shared.widget.HomeWidgets
-import io.fitplatform.shared.shoes.ShoesViewModel
-import io.fitplatform.data.auth.SessionManager
-import io.fitplatform.domain.SessionState
-import io.fitplatform.shared.reminders.ReminderViewModel
-import io.fitplatform.shared.reminders.BackgroundCheck
-import io.fitplatform.shared.reminders.MorningReminders
-import io.fitplatform.shared.reminders.RunNews
-import io.fitplatform.data.api.ApiConfig
-import io.fitplatform.data.di.dataModule
-import io.fitplatform.data.di.platformDataModule
-import io.fitplatform.shared.AppViewModel
-import io.fitplatform.shared.home.HomeViewModel
-import io.fitplatform.shared.activities.ActivitiesViewModel
-import io.fitplatform.shared.activities.ActivityDetailViewModel
-import io.fitplatform.domain.ResetPasswordUseCase
-import io.fitplatform.shared.auth.ForgotViewModel
-import io.fitplatform.shared.auth.LoginViewModel
-import io.fitplatform.shared.calendar.CalendarViewModel
-import io.fitplatform.shared.calendar.PlanDraftViewModel
-import io.fitplatform.shared.calendar.PlanViewModel
-import io.fitplatform.shared.calendar.PlansViewModel
-import io.fitplatform.shared.calendar.KnownPaces
-import io.fitplatform.shared.calendar.WorkoutEditorViewModel
-import io.fitplatform.shared.calendar.WorkoutStart
-import io.fitplatform.shared.calendar.WorkoutViewModel
-import io.fitplatform.shared.auth.RegisterViewModel
-import io.fitplatform.shared.profile.GarminViewModel
-import io.fitplatform.shared.profile.IntervalsViewModel
-import io.fitplatform.shared.profile.ProfileViewModel
+import io.fitplatform.shared.widget.TodayWidget
+import kotlinx.coroutines.flow.map
 import kotlinx.datetime.LocalDate
-import io.fitplatform.shared.progress.ProgressViewModel
-import io.fitplatform.shared.progress.YearViewModel
 import org.koin.core.KoinApplication
 import org.koin.core.context.startKoin
 import org.koin.core.module.dsl.viewModel
@@ -161,7 +164,10 @@ val sharedModule = module {
     single { RunNews(get(), get(), get(), training = get(), profiles = get(), journeys = get()) }
     single { RunArrivals(get(), get()) }
     viewModelOf(::ArrivedViewModel)
-    viewModel { (id: String, ask: Boolean) -> RunDoneViewModel(id, ask, get(), get(), get(), get()) }
+    viewModel { (id: String) ->
+        val news = get<RunNews>()
+        AfterRunViewModel(id, get(), get(), get<ProfileRepository>().observe().map { it?.unitSystem }) { run, all, units -> (if (run.sport == Sport.RUNNING) news.special(run, all, units) else null) ?: news.joke(run) }
+    }
     single { RivalNews(get(), get(), get()) }
     single { HealthBook(get(), get(), get(), get()) }
     viewModelOf(::HealthViewModel)

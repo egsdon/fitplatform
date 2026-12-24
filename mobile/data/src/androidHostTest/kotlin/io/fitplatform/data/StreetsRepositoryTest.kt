@@ -3,6 +3,7 @@ package io.fitplatform.data
 import com.russhwolf.settings.MapSettings
 import io.fitplatform.contracts.api.ApiPaths
 import io.fitplatform.contracts.api.ContractsJson
+import io.fitplatform.contracts.api.streets.RunStreetsDto
 import io.fitplatform.contracts.api.streets.StreetDto
 import io.fitplatform.contracts.api.streets.StreetRoutesDto
 import io.fitplatform.contracts.api.streets.StreetsStatus
@@ -33,6 +34,7 @@ class StreetsRepositoryTest {
             asked += req
             val body = when (req.url.encodedPath) {
                 ApiPaths.STREET -> ContractsJson.encodeToString(StreetDto.serializer(), StreetDto(req.url.parameters["name"].orEmpty(), listOf("x"), 120))
+                ApiPaths.runStreets("r1") -> ContractsJson.encodeToString(RunStreetsDto.serializer(), RunStreetsDto(saved = listOf("Mill Street")))
                 ApiPaths.STREET_ROUTES -> ContractsJson.encodeToString(StreetRoutesDto.serializer(), StreetRoutesDto())
                 else -> ContractsJson.encodeToString(TownStreetsDto.serializer(), if (req.url.parameters["left"] == "false") town.copy(left = emptyList()) else town)
             }
@@ -53,6 +55,11 @@ class StreetsRepositoryTest {
     @Test
     fun aStreetIsAskedForByItsWholeName() = runTest {
         for (name in listOf("Rruga A/B", "\"Old\" & new?", "Кнез улица")) assertEquals(name, (repo.street(name) as Outcome.Success).value.name)
+    }
+
+    @Test
+    fun whatARunDidForTheStreetsIsAskedForByTheRun() = runTest {
+        assertEquals(listOf("Mill Street"), (repo.ofRun("r1") as Outcome.Success).value.saved)
     }
 
     @Test

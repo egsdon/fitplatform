@@ -62,4 +62,16 @@ class TiltedFrameTest {
         assertEquals(15.6, f.zoom, 0.001)
         assertNotNull(f.at(45.0 to 20.0))
     }
+
+    @Test
+    fun a_whole_run_is_in_view_however_long() {
+        // A lap of a block, ten kilometres around town, and a marathon out of it.
+        for (km in listOf(0.2, 10.0, 42.0)) {
+            val side = km / 4 / 111.2
+            val way = (0..40).map { i -> i / 10.0 }.map { t -> if (t < 1) 45 + side * t to 20.0 else if (t < 2) 45 + side to 20 + side * (t - 1) else if (t < 3) 45 + side * (3 - t) to 20 + side else 45.0 to 20 + side * (4 - t) }
+            val f = TiltedFrame.around(way, size, room)
+            assertTrue(way.all { inside(f.at(it)) }, "$km km: ${way.map(f::at)}")
+        }
+        assertTrue(TiltedFrame.around(listOf(45.0 to 20.0, 45.0005 to 20.0), size, room).zoom <= 16.5, "a short one isn't blown up")
+    }
 }

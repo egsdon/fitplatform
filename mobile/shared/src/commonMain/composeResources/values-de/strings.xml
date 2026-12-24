@@ -308,6 +308,11 @@
     <string name="record_now">jetzt, %1$s</string>
     <string name="record_average">Schnitt, %1$s</string>
     <string name="record_resume">Weiter</string>
+    <string name="record_lock">Seite sperren</string>
+    <string name="record_unlock">Zum Entsperren halten</string>
+    <string name="record_show_map">Karte zeigen</string>
+    <string name="record_show_road">Straße zeigen</string>
+    <string name="way_saves">Rettet diese Straße</string>
     <string name="record_finish">Beenden</string>
     <string name="record_discard">Verwerfen</string>
     <string name="record_discard_title">Diese Aufnahme verwerfen?</string>
@@ -1516,6 +1521,16 @@
     <string name="arrived_done">Stark gemacht!</string>
     <string name="arrived_see">Ansehen</string>
     <string name="arrived_add">Foto dazu</string>
+    <plurals name="after_took">
+        <item quantity="one">Du hast eine Straße erobert</item>
+        <item quantity="other">Du hast %1$d Straßen erobert</item>
+    </plurals>
+    <string name="after_also_saved">Und %1$s gerettet</string>
+    <string name="after_saved">Du hast %1$s gerettet</string>
+    <string name="after_share">Teilen</string>
+    <string name="after_points">Punkte</string>
+    <string name="after_add">Titel oder Foto dazu</string>
+    <string name="after_whole">Der ganze Lauf</string>
     <string name="notify_arrivals_name">Melden, wenn ein Lauf ankommt</string>
     <string name="feed_hidden">Nicht im Feed</string>
     <string name="feed_put_back">Zurück in den Feed</string>

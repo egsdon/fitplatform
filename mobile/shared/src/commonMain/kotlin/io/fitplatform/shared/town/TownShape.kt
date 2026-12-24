@@ -36,6 +36,9 @@ internal class TownShape private constructor(private val source: TownStreetsDto)
     override fun hashCode() = source.territory.hashCode()
 
     companion object {
+        /** No streets known. */
+        val Empty = TownShape(TownStreetsDto(StreetsStatus.READY))
+
         /** Null while there is no town yet. */
         fun of(t: TownStreetsDto): TownShape? = if (t.status == StreetsStatus.READY) TownShape(t) else null
     }

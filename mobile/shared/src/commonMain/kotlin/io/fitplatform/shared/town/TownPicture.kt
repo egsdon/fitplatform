@@ -213,13 +213,23 @@ internal fun TownTop(shape: TownShape, signs: List<LooseStreetDto>, loop: RouteG
     )
 }
 
+/** Where a run went, over the streets as they are after it; without a [shape] over the map alone. */
+@Composable
+internal fun RunOverTown(shape: TownShape?, run: RouteGeometry, settled: Boolean, words: @Composable ColumnScope.() -> Unit) = UnderTheSky(
+    words,
+    ground = { size ->
+        val frame = remember(run, size) { TiltedFrame.around(run.segments.flatten(), size, TiltedFrame.Room(30.dp, 52.dp, 30.dp, PanelOverlap + 30.dp)) }
+        Ground(shape ?: TownShape.Empty, frame, run, settled, onMap = null)
+    },
+)
+
 /** The streets as drawn on [frame], worked out beside the page. */
 @Composable
 private fun drawn(shape: TownShape, frame: TiltedFrame): TownDrawing? =
     produceState<TownDrawing?>(null, shape, frame) { value = withContext(Dispatchers.Default) { TownDrawing.of(shape, frame) } }.value
 
 @Composable
-private fun BoxScope.Ground(shape: TownShape, frame: TiltedFrame, loop: RouteGeometry?, settled: Boolean, onMap: () -> Unit) {
+private fun BoxScope.Ground(shape: TownShape, frame: TiltedFrame, loop: RouteGeometry?, settled: Boolean, onMap: (() -> Unit)?) {
     val streets = drawn(shape, frame)
     val view = remember(shape, frame) { TownView(frame, shape) }
     val picture = if (settled) TownPictures.remembered(view) else null
@@ -227,7 +237,8 @@ private fun BoxScope.Ground(shape: TownShape, frame: TiltedFrame, loop: RouteGeo
     LaunchedEffect(picture) { if (picture != null) there.animateTo(1f, tween(500)) }
     val text = stringResource(Res.string.town_picture)
     Spacer(
-        Modifier.fillMaxSize().testTag(TestTags.TOWN_PICTURE).clickable(interactionSource = null, indication = null, role = Role.Button, onClick = onMap).semantics { contentDescription = text }
+        Modifier.fillMaxSize().testTag(TestTags.TOWN_PICTURE)
+            .then(if (onMap != null) Modifier.clickable(interactionSource = null, indication = null, role = Role.Button, onClick = onMap).semantics { contentDescription = text } else Modifier)
             .drawWithCache {
                 val all = streets?.all?.path(density)
                 val others = streets?.others.orEmpty().map { colorOf(it.slot) to it.lines.path(density) }

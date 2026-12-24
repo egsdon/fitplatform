@@ -99,6 +99,7 @@ import io.fitplatform.contracts.api.safety.ReportRequest
 import io.fitplatform.contracts.api.safety.SafetyLinkDto
 import io.fitplatform.contracts.api.safety.SafetyRunRequest
 import io.fitplatform.contracts.api.streets.SegmentRequest
+import io.fitplatform.contracts.api.streets.RunStreetsDto
 import io.fitplatform.contracts.api.streets.StreetDto
 import io.fitplatform.contracts.api.streets.StreetRoutesDto
 import io.fitplatform.contracts.api.streets.StreetSharingRequest
@@ -343,6 +344,8 @@ class FitApi(engine: HttpClientEngine, config: ApiConfig, private val session: S
     suspend fun streets(left: Boolean = true): TownStreetsDto = client.get(ApiPaths.STREETS) { if (!left) parameter("left", false) }.bodyOrThrow()
 
     suspend fun street(name: String): StreetDto = client.get(ApiPaths.STREET) { parameter("name", name) }.bodyOrThrow()
+
+    suspend fun runStreets(id: String): RunStreetsDto = client.get(ApiPaths.runStreets(id)).bodyOrThrow()
 
     suspend fun shareStreets(on: Boolean): TownStreetsDto = client.put(ApiPaths.STREETS_SHARING) { setBody(StreetSharingRequest(on)) }.bodyOrThrow()
 

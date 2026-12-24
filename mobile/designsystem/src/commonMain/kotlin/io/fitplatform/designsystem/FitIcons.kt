@@ -222,6 +222,26 @@ object FitIcons {
         }
     }
 
+    /** A folded map. */
+    val Map: ImageVector by lazy {
+        line("Map") {
+            moveTo(3.5f, 6.5f); lineTo(9f, 4f); lineTo(15f, 6.5f); lineTo(20.5f, 4f); lineTo(20.5f, 17.5f); lineTo(15f, 20f); lineTo(9f, 17.5f); lineTo(3.5f, 20f); close()
+            moveTo(9f, 4f); lineTo(9f, 17.5f)
+            moveTo(15f, 6.5f); lineTo(15f, 20f)
+        }
+    }
+
+    /** Sends the page back to the road. */
+    val Road: ImageVector by lazy {
+        line("Road") {
+            moveTo(9f, 4f); lineTo(4f, 20f)
+            moveTo(15f, 4f); lineTo(20f, 20f)
+            moveTo(12f, 5f); lineTo(12f, 8f)
+            moveTo(12f, 11f); lineTo(12f, 14f)
+            moveTo(12f, 17f); lineTo(12f, 20f)
+        }
+    }
+
     val Edit: ImageVector by lazy {
         line("Edit") {
             moveTo(4f, 20f); lineTo(5f, 15.5f); lineTo(16.5f, 4f); lineTo(20f, 7.5f); lineTo(8.5f, 19f); close()

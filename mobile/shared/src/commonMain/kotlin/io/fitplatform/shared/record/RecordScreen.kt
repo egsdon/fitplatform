@@ -16,13 +16,13 @@ import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -38,7 +38,6 @@ import io.fitplatform.contracts.api.activity.Sport
 import io.fitplatform.contracts.api.coach.HeartRateZoneDto
 import io.fitplatform.contracts.api.plan.ScheduledWorkoutStatus
 import io.fitplatform.contracts.api.profile.UnitSystem
-import io.fitplatform.contracts.units.Units
 import io.fitplatform.contracts.workout.WorkoutDefinition
 import io.fitplatform.designsystem.FitColors
 import io.fitplatform.designsystem.FitIcons
@@ -48,8 +47,6 @@ import io.fitplatform.designsystem.FitSegments
 import io.fitplatform.designsystem.MapColors
 import io.fitplatform.designsystem.RoundButton
 import io.fitplatform.designsystem.SmallNote
-import io.fitplatform.designsystem.StatGrid
-import io.fitplatform.designsystem.StatValue
 import io.fitplatform.designsystem.TopPill
 import io.fitplatform.domain.Outcome
 import io.fitplatform.domain.ProfileRepository
@@ -59,45 +56,27 @@ import io.fitplatform.domain.ServerClock
 import io.fitplatform.domain.Strap
 import io.fitplatform.domain.StreetsRepository
 import io.fitplatform.domain.TrainingRepository
-import io.fitplatform.shared.UiText
-import io.fitplatform.shared.activities.ActivityFormat
-import io.fitplatform.shared.activities.LiveRunMap
-import io.fitplatform.shared.activities.RouteGeometry
-import io.fitplatform.shared.activities.decodePolyline
 import io.fitplatform.shared.calendar.ConfirmDialog
-import io.fitplatform.shared.resolve
 import io.fitplatform.shared.resources.Res
 import io.fitplatform.shared.resources.record_allow
-import io.fitplatform.shared.resources.record_auto_paused
-import io.fitplatform.shared.resources.record_average
 import io.fitplatform.shared.resources.record_discard
 import io.fitplatform.shared.resources.record_discard_text
 import io.fitplatform.shared.resources.record_discard_title
 import io.fitplatform.shared.resources.record_done
 import io.fitplatform.shared.resources.record_finding
-import io.fitplatform.shared.resources.record_finish
-import io.fitplatform.shared.resources.record_heart
 import io.fitplatform.shared.resources.record_kept
 import io.fitplatform.shared.resources.record_kept_line
-import io.fitplatform.shared.resources.record_now
 import io.fitplatform.shared.resources.record_options
-import io.fitplatform.shared.resources.record_pause
-import io.fitplatform.shared.resources.record_paused
 import io.fitplatform.shared.resources.record_refused
-import io.fitplatform.shared.resources.record_resume
 import io.fitplatform.shared.resources.record_ride
 import io.fitplatform.shared.resources.record_run
 import io.fitplatform.shared.resources.record_start
-import io.fitplatform.shared.resources.record_stay
-import io.fitplatform.shared.resources.record_time
 import io.fitplatform.shared.resources.record_walk
 import io.fitplatform.shared.streets.AreaPill
 import io.fitplatform.shared.streets.TerritoryState
 import io.fitplatform.shared.ui.BackButton
 import io.fitplatform.shared.ui.TestTags
-import kotlin.time.Duration.Companion.milliseconds
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -116,7 +95,7 @@ import org.koin.compose.viewmodel.koinViewModel
 /** What the page shows once a run is finished: the run itself, or that it waits for a connection. */
 sealed interface Finished {
     data class Sent(val activityId: String) : Finished
-    data object Waiting : Finished
+    data class Waiting(val sport: Sport, val distanceM: Double, val timerMs: Long) : Finished
 }
 
 class RecordViewModel(
@@ -211,7 +190,8 @@ class RecordViewModel(
 
     fun finish() {
         if (state.value.saving) return
-        viewModelScope.launch { _finished.value = recorder.finish()?.let { Finished.Sent(it) } ?: Finished.Waiting }
+        val run = state.value
+        viewModelScope.launch { _finished.value = recorder.finish()?.let { Finished.Sent(it) } ?: Finished.Waiting(run.sport, run.distanceM, run.timerMs) }
     }
 }
 
@@ -242,60 +222,44 @@ fun RecordScreen(onBack: () -> Unit, onOpenActivity: (String) -> Unit) {
         onPauseOrDispose { vm.coolDown() }
     }
 
-    Column(Modifier.fillMaxSize().background(FitColors.Ground)) {
-        Box(Modifier.weight(1f).fillMaxWidth().background(MapColors.Block)) {
-            // Until the phone knows better: roughly here, or else your town.
-            val areas = board?.takeIf { s.sport == Sport.RUNNING }
-            val here = s.here ?: s.near ?: remember(board) { board?.bounds?.let { (it.south + it.north) / 2 to (it.west + it.east) / 2 } }
-            if (here != null) LiveRunMap(remember(s.route) { RouteGeometry.of(s.route) }, here, s.here != null, Modifier.fillMaxSize(), board = areas, way = remember(s.way?.line) { s.way?.let { RouteGeometry.of(decodePolyline(it.line)) } }, other = s.race?.at?.takeIf { s.race?.done == false })
-            Row(
-                Modifier.align(Alignment.TopStart).windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal))
-                    .padding(horizontal = 16.dp, vertical = 10.dp),
-                horizontalArrangement = Arrangement.spacedBy(10.dp),
-            ) {
-                BackButton(onBack)
-                if (s.phase == RecordPhase.PAUSED) TopPill(stringResource(if (s.auto) Res.string.record_auto_paused else Res.string.record_paused))
-                else if (!s.found && access.allowed() && !s.saving && finished == null) TopPill(stringResource(Res.string.record_finding))
-                else s.here?.let { at -> areas?.let { b -> remember(b, at) { b.at(at.first, at.second) }?.let { AreaPill(it.area, b) } } }
+    val waits = finished as? Finished.Waiting
+    when {
+        s.active || s.saving -> RunningPage(s, units, pulse.bpm.takeIf { pulse.connected }, zones, board, vm, onBack) { throwAway = true }
+        waits != null -> Kept(waits, units, onBack)
+        else -> Column(Modifier.fillMaxSize().background(FitColors.Ground)) {
+            Box(Modifier.weight(1f).fillMaxWidth().background(MapColors.Block)) {
+                RecordMap(s, board, Modifier.fillMaxSize())
+                Row(
+                    Modifier.align(Alignment.TopStart).windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal))
+                        .padding(horizontal = 16.dp, vertical = 10.dp),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                ) {
+                    BackButton(onBack)
+                    if (!s.found && access.allowed() && finished == null) TopPill(stringResource(Res.string.record_finding))
+                    else s.here?.let { at -> board?.takeIf { s.sport == Sport.RUNNING }?.let { b -> remember(b, at) { b.at(at.first, at.second) }?.let { AreaPill(it.area, b) } } }
+                }
             }
-        }
-        Column(
-            Modifier.fillMaxWidth().windowInsetsPadding(WindowInsets.navigationBars).padding(20.dp).widthIn(max = 560.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp),
-        ) {
-            when {
-                s.active || s.saving -> {
-                    s.cheer?.let { Text(LiveTalk.line(it).resolve(), Modifier.testTag(TestTags.LIVE_CHEER), style = MaterialTheme.typography.titleLarge, color = FitColors.Accent) }
-                    s.race?.let { RaceCard(it) }
-                    s.way?.takeIf { s.race == null || !it.done }?.let { WayCard(it, units) }
-                    s.guide?.let { GuideCard(it, s, units, pulse.bpm, zones, vm::timerMs, vm::nextStep) }
-                    Numbers(s, units, pulse.bpm.takeIf { pulse.connected }, vm::timerMs)
-                    Buttons(s, vm) { throwAway = true }
-                }
-                finished == Finished.Waiting -> {
-                    Text(stringResource(Res.string.record_kept), Modifier.testTag(TestTags.RECORD_KEPT), style = MaterialTheme.typography.titleLarge)
-                    SmallNote(stringResource(Res.string.record_kept_line))
-                    FitPrimaryButton(stringResource(Res.string.record_done), onBack, Modifier.fillMaxWidth())
-                }
-                else -> {
-                    val sports = RecordSports.map { it.name to stringResource(sportName(it)) }
-                    FitSegments(sports, s.sport.name, { n -> vm.pick(Sport.valueOf(n)) }, container = FitColors.Raised)
-                    RecordToday(vm, s, units, pulse)
-                    rememberRecordingRisk()?.let { risk ->
-                        Row(Modifier.testTag(TestTags.RECORD_RISK), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                            Text(stringResource(risk.text), Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
-                            FitSecondaryButton(stringResource(risk.button), risk.open)
-                        }
+            Column(
+                Modifier.fillMaxWidth().windowInsetsPadding(WindowInsets.navigationBars).padding(20.dp).widthIn(max = 560.dp),
+                verticalArrangement = Arrangement.spacedBy(16.dp),
+            ) {
+                val sports = RecordSports.map { it.name to stringResource(sportName(it)) }
+                FitSegments(sports, s.sport.name, { n -> vm.pick(Sport.valueOf(n)) }, container = FitColors.Raised)
+                RecordToday(vm, s, units, pulse)
+                rememberRecordingRisk()?.let { risk ->
+                    Row(Modifier.testTag(TestTags.RECORD_RISK), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        Text(stringResource(risk.text), Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
+                        FitSecondaryButton(stringResource(risk.button), risk.open)
                     }
-                    if (refused) SmallNote(stringResource(Res.string.record_refused))
-                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                        if (access.allowed()) {
-                            FitPrimaryButton(stringResource(Res.string.record_start), vm::start, Modifier.weight(1f).testTag(TestTags.RECORD_START))
-                        } else {
-                            FitPrimaryButton(stringResource(Res.string.record_allow), access.ask, Modifier.weight(1f).testTag(TestTags.RECORD_ALLOW))
-                        }
-                        RoundButton(FitIcons.Settings, stringResource(Res.string.record_options), { options = true }, Modifier.size(56.dp).testTag(TestTags.RECORD_OPTIONS), container = FitColors.Raised)
+                }
+                if (refused) SmallNote(stringResource(Res.string.record_refused))
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    if (access.allowed()) {
+                        FitPrimaryButton(stringResource(Res.string.record_start), vm::start, Modifier.weight(1f).testTag(TestTags.RECORD_START))
+                    } else {
+                        FitPrimaryButton(stringResource(Res.string.record_allow), access.ask, Modifier.weight(1f).testTag(TestTags.RECORD_ALLOW))
                     }
+                    RoundButton(FitIcons.Settings, stringResource(Res.string.record_options), { options = true }, Modifier.size(56.dp).testTag(TestTags.RECORD_OPTIONS), container = FitColors.Raised)
                 }
             }
         }
@@ -315,54 +279,16 @@ private fun sportName(sport: Sport) = when (sport) {
     else -> Res.string.record_run
 }
 
+/** Finished without a connection: what it was, and that it waits. */
 @Composable
-private fun Numbers(s: RecordState, units: UnitSystem, bpm: Int?, timer: () -> Long) {
-    // The seconds move here only, so the map and the rest don't draw with them.
-    var ms by remember { mutableLongStateOf(timer()) }
-    LaunchedEffect(s.runningSince, s.timerMs) {
-        while (true) {
-            ms = timer()
-            if (s.runningSince == null) break
-            delay((1000 - ms % 1000).milliseconds)
-        }
+private fun Kept(run: Finished.Waiting, units: UnitSystem, onDone: () -> Unit) = Column(
+    Modifier.fillMaxSize().background(FitColors.Ground).windowInsetsPadding(WindowInsets.safeDrawing).padding(20.dp),
+    verticalArrangement = Arrangement.spacedBy(16.dp),
+) {
+    Column(Modifier.weight(1f).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        Numbers(remember(run) { RecordState(sport = run.sport, distanceM = run.distanceM, timerMs = run.timerMs, speedMps = null) }, units, null, { run.timerMs }, now = false)
+        Text(stringResource(Res.string.record_kept), Modifier.padding(top = 26.dp).testTag(TestTags.RECORD_KEPT), style = MaterialTheme.typography.titleLarge)
+        SmallNote(stringResource(Res.string.record_kept_line))
     }
-    val meters = s.distanceM / if (units == UnitSystem.IMPERIAL) Units.METERS_PER_MILE else Units.METERS_PER_KM
-    val hundredths = (meters * 100).toLong()
-    val distance = UiText.Number("${hundredths / 100}.${(hundredths % 100).toString().padStart(2, '0')}")
-    Text(
-        ActivityFormat.distanceUnit(distance, units).resolve(), Modifier.testTag(TestTags.RECORD_DISTANCE),
-        style = MaterialTheme.typography.displayLarge, maxLines = 1,
-    )
-    val average = if (ms > 0 && s.distanceM >= MIN_FOR_AVERAGE_M) s.distanceM * 1000 / ms else null
-    val unit = ActivityFormat.paceOrSpeedUnit(s.sport, units).resolve()
-    @Composable
-    fun speed(mps: Double?) = ActivityFormat.paceOrSpeedNumber(s.sport, mps, units)?.resolve() ?: "–"
-    StatGrid(
-        listOf(
-            StatValue(ActivityFormat.duration((ms / 1000).toDouble()).orEmpty(), stringResource(Res.string.record_time)),
-            StatValue(speed(s.speedMps), stringResource(Res.string.record_now, unit)),
-            if (bpm != null) StatValue(bpm.toString(), stringResource(Res.string.record_heart)) else StatValue(speed(average), stringResource(Res.string.record_average, unit)),
-        ),
-    )
+    FitPrimaryButton(stringResource(Res.string.record_done), onDone, Modifier.fillMaxWidth())
 }
-
-@Composable
-private fun Buttons(s: RecordState, vm: RecordViewModel, onDiscard: () -> Unit) {
-    if (s.phase == RecordPhase.RUNNING) {
-        FitSecondaryButton(stringResource(Res.string.record_pause), vm::pause, Modifier.fillMaxWidth().testTag(TestTags.RECORD_PAUSE))
-        return
-    }
-    // Nothing measured, nothing to keep.
-    val worth = s.distanceM > 0
-    Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-        if (s.auto) FitSecondaryButton(stringResource(Res.string.record_stay), vm::pause, Modifier.weight(1f).testTag(TestTags.RECORD_PAUSE), enabled = !s.saving)
-        else FitSecondaryButton(stringResource(Res.string.record_resume), vm::resume, Modifier.weight(1f).testTag(TestTags.RECORD_RESUME), enabled = !s.saving)
-        FitPrimaryButton(stringResource(Res.string.record_finish), vm::finish, Modifier.weight(1f).testTag(TestTags.RECORD_FINISH), enabled = worth || s.saving, loading = s.saving)
-    }
-    if (!s.saving) {
-        TextButton(onDiscard, Modifier.fillMaxWidth().testTag(TestTags.RECORD_DISCARD)) { Text(stringResource(Res.string.record_discard), color = FitColors.Muted) }
-    }
-}
-
-/** Before that, an average says nothing. */
-private const val MIN_FOR_AVERAGE_M = 100.0

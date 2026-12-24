@@ -315,6 +315,11 @@
     <string name="record_average">mesatarja, %1$s</string>
     <string name="record_pause">Pauzë</string>
     <string name="record_resume">Vazhdo</string>
+    <string name="record_lock">Kyçe faqen</string>
+    <string name="record_unlock">Mbaje shtypur për ta çkyçur</string>
+    <string name="record_show_map">Shfaq hartën</string>
+    <string name="record_show_road">Shfaq rrugën</string>
+    <string name="way_saves">E shpëton këtë rrugë</string>
     <string name="record_finish">Përfundo</string>
     <string name="record_discard">Hidhe</string>
     <string name="record_discard_title">Ta hedhim këtë regjistrim?</string>
@@ -1542,6 +1547,16 @@
     <string name="arrived_done">Punë e mirë!</string>
     <string name="arrived_see">Shihe</string>
     <string name="arrived_add">Shto foto</string>
+    <plurals name="after_took">
+        <item quantity="one">More një rrugë</item>
+        <item quantity="other">More %1$d rrugë</item>
+    </plurals>
+    <string name="after_also_saved">Dhe shpëtove %1$s</string>
+    <string name="after_saved">Shpëtove %1$s</string>
+    <string name="after_share">Shpërndaje</string>
+    <string name="after_points">pikë</string>
+    <string name="after_add">Shto një titull a një foto</string>
+    <string name="after_whole">I gjithë vrapimi</string>
     <string name="notify_arrivals_name">Më njofto kur vjen një vrapim</string>
     <string name="feed_hidden">Jo në lajme</string>
     <string name="feed_put_back">Ktheje në lajme</string>

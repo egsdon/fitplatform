@@ -20,6 +20,7 @@ import androidx.lifecycle.viewModelScope
 import io.fitplatform.contracts.api.activity.Sport
 import io.fitplatform.contracts.api.profile.UnitSystem
 import io.fitplatform.contracts.api.streets.StreetRunDto
+import io.fitplatform.contracts.api.streets.TakenStreetDto
 import io.fitplatform.contracts.api.streets.TownStreetsDto
 import io.fitplatform.contracts.api.streets.WonAreaDto
 import io.fitplatform.designsystem.FitColors
@@ -34,7 +35,6 @@ import io.fitplatform.designsystem.StatValue
 import io.fitplatform.domain.ActivityRepository
 import io.fitplatform.domain.ActivitySummary
 import io.fitplatform.domain.ProfileRepository
-import io.fitplatform.domain.StreetsRepository
 import io.fitplatform.shared.UiText
 import io.fitplatform.shared.rank.RankMath
 import io.fitplatform.shared.reminders.ArrivalNoteRow
@@ -60,11 +60,9 @@ import io.fitplatform.shared.ui.TestTags
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
-import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
-import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
@@ -97,43 +95,21 @@ data class Won(val points: Int = 0, val streets: StreetRunDto? = null, val areas
     }
 }
 
-/** [ask]: whether the town is asked for again here; the run's own page does that already. */
-class RunDoneViewModel(id: String, ask: Boolean, activities: ActivityRepository, streets: StreetsRepository, news: RunNews, profiles: ProfileRepository) : ViewModel() {
-    private val run = activities.observe().map { all -> all.firstOrNull { it.id == id } }.distinctUntilChanged()
-
-    val done: StateFlow<Arrived?> = combine(run, profiles.observe()) { run, p ->
-        if (run == null) return@combine null
-        val units = p?.unitSystem ?: UnitSystem.METRIC
-        Arrived(run, if (run.sport == Sport.RUNNING) news.special(run, activities.observe().first(), units) else null, news.joke(run), units, listOf(run))
-    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
-
-    /** The points at once, the streets and areas once the server has them. */
-    val won: StateFlow<Won> = combine(run, streets.observe()) { run, town -> run?.let { Won.of(it, town) } ?: Won() }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), Won())
-
-    init {
-        if (ask) viewModelScope.launch { if (activities.cachedSummary(id)?.let { it.sport == Sport.RUNNING && it.polyline != null } == true) streets.refresh() }
-    }
-}
-
-/** Over the page of a run that was just recorded. */
-@Composable
-internal fun RunDoneSheet(id: String, onAdd: () -> Unit, onDismiss: () -> Unit) {
-    val done by koinViewModel<RunDoneViewModel>(key = "done-$id") { parametersOf(id, false) }.done.collectAsStateWithLifecycle()
-    done?.let { ArrivedSheet(it, onSee = {}, onAdd, onDismiss, ask = false) }
-}
-
 /** What it brought, the largest first; only what there is. */
 @Composable
-private fun WonPart(won: Won, run: ActivitySummary, units: UnitSystem) {
-    if (won.points > 0) RollingText(pluralStringResource(Res.plurals.run_points, won.points, won.points), Modifier.testTag(TestTags.RUN_WON), style = MaterialTheme.typography.headlineMedium, color = FitColors.Accent)
+internal fun WonRows(won: Won, took: List<TakenStreetDto>, run: ActivitySummary, units: UnitSystem) {
     val streets = won.streets
-    if (streets == null && won.areas.isEmpty()) return
+    if (streets == null && won.areas.isEmpty() && took.isEmpty()) return
     // Areas along one long street are named after it alike.
     val rows = remember(won) { won.areas.groupBy { it.name to it.from }.values.sortedByDescending { it.size } }
     val more = rows.drop(AREAS).sumOf { it.size }
     Column(Modifier.testTag(TestTags.RUN_WON + "-streets")) {
-        rows.take(AREAS).forEachIndexed { i, same ->
+        took.forEachIndexed { i, t ->
             if (i > 0) RowLine()
+            FitRow(t.name, remark = t.from?.let { stringResource(Res.string.won_from, it) }, titleColor = FitColors.Accent, value = stringResource(Res.string.area_yours))
+        }
+        rows.take(AREAS).forEachIndexed { i, same ->
+            if (i > 0 || took.isNotEmpty()) RowLine()
             FitRow(
                 same.first().name ?: stringResource(Res.string.area_none), remark = same.first().from?.let { stringResource(Res.string.won_from, it) }, titleColor = FitColors.Accent,
                 value = if (same.size == 1) stringResource(Res.string.area_yours) else pluralStringResource(Res.plurals.territory_count, same.size, same.size),
@@ -144,7 +120,7 @@ private fun WonPart(won: Won, run: ActivitySummary, units: UnitSystem) {
             FitRow(pluralStringResource(Res.plurals.won_more, more, more))
         }
         if (streets != null) {
-            if (rows.isNotEmpty()) RowLine()
+            if (rows.isNotEmpty() || took.isNotEmpty()) RowLine()
             // The town's streets are measured in pieces: never more of them than the run was long.
             FitRow(
                 stringResource(Res.string.streets_new), value = ActivityFormat.distanceShort(minOf(streets.newM.toDouble(), run.distanceM ?: Double.MAX_VALUE), units).resolve(),
@@ -156,11 +132,11 @@ private fun WonPart(won: Won, run: ActivitySummary, units: UnitSystem) {
 
 private const val AREAS = 3
 
-/** Once, when a run came in from a watch or was just recorded: what it was, and the moment to give it a title or a photo. */
+/** Once, when a run came in from a watch: what it was, and the moment to give it a title or a photo. */
 @Composable
-internal fun ArrivedSheet(a: Arrived, onSee: () -> Unit, onAdd: () -> Unit, onDismiss: () -> Unit, ask: Boolean = true) {
+internal fun ArrivedSheet(a: Arrived, onSee: () -> Unit, onAdd: () -> Unit, onDismiss: () -> Unit) {
     val run = a.run
-    val won by koinViewModel<RunDoneViewModel>(key = "done-${run.id}") { parametersOf(run.id, ask) }.won.collectAsStateWithLifecycle()
+    val after by koinViewModel<AfterRunViewModel>(key = "after-${run.id}") { parametersOf(run.id) }.state.collectAsStateWithLifecycle()
     FitSheet(
         stringResource(if (run.sport == Sport.RUNNING) Res.string.arrived_run else Res.string.arrived_done), onDismiss, subtitle = a.joke?.resolve(),
         buttons = { sheet ->
@@ -175,9 +151,10 @@ internal fun ArrivedSheet(a: Arrived, onSee: () -> Unit, onAdd: () -> Unit, onDi
                 Text(run.name.ifBlank { ActivityFormat.sportLabel(run.sport).resolve() }, style = MaterialTheme.typography.titleLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
             val size = ActivityFormat.size(run, a.units)?.let { StatValue(it.resolve(), stringResource(if ((run.distanceM ?: 0.0) > 0) Res.string.detail_distance else Res.string.detail_time)) }
-            WonPart(won, run, a.units)
+            if (after.points > 0) RollingText(pluralStringResource(Res.plurals.run_points, after.points, after.points), Modifier.testTag(TestTags.RUN_WON), style = MaterialTheme.typography.headlineMedium, color = FitColors.Accent)
+            WonRows(after.won, after.streets.took, run, a.units)
             StatGrid((listOfNotNull(size) + mainStats(run, a.units)).take(3), style = MaterialTheme.typography.titleLarge)
-            if (ask) ArrivalNoteRow()
+            ArrivalNoteRow()
         }
     }
 }

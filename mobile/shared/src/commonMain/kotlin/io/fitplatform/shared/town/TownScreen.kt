@@ -163,7 +163,7 @@ internal fun TownScreen(
     val loose = town?.territory?.loose.orEmpty()
     val signs = remember(loose, loop, settled) { if (settled) Signs.pick(loose, loop?.route?.saves.orEmpty()) else loose.take(1) }
     FitPage(
-        picture = true, handle = false,
+        picture = true, words = true, handle = false,
         top = {
             if (shape != null && town != null) TownTop(shape, signs, loop?.line, settled, onOpenStreet, onOpenMap) { Held(town, s.units) }
             else DarkTownTop(looking = town?.status == StreetsStatus.LOOKING) {

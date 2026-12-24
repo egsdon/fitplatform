@@ -109,7 +109,7 @@ fun SkyScene(
     runner: SkyRunner? = null,
     /** How far of the width the way has been gone, read as it is drawn: solid lines and the spot that [SkyDot.ends] stop there. Null for all of it. */
     gone: (() -> Float)? = null,
-    /** Words stand on the left of the sky, down to here over the bottom: no star or bright snowflake next to them, which would read as a full stop, and no cloud behind them. */
+    /** Words stand on the left of the sky, down to here over the bottom: no star or bright snowflake next to them, which would read as a full stop, and no cloud, sun or moon behind them. */
     wordsDownTo: Dp? = null,
 ) {
     val seconds = skySeconds(living)
@@ -137,9 +137,9 @@ fun SkyScene(
             val beam = Brush.horizontalGradient(0f to LampColor, 1f to Color.Transparent, startX = 0f, endX = 58 * dp)
             val starry = if (clear) dark else dark * 0.15f
             val sunAlong = time.sun
-            val sun = Offset((hills.margin.value + sunAlong * (w - 2 * hills.margin.value)) * dp, (h - hills.horizon.value - arc(sunAlong) * hills.sunHeight.value) * dp)
+            val sun = Offset(acrossSky(sunAlong, w, hills.margin.value, wordsDownTo != null) * dp, (h - hills.horizon.value - arc(sunAlong) * hills.sunHeight.value) * dp)
             val sunShows = (clear || weather == SkyWeather.CLOUDS) && sunAlong in -0.3f..1.3f
-            val moonAt = time.moon?.let { k -> Offset((hills.margin.value + 14 + k * (w - 2 * hills.margin.value - 28)) * dp, (h - hills.horizon.value - arc(k) * hills.sunHeight.value) * dp) }
+            val moonAt = time.moon?.let { k -> Offset(acrossSky(k, w, hills.margin.value + 14, wordsDownTo != null) * dp, (h - hills.horizon.value - arc(k) * hills.sunHeight.value) * dp) }
             val moonRadius = hills.sunRadius.toPx() * 0.7f
             val moonShape = moonPath(time.moonAge, moonRadius)
             val moonAlpha = if (clear) dark else dark * 0.4f
@@ -297,6 +297,12 @@ private fun pines(ridge: Ridge, w: Float, h: Float, dp: Float) = Path().apply {
         close()
         i++
     }
+}
+
+/** Where the sun or the moon stands, [along] its way from 0 to 1, on a sky [width] wide. Beside [words] it keeps to the right of them. */
+internal fun acrossSky(along: Float, width: Float, margin: Float, words: Boolean): Float {
+    val from = if (words) 0.76f * width else margin
+    return from + along * (width - margin - from)
 }
 
 /** The lit part of the moon around the origin, as it really is that night; left and right swap as it wanes. */

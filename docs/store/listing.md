@@ -30,12 +30,12 @@ The text names only features that work today. Automatic Garmin sync and the AI c
 > - Built from your recent running, the days you can train and how hard you want it, and changed with you as you go.
 > - Base, build and peak phases, recovery weeks and a taper.
 > - Weekly volume and long runs grow within safe limits.
-> - Paces come from a recent race or best effort, or heart-rate zones when there's none.
+> - Paces come from your last weeks of running or are picked by you, or the plan goes by heart rate.
 > - Move, skip or change any workout. Your runs are matched to planned workouts, with a step-by-step comparison.
 >
 > **Progress**
 > - Weekly volume, consistency and training load over the last weeks.
-> - A VO2max estimate and race predictions.
+> - A VO2max estimate.
 > - Every number says whether it was measured by your device, calculated by the app, or entered by you. Nothing is made up.
 >
 > **Yours to keep**

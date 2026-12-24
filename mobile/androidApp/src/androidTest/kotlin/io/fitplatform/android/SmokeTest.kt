@@ -234,7 +234,7 @@ class SmokeTest {
         compose.onNodeWithTag(TestTags.WELCOME_GO).performClick()
         waitFor("People after the welcome page", TIMEOUT_MS) { runCatching { scrollTo(TestTags.FRIENDS_INVITE) }.isSuccess }
         compose.onNodeWithTag(TestTags.BACK).performClick()
-        waitUntilListHolds(TestTags.HOME_TODAY, "Town for the new account")
+        waitUntilListHolds(TestTags.planGoal("FIVE_K"), "Plan for the new account")
         openProfile()
         openAccount()
         // Export asks first: a stray tap starts nothing.

@@ -30,6 +30,14 @@ class SkyTest {
     }
 
     @Test
+    fun `the sun and the moon keep to the right of words`() {
+        assertEquals(20f, acrossSky(0f, 400f, 20f, words = false))
+        assertEquals(380f, acrossSky(1f, 400f, 20f, words = false))
+        for (k in listOf(0f, 0.3f, 1f)) assertTrue(acrossSky(k, 400f, 20f, words = true) in 300f..380f)
+        assertTrue(acrossSky(0.2f, 400f, 20f, words = true) < acrossSky(0.8f, 400f, 20f, words = true), "still on their way")
+    }
+
+    @Test
     fun `the moon comes after sunset and goes at sunrise over midnight`() {
         assertNull(winter(12f).moon)
         assertNull(winter(16.5f).moon)

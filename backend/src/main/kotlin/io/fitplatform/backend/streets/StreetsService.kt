@@ -130,11 +130,11 @@ class StreetsRepository(private val jdbc: JdbcClient) {
     fun isTheirs(userId: UUID, run: UUID): Boolean =
         jdbc.sql("select 1 from activity where id = :a and user_id = :u and deleted_at is null").param("a", run).param("u", userId).query(Int::class.java).optional().isPresent
 
-    /** Who plays in a town, and those whose town isn't known. */
-    fun players(cityId: String): List<PlayerRow> = jdbc.sql(
+    /** Who plays for the streets of a town, or with [ranked] is in its ranking, and those whose town isn't known. */
+    fun players(cityId: String, ranked: Boolean): List<PlayerRow> = jdbc.sql(
         """
         select p.user_id, p.display_name, p.timezone, p.door, t.city_id, t.changed from runner_town t join user_profile p on p.user_id = t.user_id
-        where p.share_streets and (t.city_id = :c or t.city_id is null) order by p.user_id
+        where p.${if (ranked) "share_rank" else "share_streets"} and (t.city_id = :c or t.city_id is null) order by p.user_id
         """,
     ).param("c", cityId).query { rs, _ -> PlayerRow(rs.uuid("user_id"), rs.getString("display_name"), rs.getString("timezone"), rs.getString("city_id"), rs.getLong("changed"), rs.uuid("door")) }.list()
 
@@ -253,9 +253,9 @@ class StreetsService(
         return dto.copy(territory = standing(userId, mine).territory)
     }
 
-    /** Who plays for the streets of this town. */
-    fun players(cityId: String): List<PlayerRow> {
-        val rows = repo.players(cityId)
+    /** Who plays for the streets of this town, or with [ranked] is in its ranking. */
+    fun players(cityId: String, ranked: Boolean = false): List<PlayerRow> {
+        val rows = repo.players(cityId, ranked)
         val unknown = rows.filter { it.city == null }.ifEmpty { return rows }
         val runs = repo.runs(unknown.map { it.id }, null)
         val towns = unknown.associate { it.id to runs[it.id]?.let(::town)?.id }

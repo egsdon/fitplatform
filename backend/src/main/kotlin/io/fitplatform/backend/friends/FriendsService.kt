@@ -182,9 +182,10 @@ class FriendsService(
         val crew = crews.of(userId)
         val photos = repo.photos(all.map { it.first })
         val days = runs.days(userId, all.map { it.first })
+        val points = points.of(all.map { it.first })
         return FriendsDto(
             all.map { (id, name) ->
-                val p = points.of(id)
+                val p = points.getValue(id)
                 FriendDto(id.toString(), name, p.month, p.week, you = id == userId, photo = photos[id], days = days[id])
             }.sortedWith(compareByDescending<FriendDto> { it.weekPoints }.thenByDescending { it.points }.thenBy { it.name }),
             invites.opensAccounts(userId),

@@ -4,7 +4,6 @@ import io.fitplatform.backend.common.instant
 import io.fitplatform.backend.common.toOffsetDateTime
 import io.fitplatform.backend.common.userId
 import io.fitplatform.backend.common.uuid
-import io.fitplatform.backend.profile.ProfileRepository
 import io.fitplatform.backend.safety.Blocks
 import io.fitplatform.backend.streets.StreetsService
 import io.fitplatform.contracts.api.ApiPaths
@@ -47,20 +46,22 @@ class TownRankRepository(private val jdbc: JdbcClient) {
         jdbc.sql("update user_profile set share_rank = :on where user_id = :u").param("on", on).param("u", userId).update()
     }
 
-    /** Everyone who joined, in any town, with their name. */
-    fun runners(): List<Pair<UUID, String>> =
-        jdbc.sql("select user_id, display_name from user_profile where share_rank order by user_id").query { rs, _ -> rs.uuid("user_id") to rs.getString("display_name") }.list()
+    /** The clock of each of [of]; UTC for one nobody knows. */
+    fun zones(of: Collection<UUID>): Map<UUID, TimeZone> = jdbc.sql("select user_id, timezone from user_profile where user_id = any(cast(:of as uuid[]))")
+        .param("of", of.joinToString(",", "{", "}")).query { rs, _ -> rs.uuid("user_id") to rs.getString("timezone") }.list()
+        .associate { (id, zone) -> id to (zone?.let { runCatching { TimeZone.of(it) }.getOrNull() } ?: TimeZone.UTC) }
 
-    /** What counts for points of the runs since [from]; those without an offset of their own are read in [zone]. */
-    fun runs(userId: UUID, from: Instant, zone: TimeZone): List<PointRun> = jdbc.sql(
+    /** What counts for points of the runs since [from] of everyone in [zones]; those without an offset of their own are read by their runner's clock. */
+    fun runs(zones: Map<UUID, TimeZone>, from: Instant): Map<UUID, List<PointRun>> = jdbc.sql(
         """
-        select start_at, utc_offset_s, moving_s, elapsed_s, avg_speed_mps from activity
-        where user_id = :u and sport = 'RUNNING' and source <> 'MANUAL' and deleted_at is null and start_at >= :from
+        select user_id, start_at, utc_offset_s, moving_s, elapsed_s, avg_speed_mps from activity
+        where user_id = any(cast(:of as uuid[])) and sport = 'RUNNING' and source <> 'MANUAL' and deleted_at is null and start_at >= :from
         """,
-    ).param("u", userId).param("from", from.toOffsetDateTime()).query { rs, _ ->
-        val at = (rs.getObject("utc_offset_s") as Int?)?.let { UtcOffset(seconds = it).asTimeZone() } ?: zone
-        listOfNotNull(PointRun.of(rs.instant("start_at").toLocalDateTime(at), rs.getObject("moving_s") as Double?, rs.getObject("elapsed_s") as Double?, rs.getObject("avg_speed_mps") as Double?))
-    }.list().flatten()
+    ).param("of", zones.keys.joinToString(",", "{", "}")).param("from", from.toOffsetDateTime()).query { rs, _ ->
+        val id = rs.uuid("user_id")
+        val at = (rs.getObject("utc_offset_s") as Int?)?.let { UtcOffset(seconds = it).asTimeZone() } ?: zones.getValue(id)
+        id to PointRun.of(rs.instant("start_at").toLocalDateTime(at), rs.getObject("moving_s") as Double?, rs.getObject("elapsed_s") as Double?, rs.getObject("avg_speed_mps") as Double?)
+    }.list().groupBy({ it.first }, { it.second }).mapValues { (_, runs) -> runs.filterNotNull() }
 }
 
 /** [month] is the last 28 days, what a rank goes by; [week] is since Monday. */
@@ -68,30 +69,34 @@ data class PointsNow(val month: Int, val week: Int)
 
 /** A runner's points now, by their own clock, as their phone counts them. */
 @Service
-class RunnerPoints(private val repo: TownRankRepository, private val profiles: ProfileRepository, private val clock: Clock) {
-    fun of(userId: UUID): PointsNow = with(userId) { points, today -> PointsNow(points.on(today), points.week(today)) }
+class RunnerPoints(private val repo: TownRankRepository, private val clock: Clock) {
+    fun of(userId: UUID): PointsNow = of(listOf(userId)).getValue(userId)
+
+    /** Asks the database as often for many as for one. */
+    fun of(runners: Collection<UUID>): Map<UUID, PointsNow> = with(runners) { points, today -> PointsNow(points.on(today), points.week(today)) }
 
     /** Those of each of the last [weeks] finished weeks, the newest first; more than 4 would reach past what is read. */
-    fun finished(userId: UUID, weeks: Int): List<Int> = with(userId) { points, today ->
+    fun finished(userId: UUID, weeks: Int): List<Int> = with(listOf(userId)) { points, today ->
         val sunday = Challenges.monday(today).minus(DatePeriod(days = 1))
         (0 until weeks).map { points.week(sunday.minus(DatePeriod(days = 7 * it))) }
-    }
+    }.getValue(userId)
 
     /** The most there were on any day of [season], one that is over. */
     fun best(userId: UUID, season: Season): Int {
         val zone = zone(userId)
         // The challenges of its first week look at the weeks before.
         val from = season.start.minus(DatePeriod(days = Points.LOOKS_BACK_DAYS - Points.DAYS)).atStartOfDayIn(zone)
-        return Points(repo.runs(userId, from, zone), season.last).bySeason().firstOrNull { it.first == season }?.second ?: 0
+        return Points(repo.runs(mapOf(userId to zone), from)[userId].orEmpty(), season.last).bySeason().firstOrNull { it.first == season }?.second ?: 0
     }
 
-    fun zone(userId: UUID): TimeZone = profiles.find(userId)?.timezone?.let { runCatching { TimeZone.of(it) }.getOrNull() } ?: TimeZone.UTC
+    fun zone(userId: UUID): TimeZone = repo.zones(listOf(userId))[userId] ?: TimeZone.UTC
 
-    private fun <T> with(userId: UUID, use: (Points, LocalDate) -> T): T {
-        val zone = zone(userId)
+    private fun <T> with(runners: Collection<UUID>, use: (Points, LocalDate) -> T): Map<UUID, T> {
+        val known = repo.zones(runners)
+        val zones = runners.associateWith { known[it] ?: TimeZone.UTC }
         val now = clock.instant().toKotlinInstant()
-        val today = now.toLocalDateTime(zone).date
-        return use(Points(repo.runs(userId, now - Points.LOOKS_BACK_DAYS.days, zone), today), today)
+        val runs = repo.runs(zones, now - Points.LOOKS_BACK_DAYS.days)
+        return zones.mapValues { (id, zone) -> now.toLocalDateTime(zone).date.let { today -> use(Points(runs[id].orEmpty(), today), today) } }
     }
 }
 
@@ -107,10 +112,11 @@ class TownRankService(
         val town = streets.townOf(userId) ?: return TownRankDto(joined = repo.joined(userId))
         if (!repo.joined(userId)) return TownRankDto(town.name)
         val hidden = blocks.hidden(userId)
-        val runners = repo.runners().filter { (id, _) -> id == userId || id !in hidden && streets.townOf(id)?.id == town.id }
+        val runners = streets.players(town.id, ranked = true).filter { it.id == userId || it.id !in hidden }
+        val points = points.of(runners.map { it.id })
         return TownRankDto(
             town.name, joined = true,
-            runners = runners.map { (id, name) -> TownRunnerDto(name, points.of(id).month, you = id == userId, id = id.toString()) }.sortedWith(compareByDescending<TownRunnerDto> { it.points }.thenBy { it.name }),
+            runners = runners.map { TownRunnerDto(it.name, points.getValue(it.id).month, you = it.id == userId, id = it.id.toString()) }.sortedWith(compareByDescending<TownRunnerDto> { it.points }.thenBy { it.name }),
         )
     }
 

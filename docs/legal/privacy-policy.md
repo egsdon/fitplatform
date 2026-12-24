@@ -19,7 +19,7 @@ In short:
 - **From your phone's health app** (Apple Health or Health Connect), only if you switch it on: sleep, heart rate variability, resting heart rate, steps and weight by day, and activities other watches recorded.
 - **Your training:** plans, workouts, how hard they felt, whether something hurts, strength sets, shoes, journeys and letters to yourself.
 - **Safety link**, only if you make one: how your run goes and where you were last. It is gone 24 hours after the run.
-- **Friends:** who follows you and whom you follow, your crew, cheers, comments, races and relays, segments you made, awards of past seasons, and whom you blocked. Also the bets, found treasures and birthday wishes from before these left the app.
+- **Friends:** who follows you and whom you follow, your crew, cheers, comments, races, and whom you blocked. Also what is left from before these left the app: relays, segments, awards of past seasons, bets, found treasures and birthday wishes.
 - **Reports:** what you report about someone, with their words, for whoever looks after the server.
 - **Plus:** which store you bought it in, the store's number for it, and until when it lasts. Never your card.
 - **Crash reports:** when the app stops by itself, the kind of error, where in the code it was, the app's version, and your phone's model and system, for 90 days. The app sends this by itself, so that we can fix it.

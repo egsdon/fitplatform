@@ -202,13 +202,8 @@ object ApiPaths {
     /** The workout as a FIT file, for a Garmin watch or bike computer. */
     const val SCHEDULED_WORKOUT_FIT = "$SCHEDULED_WORKOUTS/{id}/fit"
 
-    const val COACH_SNAPSHOT = "$BASE/coach/snapshot"
     const val PROGRESS = "$BASE/progress"
     const val PROGRESS_GARMIN_PREDICTIONS = "$PROGRESS/garmin-predictions"
-    const val COACH_ADAPTATIONS_RUN = "$BASE/coach/adaptations/run"
-    const val COACH_PROPOSALS = "$BASE/coach/proposals"
-    const val COACH_PROPOSAL_APPLY = "$COACH_PROPOSALS/{id}/apply"
-    const val COACH_PROPOSAL_DISMISS = "$COACH_PROPOSALS/{id}/dismiss"
 
     const val INTEGRATIONS = "$BASE/integrations"
     const val INTEGRATION_GARMIN = "$INTEGRATIONS/garmin"
@@ -248,8 +243,6 @@ object ApiPaths {
     fun planResume(id: String) = "$PLANS/$id/resume"
     fun planReshape(id: String) = "$PLANS/$id/reshape"
     fun planBreak(id: String) = "$PLAN_BREAKS/$id"
-    fun coachProposalApply(id: String) = "$COACH_PROPOSALS/$id/apply"
-    fun coachProposalDismiss(id: String) = "$COACH_PROPOSALS/$id/dismiss"
     fun scheduledWorkout(id: String) = "$SCHEDULED_WORKOUTS/$id"
     fun scheduledWorkoutFeeling(id: String) = "$SCHEDULED_WORKOUTS/$id/feeling"
     fun scheduledWorkoutSkip(id: String) = "$SCHEDULED_WORKOUTS/$id/skip"

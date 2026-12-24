@@ -26,7 +26,7 @@ Status: **proposal**, except §3.2 auth and profile (**implemented**, Phase 1), 
 | POST | `/auth/logout` | `{refreshToken, pushToken?}` → `204`; revokes that device's token family only, and stops pushes to `pushToken` (§3.4) |
 | GET | `/me/profile` | `ProfileDto` + `ETag: "<version>"`. HR values carry a source: `MEASURED`, `CALCULATED` or `USER_ENTERED` |
 | PUT | `/me/profile` | Full `UpdateProfileRequest` (display name, timezone, units, birth date, sex, height, weight, max/resting HR, rest days). Requires `If-Match`. Body measurements are stored and sent in metric (cm, kg); the app currently edits them in metric too, even for imperial users (imperial entry is a planned polish item). HR zones and availability arrive with the training engine (Phase 4) |
-| GET | `/me/export` | A ZIP (`Content-Disposition: attachment`) of everything stored about you: `README.txt`; `account.json` (`AccountExportDto`: account, profile, records, plans with their weeks and workouts, your own workouts, the coach's proposals and every model request); and per activity `activities/<date>_<id>.json` (`ExportedActivityDto`: the detail and every recorded sample) plus the file you imported, as uploaded. Streamed, never held in memory. Not included: the password hash, tokens, idempotency records |
+| GET | `/me/export` | A ZIP (`Content-Disposition: attachment`) of everything stored about you: `README.txt`; `account.json` (`AccountExportDto`: account, profile, records, plans with their weeks and workouts, your own workouts); and per activity `activities/<date>_<id>.json` (`ExportedActivityDto`: the detail and every recorded sample) plus the file you imported, as uploaded. Streamed, never held in memory. Not included: the password hash, tokens, idempotency records |
 | GET, PUT | `/me/account` | `AccountDto`: email, username, phone number, since when. `PUT {phone, username?}` changes both: a phone of null or blank takes it away, a username of null leaves it (`409 USERNAME_TAKEN`); the email can't be changed |
 | PUT, DELETE | `/me/health` | Days and activities from the phone's health app: at most 40 days and 200 activities at once. Sending a day again replaces it, a known activity is skipped. `DELETE` takes the days away, activities stay |
 | GET, POST, DELETE | `/me/photo` | The profile picture, a JPEG the app has cropped: at most 1 MB and 2048 pixels a side. `POST` as multipart `file`. `GET` answers `404` without one and `304` for the `ETag` in `If-None-Match` |
@@ -111,7 +111,7 @@ Names, comments and crew names with a word from `rude-words.txt` are refused.
 | GET | `/cities?q=` | Cities whose name starts with `q`; without it, the nearest capitals |
 | GET, POST | `/plans/{id}/letter` | A letter to yourself on race day, written once. Its text is held back until that day |
 
-Every metric carries its provenance, so the UI and the coach never present an estimate as a measurement:
+Every metric carries its provenance, so the UI never presents an estimate as a measurement:
 
 ```json
 { "id": "0193…", "sport": "RUNNING", "startAt": "2026-12-13T06:31:00Z", "startTz": "Europe/Rome",
@@ -198,7 +198,7 @@ Every metric carries its provenance, so the UI and the coach never present an es
 
 | Method | Path | Notes |
 |---|---|---|
-| POST | `/plans/drafts` | Body: goal + fitness inputs → 202 `{draftId}`. The coach generates asynchronously. |
+| POST | `/plans/drafts` | Body: goal + fitness inputs → 202 `{draftId}`. |
 | GET | `/plans/drafts/{id}` | Status + generated plan (weeks + workouts) + rationale + warnings |
 | POST | `/plans/drafts/{id}/approve` | Creates the ACTIVE plan and enqueues Garmin publishing for the publish window |
 | GET | `/plans`, `/plans/{id}` | Plan with weeks and planned vs completed totals |
@@ -214,7 +214,7 @@ Every metric carries its provenance, so the UI and the coach never present an es
 | GET | `/scheduled-workouts/{id}/sync` | `{provider:"GARMIN", state, externalWorkoutId, unsupportedReasons, lastError}` |
 | POST | `/scheduled-workouts/{id}/sync/retry` | |
 
-**As built (Phase 4):** the deterministic plan generator makes plans; the coach (Phase 6) and Garmin publishing (Phase 5) come later. DTOs in `shared-contracts/api/plan`.
+**As built (Phase 4):** the deterministic plan generator makes plans; Garmin publishing (Phase 5) comes later. DTOs in `shared-contracts/api/plan`.
 
 | Method | Path | As built |
 |---|---|---|
@@ -288,18 +288,11 @@ Intents: `WARMUP, ACTIVE, RECOVERY, REST, COOLDOWN, OTHER`. Durations: `TIME, DI
 - **`WorkoutEstimator`:** duration, distance and load (Edwards, minutes × zone) for a workout, given the athlete's pace in each zone and max HR. A value it cannot work out is null with the reason (a lap-button step, no zone paces, no max HR, a work step with no target); nothing is guessed. Steps without a target are assumed easy by intent (warm-up and cool-down zone 2, recovery zone 1, rest standing).
 - **`WorkoutText`:** the workout as text in the user's units, as one line (`10 min warm-up, HR zone 2 · 6 × (1 km @ 4:15–4:25/km, 2 min recovery) · 10 min cool-down`) or as indented rows for a list.
 
-## 3.7 Coach
+## 3.7 For older apps
 
-| Method | Path | Notes |
-|---|---|---|
-| GET | `/coach/snapshot` | The athlete snapshot the coach sees, each field tagged MEASURED / CALCULATED / MISSING. Shown in the app for transparency. |
-| POST | `/coach/conversations/{id}/messages` | Chat. Answers can propose plan changes as structured `proposals[]`, applied only via `/coach/proposals/{id}/apply`. |
-| POST | `/coach/adaptations/run` | Weekly adaptive review (also runs on a schedule) → proposals |
-| POST | `/coach/proposals/{id}/apply` · `/dismiss` | |
+The app no longer has journeys to cities, a rival, battles, relays, segments, seasons or awards (24 Dec 2026). Their paths still answer, for installed apps that show them, and what is stored stays in the export: `/journeys`, `/cities`, `/friends/rival`, `/friends/crew/battles`, `/friends/crew/relay`, `/friends/season`, `/friends/awards` and `/streets/segments`. They can go once nobody runs such an app.
 
-**As built (Phase 6, snapshot).** `GET /coach/snapshot` returns `AthleteSnapshotDto` (`shared-contracts/api/coach`). Each number is a `SnapshotFact` `{value, provenance, method, note, activityIds}`: `provenance` is `MEASURED`, `CALCULATED` (`method` names the calculation, e.g. `daniels-gilbert`, `exponential-average-42d-7d`, `zone-2-runs-average`), `USER_ENTERED` or `MISSING` (no `value`; `note` says why). The unit is in the field name (`secondsPerKm`, `meters`, `bpm`). `missing[]` lists each missing fact as `{path, reason}`, e.g. `heart.maxHr`. A week without runs has no pace, and that is not listed. Conversations come with the model.
-
-**As built (Phase 6, review and proposals).** `POST /coach/adaptations/run` runs the weekly review now. It returns a `CoachProposalDto`: `status` (`PENDING`, `APPLIED`, `DISMISSED`, `STALE` with `staleReason`, or `NOTE` when nothing is to change), `summary`, `changes[]` (`{change, before, estimate}`, where `change` is `MOVE` / `REPLACE` / `SKIP` / `ADD` with a `reason`), `citations[]` (`{path, fact}` as they were), `unknowns[]` (`{path, reason}`), `basedOn`, `model` and `promptVersion`. `GET /coach/proposals` lists the latest 20. `POST /coach/proposals/{id}/apply` and `/dismiss` act on a `PENDING` one; apply is all or nothing and answers `409` when the proposal went stale. Errors: `503 COACH_NOT_CONNECTED` (no model set up), `502 COACH_UNAVAILABLE` (the model failed, or no answer kept the rules), `429 RATE_LIMITED` with `Retry-After`. The rules are in docs/05, Phase 6.
+The AI coach's paths (`/coach/…`) are gone: no app called them, and no model was ever connected. Its tables (`coach_proposal`, `coach_model_call`, `coach_weekly_review`) are empty and unused.
 
 ## 3.8 Analytics
 

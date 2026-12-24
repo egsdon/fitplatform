@@ -40,7 +40,7 @@ data class WeekOver(val monday: LocalDate, val days: List<Double>, val runs: Int
             val last = monday.minus(DatePeriod(days = 7))
             return WeekOver(
                 monday, (0..6).map { d -> its.filter { day(it) == monday.plus(DatePeriod(days = d)) }.sumOf { it.distanceM ?: 0.0 } }, its.size, its.sumOf { it.movingS ?: it.elapsedS ?: 0.0 },
-                Points(RankMath.counted(runs, zone), sunday).week(sunday), its.maxBy { it.distanceM ?: 0.0 }, runs.filter { TrainingFormat.monday(day(it)) == last }.sumOf { it.distanceM ?: 0.0 },
+                Points(RankMath.counted(runs, zone)).week(sunday), its.maxBy { it.distanceM ?: 0.0 }, runs.filter { TrainingFormat.monday(day(it)) == last }.sumOf { it.distanceM ?: 0.0 },
             )
         }
     }

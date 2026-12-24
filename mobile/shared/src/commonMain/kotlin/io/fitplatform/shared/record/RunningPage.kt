@@ -60,7 +60,7 @@ import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import io.fitplatform.contracts.api.activity.Sport
-import io.fitplatform.contracts.api.coach.HeartRateZoneDto
+import io.fitplatform.contracts.api.plan.HeartRateZoneDto
 import io.fitplatform.contracts.api.profile.UnitSystem
 import io.fitplatform.contracts.units.Units
 import io.fitplatform.designsystem.FitColors

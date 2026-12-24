@@ -60,14 +60,11 @@ class FriendsTest {
         override suspend fun invite(): Outcome<InviteDto> = Outcome.Failure(AppError.Network)
         override suspend fun add(code: String) = added
         override suspend fun remove(id: String) = get()
-        override suspend fun rival(id: String?) = get()
         override suspend fun shareRuns(on: Boolean, racing: Boolean?) = get()
         override suspend fun say(runId: String, text: String): Outcome<FriendsDto> =
             if (text == "Nice one") get() else Outcome.Failure(AppError.Validation(mapOf("text" to "Write a few words")))
         override suspend fun unsay(commentId: String) = get()
         override suspend fun ghost(runId: String): Outcome<GhostDto> = Outcome.Failure(AppError.Network)
-        override suspend fun askBattle(crewId: String) = get()
-        override suspend fun answerBattle(id: String, yes: Boolean) = get()
         override suspend fun cheer(runId: String, on: Boolean) = get()
         override suspend fun crew(id: String?) = get()
         override suspend fun startCrew(name: String): Outcome<FriendsDto> =

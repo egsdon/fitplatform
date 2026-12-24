@@ -238,54 +238,9 @@ Done: **workouts to Garmin without a cable, through intervals.icu** (backend and
 
 Next: an app on the watch that fetches the workouts itself (Connect IQ), which needs the watch's model and Garmin's SDK ([06-your-part.md](06-your-part.md), item 2b).
 
-## Phase 6: AI coach
+## Phase 6: AI coach (built, then taken out)
 
-Design rules:
-
-- **The LLM never computes or invents metrics.** The backend builds an **athlete snapshot** deterministically (weekly volume, consistency, pace trends, pace at HR, zones, VO2max, LT, load CTL/ATL/TSB, PRs, race results, compliance). Every field is tagged `MEASURED` (device/Garmin), `CALCULATED` (our formula, named), `USER_ENTERED` or `MISSING`. Missing data is passed as missing, and the prompt requires the model to say so, not guess.
-- **Structured output only.** The model returns JSON validated against a schema: plan adjustments, workout swaps, explanations. Every proposed workout passes the shared validator **and** the plan-engine guardrails (volume cap, recovery, taper). Anything violating them is rejected and regenerated or flagged.
-- The model personalizes and explains on top of the deterministic engine; it doesn't replace it. Proposals are never applied without the user's approval.
-- A weekly adaptive review compares last week's compliance and fatigue signals → proposals for upcoming workouts → (on apply) Garmin republish.
-- `CoachModel` port with an OpenAI adapter. Prompts are versioned, and every LLM call is logged with inputs and outputs for debugging (no secrets). Per-user rate limits and cost tracking.
-- **Tests:** snapshot builder (provenance correctness), guardrail rejection, schema validation, a mocked model in CI, and a small offline evaluation set of real-history scenarios run manually.
-- **Exit:** the coach builds a plan from your real history, cites its data sources, flags missing metrics, and adapts next week after a missed workout.
-
-Done: **the athlete snapshot** (backend and app). The coach's model isn't connected yet: it needs an AI provider and key, which only you can choose and pay for.
-- **`GET /coach/snapshot`:** built by fixed rules (`AthleteSnapshotBuilder`) from your profile, activities, plans and workouts. Every number is a fact tagged `MEASURED`, `CALCULATED` (with the method's name), `USER_ENTERED` or `MISSING` (with the reason, and no value). A `missing` list names each missing fact by its path.
-- **What's in it:**
-  - you: age, weight, height, sex;
-  - heart rate: max and resting with their profile source, zones from max heart rate, and lactate threshold (missing until Garmin sync);
-  - running, 8 weeks: runs, time and distance per week (measured), pace, weeks with running, runs a week, the longest run of the last 4 weeks;
-  - the trend of zone-2 pace (this 4 weeks against the 4 before);
-  - VO2max from a watch (Garmin's own, once a day has one), and a VO2max estimate and threshold pace (Daniels–Gilbert) from the best effort, race or entered result of the last 12 weeks, named;
-  - load: fitness (42-day average), fatigue (7-day), form, and weekly load, from each activity's Edwards load; activities without a load are counted and said;
-  - records; race results, measured (races on the calendar done with a run) or entered (for a plan);
-  - planned workouts of the last 4 weeks: done, skipped, missed.
-- **Coach tab** (taken out of the app with the "Map" look, Phase 7): shows the snapshot: each number in your units with where it came from (as a word, not only a color), its note, and what's not known, grouped by reason. Fetched each time the tab opens; not kept offline.
-- **Tests:** 7 builder tests (everything missing when nothing is known, profile sources, measured weeks and what a run lacks, zone-2 pace, fitness from efforts, races and entered results, load averages and notes, compliance and results), 2 API tests against real PostgreSQL with an imported run, the OpenAPI check, 4 app tests, and a Coach step in both UI smoke tests. Tried on the Android emulator against the seeded account: the fastest 5 km of its run gives a VO2max estimate and threshold pace, and every missing fact gives its reason.
-Done: **the weekly review, proposals and their rules** (backend). Everything around the model, without the model: it waits for your provider choice and key.
-- **`CoachModel` port:** one adapter per provider; none is set up. Without one, `POST /coach/adaptations/run` answers `503 COACH_NOT_CONNECTED`. Tests use a scripted model that exists only in the test code.
-- **The answer:** `CoachAnswer`, a summary, `citations` (snapshot paths it relies on), `unknowns` (missing paths it names), and `changes`: `MOVE`, `REPLACE`, `SKIP` or `ADD`, each with a reason. It is read strictly: an unknown or missing field is an error. The JSON Schema sent to the model is made from the class itself (`JsonSchemas`), so the two can't drift apart.
-- **The rules (`ProposalGuard`):**
-  - Citations must be known facts, and `unknowns` must be facts that are actually missing.
-  - Changes may touch only planned workouts from today to the end of next week, never the race, each once, within the plan. Definitions must pass the shared validator, with a length that can be known.
-  - No week may get worse than planned: running time grows to at most 1.10 × the last 4 measured weeks (not at all in recovery, taper and race weeks), and no run longer than the week's long run or the recent longest + 15 min.
-  - At most 2 hard sessions a week (none added in base, recovery, taper or race weeks), no more back-to-back demanding days, and a rest day kept.
-  - "Hard" is read from the workout itself (`WorkoutIntensity`): at least 5 minutes at threshold or faster. Unknown counts as hard.
-  - The limits for this week and next are given to the model, and the same numbers are checked.
-- **Review:** the versioned instructions (`coach/prompts/weekly-review-1.md`), the snapshot, the calendar from last Monday to next Sunday, and the week limits. An answer that fails is sent back once with what was wrong; if none passes, `502 COACH_UNAVAILABLE` and nothing is proposed.
-- **Proposals:** a passing answer is `PENDING` (or a `NOTE` when it changes nothing); a newer review makes a waiting one `STALE`. Applying it checks that each workout is unchanged since and that the rules still hold (else `STALE`, `409`), then changes the calendar all at once. Proposals can also be dismissed and listed.
-- **Call log and limits:** every call is logged (`coach_model_call`): prompt version, model, attempt, what was sent and returned, outcome, problems, tokens, cost and time. Keys are never stored, and the log is deleted with the account. Up to 5 reviews per person in 24 hours (`429` with `Retry-After`); the count is taken under a lock, before the model is asked.
-- **Tests:** 8 rule tests, 3 schema and prompt tests, 5 API tests with the scripted model (apply, retry then give up, stale and dismissed, rate limit, not connected), and the OpenAPI check.
-Done: **the weekly review in the app.**
-- **Coach tab:** a "Weekly review" card comes first. Until a model is set up it says the coach isn't connected (`modelConnected` in `GET /coach/proposals`). Once one is, "Review my week" asks for a review. The newest proposal shows its state, summary, each change in one line with its reason ("Move “Tempo” from Wed 16 Dec to Fri 18 Dec"), the facts it is based on with their source, and what it doesn't know. "Apply changes" and "Dismiss" act on a waiting one; if it went out of date meanwhile, the reason is shown and so is the proposal as it is now.
-- **Errors say what happened:** not connected, no valid answer this time, or enough reviews for today.
-- **Tests:** 3 app tests (change lines and states, cited facts named and shown as what they are, review then apply then a stale dismiss), and a review step in both UI smoke tests: the UI test server's scripted coach answers with a note. Tried on the Android emulator.
-Done: **the Monday-morning review.**
-- **When:** every hour, the server looks for whom it is Monday, from 6:00 in their own time zone (`fitplatform.coach.weekly-review-hour`). Everyone with an active plan gets a review, as if they had asked; its proposal waits on the Coach tab. Nothing runs while no model is set up.
-- **Once a week:** each person's week is claimed first (`coach_weekly_review`), so servers running side by side never review someone twice. Someone who already asked for a review that day isn't asked again. A review the model couldn't give is given back and tried the next hour; the daily limit on reviews bounds how often.
-- **Tests:** 3 (when it is due, everyone with an active plan reviewed once and not those who asked or have no plan, a failed review tried again). Tests and the UI test server turn the schedule off (`fitplatform.coach.weekly-review: false`) and run it with the time they need.
-- **Waiting for you:** an AI provider and key. Its adapter is then one class, plus a small offline set of real-history scenarios to try it on.
+A weekly review by a language model, behind rules that checked every change it proposed. No model was ever connected. The app lost its page with the "Map" look (Phase 7) and the server its part on 24 December 2026: plans adapt by fixed rules instead ([PlanAdvisor.kt](../backend/src/main/kotlin/io/fitplatform/backend/training/advice/PlanAdvisor.kt)). The code is in the history before that day.
 
 ## Phase 7: Polish and release
 
@@ -312,7 +267,7 @@ Done: **the Progress tab** (backend and app).
 - **Tests:** 5 builder tests, 1 API test, the OpenAPI check, 2 chart, 2 format and 1 view-model tests, and a Progress step in both UI smoke tests. Tried on the Android emulator.
 
 Done: **data export and account deletion** (backend and app; both app stores require deletion in the app).
-- **`GET /me/export`:** a ZIP streamed from the server: a README, `account.json` (account, profile, records, plans, workouts, the coach's proposals and every request to its model), and for each activity its detail with every sample plus the file you imported.
+- **`GET /me/export`:** a ZIP streamed from the server: a README, `account.json` (account, profile, records, plans, workouts), and for each activity its detail with every sample plus the file you imported.
 - **`POST /me/delete`:** asks for the password again, locks the account row (so an import in flight finishes first, or fails and removes its own file), deletes it with everything that cascades from it, then the stored files.
 - **App, Profile → Your data:** Export downloads to a temporary file, then the system "save as" (Android: Storage Access Framework; iOS: the Files export sheet) puts it where you choose; no storage permission. Delete account asks for your password in a dialog that says what goes; on success the app signs out and clears its offline copy.
 - **Not built yet:** deregistering from Garmin on deletion, which waits for the Garmin connection (Phase 3).
@@ -385,7 +340,7 @@ Done: **silent pushes** (backend and apps; off until the keys exist: [06-your-pa
 
 Done: **Garmin attribution**, checked against Garmin's API Brand Guidelines (version 6.30.2025):
 - Each activity names its device ("Garmin FR965") in the list, on its page, and on Home and Calendar.
-- Progress, the coach's page and a week's totals say "Insights derived in part from Garmin device-sourced data." when Garmin data went into them. The coach's model is told too.
+- Progress and a week's totals say "Insights derived in part from Garmin device-sourced data." when Garmin data went into them.
 - The export carries `attribution` on each Garmin activity.
 - The rules and where each is followed: [04-garmin-integration.md](04-garmin-integration.md) §4.7. Left for approval: the Garmin Connect tile on the connect card, and Garmin's product names ("Forerunner 965") once its API gives them.
 
@@ -416,7 +371,6 @@ Done: **the "Map" look** (app, version 0.3.0). Every screen was drawn again.
 - **Four tabs:** Today, Activities, Plan and Progress. The profile opens from the round button with your initials.
 - **Picked, not typed:** pace, distance, time, heart rate, dates, days and sport are chosen on wheels, tiles and a calendar. Only names are typed. A new workout starts from a kind (easy, long, intervals, tempo) with paces from your own runs.
 - **VO2max:** Garmin's own figure where it has one, otherwise the app's estimate, and the page says which. Holding the number shows its decimals.
-- **The coach is out of the app.** Its server part stays, switched off.
 - **Map pictures** (`RoutePicture`) are drawn once by MapLibre and kept on the phone, so lists and Today don't each run a live map. Without a connection, the route shows without streets.
 - **Tests:** the app tests, and both UI smoke tests rewritten for the new screens. The Android one also passes its accessibility checks on 320 and 360 dp wide screens; small screens with large text, and every page offline, were looked at on the emulator.
 
@@ -470,8 +424,7 @@ Done: **sleep, HRV, Body Battery, weight and heart rate zones from Garmin** (bac
   - **Run days:** the morning reminder above.
   - **After a run:** when a new run comes in, a note with its distance, time and pace. Its title says what is true from the runs saved on the phone: a new hundred km (or miles) this year, the year's longest run, the planned workout done, or else the run's name. Nothing for runs already seen in the app, for old runs that arrive late, or for other sports.
   - **Monday recap:** at 09:00 on Monday, last week's distance, runs, time and weeks in a row. Nothing after a week without a run.
-  - **Your rival:** when they get ahead of you this week, once each time, between 7:00 and 22:00 and not when the app already showed it. Also switched on beside the week against them on Friends.
-  - **The check in the background:** pulls new runs and this fortnight's calendar, sets the reminders again, redraws the widget and tells about a new run, or that your rival got ahead. Android runs it about every quarter hour with a connection (WorkManager); iOS when it allows (background refresh, which free Apple IDs have too). A push, where Firebase is set up, runs the check at once: after a run of yours or of your rival, and when someone asks to follow you.
+  - **The check in the background:** pulls new runs and this fortnight's calendar, sets the reminders again, redraws the widget and tells about a new run. Android runs it about every quarter hour with a connection (WorkManager); iOS when it allows (background refresh, which free Apple IDs have too). A push, where Firebase is set up, runs the check at once: after a run of yours or of your rival, and when someone asks to follow you.
 - **Motion:** one quick curve, nothing that bounces or glows ([Motion.kt](../mobile/designsystem/src/commonMain/kotlin/io/fitplatform/designsystem/Motion.kt)).
   - As a page comes up its cards rise into place one after another; then bars grow, line charts are drawn from the left, a run's route draws itself from start to finish, the days of the week grow in and large numbers roll up figure by figure (and roll again where they change).
   - Only as the page first comes up: what is scrolled to, or found again on coming back to a tab, is just there. The picture to share never moves, so it is never sent half drawn.
@@ -499,16 +452,13 @@ Done: **Home, Settings, Profile and My account** (backend and app).
 - **Your Garmin key in the app:** Settings → Garmin Connect takes a new key when the old one ends. The server tries it before the one in its own settings.
 - **Time of day** (Settings): 12 or 24 hours, as the phone has it until one is picked ([Hours.kt](../mobile/shared/src/commonMain/kotlin/io/fitplatform/shared/Hours.kt)).
 - **Plus** has a button on Home and a card in Me and Settings. **Plan history** shows in Settings once there is a past plan.
-- **Feed:** your own say "(Me)" and the points the run brought (without challenges), and those of the last day how long ago they were.
+- **Feed:** your own say "(Me)" and the points the run brought, and those of the last day how long ago they were.
 - **The top of Progress:** points, then distance; VO2max only where a watch measured it.
 - **My account:** email, phone number (optional, only shown back to you) and changing the password, which signs the other devices out.
 - **A workout with one step** shows a running track with its target instead of one solid block.
 - **Feed** (a tab; only yours: You → Your runs): a card for each run with its photos, its map and where it was, your words, the numbers and any trophy it earned. On top, this month: how far, how many runs, and the days with a run as dots along the hills. The filter by sport is an icon, there only with more than one sport.
   - The pencil on a run's page changes its title, adds a note and up to six photos, from the gallery or camera. A photo is sent as a JPEG of at most 1280 px without its place or date, kept on your own server and on the phone for offline, and is in the export.
 - **Notifications with humour:** Plain, Funny or Roast, picked under Notifications. The lines are written in [jokes.xml](../mobile/shared/src/commonMain/composeResources/values/jokes.xml) and fit what is true: a short run, a long one, early, late, a treadmill. "If you skip" nudges in the evening when the day's workout isn't done, and after 4, 8 and 15 days without a run.
-- **Run to a city** (You): each km you run moves you along a real road from the town where you run to a city you pick. Each town on the way gives a postcard with the run that got there; arriving asks for the next city.
-  - The road comes from [OSRM](https://project-osrm.org/) once per journey, asked only for the two towns' centres, never where you ran. `ROADS_BASE_URL` points to another OSRM server. Cities are GeoNames' list (CC BY 4.0), shipped with the server.
-  - How far you are is worked out on the phone from your saved runs, so it works offline.
 - **A letter to race day:** written on the race's page, closed until that morning.
 - **A run as a video** (the play button on its map, or Share → Video): 15 seconds, the route drawn as fast as it was run with distance, time, pace and heart rate from the recording, ending on the totals. Made on the phone (MediaCodec, AVAssetWriter), 720 × 1280, no sound.
 - **The top of Progress:** points, distance or VO₂max as the mountain, changed by a swipe. VO₂max comes first where a watch measures it. Distance holds this month against the last one up to the same day.
@@ -545,22 +495,18 @@ Done: **Home, Settings, Profile and My account** (backend and app).
   - Android needs the location permission and shows a notification while recording; iPhone needs location while using the app. Location is asked for only on that page.
 - **Rank** (Progress, Me): Bronze to Diamond in three divisions each, then Legend ([Rank.kt](../mobile/shared/src/commonMain/kotlin/io/fitplatform/shared/rank/Rank.kt)). The points are counted by the same code on the phone and the server ([Points.kt](../shared-contracts/src/commonMain/kotlin/io/fitplatform/contracts/rank/Points.kt)).
   - Each whole minute of running is a point for 28 days, so the rank says how you run now and drops again without running. A faster minute is worth more, up to twice as much.
-  - **Weekly challenges** (Progress), three from Monday to Sunday, 15 points each: run on so many days; so many minutes in all, or one run that long; and a run early, late or at the weekend. How much they ask for is the usual week of the four before, never more, so they fit a new runner too. From 21 December 2026 on.
-  - **Seasons** follow the quarters of the year. Points start from nothing in each, and the best rank of every past one stays on the Rank page ([Season.kt](../shared-contracts/src/commonMain/kotlin/io/fitplatform/contracts/rank/Season.kt)).
-  - **The end of a season:** for three weeks Town says which rank it came to, until its page was opened: the rank, what was run, and where your friends finished ([SeasonScreen.kt](../mobile/shared/src/commonMain/kotlin/io/fitplatform/shared/rank/SeasonScreen.kt)). Past seasons on the Rank page open the same page. Whoever has any notification on is told at 10:00 on the first morning of the next.
+  - The best rank there ever was stays on the Rank page, with its day.
   - **Runners in your town:** off until you join. Then those who joined there see each other's name and points, nothing else. Apart from playing for streets, which shows other things.
 - **People** (Me, Friends and the names in the Feed): a page for everyone with followers, following, rank and runs ([PersonScreen.kt](../mobile/shared/src/commonMain/kotlin/io/fitplatform/shared/friends/PersonScreen.kt)). People are found by name and followed; each picks whether anyone may follow at once, asks first, or nobody new can. The phone tells of new followers and of those who ask, unless switched off. Two who follow each other are friends, which bets, crews, rivals and races need.
   - **Privacy** (Settings): who sees the runs, whether you are found by name, who can follow you and racing. A single run can be kept to yourself where its name is changed.
-- **Points go by pace too:** a minute is worth 1 up to 6:30 a kilometre and more in proportion above that, up to 2 at 3:15 ([Points.kt](../shared-contracts/src/commonMain/kotlin/io/fitplatform/contracts/rank/Points.kt)). Challenges still count minutes.
-- **Added by hand** (Record, Settings) or from a GPX file: in the log, the plan and your own numbers, without points, streets, segments or relays. A recording of the same run takes its place.
+- **Points go by pace too:** a minute is worth 1 up to 6:30 a kilometre and more in proportion above that, up to 2 at 3:15 ([Points.kt](../shared-contracts/src/commonMain/kotlin/io/fitplatform/contracts/rank/Points.kt)).
+- **Added by hand** (Record, Settings) or from a GPX file: in the log, the plan and your own numbers, without points or streets. A recording of the same run takes its place.
 - **Recording:** it pauses by itself while you stand still, not in a workout or a race, and Android's battery saver is named before the start, as it can cut a run short.
 - **Shared pictures and videos** leave out the first and last 400 m around where the run starts and ends; a switch brings them back.
 - **Crash reports:** the app writes down where it stopped and sends it by itself at the next start; the admin panel lists them.
 - **Friends** (Progress and Me → Friends): this week's points, side by side. A code brings someone in; one made by an email in `ALLOWED_EMAILS` also lets them sign up.
 - **Sign-up for everyone:** with a mail account on the server (`MAIL_` settings) a new account confirms its email with a code first, and a forgotten password is set anew the same way. `OPEN_SIGN_UP=true` then lets anyone sign up; without a mail account it stays closed.
-  - **Rival:** one friend to beat. The week's points stand on People, with who was ahead in the last 4 weeks.
   - **Crew:** up to 8 runners and one distance a week, a little over what they usually run together (at least 5 km each).
-  - **Battle:** two crews, one week from Monday. Each runs against its own goal, and the larger share wins, so a small crew can beat a large one.
   - **Friends' runs** stand in the Feed beside your own, with cheers and comments. Followers see the day, distance and time, not the map.
   - **Race a friend's run** where they allow it: the phone shows the way, a dot for them and the seconds between you, and says it every 500 m and when one passes the other ([Race.kt](../mobile/shared/src/commonMain/kotlin/io/fitplatform/shared/record/Race.kt)). The race starts where you reach the route. Its first and last stretch are cut off, so it doesn't show where they live.
 - **Welcome:** a new account says what it is here for, and lands in the plan builder or on Friends.
@@ -573,12 +519,11 @@ Done: **Home, Settings, Profile and My account** (backend and app).
 - **Legal** (Settings → Legal): terms, privacy policy, community rules and credits. A new account agrees to the terms and to the use of its health data before anything else.
 - **Report or block** (a friend, a comment, a runner in town): someone blocked and whoever blocked them no longer see each other.
 - **People** (the round button on Feed) is one house ([PeopleHouse.kt](../mobile/shared/src/commonMain/kotlin/io/fitplatform/shared/friends/PeopleHouse.kt)): a floor for you and each friend by this week's points, a window for each day run, and your next rank as the sign on the roof. Five floors around yours; all of them are a tap away. Someone who doesn't share their runs has the curtains drawn.
-- **What Plus holds:** territory (to hold streets, take them and lose them), town runs (Run this loop, Find a route), a street's page, ranks, seasons and the town's ranking, and as before racing yourself, live runs, relays and segments. Free: the feed, friends, points and the friends' leaderboard, plans, recording, trophies, and your own town with the streets you ran. The server decides ([PlusService.kt](../backend/src/main/kotlin/io/fitplatform/backend/plus/PlusService.kt)); the app shows a lock and opens Plus. Everyone has it all until "Plus costs money" is on in the admin panel.
+- **What Plus holds:** territory (to hold streets, take them and lose them), town runs (Run this loop, Find a route), a street's page, ranks and the town's ranking, racing yourself and live runs. Free: the feed, friends, points and the friends' leaderboard, plans, recording, trophies, and your own town with the streets you ran. The server decides ([PlusService.kt](../backend/src/main/kotlin/io/fitplatform/backend/plus/PlusService.kt)); the app shows a lock and opens Plus. Everyone has it all until "Plus costs money" is on in the admin panel.
 - **Plus:** by the month or the year, with two free weeks set in the stores. Two days before a trial ends, the phone reminds and Plan has a card. Once a month, someone who pays can give 30 days of it to a friend who never had it.
 - **A message for everyone:** an admin writes it, and it is on Plan until closed or taken down. The app asks for it every two minutes while in front, which is also how the panel knows who is online; that is kept in memory only.
 - **Admin panel** (`/admin` on the server): who is online, numbers by day, people and a page for each, crews, reports, switches, the server's health and a log ([03-api-contracts.md](03-api-contracts.md) §3.2).
 - **Leaderboard** (Progress → Leaderboard): friends by this week's points, and the town by the last 28 days. Progress and Your rank keep only your own numbers.
-- **Awards:** what you won among your friends in a season that is over, by distance, runs, longest run, climbing and early starts.
 - **Your last week:** a card on Plan from Monday to Wednesday, and a page with its days that can be shared.
 - **Following:** a note when someone asks to follow you, and an invite link that opens the app with the code filled in. People see each other's pictures, unless turned off under Privacy.
 - **Safety link** (Record → Safety link): a web page for someone at home that says you are out and when you finished. Where you were last shows only when the phone was quiet for 15 minutes.
@@ -590,24 +535,23 @@ Done: **Home, Settings, Profile and My account** (backend and app).
 - **Town** ([TownScreen.kt](../mobile/shared/src/commonMain/kotlin/io/fitplatform/shared/town/TownScreen.kt)): your streets from above under the evening sky, with signs over up to three that are about to go.
   - "Run this loop" is as long as today's workout, or your usual run, and goes along the streets you would lose. A workout with steps, a rest day and a day already run have none. Any other run starts from the sign in the middle of the tab bar, on every tab.
   - The saved town shows at once, the server's behind it. The map with its houses is a picture made once and kept; until it is there, the streets are drawn.
-  - One piece of news at a time (a season, a rank or a trophy), and one line on the night's sleep or the best hour to run.
+  - One piece of news at a time (a rank or a trophy), and one line on the night's sleep or the best hour to run.
 - **A street** ([StreetScreen.kt](../mobile/shared/src/commonMain/kotlin/io/fitplatform/shared/town/StreetScreen.kt)): a lamp for each day of the last 30 that you ran it, whose it is, and how many runs decide it. Nobody else's days are shown.
 - **Running** ([RunningPage.kt](../mobile/shared/src/commonMain/kotlin/io/fitplatform/shared/record/RunningPage.kt)): a road that moves as fast as you do, bends where the route does, and has a stone at each kilometre. The map takes its place with a tap. The small lock is opened by holding it.
 - **After a run:** the streets it took get their new sign, over the run on your town.
 - **Plan** is a street ([WeekStreet.kt](../mobile/shared/src/commonMain/kotlin/io/fitplatform/shared/calendar/WeekStreet.kt)): a house for each day, a window for each kilometre, lit once run, and the coming weeks up the road. A tap on a house opens its day.
 - **You** is a year of runs ([YearSky.kt](../mobile/shared/src/commonMain/kotlin/io/fitplatform/shared/progress/YearSky.kt)): a star for each, by its date and higher the further it was, over the months' distances as a skyline. A tap on a star opens the run, a tap on a month's house names it with its distance, a swipe goes to another year. The records are a road sign. The charts are on **Body**, and shoes have their own page.
 - **The app opens** with its sign: blank while the phone loads it, then the road runs up it and you run down that road into the app ([Opening.kt](../mobile/shared/src/commonMain/kotlin/io/fitplatform/shared/ui/Opening.kt)).
-- **The first open:** a dark town with one lamp, once on each phone, then the sign-up.
+- **The first open:** a runner on the road under the first stars and the choice to make an account, once on each phone.
 - **Signing in** goes by username or email. Signing up is two short pages, name and username, then email and password twice, and a third for the emailed code. None of them scrolls. Accounts from before choose a username on their account page.
 - **Friends** find each other by name or username. An invite is a link and nothing else: no code to type.
 - **A street about to go** is told by a note, once until it is safe again, if you play against others, and hangs as a crooked sign on the Android widget.
 - **The run on the lock screen** (Android): how far and how fast, the next turn, and what is left of the route. On an iPhone this needs a Live Activity, which isn't built.
 - **The race** is on Plan from two weeks before.
 - **The map's credit** goes after five seconds; it stays in Settings, with the other licences.
-- **Crew page** (Friends → Crew): its distance, relay and weeks against others.
+- **Crew page** (Friends → Crew): its distance this week.
 - **German and Albanian**, by the phone's language.
-- **Being tried, switched off:** a run through its runner's eyes. Settings, seven taps on the version, First person ([Features.kt](../mobile/domain/src/commonMain/kotlin/io/fitplatform/domain/Features.kt)).
-- **Gone:** bets, the treasure run, birthdays, "Then and now", the easy-day card, the bars for the best hour, "If you raced today", and the device names and Garmin notes ([04-garmin-integration.md](04-garmin-integration.md) §4.7).
+- **Gone:** journeys to cities, segments, rivals, battles, relays, weekly challenges, seasons and their awards, a run through its runner's eyes, the gym's own page (what was lifted last stands in the plan's strength day), bets, the treasure run, birthdays, "Then and now", the easy-day card, the bars for the best hour, "If you raced today", and the device names and Garmin notes ([04-garmin-integration.md](04-garmin-integration.md) §4.7).
 
 Still to do:
 - The run on an iPhone's lock screen, as a Live Activity.

@@ -26,7 +26,7 @@ import io.fitplatform.contracts.api.friends.NewCrewRequest
 import io.fitplatform.contracts.api.friends.ReplaysDto
 import io.fitplatform.contracts.api.friends.RivalRequest
 import io.fitplatform.contracts.api.friends.RunSharingRequest
-import io.fitplatform.contracts.rank.Challenges
+import io.fitplatform.contracts.rank.Points
 import java.util.UUID
 import kotlin.math.abs
 import kotlin.math.cos
@@ -134,7 +134,7 @@ class FriendsTogetherApiTest : IntegrationTest() {
         befriend(me, ana)
         // In Auckland the week begins half a day before Parma's; a run on its first morning counts for her Monday.
         val today = Clock.System.now().toLocalDateTime(TimeZone.of("Pacific/Auckland")).date
-        val monday = Challenges.monday(today).atStartOfDayIn(TimeZone.of("Pacific/Auckland"))
+        val monday = Points.monday(today).atStartOfDayIn(TimeZone.of("Pacific/Auckland"))
         fun hers(at: Instant) = importFit(ana.accessToken, FitFixtures.activity(FitFixtures.Spec(start = at.toJavaInstant(), utcOffsetS = null, distanceM = 3_000.0)))
         hers(monday - 1.hours)
         val first = hers(monday)
@@ -314,7 +314,7 @@ class FriendsTogetherApiTest : IntegrationTest() {
         assertEquals(409, answer(ana, coming.first().id, true).response.status)
 
         // As if it had been last week: she ran twice her goal, I half of mine.
-        val monday = Challenges.monday(Clock.System.now().toLocalDateTime(TimeZone.UTC).date)
+        val monday = Points.monday(Clock.System.now().toLocalDateTime(TimeZone.UTC).date)
         fun moveTo(weeks: Int) = jdbc.sql("update crew_battle set monday = :m, share = null, other_share = null where id = :id")
             .param("m", monday.minus(DatePeriod(days = 7 * weeks)).toJavaLocalDate()).param("id", UUID.fromString(coming.last().id)).update()
         val noon = monday.minus(DatePeriod(days = 5)).atStartOfDayIn(TimeZone.UTC) + 12.hours

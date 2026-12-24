@@ -36,8 +36,6 @@ import io.fitplatform.designsystem.SkyHills
 import io.fitplatform.designsystem.part
 import io.fitplatform.designsystem.poppingIn
 import io.fitplatform.domain.ServerClock
-import io.fitplatform.shared.rank.WonAwards
-import io.fitplatform.shared.rank.WonAwardsViewModel
 import io.fitplatform.shared.resolve
 import io.fitplatform.shared.resources.Res
 import io.fitplatform.shared.resources.trophies_count
@@ -63,7 +61,6 @@ import org.koin.compose.viewmodel.koinViewModel
 fun TrophiesScreen(onBack: () -> Unit, onOpenActivity: (String) -> Unit) {
     val vm = koinViewModel<TrophiesViewModel>()
     val s by vm.state.collectAsStateWithLifecycle()
-    val won by koinViewModel<WonAwardsViewModel>().won.collectAsStateWithLifecycle()
     val title = stringResource(Res.string.trophies_title)
     val earnedTitle = stringResource(Res.string.trophies_earned)
     val toGetTitle = stringResource(Res.string.trophies_to_get)
@@ -92,7 +89,6 @@ fun TrophiesScreen(onBack: () -> Unit, onOpenActivity: (String) -> Unit) {
         val earned = all.filter { it.earned }.sortedByDescending { it.on }
         val toGet = all.filter { !it.earned }.sortedByDescending { it.share }
         grid("earned", earnedTitle, earned, s, thisYear) { open = it }
-        if (won.isNotEmpty()) part(key = "won", top = 28.dp) { WonAwards(won, s.units, thisYear) }
         grid("to-get", toGetTitle, toGet, s, thisYear) { open = it }
     }
     open?.let { TrophySheet(it, s.units, onOpenActivity) { open = null } }

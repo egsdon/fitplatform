@@ -101,7 +101,7 @@ val operationNotes: Map<String, OperationNotes> = mapOf(
     "accountExport" to OperationNotes(
         summary = "Export your data",
         description = "A ZIP of everything stored about you: `account.json` (account, profile, records, " +
-            "plans, workouts, the coach's proposals, every request to its model, and connections to other services " +
+            "plans, workouts, and connections to other services " +
             "without their tokens), a README, and for each activity a JSON file with its detail and every recorded sample, plus the file you imported, as uploaded.",
         responseHeaders = mapOf("Content-Disposition" to "`attachment` with a file name for the ZIP."),
         fileResponse = "application/zip",
@@ -754,36 +754,6 @@ val operationNotes: Map<String, OperationNotes> = mapOf(
         summary = "Set the shoe a run was done in",
         description = "`shoeId` null takes it away. Answers with the shoe now set, or an empty object.",
     ),
-    "coachSnapshot" to OperationNotes(
-        summary = "Read the athlete snapshot",
-        description = "What the coach knows about you, built by fixed rules from your profile, activities, plans and " +
-            "workouts: body, heart rate and zones, the last 8 weeks of running, fitness estimates, training load, records, " +
-            "race results and how planned workouts went. Each number says where it came from: `MEASURED`, `CALCULATED` " +
-            "(with the method), `USER_ENTERED`, or `MISSING` with the reason, never filled in. `missing` lists every " +
-            "missing fact by its path.",
-    ),
-    "coachReview" to OperationNotes(
-        summary = "Run the weekly review now",
-        description = "The coach's language model reads your snapshot and your calendar from last Monday to the end of next " +
-            "week, and answers with a summary, the facts it relied on (`citations`), what it doesn't know (`unknowns`) " +
-            "and changes for the coming days, if any. The answer must follow the schema and the training rules (weekly " +
-            "volume, long run, hard sessions, rest and recovery, taper); one that doesn't is sent back once with what was " +
-            "wrong. The result is `PENDING` with changes, or a `NOTE` without; a newer review makes a waiting one " +
-            "`STALE`. Nothing changes until you apply it. `503 COACH_NOT_CONNECTED` when no model is set up; " +
-            "`502 COACH_UNAVAILABLE` when the model fails or no answer passes; `429 RATE_LIMITED` (with `Retry-After`) " +
-            "after a few reviews in 24 hours.",
-    ),
-    "coachProposals" to OperationNotes(
-        summary = "List the coach's proposals",
-        description = "Your latest proposals, newest first. A pending one whose days have passed is shown `STALE`.",
-    ),
-    "coachApply" to OperationNotes(
-        summary = "Apply a proposal",
-        description = "Makes its changes to your calendar, all or none. A workout it changes must be as it was when " +
-            "proposed, and the result must still keep the training rules; otherwise the proposal becomes `STALE` and " +
-            "the answer is `409` saying why.",
-    ),
-    "coachDismiss" to OperationNotes(summary = "Dismiss a proposal", description = "Nothing changes; it stays listed as `DISMISSED`."),
     "integrationList" to OperationNotes(
         summary = "List connections to other services",
         description = "One entry per service, connected or not. `configured` is whether there is a key to use for you; " +

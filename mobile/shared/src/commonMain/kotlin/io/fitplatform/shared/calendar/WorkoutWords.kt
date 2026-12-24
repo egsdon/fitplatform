@@ -1,7 +1,7 @@
 package io.fitplatform.shared.calendar
 
 import io.fitplatform.contracts.api.activity.Sport
-import io.fitplatform.contracts.api.coach.HeartRateZoneDto
+import io.fitplatform.contracts.api.plan.HeartRateZoneDto
 import io.fitplatform.contracts.api.profile.UnitSystem
 import io.fitplatform.contracts.units.Units
 import io.fitplatform.contracts.workout.StepDuration

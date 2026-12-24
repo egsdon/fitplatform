@@ -103,7 +103,7 @@ enum class WeekPhase { BASE, BUILD, PEAK, TAPER, RECOVERY, RACE }
 
 enum class DayKind { WORKOUT, REST, RACE }
 
-/** What a session is for. The calendar and the coach use it; the workout itself says what to do. */
+/** What a session is for. The calendar uses it; the workout itself says what to do. */
 enum class SessionRole { EASY, LONG, THRESHOLD, INTERVALS, RACE }
 
 data class PlannedDay(

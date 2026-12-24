@@ -1,11 +1,6 @@
 package io.fitplatform.backend.progress
 
 import io.fitplatform.backend.activity.ActivityRepository
-import io.fitplatform.backend.coach.AthleteSnapshotBuilder
-import io.fitplatform.backend.coach.DatedActivity
-import io.fitplatform.backend.coach.EffortInput
-import io.fitplatform.backend.coach.EnteredResult
-import io.fitplatform.backend.coach.RaceDone
 import io.fitplatform.backend.common.ApiException
 import io.fitplatform.backend.common.userId
 import io.fitplatform.backend.health.HealthDays
@@ -68,19 +63,19 @@ class ProgressService(
             .sortedBy { it.activity.summary.startAt }
 
         // A day either side, as for activities by day; the builder keeps the days it counts.
-        val effortsFrom = first.minus(AthleteSnapshotBuilder.EFFORT_DAYS + 1, DateTimeUnit.DAY).atStartOfDayIn(zone)
+        val effortsFrom = first.minus(Efforts.DAYS + 1, DateTimeUnit.DAY).atStartOfDayIn(zone)
         val efforts = activities.bestEffortsBetween(userId, effortsFrom, today.plus(2, DateTimeUnit.DAY).atStartOfDayIn(zone)).map {
             EffortInput(it.type, it.elapsedS, it.activityId, it.runStartAt.toLocalDateTime(zone).date)
         }
-        val workouts = plans.workoutsBetween(userId, first.minus(AthleteSnapshotBuilder.EFFORT_DAYS, DateTimeUnit.DAY), today)
-        val races = AthleteSnapshotBuilder.racesDone(workouts).mapNotNull { w ->
+        val workouts = plans.workoutsBetween(userId, first.minus(Efforts.DAYS, DateTimeUnit.DAY), today)
+        val races = Efforts.racesDone(workouts).mapNotNull { w ->
             activities.findTimed(userId, UUID.fromString(w.completedActivityId))?.let { RaceDone(w.scheduledOn, it) }
         }
         val entered = plans.listPlans(userId).mapNotNull { plan ->
             plan.inputs.recentResult?.let { EnteredResult(plan.createdAt.toLocalDateTime(zone).date, it.distanceMeters, it.durationSeconds) }
         }
         val records = activities.personalRecords(userId)
-        val vo2max = garminSync.vo2max(userId, first.minus(AthleteSnapshotBuilder.EFFORT_DAYS, DateTimeUnit.DAY).toJavaLocalDate(), today.toJavaLocalDate())
+        val vo2max = garminSync.vo2max(userId, first.minus(Efforts.DAYS, DateTimeUnit.DAY).toJavaLocalDate(), today.toJavaLocalDate())
         val predicted = garminPredictions.all(userId)
         val fitness = garminHealth.fitness(userId)
         val fitnessAge = fitness?.fitnessAge?.let { GarminFitnessAgeDto(it, fitness.age) }

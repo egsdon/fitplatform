@@ -2,9 +2,9 @@
 
 The code, its packages and the server still go by its first name, FitPlatform.
 
-Running and training app for Android and iOS (Kotlin Multiplatform + Compose Multiplatform) with a Kotlin/Spring Boot backend. The plan covers deep Garmin integration and an AI coach; design documents are in [docs/](docs/README.md).
+Running and training app for Android and iOS (Kotlin Multiplatform + Compose Multiplatform) with a Kotlin/Spring Boot backend. Design documents are in [docs/](docs/README.md).
 
-**Where it stands:** the app runs on a real Android phone against its own server. Runs arrive from Garmin by themselves; plans and workouts are made in the app and go to the watch as files over USB. On iOS, CI builds the app and runs its tests on the simulator; it hasn't been on a real iPhone yet. The AI coach exists on the server only, switched off. What was built when, and what is left: [docs/05-roadmap.md](docs/05-roadmap.md).
+**Where it stands:** the app runs on a real Android phone against its own server. Runs arrive from Garmin by themselves; plans and workouts are made in the app and go to the watch as files over USB. On iOS, CI builds the app and runs its tests on the simulator; it hasn't been on a real iPhone yet. What was built when, and what is left: [docs/05-roadmap.md](docs/05-roadmap.md).
 
 ## Repository
 

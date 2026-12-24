@@ -2,13 +2,15 @@ package io.fitplatform.shared.calendar
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import io.fitplatform.contracts.api.coach.HeartRateZoneDto
+import io.fitplatform.contracts.api.gym.GymSetDto
+import io.fitplatform.contracts.api.plan.HeartRateZoneDto
 import io.fitplatform.contracts.api.plan.RunFeeling
 import io.fitplatform.contracts.api.plan.ScheduledWorkoutStatus
 import io.fitplatform.contracts.api.profile.UnitSystem
 import io.fitplatform.domain.ActivityRepository
 import io.fitplatform.domain.ActivitySummary
 import io.fitplatform.domain.AppError
+import io.fitplatform.domain.GymRepository
 import io.fitplatform.domain.LocalFile
 import io.fitplatform.domain.Outcome
 import io.fitplatform.domain.PlannedWorkout
@@ -19,6 +21,7 @@ import io.fitplatform.domain.WorkoutComparison
 import io.fitplatform.domain.userMessage
 import io.fitplatform.shared.UiText
 import io.fitplatform.shared.activities.ActivityFormat
+import io.fitplatform.shared.gym.Gym
 import io.fitplatform.shared.resources.Res
 import io.fitplatform.shared.resources.workout_declined
 import io.fitplatform.shared.resources.workout_matched
@@ -62,6 +65,8 @@ data class WorkoutUiState(
     val watchFile: LocalFile? = null,
     /** Your heart rate zones, for the beats a step's zone stands for; empty when they aren't known. */
     val zones: List<HeartRateZoneDto> = emptyList(),
+    /** The sets written down the last time, per exercise in lower case. */
+    val lifted: Map<String, List<GymSetDto>> = emptyMap(),
     /** Deleted, here or on another device. */
     val gone: Boolean = false,
     val message: UiText? = null,
@@ -74,6 +79,7 @@ class WorkoutViewModel(
     private val activities: ActivityRepository,
     profiles: ProfileRepository,
     private val clock: Clock = ServerClock,
+    gym: GymRepository? = null,
 ) : ViewModel() {
     private var zone = TimeZone.currentSystemDefault()
     private val _state = MutableStateFlow(WorkoutUiState(today = clock.todayIn(zone)))
@@ -86,6 +92,10 @@ class WorkoutViewModel(
                 zone = runCatching { TimeZone.of(p.timezone) }.getOrDefault(zone)
                 _state.update { it.copy(units = p.unitSystem, timezone = p.timezone, today = clock.todayIn(zone)) }
             }
+        }
+        if (gym != null) {
+            viewModelScope.launch { gym.observe().collect { all -> _state.update { it.copy(lifted = Gym.lastTimes(all.orEmpty(), clock.now())) } } }
+            viewModelScope.launch { gym.refresh() }
         }
         viewModelScope.launch { (training.runningZones() as? Outcome.Success)?.let { z -> _state.update { it.copy(zones = z.value.heartRate) } } }
         viewModelScope.launch {

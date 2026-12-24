@@ -3,14 +3,12 @@ package io.fitplatform.shared.reminders
 import androidx.compose.runtime.Composable
 import io.fitplatform.contracts.api.activity.Sport
 import io.fitplatform.contracts.api.profile.UnitSystem
-import io.fitplatform.contracts.rank.Season
 import io.fitplatform.domain.ActivityRepository
 import io.fitplatform.domain.ActivitySummary
 import io.fitplatform.domain.MorningReminder
 import io.fitplatform.domain.NoteStyle
 import io.fitplatform.domain.ProfileRepository
 import io.fitplatform.domain.ReminderSettings
-import io.fitplatform.domain.RunNewsSettings
 import io.fitplatform.domain.ServerClock
 import io.fitplatform.domain.SkySettings
 import io.fitplatform.domain.TrainingRepository
@@ -23,8 +21,6 @@ import io.fitplatform.shared.calendar.WorkoutState
 import io.fitplatform.shared.calendar.WorkoutWords
 import io.fitplatform.shared.calendar.title
 import io.fitplatform.shared.load
-import io.fitplatform.shared.rank.RankWords
-import io.fitplatform.shared.rank.SeasonOver
 import io.fitplatform.shared.resources.Res
 import io.fitplatform.shared.resources.notify_evening
 import io.fitplatform.shared.resources.notify_quiet
@@ -32,8 +28,6 @@ import io.fitplatform.shared.resources.plus_trial_cancel
 import io.fitplatform.shared.resources.plus_trial_ends
 import io.fitplatform.shared.resources.reminder_best
 import io.fitplatform.shared.resources.reminder_title
-import io.fitplatform.shared.resources.season_finished
-import io.fitplatform.shared.resources.season_over
 import io.fitplatform.shared.sky.BestTime
 import io.fitplatform.shared.sky.clock
 import io.fitplatform.shared.uiText
@@ -97,16 +91,15 @@ class MorningReminders(
         val skipped = news.skipped && activities != null
         val tz = zone()
         val now = clock.now()
-        val any = reminder.on || news.copy(style = RunNewsSettings().style) != RunNewsSettings()
-        val dates = listOfNotNull(trialEnd(tz, now), if (any) seasonEnd(tz, now) else null)
-        if (!reminder.on && !weekly && !skipped) return@withLock notifier.replace(dates.sortedBy { it.at })
+        val trial = listOfNotNull(trialEnd(tz, now))
+        if (!reminder.on && !weekly && !skipped) return@withLock notifier.replace(trial)
         val units = profiles?.observe()?.first()?.unitSystem ?: UnitSystem.METRIC
         val runDays = if (reminder.on) runDays(reminder, news.style, tz, now, units) else emptyList()
         val recap = if (weekly) NewsWords.recap(activities.observe().first(), now, tz, units)?.let {
             Nudge(RECAP_ID + it.monday.toEpochDays().toInt(), it.at, words(it.title), told(it.text, Jokes.week(news.style, it.monday.toEpochDays().toInt())), AppPage(AppPage.Kind.WEEK, "${it.monday.minus(DatePeriod(days = 7))}"))
         } else null
         val nudges = if (skipped) skipped(activities.observe().first(), news.style, tz, now) else emptyList()
-        notifier.replace((runDays + nudges + dates + listOfNotNull(recap)).sortedBy { it.at })
+        notifier.replace((runDays + nudges + trial + listOfNotNull(recap)).sortedBy { it.at })
     }
 
     /** Two days before a free trial turns into a paid one: nobody should pay by forgetting. Always, whatever else is on. */
@@ -114,19 +107,6 @@ class MorningReminders(
         val last = settings.trialEnds()?.toLocalDateTime(tz)?.date ?: return null
         val at = LocalDateTime(last.minus(DatePeriod(days = TRIAL_NOTICE_DAYS)), LocalTime(TRIAL_HOUR, 0)).toInstant(tz)
         return if (at <= now) null else Nudge(TRIAL_ID, at, words(uiText(Res.string.plus_trial_ends, Dates.dayMonth(last))), words(uiText(Res.string.plus_trial_cancel)), AppPage(AppPage.Kind.PLUS))
-    }
-
-    private fun soon(day: LocalDate, tz: TimeZone, now: Instant): Instant? =
-        LocalDateTime(day, LocalTime(DATE_HOUR, 0)).toInstant(tz).takeIf { it > now && day < clock.todayIn(tz).plus(DatePeriod(days = DAYS)) }
-
-    /** The first morning of a new season: how the last one went, as far as it is known by now. */
-    private suspend fun seasonEnd(tz: TimeZone, now: Instant): Nudge? {
-        if (settings.plusLocked()) return null
-        val today = clock.todayIn(tz)
-        val season = Season.of(today)
-        val (over, at) = listOf(SeasonOver.before(season), season).firstNotNullOfOrNull { s -> soon(s.next.start, tz, now)?.let { s to it } } ?: return null
-        val end = SeasonOver.of(activities?.observe()?.first() ?: return null, over, today, tz) ?: return null
-        return Nudge(SEASON_ID, at, words(uiText(Res.string.season_over)), words(uiText(Res.string.season_finished, RankWords.name(end.rank))) + ".", AppPage(AppPage.Kind.SEASON, "${over.start}"))
     }
 
     /** "10 km. Snack unlocked." */
@@ -196,9 +176,7 @@ class MorningReminders(
         const val EVENING_ID = 2_000_000
         const val QUIET_ID = 3_000_000
         const val TRIAL_ID = 4_000_000
-        const val SEASON_ID = 5_000_000
         const val EVENING_HOUR = 19
-        const val DATE_HOUR = 10
         const val TRIAL_HOUR = 10
         const val TRIAL_NOTICE_DAYS = 2
 

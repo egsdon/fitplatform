@@ -6,7 +6,6 @@ import io.fitplatform.contracts.api.activity.ActivityDetailDto
 import io.fitplatform.contracts.api.activity.CadenceUnit
 import io.fitplatform.contracts.api.activity.RecordsDto
 import io.fitplatform.contracts.api.activity.StreamMetric
-import io.fitplatform.contracts.api.coach.CoachProposalDto
 import io.fitplatform.contracts.api.gym.GymSessionDto
 import io.fitplatform.contracts.api.health.HealthDayDto
 import io.fitplatform.contracts.api.integration.IntegrationDto
@@ -20,7 +19,6 @@ import io.fitplatform.contracts.api.progress.GarminPredictionDto
 import io.fitplatform.contracts.api.push.ExportedPushDeviceDto
 import kotlinx.datetime.LocalDate
 import kotlinx.serialization.Serializable
-import kotlinx.serialization.json.JsonElement
 import kotlin.time.Instant
 
 /** Who is signed in. [phone] is as you typed it: the app only shows it back to you. */
@@ -63,11 +61,8 @@ data class AccountExportDto(
     val plans: List<PlanDto>,
     /** Workouts you put on the calendar yourself, outside a plan. */
     val workouts: List<ScheduledWorkoutDto>,
-    val coachProposals: List<CoachProposalDto>,
     /** Days off you took from your plans. */
     val planBreaks: List<PlanBreakDto> = emptyList(),
-    /** Each request to the coach's language model: what it was sent about you, and what it answered. */
-    val coachModelCalls: List<ExportedModelCallDto>,
     /** The activities, oldest first, and their files in this ZIP. */
     val activities: List<ExportedActivityFilesDto>,
     /** Connections to other services, such as Garmin: their status, never their tokens. */
@@ -173,18 +168,6 @@ data class ExportedActivityDto(
     val cadenceUnit: CadenceUnit? = null,
     /** Every sample, time-aligned with [StreamMetric.TIME_OFFSET]; null where the device recorded nothing. */
     val streams: Map<StreamMetric, List<Double?>>,
-)
-
-@Serializable
-data class ExportedModelCallDto(
-    val createdAt: Instant,
-    val purpose: String,
-    val model: String,
-    val promptVersion: String,
-    val attempt: Int,
-    val outcome: String,
-    val request: JsonElement,
-    val response: String? = null,
 )
 
 /** What you did with others: friends by name, your own words, and what you started. */

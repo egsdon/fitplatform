@@ -22,7 +22,6 @@ import io.fitplatform.domain.AppError
 import io.fitplatform.domain.Outcome
 import io.fitplatform.domain.ProfileRepository
 import io.fitplatform.domain.StreetsRepository
-import io.fitplatform.domain.TownPlayRepository
 import io.fitplatform.domain.userMessage
 import io.fitplatform.shared.UiText
 import io.fitplatform.shared.film.Duel
@@ -78,13 +77,9 @@ data class ActivityDetailUiState(
     /** Fetching the run to race; then handed to the recorder: time to go there. */
     val ghostBusy: Boolean = false,
     val ghostReady: Boolean = false,
-    val segment: SegmentState = SegmentState(),
     /** Friends who ran a part of the same way. */
     val replays: List<ReplayDto> = emptyList(),
 )
-
-/** Sending a picked stretch; [done] once it is a segment. */
-data class SegmentState(val busy: Boolean = false, val error: String? = null, val done: Boolean = false)
 
 /** This run against [other], an earlier or later one on its route; [duel] once both recordings are here. */
 data class DuelState(val other: ActivitySummary? = null, val duel: Duel? = null, val error: UiText? = null, /** Whose run it is, when it is a friend's. */ val friend: String? = null)
@@ -103,7 +98,6 @@ class ActivityDetailViewModel(
     gym: GymRepository? = null,
     streets: StreetsRepository? = null,
     private val games: FriendGamesRepository? = null,
-    private val town: TownPlayRepository? = null,
     private val recorder: RunRecorder? = null,
 ) : ViewModel() {
     private val _state = MutableStateFlow(ActivityDetailUiState())
@@ -270,19 +264,6 @@ class ActivityDetailViewModel(
     }
 
     fun ghostSeen() = _state.update { it.copy(ghostReady = false) }
-
-    fun makeSegment(fromS: Int, toS: Int) {
-        val town = town ?: return
-        if (_state.value.segment.busy) return
-        _state.update { it.copy(segment = SegmentState(busy = true)) }
-        viewModelScope.launch {
-            val r = town.pick(id, fromS, toS)
-            val error = (r as? Outcome.Failure)?.error
-            _state.update { it.copy(segment = SegmentState(error = (error as? AppError.Validation)?.fieldErrors?.values?.firstOrNull() ?: error?.userMessage(), done = error == null)) }
-        }
-    }
-
-    fun segmentSeen() = _state.update { it.copy(segment = SegmentState()) }
 
     fun endRace() = _state.update { it.copy(duel = null) }
 

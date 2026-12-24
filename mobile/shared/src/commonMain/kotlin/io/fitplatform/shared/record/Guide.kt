@@ -1,6 +1,6 @@
 package io.fitplatform.shared.record
 
-import io.fitplatform.contracts.api.coach.HeartRateZoneDto
+import io.fitplatform.contracts.api.plan.HeartRateZoneDto
 import io.fitplatform.contracts.fit.TrackLap
 import io.fitplatform.contracts.workout.StepDuration
 import io.fitplatform.contracts.workout.StepTarget

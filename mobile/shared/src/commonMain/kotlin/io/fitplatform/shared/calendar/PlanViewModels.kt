@@ -1,6 +1,6 @@
 package io.fitplatform.shared.calendar
 
-import io.fitplatform.contracts.api.coach.HeartRateZoneDto
+import io.fitplatform.contracts.api.plan.HeartRateZoneDto
 import io.fitplatform.contracts.api.plan.PlanEffort
 import io.fitplatform.contracts.api.plan.PlanFocus
 import io.fitplatform.contracts.api.plan.PlanLengthDto

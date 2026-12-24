@@ -34,7 +34,7 @@ services:
     depends_on:
       postgres:
         condition: service_healthy
-    # Everything in the settings file (the Garmin key, the coach, pushes once you have them), then the database's
+    # Everything in the settings file (the Garmin key, pushes once you have them), then the database's
     # address inside this stack.
     env_file: ${ENV_FILE:-/etc/fitplatform/server.env}
     environment:

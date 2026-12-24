@@ -1,10 +1,5 @@
 package io.fitplatform.backend.progress
 
-import io.fitplatform.backend.coach.AthleteSnapshotBuilder
-import io.fitplatform.backend.coach.DatedActivity
-import io.fitplatform.backend.coach.EffortInput
-import io.fitplatform.backend.coach.EnteredResult
-import io.fitplatform.backend.coach.RaceDone
 import io.fitplatform.backend.integration.garmin.GarminVo2max
 import io.fitplatform.backend.training.monday
 import io.fitplatform.contracts.api.activity.PersonalRecordDto
@@ -29,20 +24,22 @@ class ProgressInput(
     val weeks: Int,
     /** Every sport, from [ProgressBuilder.LOAD_WARM_UP_DAYS] before the first week to today. */
     val activities: List<DatedActivity>,
-    /** Best efforts of runs measured outdoors, from [AthleteSnapshotBuilder.EFFORT_DAYS] before the first week to today. */
+    /** Best efforts of runs measured outdoors, from [Efforts.DAYS] before the first week to today. */
     val efforts: List<EffortInput>,
     val races: List<RaceDone>,
     val entered: List<EnteredResult>,
     val records: List<PersonalRecordDto>,
-    /** Garmin's own, oldest first, from [AthleteSnapshotBuilder.EFFORT_DAYS] before the first week to today. */
+    /** Garmin's own, oldest first, from [Efforts.DAYS] before the first week to today. */
     val garminVo2max: List<GarminVo2max> = emptyList(),
     val garminPredictions: List<GarminPredictionDto> = emptyList(),
 )
 
-/** Progress by fixed rules, from what was recorded: the same rules and methods as the athlete snapshot. */
+/** Progress by fixed rules, from what was recorded. */
 object ProgressBuilder {
     /** Days of load before the first week, so fitness has built up by then instead of starting from zero. */
     const val LOAD_WARM_UP_DAYS = 90
+    private const val FITNESS_DAYS = 42.0
+    private const val FATIGUE_DAYS = 7.0
 
     fun build(input: ProgressInput): ProgressDto {
         val thisWeek = monday(input.today)
@@ -61,7 +58,7 @@ object ProgressBuilder {
 
         val vo2max = starts.mapNotNull { start ->
             val on = minOf(start.plus(6, DateTimeUnit.DAY), input.today)
-            AthleteSnapshotBuilder.fitness(on, input.efforts, input.races, input.entered)?.let { (f, _) -> Vo2maxPointDto(start, round1(f.vo2max)) }
+            Efforts.fitness(on, input.efforts, input.races, input.entered)?.let { f -> Vo2maxPointDto(start, round1(f.vo2max)) }
         }
         if (vo2max.isEmpty()) notes["vo2max"] = "No outdoor run of a mile or longer, race or entered result in these weeks or the 12 before."
 
@@ -83,7 +80,7 @@ object ProgressBuilder {
     /** Garmin only sends a value when it changes something, so one stands until the next, for as long as an effort counts. */
     private fun garminVo2max(values: List<GarminVo2max>, starts: List<LocalDate>, today: LocalDate): GarminVo2maxDto? {
         val byDay = values.map { it.day.toKotlinLocalDate() to it }
-        fun asOf(day: LocalDate) = byDay.lastOrNull { (d, _) -> d <= day && d > day.minus(AthleteSnapshotBuilder.EFFORT_DAYS, DateTimeUnit.DAY) }
+        fun asOf(day: LocalDate) = byDay.lastOrNull { (d, _) -> d <= day && d > day.minus(Efforts.DAYS, DateTimeUnit.DAY) }
         val (on, newest) = asOf(today) ?: return null
         val weeks = starts.mapNotNull { s -> asOf(minOf(s.plus(6, DateTimeUnit.DAY), today))?.let { (_, v) -> Vo2maxPointDto(s, v.best) } }
         return GarminVo2maxDto(newest.value, newest.precise, on, weeks)
@@ -93,17 +90,17 @@ object ProgressBuilder {
 
     private fun week(start: LocalDate, runs: List<DatedActivity>, all: List<DatedActivity>): ProgressWeekDto {
         val list = runs.map { it.activity }
-        val both = list.filter { AthleteSnapshotBuilder.time(it) != null && (it.summary.distanceM ?: 0.0) > 0 }
+        val both = list.filter { Efforts.time(it) != null && (it.summary.distanceM ?: 0.0) > 0 }
         val loads = all.mapNotNull { it.activity.summary.trainingLoad?.value }
         return ProgressWeekDto(
             startsOn = start,
             runs = list.size,
-            seconds = list.mapNotNull(AthleteSnapshotBuilder::time).sum().roundToInt().toDouble(),
+            seconds = list.mapNotNull(Efforts::time).sum().roundToInt().toDouble(),
             meters = list.mapNotNull { it.summary.distanceM }.sum().roundToInt().toDouble(),
             paceSecondsPerKm = both.takeIf { it.isNotEmpty() }?.let { b ->
-                (b.sumOf { AthleteSnapshotBuilder.time(it)!! } / b.sumOf { it.summary.distanceM!! } * 1000).roundToInt().toDouble()
+                (b.sumOf { Efforts.time(it)!! } / b.sumOf { it.summary.distanceM!! } * 1000).roundToInt().toDouble()
             },
-            incomplete = list.count { AthleteSnapshotBuilder.time(it) == null || it.summary.distanceM == null },
+            incomplete = list.count { Efforts.time(it) == null || it.summary.distanceM == null },
             load = loads.takeIf { it.isNotEmpty() }?.sum()?.roundToInt()?.toDouble(),
         )
     }
@@ -144,8 +141,8 @@ object ProgressBuilder {
         var fatigue = 0.0
         return generateSequence(from) { it.plus(1, DateTimeUnit.DAY) }.takeWhile { it <= today }.mapNotNull { d ->
             val l = byDay[d] ?: 0.0
-            fitness += (l - fitness) / AthleteSnapshotBuilder.FITNESS_DAYS
-            fatigue += (l - fatigue) / AthleteSnapshotBuilder.FATIGUE_DAYS
+            fitness += (l - fitness) / FITNESS_DAYS
+            fatigue += (l - fatigue) / FATIGUE_DAYS
             if (d < first) null else LoadPointDto(d, round1(fitness), round1(fatigue), round1(fitness - fatigue))
         }.toList()
     }

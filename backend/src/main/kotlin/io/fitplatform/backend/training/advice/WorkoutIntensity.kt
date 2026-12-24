@@ -1,4 +1,4 @@
-package io.fitplatform.backend.coach.proposal
+package io.fitplatform.backend.training.advice
 
 import io.fitplatform.contracts.workout.StepDuration
 import io.fitplatform.contracts.workout.StepIntent

@@ -192,8 +192,6 @@
     <string name="share_as_picture">Picture</string>
     <string name="share_as_film">Video</string>
     <string name="film_replay">Replay this run</string>
-    <string name="eyes_see">See it through your eyes</string>
-    <string name="eyes_first_person">First person</string>
     <string name="eyes_ahead">%1$s: %2$s ahead</string>
     <string name="eyes_behind">%1$s: %2$s behind</string>
     <string name="eyes_place">Place in the run</string>
@@ -227,21 +225,15 @@
     <string name="progress_body">Body</string>
     <string name="reminder_heading">Notifications</string>
     <string name="notify_run_days">Run days</string>
-    <string name="notify_run_days_text">On days with a workout</string>
-    <string name="notify_after_run">After a run</string>
-    <string name="notify_after_run_text">When a new run comes in</string>
-    <string name="notify_skipped">If you skip</string>
-    <string name="notify_skipped_text">Evenings and quiet days</string>
+    <string name="notify_run_days_text">In the morning, and in the evening if you haven't run</string>
+    <string name="notify_after_run">Your runs</string>
+    <string name="notify_after_run_text">When one comes in, and last week on Monday</string>
     <string name="notify_evening">Still on today: %1$s</string>
     <string name="notify_quiet">%1$d days without a run</string>
     <string name="notify_style_plain">Plain</string>
     <string name="notify_style_funny">Funny</string>
     <string name="notify_style_roast">Roast</string>
     <string name="notify_style_plain_text">Just the facts.</string>
-    <string name="notify_weekly">Monday recap</string>
-    <string name="notify_weekly_text">Last week in one line</string>
-    <string name="notify_rival">Your rival</string>
-    <string name="notify_rival_text">When they pass you</string>
     <string name="notify_streets">Your streets</string>
     <string name="notify_streets_text">When one is taken or about to go</string>
     <string name="notify_streets_name">Tell me about my streets</string>
@@ -483,20 +475,6 @@
         <item quantity="one">%1$d street done</item>
         <item quantity="other">%1$d streets done</item>
     </plurals>
-    <string name="gym_title">Gym</string>
-    <string name="gym_this_year">times this year</string>
-    <string name="gym_months">Times a month</string>
-    <string name="gym_month_line">%1$s: %2$d</string>
-    <string name="gym_lifts">Your lifts</string>
-    <string name="gym_lifts_none">Write down a session to see each lift grow.</string>
-    <string name="gym_latest">Latest</string>
-    <string name="gym_not_written">Not written down</string>
-    <string name="gym_best">Best %1$s</string>
-    <string name="gym_best_on">Best, %1$s</string>
-    <string name="gym_once">Done once so far.</string>
-    <string name="gym_chart">%1$s from %2$s to %3$s</string>
-    <string name="gym_none_title">No gym yet</string>
-    <string name="gym_none_text">Record a strength session on your watch.</string>
     <string name="gym_write">Write down your lifts</string>
     <string name="gym_lifted">Lifted</string>
     <string name="gym_change">Change</string>
@@ -712,7 +690,7 @@
     <string name="garmin_result_expired">That sign-in took too long or was already used. Connect again.</string>
     <string name="garmin_result_failed">Connecting to Garmin didn't work.</string>
 
-    <!-- Coach: what the coach knows, and its weekly review -->
+    <!-- Calendar -->
     <string name="calendar_today">Today</string>
     <string name="calendar_previous_week">Previous week</string>
     <string name="calendar_next_week">Next week</string>
@@ -1407,7 +1385,6 @@
     <string name="break_started">Break set.</string>
     <string name="break_ended">Welcome back.</string>
     <!-- Running to a real city -->
-    <string name="journey_title">Run to a city</string>
     <string name="journey_where">Where to?</string>
     <string name="journey_search">Search a city</string>
     <string name="journey_near">Capitals near you</string>
@@ -1427,7 +1404,6 @@
     <string name="journey_stop">Stop running to %1$s</string>
     <string name="journey_stop_yes">Stop</string>
     <string name="journey_stop_text">Its postcards go too. Your runs stay.</string>
-    <string name="notify_reached">You reached %1$s</string>
     <!-- A letter to yourself on race day -->
     <string name="letter_write">Write a letter to race day</string>
     <string name="letter_note">It opens that morning. Until then it can't be read or changed.</string>
@@ -1458,11 +1434,7 @@
     </plurals>
     <string name="rank_rule">Each minute you run is a point for %1$d days, up to 2 when you run fast.</string>
     <string name="rank_drops">Drops on %1$s if you don't run.</string>
-    <string name="season_ends">The season ends on %1$s, then all start fresh.</string>
-    <string name="season_past">Past seasons</string>
-    <string name="season_over">The season is over</string>
     <string name="season_finished_as">You finished the season as</string>
-    <string name="season_finished">You finished as %1$s</string>
     <string name="season_congrats">Congratulations, %1$s!</string>
     <string name="season_finished_in">You finished %1$s as %2$s.</string>
     <string name="season_friends">Among friends</string>
@@ -1596,14 +1568,7 @@
     <string name="friends_remove_title">Remove %1$s?</string>
     <string name="friends_remove_text">You both leave each other's list.</string>
     <string name="friends_remove">Remove</string>
-    <string name="friends_make_rival">Make rival</string>
-    <string name="friends_drop_rival">Drop rival</string>
-    <string name="duel_title">You against %1$s</string>
     <string name="duel_you">You</string>
-    <string name="rival_ahead">%1$s points ahead</string>
-    <string name="rival_behind">%1$s points to catch up</string>
-    <string name="duel_even">Even. Next run decides.</string>
-    <string name="duel_weeks">Last 4 weeks %1$d : %2$d</string>
     <string name="crew_title">Crew</string>
     <string name="crew_text">Run one distance together each week.</string>
     <string name="crew_start">Start a crew</string>
@@ -1643,24 +1608,6 @@
     <string name="ghost_say_even">Side by side with %1$s.</string>
     <string name="ghost_say_passed">You passed %1$s!</string>
     <string name="ghost_say_passed_by">%1$s passed you.</string>
-    <plurals name="crew_runners">
-        <item quantity="one">%1$d runner</item>
-        <item quantity="other">%1$d runners</item>
-    </plurals>
-    <string name="battle_ask">Battle a crew</string>
-    <string name="battle_text">One week from Monday: the crew that runs more of its own goal wins.</string>
-    <string name="battle_against">Against %1$s</string>
-    <string name="battle_from">From %1$s</string>
-    <string name="battle_invited">%1$s want a battle</string>
-    <string name="battle_asked">Waiting for %1$s</string>
-    <string name="battle_take_back">Take it back</string>
-    <string name="battle_yes">Accept</string>
-    <string name="battle_no">Not now</string>
-    <string name="battle_us">Your crew</string>
-    <string name="battle_rule">Share of each crew's own goal</string>
-    <string name="battle_won">You beat %1$s</string>
-    <string name="battle_lost">%1$s won</string>
-    <string name="battle_draw">A draw with %1$s</string>
     <string name="settings_watch">Watch</string>
     <!-- This week's challenges; each adds points to the rank. -->
     <string name="challenges_title">This week's challenges</string>
@@ -1696,14 +1643,6 @@
     <string name="live_legend">What a legend!</string>
     <string name="live_chased">Run! Something is chasing you!</string>
     <!-- The crew's relay. -->
-    <string name="relay_start">Start a relay</string>
-    <string name="relay_text">One after the other, everyone runs one leg.</string>
-    <string name="relay_title">Relay, %1$s each</string>
-    <string name="relay_done">Relay done in %1$s</string>
-    <string name="relay_baton">Has the baton</string>
-    <string name="relay_stop">Stop the relay</string>
-    <string name="relay_stop_text">The legs run so far are lost for everyone.</string>
-    <string name="relay_stop_ok">Stop</string>
     <!-- A bet between two friends. -->
     <!-- The games in town. -->
     <string name="town_segments">Segments</string>
@@ -1714,7 +1653,6 @@
     <string name="town_segment_run">Run it</string>
     <string name="town_segment_drop">Remove the segment</string>
     <string name="town_segment_map">Map of the segment</string>
-    <string name="segment_pick">Make a segment</string>
     <string name="segment_pick_text">Everyone who plays in town gets a place on its list.</string>
     <string name="segment_from">From</string>
     <string name="segment_length">Length</string>
@@ -1754,16 +1692,12 @@
     <string name="plus_loops">Town runs</string>
     <string name="plus_loops_line">Loops that save your streets or find new ones</string>
     <string name="plus_ranks">Ranks</string>
-    <string name="plus_ranks_line">Climb them, season by season, and in your town</string>
+    <string name="plus_ranks_line">Climb them, also in your town</string>
     <string name="plus_self">Race yourself</string>
     <string name="plus_self_line">Your best run on a route runs with you</string>
     <string name="plus_live">Live runs</string>
     <string name="plus_live_line">Friends cheer and your phone says it out loud</string>
-    <string name="plus_relay">Crew relay</string>
-    <string name="plus_relay_line">One leg each, one time together</string>
-    <string name="plus_segments">Segments</string>
-    <string name="plus_segments_line">The fastest on any road in town</string>
-    <string name="plus_friends_free">Friends join your relays for free.</string>
+    <string name="plus_friends_free">Friends see each other's runs for free.</string>
     <string name="plus_get">Get Plus</string>
     <string name="plus_try">Try %1$s free</string>
     <string name="plus_after_trial">Free until %1$s, then %2$s until you cancel in the store.</string>

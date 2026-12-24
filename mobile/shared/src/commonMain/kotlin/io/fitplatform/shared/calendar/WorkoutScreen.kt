@@ -37,7 +37,8 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.fitplatform.contracts.api.activity.Sport
-import io.fitplatform.contracts.api.coach.HeartRateZoneDto
+import io.fitplatform.contracts.api.gym.GymSetDto
+import io.fitplatform.contracts.api.plan.HeartRateZoneDto
 import io.fitplatform.contracts.api.plan.MatchMethod
 import io.fitplatform.contracts.api.plan.RunFeeling
 import io.fitplatform.contracts.api.plan.ScheduledWorkoutKind
@@ -74,6 +75,7 @@ import io.fitplatform.shared.Dates
 import io.fitplatform.shared.UiText
 import io.fitplatform.shared.activities.ActivityFormat
 import io.fitplatform.shared.activities.ActivityTile
+import io.fitplatform.shared.gym.GymFormat
 import io.fitplatform.shared.joinedBy
 import io.fitplatform.shared.profile.rememberFileSaver
 import io.fitplatform.shared.record.RecordSports
@@ -87,6 +89,7 @@ import io.fitplatform.shared.resources.calendar_not_saved_title
 import io.fitplatform.shared.resources.date_today
 import io.fitplatform.shared.resources.date_tomorrow
 import io.fitplatform.shared.resources.garmin_send
+import io.fitplatform.shared.resources.gym_last_time
 import io.fitplatform.shared.resources.home_start_run
 import io.fitplatform.shared.resources.move_dots
 import io.fitplatform.shared.resources.move_title
@@ -369,7 +372,7 @@ private fun LazyListScope.plannedParts(
         }
     }
     part(key = "steps", top = 28.dp) {
-        StepsList(w.definition, s.units, s.zones)
+        StepsList(w.definition, s.units, s.zones, s.lifted)
         // Walking and running in turns has nothing to hold, so nothing to explain either.
         if (!w.isStrength && w.definition.blocks().flatten().none { it.notes == WorkoutStep.WALK }) {
             SmallNote(stringResource(Res.string.workout_estimated_note), Modifier.padding(top = 12.dp))
@@ -459,20 +462,20 @@ private fun RunCard(a: ActivitySummary, title: UiText, line: UiText, color: andr
 
 /** The steps in order, a repeat's in a card of their own. */
 @Composable
-private fun StepsList(definition: WorkoutDefinition, units: UnitSystem, zones: List<HeartRateZoneDto>) {
+private fun StepsList(definition: WorkoutDefinition, units: UnitSystem, zones: List<HeartRateZoneDto>, /** What was lifted the last time, per exercise. */ lifted: Map<String, List<GymSetDto>>) {
     val sport = definition.sport
     fun paced(steps: List<WorkoutStep>): Boolean = steps.any { if (it is WorkoutStep.Single) it.target is StepTarget.Pace else it is WorkoutStep.Repeat && paced(it.steps) }
     SectionTitle(stringResource(Res.string.workout_steps), remark = if (paced(definition.steps)) WorkoutWords.paceUnit(sport, units).resolve() else null)
     definition.description?.takeIf { it.isNotBlank() }?.let {
         Text(PlanWords.note(it).resolve(), Modifier.padding(bottom = 8.dp), style = MaterialTheme.typography.bodyLarge, color = FitColors.Muted)
     }
-    definition.steps.forEach { StepOrRepeat(it, sport, units, zones, depth = 0) }
+    definition.steps.forEach { StepOrRepeat(it, sport, units, zones, lifted, depth = 0) }
 }
 
 @Composable
-private fun StepOrRepeat(step: WorkoutStep, sport: Sport, units: UnitSystem, zones: List<HeartRateZoneDto>, depth: Int) {
+private fun StepOrRepeat(step: WorkoutStep, sport: Sport, units: UnitSystem, zones: List<HeartRateZoneDto>, lifted: Map<String, List<GymSetDto>>, depth: Int) {
     when (step) {
-        is WorkoutStep.Single -> StepRow(step, sport, units, zones, strong = depth > 0)
+        is WorkoutStep.Single -> StepRow(step, sport, units, zones, lifted, strong = depth > 0)
         is WorkoutStep.Repeat -> FitCard(
             Modifier.padding(vertical = 6.dp),
             padding = PaddingValues(horizontal = 18.dp, vertical = 12.dp),
@@ -481,14 +484,14 @@ private fun StepOrRepeat(step: WorkoutStep, sport: Sport, units: UnitSystem, zon
             Text(stringResource(Res.string.workout_times, step.count), style = MaterialTheme.typography.titleSmall, color = FitColors.Accent)
             step.steps.forEachIndexed { i, inner ->
                 if (i > 0) RowLine()
-                StepOrRepeat(inner, sport, units, zones, depth + 1)
+                StepOrRepeat(inner, sport, units, zones, lifted, depth + 1)
             }
         }
     }
 }
 
 @Composable
-private fun StepRow(step: WorkoutStep.Single, sport: Sport, units: UnitSystem, zones: List<HeartRateZoneDto>, strong: Boolean) {
+private fun StepRow(step: WorkoutStep.Single, sport: Sport, units: UnitSystem, zones: List<HeartRateZoneDto>, lifted: Map<String, List<GymSetDto>>, strong: Boolean) {
     val purpose = stringResource(WorkoutWords.purpose(step, sport))
     val exercise = step.notes?.takeIf { it.isNotBlank() && it != WorkoutStep.WALK }
     if (sport == Sport.STRENGTH && (exercise != null || step.intent == StepIntent.REST)) {
@@ -497,7 +500,11 @@ private fun StepRow(step: WorkoutStep.Single, sport: Sport, units: UnitSystem, z
             horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically,
         ) {
             val rest = step.intent == StepIntent.REST
-            Text(if (rest) purpose else exercise?.let { PlanWords.note(it).resolve() } ?: purpose, Modifier.weight(1f), style = if (rest) MaterialTheme.typography.bodyMedium else MaterialTheme.typography.titleMedium, color = if (rest) FitColors.Muted else FitColors.White)
+            Column(Modifier.weight(1f)) {
+                Text(if (rest) purpose else exercise?.let { PlanWords.note(it).resolve() } ?: purpose, style = if (rest) MaterialTheme.typography.bodyMedium else MaterialTheme.typography.titleMedium, color = if (rest) FitColors.Muted else FitColors.White)
+                // "Split squats, each leg" is written down as "Split squats".
+                exercise?.let { lifted[it.substringBefore(',').lowercase()] }?.let { SmallNote(stringResource(Res.string.gym_last_time, GymFormat.sets(it, units).resolve())) }
+            }
             Text(WorkoutWords.length(step.duration).resolve(), style = if (rest) MaterialTheme.typography.bodyMedium else MaterialTheme.typography.titleLarge, color = if (rest) FitColors.Muted else FitColors.White)
         }
         return
@@ -533,7 +540,7 @@ private fun Comparison(w: PlannedWorkout, comparison: WorkoutComparison?, loadin
             Box(Modifier.fillMaxWidth().padding(24.dp), contentAlignment = Alignment.Center) { CircularProgressIndicator(color = FitColors.White) }
         } else {
             SmallNote(stringResource(Res.string.workout_comparison_not_saved))
-            StepsList(w.definition, units, zones)
+            StepsList(w.definition, units, zones, emptyMap())
         }
         return
     }

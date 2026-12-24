@@ -6,7 +6,7 @@ import kotlinx.datetime.minus
 import kotlinx.datetime.number
 import kotlinx.datetime.plus
 
-/** Three months, from January, April, July or October. Points of one don't count in the next, so everyone starts level. */
+/** Three months, from January, April, July or October. Only older apps still show them. */
 data class Season(val start: LocalDate) {
     val next: Season get() = Season(start.plus(DatePeriod(months = 3)))
     val last: LocalDate get() = next.start.minus(DatePeriod(days = 1))

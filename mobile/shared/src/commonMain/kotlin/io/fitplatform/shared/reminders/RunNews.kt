@@ -4,7 +4,6 @@ import io.fitplatform.contracts.api.activity.Sport
 import io.fitplatform.contracts.api.profile.UnitSystem
 import io.fitplatform.domain.ActivityRepository
 import io.fitplatform.domain.ActivitySummary
-import io.fitplatform.domain.JourneyRepository
 import io.fitplatform.domain.ProfileRepository
 import io.fitplatform.domain.ReminderSettings
 import io.fitplatform.domain.ServerClock
@@ -15,13 +14,11 @@ import io.fitplatform.shared.activities.ActivityFormat
 import io.fitplatform.shared.activities.SameRoute
 import io.fitplatform.shared.calendar.TrainingFormat
 import io.fitplatform.shared.joinedBy
-import io.fitplatform.shared.journey.JourneyMath
 import io.fitplatform.shared.load
 import io.fitplatform.shared.progress.RecoveryFormat
 import io.fitplatform.shared.resources.Res
 import io.fitplatform.shared.resources.notify_done
 import io.fitplatform.shared.resources.notify_longest_this_year
-import io.fitplatform.shared.resources.notify_reached
 import io.fitplatform.shared.resources.notify_this_year
 import io.fitplatform.shared.resources.notify_trophy
 import io.fitplatform.shared.resources.notify_week_title
@@ -62,7 +59,6 @@ class RunNews(
     private val notifier: Notifier,
     private val training: TrainingRepository? = null,
     private val profiles: ProfileRepository? = null,
-    private val journeys: JourneyRepository? = null,
     private val clock: Clock = ServerClock,
     private val zone: () -> TimeZone = { TimeZone.currentSystemDefault() },
     private val words: suspend (UiText) -> String = { it.load() },
@@ -105,8 +101,7 @@ class RunNews(
         val trophy = TrophyMath.earnedBy(TrophyMath.all(runs, tz, units), run.id).firstOrNull()?.kind
         val race = SameRoute.race(run, runs.filter { it.startAt <= run.startAt })
         val routeBest = race != null && race.place == 0 && race.runs.size >= NewsWords.ENOUGH_ON_ROUTE
-        val town = journeys?.observe()?.first()?.firstOrNull()?.let { j -> JourneyMath.now(j, runs).postcards.lastOrNull { it.run.id == run.id } }?.stop?.name
-        return if (town != null) uiText(Res.string.notify_reached, town) else NewsWords.special(run, runs.filter { it.id != run.id }, done, tz, units, trophy, routeBest)
+        return NewsWords.special(run, runs.filter { it.id != run.id }, done, tz, units, trophy, routeBest)
     }
 
     private companion object {

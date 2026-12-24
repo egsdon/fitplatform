@@ -3,7 +3,6 @@ package io.fitplatform.shared
 import io.fitplatform.contracts.api.activity.Sport
 import io.fitplatform.contracts.api.rank.TownRankDto
 import io.fitplatform.contracts.api.rank.TownRunnerDto
-import io.fitplatform.contracts.rank.Season
 import io.fitplatform.domain.ActivitySummary
 import io.fitplatform.domain.MorningReminder
 import io.fitplatform.domain.ReminderSettings
@@ -12,12 +11,9 @@ import io.fitplatform.shared.rank.Rank
 import io.fitplatform.shared.rank.RankBook
 import io.fitplatform.shared.rank.RankMath
 import io.fitplatform.shared.rank.RankTier
-import io.fitplatform.shared.rank.RankWords
-import io.fitplatform.shared.rank.SeasonBook
 import io.fitplatform.shared.rank.TownRankMath
 import kotlin.test.Test
 import kotlin.test.assertEquals
-import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlin.time.Clock
@@ -53,32 +49,6 @@ class RankTest {
     }
 
     @Test
-    fun a_season_that_ended_is_news_until_its_page_was_opened() = runTest {
-        var saved: LocalDate? = null
-        val settings = object : ReminderSettings {
-            override fun read() = MorningReminder()
-            override fun save(reminder: MorningReminder) = Unit
-            override fun seasonSeen() = saved
-            override fun seeSeason(start: LocalDate?) { saved = start }
-        }
-        var day = "2027-01-01"
-        val repo = FakeActivities(run("2026-12-20", 100, km = 15.0), run("2026-10-02", 200, km = 30.0), run("2027-01-01", 60), run("2026-09-25", 900))
-        fun book() = SeasonBook(repo, settings, clock = object : Clock { override fun now() = Instant.parse("${day}T12:00:00Z") }, zone = { TimeZone.UTC })
-        val over = book().news().first()!!
-        assertEquals(LocalDate(2026, 10, 1), over.season.start)
-        assertEquals(2 to 45_000.0, over.runs to over.meters)
-        assertEquals(Rank(RankTier.SILVER, 3, 180), over.rank)
-        day = "2027-01-22"
-        assertNull(book().news().first(), "three weeks on it is old")
-        day = "2027-01-05"
-        // An older season's page doesn't close this one's card.
-        book().see(Season(LocalDate(2026, 7, 1)))
-        assertEquals(over, book().news().first())
-        book().see(over.season)
-        assertNull(book().news().first())
-    }
-
-    @Test
     fun without_plus_ranks_are_no_news_and_with_it_the_climb_is() = runTest {
         val settings = object : ReminderSettings {
             override fun read() = MorningReminder()
@@ -88,25 +58,18 @@ class RankTest {
         val repo = FakeActivities(run("2026-12-20", 100), run("2026-10-02", 200))
         fun at(day: String) = object : Clock { override fun now() = Instant.parse("${day}T12:00:00Z") }
         val ranks = RankBook(repo, settings, at("2026-12-23"), { TimeZone.UTC }, locked)
-        val seasons = SeasonBook(repo, settings, at("2027-01-02"), { TimeZone.UTC }, locked)
         assertNull(ranks.climbed().first())
-        assertNull(seasons.news().first())
         locked.value = false
         assertEquals(RankTier.BRONZE, ranks.climbed().first()?.rank?.tier, "what was run before counts at once")
-        assertNotNull(seasons.news().first())
     }
 
     @Test
-    fun a_season_ends_the_rank_and_keeps_its_best() {
-        val r = of(run("2026-12-20", 100), run("2026-09-20", 500), run("2026-09-25", 50), run("2025-05-05", 1))
-        assertEquals(LocalDate(2027, 1, 1), r.dropsOn)
-        assertTrue(r.dropsWithSeason)
-        assertEquals(RankTier.GOLD, r.best!!.rank.tier)
-        assertEquals(listOf(LocalDate(2026, 7, 1) to RankTier.GOLD, LocalDate(2025, 4, 1) to RankTier.BRONZE), r.past.map { it.season.start to it.rank.tier })
-        assertEquals(listOf("Jul to Sep", "Apr to Jun 2025"), r.past.map { RankWords.season(it.season, 2026).english() })
-        val fresh = RankMath.of(listOf(run("2026-12-20", 100)), LocalDate(2027, 1, 1), TimeZone.UTC)
-        assertNull(fresh.rank)
-        assertEquals(LocalDate(2026, 10, 1), fresh.past.single().season.start)
+    fun a_rank_goes_on_over_the_new_year_and_the_best_there_was_stays() {
+        val runs = listOf(run("2026-12-20", 100), run("2026-09-20", 500), run("2026-09-25", 50))
+        val r = of(*runs.toTypedArray())
+        assertEquals(LocalDate(2027, 1, 17), r.dropsOn)
+        assertEquals(RankTier.GOLD to LocalDate(2026, 9, 25), r.best!!.rank.tier to r.best!!.on)
+        assertEquals(r.rank, RankMath.of(runs, LocalDate(2027, 1, 1), TimeZone.UTC).rank)
     }
 
     @Test

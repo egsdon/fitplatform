@@ -2,7 +2,6 @@ package io.fitplatform.backend.account
 
 import io.fitplatform.backend.activity.ActivityRepository
 import io.fitplatform.backend.activity.ActivityService
-import io.fitplatform.backend.coach.proposal.CoachRepository
 import io.fitplatform.backend.common.ApiException
 import io.fitplatform.backend.common.instant
 import io.fitplatform.backend.common.toOffsetDateTime
@@ -41,7 +40,6 @@ import io.fitplatform.contracts.api.account.ExportedActivityFilesDto
 import io.fitplatform.contracts.api.account.ExportedFitnessDto
 import io.fitplatform.contracts.api.account.ExportedHealthDayDto
 import io.fitplatform.contracts.api.account.ExportedHrZonesDto
-import io.fitplatform.contracts.api.account.ExportedModelCallDto
 import io.fitplatform.contracts.api.account.ExportedSocialDto
 import io.fitplatform.contracts.api.account.ExportedVo2maxDto
 import io.fitplatform.contracts.api.account.Terms
@@ -62,8 +60,6 @@ import kotlin.time.toKotlinInstant
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.toJavaLocalDate
 import kotlinx.datetime.toKotlinLocalDate
-import kotlinx.serialization.json.Json
-import kotlinx.serialization.json.JsonPrimitive
 import org.slf4j.LoggerFactory
 import org.springframework.dao.DuplicateKeyException
 import org.springframework.http.HttpHeaders
@@ -145,23 +141,6 @@ class AccountRepository(private val jdbc: JdbcClient) {
                 ActivityFile(rs.uuid("id"), rs.instant("start_at"), rs.getString("name"), rs.getString("fit_file_key"), rs.getString("original_file_name"))
             }.list()
 
-    fun modelCalls(userId: UUID): List<ExportedModelCallDto> =
-        jdbc.sql("select * from coach_model_call where user_id = :u order by created_at, attempt")
-            .param("u", userId)
-            .query { rs, _ ->
-                val request = rs.getString("request")
-                ExportedModelCallDto(
-                    createdAt = rs.instant("created_at"),
-                    purpose = rs.getString("purpose"),
-                    model = rs.getString("model"),
-                    promptVersion = rs.getString("prompt_version"),
-                    attempt = rs.getInt("attempt"),
-                    outcome = rs.getString("outcome"),
-                    request = runCatching { Json.parseToJsonElement(request) }.getOrElse { JsonPrimitive(request) },
-                    response = rs.getString("response"),
-                )
-            }.list()
-
     /**
      * Deletes the account; every table cascades from it. Returns the stored files' keys, tombstoned activities' too,
      * for the caller to remove once this commits. The account row is locked first: an import still running holds a
@@ -191,7 +170,6 @@ class AccountService(
     private val activityService: ActivityService,
     private val plans: PlanRepository,
     private val planService: PlanService,
-    private val coach: CoachRepository,
     private val planAdvice: PlanAdviceRepository,
     private val integrations: IntegrationRepository,
     private val garmin: GarminConnectionService,
@@ -310,9 +288,7 @@ class AccountService(
                 records = activityService.records(userId),
                 plans = plans.listPlans(userId).map { planService.get(userId, it.id) },
                 workouts = plans.workoutsBetween(userId, LocalDate(1900, 1, 1), farFuture).filter { it.planId == null },
-                coachProposals = coach.listProposals(userId, Int.MAX_VALUE),
                 planBreaks = planAdvice.allBreaks(userId),
-                coachModelCalls = accounts.modelCalls(userId),
                 activities = files,
                 integrations = integrations.findAll(userId).map { garmin.status(userId) },
                 pushDevices = pushDevices.export(userId),
@@ -349,8 +325,7 @@ class AccountService(
             =====================
 
             account.json   Your account, profile, records, plans (with their weeks and workouts), workouts you
-                           added yourself, breaks you took, the coach's proposals, every request to the coach's language
-                           model (what it was sent about you and what it answered), your connections to
+                           added yourself, breaks you took, your connections to
                            other services, such as Garmin, the VO2max Garmin sent, Garmin's predicted
                            race times as you set them, and Garmin's sleep, HRV, resting heart rate, Body
                            Battery, weight and heart rate zones; the cities you ran to, and your letters

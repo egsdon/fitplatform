@@ -35,7 +35,7 @@ class FollowNews(
     fun forget() = settings.tellFollows(emptySet())
 
     suspend fun tell() {
-        if (!settings.readNews().follows || clock.now().toLocalDateTime(zone()).hour !in RivalNews.AWAKE) return
+        if (!settings.readNews().follows || clock.now().toLocalDateTime(zone()).hour !in AWAKE) return
         val now = (people.requests() as? Outcome.Success ?: return).value
         val before = settings.followsTold()
         seenInApp(now)
@@ -50,6 +50,8 @@ class FollowNews(
     }
 
     private companion object {
+        /** The hours of the day in which something may be told. */
+        val AWAKE = 7..21
         const val ASKS = 7_414
         const val NEW = 7_415
 

@@ -1,10 +1,8 @@
 package io.fitplatform.backend.uitest
 
 import io.fitplatform.backend.account.AccountService
-import io.fitplatform.backend.coach.ScriptedCoachModel
 import io.fitplatform.backend.streets.FakeStreets
 import io.fitplatform.contracts.api.account.Terms
-import io.fitplatform.contracts.api.coach.CoachAnswer
 import io.fitplatform.backend.FakeSmtp
 import io.fitplatform.backend.FitPlatformApplication
 import io.fitplatform.backend.activity.ActivityImportService
@@ -42,9 +40,6 @@ object UiTestAccount {
     const val PASSWORD = "smoke-test-password"
     const val DISPLAY_NAME = "Robin Tester"
     const val TIMEZONE = "Europe/Rome"
-
-    /** What the test coach says in every review. */
-    const val REVIEW_NOTE = "Your week looks on track. Add your max heart rate to your profile so I can read your heart-rate zones."
 }
 
 fun main() {
@@ -58,9 +53,6 @@ fun main() {
         "spring.datasource.password" to "postgres",
         "fitplatform.security.jwt-secret" to jwtSecret,
         "fitplatform.storage.local-dir" to Files.createTempDirectory("fitplatform-uitest-blobs").toString(),
-        // The smoke tests ask for a review on every run, and may run many times against one server.
-        "fitplatform.coach.reviews-per-day" to "1000",
-        "fitplatform.coach.weekly-review" to "false",
         "fitplatform.streets.base-url" to FakeStreets.url,
     ) + if (System.getenv("CODES") == null) emptyMap() else mapOf(
         "fitplatform.mail.host" to "127.0.0.1",
@@ -97,12 +89,6 @@ fun main() {
     // Two days ago, so the list shows it as a recent run whatever day the tests run.
     val run = FitFixtures.intervalRun(start = Instant.now().minus(2, ChronoUnit.DAYS).truncatedTo(ChronoUnit.HOURS))
     val imported = context.getBean(ActivityImportService::class.java).import(userId, "interval-run.fit", run)
-
-    // The coach's model here is the test one: every review answers with this note, so the app can show one.
-    context.getBean(ScriptedCoachModel::class.java).fallback = ContractsJson.encodeToString(
-        CoachAnswer.serializer(),
-        CoachAnswer(UiTestAccount.REVIEW_NOTE, listOf("running.weeksWithRunning"), listOf("heart.maxHr"), emptyList()),
-    )
 
     if (System.getenv("CODES") != null) {
         Thread.ofVirtual().start {

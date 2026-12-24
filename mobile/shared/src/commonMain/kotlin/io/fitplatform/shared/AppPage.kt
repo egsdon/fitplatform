@@ -11,7 +11,6 @@ data class AppPage(val kind: Kind, val about: String? = null) {
         RUN("run", Takes.ID),
         WORKOUT("workout", Takes.ID),
         WEEK("week", Takes.DAY),
-        SEASON("season", Takes.DAY),
         FRIENDS("friends"),
         PEOPLE("people"),
         STREETS("streets"),

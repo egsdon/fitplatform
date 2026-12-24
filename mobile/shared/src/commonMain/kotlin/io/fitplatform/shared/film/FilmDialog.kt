@@ -1,7 +1,6 @@
 package io.fitplatform.shared.film
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -37,7 +36,6 @@ import io.fitplatform.designsystem.LocalAppearDelay
 import io.fitplatform.designsystem.LocalPageEntrance
 import io.fitplatform.designsystem.RoundButton
 import io.fitplatform.shared.resources.Res
-import io.fitplatform.shared.resources.eyes_see
 import io.fitplatform.shared.resources.film_failed
 import io.fitplatform.shared.resources.film_making
 import io.fitplatform.shared.resources.map_close
@@ -67,7 +65,7 @@ internal fun FilmMaking(made: Float) {
 
 /** A film over the whole screen, with one button that shares it as a video called [name]. */
 @Composable
-internal fun FilmDialog(board: FilmBoard, name: String, /** The same through the runner's eyes. */ onEyes: (() -> Unit)? = null, onClose: () -> Unit) {
+internal fun FilmDialog(board: FilmBoard, name: String, onClose: () -> Unit) {
     val sharer = rememberFilmSharer()
     val scope = rememberCoroutineScope()
     var made by remember { mutableFloatStateOf(0f) }
@@ -79,10 +77,7 @@ internal fun FilmDialog(board: FilmBoard, name: String, /** The same through the
                 Modifier.fillMaxSize().background(FitColors.Ground).windowInsetsPadding(WindowInsets.safeDrawing).padding(16.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                    RoundButton(FitIcons.Close, stringResource(Res.string.map_close), onClose)
-                    if (onEyes != null) RoundButton(FitIcons.Eye, stringResource(Res.string.eyes_see), onEyes, Modifier.testTag(TestTags.RUN_EYES))
-                }
+                Row(Modifier.fillMaxWidth()) { RoundButton(FitIcons.Close, stringResource(Res.string.map_close), onClose) }
                 BoxWithConstraints(Modifier.weight(1f).fillMaxWidth().padding(vertical = 16.dp), contentAlignment = Alignment.Center) {
                     val width = minOf(maxWidth, maxHeight * 9f / 16f, 440.dp)
                     FilmPlayer(board, still = busy, Modifier.size(width, width * 16f / 9f).clip(MaterialTheme.shapes.large).testTag(TestTags.FILM))

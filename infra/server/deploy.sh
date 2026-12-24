@@ -25,7 +25,7 @@ ALLOWED_EMAILS=$OWNER_EMAIL
 DB_PASSWORD=$(openssl rand -hex 24)
 JWT_SECRET=$(openssl rand -base64 48 | tr -d '\n')
 TOKEN_ENCRYPTION_KEY=$(openssl rand -base64 32 | tr -d '\n')
-# Garmin, the coach and pushes: add their lines here when you have them, then run deploy.sh again.
+# Garmin and pushes: add their lines here when you have them, then run deploy.sh again.
 SETTINGS
   echo "Wrote $ENV_FILE"
 fi

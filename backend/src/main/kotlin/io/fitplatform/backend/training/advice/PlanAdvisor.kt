@@ -1,6 +1,5 @@
 package io.fitplatform.backend.training.advice
 
-import io.fitplatform.backend.coach.proposal.WorkoutIntensity
 import io.fitplatform.backend.training.engine.Paces
 import io.fitplatform.backend.training.engine.WorkoutLibrary
 import io.fitplatform.backend.training.monday

@@ -11,7 +11,6 @@ import io.fitplatform.contracts.api.ApiPaths
 import io.fitplatform.contracts.api.rank.TownRankDto
 import io.fitplatform.contracts.api.rank.TownRankRequest
 import io.fitplatform.contracts.api.rank.TownRunnerDto
-import io.fitplatform.contracts.rank.Challenges
 import io.fitplatform.contracts.rank.PointRun
 import io.fitplatform.contracts.rank.Points
 import io.fitplatform.contracts.rank.Season
@@ -78,16 +77,15 @@ class RunnerPoints(private val repo: TownRankRepository, private val clock: Cloc
 
     /** Those of each of the last [weeks] finished weeks, the newest first; more than 4 would reach past what is read. */
     fun finished(userId: UUID, weeks: Int): List<Int> = with(listOf(userId)) { points, today ->
-        val sunday = Challenges.monday(today).minus(DatePeriod(days = 1))
+        val sunday = Points.monday(today).minus(DatePeriod(days = 1))
         (0 until weeks).map { points.week(sunday.minus(DatePeriod(days = 7 * it))) }
     }.getValue(userId)
 
     /** The most there were on any day of [season], one that is over. */
     fun best(userId: UUID, season: Season): Int {
         val zone = zone(userId)
-        // The challenges of its first week look at the weeks before.
-        val from = season.start.minus(DatePeriod(days = Points.LOOKS_BACK_DAYS - Points.DAYS)).atStartOfDayIn(zone)
-        return Points(repo.runs(mapOf(userId to zone), from)[userId].orEmpty(), season.last).bySeason().firstOrNull { it.first == season }?.second ?: 0
+        val runs = repo.runs(mapOf(userId to zone), season.start.atStartOfDayIn(zone))[userId].orEmpty()
+        return Points(runs.filter { it.day in season }).most() ?: 0
     }
 
     fun zone(userId: UUID): TimeZone = repo.zones(listOf(userId))[userId] ?: TimeZone.UTC
@@ -97,7 +95,7 @@ class RunnerPoints(private val repo: TownRankRepository, private val clock: Cloc
         val zones = runners.associateWith { known[it] ?: TimeZone.UTC }
         val now = clock.instant().toKotlinInstant()
         val runs = repo.runs(zones, now - Points.LOOKS_BACK_DAYS.days)
-        return zones.mapValues { (id, zone) -> now.toLocalDateTime(zone).date.let { today -> use(Points(runs[id].orEmpty(), today), today) } }
+        return zones.mapValues { (id, zone) -> now.toLocalDateTime(zone).date.let { today -> use(Points(runs[id].orEmpty()), today) } }
     }
 }
 

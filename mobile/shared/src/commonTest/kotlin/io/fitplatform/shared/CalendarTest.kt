@@ -1,13 +1,13 @@
 package io.fitplatform.shared
 
 import io.fitplatform.contracts.api.activity.Sport
-import io.fitplatform.contracts.api.coach.HeartRateZoneDto
 import io.fitplatform.contracts.api.integration.IntegrationCapabilitiesDto
 import io.fitplatform.contracts.api.integration.IntegrationDto
 import io.fitplatform.contracts.api.integration.IntegrationProvider
 import io.fitplatform.contracts.api.integration.IntegrationStatus
 import io.fitplatform.contracts.api.plan.BreakReason
 import io.fitplatform.contracts.api.plan.ComplianceSummaryDto
+import io.fitplatform.contracts.api.plan.HeartRateZoneDto
 import io.fitplatform.contracts.api.plan.InputSource
 import io.fitplatform.contracts.api.plan.MatchMethod
 import io.fitplatform.contracts.api.plan.PlanBreakDto

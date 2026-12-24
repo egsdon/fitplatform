@@ -73,13 +73,9 @@ import io.fitplatform.shared.resources.plus_prices
 import io.fitplatform.shared.resources.plus_privacy
 import io.fitplatform.shared.resources.plus_ranks
 import io.fitplatform.shared.resources.plus_ranks_line
-import io.fitplatform.shared.resources.plus_relay
-import io.fitplatform.shared.resources.plus_relay_line
 import io.fitplatform.shared.resources.plus_renews
 import io.fitplatform.shared.resources.plus_restore
 import io.fitplatform.shared.resources.plus_saves
-import io.fitplatform.shared.resources.plus_segments
-import io.fitplatform.shared.resources.plus_segments_line
 import io.fitplatform.shared.resources.plus_self
 import io.fitplatform.shared.resources.plus_self_line
 import io.fitplatform.shared.resources.plus_terms
@@ -210,8 +206,6 @@ fun PlusScreen(onBack: () -> Unit) {
                     { FitRow(stringResource(Res.string.plus_ranks), remark = stringResource(Res.string.plus_ranks_line), icon = FitIcons.Medal) },
                     { FitRow(stringResource(Res.string.plus_self), remark = stringResource(Res.string.plus_self_line), icon = FitIcons.Activity) },
                     { FitRow(stringResource(Res.string.plus_live), remark = stringResource(Res.string.plus_live_line), icon = FitIcons.Heart) },
-                    { FitRow(stringResource(Res.string.plus_relay), remark = stringResource(Res.string.plus_relay_line), icon = FitIcons.TurnRight) },
-                    { FitRow(stringResource(Res.string.plus_segments), remark = stringResource(Res.string.plus_segments_line), icon = FitIcons.Straight) },
                 ),
                 Modifier.testTag(TestTags.PLUS),
             )

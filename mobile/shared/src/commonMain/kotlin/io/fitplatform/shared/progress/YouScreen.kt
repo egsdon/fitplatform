@@ -82,7 +82,6 @@ import io.fitplatform.shared.plus.PlusPill
 import io.fitplatform.shared.profile.AvatarButton
 import io.fitplatform.shared.resolve
 import io.fitplatform.shared.resources.Res
-import io.fitplatform.shared.resources.journey_title
 import io.fitplatform.shared.resources.progress_records
 import io.fitplatform.shared.resources.settings_title
 import io.fitplatform.shared.resources.shoes_heading
@@ -114,7 +113,7 @@ import org.koin.compose.viewmodel.koinViewModel
 /** Where You leads to. */
 class YouWays(
     val run: (String) -> Unit, val runs: () -> Unit, val body: () -> Unit, val trophies: () -> Unit, val shoes: () -> Unit, val week: () -> Unit,
-    val year: () -> Unit, val journey: () -> Unit, val profile: () -> Unit, val settings: () -> Unit, val record: () -> Unit,
+    val year: () -> Unit, val profile: () -> Unit, val settings: () -> Unit, val record: () -> Unit,
 )
 
 /** The You tab: the year as a sky with a star for every run, your fastest on a sign, and the ways to the rest about you. */
@@ -165,7 +164,6 @@ fun YouScreen(go: YouWays) {
                     { FitRow(stringResource(Res.string.you_runs), Modifier.testTag(TestTags.OPEN_RUNS), onClick = go.runs) },
                     if (s.ranLastWeek) ({ FitRow(stringResource(Res.string.week_title), Modifier.testTag(TestTags.OPEN_WEEK), onClick = go.week) }) else null,
                     { FitRow(stringResource(Res.string.year_title), Modifier.testTag(TestTags.OPEN_YEAR), onClick = go.year) },
-                    { FitRow(stringResource(Res.string.journey_title), Modifier.testTag(TestTags.OPEN_JOURNEY), onClick = go.journey) },
                 ),
             )
         }

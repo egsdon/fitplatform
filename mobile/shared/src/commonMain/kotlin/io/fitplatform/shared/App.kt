@@ -106,10 +106,8 @@ import io.fitplatform.shared.friends.PeopleListScreen
 import io.fitplatform.shared.friends.PersonScreen
 import io.fitplatform.shared.friends.PrivacyScreen
 import io.fitplatform.shared.gym.GymEditScreen
-import io.fitplatform.shared.gym.GymScreen
 import io.fitplatform.shared.health.HealthBook
 import io.fitplatform.shared.home.HomeNews
-import io.fitplatform.shared.journey.JourneyScreen
 import io.fitplatform.shared.legal.AgreeScreen
 import io.fitplatform.shared.legal.CreditsScreen
 import io.fitplatform.shared.legal.LegalScreen
@@ -127,7 +125,6 @@ import io.fitplatform.shared.progress.YouScreen
 import io.fitplatform.shared.progress.YouWays
 import io.fitplatform.shared.rank.LeaderboardScreen
 import io.fitplatform.shared.rank.RankScreen
-import io.fitplatform.shared.rank.SeasonScreen
 import io.fitplatform.shared.rank.WeekBook
 import io.fitplatform.shared.rank.WeekScreen
 import io.fitplatform.shared.record.RecordScreen
@@ -200,18 +197,15 @@ import org.koin.compose.viewmodel.koinViewModel
 @Serializable data object BodyRoute
 @Serializable data object ShoesRoute
 @Serializable data class YearRoute(/** Whose video to play at once. */ val watch: Int? = null)
-@Serializable data object GymRoute
 @Serializable data object StreetsRoute
 @Serializable data class StreetRouteRoute(val area: String? = null)
 @Serializable data class TerritoryRoute(/** The one to open on. */ val area: String? = null)
 @Serializable data object RecordRoute
 @Serializable data class GymEditRoute(val id: String)
-@Serializable data object JourneyRoute
 @Serializable data object TrophiesRoute
 @Serializable data object RankRoute
 @Serializable data object LeaderboardRoute
 @Serializable data class WeekRoute(/** Its Monday. */ val monday: String)
-@Serializable data class SeasonRoute(/** Its first day. */ val start: String)
 @Serializable data object PeopleRoute
 @Serializable data object CrewRoute
 @Serializable data object FindPeopleRoute
@@ -403,7 +397,6 @@ private fun NavHostController.open(page: AppPage, plus: PlusBook) {
         AppPage.Kind.RUN -> navigate(ActivityDetailRoute(about))
         AppPage.Kind.WORKOUT -> navigate(WorkoutRoute(about))
         AppPage.Kind.WEEK -> navigate(WeekRoute(about))
-        AppPage.Kind.SEASON -> plus.need { navigate(SeasonRoute(about)) }
         AppPage.Kind.FRIENDS -> showPeople()
         AppPage.Kind.PEOPLE -> navigate(FindPeopleRoute) { launchSingleTop = true }
         AppPage.Kind.STREETS -> plus.need { navigate(TerritoryRoute()) { launchSingleTop = true } }
@@ -425,7 +418,6 @@ private fun MainShellLayout(nav: NavHostController, current: Tab, onTab: Boolean
     // Territory, the ways through town and the ranks are part of Plus.
     val plus = koinInject<PlusBook>()
     val openRank: () -> Unit = { plus.need { nav.navigate(RankRoute) { launchSingleTop = true } } }
-    val openSeason: (LocalDate) -> Unit = { plus.need { nav.navigate(SeasonRoute("$it")) { launchSingleTop = true } } }
     val openSettings: () -> Unit = { nav.navigate(SettingsRoute) { launchSingleTop = true } }
     val openTown: () -> Unit = { nav.navigate(StreetsRoute) { launchSingleTop = true } }
     val openArea: (String?) -> Unit = { area -> plus.need { nav.navigate(TerritoryRoute(area)) { launchSingleTop = true } } }
@@ -458,7 +450,6 @@ private fun MainShellLayout(nav: NavHostController, current: Tab, onTab: Boolean
                     onOpenActivity = { id -> nav.navigate(ActivityDetailRoute(id)) },
                     onNewPlan = { nav.navigate(NewPlanRoute()) },
                     onRecord = record,
-                    onOpenSeason = openSeason,
                     onOpenRank = openRank,
                     onOpenTrophies = { nav.navigate(TrophiesRoute) { launchSingleTop = true } },
                     onSetUpWatch = setUpWatch,
@@ -583,14 +574,14 @@ private fun MainShellLayout(nav: NavHostController, current: Tab, onTab: Boolean
                         run = { id -> nav.navigate(ActivityDetailRoute(id)) }, runs = { nav.navigate(RunsRoute) { launchSingleTop = true } },
                         body = { nav.navigate(BodyRoute) { launchSingleTop = true } }, trophies = { nav.navigate(TrophiesRoute) { launchSingleTop = true } },
                         shoes = { nav.navigate(ShoesRoute) { launchSingleTop = true } }, week = { openWeek(lastWeek.last()) }, year = { nav.navigate(YearRoute()) { launchSingleTop = true } },
-                        journey = { nav.navigate(JourneyRoute) { launchSingleTop = true } }, profile = { nav.navigate(ProfileRoute) { launchSingleTop = true } },
+                        profile = { nav.navigate(ProfileRoute) { launchSingleTop = true } },
                         settings = openSettings, record = record,
                     ),
                 )
             }
             composable<BodyRoute> { BodyScreen(onBack = { nav.popIfOn(BodyRoute::class) }) }
             composable<ShoesRoute> { ShoesScreen(onBack = { nav.popIfOn(ShoesRoute::class) }) }
-            composable<StreetsRoute> { StreetsScreen(onBack = { nav.popIfOn(StreetsRoute::class) }, onOpenActivity = { id -> nav.navigate(ActivityDetailRoute(id)) }, onFindRoute = { openWay(null) }, onRecord = { nav.navigate(RecordRoute) { launchSingleTop = true } }) }
+            composable<StreetsRoute> { StreetsScreen(onBack = { nav.popIfOn(StreetsRoute::class) }, onOpenActivity = { id -> nav.navigate(ActivityDetailRoute(id)) }, onFindRoute = { openWay(null) }) }
             composable<RecordRoute> {
                 // The finished run takes the page's place: Back from it goes to the tab it was opened from.
                 RecordScreen(onBack = { nav.popIfOn(RecordRoute::class) }, onOpenActivity = { id -> nav.navigate(AfterRunRoute(id)) { popUpTo<RecordRoute> { inclusive = true } } })
@@ -606,15 +597,8 @@ private fun MainShellLayout(nav: NavHostController, current: Tab, onTab: Boolean
                 )
             }
             composable<StreetRouteRoute> { entry -> StreetRouteScreen(area = entry.toRoute<StreetRouteRoute>().area, onBack = { nav.popIfOn(StreetRouteRoute::class) }, onRun = { nav.navigate(RecordRoute) { launchSingleTop = true } }) }
-            composable<GymRoute> {
-                GymScreen(
-                    onBack = { nav.popIfOn(GymRoute::class) }, onOpenActivity = { id -> nav.navigate(ActivityDetailRoute(id)) },
-                    onWrite = { id -> nav.navigate(GymEditRoute(id)) { launchSingleTop = true } },
-                )
-            }
             composable<GymEditRoute> { entry -> GymEditScreen(entry.toRoute<GymEditRoute>().id, onBack = { nav.popIfOn(GymEditRoute::class) }) }
             composable<TrophiesRoute> { TrophiesScreen(onBack = { nav.popIfOn(TrophiesRoute::class) }, onOpenActivity = { id -> nav.navigate(ActivityDetailRoute(id)) }) }
-            composable<JourneyRoute> { JourneyScreen(onBack = { nav.popIfOn(JourneyRoute::class) }, onOpenActivity = { id -> nav.navigate(ActivityDetailRoute(id)) }) }
             composable<YearRoute> { entry -> YearScreen(onBack = { nav.popIfOn(YearRoute::class) }, onOpenActivity = { id -> nav.navigate(ActivityDetailRoute(id)) }, watch = entry.toRoute<YearRoute>().watch) }
             composable<SettingsRoute> {
                 SettingsScreen(
@@ -631,7 +615,6 @@ private fun MainShellLayout(nav: NavHostController, current: Tab, onTab: Boolean
             composable<ProfileRoute> {
                 ProfileScreen(
                     onBack = { nav.popIfOn(ProfileRoute::class) },
-                    onOpenGym = { nav.navigate(GymRoute) { launchSingleTop = true } },
                     onOpenActivity = { id -> nav.navigate(ActivityDetailRoute(id)) },
                     onOpenSettings = { nav.navigate(SettingsRoute) { launchSingleTop = true } },
                     onOpenRank = openRank,
@@ -642,10 +625,9 @@ private fun MainShellLayout(nav: NavHostController, current: Tab, onTab: Boolean
                 )
             }
             composable<PlusRoute> { PlusScreen(onBack = { nav.popIfOn(PlusRoute::class) }) }
-            composable<RankRoute> { RankScreen(onBack = { nav.popIfOn(RankRoute::class) }, onOpenBoard = openBoard, onOpenSeason = openSeason) }
+            composable<RankRoute> { RankScreen(onBack = { nav.popIfOn(RankRoute::class) }, onOpenBoard = openBoard) }
             composable<LeaderboardRoute> { LeaderboardScreen(onBack = { nav.popIfOn(LeaderboardRoute::class) }, onOpenPerson = openPerson, onOpenFriends = { nav.showPeople() }) }
             composable<WeekRoute> { entry -> WeekScreen(LocalDate.parse(entry.toRoute<WeekRoute>().monday), onBack = { nav.popIfOn(WeekRoute::class) }, onOpenActivity = { id -> nav.navigate(ActivityDetailRoute(id)) }) }
-            composable<SeasonRoute> { entry -> SeasonScreen(LocalDate.parse(entry.toRoute<SeasonRoute>().start), onBack = { nav.popIfOn(SeasonRoute::class) }) }
             composable<PeopleRoute> {
                 FriendsScreen(
                     onBack = { nav.popIfOn(PeopleRoute::class) }, onFindPeople = findPeople, onOpenPerson = openPerson, onOpenPrivacy = openPrivacy,

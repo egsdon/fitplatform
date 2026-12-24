@@ -4,12 +4,10 @@ import io.fitplatform.contracts.api.friends.LiveCheer
 import io.fitplatform.contracts.api.friends.LiveUpdateRequest
 import io.fitplatform.contracts.api.plus.PlusPurchaseRequest
 import io.fitplatform.contracts.api.plus.PlusStore
-import io.fitplatform.contracts.api.streets.SegmentRequest
 import io.fitplatform.data.api.FitApi
 import io.fitplatform.domain.FriendGamesRepository
 import io.fitplatform.domain.NewsRepository
 import io.fitplatform.domain.PlusRepository
-import io.fitplatform.domain.TownPlayRepository
 
 class FriendGamesRepositoryImpl(private val api: FitApi) : FriendGamesRepository {
     override suspend fun ownGhost(activityId: String) = apiCall { api.ownGhost(activityId) }
@@ -20,21 +18,6 @@ class FriendGamesRepositoryImpl(private val api: FitApi) : FriendGamesRepository
 
     override suspend fun shout(liveId: String, cheer: LiveCheer) = apiCall { api.shout(liveId, cheer) }
 
-    override suspend fun startRelay(legM: Int) = apiCall { api.startRelay(legM) }
-
-    override suspend fun stopRelay() = apiCall { api.stopRelay() }
-
-    override suspend fun awards() = apiCall { api.awards() }
-
-    override suspend fun season() = apiCall { api.season() }
-}
-
-class TownPlayRepositoryImpl(private val api: FitApi) : TownPlayRepository {
-    override suspend fun get() = apiCall { api.townPlay() }
-
-    override suspend fun pick(activityId: String, fromS: Int, toS: Int) = apiCall { api.pickSegment(SegmentRequest(activityId, fromS, toS)) }
-
-    override suspend fun drop(segmentId: String) = apiCall { api.dropSegment(segmentId) }
 }
 
 class PlusRepositoryImpl(private val api: FitApi) : PlusRepository {

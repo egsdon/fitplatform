@@ -26,7 +26,6 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
-import io.fitplatform.contracts.rank.Season
 import io.fitplatform.designsystem.FitBar
 import io.fitplatform.designsystem.FitBarChart
 import io.fitplatform.designsystem.FitCard
@@ -49,7 +48,6 @@ import io.fitplatform.shared.progress.RecoveryFormat
 import io.fitplatform.shared.resolve
 import io.fitplatform.shared.resources.Res
 import io.fitplatform.shared.resources.board_title
-import io.fitplatform.shared.resources.range_to
 import io.fitplatform.shared.resources.rank_bronze
 import io.fitplatform.shared.resources.rank_diamond
 import io.fitplatform.shared.resources.rank_drops
@@ -67,8 +65,6 @@ import io.fitplatform.shared.resources.rank_to_next
 import io.fitplatform.shared.resources.rank_today
 import io.fitplatform.shared.resources.rank_week
 import io.fitplatform.shared.resources.rank_weeks
-import io.fitplatform.shared.resources.season_ends
-import io.fitplatform.shared.resources.season_past
 import io.fitplatform.shared.trophies.burst
 import io.fitplatform.shared.ui.BackButton
 import io.fitplatform.shared.ui.SkyLineText
@@ -81,7 +77,6 @@ import kotlin.math.roundToInt
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.stateIn
-import kotlinx.datetime.LocalDate
 import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
@@ -107,12 +102,6 @@ internal object RankWords {
         },
     )
 
-    /** "Jul to Sep", with the year when it isn't [thisYear]. */
-    fun season(s: Season, thisYear: Int?): UiText {
-        val months = uiText(Res.string.range_to, Dates.shortMonth(s.start.month), Dates.shortMonth(s.last.month))
-        return if (s.start.year == thisYear) months else listOf(months, UiText.Plain("${s.start.year}")).joinedBy(" ")
-    }
-
     /** "Gold II". */
     fun name(rank: Rank?): UiText {
         if (rank == null) return uiText(Res.string.rank_none)
@@ -122,11 +111,10 @@ internal object RankWords {
 
 /** The rank, what is missing to the next, how it went, and the whole ladder. */
 @Composable
-fun RankScreen(onBack: () -> Unit, onOpenBoard: () -> Unit, onOpenSeason: (LocalDate) -> Unit) {
+fun RankScreen(onBack: () -> Unit, onOpenBoard: () -> Unit) {
     val vm = koinViewModel<RankViewModel>()
     val now by vm.now.collectAsStateWithLifecycle()
     var ladder by remember { mutableStateOf(false) }
-    var seasons by remember { mutableStateOf(false) }
     var picked by rememberSaveable { mutableStateOf<Int?>(null) }
     LaunchedEffect(now) { now?.let(vm::seen) }
     val name = RankWords.name(now?.rank).resolve()
@@ -156,13 +144,11 @@ fun RankScreen(onBack: () -> Unit, onOpenBoard: () -> Unit, onOpenSeason: (Local
                     Text(pluralStringResource(Res.plurals.rank_to_next, left, left, RankWords.name(next).resolve()), style = MaterialTheme.typography.titleLarge)
                     FitBar(r.share, Modifier.padding(top = 12.dp), color = next.tier.color())
                 }
-                r.dropsOn?.takeIf { !r.dropsWithSeason }?.let { Text(stringResource(Res.string.rank_drops, Dates.dayMonth(it).resolve()), Modifier.padding(top = 12.dp), style = MaterialTheme.typography.bodyLarge, color = FitColors.Muted) }
-                Text(rule, Modifier.padding(top = if (r.dropsOn == null || r.dropsWithSeason) 12.dp else 0.dp), style = MaterialTheme.typography.bodyLarge, color = FitColors.Muted)
-                r.season?.let { Text(stringResource(Res.string.season_ends, Dates.dayMonth(it.last).resolve()), style = MaterialTheme.typography.bodyLarge, color = FitColors.Muted) }
+                r.dropsOn?.let { Text(stringResource(Res.string.rank_drops, Dates.dayMonth(it).resolve()), Modifier.padding(top = 12.dp), style = MaterialTheme.typography.bodyLarge, color = FitColors.Muted) }
+                Text(rule, Modifier.padding(top = if (r.dropsOn == null) 12.dp else 0.dp), style = MaterialTheme.typography.bodyLarge, color = FitColors.Muted)
             }
         }
         part(key = "board", top = 24.dp) { FitPrimaryButton(stringResource(Res.string.board_title), onOpenBoard, Modifier.fillMaxWidth().testTag(TestTags.OPEN_BOARD)) }
-        part(key = "challenges", top = 30.dp) { ChallengesPart(r.challenges) }
         part(key = "weeks", top = 30.dp) {
             val at = (picked ?: r.weeks.lastIndex).coerceIn(r.weeks.indices)
             SectionTitle(stringResource(Res.string.rank_weeks, RankMath.WEEKS))
@@ -177,27 +163,10 @@ fun RankScreen(onBack: () -> Unit, onOpenBoard: () -> Unit, onOpenSeason: (Local
             Text(weekLine(r.weeks[at], at == r.weeks.lastIndex), Modifier.padding(top = 10.dp), style = MaterialTheme.typography.bodyMedium, color = FitColors.Muted)
         }
         part(key = "more", top = 26.dp) {
-            RowsCard(
-                listOfNotNull(
-                    if (r.past.isEmpty()) null else ({ FitRow(stringResource(Res.string.season_past), Modifier.testTag(TestTags.SEASONS), value = "${r.past.size}", onClick = { seasons = true }) }),
-                    { FitRow(stringResource(Res.string.rank_ladder), Modifier.testTag(TestTags.LADDER), onClick = { ladder = true }) },
-                ),
-            )
+            RowsCard(listOf({ FitRow(stringResource(Res.string.rank_ladder), Modifier.testTag(TestTags.LADDER), onClick = { ladder = true }) }))
         }
     }
     val r = now ?: return
-    if (seasons) FitSheet(stringResource(Res.string.season_past), onDismiss = { seasons = false }) { sheet ->
-            RowsCard(
-                r.past.map { p ->
-                    @Composable {
-                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-                            RankBadge(p.rank.tier, p.rank.division, size = 34.dp)
-                            FitRow(RankWords.name(p.rank).resolve(), Modifier.weight(1f), value = RankWords.season(p.season, r.season?.start?.year).resolve(), onClick = { sheet.close(); onOpenSeason(p.season.start) })
-                        }
-                    }
-                },
-            )
-    }
     if (ladder) FitSheet(stringResource(Res.string.rank_ladder), onDismiss = { ladder = false }, subtitle = stringResource(Res.string.rank_points_label)) {
             RowsCard(
                 RankTier.entries.reversed().map { tier ->

@@ -1,6 +1,6 @@
 package io.fitplatform.backend.training
 
-import io.fitplatform.contracts.api.coach.HeartRateZoneDto
+import io.fitplatform.contracts.api.plan.HeartRateZoneDto
 import kotlin.test.Test
 import kotlin.test.assertEquals
 

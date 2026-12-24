@@ -10,11 +10,9 @@ import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -25,7 +23,6 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.fitplatform.contracts.api.profile.UnitSystem
-import io.fitplatform.contracts.api.streets.SegmentDto
 import io.fitplatform.contracts.api.streets.StreetRunDto
 import io.fitplatform.contracts.api.streets.StreetsStatus
 import io.fitplatform.contracts.api.streets.TownStreetsDto
@@ -50,8 +47,6 @@ import io.fitplatform.shared.Dates
 import io.fitplatform.shared.activities.ActivityFormat
 import io.fitplatform.shared.activities.FullScreenRouteMap
 import io.fitplatform.shared.activities.RoutePicture
-import io.fitplatform.shared.calendar.ConfirmDialog
-import io.fitplatform.shared.plus.PlusBook
 import io.fitplatform.shared.resolve
 import io.fitplatform.shared.resources.Res
 import io.fitplatform.shared.resources.map_open_full_screen
@@ -68,9 +63,6 @@ import io.fitplatform.shared.resources.streets_new
 import io.fitplatform.shared.resources.streets_none_text
 import io.fitplatform.shared.resources.streets_none_title
 import io.fitplatform.shared.resources.streets_of_town
-import io.fitplatform.shared.resources.streets_play
-import io.fitplatform.shared.resources.streets_play_ok
-import io.fitplatform.shared.resources.streets_play_text
 import io.fitplatform.shared.resources.streets_ran
 import io.fitplatform.shared.resources.streets_title
 import io.fitplatform.shared.resources.value_percent
@@ -83,7 +75,6 @@ import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toLocalDateTime
 import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
-import org.koin.compose.koinInject
 import org.koin.compose.viewmodel.koinViewModel
 
 /** Which of the town's streets are lit. */
@@ -91,24 +82,11 @@ private enum class Lit { RAN, LEFT }
 
 /** Your town: the streets you ran light up on its map, and what each run added. */
 @Composable
-fun StreetsScreen(onBack: () -> Unit, onOpenActivity: (String) -> Unit, onFindRoute: () -> Unit = {}, onRecord: () -> Unit = {}) {
+fun StreetsScreen(onBack: () -> Unit, onOpenActivity: (String) -> Unit, onFindRoute: () -> Unit = {}) {
     val vm = koinViewModel<StreetsViewModel>()
     val s by vm.state.collectAsStateWithLifecycle()
     var lit by rememberSaveable { mutableStateOf(Lit.RAN) }
     var fullScreen by rememberSaveable { mutableStateOf(false) }
-    var asking by rememberSaveable { mutableStateOf(false) }
-    val games = koinViewModel<TownPlayViewModel>()
-    val g by games.state.collectAsStateWithLifecycle()
-    var open by remember { mutableStateOf<SegmentDto?>(null) }
-    val plus = koinInject<PlusBook>()
-    // Again once the streets are here, and when one starts to play or stops.
-    LaunchedEffect(s.town?.status, s.town?.territory?.sharing) { if (s.town?.status == StreetsStatus.READY) games.refresh() }
-    LaunchedEffect(g.runReady) {
-        if (g.runReady) {
-            games.runSeen()
-            onRecord()
-        }
-    }
     val town = s.town
     val ready = town?.status == StreetsStatus.READY
     val shown = when (lit) { Lit.RAN -> s.ran; Lit.LEFT -> s.left }
@@ -149,14 +127,6 @@ fun StreetsScreen(onBack: () -> Unit, onOpenActivity: (String) -> Unit, onFindRo
             }
             else -> streetParts(town, s.units, lit, { lit = it }, onOpenActivity, onFindRoute)
         }
-        if (ready && lit == Lit.RAN) townPlayParts(g, s.units, onJoin = { asking = true }, onOpen = { x -> plus.need { open = x } })
-    }
-    open?.let { x -> SegmentPage(x, s.units, onRun = { games.run(x) }, onDrop = { games.drop(x) }, onBlocked = games::refresh) { open = null } }
-    if (asking) {
-        ConfirmDialog(
-            stringResource(Res.string.streets_play), stringResource(Res.string.streets_play_text), stringResource(Res.string.streets_play_ok),
-            onConfirm = { vm.share(true) }, onDismiss = { asking = false },
-        )
     }
     val lines = shown
     if (fullScreen && town != null && lines != null) {

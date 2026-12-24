@@ -22,8 +22,7 @@ import kotlin.math.min
 import kotlin.math.roundToInt
 
 /**
- * The deterministic periodization engine: the same inputs always give the same plan, with no AI involved. It is
- * the safety net under the coach (Phase 6), which may adjust a plan only within the limits enforced here.
+ * The deterministic periodization engine: the same inputs always give the same plan, with no AI involved.
  *
  * - **Weeks** run Monday to Sunday. Race plans end with a taper of [PlanGoal.taperWeeks] (the race week included);
  *   the weeks before it are base (about 40 %), build (35 %, at most [MAX_BUILD_WEEKS]) and peak (25 %, at most

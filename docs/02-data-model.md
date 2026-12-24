@@ -118,7 +118,7 @@ training_plan (
   start_date date, end_date date,
   status text,                          -- DRAFT | ACTIVE | PAUSED | COMPLETED | ABANDONED
   inputs jsonb,                         -- snapshot of fitness inputs used to generate it
-  generator text, generator_version text, coach_rationale text,
+  generator text, generator_version text,
   paused_at, approved_at, created_at, updated_at, version
 )
 training_week (id uuid pk, plan_id fk, week_index int, starts_on date,

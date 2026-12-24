@@ -1,6 +1,6 @@
 # Fitness Platform: design proposal
 
-Cross-platform (Android + iOS) running and training app with a Spring Boot backend, deep Garmin integration and an AI coach.
+Cross-platform (Android + iOS) running and training app with a Spring Boot backend and Garmin integration.
 
 **Status:** approved; **Phase 1 (foundation) is implemented**: verified end to end on Android; on iOS it compiles and passes its tests in CI but has not been launched yet. See the [Phase 1 status](05-roadmap.md#phase-1-status-13-dec-2026) and the [root README](../README.md) for how to run it. Sections marked "proposal" describe later phases.
 
@@ -31,4 +31,3 @@ Cross-platform (Android + iOS) running and training app with a Spring Boot backe
 | Starter has no history backfill | FIT/ZIP import from a Garmin Connect data export |
 | Garmin Training API gaps (sports, targets, no completion link, update semantics) | Capability table in the converter that reports unsupported features; matching via FIT `wkt_step_index` |
 | iOS regressions unseen on Windows | macOS CI on every PR; iOS check in every phase's exit criteria |
-| AI coach hallucinating metrics | Deterministic snapshot with provenance tags, schema-validated output, plan-engine guardrails, user approval |

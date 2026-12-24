@@ -7,7 +7,7 @@ import io.fitplatform.data.repository.GymRepositoryImpl
 import io.fitplatform.data.repository.HealthRepositoryImpl
 import io.fitplatform.data.repository.HealthSettingsImpl
 import io.fitplatform.data.repository.HourSettingsImpl
-import io.fitplatform.data.repository.JourneyRepositoryImpl
+import io.fitplatform.data.repository.LetterRepositoryImpl
 import io.fitplatform.data.repository.NewsRepositoryImpl
 import io.fitplatform.data.repository.PeopleRepositoryImpl
 import io.fitplatform.data.repository.PhotoRepositoryImpl
@@ -16,10 +16,8 @@ import io.fitplatform.data.repository.RecordSettingsImpl
 import io.fitplatform.data.repository.RecordingStoreImpl
 import io.fitplatform.data.repository.SafetyRepositoryImpl
 import io.fitplatform.data.repository.ShoeRepositoryImpl
-import io.fitplatform.data.repository.FeaturesImpl
 import io.fitplatform.data.repository.SkySettingsImpl
 import io.fitplatform.data.repository.StreetsRepositoryImpl
-import io.fitplatform.data.repository.TownPlayRepositoryImpl
 import io.fitplatform.data.repository.TownRankRepositoryImpl
 import io.fitplatform.data.repository.WeatherRepositoryImpl
 import io.fitplatform.domain.ActivityStoryRepository
@@ -30,7 +28,7 @@ import io.fitplatform.domain.GymRepository
 import io.fitplatform.domain.HealthRepository
 import io.fitplatform.domain.HealthSettings
 import io.fitplatform.domain.HourSettings
-import io.fitplatform.domain.JourneyRepository
+import io.fitplatform.domain.LetterRepository
 import io.fitplatform.domain.NewsRepository
 import io.fitplatform.domain.PeopleRepository
 import io.fitplatform.domain.PhotoRepository
@@ -70,10 +68,8 @@ import io.fitplatform.domain.LoginUseCase
 import io.fitplatform.domain.ProfileRepository
 import io.fitplatform.domain.RegisterUseCase
 import io.fitplatform.domain.SaveProfileUseCase
-import io.fitplatform.domain.Features
 import io.fitplatform.domain.SkySettings
 import io.fitplatform.domain.StreetsRepository
-import io.fitplatform.domain.TownPlayRepository
 import io.fitplatform.domain.TownRankRepository
 import io.fitplatform.domain.TrainingRepository
 import app.cash.sqldelight.db.SqlDriver
@@ -106,7 +102,7 @@ fun dataModule(config: ApiConfig): Module = module {
     single { ActivityRepositoryImpl(get(), get(), get(), Dispatchers.IO) } binds arrayOf(ActivityRepository::class, ActivityStoryRepository::class)
     single<TrainingRepository> { TrainingRepositoryImpl(get(), get(), get(), Dispatchers.IO) }
     single<ProgressRepository> { ProgressRepositoryImpl(get(), get(), get(), Dispatchers.IO) }
-    single<JourneyRepository> { JourneyRepositoryImpl(get(), get(), get(), Dispatchers.IO) }
+    single<LetterRepository> { LetterRepositoryImpl(get()) }
     single<OfflineCopies> { OfflineCopiesImpl(get(), get(), get(), get(), Dispatchers.IO) }
     single<AccountRepository> { AccountRepositoryImpl(get(), get(), Dispatchers.IO, forget = get<FitDatabase>().recordingQueries.let { q -> { user -> q.deletePointsOf(user); q.deleteOf(user) } }) }
     single<PhotoRepository> { PhotoRepositoryImpl(get(), get(), get(), Dispatchers.IO) }
@@ -115,7 +111,6 @@ fun dataModule(config: ApiConfig): Module = module {
     single<ReminderSettings> { ReminderSettingsImpl(get()) }
     single<HourSettings> { HourSettingsImpl(get()) }
     single<SkySettings> { SkySettingsImpl(get()) }
-    single<Features> { FeaturesImpl(get()) }
     single<WeatherRepository> { WeatherRepositoryImpl(get()) }
     single<StreetsRepository> { StreetsRepositoryImpl(get(), get(), get(), Dispatchers.IO) }
     single<TownRankRepository> { TownRankRepositoryImpl(get()) }
@@ -124,7 +119,6 @@ fun dataModule(config: ApiConfig): Module = module {
     single<PeopleRepository> { PeopleRepositoryImpl(get()) }
     single<CrashRepository> { CrashRepositoryImpl(get()) }
     single<FriendGamesRepository> { FriendGamesRepositoryImpl(get()) }
-    single<TownPlayRepository> { TownPlayRepositoryImpl(get()) }
     single<PlusRepository> { PlusRepositoryImpl(get()) }
     single<NewsRepository> { NewsRepositoryImpl(get()) }
     single<GymRepository> { GymRepositoryImpl(get(), get(), get(), Dispatchers.IO) }

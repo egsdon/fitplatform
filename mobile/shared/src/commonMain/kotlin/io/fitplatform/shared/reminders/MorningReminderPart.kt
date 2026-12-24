@@ -37,11 +37,6 @@ import io.fitplatform.shared.resources.notify_arrivals_name
 import io.fitplatform.shared.resources.notify_follows
 import io.fitplatform.shared.resources.notify_follows_name
 import io.fitplatform.shared.resources.notify_follows_text
-import io.fitplatform.shared.resources.notify_rival
-import io.fitplatform.shared.resources.notify_rival_name
-import io.fitplatform.shared.resources.notify_rival_text
-import io.fitplatform.shared.resources.notify_skipped
-import io.fitplatform.shared.resources.notify_skipped_text
 import io.fitplatform.shared.resources.notify_streets
 import io.fitplatform.shared.resources.notify_streets_name
 import io.fitplatform.shared.resources.notify_streets_text
@@ -58,8 +53,6 @@ import io.fitplatform.shared.resources.notify_after_run
 import io.fitplatform.shared.resources.notify_after_run_text
 import io.fitplatform.shared.resources.notify_run_days
 import io.fitplatform.shared.resources.notify_run_days_text
-import io.fitplatform.shared.resources.notify_weekly
-import io.fitplatform.shared.resources.notify_weekly_text
 import io.fitplatform.shared.resources.reminder_time
 import io.fitplatform.shared.resources.wheel_half
 import io.fitplatform.shared.resources.wheel_hours
@@ -68,7 +61,7 @@ import io.fitplatform.shared.ui.TestTags
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
 
-/** Profile's notifications: run days (and when), after a run, and Monday's recap. Each asks the phone first. */
+/** The notifications: run days (and when), your runs, followers and your streets. Each asks the phone first. */
 @Composable
 internal fun MorningReminderPart(vm: ReminderViewModel = koinViewModel()) {
     val r by vm.state.collectAsStateWithLifecycle()
@@ -87,12 +80,9 @@ internal fun MorningReminderPart(vm: ReminderViewModel = koinViewModel()) {
         SectionTitle(stringResource(Res.string.reminder_heading))
         RowsCard(
             listOfNotNull(
-                { FitSwitchRow(stringResource(Res.string.notify_run_days), r.on, { on -> toggle(on, { vm.setOn(true) }, { vm.setOn(false) }) }, Modifier.testTag(TestTags.NOTIFY_RUN_DAYS), remark = stringResource(Res.string.notify_run_days_text)) },
+                { FitSwitchRow(stringResource(Res.string.notify_run_days), r.on || news.skipped, { on -> toggle(on, { vm.setOn(true) }, { vm.setOn(false) }) }, Modifier.testTag(TestTags.NOTIFY_RUN_DAYS), remark = stringResource(Res.string.notify_run_days_text)) },
                 if (r.on) ({ FitRow(stringResource(Res.string.reminder_time), value = clockText(r.minuteOfDay), onClick = { picking = true }) }) else null,
-                { FitSwitchRow(stringResource(Res.string.notify_skipped), news.skipped, { on -> toggle(on, { vm.setSkipped(true) }, { vm.setSkipped(false) }) }, Modifier.testTag(TestTags.NOTIFY_SKIPPED), remark = stringResource(Res.string.notify_skipped_text)) },
-                { FitSwitchRow(stringResource(Res.string.notify_after_run), news.afterRun, { on -> toggle(on, { vm.setAfterRun(true) }, { vm.setAfterRun(false) }) }, Modifier.testTag(TestTags.NOTIFY_AFTER_RUN), remark = stringResource(Res.string.notify_after_run_text)) },
-                { FitSwitchRow(stringResource(Res.string.notify_weekly), news.weekly, { on -> toggle(on, { vm.setWeekly(true) }, { vm.setWeekly(false) }) }, Modifier.testTag(TestTags.NOTIFY_WEEKLY), remark = stringResource(Res.string.notify_weekly_text)) },
-                { FitSwitchRow(stringResource(Res.string.notify_rival), news.rival, { on -> toggle(on, { vm.setRival(true) }, { vm.setRival(false) }) }, Modifier.testTag(TestTags.NOTIFY_RIVAL), remark = stringResource(Res.string.notify_rival_text)) },
+                { FitSwitchRow(stringResource(Res.string.notify_after_run), news.afterRun || news.weekly, { on -> toggle(on, { vm.setAfterRun(true) }, { vm.setAfterRun(false) }) }, Modifier.testTag(TestTags.NOTIFY_AFTER_RUN), remark = stringResource(Res.string.notify_after_run_text)) },
                 { FitSwitchRow(stringResource(Res.string.notify_follows), news.follows, { on -> toggle(on, { vm.setFollows(true) }, { vm.setFollows(false) }) }, Modifier.testTag(TestTags.NOTIFY_FOLLOWS), remark = stringResource(Res.string.notify_follows_text)) },
                 { FitSwitchRow(stringResource(Res.string.notify_streets), news.streets, { on -> toggle(on, { vm.setStreets(true) }, { vm.setStreets(false) }) }, Modifier.testTag(TestTags.NOTIFY_STREETS), remark = stringResource(Res.string.notify_streets_text)) },
             ),
@@ -102,7 +92,7 @@ internal fun MorningReminderPart(vm: ReminderViewModel = koinViewModel()) {
             NoteStyle.FUNNY to stringResource(Res.string.notify_style_funny),
             NoteStyle.ROAST to stringResource(Res.string.notify_style_roast),
         )
-        if (r.on || news.afterRun || news.weekly || news.skipped || news.rival) FitCard(Modifier.padding(top = 10.dp)) {
+        if (r.on || news.afterRun || news.weekly || news.skipped) FitCard(Modifier.padding(top = 10.dp)) {
             FitSegments(styles, news.style, vm::setStyle, Modifier.fillMaxWidth().testTag(TestTags.NOTIFY_STYLE), container = FitColors.Raised)
             // How that sounds.
             Text(Jokes.morning(news.style, SAMPLE)?.resolve() ?: stringResource(Res.string.notify_style_plain_text), Modifier.padding(top = 10.dp), style = MaterialTheme.typography.bodyMedium, color = FitColors.Muted)
@@ -130,11 +120,6 @@ internal fun RunDayReminderRow(modifier: Modifier = Modifier, vm: ReminderViewMo
         modifier,
     )
 }
-
-/** Switches the note about the rival on or off, beside the week against them. */
-@Composable
-internal fun RivalNoteRow(name: String, modifier: Modifier = Modifier, vm: ReminderViewModel = koinViewModel()) =
-    NoteRow(stringResource(Res.string.notify_rival_name, name), { it.rival }, vm::setRival, TestTags.NOTIFY_RIVAL, modifier, vm)
 
 /** Asks the phone, once, to allow the notes about followers, which are on by themselves; refused, they are off. */
 @Composable

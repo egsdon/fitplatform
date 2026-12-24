@@ -27,8 +27,8 @@ import io.fitplatform.contracts.api.friends.ReplaysDto
 import io.fitplatform.contracts.api.friends.RivalDto
 import io.fitplatform.contracts.api.friends.RunCommentDto
 import io.fitplatform.contracts.api.friends.TrackDto
-import io.fitplatform.contracts.rank.Challenges
 import io.fitplatform.contracts.rank.PointRun
+import io.fitplatform.contracts.rank.Points
 import java.time.Clock
 import java.util.UUID
 import kotlin.math.ceil
@@ -109,7 +109,7 @@ class FriendRuns(private val jdbc: JdbcClient, private val activities: ActivityR
             val zone = runCatching { TimeZone.of(rs.getString("timezone")) }.getOrDefault(TimeZone.UTC)
             val at = rs.getObject("start_at")?.let { rs.instant("start_at") }
             val clock = (rs.getObject("utc_offset_s") as Int?)?.let { UtcOffset(seconds = it).asTimeZone() } ?: zone
-            val monday = Challenges.monday(now.toLocalDateTime(zone).date)
+            val monday = Points.monday(now.toLocalDateTime(zone).date)
             rs.uuid("user_id") to at?.toLocalDateTime(clock)?.date?.takeIf { it in monday..monday.plus(DatePeriod(days = 6)) }?.dayOfWeek?.isoDayNumber
         }.list().groupBy({ it.first }, { it.second }).mapValues { (_, days) -> days.filterNotNull().distinct().sorted() }
     }
@@ -356,7 +356,7 @@ class Crews(private val jdbc: JdbcClient, private val points: RunnerPoints, priv
     private fun now() = clock.instant().toKotlinInstant().toOffsetDateTime()
 
     /** This week's Monday, by someone's own clock. */
-    fun monday(userId: UUID): LocalDate = Challenges.monday(clock.instant().toKotlinInstant().toLocalDateTime(points.zone(userId)).date)
+    fun monday(userId: UUID): LocalDate = Points.monday(clock.instant().toKotlinInstant().toLocalDateTime(points.zone(userId)).date)
 
     fun mine(userId: UUID): UUID? =
         jdbc.sql("select crew_id from crew_member where user_id = :u").param("u", userId).query { rs, _ -> rs.uuid("crew_id") }.optional().orElse(null)

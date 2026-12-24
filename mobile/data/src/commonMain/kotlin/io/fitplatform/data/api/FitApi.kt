@@ -15,8 +15,6 @@ import io.fitplatform.contracts.api.activity.ShoeDto
 import io.fitplatform.contracts.api.activity.ShoesDto
 import io.fitplatform.contracts.api.ApiPaths
 import io.fitplatform.contracts.api.friends.AddFriendRequest
-import io.fitplatform.contracts.api.friends.BattleAnswerRequest
-import io.fitplatform.contracts.api.friends.BattleRequest
 import io.fitplatform.contracts.api.friends.CheerRequest
 import io.fitplatform.contracts.api.friends.CommentRequest
 import io.fitplatform.contracts.api.friends.CrewRequest
@@ -31,12 +29,8 @@ import io.fitplatform.contracts.api.friends.NewCrewRequest
 import io.fitplatform.contracts.api.friends.PeopleDto
 import io.fitplatform.contracts.api.friends.PersonDto
 import io.fitplatform.contracts.api.friends.PrivacyDto
-import io.fitplatform.contracts.api.friends.RelayRequest
 import io.fitplatform.contracts.api.friends.ReplaysDto
-import io.fitplatform.contracts.api.friends.RivalRequest
 import io.fitplatform.contracts.api.friends.RunSharingRequest
-import io.fitplatform.contracts.api.friends.SeasonEndDto
-import io.fitplatform.contracts.api.friends.WonAwardsDto
 import io.fitplatform.contracts.api.gym.GymExerciseDto
 import io.fitplatform.contracts.api.gym.GymLogDto
 import io.fitplatform.contracts.api.gym.SaveGymSessionRequest
@@ -49,9 +43,6 @@ import io.fitplatform.contracts.api.integration.GarminKeyRequest
 import io.fitplatform.contracts.api.integration.IntervalsDto
 import io.fitplatform.contracts.api.integration.GarminSyncDto
 import io.fitplatform.contracts.api.integration.IntegrationDto
-import io.fitplatform.contracts.api.journey.CitiesDto
-import io.fitplatform.contracts.api.journey.JourneysDto
-import io.fitplatform.contracts.api.journey.NewJourneyRequest
 import io.fitplatform.contracts.api.journey.NewLetterRequest
 import io.fitplatform.contracts.api.journey.PlanLetterDto
 import io.fitplatform.contracts.api.news.NewsDto
@@ -101,12 +92,10 @@ import io.fitplatform.contracts.api.safety.BlockedDto
 import io.fitplatform.contracts.api.safety.ReportRequest
 import io.fitplatform.contracts.api.safety.SafetyLinkDto
 import io.fitplatform.contracts.api.safety.SafetyRunRequest
-import io.fitplatform.contracts.api.streets.SegmentRequest
 import io.fitplatform.contracts.api.streets.RunStreetsDto
 import io.fitplatform.contracts.api.streets.StreetDto
 import io.fitplatform.contracts.api.streets.StreetRoutesDto
 import io.fitplatform.contracts.api.streets.StreetSharingRequest
-import io.fitplatform.contracts.api.streets.TownPlayDto
 import io.fitplatform.contracts.api.streets.TownStreetsDto
 import io.fitplatform.contracts.api.sync.SyncChangesDto
 import io.fitplatform.contracts.api.weather.WeatherDto
@@ -392,13 +381,9 @@ class FitApi(engine: HttpClientEngine, config: ApiConfig, private val session: S
 
     suspend fun removeFriend(id: String): FriendsDto = client.delete(ApiPaths.friend(id)).bodyOrThrow()
 
-    suspend fun rival(id: String?): FriendsDto = client.put(ApiPaths.FRIENDS_RIVAL) { setBody(RivalRequest(id)) }.bodyOrThrow()
-
     suspend fun sendHealth(health: HealthRequest): HealthResultDto = client.put(ApiPaths.ME_HEALTH) { setBody(health) }.bodyOrThrow()
 
     suspend fun forgetHealth() = client.delete(ApiPaths.ME_HEALTH).ensureSuccess()
-
-    suspend fun awards(): WonAwardsDto = client.get(ApiPaths.FRIENDS_AWARDS).bodyOrThrow()
 
     suspend fun safetyLink(): SafetyLinkDto = client.get(ApiPaths.SAFETY_LINK).bodyOrThrow()
 
@@ -408,8 +393,6 @@ class FitApi(engine: HttpClientEngine, config: ApiConfig, private val session: S
 
     suspend fun safetyRun(run: SafetyRunRequest) = client.post(ApiPaths.SAFETY_RUN) { setBody(run) }.ensureSuccess()
 
-    suspend fun season(): SeasonEndDto = client.get(ApiPaths.FRIENDS_SEASON).bodyOrThrow()
-
     suspend fun shareRuns(on: Boolean, racing: Boolean?): FriendsDto = client.put(ApiPaths.FRIENDS_SHARING) { setBody(RunSharingRequest(on, racing)) }.bodyOrThrow()
 
     suspend fun sayUnderRun(runId: String, text: String): FriendsDto = client.post(ApiPaths.friendsRunComments(runId)) { setBody(CommentRequest(text)) }.bodyOrThrow()
@@ -417,10 +400,6 @@ class FitApi(engine: HttpClientEngine, config: ApiConfig, private val session: S
     suspend fun removeComment(id: String): FriendsDto = client.delete(ApiPaths.friendsComment(id)).bodyOrThrow()
 
     suspend fun ghost(runId: String): GhostDto = client.get(ApiPaths.friendsGhost(runId)).bodyOrThrow()
-
-    suspend fun askBattle(crewId: String): FriendsDto = client.post(ApiPaths.FRIENDS_BATTLES) { setBody(BattleRequest(crewId)) }.bodyOrThrow()
-
-    suspend fun answerBattle(id: String, yes: Boolean): FriendsDto = client.put(ApiPaths.friendsBattle(id)) { setBody(BattleAnswerRequest(yes)) }.bodyOrThrow()
 
     suspend fun cheer(runId: String, on: Boolean): FriendsDto = client.put(ApiPaths.friendsCheer(runId)) { setBody(CheerRequest(on)) }.bodyOrThrow()
 
@@ -441,16 +420,6 @@ class FitApi(engine: HttpClientEngine, config: ApiConfig, private val session: S
     suspend fun live(update: LiveUpdateRequest): LiveAnswerDto = client.post(ApiPaths.FRIENDS_LIVE) { setBody(update) }.bodyOrThrow()
 
     suspend fun shout(liveId: String, cheer: LiveCheer): FriendsDto = client.post(ApiPaths.friendsLiveCheers(liveId)) { setBody(LiveCheerRequest(cheer)) }.bodyOrThrow()
-
-    suspend fun startRelay(legM: Int): FriendsDto = client.post(ApiPaths.FRIENDS_RELAY) { setBody(RelayRequest(legM)) }.bodyOrThrow()
-
-    suspend fun stopRelay(): FriendsDto = client.delete(ApiPaths.FRIENDS_RELAY).bodyOrThrow()
-
-    suspend fun townPlay(): TownPlayDto = client.get(ApiPaths.STREETS_PLAY).bodyOrThrow()
-
-    suspend fun pickSegment(part: SegmentRequest): TownPlayDto = client.post(ApiPaths.STREET_SEGMENTS) { setBody(part) }.bodyOrThrow()
-
-    suspend fun dropSegment(id: String): TownPlayDto = client.delete(ApiPaths.streetSegment(id)).bodyOrThrow()
 
     suspend fun news(): NewsDto = client.get(ApiPaths.NEWS).bodyOrThrow()
 
@@ -688,18 +657,6 @@ class FitApi(engine: HttpClientEngine, config: ApiConfig, private val session: S
     suspend fun reshapePlan(id: String, req: ReshapePlanRequest): PlanDto = client.post(ApiPaths.planReshape(id)) { setBody(req) }.bodyOrThrow()
 
     suspend fun resumePlan(id: String): PlanDto = client.post(ApiPaths.planResume(id)).bodyOrThrow()
-
-    suspend fun journeys(): JourneysDto = client.get(ApiPaths.JOURNEYS).bodyOrThrow()
-
-    suspend fun cities(query: String): CitiesDto = client.get(ApiPaths.CITIES) { if (query.isNotEmpty()) parameter("q", query) }.bodyOrThrow()
-
-    suspend fun startJourney(cityId: String) {
-        client.post(ApiPaths.JOURNEYS) { setBody(NewJourneyRequest(cityId)) }.ensureSuccess()
-    }
-
-    suspend fun deleteJourney(id: String) {
-        client.delete(ApiPaths.journey(id)).ensureSuccess()
-    }
 
     suspend fun planLetter(planId: String): PlanLetterDto = client.get(ApiPaths.planLetter(planId)).bodyOrThrow()
 

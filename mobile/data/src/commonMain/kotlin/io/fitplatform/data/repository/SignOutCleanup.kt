@@ -21,7 +21,6 @@ class SignOutCleanup(session: SessionManager, private val db: FitDatabase) {
             db.cachedActivityPhotoQueries.deleteAll()
             db.syncCursorQueries.deleteAll()
             db.cachedProgressQueries.deleteAll()
-            db.cachedJourneysQueries.deleteAll()
             db.cachedCalendarQueries.deleteAllWeeks()
             db.cachedCalendarQueries.deleteAllStates()
             db.cachedCalendarQueries.deleteAllComparisons()

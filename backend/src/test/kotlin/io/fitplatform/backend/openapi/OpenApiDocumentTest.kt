@@ -130,10 +130,6 @@ import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
-import io.fitplatform.backend.coach.ScriptedCoachModel
-import io.fitplatform.contracts.api.coach.CoachAnswer
-import io.fitplatform.contracts.api.coach.CoachProposalDto
-import io.fitplatform.contracts.api.coach.ProposedChange
 import org.junit.jupiter.api.Test
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.beans.factory.annotation.Qualifier
@@ -164,9 +160,6 @@ class OpenApiDocumentTest : IntegrationTest() {
     @Autowired
     @Qualifier("requestMappingHandlerMapping")
     private lateinit var mappings: RequestMappingHandlerMapping
-
-    @Autowired
-    private lateinit var coachModel: ScriptedCoachModel
 
     @Autowired
     private lateinit var jdbc: JdbcClient
@@ -360,26 +353,11 @@ class OpenApiDocumentTest : IntegrationTest() {
         api.call("calendarGet", 200, get(ApiPaths.CALENDAR, token).param("from", "$today").param("to", "$today"))
         api.call("scheduledWorkoutUnmatch", 200, postAction(ApiPaths.scheduledWorkoutUnmatch(mine.id), token))
         api.call("scheduledWorkoutMatch", 400, post(ApiPaths.scheduledWorkoutMatch(mine.id), MatchActivityRequest("not-an-id"), token))
-        // With a profile, runs, a plan and a matched workout, most of the snapshot has values.
         api.call("progressProgress", 200, get("${ApiPaths.PROGRESS}?weeks=12", token))
         api.call("progressProgress", 400, get("${ApiPaths.PROGRESS}?weeks=7", token))
         api.call("progressProgress", 401, get(ApiPaths.PROGRESS))
         api.call("progressSetGarminPrediction", 200, put(ApiPaths.PROGRESS_GARMIN_PREDICTIONS, SetGarminPredictionRequest(5_000.0, 1_272), token))
         api.call("progressSetGarminPrediction", 400, put(ApiPaths.PROGRESS_GARMIN_PREDICTIONS, SetGarminPredictionRequest(3_000.0, 700), token))
-        api.call("coachSnapshot", 200, get(ApiPaths.COACH_SNAPSHOT, token))
-        api.call("coachSnapshot", 401, get(ApiPaths.COACH_SNAPSHOT))
-
-        // The coach's review, with the test model: one proposal dismissed, one applied.
-        coachModel.reset()
-        val skip = CoachAnswer("Skip the intervals today: rest.", listOf("running.weeksWithRunning"), emptyList(), listOf(ProposedChange.Skip(laps.id, "Rest.")))
-        coachModel.answer(skip, skip)
-        val first = api.call("coachReview", 200, postAction(ApiPaths.COACH_ADAPTATIONS_RUN, token)).decode<CoachProposalDto>()
-        api.call("coachDismiss", 200, postAction(ApiPaths.coachProposalDismiss(first.id), token))
-        val second = api.call("coachReview", 200, postAction(ApiPaths.COACH_ADAPTATIONS_RUN, token)).decode<CoachProposalDto>()
-        api.call("coachProposals", 200, get(ApiPaths.COACH_PROPOSALS, token))
-        api.call("coachApply", 200, postAction(ApiPaths.coachProposalApply(second.id), token))
-        api.call("coachApply", 409, postAction(ApiPaths.coachProposalApply(second.id), token))
-        api.call("coachReview", 401, postAction(ApiPaths.COACH_ADAPTATIONS_RUN))
         // What was lifted in a strength activity.
         val gym = importFit(token, FitFixtures.strengthSession())
         api.call("gymWatchSets", 200, get(ApiPaths.activityWatchSets(gym), token))

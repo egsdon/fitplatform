@@ -19,8 +19,6 @@ data class RunNewsSettings(
     val weekly: Boolean = false,
     /** The evening of a run day not run yet, and after some days without a run. */
     val skipped: Boolean = false,
-    /** When your rival gets ahead of you this week. */
-    val rival: Boolean = false,
     /** When someone in town takes one of your streets. */
     val streets: Boolean = false,
     /** When someone follows you or asks to; on until switched off. */
@@ -49,10 +47,6 @@ interface ReminderSettings {
     fun rankSeen(): Int = 0
     fun seeRank(steps: Int) {}
 
-    /** How the week against the rival stood when last looked at, in the app or for a note. */
-    fun rivalSeen(): String? = null
-    fun seeRival(standing: String?) {}
-
     /** The streets that were yours when last looked at, and when that was; null before the first look. */
     fun streetsSeen(): String? = null
     fun seeStreets(standing: String?) {}
@@ -72,10 +66,6 @@ interface ReminderSettings {
     /** The year whose video was opened from Home. */
     fun yearSeen(): Int? = null
     fun seeYear(year: Int?) {}
-
-    /** The first day of the season whose end was looked at last. */
-    fun seasonSeen(): LocalDate? = null
-    fun seeSeason(start: LocalDate?) {}
 
     /** Whether the phone was asked to allow notes about followers. */
     fun followsAsked(): Boolean = true

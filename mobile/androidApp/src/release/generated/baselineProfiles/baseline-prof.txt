@@ -22959,9 +22959,9 @@ HSPLio/fitplatform/contracts/api/auth/TokenResponse;->equals(Ljava/lang/Object;)
 HSPLio/fitplatform/contracts/api/auth/TokenResponse;->getAccessToken()Ljava/lang/String;
 HSPLio/fitplatform/contracts/api/auth/TokenResponse;->getRefreshToken()Ljava/lang/String;
 HSPLio/fitplatform/contracts/api/auth/TokenResponse;->getUserId()Ljava/lang/String;
-PLio/fitplatform/contracts/api/coach/HeartRateZoneDto$$serializer;-><clinit>()V
-PLio/fitplatform/contracts/api/coach/HeartRateZoneDto$$serializer;-><init>()V
-PLio/fitplatform/contracts/api/coach/HeartRateZoneDto$$serializer;->getDescriptor()Lkotlinx/serialization/descriptors/SerialDescriptor;
+PLio/fitplatform/contracts/api/plan/HeartRateZoneDto$$serializer;-><clinit>()V
+PLio/fitplatform/contracts/api/plan/HeartRateZoneDto$$serializer;-><init>()V
+PLio/fitplatform/contracts/api/plan/HeartRateZoneDto$$serializer;->getDescriptor()Lkotlinx/serialization/descriptors/SerialDescriptor;
 Lio/fitplatform/contracts/api/friends/BetDto$$serializer;
 HSPLio/fitplatform/contracts/api/friends/BetDto$$serializer;-><clinit>()V
 HSPLio/fitplatform/contracts/api/friends/BetDto$$serializer;-><init>()V

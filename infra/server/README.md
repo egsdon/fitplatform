@@ -39,7 +39,7 @@ At the end it prints the address the apps are built with.
   - `ALLOWED_EMAILS`: the emails that may sign up, comma-separated; only yours by default. Anyone else needs an invite code, made in the app under Friends by one of those emails. With `OPEN_SIGN_UP=true` and an email account, anyone may.
   - The email account that codes come from: [mail.sh](mail.sh) puts it in ([docs/06-your-part.md](../../docs/06-your-part.md), item 9).
   - The Garmin key has its own command, below.
-  - Add the coach's key or the push keys there when you have them (names in [../.env.example](../.env.example)), then run `/opt/fitplatform/infra/server/deploy.sh` on the server.
+  - Add the push keys there when you have them (names in [../.env.example](../.env.example)), then run `/opt/fitplatform/infra/server/deploy.sh` on the server.
   - Don't change `JWT_SECRET` (it signs everyone out) or `TOKEN_ENCRYPTION_KEY` (it loses the Garmin connection).
 - **The Garmin key:** easiest in the app (Me → Settings → Garmin Connect); a key given there is used before this one. Or save it on your computer in `.fitplatform\garmin.env`, in your user folder, as `GARMIN_PERSONAL_API_KEY=<the key>`. This command in PowerShell then puts it on the server, without showing it, and says whether Garmin accepts it. Run it again with a new key when the old one expires.
 

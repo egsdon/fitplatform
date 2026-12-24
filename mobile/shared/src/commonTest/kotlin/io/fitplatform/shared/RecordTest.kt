@@ -1,12 +1,12 @@
 package io.fitplatform.shared
 
 import io.fitplatform.contracts.api.activity.Sport
-import io.fitplatform.contracts.api.coach.HeartRateZoneDto
 import io.fitplatform.contracts.api.friends.GhostDto
 import io.fitplatform.contracts.api.friends.LiveAnswerDto
 import io.fitplatform.contracts.api.friends.LiveCheer
 import io.fitplatform.contracts.api.friends.LiveHeardDto
 import io.fitplatform.contracts.api.friends.LiveUpdateRequest
+import io.fitplatform.contracts.api.plan.HeartRateZoneDto
 import io.fitplatform.contracts.api.profile.UnitSystem
 import io.fitplatform.contracts.api.streets.RouteStreetDto
 import io.fitplatform.contracts.fit.TrackPoint
@@ -187,8 +187,6 @@ class RunRecorderTest {
         }
         override suspend fun ownGhost(activityId: String) = error("unused")
         override suspend fun shout(liveId: String, cheer: LiveCheer) = error("unused")
-        override suspend fun startRelay(legM: Int) = error("unused")
-        override suspend fun stopRelay() = error("unused")
     }
     private val gps = FakeGps()
     private val store = FakeStore()

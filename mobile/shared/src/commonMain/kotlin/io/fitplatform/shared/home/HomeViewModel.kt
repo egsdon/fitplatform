@@ -5,8 +5,6 @@ import io.fitplatform.contracts.api.progress.ProgressDto
 import io.fitplatform.domain.ServerClock
 import io.fitplatform.shared.rank.RankBook
 import io.fitplatform.shared.rank.RankNow
-import io.fitplatform.shared.rank.SeasonBook
-import io.fitplatform.shared.rank.SeasonOver
 import io.fitplatform.shared.rank.WeekBook
 import io.fitplatform.shared.rank.WeekOver
 import io.fitplatform.shared.record.RunRecorder
@@ -52,7 +50,6 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flowOn
-import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -117,7 +114,6 @@ class HomeViewModel(
     private val yearSeen: YearSeen? = null,
     private val recorder: RunRecorder? = null,
     ranks: RankBook? = null,
-    seasons: SeasonBook? = null,
     weeks: WeekBook? = null,
 ) : ViewModel() {
     val profile: StateFlow<Profile?> = profiles.observe().stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
@@ -128,9 +124,6 @@ class HomeViewModel(
 
     /** A higher rank than the last one seen. */
     val climbed: StateFlow<RankNow?> = ranks?.climbed()?.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null) ?: MutableStateFlow(null)
-
-    /** The season that just ended, until its page was opened. */
-    val seasonOver: StateFlow<SeasonOver?> = seasons?.news()?.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null) ?: MutableStateFlow(null)
 
     /** Last week, until its page was opened. */
     val weekOver: StateFlow<WeekOver?> = weeks?.news()?.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null) ?: MutableStateFlow(null)

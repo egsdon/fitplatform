@@ -4,7 +4,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -17,21 +16,17 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.repeatOnLifecycle
 import io.fitplatform.contracts.api.friends.LiveCheer
 import io.fitplatform.contracts.api.friends.LiveRunDto
-import io.fitplatform.contracts.api.friends.RelayDto
 import io.fitplatform.contracts.api.profile.UnitSystem
-import io.fitplatform.designsystem.FitBar
 import io.fitplatform.designsystem.FitCard
 import io.fitplatform.designsystem.FitColors
 import io.fitplatform.designsystem.FitPrimaryButton
 import io.fitplatform.designsystem.FitRow
-import io.fitplatform.designsystem.FitSecondaryButton
 import io.fitplatform.designsystem.FitSheet
 import io.fitplatform.designsystem.RowsCard
 import io.fitplatform.shared.activities.ActivityFormat
@@ -44,12 +39,6 @@ import io.fitplatform.shared.resources.live_none_left
 import io.fitplatform.shared.resources.live_out
 import io.fitplatform.shared.resources.live_shout
 import io.fitplatform.shared.resources.live_so_far
-import io.fitplatform.shared.resources.relay_baton
-import io.fitplatform.shared.resources.relay_done
-import io.fitplatform.shared.resources.relay_start
-import io.fitplatform.shared.resources.relay_stop
-import io.fitplatform.shared.resources.relay_text
-import io.fitplatform.shared.resources.relay_title
 import io.fitplatform.shared.ui.TestTags
 import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.delay
@@ -96,34 +85,5 @@ internal fun CheerSheet(run: LiveRunDto, onShout: (LiveRunDto, LiveCheer) -> Uni
     FitSheet(stringResource(Res.string.live_cheer_for, run.name), onDismiss, subtitle = stringResource(Res.string.live_cheer_text)) { sheet ->
         RowsCard(LiveCheer.entries.map { c -> @Composable { FitRow(stringResource(LiveTalk.words(c)), onClick = { onShout(run, c); sheet.close() }) } })
     }
-
-internal enum class RelayAsk { START, STOP }
-
-/** The crew one after the other: who ran, who has the baton, and the time together. */
-@Composable
-internal fun RelayCard(r: RelayDto, units: UnitSystem, modifier: Modifier = Modifier, onStop: () -> Unit) {
-    FitCard(modifier.fillMaxWidth().testTag(TestTags.RELAY)) {
-        val leg = ActivityFormat.distanceRound(r.legM.toDouble(), units)?.resolve().orEmpty()
-        Text(
-            if (r.done) stringResource(Res.string.relay_done, ActivityFormat.duration(r.seconds.toDouble()).orEmpty()) else stringResource(Res.string.relay_title, leg),
-            style = MaterialTheme.typography.titleLarge, color = if (r.done) FitColors.Accent else FitColors.White,
-        )
-        FitBar(if (r.legs.isEmpty()) 0f else r.legs.count { it.seconds != null }.toFloat() / r.legs.size, Modifier.padding(top = 12.dp, bottom = 6.dp), color = FitColors.Accent)
-        r.legs.forEachIndexed { i, l ->
-            Row(Modifier.fillMaxWidth().padding(top = 10.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                Text(l.name, Modifier.weight(1f), color = if (l.you) FitColors.Accent else FitColors.White, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                val time = l.seconds?.let { ActivityFormat.duration(it.toDouble()) }
-                if (time != null) Text(time, style = MaterialTheme.typography.titleMedium)
-                else if (i == r.at) Text(stringResource(Res.string.relay_baton), color = FitColors.Muted)
-            }
-        }
-        if (!r.done) FitSecondaryButton(stringResource(Res.string.relay_stop), onStop, Modifier.fillMaxWidth().padding(top = 14.dp), container = FitColors.Lifted)
-    }
-}
-
-@Composable
-internal fun RelaySheet(units: UnitSystem, onStart: (Int) -> Unit, onDismiss: () -> Unit) = FitSheet(stringResource(Res.string.relay_start), onDismiss, subtitle = stringResource(Res.string.relay_text)) { sheet ->
-    RowsCard(RelayDto.LEGS.map { m -> @Composable { FitRow(ActivityFormat.distanceRound(m.toDouble(), units)?.resolve().orEmpty(), onClick = { onStart(m); sheet.close() }) } })
-}
 
 private val LOOK_EVERY = 30.seconds

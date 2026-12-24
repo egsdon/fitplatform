@@ -13,8 +13,6 @@ import io.fitplatform.shared.gym.Gym
 import io.fitplatform.shared.gym.GymDrafts
 import io.fitplatform.shared.gym.GymEditViewModel
 import io.fitplatform.shared.gym.GymFormat
-import io.fitplatform.shared.gym.GymViewModel
-import io.fitplatform.shared.gym.LiftBy
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
@@ -22,7 +20,6 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
-import kotlin.time.Clock
 import kotlin.time.Instant
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -71,16 +68,11 @@ class GymTest {
     }
 
     @Test
-    fun a_lift_grows_by_its_heaviest_set_of_each_session() {
+    fun the_last_time_of_a_lift_is_the_one_before_that_day() {
         val sessions = listOf(
             session("b", "2026-12-10T17:00:00Z", GymExerciseDto("bench press", listOf(set(5, 65.0), set(8, 60.0))), GymExerciseDto("Pull-ups", listOf(set(9)))),
             session("a", "2026-12-03T17:00:00Z", GymExerciseDto("Bench press", listOf(set(10, 60.0), set(4, 70.0))), GymExerciseDto("Plank", listOf(GymSetDto(seconds = 60)))),
         )
-        val lifts = Gym.lifts(sessions, utc)
-        assertEquals(listOf("bench press", "Pull-ups", "Plank"), lifts.map { it.name })
-        assertEquals(listOf(LiftBy.WEIGHT, LiftBy.REPS, LiftBy.TIME), lifts.map { it.by })
-        assertEquals(listOf(70.0, 65.0), lifts[0].points.map { lifts[0].value(it) })
-        assertEquals(set(4, 70.0), lifts[0].best.best)
         assertEquals(listOf(set(10, 60.0), set(4, 70.0)), Gym.lastTimes(sessions, Instant.parse("2026-12-10T17:00:00Z"))["bench press"], "before that day, not on it")
     }
 
@@ -129,17 +121,5 @@ class GymTest {
         assertTrue(vm.state.value.saved)
         assertEquals(listOf("Bench press"), gym.saved.single().map { it.name }, "one without a name isn't saved")
         assertNull(drafts["g"])
-    }
-
-    @Test
-    fun the_gym_page_counts_sessions_and_knows_which_are_written_down() = runTest {
-        val gym = FakeGym(session("a", "2026-12-03T17:00:00Z", GymExerciseDto("Squats", listOf(set(5, 80.0)))))
-        val activities = FakeActivities(gymDay("b", "2026-12-10T17:00:00Z"), gymDay("a", "2026-12-03T17:00:00Z"), gymDay("c", "2025-12-30T17:00:00Z"), gymDay("d", "2026-10-01T17:00:00Z"))
-        val now = object : Clock { override fun now() = Instant.parse("2026-12-22T12:00:00Z") }
-        val s = GymViewModel(gym, activities, YearProfiles(), now, utc, Dispatchers.Main).state.value
-        assertEquals(3, s.thisYear)
-        assertEquals(listOf(1, 0, 2), s.months.takeLast(3).map { it.times })
-        assertEquals(listOf("b" to false, "a" to true, "d" to false, "c" to false), s.latest.map { (a, log) -> a.id to (log != null) })
-        assertEquals("Squats", s.lifts.single().name)
     }
 }

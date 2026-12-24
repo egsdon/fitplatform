@@ -2,37 +2,27 @@ package io.fitplatform.shared.gym
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import io.fitplatform.contracts.api.activity.Sport
 import io.fitplatform.contracts.api.gym.GymExerciseDto
-import io.fitplatform.contracts.api.gym.GymSessionDto
 import io.fitplatform.contracts.api.gym.GymSetDto
 import io.fitplatform.contracts.api.gym.SaveGymSessionRequest
 import io.fitplatform.contracts.api.profile.UnitSystem
 import io.fitplatform.domain.ActivityRepository
-import io.fitplatform.domain.ActivitySummary
 import io.fitplatform.domain.GymRepository
 import io.fitplatform.domain.Outcome
 import io.fitplatform.domain.ProfileRepository
 import io.fitplatform.domain.ServerClock
 import io.fitplatform.domain.userMessage
 import io.fitplatform.shared.activities.ActivityFormat
-import kotlin.time.Clock
-import kotlinx.coroutines.CoroutineDispatcher
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
-import kotlinx.datetime.DatePeriod
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.minus
-import kotlinx.datetime.toLocalDateTime
 
 /** Logs begun and not saved yet, so leaving the page by accident loses nothing. */
 class GymDrafts {
@@ -170,58 +160,3 @@ class GymEditViewModel(
     }
 }
 
-/** A month and how often you were at the gym. */
-data class GymMonth(val month: LocalDate, val times: Int)
-
-data class GymState(
-    val loading: Boolean = true,
-    /** Strength sessions this year. */
-    val thisYear: Int = 0,
-    /** The last twelve, the one going on last. */
-    val months: List<GymMonth> = emptyList(),
-    val selected: Int? = null,
-    val lifts: List<Lift> = emptyList(),
-    /** The newest sessions, with what was written down of each. */
-    val latest: List<Pair<ActivitySummary, GymSessionDto?>> = emptyList(),
-    val units: UnitSystem = UnitSystem.METRIC,
-)
-
-class GymViewModel(
-    private val gym: GymRepository,
-    activities: ActivityRepository,
-    profiles: ProfileRepository,
-    private val clock: Clock = ServerClock,
-    private val zone: TimeZone = TimeZone.currentSystemDefault(),
-    work: CoroutineDispatcher = Dispatchers.Default,
-) : ViewModel() {
-    private val _state = MutableStateFlow(GymState())
-    val state: StateFlow<GymState> = _state.asStateFlow()
-
-    init {
-        viewModelScope.launch { profiles.observe().filterNotNull().collect { p -> _state.update { it.copy(units = p.unitSystem) } } }
-        viewModelScope.launch {
-            combine(activities.observe(Sport.STRENGTH), gym.observe()) { all, logs ->
-                val today = clock.now().toLocalDateTime(zone).date
-                val days = all.map { ActivityFormat.localStart(it.startAt, it.utcOffsetS, zone).date }
-                val now = LocalDate(today.year, today.month, 1)
-                val months = (MONTHS - 1 downTo 0).map { back ->
-                    val month = now.minus(DatePeriod(months = back))
-                    GymMonth(month, days.count { it.year == month.year && it.month == month.month })
-                }
-                val byId = logs.orEmpty().associateBy { it.activityId }
-                GymState(
-                    loading = false, thisYear = days.count { it.year == today.year }, months = months, lifts = Gym.lifts(logs.orEmpty(), zone),
-                    latest = all.sortedByDescending { it.startAt }.take(LATEST).map { it to byId[it.id] },
-                )
-            }.flowOn(work).collect { v -> _state.update { v.copy(units = it.units, selected = it.selected) } }
-        }
-        viewModelScope.launch { gym.refresh() }
-    }
-
-    fun select(month: Int) = _state.update { it.copy(selected = month) }
-
-    private companion object {
-        const val MONTHS = 12
-        const val LATEST = 10
-    }
-}

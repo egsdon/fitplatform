@@ -1,12 +1,7 @@
 package io.fitplatform.shared.friends
 
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.widthIn
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -16,29 +11,22 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
-import io.fitplatform.contracts.api.friends.CrewBattleState
 import io.fitplatform.contracts.api.friends.FriendDto
 import io.fitplatform.contracts.api.friends.FriendRunDto
 import io.fitplatform.contracts.api.friends.FriendsDto
 import io.fitplatform.contracts.api.friends.InviteDto
 import io.fitplatform.contracts.api.friends.LiveCheer
 import io.fitplatform.contracts.api.friends.LiveRunDto
-import io.fitplatform.contracts.api.friends.RivalDto
 import io.fitplatform.contracts.api.profile.UnitSystem
 import io.fitplatform.designsystem.FieldError
-import io.fitplatform.designsystem.FitBar
-import io.fitplatform.designsystem.FitCard
 import io.fitplatform.designsystem.FitColors
 import io.fitplatform.designsystem.FitPage
 import io.fitplatform.designsystem.FitPrimaryButton
@@ -62,30 +50,20 @@ import io.fitplatform.shared.activities.ActivityFormat
 import io.fitplatform.shared.calendar.ConfirmDialog
 import io.fitplatform.shared.calendar.dayNumber
 import io.fitplatform.shared.plus.PlusBook
-import io.fitplatform.shared.progress.RecoveryFormat
 import io.fitplatform.shared.rank.RankBook
 import io.fitplatform.shared.rank.RankNow
 import io.fitplatform.shared.record.RunRecorder
-import io.fitplatform.shared.reminders.RivalNews
-import io.fitplatform.shared.reminders.RivalNoteRow
 import io.fitplatform.shared.resolve
 import io.fitplatform.shared.resources.Res
 import io.fitplatform.shared.resources.action_try_again
-import io.fitplatform.shared.resources.battle_invited
 import io.fitplatform.shared.resources.board_title
 import io.fitplatform.shared.resources.crew_title
-import io.fitplatform.shared.resources.duel_even
-import io.fitplatform.shared.resources.duel_title
-import io.fitplatform.shared.resources.duel_weeks
-import io.fitplatform.shared.resources.duel_you
 import io.fitplatform.shared.resources.friends_accept
 import io.fitplatform.shared.resources.friends_code_known
-import io.fitplatform.shared.resources.friends_drop_rival
 import io.fitplatform.shared.resources.friends_invite
 import io.fitplatform.shared.resources.friends_invited
 import io.fitplatform.shared.resources.friends_invited_text
 import io.fitplatform.shared.resources.friends_link_text
-import io.fitplatform.shared.resources.friends_make_rival
 import io.fitplatform.shared.resources.friends_note
 import io.fitplatform.shared.resources.friends_remove
 import io.fitplatform.shared.resources.friends_remove_text
@@ -102,8 +80,6 @@ import io.fitplatform.shared.resources.plus_give_text
 import io.fitplatform.shared.resources.plus_give_title
 import io.fitplatform.shared.resources.plus_given
 import io.fitplatform.shared.resources.privacy_title
-import io.fitplatform.shared.resources.rival_ahead
-import io.fitplatform.shared.resources.rival_behind
 import io.fitplatform.shared.resources.safety_open
 import io.fitplatform.shared.resources.tab_people
 import io.fitplatform.shared.safety.Other
@@ -118,9 +94,6 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.distinctUntilChanged
-import kotlinx.coroutines.flow.filterNotNull
-import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -147,7 +120,7 @@ data class FriendsState(
     val raceReady: Boolean = false,
 )
 
-class FriendsViewModel(private val repo: FriendsRepository, profiles: ProfileRepository? = null, news: RivalNews? = null, private val recorder: RunRecorder? = null, private val games: FriendGamesRepository? = null, ranks: RankBook? = null) : ViewModel() {
+class FriendsViewModel(private val repo: FriendsRepository, profiles: ProfileRepository? = null, private val recorder: RunRecorder? = null, private val games: FriendGamesRepository? = null, ranks: RankBook? = null) : ViewModel() {
     private val _state = MutableStateFlow(FriendsState())
     val state: StateFlow<FriendsState> = _state.asStateFlow()
 
@@ -155,8 +128,6 @@ class FriendsViewModel(private val repo: FriendsRepository, profiles: ProfileRep
     val rank: StateFlow<RankNow?> = ranks?.observe()?.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null) ?: MutableStateFlow(null)
 
     init {
-        // Seen here, so no note about it later.
-        if (news != null) viewModelScope.launch { _state.map { it.friends }.filterNotNull().distinctUntilChanged().collect { news.seenInApp(it.rival) } }
         if (profiles != null) viewModelScope.launch { profiles.observe().collect { p -> if (p != null) _state.update { it.copy(units = p.unitSystem) } } }
     }
 
@@ -165,10 +136,7 @@ class FriendsViewModel(private val repo: FriendsRepository, profiles: ProfileRep
     fun inviteSeen() = _state.update { it.copy(invite = null) }
     fun invited(code: String?) = _state.update { it.copy(invited = code, invitedError = null) }
     fun remove(id: String) = ask({ repo.remove(id) }) { copy(friends = it) }
-    fun rival(id: String?) = ask({ repo.rival(id) }) { copy(friends = it) }
     fun shareRuns(on: Boolean, racing: Boolean? = null) = ask({ repo.shareRuns(on, racing) }) { copy(friends = it) }
-    fun askBattle(crew: String) = ask({ repo.askBattle(crew) }) { copy(friends = it) }
-    fun answerBattle(id: String, yes: Boolean) = ask({ repo.answerBattle(id, yes) }) { copy(friends = it) }
     fun unsay(comment: String) = ask({ repo.unsay(comment) }) { copy(friends = it) }
     fun saying() = _state.update { it.copy(sayError = null) }
 
@@ -194,8 +162,6 @@ class FriendsViewModel(private val repo: FriendsRepository, profiles: ProfileRep
     fun cheer(run: FriendRunDto) = ask({ repo.cheer(run.id, !run.cheered) }) { copy(friends = it) }
     fun crew(id: String?) = ask({ repo.crew(id) }) { copy(friends = it) }
     fun shout(run: LiveRunDto, cheer: LiveCheer) = play({ shout(run.id, cheer) })
-    fun startRelay(legM: Int) = play({ startRelay(legM) })
-    fun stopRelay() = play({ stopRelay() })
 
     private fun play(call: suspend FriendGamesRepository.() -> Outcome<FriendsDto>) {
         val games = games ?: return
@@ -306,10 +272,6 @@ fun FriendsScreen(onBack: () -> Unit, onFindPeople: () -> Unit, onOpenPerson: (S
             FitTextButton(stringResource(Res.string.people_all_floors, runners.size), { allFloors = true }, Modifier.fillMaxWidth().testTag(TestTags.ALL_FLOORS))
         }
         s.friends?.live.orEmpty().forEach { run -> part(key = "live-${run.id}") { LiveCard(run, s.units, s.busy, vm::shout, Modifier.padding(bottom = 14.dp)) } }
-        s.friends?.rival?.let { r -> part(key = "duel") { Column(Modifier.padding(bottom = 14.dp)) { DuelCard(r); RivalNoteRow(r.name, Modifier.padding(top = 10.dp)) } } }
-        s.friends?.battles.orEmpty().firstOrNull { it.state == CrewBattleState.INVITED }?.let { b ->
-            part(key = "battle") { RowsCard(listOf { FitRow(stringResource(Res.string.battle_invited, b.name), onClick = onOpenCrew) }, Modifier.padding(bottom = 14.dp)) }
-        }
         if (!alone) part(key = "together", top = 8.dp) {
             FitSecondaryButton(
                 s.friends?.crew?.let { stringResource(Res.string.people_crew, dayNumber(it.doneM, s.units), ActivityFormat.distanceRound(it.goalM, s.units)?.resolve().orEmpty()) } ?: stringResource(Res.string.crew_title),
@@ -350,13 +312,8 @@ fun FriendsScreen(onBack: () -> Unit, onFindPeople: () -> Unit, onOpenPerson: (S
         }
     }
     picked?.let { f ->
-        val rival = s.friends?.rival?.id == f.id
         FitSheet(f.name, onDismiss = { picked = null }) {
-            FitPrimaryButton(
-                stringResource(if (rival) Res.string.friends_drop_rival else Res.string.friends_make_rival),
-                { picked = null; vm.rival(f.id.takeIf { !rival }) }, Modifier.fillMaxWidth().testTag(TestTags.MAKE_RIVAL),
-            )
-            FitSecondaryButton(stringResource(Res.string.person_open), { picked = null; onOpenPerson(f.id) }, Modifier.fillMaxWidth().padding(top = 8.dp).testTag(TestTags.OPEN_PERSON), container = FitColors.Lifted)
+            FitPrimaryButton(stringResource(Res.string.person_open), { picked = null; onOpenPerson(f.id) }, Modifier.fillMaxWidth().testTag(TestTags.OPEN_PERSON))
             if (f.id in plusNow?.giveTo.orEmpty()) {
                 FitSecondaryButton(stringResource(Res.string.plus_give), { picked = null; giving = f }, Modifier.fillMaxWidth().padding(top = 8.dp).testTag(TestTags.PLUS_GIVE), container = FitColors.Lifted)
             }
@@ -380,31 +337,3 @@ fun FriendsScreen(onBack: () -> Unit, onFindPeople: () -> Unit, onOpenPerson: (S
     }
 }
 
-/** The week against your rival: both sides' points, who leads, and how the last weeks went. */
-@Composable
-internal fun DuelCard(r: RivalDto) = FitCard(Modifier.testTag(TestTags.DUEL)) {
-    val gap = r.yourPoints - r.points
-    val all = r.yourPoints + r.points
-    Text(stringResource(Res.string.duel_title, r.name), style = MaterialTheme.typography.titleLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
-    Row(Modifier.fillMaxWidth().padding(top = 10.dp), horizontalArrangement = Arrangement.SpaceBetween) {
-        Side(stringResource(Res.string.duel_you), RecoveryFormat.grouped(r.yourPoints), FitColors.Accent, Alignment.Start)
-        Side(r.name, RecoveryFormat.grouped(r.points), FitColors.White, Alignment.End)
-    }
-    // Your share of all the points of both, from the left.
-    FitBar(if (all == 0) 0.5f else r.yourPoints.toFloat() / all, Modifier.padding(top = 12.dp), color = FitColors.Accent)
-    Row(Modifier.fillMaxWidth().padding(top = 12.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-        val line = when {
-            gap > 0 -> stringResource(Res.string.rival_ahead, RecoveryFormat.grouped(gap))
-            gap < 0 -> stringResource(Res.string.rival_behind, RecoveryFormat.grouped(-gap))
-            else -> stringResource(Res.string.duel_even)
-        }
-        Text(line, Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
-        if (r.weeksWon + r.weeksLost > 0) Text(stringResource(Res.string.duel_weeks, r.weeksWon, r.weeksLost), style = MaterialTheme.typography.bodyMedium, color = FitColors.Muted)
-    }
-}
-
-@Composable
-internal fun Side(name: String, value: String, color: Color, align: Alignment.Horizontal) = Column(horizontalAlignment = align) {
-    Text(value, style = MaterialTheme.typography.displayMedium, color = color)
-    Text(name, Modifier.widthIn(max = 140.dp), style = MaterialTheme.typography.bodyMedium, color = FitColors.Muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
-}

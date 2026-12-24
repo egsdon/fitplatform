@@ -8,7 +8,7 @@ import io.fitplatform.contracts.api.plan.WorkoutRole
 import io.fitplatform.contracts.units.Units
 import io.fitplatform.designsystem.SkyNow
 import io.fitplatform.domain.DayWeather
-import io.fitplatform.domain.JourneyRepository
+import io.fitplatform.domain.LetterRepository
 import io.fitplatform.domain.Outcome
 import io.fitplatform.domain.Place
 import io.fitplatform.domain.Plan
@@ -152,7 +152,7 @@ class RaceViewModel(
     private val weather: WeatherRepository,
     private val sky: SkySettings,
     private val clock: Clock = ServerClock,
-    private val letters: JourneyRepository? = null,
+    private val letters: LetterRepository? = null,
 ) : ViewModel() {
     private val _state = MutableStateFlow(RaceUiState(today = clock.todayIn(TimeZone.currentSystemDefault()), place = sky.place))
     val state: StateFlow<RaceUiState> = _state.asStateFlow()

@@ -19,18 +19,18 @@ class ReminderViewModel(private val settings: ReminderSettings, private val remi
     private val _news = MutableStateFlow(settings.readNews())
     val news: StateFlow<RunNewsSettings> = _news.asStateFlow()
 
-    fun setOn(on: Boolean) = save { copy(on = on) }
+    /** The morning of a run day, and the evening when it is still to do. */
+    fun setOn(on: Boolean) {
+        save { copy(on = on) }
+        saveNews { copy(skipped = on) }
+    }
 
     fun setTime(minuteOfDay: Int) = save { copy(minuteOfDay = minuteOfDay.coerceIn(0, 24 * 60 - 1)) }
 
-    fun setAfterRun(on: Boolean) = saveNews { copy(afterRun = on) }
-
-    fun setSkipped(on: Boolean) = saveNews { copy(skipped = on) }
-
-    fun setRival(on: Boolean) = saveNews { copy(rival = on) }
+    /** Each run that comes in, and the week on Monday. */
+    fun setAfterRun(on: Boolean) = saveNews { copy(afterRun = on, weekly = on) }
 
     fun setStreets(on: Boolean) = saveNews { copy(streets = on) }
-
 
     fun setFollows(on: Boolean) = saveNews { copy(follows = on) }
 
@@ -38,8 +38,6 @@ class ReminderViewModel(private val settings: ReminderSettings, private val remi
     fun followsToAsk(): Boolean = (_news.value.follows && !settings.followsAsked()).also { settings.askFollows(true) }
 
     fun setStyle(style: NoteStyle) = saveNews { copy(style = style) }
-
-    fun setWeekly(on: Boolean) = saveNews { copy(weekly = on) }
 
     private fun save(block: MorningReminder.() -> MorningReminder) {
         _state.update { it.block() }

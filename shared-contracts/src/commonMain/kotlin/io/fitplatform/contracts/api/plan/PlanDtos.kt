@@ -2,7 +2,6 @@ package io.fitplatform.contracts.api.plan
 
 import io.fitplatform.contracts.api.IsoInstantSerializer
 import io.fitplatform.contracts.api.activity.ActivitySummaryDto
-import io.fitplatform.contracts.api.coach.HeartRateZoneDto
 import io.fitplatform.contracts.workout.WorkoutDefinition
 import io.fitplatform.contracts.workout.WorkoutEstimate
 import kotlinx.datetime.LocalDate

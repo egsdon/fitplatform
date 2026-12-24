@@ -111,7 +111,7 @@ There's no completion link from Garmin, so after every import:
 1. Candidates: the user's PLANNED workouts on the activity's local date (±1 day), same sport.
 2. Strong signal: the FIT file of a structured workout run on the watch contains `workout` / `workout_step` messages and laps with `wkt_step_index`. The workout name carries our tag, so we match exactly and map laps to steps.
 3. Otherwise score by date distance, duration and distance similarity, and lap structure. Auto-link above a confidence threshold; otherwise ask the user ("Was this your Tuesday intervals?").
-4. Compliance per step: target vs actual pace/HR, % time in range, completed repetitions. Stored in `scheduled_workout.compliance`, shown in Calendar and fed to the coach.
+4. Compliance per step: target vs actual pace/HR, % time in range, completed repetitions. Stored in `scheduled_workout.compliance`, shown in Calendar.
 
 **As built (Phase 4, `training/matching`):** steps 1, 3 and 4, for every import, with step 2 waiting for publishing (Phase 5):
 - **Auto-link:** same local day only, and one lap per planned step with at least half the size (`WorkoutMatcher`). A steady workout (no repeats, one target for its active parts) is also linked when the run is at least 80 % of its planned time and distance. A run of the right size on a day with strides, intervals or a progression is not taken for that session by its size alone: it may have been an easy run instead, so the user is asked. When two workouts fit within 0.1 of each other, nothing is linked.
@@ -149,7 +149,6 @@ Garmin's API Brand Guidelines (version 6.30.2025, a PDF linked from [developer.g
 | Where | What it shows |
 |---|---|
 | The feed, an activity's page, Town, Plan, You | No device name and no Garmin note. |
-| The coach's model | Gets the snapshot with `garminSourced`. |
 | Data export | Each Garmin activity's file carries `"attribution": "Garmin Forerunner 965"`, and the README asks to keep it if the data is shared. |
 | The Garmin card in Settings | Titled "Garmin Connect" in full. |
 

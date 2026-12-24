@@ -9,7 +9,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
 import io.fitplatform.contracts.api.activity.Sport
 import io.fitplatform.contracts.api.profile.UnitSystem
-import io.fitplatform.contracts.rank.Challenges
+import io.fitplatform.contracts.rank.Points
 import io.fitplatform.designsystem.FitRow
 import io.fitplatform.designsystem.RowsCard
 import io.fitplatform.designsystem.SectionTitle
@@ -43,7 +43,7 @@ data class BestEver(val longestM: Double, val longestId: String, val longestOn: 
             val far = runs.filter { it.sport == Sport.RUNNING && (it.distanceM ?: 0.0) > 0 }.sortedBy { it.startAt }
             fun day(a: ActivitySummary) = ActivityFormat.localStart(a.startAt, a.utcOffsetS, zone).date
             val longest = far.maxByOrNull { it.distanceM!! } ?: return null
-            val week = far.groupBy { Challenges.monday(day(it)) }.mapValues { (_, w) -> w.sumOf { it.distanceM!! } }.maxBy { it.value }
+            val week = far.groupBy { Points.monday(day(it)) }.mapValues { (_, w) -> w.sumOf { it.distanceM!! } }.maxBy { it.value }
             return BestEver(longest.distanceM!!, longest.id, day(longest), week.value, week.key, far.sumOf { it.distanceM!! })
         }
 
@@ -53,7 +53,7 @@ data class BestEver(val longestM: Double, val longestId: String, val longestOn: 
 }
 
 @Composable
-internal fun BestEverPart(best: BestEver, rank: SeasonRank?, units: UnitSystem, onOpenRank: () -> Unit, onOpenActivity: (String) -> Unit) {
+internal fun BestEverPart(best: BestEver, rank: BestRank?, units: UnitSystem, onOpenRank: () -> Unit, onOpenActivity: (String) -> Unit) {
     val thisYear = ServerClock.now().toLocalDateTime(TimeZone.currentSystemDefault()).year
     SectionTitle(stringResource(Res.string.best_title))
     RowsCard(
@@ -62,7 +62,7 @@ internal fun BestEverPart(best: BestEver, rank: SeasonRank?, units: UnitSystem, 
                 @Composable {
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
                         RankBadge(r.rank.tier, r.rank.division, size = 34.dp)
-                        FitRow(RankWords.name(r.rank).resolve(), Modifier.weight(1f), value = RankWords.season(r.season, thisYear).resolve(), onClick = onOpenRank)
+                        FitRow(RankWords.name(r.rank).resolve(), Modifier.weight(1f), value = Dates.date(r.on, thisYear).resolve(), onClick = onOpenRank)
                     }
                 }
             },

@@ -1,22 +1,17 @@
 package io.fitplatform.shared
 
-import io.fitplatform.contracts.api.activity.StreamMetric
 import io.fitplatform.contracts.api.activity.Sport
 import io.fitplatform.contracts.api.news.MessageDto
 import io.fitplatform.contracts.api.news.NewsDto
 import io.fitplatform.contracts.api.plus.PlusDto
 import io.fitplatform.contracts.api.plus.PlusPlan
 import io.fitplatform.contracts.api.plus.PlusStore
-import io.fitplatform.contracts.api.profile.UnitSystem
-import io.fitplatform.domain.ActivityStreams
 import io.fitplatform.domain.AppError
 import io.fitplatform.domain.MorningReminder
 import io.fitplatform.domain.NewsRepository
 import io.fitplatform.domain.Outcome
 import io.fitplatform.domain.PlusRepository
 import io.fitplatform.domain.ReminderSettings
-import io.fitplatform.shared.activities.Charts
-import io.fitplatform.shared.activities.Stretches
 import io.fitplatform.shared.home.HomeNews
 import io.fitplatform.shared.plus.PlusBook
 import io.fitplatform.shared.plus.PlusOffer
@@ -211,21 +206,5 @@ class PlusTest {
         assertEquals(26_000.0, best.weekM)
         assertEquals(LocalDate(2025, 3, 3), best.week)
         assertEquals(45_000.0, best.totalM)
-    }
-
-    @Test
-    fun a_segment_is_picked_by_distance_and_sent_by_time() {
-        val n = 601
-        val charts = Charts.build(
-            ActivityStreams(originalSampleCount = n, cadenceUnit = null, series = mapOf(StreamMetric.TIME_OFFSET to List(n) { it * 1.0 }, StreamMetric.DISTANCE to List(n) { it * 3.0 }, StreamMetric.LAT to List(n) { 44.8 + it * 0.00003 }, StreamMetric.LNG to List(n) { 20.45 })),
-            Sport.RUNNING,
-        )!!
-        val s = Stretches(charts, UnitSystem.METRIC)
-        assertEquals(4, s.lengths.first(), "a little over the least")
-        assertEquals(18, s.lengths.last(), "no longer than the run")
-        assertEquals(14, s.starts.last())
-        val (from, to) = s.seconds(s.samples(5, 10))
-        assertTrue(from in 166..168 && to in 499..501, "$from to $to")
-        assertEquals(600, s.seconds(s.samples(14, 18)).second, "it ends where the run does")
     }
 }

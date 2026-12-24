@@ -2,11 +2,8 @@ package io.fitplatform.shared.rank
 
 import io.fitplatform.contracts.api.activity.ActivitySource
 import io.fitplatform.contracts.api.activity.Sport
-import io.fitplatform.contracts.rank.Challenge
-import io.fitplatform.contracts.rank.Challenges
 import io.fitplatform.contracts.rank.PointRun
 import io.fitplatform.contracts.rank.Points
-import io.fitplatform.contracts.rank.Season
 import io.fitplatform.domain.ActivityRepository
 import io.fitplatform.domain.ActivitySummary
 import io.fitplatform.domain.ReminderSettings
@@ -34,8 +31,8 @@ enum class RankTier { BRONZE, SILVER, GOLD, PLATINUM, DIAMOND, LEGEND }
 /** A step of the ladder, from [from] points. [division] counts down, 3 to 1, as games do; the top has none. */
 data class Rank(val tier: RankTier, val division: Int?, val from: Int)
 
-/** The best rank of a season that is over. */
-data class SeasonRank(val season: Season, val rank: Rank)
+/** The highest rank there ever was, and the day it was first reached. */
+data class BestRank(val on: LocalDate, val rank: Rank)
 
 /** The points and rank on a day. */
 data class RankWeek(val on: LocalDate, val points: Int, val rank: Rank?)
@@ -50,17 +47,8 @@ data class RankNow(
     val dropsOn: LocalDate?,
     /** One a week, today last. */
     val weeks: List<RankWeek>,
-    /** This week's. */
-    val challenges: List<Challenge> = emptyList(),
-    val season: Season? = null,
-    /** Those before it, the newest first. */
-    val past: List<SeasonRank> = emptyList(),
-    /** The highest there ever was, this season's too; the first time it was reached. */
-    val best: SeasonRank? = null,
+    val best: BestRank? = null,
 ) {
-    /** It drops only because the season ends. */
-    val dropsWithSeason: Boolean get() = dropsOn != null && dropsOn == season?.next?.start
-
     /** From this step to the next, 0 to 1. */
     val share: Float get() {
         val to = next?.from ?: return 1f
@@ -70,8 +58,8 @@ data class RankNow(
 }
 
 /**
- * The rank, by [Points]: each run and each challenge done counts for [DAYS] days. Nothing older says how you run now,
- * so it falls again without running. Each [Season] starts from nothing; the best rank of the last ones stays. Time, not pace or distance, so an easy run is worth as much as a fast one.
+ * The rank, by [Points]: each run counts for [DAYS] days. Nothing older says how you run now, so it falls again without
+ * running. Time, not distance, so an easy run is worth its minutes.
  */
 object RankMath {
     const val DAYS = Points.DAYS
@@ -96,19 +84,16 @@ object RankMath {
 
     fun of(runs: List<ActivitySummary>, today: LocalDate, zone: TimeZone): RankNow {
         val counted = counted(runs, zone)
-        val all = Points(counted, today)
+        val all = Points(counted)
         fun points(day: LocalDate): Int = all.on(day)
         val points = points(today)
         val rank = at(points)
-        val seasons = all.bySeason().mapNotNull { (s, most) -> at(most)?.let { SeasonRank(s, it) } }
+        val best = all.most()?.let(::at)
         return RankNow(
             points, rank, LADDER.firstOrNull { it.from > points },
             dropsOn = rank?.let { r -> (1..DAYS).map { today.plus(DatePeriod(days = it)) }.first { points(it) < r.from } },
             weeks = (WEEKS - 1 downTo 0).map { w -> today.minus(DatePeriod(days = 7 * w)).let { d -> points(d).let { RankWeek(d, it, at(it)) } } },
-            challenges = Challenges.of(counted, Challenges.monday(today)),
-            season = Season.of(today),
-            past = seasons.filter { today !in it.season },
-            best = seasons.sortedBy { it.season.start }.maxByOrNull { it.rank.from },
+            best = best?.let { r -> all.firstWith(r.from)?.let { BestRank(it, r) } },
         )
     }
 }

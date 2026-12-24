@@ -23,7 +23,6 @@ class ReminderSettingsImpl(private val settings: Settings) : ReminderSettings {
         afterRun = settings.getBoolean(AFTER_RUN, false),
         weekly = settings.getBoolean(WEEKLY, false),
         skipped = settings.getBoolean(SKIPPED, false),
-        rival = settings.getBoolean(RIVAL, false),
         streets = settings.getBoolean(STREETS, false),
         follows = settings.getBoolean(FOLLOWS, true),
         style = settings.getStringOrNull(STYLE)?.let { saved -> NoteStyle.entries.firstOrNull { it.name == saved } } ?: NoteStyle.FUNNY,
@@ -33,7 +32,6 @@ class ReminderSettingsImpl(private val settings: Settings) : ReminderSettings {
         settings.putBoolean(AFTER_RUN, news.afterRun)
         settings.putBoolean(WEEKLY, news.weekly)
         settings.putBoolean(SKIPPED, news.skipped)
-        settings.putBoolean(RIVAL, news.rival)
         settings.putBoolean(STREETS, news.streets)
         settings.putBoolean(FOLLOWS, news.follows)
         settings.putString(STYLE, news.style.name)
@@ -54,12 +52,6 @@ class ReminderSettingsImpl(private val settings: Settings) : ReminderSettings {
     override fun rankSeen(): Int = settings.getInt(RANK, 0)
 
     override fun seeRank(steps: Int) = settings.putInt(RANK, steps)
-
-    override fun rivalSeen(): String? = settings.getStringOrNull(RIVAL_SEEN)
-
-    override fun seeRival(standing: String?) {
-        if (standing == null) settings.remove(RIVAL_SEEN) else settings.putString(RIVAL_SEEN, standing)
-    }
 
     override fun streetsSeen(): String? = settings.getStringOrNull(STREETS_SEEN)
 
@@ -84,10 +76,6 @@ class ReminderSettingsImpl(private val settings: Settings) : ReminderSettings {
     override fun seeYear(year: Int?) {
         if (year == null) settings.remove(YEAR) else settings.putInt(YEAR, year)
     }
-
-    override fun seasonSeen(): LocalDate? = settings.getStringOrNull(SEASON)?.let { runCatching { LocalDate.parse(it) }.getOrNull() }
-
-    override fun seeSeason(start: LocalDate?) = keep(SEASON, start?.toString())
 
     override fun followsAsked() = settings.getBoolean(FOLLOWS_ASKED, false)
 
@@ -141,7 +129,6 @@ class ReminderSettingsImpl(private val settings: Settings) : ReminderSettings {
         const val GREETED = "arrivals_greeted"
         const val IN_FEED = "arrivals_in_feed"
         const val MESSAGE = "message_seen"
-        const val SEASON = "season_seen"
         const val WEEK = "week_seen"
         /** Under a new name since it is on by itself: before, off was only what nobody had looked at. */
         const val FOLLOWS = "news_follows_on"
@@ -155,8 +142,6 @@ class ReminderSettingsImpl(private val settings: Settings) : ReminderSettings {
         const val AFTER_RUN = "notify_after_run"
         const val WEEKLY = "notify_weekly"
         const val SKIPPED = "notify_skipped"
-        const val RIVAL = "notify_rival"
-        const val RIVAL_SEEN = "rival_seen"
         const val STREETS = "notify_streets"
         const val STREETS_SEEN = "streets_seen"
         const val STYLE = "notify_style"

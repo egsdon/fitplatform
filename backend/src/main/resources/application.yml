@@ -96,14 +96,6 @@ fitplatform:
   streets:
     # An Overpass server, for the streets of a town someone runs in. It is asked once a town, when someone opens its page, with the town's centre.
     base-url: ${STREETS_BASE_URL:https://overpass-api.de}
-  coach:
-    # The weekly review. Its language model isn't set up yet: until an adapter and its key are configured, the review
-    # answers 503 COACH_NOT_CONNECTED, and the snapshot is all there is.
-    reviews-per-day: 5     # per person, in 24 hours
-    attempts: 2            # the first answer, then one more told what was wrong
-    max-output-tokens: 4000
-    weekly-review: true    # on Monday mornings, for everyone with an active plan; nothing runs while no model is set up
-    weekly-review-hour: 6  # in each person's own time zone
   plus:
     # FitPlatform Plus (docs/06-your-part.md, item 10). false: everyone has everything, and nobody can pay.
     required: ${PLUS_REQUIRED:false}

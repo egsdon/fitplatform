@@ -1,8 +1,6 @@
 package io.fitplatform.backend.progress
 
 import io.fitplatform.backend.activity.TimedActivity
-import io.fitplatform.backend.coach.DatedActivity
-import io.fitplatform.backend.coach.EffortInput
 import io.fitplatform.backend.integration.garmin.GarminVo2max
 import io.fitplatform.backend.training.engine.RunningFitness
 import io.fitplatform.contracts.api.activity.ActivitySource
@@ -105,8 +103,8 @@ class ProgressBuilderTest {
 
     @Test
     fun `the VO2max estimate follows the best effort of the 12 weeks before each week, and predicts no races`() {
-        val fast = EffortInput(EffortType.KM_5, 24 * 60.0, "a1", weeksAgo(8))
-        val faster = EffortInput(EffortType.KM_5, 22 * 60.0, "a2", weeksAgo(2))
+        val fast = EffortInput(EffortType.KM_5, 24 * 60.0, "a", weeksAgo(8))
+        val faster = EffortInput(EffortType.KM_5, 22 * 60.0, "a", weeksAgo(2))
         val p = build(efforts = listOf(fast, faster))
         val vo2 = { seconds: Double -> (RunningFitness.fromPerformance(5000.0, seconds)!!.vo2max * 10).roundToInt() / 10.0 }
         assertEquals(weeksAgo(8, day = 1), p.vo2max.first().weekOf, "no point before the first effort")
@@ -119,6 +117,19 @@ class ProgressBuilderTest {
     }
 
     private fun assertEquals(expected: Int, actual: Int, tolerance: Int) = assertTrue(kotlin.math.abs(expected - actual) <= tolerance, "$actual is not $expected ± $tolerance")
+
+    @Test
+    fun `fitness is the best that an effort, a race or an entered result shows, and none of it for longer than 12 weeks`() {
+        fun ago(days: Int) = today.minus(days, DateTimeUnit.DAY)
+        fun fitness(efforts: List<EffortInput> = emptyList(), races: List<RaceDone> = emptyList(), entered: List<EnteredResult> = emptyList()) = Efforts.fitness(today, efforts, races, entered)?.vo2max
+        val slowTen = EffortInput(EffortType.KM_10, 3_000.0, "a", ago(20))
+        assertEquals(RunningFitness.fromPerformance(5_000.0, 1_200.0)!!.vo2max, fitness(listOf(slowTen, EffortInput(EffortType.KM_5, 1_200.0, "a", ago(10)))))
+        assertEquals(RunningFitness.fromPerformance(21_097.0, 5_400.0)!!.vo2max, fitness(listOf(slowTen), entered = listOf(EnteredResult(ago(7), 21_097, 5_400))))
+        // A race counts with every second of it, also those stood still.
+        assertEquals(RunningFitness.fromPerformance(10_000.0, 2_430.0)!!.vo2max, fitness(listOf(slowTen), races = listOf(RaceDone(ago(3), run(ago(3), 2_400.0, 10_000.0).activity))))
+        assertNull(fitness(listOf(EffortInput(EffortType.KM_5, 1_000.0, "a", ago(84)))))
+        assertNull(fitness(listOf(EffortInput(EffortType.KM_1, 150.0, "a", ago(1)))), "too short to tell")
+    }
 
     @Test
     fun `Garmin's VO2max stands until the next one, for 12 weeks, beside this app's estimate`() {

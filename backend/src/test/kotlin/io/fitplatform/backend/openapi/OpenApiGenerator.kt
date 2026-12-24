@@ -357,7 +357,6 @@ class OpenApiGenerator(
             "PlanAdvice" to "What the plan suggests changing, and days off from it.",
             "Calendar" to "Planned workouts, rest days and activities by day, with weekly volume.",
             "ScheduledWorkout" to "Workouts on the calendar: add, move, change, skip or delete them.",
-            "Coach" to "What the AI coach knows about you, each number with where it came from.",
             "Progress" to "Your running over weeks: volume, consistency, load, the VO2max estimate, predictions and records.",
             "Journey" to "Running to a real city: the road there and the towns along it.",
             "PlanLetter" to "A letter to yourself, closed until race day.",

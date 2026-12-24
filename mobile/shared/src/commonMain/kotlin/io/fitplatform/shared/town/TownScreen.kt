@@ -36,7 +36,6 @@ import io.fitplatform.shared.home.rememberHalfHour
 import io.fitplatform.shared.home.todayHint
 import io.fitplatform.shared.plus.PlusBook
 import io.fitplatform.shared.rank.RankCard
-import io.fitplatform.shared.rank.SeasonCard
 import io.fitplatform.shared.record.RunRecorder
 import io.fitplatform.shared.resolve
 import io.fitplatform.shared.resources.Res
@@ -82,7 +81,6 @@ internal fun TownScreen(
     onOpenActivity: (String) -> Unit,
     onNewPlan: () -> Unit,
     onRecord: () -> Unit,
-    onOpenSeason: (LocalDate) -> Unit,
     onOpenRank: () -> Unit,
     onOpenTrophies: () -> Unit,
     onSetUpWatch: () -> Unit,
@@ -96,7 +94,6 @@ internal fun TownScreen(
     val recording by koinInject<RunRecorder>().state.collectAsStateWithLifecycle()
     val plusBook = koinInject<PlusBook>()
     val locked by plusBook.locked.collectAsStateWithLifecycle()
-    val seasonOver by days.seasonOver.collectAsStateWithLifecycle()
     val climbed by days.climbed.collectAsStateWithLifecycle()
     val newTrophies by days.newTrophies.collectAsStateWithLifecycle()
     LifecycleResumeEffect(Unit) {
@@ -155,10 +152,9 @@ internal fun TownScreen(
             AlsoToday(s, onOpenWorkout, onOpenActivity)
         }
         // One piece of news at a time, the next once this one was opened.
-        val latest = Latest.of(Latest.SEASON.takeIf { seasonOver != null }, Latest.RANK.takeIf { climbed != null }, Latest.TROPHIES.takeIf { newTrophies.isNotEmpty() })
+        val latest = Latest.of(Latest.RANK.takeIf { climbed != null }, Latest.TROPHIES.takeIf { newTrophies.isNotEmpty() })
         if (latest != null) part(key = "latest", top = CARD_GAP) {
             when (latest) {
-                Latest.SEASON -> seasonOver?.let { o -> SeasonCard(o) { onOpenSeason(o.season.start) } }
                 Latest.RANK -> climbed?.let { RankCard(it, onOpenRank, fresh = true) }
                 Latest.TROPHIES -> NewTrophyCard(newTrophies, s.units, onOpenTrophies)
                 else -> Unit

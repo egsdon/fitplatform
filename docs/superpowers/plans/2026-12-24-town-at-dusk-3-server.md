@@ -183,9 +183,9 @@ who doesn't share runs. Runs taken out of the feed don't count.
 
 - [x] **Step 1:** `./gradlew :backend:updateOpenApi`; `docs/02-data-model.md` (V44), `docs/03-api-contracts.md`, the design's
   "What the server has to add".
-- [ ] **Step 2: Every test:** shared-contracts, backend and all app modules. Expected: 0 failed.
-- [ ] **Step 3: The smoke test** on the emulator against `:backend:uiTestServer`. Expected: PASS.
-- [ ] **Step 4: Commit.** Going live comes after, with a backup first.
+- [x] **Step 2: Every test:** shared-contracts, backend and all app modules. Expected: 0 failed.
+- [x] **Step 3: The smoke test** on the emulator against `:backend:uiTestServer`. Expected: PASS.
+- [x] **Step 4: Commit.** Going live comes after, with a backup first.
 
 ## For step 4
 

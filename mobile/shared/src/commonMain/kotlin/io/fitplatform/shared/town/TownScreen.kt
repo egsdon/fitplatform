@@ -1,6 +1,5 @@
 package io.fitplatform.shared.town
 
-import io.fitplatform.shared.resolve
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -33,6 +32,7 @@ import io.fitplatform.designsystem.headlineFor
 import io.fitplatform.designsystem.part
 import io.fitplatform.domain.Profile
 import io.fitplatform.domain.ServerClock
+import io.fitplatform.shared.Dates
 import io.fitplatform.shared.UiText
 import io.fitplatform.shared.activities.ActivityFormat
 import io.fitplatform.shared.calendar.GarminSendingViewModel
@@ -44,11 +44,13 @@ import io.fitplatform.shared.home.WeekDoneCard
 import io.fitplatform.shared.home.YearReadyCard
 import io.fitplatform.shared.plus.PlusBook
 import io.fitplatform.shared.plus.trialLastDay
+import io.fitplatform.shared.profile.GarminStatus
 import io.fitplatform.shared.progress.RecoveryFormat
 import io.fitplatform.shared.rank.RankCard
 import io.fitplatform.shared.rank.SeasonCard
 import io.fitplatform.shared.rank.WeekOverCard
 import io.fitplatform.shared.record.RunRecorder
+import io.fitplatform.shared.resolve
 import io.fitplatform.shared.resources.Res
 import io.fitplatform.shared.resources.best_now
 import io.fitplatform.shared.resources.home_afternoon
@@ -60,6 +62,7 @@ import io.fitplatform.shared.resources.home_outside
 import io.fitplatform.shared.resources.plus_gift_home
 import io.fitplatform.shared.resources.plus_trial_cancel
 import io.fitplatform.shared.resources.plus_trial_ends
+import io.fitplatform.shared.resources.plus_unlock
 import io.fitplatform.shared.resources.record_waiting
 import io.fitplatform.shared.resources.streets_line
 import io.fitplatform.shared.resources.streets_looking_text
@@ -70,20 +73,20 @@ import io.fitplatform.shared.resources.streets_play
 import io.fitplatform.shared.resources.streets_title
 import io.fitplatform.shared.resources.town_best_time
 import io.fitplatform.shared.resources.town_hold
+import io.fitplatform.shared.resources.town_hold_plus
 import io.fitplatform.shared.resources.town_loose
 import io.fitplatform.shared.resources.town_open_map
 import io.fitplatform.shared.resources.town_play_line
-import io.fitplatform.shared.profile.GarminStatus
 import io.fitplatform.shared.sky.BestTime
 import io.fitplatform.shared.sky.SkyModel
 import io.fitplatform.shared.sky.clock
 import io.fitplatform.shared.trophies.NewTrophyCard
-import io.fitplatform.shared.Dates
 import io.fitplatform.shared.ui.SkyLineText
 import io.fitplatform.shared.ui.TestTags
 import io.fitplatform.shared.ui.loadingPart
 import io.fitplatform.shared.ui.messagePart
 import io.fitplatform.shared.uiText
+import kotlin.math.roundToInt
 import kotlinx.coroutines.delay
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
@@ -92,7 +95,6 @@ import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.koinInject
 import org.koin.compose.viewmodel.koinViewModel
-import kotlin.math.roundToInt
 
 /** The first page: your town in the evening with the streets about to go, and under it today's run, past them. */
 @Composable
@@ -125,6 +127,7 @@ internal fun TownScreen(
     val plusBook = koinInject<PlusBook>()
     val plus by plusBook.state.collectAsStateWithLifecycle()
     val gift by plusBook.gift.collectAsStateWithLifecycle()
+    val locked by plusBook.locked.collectAsStateWithLifecycle()
     val seasonOver by days.seasonOver.collectAsStateWithLifecycle()
     val weekOver by days.weekOver.collectAsStateWithLifecycle()
     val yearReady by days.yearReady.collectAsStateWithLifecycle()
@@ -222,6 +225,9 @@ internal fun TownScreen(
         }
         if (town?.territory?.sharing == false && shape != null) part(key = "play", top = CARD_GAP) {
             RowsCard(listOf { FitRow(stringResource(Res.string.streets_play), remark = stringResource(Res.string.town_play_line), onClick = onOpenMap) })
+        }
+        if (locked && town?.territory == null && shape != null) part(key = "plus", top = CARD_GAP) {
+            RowsCard(listOf { FitRow(stringResource(Res.string.town_hold_plus), Modifier.testTag(TestTags.TOWN_PLUS), remark = stringResource(Res.string.plus_unlock), icon = FitIcons.Lock, onClick = plusBook::open) })
         }
         part(key = "notes", top = CARD_GAP) {
             val watch = s.garmin

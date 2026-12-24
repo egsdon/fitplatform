@@ -1,7 +1,5 @@
 package io.fitplatform.shared.town
 
-import io.fitplatform.shared.calendar.isStrength
-import io.fitplatform.shared.resolve
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -29,16 +27,19 @@ import io.fitplatform.designsystem.RowsCard
 import io.fitplatform.designsystem.SmallNote
 import io.fitplatform.domain.ActivitySummary
 import io.fitplatform.domain.PlannedWorkout
+import io.fitplatform.shared.Dates
 import io.fitplatform.shared.activities.ActivityFormat
 import io.fitplatform.shared.calendar.GarminSendingState
 import io.fitplatform.shared.calendar.SentToGarmin
 import io.fitplatform.shared.calendar.TrainingFormat
 import io.fitplatform.shared.calendar.WorkoutWords
+import io.fitplatform.shared.calendar.isStrength
 import io.fitplatform.shared.calendar.title
 import io.fitplatform.shared.calendar.workoutLine
 import io.fitplatform.shared.home.HomeState
 import io.fitplatform.shared.joinedBy
 import io.fitplatform.shared.record.RecordSports
+import io.fitplatform.shared.resolve
 import io.fitplatform.shared.resources.Res
 import io.fitplatform.shared.resources.action_try_again
 import io.fitplatform.shared.resources.calendar_not_saved_title
@@ -59,11 +60,9 @@ import io.fitplatform.shared.resources.home_start_run
 import io.fitplatform.shared.resources.street_route_all_new
 import io.fitplatform.shared.resources.street_route_new
 import io.fitplatform.shared.resources.town_and_more
-import io.fitplatform.shared.resources.town_just_run
 import io.fitplatform.shared.resources.town_run_loop
 import io.fitplatform.shared.resources.town_saves
 import io.fitplatform.shared.resources.town_usual_run
-import io.fitplatform.shared.Dates
 import io.fitplatform.shared.ui.TestTags
 import kotlinx.datetime.daysUntil
 import org.jetbrains.compose.resources.pluralStringResource
@@ -140,7 +139,7 @@ internal fun TodayCard(tonight: Tonight, loop: LoopNow, s: HomeState, hint: Stri
     }
 }
 
-/** The one button for today; "Just run" always beside it. */
+/** The one button for today. A run of any kind starts from the tab bar. */
 @Composable
 internal fun TodayActions(
     tonight: Tonight,
@@ -159,25 +158,16 @@ internal fun TodayActions(
     val below = wide.padding(top = 8.dp)
     @Composable
     fun start() = FitPrimaryButton(stringResource(Res.string.home_start_run), onRun, wide.testTag(TestTags.START_WORKOUT))
-    @Composable
-    fun justRun(modifier: Modifier) = FitSecondaryButton(stringResource(Res.string.town_just_run), onRun, modifier.testTag(TestTags.JUST_RUN), container = FitColors.Lifted)
     when (tonight) {
-        is Tonight.Loop -> if (loop == LoopNow.None) start() else {
-            FitPrimaryButton(stringResource(Res.string.town_run_loop), onLoop, wide.testTag(TestTags.RUN_LOOP), loading = loop == LoopNow.Looking)
-            justRun(below)
-        }
+        is Tonight.Loop -> if (loop == LoopNow.None) start() else FitPrimaryButton(stringResource(Res.string.town_run_loop), onLoop, wide.testTag(TestTags.RUN_LOOP), loading = loop == LoopNow.Looking)
         // What the phone can't record is done without it.
         is Tonight.Go -> if (tonight.workout == null || tonight.workout.definition.sport in RecordSports) start()
         Tonight.First -> {
             FitPrimaryButton(stringResource(Res.string.home_first_run), onRun, wide.testTag(TestTags.JUST_RUN))
             FitSecondaryButton(stringResource(Res.string.home_make_plan), onNewPlan, below, container = FitColors.Lifted)
         }
-        Tonight.Unread -> {
-            FitPrimaryButton(stringResource(Res.string.action_try_again), onRetry, wide)
-            justRun(below)
-        }
-        Tonight.Quiet, Tonight.Ran -> justRun(wide)
-        Tonight.Unknown -> Unit
+        Tonight.Unread -> FitPrimaryButton(stringResource(Res.string.action_try_again), onRetry, wide)
+        Tonight.Quiet, Tonight.Ran, Tonight.Unknown -> Unit
     }
     val toDo = s.toDo ?: return
     if (garmin.canSend(toDo, s.today)) {

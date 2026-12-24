@@ -148,7 +148,7 @@ val sharedModule = module {
     viewModel { (area: String?) -> StreetRouteViewModel(get(), get(), get(), area) }
     viewModel { TerritoryViewModel(get(), get(), news = get(), gps = getOrNull()) }
     viewModel { StreetsViewModel(get(), get()) }
-    viewModel { TownViewModel(get(), get(), widgets = getOrNull()) { loop -> get<RunRecorder>().followWay(loop?.line, loop?.streets.orEmpty(), loop?.saves.orEmpty()) } }
+    viewModel { TownViewModel(get(), get(), widgets = getOrNull(), locked = get<PlusBook>().locked) { loop -> get<RunRecorder>().followWay(loop?.line, loop?.streets.orEmpty(), loop?.saves.orEmpty()) } }
     viewModel { (name: String) -> StreetViewModel(name, get()) }
     single { GymDrafts() }
     viewModel { GymViewModel(get(), get(), get()) }
@@ -181,8 +181,8 @@ val sharedModule = module {
     viewModelOf(::SafetyLinkViewModel)
     single { StreetNews(get(), get(), get()) }
     single { TrophyBook(get(), get(), get(), streets = get()) }
-    single { RankBook(get(), get()) }
-    single { SeasonBook(get(), get()) }
+    single { RankBook(get(), get(), locked = get<PlusBook>().locked) }
+    single { SeasonBook(get(), get(), locked = get<PlusBook>().locked) }
     viewModel { (start: LocalDate) -> SeasonViewModel(start, get(), get(), get()) }
     viewModelOf(::RankViewModel)
     viewModelOf(::TownRankViewModel)

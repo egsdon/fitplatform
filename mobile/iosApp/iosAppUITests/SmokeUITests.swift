@@ -58,6 +58,12 @@ final class SmokeUITests: XCTestCase {
         // runner still busy from the build: in CI it has taken 14 s, so this wait allows more.
         waitFor(tagged("home-today"), "today on Town", timeout: firstSignInTimeout, audit: true)
 
+        // A run starts from the middle of the tab bar. Nothing is recorded here.
+        tap(tagged("record"))
+        waitFor(tagged("record-options"), "the page a run starts on")
+        tap(tagged("back"))
+        waitFor(tagged("tab-Town"), "Town again")
+
         // Your runs, from You: the seeded run and its detail screen.
         openTab("tab-You")
         reveal(tagged("open-runs"), "the way to your runs on You")
@@ -187,6 +193,7 @@ final class SmokeUITests: XCTestCase {
         tagged("welcome-go").tap()
         reveal(tagged("friends-invite"), "People after the welcome page")
         audit("People after the welcome page")
+        tap(tagged("back"))
         openProfile()
         openAccount()
         let delete = tagged("delete-account")

@@ -62,6 +62,8 @@ import io.fitplatform.shared.resources.plus_get
 import io.fitplatform.shared.resources.plus_gift_until
 import io.fitplatform.shared.resources.plus_live
 import io.fitplatform.shared.resources.plus_live_line
+import io.fitplatform.shared.resources.plus_loops
+import io.fitplatform.shared.resources.plus_loops_line
 import io.fitplatform.shared.resources.plus_manage
 import io.fitplatform.shared.resources.plus_monthly
 import io.fitplatform.shared.resources.plus_none
@@ -69,6 +71,8 @@ import io.fitplatform.shared.resources.plus_not_sold
 import io.fitplatform.shared.resources.plus_on
 import io.fitplatform.shared.resources.plus_prices
 import io.fitplatform.shared.resources.plus_privacy
+import io.fitplatform.shared.resources.plus_ranks
+import io.fitplatform.shared.resources.plus_ranks_line
 import io.fitplatform.shared.resources.plus_relay
 import io.fitplatform.shared.resources.plus_relay_line
 import io.fitplatform.shared.resources.plus_renews
@@ -79,6 +83,8 @@ import io.fitplatform.shared.resources.plus_segments_line
 import io.fitplatform.shared.resources.plus_self
 import io.fitplatform.shared.resources.plus_self_line
 import io.fitplatform.shared.resources.plus_terms
+import io.fitplatform.shared.resources.plus_territory
+import io.fitplatform.shared.resources.plus_territory_line
 import io.fitplatform.shared.resources.plus_title
 import io.fitplatform.shared.resources.plus_trial_until
 import io.fitplatform.shared.resources.plus_try
@@ -199,6 +205,9 @@ fun PlusScreen(onBack: () -> Unit) {
         part(key = "inside") {
             RowsCard(
                 listOf(
+                    { FitRow(stringResource(Res.string.plus_territory), remark = stringResource(Res.string.plus_territory_line), icon = FitIcons.Map) },
+                    { FitRow(stringResource(Res.string.plus_loops), remark = stringResource(Res.string.plus_loops_line), icon = FitIcons.Road) },
+                    { FitRow(stringResource(Res.string.plus_ranks), remark = stringResource(Res.string.plus_ranks_line), icon = FitIcons.Medal) },
                     { FitRow(stringResource(Res.string.plus_self), remark = stringResource(Res.string.plus_self_line), icon = FitIcons.Activity) },
                     { FitRow(stringResource(Res.string.plus_live), remark = stringResource(Res.string.plus_live_line), icon = FitIcons.Heart) },
                     { FitRow(stringResource(Res.string.plus_relay), remark = stringResource(Res.string.plus_relay_line), icon = FitIcons.TurnRight) },

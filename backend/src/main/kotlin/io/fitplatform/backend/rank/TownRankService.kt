@@ -4,6 +4,7 @@ import io.fitplatform.backend.common.instant
 import io.fitplatform.backend.common.toOffsetDateTime
 import io.fitplatform.backend.common.userId
 import io.fitplatform.backend.common.uuid
+import io.fitplatform.backend.plus.PlusService
 import io.fitplatform.backend.safety.Blocks
 import io.fitplatform.backend.streets.StreetsService
 import io.fitplatform.contracts.api.ApiPaths
@@ -107,8 +108,10 @@ class TownRankService(
     private val streets: StreetsService,
     private val points: RunnerPoints,
     private val blocks: Blocks,
+    private val plus: PlusService,
 ) {
     fun of(userId: UUID): TownRankDto {
+        plus.need(userId)
         val town = streets.townOf(userId) ?: return TownRankDto(joined = repo.joined(userId))
         if (!repo.joined(userId)) return TownRankDto(town.name)
         val hidden = blocks.hidden(userId)
@@ -121,8 +124,10 @@ class TownRankService(
     }
 
     fun join(userId: UUID, on: Boolean): TownRankDto {
+        // To leave is always possible.
+        if (on) plus.need(userId)
         repo.join(userId, on)
-        return of(userId)
+        return if (on || plus.active(userId)) of(userId) else TownRankDto()
     }
 }
 

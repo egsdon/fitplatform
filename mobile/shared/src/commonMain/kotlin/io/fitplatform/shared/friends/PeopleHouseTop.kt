@@ -56,7 +56,9 @@ import io.fitplatform.shared.resources.people_ran
 import io.fitplatform.shared.resources.people_roof
 import io.fitplatform.shared.resources.people_roof_from
 import io.fitplatform.shared.resources.people_to_let
+import io.fitplatform.shared.resources.plus_unlock
 import io.fitplatform.shared.resources.rank_points
+import io.fitplatform.shared.resources.rank_yours
 import io.fitplatform.shared.streets.colorOf
 import io.fitplatform.shared.ui.SkyLineText
 import io.fitplatform.shared.ui.SkyTop
@@ -69,7 +71,7 @@ import org.jetbrains.compose.resources.stringResource
 
 /** You and your friends as one house: a floor each, a window a day, and on the roof the sign of your next rank. */
 @Composable
-internal fun PeopleHouseTop(friends: FriendsDto?, house: PeopleHouse?, rank: RankNow?, onFriend: (String) -> Unit, onInvite: () -> Unit, onRank: () -> Unit) {
+internal fun PeopleHouseTop(friends: FriendsDto?, house: PeopleHouse?, rank: RankNow?, /** Ranks need Plus. */ locked: Boolean, onFriend: (String) -> Unit, onInvite: () -> Unit, onRank: () -> Unit) {
     if (friends == null || house == null) return SkyTop(room = 196.dp)
     val scale = LocalDensity.current.fontScale.coerceAtLeast(1f)
     // Large text takes two lines a floor: the name with the points, and the windows under them.
@@ -83,7 +85,7 @@ internal fun PeopleHouseTop(friends: FriendsDto?, house: PeopleHouse?, rank: Ran
         room = letters + floor * house.floors.size + LEDGE + sign + 16.dp,
         ground = {
             Column(Modifier.align(Alignment.BottomCenter).widthIn(max = 560.dp).fillMaxWidth().padding(horizontal = 16.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                RoofSign(rank, onRank)
+                RoofSign(rank, locked, onRank)
                 Column(
                     Modifier.fillMaxWidth().testTag(TestTags.FRIENDS).drawBehind {
                         drawRect(TownColors.Wall)
@@ -105,7 +107,7 @@ internal fun PeopleHouseTop(friends: FriendsDto?, house: PeopleHouse?, rank: Ran
     ) {
         val title = houseTitle(friends).resolve()
         Text(title, Modifier.semantics { heading() }, style = headlineFor(title))
-        rank?.next?.let { next ->
+        if (!locked) rank?.next?.let { next ->
             val missing = next.from - rank.points
             SkyLineText(pluralStringResource(Res.plurals.people_roof, missing, RecoveryFormat.grouped(missing), RankWords.name(next).resolve()))
         }
@@ -114,10 +116,11 @@ internal fun PeopleHouseTop(friends: FriendsDto?, house: PeopleHouse?, rank: Ran
 
 /** What you climb to stands on the roof, on two posts; cream while it isn't yours. */
 @Composable
-private fun RoofSign(rank: RankNow?, onRank: () -> Unit) {
+private fun RoofSign(rank: RankNow?, locked: Boolean, onRank: () -> Unit) {
     val next = rank?.next
     val name = next ?: rank?.rank ?: return
-    StreetSign(
+    if (locked) StreetSign(stringResource(Res.string.rank_yours), SignState.Theirs(FitColors.White), Modifier.testTag(TestTags.OPEN_RANK), why = stringResource(Res.string.plus_unlock), onClick = onRank)
+    else StreetSign(
         RankWords.name(name).resolve(), if (next != null) SignState.Theirs(FitColors.White) else SignState.Yours, Modifier.testTag(TestTags.OPEN_RANK),
         why = next?.let { stringResource(Res.string.people_roof_from, RecoveryFormat.grouped(it.from)) }, onClick = onRank,
     )

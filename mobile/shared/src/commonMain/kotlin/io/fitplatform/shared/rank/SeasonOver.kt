@@ -14,6 +14,7 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.datetime.DatePeriod
@@ -46,6 +47,8 @@ class SeasonBook(
     private val settings: ReminderSettings,
     private val clock: Clock = ServerClock,
     private val zone: () -> TimeZone = { TimeZone.currentSystemDefault() },
+    /** Without Plus. */
+    private val locked: Flow<Boolean> = flowOf(false),
 ) {
     private val seen = MutableStateFlow(settings.seasonSeen())
 
@@ -55,10 +58,10 @@ class SeasonBook(
     fun observe(season: Season): Flow<SeasonOver?> =
         activities.observe(Sport.RUNNING).map { SeasonOver.of(it, season, clock.todayIn(zone()), zone()) }.distinctUntilChanged().flowOn(Dispatchers.Default)
 
-    fun news(): Flow<SeasonOver?> = combine(activities.observe(Sport.RUNNING), seen) { runs, seen ->
+    fun news(): Flow<SeasonOver?> = combine(activities.observe(Sport.RUNNING), seen, locked) { runs, seen, closed ->
         val today = clock.todayIn(zone())
         val over = last()
-        if (seen == over.start || today >= over.next.start.plus(DatePeriod(days = SeasonOver.NEWS_DAYS))) null else SeasonOver.of(runs, over, today, zone())
+        if (closed || seen == over.start || today >= over.next.start.plus(DatePeriod(days = SeasonOver.NEWS_DAYS))) null else SeasonOver.of(runs, over, today, zone())
     }.distinctUntilChanged().flowOn(Dispatchers.Default)
 
     fun see(season: Season) {

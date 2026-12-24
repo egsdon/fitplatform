@@ -10,6 +10,7 @@ import io.fitplatform.backend.common.uuid
 import io.fitplatform.backend.journey.Cities
 import io.fitplatform.backend.journey.City
 import io.fitplatform.backend.journey.decodePolyline
+import io.fitplatform.backend.plus.PlusService
 import io.fitplatform.backend.profile.ProfileRepository
 import io.fitplatform.backend.safety.Blocks
 import io.fitplatform.backend.training.notFound
@@ -208,6 +209,7 @@ class StreetsService(
     private val clock: Clock,
     private val profiles: ProfileRepository,
     private val blocks: Blocks,
+    private val plus: PlusService,
 ) {
     private val log = LoggerFactory.getLogger(javaClass)
 
@@ -250,11 +252,18 @@ class StreetsService(
         val dto = alone(userId)
         val mine = answers[userId]
         if (dto.status != StreetsStatus.READY || mine == null) return dto
-        return dto.copy(territory = standing(userId, mine).territory)
+        // Which streets they ran is for everyone; to hold them is part of Plus.
+        return dto.copy(territory = if (plus.active(userId)) standing(userId, mine).territory else null)
     }
 
-    /** Who plays for the streets of this town, or with [ranked] is in its ranking. */
+    /** Who plays for the streets of this town, or with [ranked] is in its ranking: part of Plus, so whoever has none is out while they don't. */
     fun players(cityId: String, ranked: Boolean = false): List<PlayerRow> {
+        val rows = inTown(cityId, ranked)
+        val playing = plus.among(rows.map { it.id })
+        return rows.filter { it.id in playing }
+    }
+
+    private fun inTown(cityId: String, ranked: Boolean): List<PlayerRow> {
         val rows = repo.players(cityId, ranked)
         val unknown = rows.filter { it.city == null }.ifEmpty { return rows }
         val runs = repo.runs(unknown.map { it.id }, null)
@@ -264,6 +273,8 @@ class StreetsService(
     }
 
     fun share(userId: UUID, on: Boolean): TownStreetsDto {
+        // To stop is always possible.
+        if (on) plus.need(userId)
         repo.share(userId, on)
         return of(userId)
     }
@@ -479,6 +490,7 @@ class StreetsService(
             throw ApiException(HttpStatus.BAD_REQUEST, ErrorCodes.VALIDATION_FAILED, "A route is ${StreetRoutesDto.MIN_METERS} to ${StreetRoutesDto.MAX_METERS} metres long")
         }
         val a = ready(userId) ?: return StreetRoutesDto()
+        plus.need(userId)
         val now = standing(userId, a)
         if (loose) {
             val named = a.plan.named.pieces
@@ -501,6 +513,7 @@ class StreetsService(
     /** From where they usually start through an area, along what isn't theirs there, or could be lost. */
     fun routeTo(userId: UUID, area: String): StreetRoutesDto {
         val a = ready(userId) ?: return StreetRoutesDto()
+        plus.need(userId)
         val place = a.plan.areas.find(area) ?: return StreetRoutesDto()
         val now = standing(userId, a)
         val owner = now.owner
@@ -516,6 +529,7 @@ class StreetsService(
     /** One street of their town. */
     fun street(userId: UUID, name: String): StreetDto {
         val a = ready(userId) ?: throw notFound("Street")
+        plus.need(userId)
         val pieces = a.plan.named.pieces[name] ?: throw notFound("Street")
         val meters = a.plan.named.meters.getValue(name)
         val now = standing(userId, a)
@@ -534,6 +548,7 @@ class StreetsService(
     /** What a run of theirs did for their streets, seen on its day. */
     fun runStreets(userId: UUID, run: UUID): RunStreetsDto {
         if (!repo.isTheirs(userId, run)) throw notFound("Run")
+        if (!plus.active(userId)) return RunStreetsDto()
         val a = ready(userId) ?: return RunStreetsDto()
         val it = a.work.recent.lately.firstOrNull { p -> p.run == run && p.ago < TerritoryNewsDto.DAYS } ?: return RunStreetsDto()
         val others = standing(userId, a).others

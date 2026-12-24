@@ -121,6 +121,7 @@ class MorningReminders(
 
     /** The first morning of a new season: how the last one went, as far as it is known by now. */
     private suspend fun seasonEnd(tz: TimeZone, now: Instant): Nudge? {
+        if (settings.plusLocked()) return null
         val today = clock.todayIn(tz)
         val season = Season.of(today)
         val (over, at) = listOf(SeasonOver.before(season), season).firstNotNullOfOrNull { s -> soon(s.next.start, tz, now)?.let { s to it } } ?: return null

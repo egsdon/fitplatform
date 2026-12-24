@@ -35,7 +35,7 @@ data class Chosen(val id: String?)
  * An activity chosen in the side-by-side view moves to its own page if the window narrows (rotation, split screen).
  */
 @Composable
-fun ActivitiesPanes(onBack: () -> Unit, /** Only your own runs, without your friends' or the town's news. */ mine: Boolean, onOpen: (String) -> Unit, onWriteGym: (String) -> Unit = {}, onOpenStreets: () -> Unit = {}, onRecord: () -> Unit = {}, onOpenPerson: (String) -> Unit = {}, onEdit: (String) -> Unit = {}, onOpenArea: (String) -> Unit = {}) {
+fun ActivitiesPanes(/** Null on the Feed tab. */ onBack: (() -> Unit)?, /** Only your own runs, without your friends' or the town's news. */ mine: Boolean, onOpen: (String) -> Unit, onWriteGym: (String) -> Unit = {}, onOpenStreets: () -> Unit = {}, onRecord: () -> Unit = {}, onOpenPerson: (String) -> Unit = {}, onEdit: (String) -> Unit = {}, onOpenArea: (String) -> Unit = {}, onOpenPeople: () -> Unit = {}) {
     var chosen by rememberSaveable { mutableStateOf<String?>(null) }
     BoxWithConstraints(Modifier.fillMaxSize()) {
         if (maxWidth < TwoPanesFrom) {
@@ -45,7 +45,7 @@ fun ActivitiesPanes(onBack: () -> Unit, /** Only your own runs, without your fri
                     onOpen(id)
                 }
             }
-            ActivitiesScreen(onBack = onBack, mine = mine, onOpen = onOpen, onRecord = onRecord, onOpenPerson = onOpenPerson, onEdit = onEdit, onOpenArea = onOpenArea)
+            ActivitiesScreen(onBack = onBack, mine = mine, onOpen = onOpen, onRecord = onRecord, onOpenPerson = onOpenPerson, onEdit = onEdit, onOpenArea = onOpenArea, onOpenPeople = onOpenPeople)
         } else {
             Row(Modifier.fillMaxSize()) {
                 ActivitiesScreen(
@@ -56,6 +56,7 @@ fun ActivitiesPanes(onBack: () -> Unit, /** Only your own runs, without your fri
                     onOpenPerson = onOpenPerson,
                     onEdit = onEdit,
                     onOpenArea = onOpenArea,
+                    onOpenPeople = onOpenPeople,
                     modifier = Modifier.width(ListWidth).fillMaxHeight(),
                     chosen = Chosen(chosen),
                 )

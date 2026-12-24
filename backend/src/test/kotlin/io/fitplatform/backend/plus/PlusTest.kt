@@ -6,6 +6,8 @@ import io.fitplatform.backend.activity.FitFixtures
 import io.fitplatform.backend.decode
 import io.fitplatform.backend.get
 import io.fitplatform.backend.post
+import io.fitplatform.backend.put
+import io.fitplatform.backend.streets.StreetsService
 import io.fitplatform.contracts.api.ApiPaths
 import io.fitplatform.contracts.api.auth.TokenResponse
 import io.fitplatform.contracts.api.error.ErrorCodes
@@ -16,6 +18,13 @@ import io.fitplatform.contracts.api.plus.PlusGiftRequest
 import io.fitplatform.contracts.api.plus.PlusPlan
 import io.fitplatform.contracts.api.plus.PlusPurchaseRequest
 import io.fitplatform.contracts.api.plus.PlusStore
+import io.fitplatform.contracts.api.rank.TownRankDto
+import io.fitplatform.contracts.api.rank.TownRankRequest
+import io.fitplatform.contracts.api.streets.RunStreetsDto
+import io.fitplatform.contracts.api.streets.StreetRoutesDto
+import io.fitplatform.contracts.api.streets.StreetSharingRequest
+import io.fitplatform.contracts.api.streets.StreetsStatus
+import io.fitplatform.contracts.api.streets.TownStreetsDto
 import java.net.InetSocketAddress
 import java.nio.file.Files
 import java.nio.file.Path
@@ -33,9 +42,12 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlin.time.Duration.Companion.days
+import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Instant
+import kotlin.time.toJavaInstant
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.jdbc.core.simple.JdbcClient
 import org.springframework.test.context.DynamicPropertyRegistry
@@ -44,6 +56,7 @@ import org.springframework.test.context.DynamicPropertySource
 /** Plus on a server that asks for it, against a stand-in for Google Play. */
 class PlusTest : IntegrationTest() {
     @Autowired private lateinit var jdbc: JdbcClient
+    @Autowired private lateinit var streets: StreetsService
 
     private fun plus(who: TokenResponse) = perform(get(ApiPaths.ME_PLUS, who.accessToken)).decode<PlusDto>()
     private fun buy(who: TokenResponse, token: String) = perform(post(ApiPaths.ME_PLUS, PlusPurchaseRequest(PlusStore.GOOGLE, token), who.accessToken))
@@ -94,6 +107,54 @@ class PlusTest : IntegrationTest() {
         buy(me, "$token-other").problem(422)
         // Nothing Apple signed.
         perform(post(ApiPaths.ME_PLUS, PlusPurchaseRequest(PlusStore.APPLE, "a.b.c"), me.accessToken)).problem(422)
+    }
+
+    @Test
+    fun `your own town is free, and to hold its streets, town runs and its ranking are part of Plus`() {
+        jdbc.sql("delete from town_streets").update()
+        jdbc.sql("update user_profile set share_streets = false, share_rank = false").update() // others' tests run in the same town
+        val ana = register(displayName = "Ana")
+        val ben = register(displayName = "Ben")
+        fun town(who: TokenResponse) = perform(get(ApiPaths.STREETS, who.accessToken)).decode<TownStreetsDto>()
+        fun play(who: TokenResponse, on: Boolean) = perform(put(ApiPaths.STREETS_SHARING, StreetSharingRequest(on), who.accessToken))
+        fun rank(who: TokenResponse, on: Boolean) = perform(put(ApiPaths.RANK_TOWN, TownRankRequest(on), who.accessToken))
+        fun pay(who: TokenResponse) {
+            sold["town-${who.userId}"] = Sale(who.userId, now + 30.days)
+            assertTrue(buy(who, "town-${who.userId}").decode<PlusDto>().active)
+        }
+        val (run) = listOf(ana, ben).map { importFit(it.accessToken, FitFixtures.activity(FitFixtures.Spec(start = (now - 2.days).toJavaInstant()))) }
+        town(ana)
+        streets.lookUp(now + 1.minutes)
+
+        val free = town(ana)
+        assertEquals(StreetsStatus.READY, free.status)
+        assertTrue(free.ranM > 5_000 && free.ran.isNotEmpty() && free.streetsRan == 1, "her own town stays")
+        assertNull(free.territory)
+        val name = "Street 1"
+        for (request in listOf(get(ApiPaths.STREET_ROUTES, ana.accessToken).param("meters", "8000"), get(ApiPaths.STREET, ana.accessToken).param("name", name), get(ApiPaths.RANK_TOWN, ana.accessToken))) {
+            assertEquals(ErrorCodes.PLUS_NEEDED, perform(request).problem(402).code)
+        }
+        play(ana, true).problem(402)
+        rank(ana, true).problem(402)
+        assertEquals(RunStreetsDto(), perform(get(ApiPaths.runStreets(run), ana.accessToken)).decode<RunStreetsDto>(), "the page after a run has nothing to tell about it")
+
+        pay(ana)
+        pay(ben)
+        assertEquals(1, town(ana).territory!!.streets, "what she ran before counts at once")
+        assertTrue(perform(get(ApiPaths.STREET_ROUTES, ana.accessToken).param("meters", "8000")).decode<StreetRoutesDto>().routes.isNotEmpty())
+        for (who in listOf(ana, ben)) {
+            play(who, true).decode<TownStreetsDto>()
+            rank(who, true).decode<TownRankDto>()
+        }
+        fun others() = town(ana).territory!!.others.map { it.name } to perform(get(ApiPaths.RANK_TOWN, ana.accessToken)).decode<TownRankDto>().runners.map { it.name }.sorted()
+        assertEquals(listOf("Ben") to listOf("Ana", "Ben"), others())
+
+        // Ben stops paying: he holds nothing against her any more, and can still leave.
+        sold["town-${ben.userId}"] = Sale(ben.userId, now - 1.days, "SUBSCRIPTION_STATE_EXPIRED")
+        jdbc.sql("update plus set until = now() - interval '1 day', checked_at = now() where user_id = :u").param("u", UUID.fromString(ben.userId)).update()
+        assertEquals(emptyList<String>() to listOf("Ana"), others())
+        assertNull(play(ben, false).decode<TownStreetsDto>().territory)
+        assertEquals(TownRankDto(), rank(ben, false).decode<TownRankDto>())
     }
 
     @Test

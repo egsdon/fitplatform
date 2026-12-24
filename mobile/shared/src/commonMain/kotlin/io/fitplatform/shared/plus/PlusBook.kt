@@ -91,6 +91,10 @@ class PlusBook(
 ) {
     private val _state = MutableStateFlow<PlusDto?>(null)
     val state: StateFlow<PlusDto?> = _state.asStateFlow()
+    private val _locked = MutableStateFlow(settings?.plusLocked() == true)
+
+    /** Whether what needs Plus is closed: as it was the last time, until the server answers. Open while nobody knows: the server has the last word. */
+    val locked: StateFlow<Boolean> = _locked.asStateFlow()
     private val _asked = MutableStateFlow(false)
 
     /** Its page should open. */
@@ -103,9 +107,9 @@ class PlusBook(
 
     fun open() { _asked.value = true }
 
-    /** [then] with Plus, or while nobody knows: the server has the last word. Its page without. */
+    /** [then], or Plus's page while it is [locked]. */
     fun need(then: () -> Unit) {
-        if (_state.value?.active == false) _asked.value = true else then()
+        if (_locked.value) _asked.value = true else then()
     }
 
     fun shown() { _asked.value = false }
@@ -136,6 +140,7 @@ class PlusBook(
 
     private suspend fun set(plus: PlusDto) {
         _state.value = plus
+        lock(!plus.active)
         _gift.value = plus.giftFrom?.takeIf { plus.key() != settings?.giftSeen() }
         val ends = plus.until?.takeIf { plus.active && plus.trial }
         if (settings != null && settings.trialEnds() != ends) {
@@ -149,6 +154,12 @@ class PlusBook(
         _gift.value = null
     }
 
+    private fun lock(on: Boolean) {
+        if (_locked.value == on) return
+        _locked.value = on
+        settings?.setPlusLocked(on)
+    }
+
     private fun PlusDto.key() = "$giftFrom|$until"
 
     /** Signed out. */
@@ -156,6 +167,7 @@ class PlusBook(
         _state.value = null
         _gift.value = null
         settings?.setTrialEnds(null)
+        lock(false)
         _asked.value = false
     }
 }

@@ -9,6 +9,7 @@ import io.fitplatform.domain.MorningReminder
 import io.fitplatform.domain.ReminderSettings
 import io.fitplatform.shared.progress.YearPoster
 import io.fitplatform.shared.rank.Rank
+import io.fitplatform.shared.rank.RankBook
 import io.fitplatform.shared.rank.RankMath
 import io.fitplatform.shared.rank.RankTier
 import io.fitplatform.shared.rank.RankWords
@@ -16,10 +17,12 @@ import io.fitplatform.shared.rank.SeasonBook
 import io.fitplatform.shared.rank.TownRankMath
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlin.time.Clock
 import kotlin.time.Instant
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import kotlinx.datetime.LocalDate
@@ -73,6 +76,24 @@ class RankTest {
         assertEquals(over, book().news().first())
         book().see(over.season)
         assertNull(book().news().first())
+    }
+
+    @Test
+    fun without_plus_ranks_are_no_news_and_with_it_the_climb_is() = runTest {
+        val settings = object : ReminderSettings {
+            override fun read() = MorningReminder()
+            override fun save(reminder: MorningReminder) = Unit
+        }
+        val locked = MutableStateFlow(true)
+        val repo = FakeActivities(run("2026-12-20", 100), run("2026-10-02", 200))
+        fun at(day: String) = object : Clock { override fun now() = Instant.parse("${day}T12:00:00Z") }
+        val ranks = RankBook(repo, settings, at("2026-12-23"), { TimeZone.UTC }, locked)
+        val seasons = SeasonBook(repo, settings, at("2027-01-02"), { TimeZone.UTC }, locked)
+        assertNull(ranks.climbed().first())
+        assertNull(seasons.news().first())
+        locked.value = false
+        assertEquals(RankTier.BRONZE, ranks.climbed().first()?.rank?.tier, "what was run before counts at once")
+        assertNotNull(seasons.news().first())
     }
 
     @Test

@@ -125,7 +125,6 @@ import io.fitplatform.shared.resources.plan_window_km
 import io.fitplatform.shared.resources.plan_window_mile
 import io.fitplatform.shared.resources.record_start
 import io.fitplatform.shared.resources.tab_plan
-import io.fitplatform.shared.resources.tab_record
 import io.fitplatform.shared.resources.week_row_of
 import io.fitplatform.shared.resources.week_row_planned
 import io.fitplatform.shared.ui.PageTitle
@@ -207,7 +206,6 @@ fun CalendarScreen(
                 { onNewWorkout(if (isMonth || start) s.today else maxOf(s.weekStart, s.today)) },
                 Modifier.testTag(TestTags.ADD_WORKOUT),
             )
-            RoundButton(FitIcons.Record, stringResource(Res.string.tab_record), onRecord, Modifier.testTag(TestTags.RECORD))
         },
         refreshing = s.refreshing && hasContent,
         onRefresh = vm::refresh,

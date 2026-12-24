@@ -1,7 +1,5 @@
 package io.fitplatform.shared.streets
 
-import io.fitplatform.shared.resources.streets_line
-import io.fitplatform.shared.resources.streets_title
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -88,8 +86,10 @@ import io.fitplatform.shared.resources.map_close
 import io.fitplatform.shared.resources.move_claim
 import io.fitplatform.shared.resources.move_defend
 import io.fitplatform.shared.resources.move_take
+import io.fitplatform.shared.resources.record_run
 import io.fitplatform.shared.resources.streets_days_left
 import io.fitplatform.shared.resources.streets_last_day
+import io.fitplatform.shared.resources.streets_line
 import io.fitplatform.shared.resources.streets_looking_text
 import io.fitplatform.shared.resources.streets_looking_title
 import io.fitplatform.shared.resources.streets_none_text
@@ -100,7 +100,7 @@ import io.fitplatform.shared.resources.streets_play_ok
 import io.fitplatform.shared.resources.streets_play_text
 import io.fitplatform.shared.resources.streets_stop
 import io.fitplatform.shared.resources.streets_take_runs
-import io.fitplatform.shared.resources.tab_record
+import io.fitplatform.shared.resources.streets_title
 import io.fitplatform.shared.resources.territory_areas
 import io.fitplatform.shared.resources.territory_count
 import io.fitplatform.shared.resources.territory_map
@@ -170,7 +170,7 @@ fun TerritoryScreen(onBack: () -> Unit, onWay: (String) -> Unit, onRecord: () ->
                 town?.status == StreetsStatus.NO_RUNS -> part(key = "none") {
                     EmptyState(
                         icon = FitIcons.Activity, title = stringResource(Res.string.streets_none_title), message = stringResource(Res.string.streets_none_text),
-                        action = { FitPrimaryButton(stringResource(Res.string.tab_record), onRecord) },
+                        action = { FitPrimaryButton(stringResource(Res.string.record_run), onRecord) },
                     )
                 }
                 town != null -> loadingPart()

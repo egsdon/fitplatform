@@ -61,6 +61,24 @@ class SmokeTest {
         compose.waitForIdle()
         audit.check("today on Town")
 
+        // A run starts from every tab, whatever today holds. Nothing is recorded here.
+        for (tab in listOf("Town", "Plan", "Feed", "You")) {
+            compose.onNodeWithTag(TestTags.tab(tab)).performClick()
+            compose.onNodeWithTag(TestTags.RECORD).performClick()
+            await(hasTestTag(TestTags.RECORD_OPTIONS), "the page a run starts on, from $tab")
+            Espresso.pressBack()
+            await(hasTestTag(TestTags.tab(tab)), "$tab again")
+        }
+
+        // Feed: your own run, and the way to your friends.
+        compose.onNodeWithTag(TestTags.tab("Feed")).performClick()
+        await(hasTestTag(TestTags.ACTIVITY_CARD), "the seeded run in the feed")
+        audit.check("the feed")
+        compose.onNodeWithTag(TestTags.OPEN_PEOPLE).performClick()
+        waitUntilListHolds(TestTags.OPEN_BOARD, "your friends' page")
+        compose.onNodeWithTag(TestTags.BACK).performClick()
+        await(hasTestTag(TestTags.tab("Feed")), "the feed again")
+
         // Your runs, from You: the seeded run and its detail screen.
         compose.onNodeWithTag(TestTags.tab("You")).performClick()
         waitUntilListHolds(TestTags.OPEN_RUNS, "the way to your runs on You")
@@ -186,7 +204,7 @@ class SmokeTest {
         scrollTo(TestTags.WELCOME_GO)
         compose.onNodeWithTag(TestTags.WELCOME_GO).performClick()
         waitFor("People after the welcome page", TIMEOUT_MS) { runCatching { scrollTo(TestTags.FRIENDS_INVITE) }.isSuccess }
-        compose.onNodeWithTag(TestTags.tab("Town")).performClick()
+        compose.onNodeWithTag(TestTags.BACK).performClick()
         waitUntilListHolds(TestTags.HOME_TODAY, "Town for the new account")
         openProfile()
         openAccount()

@@ -90,9 +90,24 @@ class PlusService(private val jdbc: JdbcClient, private val props: PlusPropertie
 
     fun has(userId: UUID): Boolean = gift(userId) || (paid(userId)?.until ?: return false) > now()
 
-    /** Throws for who doesn't have it, after asking the store once more. */
+    /** The same, after asking the store once more. */
+    fun active(userId: UUID): Boolean = has(userId) || of(userId).active
+
+    /** Those of [users] who have it, with one question to the database however many they are. */
+    fun among(users: Collection<UUID>): Set<UUID> {
+        if (!required || users.isEmpty()) return users.toSet()
+        return jdbc.sql(
+            """
+            select u.id, u.email, coalesce(u.plus_gift_until > :now, false) or coalesce(p.until > :now, false) as has
+            from user_account u left join plus p on p.user_id = u.id where u.id = any(cast(:of as uuid[]))
+            """,
+        ).param("now", now().toOffsetDateTime()).param("of", users.joinToString(",", "{", "}"))
+            .query { rs, _ -> rs.uuid("id").takeIf { rs.getBoolean("has") || signUp.lists(rs.getString("email")) } }.list().filterNotNull().toSet()
+    }
+
+    /** Throws for who doesn't have it. */
     fun need(userId: UUID) {
-        if (!has(userId) && !of(userId).active) throw ApiException(HttpStatus.PAYMENT_REQUIRED, ErrorCodes.PLUS_NEEDED, "This is part of Streethold Plus")
+        if (!active(userId)) throw ApiException(HttpStatus.PAYMENT_REQUIRED, ErrorCodes.PLUS_NEEDED, "This is part of Streethold Plus")
     }
 
     fun bought(userId: UUID, store: PlusStore, proof: String): PlusDto {

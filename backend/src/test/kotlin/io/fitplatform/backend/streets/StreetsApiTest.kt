@@ -8,9 +8,10 @@ import io.fitplatform.backend.decode
 import io.fitplatform.backend.delete
 import io.fitplatform.backend.get
 import io.fitplatform.backend.journey.Cities
+import io.fitplatform.backend.plus.PlusService
 import io.fitplatform.backend.profile.ProfileRepository
-import io.fitplatform.backend.safety.Blocks
 import io.fitplatform.backend.put
+import io.fitplatform.backend.safety.Blocks
 import io.fitplatform.contracts.api.ApiPaths
 import io.fitplatform.contracts.api.error.ErrorCodes
 import io.fitplatform.contracts.api.streets.AreaDto
@@ -46,6 +47,7 @@ class StreetsApiTest : IntegrationTest() {
     @Autowired private lateinit var clock: java.time.Clock
     @Autowired private lateinit var profiles: ProfileRepository
     @Autowired private lateinit var blocks: Blocks
+    @Autowired private lateinit var plus: PlusService
 
     /** Other tests' runners run in the same town. */
     @BeforeEach
@@ -196,7 +198,7 @@ class StreetsApiTest : IntegrationTest() {
     private fun count(table: String, activity: String) = jdbc.sql("select count(*) from $table where activity_id = :a").param("a", UUID.fromString(activity)).query(Int::class.java).single()
 
     /** With nothing in its memory, as after a restart. */
-    private fun restarted() = StreetsService(repo, activities, cities, source, props, clock, profiles, blocks)
+    private fun restarted() = StreetsService(repo, activities, cities, source, props, clock, profiles, blocks, plus)
 
     @Test
     fun `what a run did in town is worked out once, and goes with it`() {

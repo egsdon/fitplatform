@@ -59,7 +59,7 @@ class TownPlay(
         val town = streets.playground(userId) ?: return TownPlayDto(sharing = shares)
         plus.need(userId)
         val unseen = blocks.hidden(userId)
-        val others = if (!shares) emptyList() else streets.players(town.id).filter { it.id != userId && it.id !in unseen && plus.has(it.id) }.map { it.id to it.name }
+        val others = if (!shares) emptyList() else streets.players(town.id).filter { it.id != userId && it.id !in unseen }.map { it.id to it.name }
         val players = (listOf(userId to friends.name(userId)) + others).toMap()
         val segments = segments(town.id)
         for (player in players.keys) look(player, town.id, segments)

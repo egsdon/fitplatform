@@ -108,4 +108,8 @@ interface ReminderSettings {
     /** When the free trial of Plus ends; null without one. */
     fun trialEnds(): Instant? = null
     fun setTrialEnds(at: Instant?) = Unit
+
+    /** Whether what needs Plus was closed when the server last said. */
+    fun plusLocked(): Boolean = false
+    fun setPlusLocked(on: Boolean) = Unit
 }

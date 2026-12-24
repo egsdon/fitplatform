@@ -13,27 +13,30 @@ import io.fitplatform.domain.StreetsRepository
 import io.fitplatform.shared.town.LoopNow
 import io.fitplatform.shared.town.TownShape
 import io.fitplatform.shared.town.TownViewModel
-import kotlinx.coroutines.CompletableDeferred
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.ExperimentalCoroutinesApi
-import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.test.StandardTestDispatcher
-import kotlinx.coroutines.test.advanceTimeBy
-import kotlinx.coroutines.test.resetMain
-import kotlinx.coroutines.test.runCurrent
-import kotlinx.coroutines.test.runTest
-import kotlinx.coroutines.test.setMain
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
+import kotlin.test.assertNotEquals
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlin.time.Clock
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Instant
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.advanceTimeBy
+import kotlinx.coroutines.test.resetMain
+import kotlinx.coroutines.test.runCurrent
+import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.test.setMain
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class TownViewModelTest {
@@ -66,7 +69,7 @@ class TownViewModelTest {
     }
 
     private val followed = mutableListOf<StreetRouteDto?>()
-    private fun vm(repo: Repo, activities: FakeActivities = FakeActivities()) = TownViewModel(repo, activities, Now, main) { followed += it }
+    private fun vm(repo: Repo, activities: FakeActivities = FakeActivities(), locked: Flow<Boolean> = flowOf(false)) = TownViewModel(repo, activities, Now, main, locked = locked) { followed += it }
     private fun loop(meters: Int) = Outcome.Success(StreetRoutesDto(listOf(StreetRouteDto(meters, 0, line, saves = listOf("Main")))))
 
     @BeforeTest
@@ -199,6 +202,41 @@ class TownViewModelTest {
         vm.runLoop()
         vm.justRun()
         assertEquals(listOf(line, null), followed.map { it?.line })
+    }
+
+    @Test
+    fun without_plus_it_is_your_own_town_and_no_loop_is_asked_for() = runTest(main) {
+        val own = town().copy(territory = null)
+        val repo = Repo(Outcome.Success(own))
+        val vm = vm(repo)
+        vm.look()
+        vm.want(5000)
+        runCurrent()
+        assertEquals(LoopNow.None, vm.state.value.loop)
+        assertEquals(0, repo.loops.size, "the server would refuse")
+        assertEquals(own.ran, vm.state.value.shape!!.mine.map(::encodePolyline), "the streets you ran are lit")
+        assertNotEquals(TownShape.of(own), TownShape.of(own.copy(ran = listOf(line, line))), "a new run is drawn")
+        repo.saved.value = town()
+        runCurrent()
+        assertEquals(1, repo.loops.size, "with Plus")
+    }
+
+    @Test
+    fun whoever_just_bought_plus_has_the_territory_at_once() = runTest(main) {
+        val repo = Repo(Outcome.Success(town().copy(territory = null)))
+        val locked = MutableStateFlow(true)
+        val vm = vm(repo, locked = locked)
+        vm.look()
+        runCurrent()
+        assertNull(vm.state.value.town!!.territory)
+        repo.answer = Outcome.Success(town())
+        locked.value = false
+        runCurrent()
+        assertEquals(2, repo.asked)
+        assertNotNull(vm.state.value.town!!.territory)
+        vm.look()
+        runCurrent()
+        assertEquals(2, repo.asked, "and then as seldom as before")
     }
 
     @Test

@@ -7,6 +7,7 @@ import io.fitplatform.backend.activity.StreamCodec
 import io.fitplatform.backend.common.toOffsetDateTime
 import io.fitplatform.backend.common.uuid
 import io.fitplatform.backend.journey.Cities
+import io.fitplatform.backend.plus.PlusService
 import io.fitplatform.backend.profile.ProfileRepository
 import io.fitplatform.backend.safety.Blocks
 import io.fitplatform.contracts.api.ContractsJson
@@ -40,6 +41,7 @@ class StreetsSpeedTest : IntegrationTest() {
     @Autowired private lateinit var props: StreetsProperties
     @Autowired private lateinit var profiles: ProfileRepository
     @Autowired private lateinit var blocks: Blocks
+    @Autowired private lateinit var plus: PlusService
 
     private fun at(c: Pair<Double, Double>, x: Double, y: Double) = c.first + y / 111_320 to c.second + x / (111_320 * cos(c.first * PI / 180))
 
@@ -86,7 +88,7 @@ class StreetsSpeedTest : IntegrationTest() {
         }
     }
 
-    private fun service(clock: Clock) = StreetsService(repo, activities, cities, source, props, clock, profiles, blocks)
+    private fun service(clock: Clock) = StreetsService(repo, activities, cities, source, props, clock, profiles, blocks, plus)
 
     @Test
     fun speed() {

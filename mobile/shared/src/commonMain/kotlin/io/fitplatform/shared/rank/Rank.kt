@@ -18,6 +18,7 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onEach
@@ -118,6 +119,8 @@ class RankBook(
     private val settings: ReminderSettings,
     private val clock: Clock = ServerClock,
     private val zone: () -> TimeZone = { TimeZone.currentSystemDefault() },
+    /** Without Plus: a climb is no news then, and all of it is with Plus. */
+    private val locked: Flow<Boolean> = flowOf(false),
 ) {
     /** How many steps up the ladder were seen. */
     private val seen = MutableStateFlow(settings.rankSeen())
@@ -125,7 +128,7 @@ class RankBook(
     fun observe(): Flow<RankNow> = activities.observe(Sport.RUNNING).map { RankMath.of(it, clock.todayIn(zone()), zone()) }.distinctUntilChanged().flowOn(Dispatchers.Default)
 
     /** The rank while it is higher than the last one seen, else null. Fallen, it is news again on the way back up. */
-    fun climbed(): Flow<RankNow?> = combine(observe().onEach { if (step(it) < seen.value) see(it) }, seen) { now, s -> now.takeIf { step(it) > s } }
+    fun climbed(): Flow<RankNow?> = combine(observe().onEach { if (step(it) < seen.value) see(it) }, seen, locked) { now, s, closed -> now.takeIf { !closed && step(it) > s } }
 
     fun see(now: RankNow) = keep(step(now))
 

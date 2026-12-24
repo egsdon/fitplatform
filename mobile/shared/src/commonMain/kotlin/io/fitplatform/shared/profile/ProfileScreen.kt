@@ -84,6 +84,7 @@ import io.fitplatform.shared.friends.Counts
 import io.fitplatform.shared.friends.FindPeopleViewModel
 import io.fitplatform.shared.friends.PersonViewModel
 import io.fitplatform.shared.gym.GymViewModel
+import io.fitplatform.shared.plus.PlusBook
 import io.fitplatform.shared.plus.PlusCard
 import io.fitplatform.shared.rank.BestEverPart
 import io.fitplatform.shared.rank.RankCard
@@ -104,6 +105,7 @@ import io.fitplatform.shared.resources.plan_pace_easy
 import io.fitplatform.shared.resources.plan_pace_intervals
 import io.fitplatform.shared.resources.plan_pace_tempo
 import io.fitplatform.shared.resources.plan_your_paces
+import io.fitplatform.shared.resources.plus_unlock
 import io.fitplatform.shared.resources.profile_about_you
 import io.fitplatform.shared.resources.profile_birth_date
 import io.fitplatform.shared.resources.profile_discard
@@ -130,6 +132,7 @@ import io.fitplatform.shared.resources.profile_source_measured
 import io.fitplatform.shared.resources.profile_source_not_set
 import io.fitplatform.shared.resources.profile_weight
 import io.fitplatform.shared.resources.profile_zones
+import io.fitplatform.shared.resources.rank_yours
 import io.fitplatform.shared.resources.settings_title
 import io.fitplatform.shared.resources.tab_me
 import io.fitplatform.shared.resources.unit_bpm
@@ -155,6 +158,7 @@ fun ProfileScreen(onBack: () -> Unit, onOpenSettings: () -> Unit, onOpenPlus: ()
     val ranks = koinViewModel<RankViewModel>()
     val rank by ranks.now.collectAsStateWithLifecycle()
     val best by ranks.best.collectAsStateWithLifecycle()
+    val locked by koinInject<PlusBook>().locked.collectAsStateWithLifecycle()
     val vm = koinViewModel<ProfileViewModel>()
     val photos = koinViewModel<PhotoViewModel>()
     val s by vm.state.collectAsStateWithLifecycle()
@@ -228,7 +232,9 @@ fun ProfileScreen(onBack: () -> Unit, onOpenSettings: () -> Unit, onOpenPlus: ()
                 )
             }
             mine.page?.let { me -> part(key = "counts", top = 10.dp) { Counts(me) { followers -> onOpenPeople(me.person.id, followers) } } }
-            rank?.let { part(key = "rank", top = 16.dp) { RankCard(it, onOpenRank) } }
+            if (locked) part(key = "rank", top = 16.dp) {
+                RowsCard(listOf { FitRow(stringResource(Res.string.rank_yours), Modifier.testTag(TestTags.OPEN_RANK), remark = stringResource(Res.string.plus_unlock), icon = FitIcons.Lock, onClick = onOpenRank) })
+            } else rank?.let { part(key = "rank", top = 16.dp) { RankCard(it, onOpenRank) } }
             part(key = "plus", top = 10.dp) { PlusCard(onOpenPlus) }
             part(key = "friends", top = 10.dp) { RowsCard(
                 listOf(
@@ -242,7 +248,7 @@ fun ProfileScreen(onBack: () -> Unit, onOpenSettings: () -> Unit, onOpenPlus: ()
                     },
                 ),
             ) }
-            best?.let { part(key = "best", top = 28.dp) { BestEverPart(it, rank?.best, form.unitSystem, onOpenRank, onOpenActivity) } }
+            best?.let { part(key = "best", top = 28.dp) { BestEverPart(it, rank?.best.takeIf { !locked }, form.unitSystem, onOpenRank, onOpenActivity) } }
             part(key = "message") {
                 (p.error ?: s.message?.takeIf { s.messageIsError && !s.dirty })?.let { MessageBanner(it.resolve(), Modifier.padding(top = 14.dp), isError = true, tag = TestTags.MESSAGE) }
             }

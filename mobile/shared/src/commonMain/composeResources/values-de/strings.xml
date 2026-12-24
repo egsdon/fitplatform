@@ -2,7 +2,6 @@
 <!-- German. What is left out here is the same as in values/strings.xml. -->
 <resources>
     <string name="tab_me">Ich</string>
-    <string name="tab_record">Aufnehmen</string>
     <string name="home_no_plan_title">Noch kein Plan</string>
     <string name="home_no_plan_text">Erstelle einen Plan oder ein einzelnes Training.</string>
     <string name="home_rest_day_title">Ruhetag</string>
@@ -1431,6 +1430,16 @@
     <string name="plus_give_text">Es ist kostenlos, einmal im Monat.</string>
     <string name="plus_give_ok">Schenken</string>
     <string name="plus_given">%1$s hat Plus für einen Monat.</string>
+    <string name="feed_alone">Ihre Läufe erscheinen hier</string>
+    <string name="town_hold_plus">Halte diese Straßen</string>
+    <string name="plus_unlock">Mit Plus freischalten</string>
+    <string name="rank_yours">Dein Rang</string>
+    <string name="plus_territory">Gebiet</string>
+    <string name="plus_territory_line">Halte Straßen und nimm sie anderen ab</string>
+    <string name="plus_loops">Läufe durch die Stadt</string>
+    <string name="plus_loops_line">Runden, die deine Straßen retten oder neue finden</string>
+    <string name="plus_ranks">Ränge</string>
+    <string name="plus_ranks_line">Steig auf, Saison für Saison, auch in deiner Stadt</string>
     <string name="plus_self">Lauf gegen dich selbst</string>
     <string name="plus_self_line">Dein bester Lauf auf einer Strecke läuft mit</string>
     <string name="plus_live">Live-Läufe</string>
@@ -1439,7 +1448,7 @@
     <string name="plus_relay_line">Jeder einen Abschnitt, eine Zeit zusammen</string>
     <string name="plus_segments">Abschnitte</string>
     <string name="plus_segments_line">Die Schnellsten auf jeder Straße der Stadt</string>
-    <string name="plus_friends_free">Freunde machen bei deinen Wetten und Staffeln kostenlos mit.</string>
+    <string name="plus_friends_free">Freunde machen bei deinen Staffeln kostenlos mit.</string>
     <string name="plus_get">Plus holen</string>
     <string name="plus_try">%1$s gratis testen</string>
     <string name="plus_after_trial">Kostenlos bis %1$s, dann %2$s, bis du im Store kündigst.</string>
@@ -1658,7 +1667,7 @@
     <string name="move_defend">Deins, aber in Gefahr</string>
     <string name="move_take">%1$s liegt %2$s vorn</string>
     <string name="move_claim">Noch %1$s, dann ist es deins</string>
-    <string name="plus_card_line">Rennen gegen dich, Live-Läufe und mehr</string>
+    <string name="plus_card_line">Gebiet, Ränge, Live-Läufe und mehr</string>
     <string name="feed_me">%1$s (Ich)</string>
     <string name="replay_title">Freunde auf diesem Weg</string>
     <string name="replay_faster">Du warst %1$s schneller</string>
@@ -1738,7 +1747,6 @@
         <item quantity="one">Ein Lauf, ein Stern.</item>
         <item quantity="other">%1$d Läufe, ein Stern für jeden.</item>
     </plurals>
-    <string name="people_latest">Neueste Läufe</string>
     <string name="people_top">Der oberste Stock gehört dir</string>
     <string name="people_second">Zweiter Stock von oben</string>
     <string name="people_third">Dritter Stock von oben</string>

@@ -78,7 +78,6 @@ import io.fitplatform.shared.resources.duel_even
 import io.fitplatform.shared.resources.duel_title
 import io.fitplatform.shared.resources.duel_weeks
 import io.fitplatform.shared.resources.duel_you
-import io.fitplatform.shared.resources.feed_new
 import io.fitplatform.shared.resources.friends_add
 import io.fitplatform.shared.resources.friends_code
 import io.fitplatform.shared.resources.friends_code_known
@@ -96,7 +95,6 @@ import io.fitplatform.shared.resources.friends_share_link
 import io.fitplatform.shared.resources.people_all_floors
 import io.fitplatform.shared.resources.people_crew
 import io.fitplatform.shared.resources.people_find
-import io.fitplatform.shared.resources.people_latest
 import io.fitplatform.shared.resources.person_open
 import io.fitplatform.shared.resources.plus_give
 import io.fitplatform.shared.resources.plus_give_ok
@@ -110,6 +108,7 @@ import io.fitplatform.shared.resources.safety_open
 import io.fitplatform.shared.resources.tab_people
 import io.fitplatform.shared.safety.Other
 import io.fitplatform.shared.safety.SafetySheet
+import io.fitplatform.shared.ui.BackButton
 import io.fitplatform.shared.ui.PageTitle
 import io.fitplatform.shared.ui.TestTags
 import io.fitplatform.shared.ui.loadingPart
@@ -125,7 +124,6 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
-import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.koinInject
 import org.koin.compose.viewmodel.koinViewModel
@@ -261,13 +259,9 @@ class FriendsViewModel(private val repo: FriendsRepository, profiles: ProfileRep
     }
 }
 
-/** The People tab: you and your friends as one house, and what else there is to do together. */
+/** You and your friends as one house, and what else there is to do together. */
 @Composable
-fun FriendsScreen(
-    onFindPeople: () -> Unit, onOpenPerson: (String) -> Unit, onOpenPrivacy: () -> Unit, onOpenCrew: () -> Unit, onOpenFeed: () -> Unit, onOpenBoard: () -> Unit, onOpenRank: () -> Unit,
-    /** How many of the latest runs weren't seen yet. */
-    newInFeed: Int = 0,
-) {
+fun FriendsScreen(onBack: () -> Unit, onFindPeople: () -> Unit, onOpenPerson: (String) -> Unit, onOpenPrivacy: () -> Unit, onOpenCrew: () -> Unit, onOpenBoard: () -> Unit, onOpenRank: () -> Unit) {
     val vm = koinViewModel<FriendsViewModel>()
     val s by vm.state.collectAsStateWithLifecycle()
     val share = rememberTextSharer()
@@ -276,6 +270,7 @@ fun FriendsScreen(
     var other by remember { mutableStateOf<Other?>(null) }
     val plus = koinInject<PlusBook>()
     val plusNow by plus.state.collectAsStateWithLifecycle()
+    val locked by plus.locked.collectAsStateWithLifecycle()
     var giving by remember { mutableStateOf<FriendDto?>(null) }
     var given by remember { mutableStateOf<Pair<UiText, Boolean>?>(null) }
     val scope = rememberCoroutineScope()
@@ -298,8 +293,8 @@ fun FriendsScreen(
     val house = remember(s.friends, allFloors) { s.friends?.let { peopleHouse(it, allFloors) } }
     FitPage(
         sky = true,
-        top = { PeopleHouseTop(s.friends, house, rank, { id -> picked = runners.firstOrNull { it.id == id } }, vm::invite, onOpenRank) },
-        bar = { PageTitle(stringResource(Res.string.tab_people)) },
+        top = { PeopleHouseTop(s.friends, house, rank, locked, { id -> picked = runners.firstOrNull { it.id == id } }, vm::invite, onOpenRank) },
+        bar = { BackButton(onBack); PageTitle(stringResource(Res.string.tab_people)) },
         refreshing = s.busy && s.friends != null,
         onRefresh = vm::refresh,
     ) {
@@ -317,15 +312,11 @@ fun FriendsScreen(
         s.friends?.battles.orEmpty().firstOrNull { it.state == CrewBattleState.INVITED }?.let { b ->
             part(key = "battle") { RowsCard(listOf { FitRow(stringResource(Res.string.battle_invited, b.name), onClick = onOpenCrew) }, Modifier.padding(bottom = 14.dp)) }
         }
-        part(key = "together", top = 8.dp) {
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                if (!alone) FitSecondaryButton(
-                    s.friends?.crew?.let { stringResource(Res.string.people_crew, dayNumber(it.doneM, s.units), ActivityFormat.distanceRound(it.goalM, s.units)?.resolve().orEmpty()) } ?: stringResource(Res.string.crew_title),
-                    onOpenCrew, Modifier.weight(1f).testTag(TestTags.OPEN_CREW),
-                )
-                val latest = stringResource(Res.string.people_latest)
-                FitSecondaryButton(if (newInFeed > 0) "$latest, ${pluralStringResource(Res.plurals.feed_new, newInFeed, newInFeed)}" else latest, onOpenFeed, Modifier.weight(1f).testTag(TestTags.OPEN_FEED))
-            }
+        if (!alone) part(key = "together", top = 8.dp) {
+            FitSecondaryButton(
+                s.friends?.crew?.let { stringResource(Res.string.people_crew, dayNumber(it.doneM, s.units), ActivityFormat.distanceRound(it.goalM, s.units)?.resolve().orEmpty()) } ?: stringResource(Res.string.crew_title),
+                onOpenCrew, Modifier.fillMaxWidth().testTag(TestTags.OPEN_CREW),
+            )
         }
         part(key = "invite", top = 26.dp) {
             FitPrimaryButton(stringResource(Res.string.friends_invite), vm::invite, Modifier.fillMaxWidth().testTag(TestTags.FRIENDS_INVITE), enabled = !s.busy)

@@ -3,7 +3,6 @@
 <resources>
     <string name="tab_me">Unë</string>
     <string name="tab_plan">Plani</string>
-    <string name="tab_record">Regjistro</string>
     <string name="home_no_plan_title">Ende pa plan</string>
     <string name="home_no_plan_text">Bëj një plan ose shto një stërvitje të vetme.</string>
     <string name="home_rest_day_title">Ditë pushimi</string>
@@ -1456,6 +1455,17 @@
     <string name="plus_give_text">Është falas, një herë në muaj.</string>
     <string name="plus_give_ok">Dhuroje</string>
     <string name="plus_given">%1$s ka Plus për një muaj.</string>
+    <string name="tab_feed">Lajme</string>
+    <string name="feed_alone">Vrapimet e tyre dalin këtu</string>
+    <string name="town_hold_plus">Mbaji këto rrugë</string>
+    <string name="plus_unlock">Hape me Plus</string>
+    <string name="rank_yours">Grada jote</string>
+    <string name="plus_territory">Territori</string>
+    <string name="plus_territory_line">Mbaj rrugë dhe merrua të tjerëve</string>
+    <string name="plus_loops">Vrapime në qytet</string>
+    <string name="plus_loops_line">Xhiro që ruajnë rrugët e tua ose gjejnë të reja</string>
+    <string name="plus_ranks">Gradat</string>
+    <string name="plus_ranks_line">Ngjitu sezon pas sezoni, edhe në qytetin tënd</string>
     <string name="plus_self">Garo me veten</string>
     <string name="plus_self_line">Vrapimi yt më i mirë në një rrugë vrapon me ty</string>
     <string name="plus_live">Vrapime live</string>
@@ -1464,7 +1474,7 @@
     <string name="plus_relay_line">Secili një pjesë, një kohë bashkë</string>
     <string name="plus_segments">Segmentet</string>
     <string name="plus_segments_line">Më të shpejtët në çdo rrugë të qytetit</string>
-    <string name="plus_friends_free">Shokët hyjnë falas në bastet dhe stafetat e tua.</string>
+    <string name="plus_friends_free">Shokët hyjnë falas në stafetat e tua.</string>
     <string name="plus_get">Merr Plus</string>
     <string name="plus_try">Provoje %1$s falas</string>
     <string name="plus_after_trial">Falas deri më %1$s, pastaj %2$s derisa ta anulosh në dyqan.</string>
@@ -1685,7 +1695,7 @@
     <string name="move_defend">E jotja, por në rrezik</string>
     <string name="move_take">%1$s është %2$s përpara</string>
     <string name="move_claim">Edhe %1$s dhe bëhet e jotja</string>
-    <string name="plus_card_line">Gara me veten, vrapime live dhe më shumë</string>
+    <string name="plus_card_line">Territori, gradat, vrapime live dhe më shumë</string>
     <string name="feed_me">%1$s (Unë)</string>
     <string name="replay_title">Miqtë në këtë rrugë</string>
     <string name="replay_faster">Ishe %1$s më i shpejtë</string>
@@ -1765,7 +1775,6 @@
         <item quantity="one">Një vrapim, një yll.</item>
         <item quantity="other">%1$d vrapime, një yll për secilin.</item>
     </plurals>
-    <string name="people_latest">Vrapimet e fundit</string>
     <string name="people_top">Kati më i lartë është yti</string>
     <string name="people_second">Kati i dytë nga lart</string>
     <string name="people_third">Kati i tretë nga lart</string>

@@ -9,7 +9,6 @@
     <!-- Tab bar and rail -->
     <string name="tab_me">Me</string>
     <string name="tab_plan">Plan</string>
-    <string name="tab_record">Record</string>
 
     <!-- Home -->
     <string name="home_no_plan_title">No plan yet</string>
@@ -1655,6 +1654,17 @@
     <string name="plus_give_text">It's free, and you can give one a month.</string>
     <string name="plus_give_ok">Give it</string>
     <string name="plus_given">%1$s has Plus for a month.</string>
+    <string name="tab_feed">Feed</string>
+    <string name="feed_alone">Their runs show up here</string>
+    <string name="town_hold_plus">Hold these streets</string>
+    <string name="plus_unlock">Unlock with Plus</string>
+    <string name="rank_yours">Your rank</string>
+    <string name="plus_territory">Territory</string>
+    <string name="plus_territory_line">Hold streets and take them from others</string>
+    <string name="plus_loops">Town runs</string>
+    <string name="plus_loops_line">Loops that save your streets or find new ones</string>
+    <string name="plus_ranks">Ranks</string>
+    <string name="plus_ranks_line">Climb them, season by season, and in your town</string>
     <string name="plus_self">Race yourself</string>
     <string name="plus_self_line">Your best run on a route runs with you</string>
     <string name="plus_live">Live runs</string>
@@ -1663,7 +1673,7 @@
     <string name="plus_relay_line">One leg each, one time together</string>
     <string name="plus_segments">Segments</string>
     <string name="plus_segments_line">The fastest on any road in town</string>
-    <string name="plus_friends_free">Friends join your bets and relays for free.</string>
+    <string name="plus_friends_free">Friends join your relays for free.</string>
     <string name="plus_get">Get Plus</string>
     <string name="plus_try">Try %1$s free</string>
     <string name="plus_after_trial">Free until %1$s, then %2$s until you cancel in the store.</string>
@@ -1909,7 +1919,7 @@
     <string name="move_take">%1$s is %2$s ahead</string>
     <string name="move_claim">%1$s more makes it yours</string>
     <string name="plus_short">Plus</string>
-    <string name="plus_card_line">Race yourself, live runs and more</string>
+    <string name="plus_card_line">Territory, ranks, live runs and more</string>
     <string name="feed_me">%1$s (Me)</string>
     <string name="replay_title">Friends on this way</string>
     <string name="replay_faster">You were %1$s faster</string>
@@ -1996,7 +2006,6 @@
         <item quantity="one">One run, one star.</item>
         <item quantity="other">%1$d runs, a star for each.</item>
     </plurals>
-    <string name="people_latest">Latest runs</string>
     <string name="people_top">The top floor is yours</string>
     <string name="people_second">Second from the top</string>
     <string name="people_third">Third from the top</string>

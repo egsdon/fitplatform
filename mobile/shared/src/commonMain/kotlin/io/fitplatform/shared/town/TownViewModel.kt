@@ -22,12 +22,16 @@ import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
@@ -63,6 +67,8 @@ internal class TownViewModel(
     private val clock: Clock = ServerClock,
     work: CoroutineDispatcher = Dispatchers.Default,
     private val widgets: HomeWidgets? = null,
+    /** Without Plus the server sends no territory. */
+    locked: Flow<Boolean> = flowOf(false),
     /** Has the next recording follow this way; null for none. */
     private val follow: (StreetRouteDto?) -> Unit,
 ) : ViewModel() {
@@ -89,6 +95,15 @@ internal class TownViewModel(
             }
         }
         viewModelScope.launch { runs.filterNotNull().collect { list -> _state.update { it.copy(usualM = Tonight.usual(list)) } } }
+        // Plus bought, or run out: the server has another answer.
+        viewModelScope.launch {
+            locked.distinctUntilChanged().drop(1).collect {
+                looking?.cancel()
+                looking = null
+                askedAt = null
+                look()
+            }
+        }
     }
 
     /** The page shows. The server is asked every now and then, and after a new run; again and again while it looks the streets up. */
@@ -126,7 +141,8 @@ internal class TownViewModel(
 
     private fun find() {
         val town = _state.value.town?.takeIf { it.status == StreetsStatus.READY }
-        val ask = wanted?.let { m -> town?.let { t -> Ask(m, t.territory?.loose.orEmpty().map { it.name }) } }
+        // Part of Plus, as the territory is.
+        val ask = wanted?.let { m -> town?.territory?.let { t -> Ask(m, t.loose.map { it.name }) } }
         if (ask == asked) return
         asked = ask
         asking?.cancel()

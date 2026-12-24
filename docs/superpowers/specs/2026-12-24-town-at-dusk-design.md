@@ -245,7 +245,7 @@ records.
 - Up to five floors around you. Tap for all of them.
 - Empty floors say "To let" and open the invite.
 - On the street below: friends out running now, and "Shout" to cheer.
-- Crew and "Latest runs" (today's Feed) are one tap away. The rival, relays and battles stay where they are:
+- The house opens from the Feed tab, and the crew is one tap away. The rival, relays and battles stay where they are:
   on People and on the crew's page.
 
 ### You
@@ -272,14 +272,14 @@ records.
 
 ## Where every page goes
 
-Four tabs in place of five: **Town, Plan, People, You.** Recording is a button on Town and Plan. While you record, every
+Four tabs in place of five: **Town, Plan, Feed, You.** Between them, on every tab, a road sign starts a run. While you record, every
 page has a strip that leads back to it.
 
 | Tab | Pages of today |
 |---|---|
 | Town | Home, Territory, Your town, Find a route, Record |
 | Plan | Calendar, Workout, its editor, New workout, Plan, All plans, Plan history, New plan, Race |
-| People | Feed, Friends, Crew, Find people, Person, Followers, Leaderboard, Rank, Season |
+| Feed | Friends' runs, People (the house), Crew, Find people, Person, Followers, Leaderboard, Rank, Season |
 | You | Progress, Year, Last week, Journey, Trophies, Gym, Add a run, Profile, Account, Privacy, Blocked, Plus, Watch, Settings, Legal, Credits |
 | Any | A run's page |
 

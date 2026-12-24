@@ -42,6 +42,7 @@ import io.fitplatform.designsystem.part
 import io.fitplatform.shared.UiText
 import io.fitplatform.shared.friends.FriendsViewModel
 import io.fitplatform.shared.friends.PersonAvatar
+import io.fitplatform.shared.plus.PlusBook
 import io.fitplatform.shared.progress.RecoveryFormat
 import io.fitplatform.shared.resolve
 import io.fitplatform.shared.resources.Res
@@ -60,10 +61,11 @@ import io.fitplatform.shared.ui.loadingPart
 import io.fitplatform.shared.ui.messagePart
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
+import org.koin.compose.koinInject
 import org.koin.compose.viewmodel.koinViewModel
 
-/** One runner on a board. */
-internal data class BoardRow(val id: String, val name: String, val points: Int, val you: Boolean, val place: Int, val rank: Rank?, val photo: String? = null)
+/** One runner on a board. [rank]: null while ranks are locked. */
+internal data class BoardRow(val id: String, val name: String, val points: Int, val you: Boolean, val place: Int, val rank: UiText?, val photo: String? = null)
 
 /** Your friends this week, or the runners in your town: the first three on steps, the others below. */
 @Composable
@@ -80,6 +82,7 @@ fun LeaderboardScreen(onBack: () -> Unit, onOpenPerson: (String) -> Unit, onOpen
         towns.look()
         onPauseOrDispose { }
     }
+    val locked by koinInject<PlusBook>().locked.collectAsStateWithLifecycle()
     val name = town.rank?.town
     FitPage(
         sky = true,
@@ -96,7 +99,7 @@ fun LeaderboardScreen(onBack: () -> Unit, onOpenPerson: (String) -> Unit, onOpen
         }
         if (inTown && name != null) {
             val t = town.rank
-            if (t?.joined == true) board(TownRankMath.places(t, now?.points ?: 0).map { BoardRow(it.runner.id, it.runner.name, it.runner.points, it.runner.you, it.place, RankMath.at(it.runner.points)) }, Res.string.board_month, onOpenPerson)
+            if (t?.joined == true) board(TownRankMath.places(t, now?.points ?: 0).map { BoardRow(it.runner.id, it.runner.name, it.runner.points, it.runner.you, it.place, RankWords.name(RankMath.at(it.runner.points))) }, Res.string.board_month, onOpenPerson)
             part(key = "town", top = 18.dp) { TownRankPart(town, towns::join) }
         } else {
             val runners = f.friends?.runners
@@ -106,7 +109,7 @@ fun LeaderboardScreen(onBack: () -> Unit, onOpenPerson: (String) -> Unit, onOpen
                     part(key = "alone") { EmptyState(FitIcons.Medal, stringResource(Res.string.friends_none_title), stringResource(Res.string.friends_none_text)) }
                     part(key = "invite", top = 10.dp) { FitPrimaryButton(stringResource(Res.string.friends_invite), onOpenFriends, Modifier.fillMaxWidth()) }
                 }
-                else -> board(runners.map { r -> BoardRow(r.id, r.name, r.weekPoints, r.you, 1 + runners.count { it.weekPoints > r.weekPoints }, RankMath.at(r.points), r.photo) }, Res.string.board_week, onOpenPerson)
+                else -> board(runners.map { r -> BoardRow(r.id, r.name, r.weekPoints, r.you, 1 + runners.count { it.weekPoints > r.weekPoints }, RankWords.name(RankMath.at(r.points)).takeIf { !locked }, r.photo) }, Res.string.board_week, onOpenPerson)
             }
         }
     }
@@ -127,7 +130,7 @@ private fun Runner(r: BoardRow, onOpen: (String) -> Unit) = Row(verticalAlignmen
     Text("${r.place}", Modifier.widthIn(min = 22.dp), style = MaterialTheme.typography.titleMedium, color = FitColors.Muted)
     PersonAvatar(r.id, r.name, r.photo, 40.dp)
     FitRow(
-        r.name, Modifier.weight(1f), remark = RankWords.name(r.rank).resolve(), value = RecoveryFormat.grouped(r.points), titleColor = if (r.you) FitColors.Accent else FitColors.White,
+        r.name, Modifier.weight(1f), remark = r.rank?.resolve(), value = RecoveryFormat.grouped(r.points), titleColor = if (r.you) FitColors.Accent else FitColors.White,
         onClick = if (r.you || r.id.isEmpty()) null else ({ onOpen(r.id) }),
     )
 }

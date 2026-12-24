@@ -129,6 +129,10 @@ class ReminderSettingsImpl(private val settings: Settings) : ReminderSettings {
         if (at == null) settings.remove(TRIAL) else settings.putLong(TRIAL, at.toEpochMilliseconds())
     }
 
+    override fun plusLocked(): Boolean = settings.getBoolean(LOCKED, false)
+
+    override fun setPlusLocked(on: Boolean) = settings.putBoolean(LOCKED, on)
+
     private fun keep(name: String, value: String?) {
         if (value == null) settings.remove(name) else settings.putString(name, value)
     }
@@ -145,6 +149,7 @@ class ReminderSettingsImpl(private val settings: Settings) : ReminderSettings {
         const val FOLLOWS_TOLD = "follows_told"
         const val GIFT = "plus_gift_seen"
         const val TRIAL = "plus_trial_ends"
+        const val LOCKED = "plus_locked"
         const val ON = "morning_reminder_on"
         const val MINUTE = "morning_reminder_minute"
         const val AFTER_RUN = "notify_after_run"

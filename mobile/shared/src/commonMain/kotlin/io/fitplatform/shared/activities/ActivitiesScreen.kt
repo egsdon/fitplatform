@@ -1,8 +1,5 @@
 package io.fitplatform.shared.activities
 
-import io.fitplatform.shared.ui.BackButton
-import io.fitplatform.shared.resources.people_latest
-import io.fitplatform.shared.resources.you_runs
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -43,8 +40,6 @@ import io.fitplatform.contracts.api.friends.FriendRunDto
 import io.fitplatform.contracts.api.profile.UnitSystem
 import io.fitplatform.contracts.api.streets.TerritoryNewsDto
 import io.fitplatform.contracts.api.streets.WonAreaDto
-import io.fitplatform.shared.Dates
-import io.fitplatform.shared.calendar.ConfirmDialog
 import io.fitplatform.designsystem.EmptyState
 import io.fitplatform.designsystem.FitCard
 import io.fitplatform.designsystem.FitColors
@@ -55,13 +50,16 @@ import io.fitplatform.designsystem.FitRow
 import io.fitplatform.designsystem.FitSheet
 import io.fitplatform.designsystem.PagePart
 import io.fitplatform.designsystem.RoundButton
+import io.fitplatform.designsystem.RowsCard
 import io.fitplatform.designsystem.StatGrid
 import io.fitplatform.designsystem.StatValue
 import io.fitplatform.designsystem.part
 import io.fitplatform.domain.ActivitySummary
 import io.fitplatform.domain.ProfileRepository
 import io.fitplatform.domain.ServerClock
+import io.fitplatform.shared.Dates
 import io.fitplatform.shared.UiText
+import io.fitplatform.shared.calendar.ConfirmDialog
 import io.fitplatform.shared.calendar.TrainingFormat
 import io.fitplatform.shared.friends.CommentsSheet
 import io.fitplatform.shared.friends.FriendRunCard
@@ -82,26 +80,32 @@ import io.fitplatform.shared.resources.activities_filter_all
 import io.fitplatform.shared.resources.area_none
 import io.fitplatform.shared.resources.detail_distance
 import io.fitplatform.shared.resources.detail_time
+import io.fitplatform.shared.resources.feed_alone
 import io.fitplatform.shared.resources.feed_hidden
 import io.fitplatform.shared.resources.feed_me
 import io.fitplatform.shared.resources.feed_put_back
 import io.fitplatform.shared.resources.feed_remove
 import io.fitplatform.shared.resources.feed_remove_text
 import io.fitplatform.shared.resources.friends_comments
+import io.fitplatform.shared.resources.friends_invite
 import io.fitplatform.shared.resources.home_first_run
 import io.fitplatform.shared.resources.run_delete_text
 import io.fitplatform.shared.resources.run_delete_title
 import io.fitplatform.shared.resources.run_edit
 import io.fitplatform.shared.resources.run_menu
 import io.fitplatform.shared.resources.run_points
+import io.fitplatform.shared.resources.tab_feed
+import io.fitplatform.shared.resources.tab_people
 import io.fitplatform.shared.resources.taken_area
 import io.fitplatform.shared.resources.taken_areas
 import io.fitplatform.shared.resources.taken_back
 import io.fitplatform.shared.resources.taken_win
 import io.fitplatform.shared.resources.won_area
 import io.fitplatform.shared.resources.won_areas
+import io.fitplatform.shared.resources.you_runs
 import io.fitplatform.shared.trophies.Trophy
 import io.fitplatform.shared.trophies.TrophyBadge
+import io.fitplatform.shared.ui.BackButton
 import io.fitplatform.shared.ui.PageTitle
 import io.fitplatform.shared.ui.SkyTop
 import io.fitplatform.shared.ui.TestTags
@@ -125,7 +129,7 @@ import org.koin.compose.viewmodel.koinViewModel
  * [ActivitiesPanes]): the activity that pane shows, if any, is marked.
  */
 @Composable
-fun ActivitiesScreen(onBack: () -> Unit, mine: Boolean, onOpen: (String) -> Unit, modifier: Modifier = Modifier, chosen: Chosen? = null, onRecord: () -> Unit = {}, onOpenPerson: (String) -> Unit = {}, onEdit: (String) -> Unit = {}, onOpenArea: (String) -> Unit = {}) {
+fun ActivitiesScreen(/** Null on the Feed tab. */ onBack: (() -> Unit)?, mine: Boolean, onOpen: (String) -> Unit, modifier: Modifier = Modifier, chosen: Chosen? = null, onRecord: () -> Unit = {}, onOpenPerson: (String) -> Unit = {}, onEdit: (String) -> Unit = {}, onOpenArea: (String) -> Unit = {}, onOpenPeople: () -> Unit = {}) {
     val vm = koinViewModel<ActivitiesViewModel>()
     val s by vm.state.collectAsStateWithLifecycle()
     val friendsVm = koinViewModel<FriendsViewModel>()
@@ -173,9 +177,10 @@ fun ActivitiesScreen(onBack: () -> Unit, mine: Boolean, onOpen: (String) -> Unit
         refreshing = s.syncing && s.activities.isNotEmpty(),
         onRefresh = { vm.sync(); friendsVm.refresh() },
         bar = {
-            BackButton(onBack)
-            PageTitle(if (s.hidden) stringResource(Res.string.feed_hidden) else s.filter?.let { ActivityFormat.sportsLabel(it).resolve() } ?: stringResource(if (mine) Res.string.you_runs else Res.string.people_latest))
+            if (onBack != null) BackButton(onBack)
+            PageTitle(if (s.hidden) stringResource(Res.string.feed_hidden) else s.filter?.let { ActivityFormat.sportsLabel(it).resolve() } ?: stringResource(if (mine) Res.string.you_runs else Res.string.tab_feed))
             if (s.sports.size > 1 || s.anyHidden) RoundButton(FitIcons.Filter, stringResource(Res.string.activities_filter), { picking = true }, Modifier.testTag(TestTags.ACTIVITY_FILTER), content = if (s.filter != null || s.hidden) FitColors.Accent else FitColors.White)
+            if (!mine) RoundButton(FitIcons.People, stringResource(Res.string.tab_people), onOpenPeople, Modifier.testTag(TestTags.OPEN_PEOPLE))
         },
         sky = true,
         top = { SkyTop(room = 104.dp) },
@@ -184,6 +189,9 @@ fun ActivitiesScreen(onBack: () -> Unit, mine: Boolean, onOpen: (String) -> Unit
         // Without a connection the line above says it already.
         if (s.message == null) f.error?.let { messagePart(UiText.Plain(it), true, friendsVm::dismissError) }
         if (!mine) f.friends?.live.orEmpty().forEach { run -> part(key = "live-${run.id}") { LiveCard(run, f.units, f.busy, friendsVm::shout, Modifier.padding(bottom = 14.dp)) } }
+        if (!mine && f.friends?.runners.orEmpty().size == 1) part(key = "alone") {
+            RowsCard(listOf { FitRow(stringResource(Res.string.friends_invite), Modifier.testTag(TestTags.FEED_INVITE), remark = stringResource(Res.string.feed_alone), icon = FitIcons.People, onClick = onOpenPeople) }, Modifier.padding(bottom = 14.dp))
+        }
         when {
             !s.loaded -> loadingPart()
             weeks.isEmpty() -> part(key = "empty") {

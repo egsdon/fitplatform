@@ -31,6 +31,7 @@ class TermsTest {
         override suspend fun get(): Outcome<Account> { asked++; return answer() }
         override suspend fun agree(version: Int): Outcome<Account> { if (there) this.version = version; return answer() }
         override suspend fun setPhone(phone: String?) = answer()
+        override suspend fun setUsername(username: String, phone: String?) = answer()
         override suspend fun changePassword(current: String, new: String): Outcome<Unit> = Outcome.Success(Unit)
         override suspend fun export(): Outcome<LocalFile> = error("not here")
         override suspend fun delete(password: String): Outcome<Unit> = Outcome.Success(Unit)

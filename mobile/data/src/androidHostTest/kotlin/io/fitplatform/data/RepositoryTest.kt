@@ -23,6 +23,7 @@ import io.fitplatform.domain.SessionState
 import io.ktor.client.engine.mock.MockEngine
 import io.ktor.client.engine.mock.MockRequestHandleScope
 import io.ktor.client.engine.mock.respond
+import io.ktor.client.engine.mock.toByteArray
 import io.ktor.client.request.HttpRequestData
 import io.ktor.client.request.HttpResponseData
 import io.ktor.http.HttpHeaders
@@ -30,14 +31,14 @@ import io.ktor.http.HttpMethod
 import io.ktor.http.HttpStatusCode
 import io.ktor.http.content.OutgoingContent
 import io.ktor.http.headersOf
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.test.runTest
-import kotlinx.serialization.KSerializer
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
 import kotlin.test.assertNull
 import kotlin.time.Instant
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.test.runTest
+import kotlinx.serialization.KSerializer
 
 class RepositoryTest {
 
@@ -223,9 +224,31 @@ class RepositoryTest {
                 headersOf(HttpHeaders.ContentType, ApiPaths.PROBLEM_CONTENT_TYPE),
             )
         }
-        val result = h.auth.register("ada@example.com", "long enough", "Ada", "UTC")
+        val result = h.auth.register("ada@example.com", "long enough", "Ada", "UTC", "ada")
         val error = assertIs<AppError.Validation>(assertIs<Outcome.Failure>(result).error)
         assertEquals("An account with this email already exists", error.fieldErrors["email"])
         assertEquals(SessionState.SignedOut, h.session.state.value)
+    }
+
+    @Test
+    fun aUsernameGoesAlongAndOneThatIsTakenIsSaidAtItsField() = runTest {
+        var sent = ""
+        val h = Harness { request ->
+            sent = request.body.toByteArray().decodeToString()
+            respond(
+                ContractsJson.encodeToString(
+                    ApiProblem.serializer(),
+                    ApiProblem(
+                        title = "Username taken", status = 409, code = ErrorCodes.USERNAME_TAKEN,
+                        fieldErrors = listOf(io.fitplatform.contracts.api.error.FieldError("username", "USERNAME_TAKEN", "This username is taken")),
+                    ),
+                ),
+                HttpStatusCode.Conflict,
+                headersOf(HttpHeaders.ContentType, ApiPaths.PROBLEM_CONTENT_TYPE),
+            )
+        }
+        val result = h.auth.register("ada@example.com", "long enough", "Ada", "UTC", "ada")
+        assertEquals("ada", ContractsJson.decodeFromString(io.fitplatform.contracts.api.auth.RegisterRequest.serializer(), sent).username)
+        assertEquals("This username is taken", assertIs<AppError.Validation>(assertIs<Outcome.Failure>(result).error).fieldErrors["username"])
     }
 }

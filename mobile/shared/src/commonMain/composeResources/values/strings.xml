@@ -584,7 +584,6 @@
     <string name="code_label">6-digit code</string>
     <string name="code_again">Send a new code</string>
     <string name="code_again_in">New code in %1$d s</string>
-    <string name="register_title">Your account</string>
     <string name="register_subtitle">Run, score points, beat your friends.</string>
     <string name="register_name">Name</string>
     <!-- %1$d: the fewest characters a password may have -->
@@ -1473,8 +1472,6 @@
     <string name="rank_town_ok">Join</string>
     <string name="rank_town_leave">Leave the ranking</string>
     <string name="rank_town_alone">No one else has joined yet.</string>
-    <string name="register_invite">Invite code</string>
-    <string name="register_invite_hint">If a friend gave you one</string>
     <string name="welcome_title">Welcome, %1$s</string>
     <string name="welcome_line">What are you here for?</string>
     <string name="welcome_begin">Start running</string>
@@ -1495,14 +1492,10 @@
     <string name="friends_title">Friends</string>
     <string name="friends_note">Friends are two who follow each other.</string>
     <string name="friends_none_title">No friends here yet</string>
-    <string name="friends_none_text">Send someone a code and race them for points.</string>
+    <string name="friends_none_text">Send someone a link and race them for points.</string>
     <string name="friends_invite">Invite a friend</string>
-    <string name="friends_have_code">I have a code</string>
-    <string name="friends_code">Your friend's code</string>
-    <string name="friends_code_text">Works once, for 14 days.</string>
     <string name="friends_code_known">For someone who already has an account.</string>
     <string name="friends_send">Send it</string>
-    <string name="friends_add">Add</string>
     <string name="friends_remove_title">Remove %1$s?</string>
     <string name="friends_remove_text">You both leave each other's list.</string>
     <string name="friends_remove">Remove</string>
@@ -1715,7 +1708,7 @@
 
     <!-- People, privacy and adding by hand -->
     <string name="people_find">Find people</string>
-    <string name="people_name">Name</string>
+    <string name="people_name">Name or username</string>
     <string name="people_nobody">Nobody found.</string>
     <string name="people_nobody_yet">Nobody yet.</string>
     <string name="people_requests">Want to follow you</string>
@@ -1746,7 +1739,7 @@
     <string name="privacy_everyone_text">Also people who don't follow you.</string>
     <string name="privacy_followers_text">Only those who follow you.</string>
     <string name="privacy_me_text">Followers still see your points.</string>
-    <string name="privacy_findable">People can find me by name</string>
+    <string name="privacy_findable">People can find me by name or username</string>
     <string name="add_title">Add by hand</string>
     <string name="add_gym">Gym</string>
     <string name="add_day">Day</string>
@@ -2026,4 +2019,18 @@
     <string name="people_crew">Crew, %1$s of %2$s</string>
     <string name="live_so_far">%1$s so far</string>
     <string name="live_shout">Shout</string>
+    <string name="auth_username">Username</string>
+    <string name="auth_who">Username or email</string>
+    <string name="register_who">Who's running?</string>
+    <string name="register_key">Your sign-in</string>
+    <string name="register_key_line">You sign in with @%1$s or your email.</string>
+    <string name="register_next">Next</string>
+    <string name="register_repeat">Password again</string>
+    <string name="register_differ">The passwords aren't the same</string>
+    <string name="register_invited">You're friends as soon as you're in.</string>
+    <string name="friends_invited">You have an invite</string>
+    <string name="friends_invited_text">Say yes and you two are friends.</string>
+    <string name="friends_accept">Be friends</string>
+    <string name="friends_link_text">One friend can join with your link, within 14 days.</string>
+    <string name="account_username_text">Sign in with it, and friends find you by it.</string>
 </resources>

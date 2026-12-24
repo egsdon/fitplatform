@@ -13,6 +13,8 @@ data class RegisterRequest(
     val inviteCode: String? = null,
     /** The code emailed after sending this without one, where the server confirms emails. */
     val emailCode: String? = null,
+    /** To sign in with and to be found by; older apps send none. */
+    val username: String? = null,
 )
 
 @Serializable
@@ -28,6 +30,7 @@ data class ResetPasswordRequest(
 
 @Serializable
 data class LoginRequest(
+    /** Or the username. */
     val email: String,
     val password: String,
 )

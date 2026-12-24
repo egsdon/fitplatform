@@ -4,7 +4,7 @@ import kotlin.time.Instant
 import kotlinx.coroutines.flow.Flow
 
 /** Who is signed in. */
-data class Account(val email: String, val phone: String?, val createdAt: Instant, /** Of the terms, as agreed to last; 0 for none. */ val termsVersion: Int = 0)
+data class Account(val email: String, val phone: String?, val createdAt: Instant, /** Of the terms, as agreed to last; 0 for none. */ val termsVersion: Int = 0, /** Null until one is chosen. */ val username: String? = null)
 
 /** A file on this device, ready to be saved or shared. */
 class LocalFile(val path: String, val name: String, val mimeType: String)
@@ -14,6 +14,9 @@ interface AccountRepository {
 
     /** Null takes the number away. */
     suspend fun setPhone(phone: String?): Outcome<Account>
+
+    /** [phone] is the number that stays. [AppError.Validation] with "username" if someone else has it. */
+    suspend fun setUsername(username: String, phone: String?): Outcome<Account>
 
     /** To the terms, and to the use of health data. */
     suspend fun agree(version: Int): Outcome<Account>

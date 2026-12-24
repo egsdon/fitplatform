@@ -48,6 +48,8 @@ final class SmokeUITests: XCTestCase {
         // A new phone opens with the dark town; one that ran this before, with the sign-in.
         let first = app.descendants(matching: .any).matching(NSPredicate(format: "identifier IN %@", ["first-sign-in", "auth-email"])).firstMatch
         waitFor(first, "the first page", timeout: firstSignInTimeout)
+        // The sign the app opens with is over the page for about a second: a tap would only end it.
+        Thread.sleep(forTimeInterval: 2)
         if tagged("first-sign-in").exists {
             audit("the dark town")
             tap(tagged("first-sign-in"))
@@ -181,10 +183,15 @@ final class SmokeUITests: XCTestCase {
         tap(tagged("auth-go-register"), waitingFor: "the sign-in screen")
         let newEmail = "smoke-\(Int(Date().timeIntervalSince1970))@fitplatform.test"
         tap(tagged("register-name"), waitingFor: "the register screen", audit: true)
-        app.typeText("Deletable")
+        // The username is made from the name: this one's is as new as its email.
+        app.typeText("Smoke\(Int(Date().timeIntervalSince1970))")
+        tap(tagged("register-next"))
+        waitFor(tagged("register-email"), "the second page of signing up", audit: true)
         tagged("register-email").tap()
         app.typeText(newEmail)
         tagged("register-password").tap()
+        app.typeText(password)
+        tagged("register-repeat").tap()
         // Return sends the form, as the keyboard's Go key does.
         app.typeText(password + "\n")
         // What it is here for: to compete, which leads to its friends.
@@ -209,7 +216,7 @@ final class SmokeUITests: XCTestCase {
         app.typeText(newEmail)
         tagged("auth-password").tap()
         app.typeText(password + "\n")
-        waitFor(labelContaining("Invalid email or password"), "the sign-in error", audit: true)
+        waitFor(labelContaining("Wrong username, email or password"), "the sign-in error", audit: true)
     }
 
     // MARK: - Steps

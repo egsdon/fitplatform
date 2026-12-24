@@ -31,11 +31,13 @@ data class AccountDto(
     @Serializable(with = IsoInstantSerializer::class) val createdAt: Instant,
     /** The [Terms] you agreed to last; 0 for none. */
     val termsVersion: Int = 0,
+    /** Null until one is chosen. */
+    val username: String? = null,
 )
 
-/** What can be changed of the account itself. A null or blank [phone] takes it away. */
+/** What can be changed of the account itself. A null or blank [phone] takes it away; a null [username] leaves it as it is. */
 @Serializable
-data class UpdateAccountRequest(val phone: String? = null)
+data class UpdateAccountRequest(val phone: String? = null, val username: String? = null)
 
 /** The other devices are signed out; the one whose [refreshToken] this is stays signed in. */
 @Serializable
@@ -145,7 +147,7 @@ data class ExportedHrZonesDto(val sport: String, val method: String? = null, val
 data class ExportedVo2maxDto(val on: LocalDate, val value: Int, val precise: Double? = null)
 
 @Serializable
-data class ExportedAccountDto(val id: String, val email: String, val createdAt: Instant, val phone: String? = null, /** Path in the ZIP of your profile picture. */ val photo: String? = null)
+data class ExportedAccountDto(val id: String, val email: String, val createdAt: Instant, val phone: String? = null, /** Path in the ZIP of your profile picture. */ val photo: String? = null, val username: String? = null)
 
 @Serializable
 data class ExportedActivityFilesDto(

@@ -24,10 +24,14 @@ data class MyAccountState(
     val account: Account? = null,
     /** Why the account couldn't be read, while there is none to show. */
     val problem: UiText? = null,
+    val name: NameForm? = null,
     val phone: PhoneForm? = null,
     val password: PasswordForm? = null,
     val message: UiText? = null,
 )
+
+/** The open "Username" sheet. */
+data class NameForm(val typed: String, val saving: Boolean = false, val error: UiText? = null)
 
 /** The open "Phone number" sheet. */
 data class PhoneForm(val typed: String, val saving: Boolean = false, val error: UiText? = null)
@@ -44,7 +48,7 @@ data class PasswordForm(
     override fun toString() = "PasswordForm(saving=$saving)"
 }
 
-/** Email, phone number and password. */
+/** Username, email, phone number and password. */
 class MyAccountViewModel(private val accounts: AccountRepository) : ViewModel() {
     private val _state = MutableStateFlow(MyAccountState())
     val state: StateFlow<MyAccountState> = _state.asStateFlow()
@@ -54,6 +58,28 @@ class MyAccountViewModel(private val accounts: AccountRepository) : ViewModel() 
             when (val r = accounts.get()) {
                 is Outcome.Success -> _state.update { it.copy(account = r.value, problem = null) }
                 is Outcome.Failure -> _state.update { it.copy(problem = if (it.account == null) UiText.Plain(r.error.userMessage()) else null) }
+            }
+        }
+    }
+
+    fun openName() = _state.update { s -> s.account?.let { s.copy(name = NameForm(it.username.orEmpty()), message = null) } ?: s }
+
+    fun closeName() = _state.update { if (it.name?.saving == true) it else it.copy(name = null) }
+
+    fun onName(v: String) = _state.update { it.copy(name = it.name?.copy(typed = v, error = null)) }
+
+    fun saveName() {
+        val form = _state.value.name ?: return
+        if (form.saving) return
+        Validation.username(form.typed).firstOrNull()?.let { e ->
+            _state.update { it.copy(name = form.copy(error = UiText.Plain(e.message))) }
+            return
+        }
+        _state.update { it.copy(name = form.copy(saving = true, error = null)) }
+        viewModelScope.launch {
+            when (val r = accounts.setUsername(Validation.normalizeUsername(form.typed), _state.value.account?.phone)) {
+                is Outcome.Success -> _state.update { it.copy(account = r.value, name = null) }
+                is Outcome.Failure -> _state.update { it.copy(name = it.name?.copy(saving = false, error = r.error.on("username"))) }
             }
         }
     }

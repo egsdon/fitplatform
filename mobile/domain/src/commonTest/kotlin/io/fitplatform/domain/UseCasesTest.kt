@@ -19,8 +19,8 @@ class UseCasesTest {
     private class RecordingAuth : AuthRepository {
         val calls = mutableListOf<String>()
         override val session: StateFlow<SessionState> = MutableStateFlow(SessionState.SignedOut)
-        override suspend fun register(email: String, password: String, displayName: String, timezone: String, inviteCode: String?, emailCode: String?): Outcome<Unit> {
-            calls += "register:$email:$displayName"
+        override suspend fun register(email: String, password: String, displayName: String, timezone: String, username: String, inviteCode: String?, emailCode: String?): Outcome<Unit> {
+            calls += "register:$email:$displayName:$username"
             return Outcome.Success(Unit)
         }
         override suspend fun login(email: String, password: String): Outcome<Unit> {
@@ -80,23 +80,24 @@ class UseCasesTest {
     @Test
     fun invalidRegistrationNeverReachesTheNetwork() = runTest {
         val auth = RecordingAuth()
-        val result = RegisterUseCase(auth)("bad", "short", "", "Nope/Nope")
+        val result = RegisterUseCase(auth)("bad", "short", "", "Nope/Nope", "a b")
         val error = assertIs<AppError.Validation>(assertIs<Outcome.Failure>(result).error)
-        assertEquals(setOf("email", "password", "displayName", "timezone"), error.fieldErrors.keys)
+        assertEquals(setOf("email", "password", "displayName", "timezone", "username"), error.fieldErrors.keys)
         assertTrue(auth.calls.isEmpty())
     }
 
     @Test
     fun registrationNormalizesInput() = runTest {
         val auth = RecordingAuth()
-        RegisterUseCase(auth)(" Ada@Example.com ", "long enough pw", "  Ada ", "UTC")
-        assertEquals(listOf("register:ada@example.com:Ada"), auth.calls)
+        RegisterUseCase(auth)(" Ada@Example.com ", "long enough pw", "  Ada ", "UTC", " Ada_L ")
+        assertEquals(listOf("register:ada@example.com:Ada:ada_l"), auth.calls)
     }
 
     @Test
     fun loginRequiresBothFields() = runTest {
         val auth = RecordingAuth()
         val result = LoginUseCase(auth)("", "")
+        assertEquals("Enter your username or email", (assertIs<Outcome.Failure>(result).error as AppError.Validation).fieldErrors["email"])
         assertEquals(setOf("email", "password"), (assertIs<Outcome.Failure>(result).error as AppError.Validation).fieldErrors.keys)
         assertTrue(auth.calls.isEmpty())
     }

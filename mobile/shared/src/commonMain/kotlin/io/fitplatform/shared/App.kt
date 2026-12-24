@@ -155,6 +155,7 @@ import io.fitplatform.shared.streets.TerritoryScreen
 import io.fitplatform.shared.town.StreetScreen
 import io.fitplatform.shared.town.TownScreen
 import io.fitplatform.shared.trophies.TrophiesScreen
+import io.fitplatform.shared.ui.Opening
 import io.fitplatform.shared.ui.TestTags
 import kotlin.reflect.KClass
 import kotlinx.coroutines.flow.first
@@ -267,6 +268,7 @@ fun App() {
                     }
                 }
             }
+            Opening(ready = session != SessionState.Loading)
         } }
     }
 }

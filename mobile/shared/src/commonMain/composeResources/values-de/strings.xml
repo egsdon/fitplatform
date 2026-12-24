@@ -513,7 +513,6 @@
     <string name="code_label">6-stelliger Code</string>
     <string name="code_again">Neuen Code senden</string>
     <string name="code_again_in">Neuer Code in %1$d s</string>
-    <string name="register_title">Dein Konto</string>
     <string name="register_subtitle">Laufe, sammle Punkte, schlag deine Freunde.</string>
     <string name="register_password_hint">Mindestens %1$d Zeichen</string>
     <string name="register_create">Konto erstellen</string>
@@ -1264,8 +1263,6 @@
     <string name="rank_town_ok">Mitmachen</string>
     <string name="rank_town_leave">Rangliste verlassen</string>
     <string name="rank_town_alone">Noch macht niemand sonst mit.</string>
-    <string name="register_invite">Einladungscode</string>
-    <string name="register_invite_hint">Falls du einen von Freunden hast</string>
     <string name="welcome_title">Willkommen, %1$s</string>
     <string name="welcome_line">Was hast du vor?</string>
     <string name="welcome_begin">Mit dem Laufen anfangen</string>
@@ -1286,14 +1283,10 @@
     <string name="friends_title">Freunde</string>
     <string name="friends_note">Freunde sind zwei, die einander folgen.</string>
     <string name="friends_none_title">Noch keine Freunde hier</string>
-    <string name="friends_none_text">Schick jemandem einen Code und lauft um Punkte.</string>
+    <string name="friends_none_text">Schick jemandem einen Link und lauft um Punkte.</string>
     <string name="friends_invite">Freund einladen</string>
-    <string name="friends_have_code">Ich habe einen Code</string>
-    <string name="friends_code">Der Code deines Freundes</string>
-    <string name="friends_code_text">Gilt einmal, 14 Tage lang.</string>
     <string name="friends_code_known">Für jemanden, der schon ein Konto hat.</string>
     <string name="friends_send">Senden</string>
-    <string name="friends_add">Hinzufügen</string>
     <string name="friends_remove_title">%1$s entfernen?</string>
     <string name="friends_remove_text">Ihr verschwindet beide aus der Liste des anderen.</string>
     <string name="friends_remove">Entfernen</string>
@@ -1515,7 +1508,7 @@
     <string name="privacy_everyone_text">Auch wer dir nicht folgt.</string>
     <string name="privacy_followers_text">Nur wer dir folgt.</string>
     <string name="privacy_me_text">Follower sehen weiter deine Punkte.</string>
-    <string name="privacy_findable">Man kann mich nach Namen finden</string>
+    <string name="privacy_findable">Man kann mich nach Namen oder Benutzernamen finden</string>
     <string name="add_title">Von Hand eintragen</string>
     <string name="add_gym">Kraft</string>
     <string name="add_day">Tag</string>
@@ -1767,4 +1760,19 @@
     <string name="people_crew">Crew, %1$s von %2$s</string>
     <string name="live_so_far">%1$s bis jetzt</string>
     <string name="live_shout">Zurufen</string>
+    <string name="auth_username">Benutzername</string>
+    <string name="auth_who">Benutzername oder E-Mail</string>
+    <string name="register_who">Wer läuft?</string>
+    <string name="register_key">Deine Anmeldung</string>
+    <string name="register_key_line">Du meldest dich mit @%1$s oder deiner E-Mail an.</string>
+    <string name="register_next">Weiter</string>
+    <string name="register_repeat">Passwort wiederholen</string>
+    <string name="register_differ">Die Passwörter sind nicht gleich</string>
+    <string name="register_invited">Ihr seid Freunde, sobald du drin bist.</string>
+    <string name="friends_invited">Du hast eine Einladung</string>
+    <string name="friends_invited_text">Sag ja, und ihr seid Freunde.</string>
+    <string name="friends_accept">Annehmen</string>
+    <string name="friends_link_text">Mit deinem Link kann ein Freund dazukommen, 14 Tage lang.</string>
+    <string name="people_name">Name oder Benutzername</string>
+    <string name="account_username_text">Damit meldest du dich an, und Freunde finden dich.</string>
 </resources>

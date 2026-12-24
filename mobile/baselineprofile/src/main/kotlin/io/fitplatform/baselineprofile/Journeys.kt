@@ -16,7 +16,10 @@ private const val EMAIL = "robin@fitplatform.test"
 private const val PASSWORD = "smoke-test-password"
 
 internal fun MacrobenchmarkScope.signInIfNeeded() {
-    if (device.wait(Until.hasObject(By.res("first-sign-in")), 3_000)) device.findObject(By.res("first-sign-in")).click()
+    val first = device.wait(Until.hasObject(By.res("first-sign-in")), 3_000)
+    // The sign the app opens with is over the page: a tap would only end it.
+    device.wait(Until.gone(By.res("opening")), 5_000)
+    if (first) device.findObject(By.res("first-sign-in")).click()
     if (!device.wait(Until.hasObject(By.res("auth-email")), 5_000)) return
     device.findObject(By.res("auth-email")).text = EMAIL
     device.findObject(By.res("auth-password")).text = PASSWORD

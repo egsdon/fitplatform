@@ -14,11 +14,11 @@ import kotlin.time.Clock
  * reported instantly and offline. The server re-validates authoritatively.
  */
 class RegisterUseCase(private val auth: AuthRepository) {
-    suspend operator fun invoke(email: String, password: String, displayName: String, timezone: String, inviteCode: String? = null, emailCode: String? = null): Outcome<Unit> {
+    suspend operator fun invoke(email: String, password: String, displayName: String, timezone: String, username: String, inviteCode: String? = null, emailCode: String? = null): Outcome<Unit> {
         if (emailCode != null) Validation.emailCode(emailCode, "emailCode").let { if (it.isNotEmpty()) return Outcome.Failure(it.toValidationError()) }
-        val errors = Validation.register(RegisterRequest(email, password, displayName, timezone))
+        val errors = Validation.register(RegisterRequest(email, password, displayName, timezone, username = username))
         if (errors.isNotEmpty()) return Outcome.Failure(errors.toValidationError())
-        return auth.register(Validation.normalizeEmail(email), password, displayName.trim(), timezone, inviteCode?.trim()?.takeIf { it.isNotEmpty() }, emailCode)
+        return auth.register(Validation.normalizeEmail(email), password, displayName.trim(), timezone, Validation.normalizeUsername(username), inviteCode?.trim()?.takeIf { it.isNotEmpty() }, emailCode)
     }
 }
 
@@ -39,7 +39,7 @@ class ResetPasswordUseCase(private val auth: AuthRepository) {
 class LoginUseCase(private val auth: AuthRepository) {
     suspend operator fun invoke(email: String, password: String): Outcome<Unit> {
         val errors = buildList {
-            if (email.isBlank()) add(FieldError("email", "REQUIRED", "Enter your email address"))
+            if (email.isBlank()) add(FieldError("email", "REQUIRED", "Enter your username or email"))
             if (password.isEmpty()) add(FieldError("password", "REQUIRED", "Enter your password"))
         }
         if (errors.isNotEmpty()) return Outcome.Failure(errors.toValidationError())

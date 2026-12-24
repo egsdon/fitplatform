@@ -82,14 +82,17 @@ internal fun PersonRow(p: PersonRowDto, busy: Boolean, onOpen: (String) -> Unit,
         PersonAvatar(p.id, p.name, p.photo, 40.dp)
         FitRow(
             p.name, Modifier.weight(1f).testTag(TestTags.PERSON), titleColor = if (p.you) FitColors.Accent else FitColors.White,
-            remark = when {
-                p.you -> null
-                p.followsYou && p.follow == FollowState.FOLLOWING -> stringResource(Res.string.people_friends)
-                p.followsYou -> stringResource(Res.string.people_follows_you)
-                p.follow == FollowState.FOLLOWING -> stringResource(Res.string.people_following)
-                p.follow == FollowState.ASKED -> stringResource(Res.string.people_asked)
-                else -> null
-            },
+            remark = listOfNotNull(
+                p.username?.let { "@$it" },
+                when {
+                    p.you -> null
+                    p.followsYou && p.follow == FollowState.FOLLOWING -> stringResource(Res.string.people_friends)
+                    p.followsYou -> stringResource(Res.string.people_follows_you)
+                    p.follow == FollowState.FOLLOWING -> stringResource(Res.string.people_following)
+                    p.follow == FollowState.ASKED -> stringResource(Res.string.people_asked)
+                    else -> null
+                },
+            ).joinToString(", ").ifEmpty { null },
             onClick = { onOpen(p.id) }, trailing = { },
         )
         if (!p.you && p.follow == FollowState.NONE) {
@@ -97,7 +100,7 @@ internal fun PersonRow(p: PersonRowDto, busy: Boolean, onOpen: (String) -> Unit,
         }
     }
 
-/** People by name, and those who ask to follow you. */
+/** People by name or username, and those who ask to follow you. */
 @Composable
 fun FindPeopleScreen(onBack: () -> Unit, onOpenPerson: (String) -> Unit) {
     val vm = koinViewModel<FindPeopleViewModel>()

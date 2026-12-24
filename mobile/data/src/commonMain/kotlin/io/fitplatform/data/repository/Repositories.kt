@@ -42,8 +42,8 @@ class AuthRepositoryImpl(
 ) : AuthRepository {
     override val session: StateFlow<SessionState> get() = sessionManager.state
 
-    override suspend fun register(email: String, password: String, displayName: String, timezone: String, inviteCode: String?, emailCode: String?): Outcome<Unit> =
-        apiCall { api.register(RegisterRequest(email, password, displayName, timezone, inviteCode, emailCode)) }.map(::signIn)
+    override suspend fun register(email: String, password: String, displayName: String, timezone: String, username: String, inviteCode: String?, emailCode: String?): Outcome<Unit> =
+        apiCall { api.register(RegisterRequest(email, password, displayName, timezone, inviteCode, emailCode, username)) }.map(::signIn)
 
     override suspend fun forgotPassword(email: String): Outcome<Unit> = apiCall { api.forgotPassword(ForgotPasswordRequest(email)) }
 

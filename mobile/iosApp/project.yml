@@ -39,7 +39,11 @@ targets:
           - CFBundleURLName: io.fitplatform.app
             CFBundleURLSchemes: [fitplatform]
         APIBaseURL: $(API_BASE_URL)
-        UILaunchScreen: {}
+        # The app's sign before its road is on it, where Opening.kt goes on from.
+        UILaunchScreen:
+          UIColorName: Ground
+          UIImageName: OpeningSign
+          UIImageRespectsSafeAreaInsets: false
         # The app is dark whatever the phone is set to: white clock and battery, dark keyboard and dialogs.
         UIUserInterfaceStyle: Dark
         # Silent pushes wake the app to refresh (docs/06-your-part.md, "Optional"). Background refresh (fetch) checks

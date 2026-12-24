@@ -467,7 +467,6 @@
         <item quantity="other">%1$d Läufe</item>
     </plurals>
     <string name="recovery_weight">Gewicht</string>
-    <string name="progress_records_note">Dein schnellster Abschnitt in einem Lauf draußen. Laufband zählt nicht.</string>
     <string name="progress_hours">Stunden</string>
     <string name="progress_this_week">diese Woche</string>
     <string name="progress_in_a_row">jetzt in Folge</string>

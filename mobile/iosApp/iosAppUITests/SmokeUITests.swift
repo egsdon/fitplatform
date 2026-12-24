@@ -128,10 +128,15 @@ final class SmokeUITests: XCTestCase {
         monthMode.tap()
         waitFor(labelContaining(", today"), "this month on Plan", audit: true)
 
-        // You: weekly running from the server, this week picked to begin with.
+        // Body, from You: weekly running from the server, this week picked to begin with.
         openTab("tab-You")
+        let body = tagged("open-body")
+        reveal(body, "the way to Body on You")
+        audit("the year on You")
+        body.tap()
         reveal(labelContaining("This week, so far"), "this week on the running chart")
         audit("this week on the running chart")
+        tap(tagged("back"))
 
         // Profile: another weight, picked on its wheel, then saved.
         openProfile()

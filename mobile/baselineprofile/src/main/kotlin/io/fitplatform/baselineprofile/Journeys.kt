@@ -72,6 +72,7 @@ internal fun MacrobenchmarkScope.pagesBehind() {
     tab("You")
     visit("open-settings", "living-sky")
     flingDown()
+    visit("open-body", "progress-running")
     visit("open-journey", "journey-top")
     visit("open-trophies", "trophies-count")
     // The year, and its film: drawn a frame at a time, so its code should be ready.

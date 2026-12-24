@@ -112,8 +112,10 @@ import io.fitplatform.shared.profile.AccountScreen
 import io.fitplatform.shared.profile.ProfileScreen
 import io.fitplatform.shared.profile.SettingsScreen
 import io.fitplatform.shared.profile.WatchSetupScreen
-import io.fitplatform.shared.progress.ProgressScreen
+import io.fitplatform.shared.progress.BodyScreen
 import io.fitplatform.shared.progress.YearScreen
+import io.fitplatform.shared.progress.YouScreen
+import io.fitplatform.shared.progress.YouWays
 import io.fitplatform.shared.rank.LeaderboardScreen
 import io.fitplatform.shared.rank.RankScreen
 import io.fitplatform.shared.rank.SeasonScreen
@@ -136,6 +138,7 @@ import io.fitplatform.shared.resources.tab_plan
 import io.fitplatform.shared.resources.tab_town
 import io.fitplatform.shared.resources.tab_you
 import io.fitplatform.shared.safety.BlockedScreen
+import io.fitplatform.shared.shoes.ShoesScreen
 import io.fitplatform.shared.sky.SkyModel
 import io.fitplatform.shared.streets.StreetRouteScreen
 import io.fitplatform.shared.streets.StreetsScreen
@@ -180,6 +183,8 @@ import org.koin.compose.viewmodel.koinViewModel
 /** [goal]: a TrainingGoal picked already. */
 @Serializable data class NewPlanRoute(val goal: String? = null)
 @Serializable data object YouRoute
+@Serializable data object BodyRoute
+@Serializable data object ShoesRoute
 @Serializable data class YearRoute(/** Whose video to play at once. */ val watch: Int? = null)
 @Serializable data object GymRoute
 @Serializable data object StreetsRoute
@@ -525,17 +530,18 @@ private fun MainShellLayout(nav: NavHostController, current: Tab, onTab: Boolean
                 )
             }
             composable<YouRoute> {
-                ProgressScreen(
-                    onOpenActivity = { id -> nav.navigate(ActivityDetailRoute(id)) },
-                    onOpenRuns = { nav.navigate(FeedRoute(mine = true)) { launchSingleTop = true } },
-                    onOpenJourney = { nav.navigate(JourneyRoute) { launchSingleTop = true } },
-                    onOpenYear = { nav.navigate(YearRoute()) { launchSingleTop = true } },
-                    onOpenTrophies = { nav.navigate(TrophiesRoute) { launchSingleTop = true } },
-                    onOpenWeek = { openWeek(lastWeek.last()) },
-                    onOpenProfile = { nav.navigate(ProfileRoute) { launchSingleTop = true } },
-                    onOpenSettings = openSettings,
+                YouScreen(
+                    YouWays(
+                        run = { id -> nav.navigate(ActivityDetailRoute(id)) }, runs = { nav.navigate(FeedRoute(mine = true)) { launchSingleTop = true } },
+                        body = { nav.navigate(BodyRoute) { launchSingleTop = true } }, trophies = { nav.navigate(TrophiesRoute) { launchSingleTop = true } },
+                        shoes = { nav.navigate(ShoesRoute) { launchSingleTop = true } }, week = { openWeek(lastWeek.last()) }, year = { nav.navigate(YearRoute()) { launchSingleTop = true } },
+                        journey = { nav.navigate(JourneyRoute) { launchSingleTop = true } }, profile = { nav.navigate(ProfileRoute) { launchSingleTop = true } },
+                        settings = openSettings, record = record,
+                    ),
                 )
             }
+            composable<BodyRoute> { BodyScreen(onBack = { nav.popIfOn(BodyRoute::class) }) }
+            composable<ShoesRoute> { ShoesScreen(onBack = { nav.popIfOn(ShoesRoute::class) }) }
             composable<StreetsRoute> { StreetsScreen(onBack = { nav.popIfOn(StreetsRoute::class) }, onOpenActivity = { id -> nav.navigate(ActivityDetailRoute(id)) }, onFindRoute = { nav.navigate(StreetRouteRoute()) { launchSingleTop = true } }, onRecord = { nav.navigate(RecordRoute) { launchSingleTop = true } }) }
             composable<RecordRoute> {
                 // The finished run takes the page's place: Back from it goes to the tab it was opened from.

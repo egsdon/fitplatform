@@ -530,7 +530,6 @@
         <item quantity="other">%1$d runs</item>
     </plurals>
     <string name="recovery_weight">Weight</string>
-    <string name="progress_records_note">Your fastest stretch in any outdoor run. Treadmill runs don't count.</string>
     <string name="progress_hours">hours</string>
     <string name="progress_runs_in">%1$s in %2$s</string>
     <string name="progress_this_week">this week</string>

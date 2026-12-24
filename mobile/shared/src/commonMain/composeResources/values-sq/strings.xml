@@ -477,7 +477,6 @@
         <item quantity="other">%1$d vrapime</item>
     </plurals>
     <string name="recovery_weight">Pesha</string>
-    <string name="progress_records_note">Pjesa jote më e shpejtë në vrapimet jashtë. Pista elektrike nuk llogaritet.</string>
     <string name="progress_hours">orë</string>
     <string name="progress_runs_in">%1$s në %2$s</string>
     <string name="progress_this_week">këtë javë</string>

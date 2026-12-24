@@ -134,10 +134,14 @@ class SmokeTest {
         compose.onNodeWithTag(TestTags.MODE_MONTH).performClick()
         await(hasTestTag(TestTags.CALENDAR_MONTH), "this month on Plan")
 
-        // You: weekly running from the server, this week picked to begin with.
+        // Body, from You: weekly running from the server, this week picked to begin with.
         compose.onNodeWithTag(TestTags.tab("You")).performClick()
-        waitUntilListHolds(TestTags.PROGRESS_RUNNING, "the running chart on You")
+        waitUntilListHolds(TestTags.OPEN_BODY, "the way to Body on You")
+        audit.check("the year on You")
+        compose.onNodeWithTag(TestTags.OPEN_BODY).performClick()
+        waitUntilListHolds(TestTags.PROGRESS_RUNNING, "the running chart on Body")
         await(hasContentDescription("This week, so far", substring = true), "this week on the running chart")
+        compose.onNodeWithTag(TestTags.BACK).performClick()
 
         // Profile: another weight, picked on its wheel, then saved.
         openProfile()

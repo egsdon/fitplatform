@@ -45,7 +45,7 @@ import kotlin.test.assertTrue
 
 private val aWeek = ProgressWeekDto(LocalDate(2026, 12, 7), runs = 3, seconds = 7800.0, meters = 24_100.0, paceSecondsPerKm = 324.0)
 
-private fun aProgress(weeks: Int = 12) = ProgressDto(
+internal fun aProgress(weeks: Int = 12) = ProgressDto(
     asOf = LocalDate(2026, 12, 15),
     weeks = List(weeks) { aWeek },
     consistency = ConsistencyDto(1, weeks - 1, 1, 1),

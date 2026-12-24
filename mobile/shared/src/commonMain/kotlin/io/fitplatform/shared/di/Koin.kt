@@ -63,6 +63,7 @@ import io.fitplatform.shared.profile.PhotoViewModel
 import io.fitplatform.shared.profile.ProfileViewModel
 import io.fitplatform.shared.progress.ProgressViewModel
 import io.fitplatform.shared.progress.YearViewModel
+import io.fitplatform.shared.progress.YouViewModel
 import io.fitplatform.shared.rank.RankBook
 import io.fitplatform.shared.rank.RankViewModel
 import io.fitplatform.shared.rank.SeasonBook
@@ -129,8 +130,9 @@ val sharedModule = module {
     viewModelOf(::GarminViewModel)
     viewModelOf(::IntervalsViewModel)
     viewModelOf(::GarminSendingViewModel)
-    viewModel { ProgressViewModel(get(), get(), get(), trophies = get(), ranks = get()) }
+    viewModel { ProgressViewModel(get(), get(), get(), ranks = get()) }
     viewModel { TrophiesViewModel(get(), get()) }
+    viewModel { YouViewModel(get(), get(), get()) }
     viewModel { YearViewModel(get(), get(), streets = get()) }
     viewModel { JourneyViewModel(get(), get(), get()) }
     viewModel { ActivitiesViewModel(get(), get(), streets = get(), story = get()) }

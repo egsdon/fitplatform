@@ -37,6 +37,8 @@ class MorningRemindersTest {
         override fun readNews() = news
         var ends: Instant? = null
         override fun trialEnds() = ends
+        var locked = false
+        override fun plusLocked() = locked
     }
 
     private class Phone : Notifier {
@@ -92,6 +94,9 @@ class MorningRemindersTest {
         assertEquals(told, plannedAt("2026-12-29T07:30:00Z"))
         assertEquals(told, plannedAt("2027-01-01T06:00:00Z"), "still there on the morning itself")
         assertEquals(emptyList(), plannedAt("2027-01-01T10:00:00Z"))
+        settings.locked = true
+        assertEquals(emptyList(), plannedAt("2026-12-29T07:30:00Z"), "ranks are part of Plus")
+        settings.locked = false
         settings.news = RunNewsSettings()
         assertEquals(emptyList(), plannedAt("2026-12-29T07:30:00Z"), "nobody who turned everything off is told")
     }

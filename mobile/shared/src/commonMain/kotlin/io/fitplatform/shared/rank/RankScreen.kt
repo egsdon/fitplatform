@@ -162,6 +162,7 @@ fun RankScreen(onBack: () -> Unit, onOpenBoard: () -> Unit, onOpenSeason: (Local
             }
         }
         part(key = "board", top = 24.dp) { FitPrimaryButton(stringResource(Res.string.board_title), onOpenBoard, Modifier.fillMaxWidth().testTag(TestTags.OPEN_BOARD)) }
+        part(key = "challenges", top = 30.dp) { ChallengesPart(r.challenges) }
         part(key = "weeks", top = 30.dp) {
             val at = (picked ?: r.weeks.lastIndex).coerceIn(r.weeks.indices)
             SectionTitle(stringResource(Res.string.rank_weeks, RankMath.WEEKS))

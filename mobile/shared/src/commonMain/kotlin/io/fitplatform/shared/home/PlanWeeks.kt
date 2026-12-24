@@ -19,14 +19,11 @@ import io.fitplatform.designsystem.FitColors
 import io.fitplatform.domain.CalendarWeek
 import io.fitplatform.domain.PlanSummary
 import io.fitplatform.shared.calendar.TrainingFormat
-import io.fitplatform.shared.calendar.WeekCircles
 import io.fitplatform.shared.calendar.WorkoutState
 import io.fitplatform.shared.calendar.isStrength
-import io.fitplatform.shared.calendar.volumeWords
 import io.fitplatform.shared.calendar.weekWords
 import io.fitplatform.shared.resolve
 import io.fitplatform.shared.resources.Res
-import io.fitplatform.shared.resources.first_week
 import io.fitplatform.shared.resources.week_done_runs
 import io.fitplatform.shared.resources.week_done_title
 import io.fitplatform.shared.resources.week_tip_all
@@ -94,15 +91,6 @@ internal fun WeekDoneCard(w: WeekDone, today: LocalDate, units: UnitSystem, with
             ),
             Modifier.padding(top = 6.dp), style = MaterialTheme.typography.bodyLarge,
         )
-    }
-}
-
-/** The plan's first week, while it is still to come. */
-@Composable
-internal fun FirstWeekCard(week: CalendarWeek, today: LocalDate, units: UnitSystem, onClick: () -> Unit) {
-    FitCard(Modifier.testTag(TestTags.HOME_FIRST_WEEK), onClick = onClick) {
-        CardTitle(stringResource(Res.string.first_week), volumeWords(week.planned, units)?.resolve().orEmpty())
-        WeekCircles(week, today, units, Modifier.padding(top = 14.dp))
     }
 }
 

@@ -50,16 +50,39 @@ class SmokeTest {
 
     @Test
     fun signInOpenTheRunAndItsMapSaveTheProfileSignOutAndDeleteAnAccount() {
+        // A new phone opens with the dark town; one that ran this before, with the sign-in.
+        await(hasTestTag(TestTags.FIRST_SIGN_IN) or hasTestTag(TestTags.EMAIL), "the first page")
+        if (compose.onAllNodesWithTag(TestTags.FIRST_SIGN_IN).fetchSemanticsNodes().isNotEmpty()) compose.onNodeWithTag(TestTags.FIRST_SIGN_IN).performClick()
         signIn()
 
-        // Home: no plan yet, so today's card offers one.
+        // Town: no plan yet, so today's card offers one.
         // Scrolled to and seen in one go: cards that arrive above it push it off the screen again.
-        waitFor("today on Home", TIMEOUT_MS) { runCatching { scrollTo(TestTags.HOME_TODAY) }.isSuccess }
+        waitFor("today on Town", TIMEOUT_MS) { runCatching { scrollTo(TestTags.HOME_TODAY) }.isSuccess }
         compose.waitForIdle()
-        audit.check("today on Home")
+        audit.check("today on Town")
 
-        // Activities: the seeded run and its detail screen.
-        compose.onNodeWithTag(TestTags.tab("Activities")).performClick()
+        // A run starts from every tab, whatever today holds. Nothing is recorded here.
+        for (tab in listOf("Town", "Plan", "Feed", "You")) {
+            compose.onNodeWithTag(TestTags.tab(tab)).performClick()
+            compose.onNodeWithTag(TestTags.RECORD).performClick()
+            await(hasTestTag(TestTags.RECORD_OPTIONS), "the page a run starts on, from $tab")
+            Espresso.pressBack()
+            await(hasTestTag(TestTags.tab(tab)), "$tab again")
+        }
+
+        // Feed: your own run, and the way to your friends.
+        compose.onNodeWithTag(TestTags.tab("Feed")).performClick()
+        await(hasTestTag(TestTags.ACTIVITY_CARD), "the seeded run in the feed")
+        audit.check("the feed")
+        compose.onNodeWithTag(TestTags.OPEN_PEOPLE).performClick()
+        waitUntilListHolds(TestTags.OPEN_BOARD, "your friends' page")
+        compose.onNodeWithTag(TestTags.BACK).performClick()
+        await(hasTestTag(TestTags.tab("Feed")), "the feed again")
+
+        // Your runs, from You: the seeded run and its detail screen.
+        compose.onNodeWithTag(TestTags.tab("You")).performClick()
+        waitUntilListHolds(TestTags.OPEN_RUNS, "the way to your runs on You")
+        compose.onNodeWithTag(TestTags.OPEN_RUNS).performClick()
         await(hasTestTag(TestTags.ACTIVITY_CARD), "the seeded run in the list")
         compose.onAllNodesWithTag(TestTags.ACTIVITY_CARD).onFirst().performClick()
 
@@ -80,6 +103,9 @@ class SmokeTest {
         awaitGone(hasTestTag(TestTags.SHARE_PICTURE), "the picture to close")
         scrollTo(TestTags.SPLITS)
         compose.onNodeWithTag(TestTags.BACK).performClick()
+        await(hasTestTag(TestTags.ACTIVITY_CARD), "your runs again")
+        compose.onNodeWithTag(TestTags.BACK).performClick()
+        await(hasTestTag(TestTags.tab("Plan")), "the tabs again")
 
         // Plan: no plan yet, so the page for starting one.
         compose.onNodeWithTag(TestTags.tab("Plan")).performClick()
@@ -129,10 +155,14 @@ class SmokeTest {
         compose.onNodeWithTag(TestTags.MODE_MONTH).performClick()
         await(hasTestTag(TestTags.CALENDAR_MONTH), "this month on Plan")
 
-        // Progress: weekly running from the server, this week picked to begin with.
-        compose.onNodeWithTag(TestTags.tab("Progress")).performClick()
-        scrollTo(TestTags.PROGRESS_RUNNING)
+        // Body, from You: weekly running from the server, this week picked to begin with.
+        compose.onNodeWithTag(TestTags.tab("You")).performClick()
+        waitUntilListHolds(TestTags.OPEN_BODY, "the way to Body on You")
+        audit.check("the year on You")
+        compose.onNodeWithTag(TestTags.OPEN_BODY).performClick()
+        waitUntilListHolds(TestTags.PROGRESS_RUNNING, "the running chart on Body")
         await(hasContentDescription("This week, so far", substring = true), "this week on the running chart")
+        compose.onNodeWithTag(TestTags.BACK).performClick()
 
         // Profile: another weight, picked on its wheel, then saved.
         openProfile()
@@ -151,7 +181,7 @@ class SmokeTest {
         // Sign out, sign back in: the weight is still there.
         signOut()
         signIn()
-        await(hasTestTag(TestTags.HOME_PROFILE), "Home after signing in again")
+        await(hasTestTag(TestTags.tab("Town")), "Town after signing in again")
         openProfile()
         scrollTo(TestTags.WEIGHT)
         await(hasTestTag(TestTags.WEIGHT) and hasText(weight, substring = true), "the saved weight after signing in again")
@@ -173,9 +203,9 @@ class SmokeTest {
         compose.onNodeWithTag(TestTags.welcome("COMPETE")).performScrollTo().performClick()
         scrollTo(TestTags.WELCOME_GO)
         compose.onNodeWithTag(TestTags.WELCOME_GO).performClick()
-        waitFor("Friends after the welcome page", TIMEOUT_MS) { runCatching { scrollTo(TestTags.FRIENDS_INVITE) }.isSuccess }
+        waitFor("People after the welcome page", TIMEOUT_MS) { runCatching { scrollTo(TestTags.FRIENDS_INVITE) }.isSuccess }
         compose.onNodeWithTag(TestTags.BACK).performClick()
-        await(hasTestTag(TestTags.HOME_PROFILE), "Home for the new account")
+        waitUntilListHolds(TestTags.HOME_TODAY, "Town for the new account")
         openProfile()
         openAccount()
         // Export asks first: a stray tap starts nothing.
@@ -203,8 +233,8 @@ class SmokeTest {
     private val weightWheel = hasContentDescription("Weight") and SemanticsMatcher.keyIsDefined(SemanticsActions.SetProgress)
 
     private fun openProfile() {
-        compose.onNodeWithTag(TestTags.tab("Home")).performClick()
-        await(hasTestTag(TestTags.HOME_PROFILE), "your picture on Home")
+        compose.onNodeWithTag(TestTags.tab("You")).performClick()
+        await(hasTestTag(TestTags.HOME_PROFILE), "your picture on You")
         compose.onNodeWithTag(TestTags.HOME_PROFILE).performClick()
         // The page is a list: its parts are there once it has the profile and is scrolled to them.
         waitUntilListHolds(TestTags.WEIGHT, "the profile")

@@ -1,4 +1,4 @@
-FitPlatform is built with open-source software.
+Streethold is built with open-source software.
 
 Under the Apache License 2.0:
 Kotlin, kotlinx libraries, Compose Multiplatform and Ktor (JetBrains s.r.o. and contributors)

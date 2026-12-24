@@ -54,21 +54,17 @@ import io.fitplatform.designsystem.SmallNote
 import io.fitplatform.designsystem.StatGrid
 import io.fitplatform.designsystem.StatValue
 import io.fitplatform.designsystem.part
-import io.fitplatform.domain.ServerClock
 import io.fitplatform.shared.Dates
 import io.fitplatform.shared.activities.ActivityFormat
 import io.fitplatform.shared.calendar.TrainingFormat
 import io.fitplatform.shared.calendar.WorkoutDrafts
 import io.fitplatform.shared.calendar.WorkoutWords
-import io.fitplatform.shared.rank.ChallengesPart
-import io.fitplatform.shared.rank.RankCard
+import io.fitplatform.shared.home.InsightGrid
+import io.fitplatform.shared.home.Insights
 import io.fitplatform.shared.resolve
 import io.fitplatform.shared.resources.Res
 import io.fitplatform.shared.resources.action_try_again
-import io.fitplatform.shared.resources.board_title
 import io.fitplatform.shared.resources.count_weeks
-import io.fitplatform.shared.resources.friends_title
-import io.fitplatform.shared.resources.journey_title
 import io.fitplatform.shared.resources.progress_consistency
 import io.fitplatform.shared.resources.progress_easy_pace
 import io.fitplatform.shared.resources.progress_easy_pace_description
@@ -78,12 +74,12 @@ import io.fitplatform.shared.resources.progress_empty_text
 import io.fitplatform.shared.resources.progress_empty_title
 import io.fitplatform.shared.resources.progress_error_text
 import io.fitplatform.shared.resources.progress_error_title
-import io.fitplatform.shared.resources.progress_explore
 import io.fitplatform.shared.resources.progress_faster_than
 import io.fitplatform.shared.resources.progress_fatigue
 import io.fitplatform.shared.resources.progress_fatigue_legend
 import io.fitplatform.shared.resources.progress_fatigue_small
 import io.fitplatform.shared.resources.progress_fitness
+import io.fitplatform.shared.resources.progress_fitness_age
 import io.fitplatform.shared.resources.progress_fitness_legend
 import io.fitplatform.shared.resources.progress_fitness_small
 import io.fitplatform.shared.resources.progress_form_small
@@ -98,52 +94,35 @@ import io.fitplatform.shared.resources.progress_measure_time
 import io.fitplatform.shared.resources.progress_not_known
 import io.fitplatform.shared.resources.progress_of
 import io.fitplatform.shared.resources.progress_offline
-import io.fitplatform.shared.resources.progress_records
-import io.fitplatform.shared.resources.progress_records_note
 import io.fitplatform.shared.resources.progress_running
 import io.fitplatform.shared.resources.progress_runs_in
 import io.fitplatform.shared.resources.progress_seconds
 import io.fitplatform.shared.resources.progress_slower_than
-import io.fitplatform.shared.resources.progress_so_far
 import io.fitplatform.shared.resources.progress_this_week
 import io.fitplatform.shared.resources.progress_today
-import io.fitplatform.shared.resources.progress_fitness_age
 import io.fitplatform.shared.resources.progress_your_age
 import io.fitplatform.shared.resources.progress_your_longest
 import io.fitplatform.shared.resources.runs_count
-import io.fitplatform.shared.resources.streets_title
-import io.fitplatform.shared.resources.tab_progress
-import io.fitplatform.shared.resources.territory_title
-import io.fitplatform.shared.resources.then_title
-import io.fitplatform.shared.resources.trophies_count
-import io.fitplatform.shared.resources.trophies_title
-import io.fitplatform.shared.resources.week_title
-import io.fitplatform.shared.resources.year_title
 import io.fitplatform.shared.resources.unit_kilometers_short
 import io.fitplatform.shared.resources.unit_miles_short
+import io.fitplatform.shared.resources.you_body
+import io.fitplatform.shared.ui.BackButton
 import io.fitplatform.shared.ui.PageTitle
 import io.fitplatform.shared.ui.TestTags
 import io.fitplatform.shared.ui.loadingPart
 import kotlin.math.abs
 import kotlin.math.roundToInt
 import kotlinx.datetime.LocalDate
-import kotlinx.datetime.TimeZone
-import kotlinx.datetime.toLocalDateTime
-import kotlinx.datetime.todayIn
 import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
 
-/** The Progress tab: where you ran, how much each week, and what it did to your fitness. */
+/** Body, from You: how much you ran each week, what it did to your fitness, and what your watch says about you. */
 @Composable
-fun ProgressScreen(
-    onOpenActivity: (String) -> Unit, onOpenYear: () -> Unit = {}, onOpenJourney: () -> Unit = {}, onOpenTrophies: () -> Unit = {}, onOpenRank: () -> Unit = {}, onOpenFriends: () -> Unit = {}, onOpenThenNow: () -> Unit = {},
-    onOpenStreets: () -> Unit = {}, onOpenBoard: () -> Unit = {}, onOpenWeek: () -> Unit = {}, onOpenTerritory: () -> Unit = {},
-) {
+fun BodyScreen(onBack: () -> Unit) {
     val vm = koinViewModel<ProgressViewModel>()
     val s by vm.state.collectAsStateWithLifecycle()
-
-    // Fetched again when you come back to the tab: a run uploaded meanwhile changes it.
+    // Fetched again when you come back to it: a run uploaded meanwhile changes it.
     var shownBefore by rememberSaveable { mutableStateOf(false) }
     LifecycleResumeEffect(Unit) {
         if (shownBefore) vm.refresh() else shownBefore = true
@@ -154,7 +133,8 @@ fun ProgressScreen(
         sky = true,
         top = { ProgressTop(s) },
         bar = {
-            PageTitle(stringResource(Res.string.tab_progress))
+            BackButton(onBack)
+            PageTitle(stringResource(Res.string.you_body))
         },
         refreshing = s.loading && s.progress != null,
         onRefresh = vm::refresh,
@@ -163,7 +143,7 @@ fun ProgressScreen(
         if (s.offline) part(key = "offline") { SmallNote(stringResource(Res.string.progress_offline), Modifier.padding(bottom = 12.dp)) }
         s.error?.takeIf { p != null }?.let { part(key = "error") { MessageBanner(it, Modifier.padding(bottom = 12.dp), isError = true) } }
         when {
-            p != null -> progressParts(p, s, vm, onOpenActivity, onOpenYear, onOpenJourney, onOpenTrophies, onOpenStreets, onOpenRank, onOpenFriends, onOpenThenNow, onOpenBoard, onOpenWeek, onOpenTerritory)
+            p != null -> bodyParts(p, s, vm)
             s.loading -> loadingPart()
             else -> part(key = "failed") {
                 EmptyState(
@@ -177,21 +157,7 @@ fun ProgressScreen(
     }
 }
 
-private fun LazyListScope.progressParts(
-    p: ProgressDto,
-    s: ProgressState,
-    vm: ProgressViewModel,
-    onOpenActivity: (String) -> Unit,
-    onOpenYear: () -> Unit,
-    onOpenJourney: () -> Unit,
-    onOpenTrophies: () -> Unit,
-    onOpenStreets: () -> Unit,
-    onOpenRank: () -> Unit, onOpenFriends: () -> Unit,
-    onOpenThenNow: () -> Unit,
-    onOpenBoard: () -> Unit,
-    onOpenWeek: () -> Unit,
-    onOpenTerritory: () -> Unit,
-) {
+private fun LazyListScope.bodyParts(p: ProgressDto, s: ProgressState, vm: ProgressViewModel) {
     val none = p.weeks.none { it.runs > 0 }
     part(key = "total") {
         if (!none) Total(p, s.measure, s.units)
@@ -200,8 +166,6 @@ private fun LazyListScope.progressParts(
             Modifier.padding(top = if (none) 0.dp else 16.dp), container = FitColors.Top, tag = { TestTags.progressRange(it) },
         )
     }
-    val meters = s.thisYear
-    val trophies = s.trophies
     val age = p.garminFitnessAge
     age?.let {
         part(key = "fitness-age", top = 16.dp) {
@@ -215,58 +179,9 @@ private fun LazyListScope.progressParts(
             )
         }
     }
-    s.rank?.let { r ->
-        part(key = "rank", top = 16.dp) { RankCard(r, onOpenRank) }
-        part(key = "friends", top = 10.dp) {
-            RowsCard(
-                listOf(
-                    { FitRow(stringResource(Res.string.board_title), Modifier.testTag(TestTags.OPEN_BOARD), onClick = onOpenBoard) },
-                    { FitRow(stringResource(Res.string.friends_title), Modifier.testTag(TestTags.OPEN_FRIENDS), onClick = onOpenFriends) },
-                ),
-            )
-        }
-        part(key = "challenges", top = 30.dp) { ChallengesPart(r.challenges) }
-    }
-    part(key = "explore", top = 30.dp) {
-        SectionTitle(stringResource(Res.string.progress_explore))
-        RowsCard(
-            listOf(
-                { FitRow(stringResource(Res.string.territory_title), Modifier.testTag(TestTags.OPEN_TERRITORY), onClick = onOpenTerritory) },
-                { FitRow(stringResource(Res.string.streets_title), Modifier.testTag(TestTags.OPEN_STREETS), onClick = onOpenStreets) },
-                { FitRow(stringResource(Res.string.journey_title), Modifier.testTag(TestTags.OPEN_JOURNEY), onClick = onOpenJourney) },
-            ),
-        )
-    }
-    if (meters != null || trophies != null) {
-        part(key = "year", top = 30.dp) {
-            SectionTitle(stringResource(Res.string.progress_so_far))
-            RowsCard(
-                listOfNotNull(
-                    trophies?.let { (earned, all) ->
-                        {
-                            FitRow(
-                                stringResource(Res.string.trophies_title), Modifier.testTag(TestTags.OPEN_TROPHIES),
-                                value = stringResource(Res.string.trophies_count, earned, all),
-                                onClick = onOpenTrophies,
-                            )
-                        }
-                    },
-                    meters?.let {
-                        {
-                            FitRow(
-                                stringResource(Res.string.year_title), Modifier.testTag(TestTags.OPEN_YEAR),
-                                value = meters.takeIf { it > 0 }?.let { YearFormat.distance(it, s.units).resolve() },
-                                onClick = onOpenYear,
-                            )
-                        }
-                    },
-                    if (p.weeks.dropLast(1).lastOrNull()?.let { it.runs > 0 } == true) ({ FitRow(stringResource(Res.string.week_title), Modifier.testTag(TestTags.OPEN_WEEK), onClick = onOpenWeek) }) else null,
-                    meters?.let { { FitRow(stringResource(Res.string.then_title), Modifier.testTag(TestTags.OPEN_THEN), onClick = onOpenThenNow) } },
-                ),
-            )
-        }
-    }
-    if (none && p.records.isEmpty()) {
+    val cards = Insights.of(p, p.asOf, s.profile)
+    if (cards.isNotEmpty()) part(key = "insights", top = 16.dp) { InsightGrid(p, cards) }
+    if (none) {
         part(key = "empty", top = 12.dp) {
             EmptyState(
                 icon = FitIcons.Progress,
@@ -286,7 +201,6 @@ private fun LazyListScope.progressParts(
         }
         if (hasBody(r)) part(key = "body", top = 30.dp) { Column(Modifier.testTag(TestTags.PROGRESS_BODY)) { Body(p, r, s.units) } }
     }
-    if (p.records.isNotEmpty()) part(key = "records", top = 30.dp) { Column(Modifier.testTag(TestTags.PROGRESS_RECORDS)) { Records(p, onOpenActivity) } }
 }
 
 @Composable
@@ -457,23 +371,4 @@ private fun Legend(name: String, color: Color) {
 private fun Unknown(note: String?) {
     Text(stringResource(Res.string.progress_not_known), style = MaterialTheme.typography.titleMedium)
     note?.let { SmallNote(it, Modifier.padding(top = 4.dp)) }
-}
-
-@Composable
-private fun Records(p: ProgressDto, onOpenActivity: (String) -> Unit) {
-    val zone = TimeZone.currentSystemDefault()
-    SectionTitle(stringResource(Res.string.progress_records))
-    RowsCard(
-        p.records.map { r ->
-            {
-                FitRow(
-                    ActivityFormat.effortLabel(r.type).resolve(),
-                    remark = Dates.dayMonthIn(r.achievedAt.toLocalDateTime(zone).date, ServerClock.todayIn(zone).year).resolve(),
-                    value = ActivityFormat.duration(r.elapsedS),
-                    onClick = { onOpenActivity(r.activityId) },
-                )
-            }
-        },
-    )
-    SmallNote(stringResource(Res.string.progress_records_note), Modifier.padding(top = 10.dp))
 }

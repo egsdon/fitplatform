@@ -1,50 +1,37 @@
 package io.fitplatform.shared.friends
 
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import io.fitplatform.shared.UiText
-import io.fitplatform.shared.resources.person_no_new
-import io.fitplatform.shared.ui.messagePart
-import io.fitplatform.shared.resolve
-import io.fitplatform.shared.resources.people_follow
-import io.fitplatform.shared.resources.people_follow_back
-import io.fitplatform.shared.resources.people_followers
-import io.fitplatform.shared.resources.people_following
-import io.fitplatform.shared.resources.people_follows_you
-import io.fitplatform.shared.resources.people_friends
-import io.fitplatform.shared.resources.people_more
-import io.fitplatform.shared.resources.people_no
-import io.fitplatform.shared.resources.people_take_back
-import io.fitplatform.shared.resources.people_yes
-import io.fitplatform.shared.resources.person_asks
-import io.fitplatform.shared.resources.person_closed
-import io.fitplatform.shared.resources.person_no_runs
-import io.fitplatform.shared.resources.person_remove
-import io.fitplatform.shared.resources.person_runs
-import io.fitplatform.shared.resources.person_unfollow
-import io.fitplatform.shared.resources.person_unfollow_text
-import io.fitplatform.shared.resources.person_unfollow_title
-import io.fitplatform.shared.resources.rank_points
-import io.fitplatform.shared.resources.safety_open
-import io.fitplatform.shared.ui.BackButton
-import io.fitplatform.shared.ui.SkyTop
-import io.fitplatform.shared.ui.TestTags
-import org.jetbrains.compose.resources.stringResource
-import org.koin.compose.viewmodel.koinViewModel
-import io.fitplatform.shared.calendar.ConfirmDialog
+import io.fitplatform.contracts.api.friends.FollowState
+import io.fitplatform.contracts.api.friends.PersonDto
 import io.fitplatform.designsystem.FitCard
 import io.fitplatform.designsystem.FitColors
 import io.fitplatform.designsystem.FitIcons
@@ -57,35 +44,50 @@ import io.fitplatform.designsystem.RoundButton
 import io.fitplatform.designsystem.SectionTitle
 import io.fitplatform.designsystem.SmallNote
 import io.fitplatform.designsystem.part
-import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ColumnScope
-import androidx.compose.foundation.layout.RowScope
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
-import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.heading
-import androidx.compose.ui.semantics.semantics
-import io.fitplatform.contracts.api.friends.FollowState
-import io.fitplatform.contracts.api.friends.PersonDto
 import io.fitplatform.domain.ServerClock
+import io.fitplatform.shared.UiText
 import io.fitplatform.shared.activities.ActivityFormat
-import io.fitplatform.shared.ui.loadingPart
+import io.fitplatform.shared.calendar.ConfirmDialog
+import io.fitplatform.shared.plus.PlusBook
+import io.fitplatform.shared.progress.RecoveryFormat
 import io.fitplatform.shared.rank.RankBadge
 import io.fitplatform.shared.rank.RankMath
 import io.fitplatform.shared.rank.RankWords
+import io.fitplatform.shared.resolve
 import io.fitplatform.shared.resources.Res
+import io.fitplatform.shared.resources.people_follow
+import io.fitplatform.shared.resources.people_follow_back
+import io.fitplatform.shared.resources.people_followers
+import io.fitplatform.shared.resources.people_following
+import io.fitplatform.shared.resources.people_follows_you
+import io.fitplatform.shared.resources.people_friends
+import io.fitplatform.shared.resources.people_more
+import io.fitplatform.shared.resources.people_no
+import io.fitplatform.shared.resources.people_take_back
+import io.fitplatform.shared.resources.people_yes
+import io.fitplatform.shared.resources.person_asks
+import io.fitplatform.shared.resources.person_closed
+import io.fitplatform.shared.resources.person_no_new
+import io.fitplatform.shared.resources.person_no_runs
+import io.fitplatform.shared.resources.person_remove
+import io.fitplatform.shared.resources.person_runs
+import io.fitplatform.shared.resources.person_unfollow
+import io.fitplatform.shared.resources.person_unfollow_text
+import io.fitplatform.shared.resources.person_unfollow_title
+import io.fitplatform.shared.resources.rank_points
+import io.fitplatform.shared.resources.safety_open
 import io.fitplatform.shared.safety.Other
 import io.fitplatform.shared.safety.SafetySheet
-import io.fitplatform.shared.progress.RecoveryFormat
+import io.fitplatform.shared.ui.BackButton
+import io.fitplatform.shared.ui.SkyTop
+import io.fitplatform.shared.ui.TestTags
+import io.fitplatform.shared.ui.loadingPart
+import io.fitplatform.shared.ui.messagePart
 import kotlinx.datetime.TimeZone
 import org.jetbrains.compose.resources.pluralStringResource
+import org.jetbrains.compose.resources.stringResource
+import org.koin.compose.koinInject
+import org.koin.compose.viewmodel.koinViewModel
 import org.koin.core.parameter.parametersOf
 
 /** Someone's page: who they are, their rank, and the runs they let you see. */
@@ -111,6 +113,7 @@ fun PersonScreen(id: String, onBack: () -> Unit, onOpenList: (followers: Boolean
             onRecord()
         }
     }
+    val locked by koinInject<PlusBook>().locked.collectAsStateWithLifecycle()
     val page = s.page
     val zone = remember { TimeZone.currentSystemDefault() }
     val now = ServerClock.now()
@@ -143,7 +146,8 @@ fun PersonScreen(id: String, onBack: () -> Unit, onOpenList: (followers: Boolean
             Counts(page, Modifier.padding(top = 14.dp), onOpenList)
         }
         if (!page.person.you) part(key = "follow", top = 16.dp) { Follow(page, s.busy, vm, onLeave = { leaving = true }) }
-        page.points?.let { points ->
+        // Ranks need Plus; the points are on the leaderboard.
+        page.points?.takeIf { !locked }?.let { points ->
             part(key = "rank", top = 16.dp) {
                 val rank = RankMath.at(points)
                 FitCard {

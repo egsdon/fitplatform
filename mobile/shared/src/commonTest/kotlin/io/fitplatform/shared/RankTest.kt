@@ -7,10 +7,9 @@ import io.fitplatform.contracts.rank.Season
 import io.fitplatform.domain.ActivitySummary
 import io.fitplatform.domain.MorningReminder
 import io.fitplatform.domain.ReminderSettings
-import io.fitplatform.shared.progress.Ago
-import io.fitplatform.shared.progress.ThenNowMath
 import io.fitplatform.shared.progress.YearPoster
 import io.fitplatform.shared.rank.Rank
+import io.fitplatform.shared.rank.RankBook
 import io.fitplatform.shared.rank.RankMath
 import io.fitplatform.shared.rank.RankTier
 import io.fitplatform.shared.rank.RankWords
@@ -18,10 +17,12 @@ import io.fitplatform.shared.rank.SeasonBook
 import io.fitplatform.shared.rank.TownRankMath
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlin.time.Clock
 import kotlin.time.Instant
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import kotlinx.datetime.LocalDate
@@ -78,6 +79,24 @@ class RankTest {
     }
 
     @Test
+    fun without_plus_ranks_are_no_news_and_with_it_the_climb_is() = runTest {
+        val settings = object : ReminderSettings {
+            override fun read() = MorningReminder()
+            override fun save(reminder: MorningReminder) = Unit
+        }
+        val locked = MutableStateFlow(true)
+        val repo = FakeActivities(run("2026-12-20", 100), run("2026-10-02", 200))
+        fun at(day: String) = object : Clock { override fun now() = Instant.parse("${day}T12:00:00Z") }
+        val ranks = RankBook(repo, settings, at("2026-12-23"), { TimeZone.UTC }, locked)
+        val seasons = SeasonBook(repo, settings, at("2027-01-02"), { TimeZone.UTC }, locked)
+        assertNull(ranks.climbed().first())
+        assertNull(seasons.news().first())
+        locked.value = false
+        assertEquals(RankTier.BRONZE, ranks.climbed().first()?.rank?.tier, "what was run before counts at once")
+        assertNotNull(seasons.news().first())
+    }
+
+    @Test
     fun a_season_ends_the_rank_and_keeps_its_best() {
         val r = of(run("2026-12-20", 100), run("2026-09-20", 500), run("2026-09-25", 50), run("2025-05-05", 1))
         assertEquals(LocalDate(2027, 1, 1), r.dropsOn)
@@ -109,20 +128,6 @@ class RankTest {
         val t = TownRankDto("Belgrade", true, listOf(TownRunnerDto("Ana", 300), TownRunnerDto("Ben", 200), TownRunnerDto("You", 100, you = true), TownRunnerDto("Cleo", 50)))
         assertEquals(listOf(1 to "Ana", 2 to "Ben", 2 to "You", 4 to "Cleo"), TownRankMath.places(t, 200).map { it.place to it.runner.name })
         assertEquals("You", TownRankMath.places(t, 400).first().runner.name)
-    }
-
-    @Test
-    fun four_weeks_stand_beside_the_same_ones_a_year_ago() {
-        val t = ThenNowMath.of(
-            listOf(run("2026-12-20", 60, 12.0, hr = 150), run("2026-12-21", 30, 6.0, hr = 120), run("2025-12-23", 60, 10.0), run("2025-11-25", 60, 10.0)), today, TimeZone.UTC,
-        )
-        assertEquals(setOf(Ago.YEAR), t.then.keys)
-        assertEquals(2, t.now.runs)
-        assertEquals(18_000.0, t.now.meters)
-        assertEquals(12_000.0, t.now.longestM)
-        assertEquals(140, t.now.bpm)
-        assertEquals(1, t.then.getValue(Ago.YEAR).runs, "the day before those four weeks is left out")
-        assertNull(t.then.getValue(Ago.YEAR).bpm)
     }
 
     @Test

@@ -6,6 +6,7 @@ import io.fitplatform.contracts.api.friends.GhostDto
 import io.fitplatform.contracts.api.friends.LiveHeardDto
 import io.fitplatform.contracts.api.profile.UnitSystem
 import io.fitplatform.contracts.api.safety.SafetyRunRequest
+import io.fitplatform.contracts.api.streets.RouteStreetDto
 import io.fitplatform.contracts.fit.FitWriter
 import io.fitplatform.contracts.fit.Track
 import io.fitplatform.contracts.fit.TrackPoint
@@ -21,7 +22,6 @@ import io.fitplatform.domain.RunCue
 import io.fitplatform.domain.SafetyRepository
 import io.fitplatform.domain.ServerClock
 import io.fitplatform.shared.UiText
-import io.fitplatform.shared.activities.ActivityFormat
 import io.fitplatform.shared.load
 import io.fitplatform.shared.resources.Res
 import io.fitplatform.shared.resources.voice_language
@@ -65,8 +65,8 @@ interface Gps {
     /** Roughly where the phone is, at once: what it remembers, or Wi-Fi and masts. Good for a map, never counted. Not called back where it isn't known or allowed. */
     fun rough(onPlace: (Pair<Double, Double>) -> Unit) = Unit
 
-    /** Keeps the app going with the screen off, and says so where the phone wants that: Android's notification. */
-    fun hold(distance: String, paused: Boolean) = Unit
+    /** Keeps the app going with the screen off, and shows the run there where the phone can: Android's notification. */
+    fun hold(note: RunNote) = Unit
     fun release() = Unit
 }
 
@@ -149,7 +149,8 @@ class RunRecorder(
     /** Where it paused by itself. */
     private var stoodAt: Fix? = null
     private var drawnAt = 0L
-    private var said: Pair<String, Boolean>? = null
+    private var said: RunNote? = null
+    private var saidAt = 0L
     private val sending = Mutex()
     private var ticking: Job? = null
 
@@ -175,10 +176,10 @@ class RunRecorder(
     /** Follow this workout; null for none. */
     fun follow(workout: WorkoutDefinition?) = _state.update { if (it.active) it else it.copy(guide = workout?.let(::Guide), sport = workout?.sport ?: it.sport) }
 
-    /** Follow this route, an encoded polyline; null for none. */
-    fun followWay(line: String?) {
+    /** Follow this route, an encoded polyline; null for none. [streets] are along it, and [saves] those of yours it keeps. */
+    fun followWay(line: String?, streets: List<RouteStreetDto> = emptyList(), saves: List<String> = emptyList()) {
         if (_state.value.active) return
-        follower = line?.let(WayFollower::of)
+        follower = line?.let { WayFollower.of(it, streets, saves.toSet()) }
         racer = null
         _state.update { it.copy(way = follower?.state, race = null) }
     }
@@ -290,7 +291,7 @@ class RunRecorder(
                 val elapsed = maxOf((clock.now() - open.startAt).inWholeMilliseconds, open.points.lastOrNull()?.elapsedMs ?: 0)
                 run = Run(open.id, open.sport, open.startAt, Tracker(open.sport, open.points), gps.now() - elapsed)
                 val followed = open.guide?.let(::followedOf)
-                follower = followed?.way?.let(WayFollower::of)
+                follower = followed?.way?.let { WayFollower.of(it, followed.streets, followed.saves, followed.back) }
                 racer = followed?.ghost?.let { g -> follower?.takeIf { it.fits(g.seconds) }?.let { Racer(g, it) } }
                 followed?.raceFromMs?.let { racer?.goOn(it, followed.raceFromS) }
                 pausedAt = gps.now() - elapsed + maxOf(open.points.lastOrNull()?.elapsedMs ?: 0, open.timerMs)
@@ -446,7 +447,9 @@ class RunRecorder(
     /** A route was picked to be led along it: turns are said whatever a kilometre says, and never shouted. */
     private fun way(fix: Fix, speedMps: Double?) {
         val f = follower ?: return
+        val back = f.back
         val cues = f.move(fix.lat, fix.lng, speedMps)
+        if (f.back != back) run?.let(::keep)
         _state.update { it.copy(way = f.state) }
         val voice = voice ?: return
         // How the race ended says it already.
@@ -492,7 +495,7 @@ class RunRecorder(
 
     /** What it follows, for a recording that is broken off. */
     private fun keep(r: Run) {
-        val followed = Followed(_state.value.guide, follower?.state?.line, racer?.ghost, racer?.state?.fromMs, racer?.state?.fromS ?: 0.0)
+        val followed = Followed(_state.value.guide, follower?.state?.line, racer?.ghost, racer?.state?.fromMs, racer?.state?.fromS ?: 0.0, follower?.streets.orEmpty(), follower?.state?.saves.orEmpty(), follower?.back == true)
         if (followed.guide != null || followed.way != null) scope.launch(disk) { store.guide(r.id, ContractsJson.encodeToString(Followed.serializer(), followed)) }
     }
 
@@ -520,20 +523,24 @@ class RunRecorder(
         _state.update { it.copy(route = route, here = it.here ?: route.lastOrNull()) }
     }
 
-    /** Only when the words change: a tenth of a kilometre, or a pause. */
+    /** Only when it reads differently, and every few seconds at most; a pause shows at once. */
     private fun say() {
         val s = _state.value
+        val now = gps.now()
         scope.launch {
-            val now = words(ActivityFormat.distanceShort(s.distanceM, units)) to (s.phase == RecordPhase.PAUSED)
-            if (run == null || now == said) return@launch
-            said = now
-            gps.hold(now.first, now.second)
+            val w = runNote(s, units)
+            val note = RunNote(words(w.title), w.text?.let { words(it) }, w.left?.let { words(it) }, w.paused)
+            if (run == null || note == said || (note.paused == said?.paused && now - saidAt < NOTE_MS)) return@launch
+            said = note
+            saidAt = now
+            gps.hold(note)
         }
     }
 
     private companion object {
         const val SHOUT_SHOWS_MS = 20_000L
         const val TICK_MS = 500L
+        const val NOTE_MS = 4_000L
         /** Farther off than this, the map would show another part of town. */
         private const val ROUGH_M = 1_000.0
         const val DRAW_EVERY_MS = 3_000L
@@ -545,6 +552,6 @@ class RunRecorder(
 }
 
 @Serializable
-private data class Followed(val guide: Guide? = null, val way: String? = null, val ghost: GhostDto? = null, val raceFromMs: Long? = null, val raceFromS: Double = 0.0)
+private data class Followed(val guide: Guide? = null, val way: String? = null, val ghost: GhostDto? = null, val raceFromMs: Long? = null, val raceFromS: Double = 0.0, val streets: List<RouteStreetDto> = emptyList(), val saves: Set<String> = emptySet(), val back: Boolean = false)
 
 private fun TrackPoint.place() = lat to lng

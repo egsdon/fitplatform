@@ -24,7 +24,7 @@ targets:
     info:
       path: iosApp/Info.plist
       properties:
-        CFBundleDisplayName: FitPlatform
+        CFBundleDisplayName: Streethold
         # The languages the app's own text is in (composeResources/values-…).
         CFBundleLocalizations: [en, de, sq]
         CFBundleShortVersionString: $(MARKETING_VERSION)

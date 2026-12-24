@@ -15,7 +15,6 @@ import io.fitplatform.domain.SkySettings
 import io.fitplatform.domain.Weather
 import io.fitplatform.domain.WeatherKind
 import io.fitplatform.domain.WeatherRepository
-import io.fitplatform.shared.sky.RunHour
 import io.fitplatform.shared.sky.SkyModel
 import io.fitplatform.shared.sky.SunTimes
 import io.fitplatform.shared.sky.startPlace
@@ -168,12 +167,6 @@ class SkyTest {
         time += kotlin.time.Duration.parse("5m"); advanceTimeBy(300_000); runCurrent()
         assertEquals(2, service.askedHours.size)
 
-        val now = model.now.value
-        model.peek(RunHour(at, 15, rain, true, 1.0))
-        assertEquals(15f, model.now.value.time.hour)
-        assertEquals(SkyWeather.RAIN, model.now.value.weather)
-        model.peek(null)
-        assertEquals(now, model.now.value)
         job.cancel()
         model.forget()
         assertNull(saved.forecast)

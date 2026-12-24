@@ -17,9 +17,6 @@ import io.fitplatform.contracts.api.ApiPaths
 import io.fitplatform.contracts.api.friends.AddFriendRequest
 import io.fitplatform.contracts.api.friends.BattleAnswerRequest
 import io.fitplatform.contracts.api.friends.BattleRequest
-import io.fitplatform.contracts.api.friends.BetAnswerRequest
-import io.fitplatform.contracts.api.friends.BetRequest
-import io.fitplatform.contracts.api.friends.BirthdaySharingRequest
 import io.fitplatform.contracts.api.friends.CheerRequest
 import io.fitplatform.contracts.api.friends.CommentRequest
 import io.fitplatform.contracts.api.friends.CrewRequest
@@ -102,6 +99,8 @@ import io.fitplatform.contracts.api.safety.ReportRequest
 import io.fitplatform.contracts.api.safety.SafetyLinkDto
 import io.fitplatform.contracts.api.safety.SafetyRunRequest
 import io.fitplatform.contracts.api.streets.SegmentRequest
+import io.fitplatform.contracts.api.streets.RunStreetsDto
+import io.fitplatform.contracts.api.streets.StreetDto
 import io.fitplatform.contracts.api.streets.StreetRoutesDto
 import io.fitplatform.contracts.api.streets.StreetSharingRequest
 import io.fitplatform.contracts.api.streets.TownPlayDto
@@ -342,7 +341,11 @@ class FitApi(engine: HttpClientEngine, config: ApiConfig, private val session: S
 
     suspend fun progress(weeks: Int): ProgressDto = client.get(ApiPaths.PROGRESS) { parameter("weeks", weeks) }.bodyOrThrow()
 
-    suspend fun streets(): TownStreetsDto = client.get(ApiPaths.STREETS).bodyOrThrow()
+    suspend fun streets(left: Boolean = true): TownStreetsDto = client.get(ApiPaths.STREETS) { if (!left) parameter("left", false) }.bodyOrThrow()
+
+    suspend fun street(name: String): StreetDto = client.get(ApiPaths.STREET) { parameter("name", name) }.bodyOrThrow()
+
+    suspend fun runStreets(id: String): RunStreetsDto = client.get(ApiPaths.runStreets(id)).bodyOrThrow()
 
     suspend fun shareStreets(on: Boolean): TownStreetsDto = client.put(ApiPaths.STREETS_SHARING) { setBody(StreetSharingRequest(on)) }.bodyOrThrow()
 
@@ -387,10 +390,6 @@ class FitApi(engine: HttpClientEngine, config: ApiConfig, private val session: S
     suspend fun removeFriend(id: String): FriendsDto = client.delete(ApiPaths.friend(id)).bodyOrThrow()
 
     suspend fun rival(id: String?): FriendsDto = client.put(ApiPaths.FRIENDS_RIVAL) { setBody(RivalRequest(id)) }.bodyOrThrow()
-
-    suspend fun shareBirthday(on: Boolean): FriendsDto = client.put(ApiPaths.FRIENDS_BIRTHDAY) { setBody(BirthdaySharingRequest(on)) }.bodyOrThrow()
-
-    suspend fun wish(friendId: String): FriendsDto = client.post(ApiPaths.friendsWish(friendId)).bodyOrThrow()
 
     suspend fun sendHealth(health: HealthRequest): HealthResultDto = client.put(ApiPaths.ME_HEALTH) { setBody(health) }.bodyOrThrow()
 
@@ -444,10 +443,6 @@ class FitApi(engine: HttpClientEngine, config: ApiConfig, private val session: S
 
     suspend fun stopRelay(): FriendsDto = client.delete(ApiPaths.FRIENDS_RELAY).bodyOrThrow()
 
-    suspend fun askBet(bet: BetRequest): FriendsDto = client.post(ApiPaths.FRIENDS_BETS) { setBody(bet) }.bodyOrThrow()
-
-    suspend fun answerBet(id: String, yes: Boolean): FriendsDto = client.put(ApiPaths.friendsBet(id)) { setBody(BetAnswerRequest(yes)) }.bodyOrThrow()
-
     suspend fun townPlay(): TownPlayDto = client.get(ApiPaths.STREETS_PLAY).bodyOrThrow()
 
     suspend fun pickSegment(part: SegmentRequest): TownPlayDto = client.post(ApiPaths.STREET_SEGMENTS) { setBody(part) }.bodyOrThrow()
@@ -464,7 +459,10 @@ class FitApi(engine: HttpClientEngine, config: ApiConfig, private val session: S
 
     suspend fun routeToArea(area: String): StreetRoutesDto = client.get(ApiPaths.STREET_ROUTES) { parameter("area", area) }.bodyOrThrow()
 
-    suspend fun streetRoutes(meters: Int): StreetRoutesDto = client.get(ApiPaths.STREET_ROUTES) { parameter("meters", meters) }.bodyOrThrow()
+    suspend fun streetRoutes(meters: Int, loose: Boolean = false): StreetRoutesDto = client.get(ApiPaths.STREET_ROUTES) {
+        parameter("meters", meters)
+        if (loose) parameter("loose", true)
+    }.bodyOrThrow()
 
     suspend fun gym(): GymLogDto = client.get(ApiPaths.GYM).bodyOrThrow()
 

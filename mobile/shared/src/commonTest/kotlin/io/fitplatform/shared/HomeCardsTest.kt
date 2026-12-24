@@ -3,12 +3,7 @@ package io.fitplatform.shared
 import io.fitplatform.contracts.api.plan.PlanStatus
 import io.fitplatform.contracts.api.plan.ScheduledWorkoutStatus
 import io.fitplatform.contracts.api.plan.WorkoutRole
-import io.fitplatform.domain.CalendarSnapshot
-import io.fitplatform.domain.Outcome
 import io.fitplatform.domain.Volume
-import io.fitplatform.shared.home.EasyCard
-import io.fitplatform.shared.home.HomeState
-import io.fitplatform.shared.home.HomeViewModel
 import io.fitplatform.shared.home.WeekDone
 import io.fitplatform.shared.home.WeekTip
 import io.fitplatform.shared.home.YearReady
@@ -17,15 +12,11 @@ import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
-import kotlin.time.Clock
-import kotlin.time.Instant
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.resetMain
-import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
-import kotlinx.datetime.DatePeriod
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.plus
@@ -51,22 +42,6 @@ class HomeCardsTest {
         assertNull(YearReady.of(runs, TimeZone.UTC, LocalDate(2027, 2, 2)))
     }
 
-    @Test
-    fun an_easy_day_has_a_card_and_every_card_comes_before_one_comes_again() {
-        val day = LocalDate(2026, 12, 14)
-        fun of(role: WorkoutRole?, status: ScheduledWorkoutStatus = ScheduledWorkoutStatus.PLANNED) =
-            EasyCard.of(HomeState(day, week = week(day, workout("w", day, status).copy(role = role)), currentPlan = planSummary))
-        assertEquals(false, of(WorkoutRole.EASY)!!.rest)
-        assertEquals(of(WorkoutRole.EASY), of(WorkoutRole.EASY, ScheduledWorkoutStatus.COMPLETED), "the same all day")
-        assertNull(of(WorkoutRole.EASY, ScheduledWorkoutStatus.SKIPPED))
-        assertNull(of(WorkoutRole.LONG))
-        assertNull(EasyCard.of(HomeState(day, week = week(day))), "no plan, no day of rest")
-        for (rest in listOf(true, false)) {
-            val deck = EasyCard.entries.filter { it.rest == rest }
-            assertEquals(deck.toSet(), deck.indices.map { EasyCard.pick(day.plus(DatePeriod(days = it)), rest) }.toSet())
-        }
-    }
-
     private val last = LocalDate(2026, 12, 14)
     private val done = ScheduledWorkoutStatus.COMPLETED
     private fun tip(vararg w: Pair<WorkoutRole, ScheduledWorkoutStatus>, ran: Int = 20_000, today: LocalDate = LocalDate(2026, 12, 21)): WeekDone? {
@@ -86,24 +61,5 @@ class HomeCardsTest {
         assertNull(tip(WorkoutRole.EASY to done, today = LocalDate(2026, 12, 28)), "another week since")
         assertNull(tip(), "nothing was planned")
         assertNull(WeekDone.of(week(last, workout("a", last, done)), planSummary.copy(status = PlanStatus.PAUSED), LocalDate(2026, 12, 21)))
-    }
-
-    @Test
-    fun the_first_week_of_a_plan_to_come_is_fetched_even_when_it_is_far() = runTest {
-        val start = LocalDate(2027, 1, 14)
-        val first = week(LocalDate(2027, 1, 11), workout("first", start))
-        val training = FakeTraining()
-        training.server = { from, _ ->
-            Outcome.Success(CalendarSnapshot(LocalDate(2026, 12, 23), planSummary.copy(startDate = start), if (from == start) listOf(first) else listOf(week(LocalDate(2026, 12, 21))), null))
-        }
-        val clock = object : Clock { override fun now() = Instant.parse("2026-12-23T10:00:00Z") }
-        val vm = HomeViewModel(FakeProfiles(), training, FakeIntegrations(), FakeActivities(), clock)
-        vm.refresh()
-        assertEquals("first", vm.state.value.firstWeek?.days?.flatMap { it.workouts }?.single()?.id)
-        vm.refresh()
-        assertEquals(first, vm.state.value.firstWeek)
-        training.server = { _, _ -> Outcome.Success(CalendarSnapshot(LocalDate(2026, 12, 23), null, listOf(week(LocalDate(2026, 12, 21))), null)) }
-        vm.refresh()
-        assertNull(vm.state.value.firstWeek, "the plan is gone")
     }
 }

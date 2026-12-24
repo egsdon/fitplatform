@@ -30,37 +30,34 @@ import kotlin.time.Duration.Companion.seconds
  * weak phone more than the page itself. The last ones stay in memory; the map keeps its tiles on disk, so a street seen
  * before shows offline too.
  */
-internal object MapPictures {
-    private data class Key(val frame: MapFrame, val density: Float)
+internal abstract class StillMaps<K : Any>(/** Of all that are kept, at 4 bytes each. */ private val maxPixels: Long) {
+    private data class Key<K>(val of: K, val density: Float)
 
     /** Oldest use first. */
-    private val kept = LinkedHashMap<Key, ImageBitmap>()
-    private val one = Mutex()
+    private val kept = LinkedHashMap<Key<K>, ImageBitmap>()
     private var snapshotter: MapSnapshotter? = null
 
-    fun kept(frame: MapFrame, density: Density): ImageBitmap? {
-        val key = Key(frame, density.density)
+    protected abstract fun open(): MapSnapshotter
+    protected abstract suspend fun MapSnapshotter.draw(of: K, density: Density): ImageBitmap
+
+    fun kept(of: K, density: Density): ImageBitmap? {
+        val key = Key(of, density.density)
         return kept.remove(key)?.also { kept[key] = it }
     }
 
     /**
-     * The picture of [frame], or null when the map can't be had now. One at a time, and each once [rest] returns: it is
+     * The picture [of] this, or null when the map can't be had now. One at a time, and each once [rest] returns: it is
      * the phone's work to draw it, partly on the thread that scrolls.
      */
-    suspend fun load(frame: MapFrame, density: Density, rest: suspend () -> Unit): ImageBitmap? = one.withLock {
-        kept(frame, density)?.let { return it }
+    suspend fun load(of: K, density: Density, rest: suspend () -> Unit): ImageBitmap? = one.withLock {
+        kept(of, density)?.let { return it }
         rest()
         try {
-            val from = snapshotter ?: DefaultMapRuntime.instance.createSnapshotter(BaseStyle.Json(MapStyle.PLAIN)).also { snapshotter = it }
-            val picture = withTimeout(PATIENCE) {
-                from.capture(frame.size) {
-                    cameraPosition = CameraPosition(center = Position(longitude = frame.longitude, latitude = frame.latitude), zoom = frame.zoom)
-                    this.density = density
-                }
-            }
-            kept[Key(frame, density.density)] = picture
+            val from = snapshotter ?: open().also { snapshotter = it }
+            val picture = withTimeout(PATIENCE) { from.draw(of, density) }
+            kept[Key(of, density.density)] = picture
             var held = kept.values.sumOf { it.width.toLong() * it.height }
-            while (held > MAX_PIXELS && kept.size > 1) {
+            while (held > maxPixels && kept.size > 1) {
                 val oldest = kept.keys.first()
                 held -= kept.remove(oldest)!!.let { it.width.toLong() * it.height }
             }
@@ -80,22 +77,32 @@ internal object MapPictures {
         return null
     }
 
-    private val PATIENCE = 20.seconds
-
-    /** Some 32 MB at 4 bytes each: the maps of several screens. */
-    private const val MAX_PIXELS = 8_000_000L
+    private companion object {
+        val one = Mutex()
+        val PATIENCE = 20.seconds
+    }
 }
 
-/** The picture of [frame] once there is one; tried again, ever less often, while it can't be had. */
+/** Some 32 MB: the maps of several screens. */
+internal object MapPictures : StillMaps<MapFrame>(8_000_000L) {
+    override fun open() = DefaultMapRuntime.instance.createSnapshotter(BaseStyle.Json(MapStyle.PLAIN))
+
+    override suspend fun MapSnapshotter.draw(of: MapFrame, density: Density) = capture(of.size) {
+        cameraPosition = CameraPosition(center = Position(longitude = of.longitude, latitude = of.latitude), zoom = of.zoom)
+        this.density = density
+    }
+}
+
+/** The picture [of] this once there is one; tried again, ever less often, while it can't be had. */
 @Composable
-internal fun rememberMapPicture(frame: MapFrame): ImageBitmap? {
+internal fun <K : Any> StillMaps<K>.remembered(of: K): ImageBitmap? {
     val density = LocalDensity.current
     val moving = LocalPageMoving.current
-    var picture by remember(frame, density) { mutableStateOf(MapPictures.kept(frame, density)) }
-    LaunchedEffect(frame, density) {
+    var picture by remember(of, density) { mutableStateOf(kept(of, density)) }
+    LaunchedEffect(of, density) {
         var wait = 4
         while (picture == null) {
-            picture = MapPictures.load(frame, density, rest = { snapshotFlow(moving).first { !it } })
+            picture = load(of, density, rest = { snapshotFlow(moving).first { !it } })
             if (picture == null) delay(wait.seconds)
             wait = minOf(wait * 2, 60)
         }

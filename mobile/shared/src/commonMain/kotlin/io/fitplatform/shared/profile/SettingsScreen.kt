@@ -25,6 +25,7 @@ import io.fitplatform.shared.resources.profile_units
 import io.fitplatform.shared.resources.settings_sky
 import io.fitplatform.shared.resources.settings_title
 import io.fitplatform.shared.reminders.MorningReminderPart
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -54,11 +55,13 @@ import io.fitplatform.designsystem.MessageBanner
 import io.fitplatform.designsystem.RowsCard
 import io.fitplatform.designsystem.SectionTitle
 import io.fitplatform.designsystem.part
+import io.fitplatform.domain.Features
 import io.fitplatform.shared.resolve
 import io.fitplatform.shared.resources.Res
 import io.fitplatform.shared.resources.account_row_text
 import io.fitplatform.shared.resources.account_title
 import io.fitplatform.shared.resources.action_try_again
+import io.fitplatform.shared.resources.eyes_first_person
 import io.fitplatform.shared.resources.profile_discard
 import io.fitplatform.shared.resources.profile_not_loaded
 import io.fitplatform.shared.resources.profile_save_changes
@@ -241,12 +244,26 @@ fun SettingsScreen(onBack: () -> Unit, onOpenAccount: () -> Unit, onOpenPlanHist
         part(key = "legal", top = 28.dp) {
             RowsCard(listOf({ FitRow(stringResource(Res.string.legal_title), Modifier.testTag(TestTags.LEGAL), onClick = onOpenLegal) }))
             val version = koinInject<AppVersion>().name
-            if (version.isNotEmpty()) SmallNote(stringResource(Res.string.settings_version, version), Modifier.fillMaxWidth().padding(top = 16.dp), align = TextAlign.Center)
+            val features = koinInject<Features>()
+            var firstPerson by remember { mutableStateOf(features.firstPerson) }
+            var taps by remember { mutableStateOf(if (firstPerson) TAPS else 0) }
+            if (version.isNotEmpty()) {
+                SmallNote(
+                    stringResource(Res.string.settings_version, version),
+                    Modifier.fillMaxWidth().clickable(interactionSource = null, indication = null) { taps++ }.padding(vertical = 16.dp).testTag(TestTags.VERSION), align = TextAlign.Center,
+                )
+            }
+            if (taps >= TAPS) {
+                RowsCard(listOf({ FitSwitchRow(stringResource(Res.string.eyes_first_person), firstPerson, { features.firstPerson = it; firstPerson = it }, Modifier.testTag(TestTags.FIRST_PERSON)) }))
+            }
         }
     }
 
     if (form != null && pickZone) TimeZoneSheet(form.timezone, { v -> vm.pick { copy(timezone = v) } }, onDismiss = { pickZone = false })
 }
+
+/** On the version, for what is still being tried ([Features]). */
+private const val TAPS = 7
 
 @Composable
 private fun SignOut(vm: ProfileViewModel) =

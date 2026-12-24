@@ -45,7 +45,7 @@
         android:allowBackup="false"
         android:dataExtractionRules="@xml/data_extraction_rules"
         android:icon="@mipmap/ic_launcher"
-        android:label="FitPlatform"
+        android:label="Streethold"
         android:supportsRtl="true"
         android:theme="@style/Theme.FitPlatform">
         <activity

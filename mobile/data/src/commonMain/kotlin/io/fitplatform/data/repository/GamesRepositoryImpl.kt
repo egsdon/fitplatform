@@ -1,6 +1,5 @@
 package io.fitplatform.data.repository
 
-import io.fitplatform.contracts.api.friends.BetRequest
 import io.fitplatform.contracts.api.friends.LiveCheer
 import io.fitplatform.contracts.api.friends.LiveUpdateRequest
 import io.fitplatform.contracts.api.plus.PlusPurchaseRequest
@@ -11,7 +10,6 @@ import io.fitplatform.domain.FriendGamesRepository
 import io.fitplatform.domain.NewsRepository
 import io.fitplatform.domain.PlusRepository
 import io.fitplatform.domain.TownPlayRepository
-import kotlinx.datetime.LocalDate
 
 class FriendGamesRepositoryImpl(private val api: FitApi) : FriendGamesRepository {
     override suspend fun ownGhost(activityId: String) = apiCall { api.ownGhost(activityId) }
@@ -26,17 +24,9 @@ class FriendGamesRepositoryImpl(private val api: FitApi) : FriendGamesRepository
 
     override suspend fun stopRelay() = apiCall { api.stopRelay() }
 
-    override suspend fun shareBirthday(on: Boolean) = apiCall { api.shareBirthday(on) }
-
-    override suspend fun wish(friendId: String) = apiCall { api.wish(friendId) }
-
     override suspend fun awards() = apiCall { api.awards() }
 
     override suspend fun season() = apiCall { api.season() }
-
-    override suspend fun askBet(friendId: String, meters: Int, until: LocalDate) = apiCall { api.askBet(BetRequest(friendId, meters, until)) }
-
-    override suspend fun answerBet(id: String, yes: Boolean) = apiCall { api.answerBet(id, yes) }
 }
 
 class TownPlayRepositoryImpl(private val api: FitApi) : TownPlayRepository {

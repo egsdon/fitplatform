@@ -16,6 +16,7 @@ import io.fitplatform.data.repository.RecordSettingsImpl
 import io.fitplatform.data.repository.RecordingStoreImpl
 import io.fitplatform.data.repository.SafetyRepositoryImpl
 import io.fitplatform.data.repository.ShoeRepositoryImpl
+import io.fitplatform.data.repository.FeaturesImpl
 import io.fitplatform.data.repository.SkySettingsImpl
 import io.fitplatform.data.repository.StreetsRepositoryImpl
 import io.fitplatform.data.repository.TownPlayRepositoryImpl
@@ -69,6 +70,7 @@ import io.fitplatform.domain.LoginUseCase
 import io.fitplatform.domain.ProfileRepository
 import io.fitplatform.domain.RegisterUseCase
 import io.fitplatform.domain.SaveProfileUseCase
+import io.fitplatform.domain.Features
 import io.fitplatform.domain.SkySettings
 import io.fitplatform.domain.StreetsRepository
 import io.fitplatform.domain.TownPlayRepository
@@ -113,6 +115,7 @@ fun dataModule(config: ApiConfig): Module = module {
     single<ReminderSettings> { ReminderSettingsImpl(get()) }
     single<HourSettings> { HourSettingsImpl(get()) }
     single<SkySettings> { SkySettingsImpl(get()) }
+    single<Features> { FeaturesImpl(get()) }
     single<WeatherRepository> { WeatherRepositoryImpl(get()) }
     single<StreetsRepository> { StreetsRepositoryImpl(get(), get(), get(), Dispatchers.IO) }
     single<TownRankRepository> { TownRankRepositoryImpl(get()) }

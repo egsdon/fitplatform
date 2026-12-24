@@ -1,5 +1,10 @@
 package io.fitplatform.shared
 
+import io.fitplatform.contracts.api.streets.LooseStreetDto
+import io.fitplatform.contracts.api.streets.StreetsStatus
+import io.fitplatform.contracts.api.streets.TerritoryDto
+import io.fitplatform.contracts.api.streets.TownStreetsDto
+import io.fitplatform.domain.StreetsRepository
 import io.fitplatform.domain.Volume
 import io.fitplatform.shared.widget.TodayCard
 import io.fitplatform.shared.widget.TodayWidget
@@ -9,6 +14,7 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlin.time.Clock
 import kotlin.time.Instant
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.runTest
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
@@ -20,8 +26,29 @@ class TodayWidgetTest {
     /** Tuesday 15 December, 11:00 in Belgrade. */
     private val clock = object : Clock { override fun now() = Instant.parse("2026-12-15T10:00:00Z") }
 
-    private suspend fun card(training: FakeTraining): TodayCard =
-        TodayWidget(training, clock = clock, zone = { TimeZone.of("Europe/Belgrade") }, words = { it.english() }).card()
+    private class Town(private val at: Instant?, private vararg val loose: LooseStreetDto) : StreetsRepository {
+        override fun observe() = flowOf(TownStreetsDto(StreetsStatus.READY, territory = TerritoryDto(loose = loose.toList())))
+        override suspend fun savedAt() = at
+        override suspend fun refresh(left: Boolean) = error("the widget asks no one")
+        override suspend fun routes(meters: Int, loose: Boolean) = error("unused")
+        override suspend fun share(on: Boolean) = error("unused")
+    }
+
+    private fun loose(name: String, daysLeft: Int, threat: String? = null) = LooseStreetDto(name, daysLeft, threat, 42.0, 21.0)
+
+    @Test
+    fun theStreetThatGoesFirstHasItsSignAndOneThatIsGoneHasNone() = runTest {
+        val streets = arrayOf(loose("Mill Lane", 1), loose("Park Road", 2), loose("High Street", 20, "Ana"))
+        assertEquals("Mill Lane", card(FakeTraining(), Town(Instant.parse("2026-12-15T06:00:00Z"), *streets)).sign)
+        assertEquals("Mill Lane", card(FakeTraining(), Town(Instant.parse("2026-12-14T06:00:00Z"), *streets)).sign, "its last day")
+        assertEquals("Park Road", card(FakeTraining(), Town(Instant.parse("2026-12-13T06:00:00Z"), *streets)).sign, "Mill Lane went last night")
+        assertNull(card(FakeTraining(), Town(null, *streets)).sign, "nobody knows how old it is")
+        assertNull(card(FakeTraining(), Town(Instant.parse("2026-12-15T06:00:00Z"))).sign)
+        assertNull(card(FakeTraining()).sign)
+    }
+
+    private suspend fun card(training: FakeTraining, town: StreetsRepository? = null): TodayCard =
+        TodayWidget(training, streets = town, clock = clock, zone = { TimeZone.of("Europe/Belgrade") }, words = { it.english() }).card()
 
     @Test
     fun todaysWorkoutLargeThenTheWeekAgainstItsPlan() = runTest {
@@ -60,7 +87,7 @@ class TodayWidgetTest {
     @Test
     fun nothingSavedSaysToOpenTheApp() = runTest {
         val c = card(FakeTraining())
-        assertEquals("Not saved yet" to "Open FitPlatform once.", c.title to c.line)
+        assertEquals("Not saved yet" to "Open Streethold once.", c.title to c.line)
         assertNull(c.week)
         assertNull(c.progress)
     }

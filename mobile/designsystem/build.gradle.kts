@@ -35,7 +35,7 @@ kotlin {
     }
 }
 
-// The app's font: Outfit (SIL Open Font License, licenses/Outfit-OFL.txt).
+// The fonts, both under the SIL Open Font License (licenses/): Outfit for words, Barlow Semi Condensed for signs.
 compose.resources {
     packageOfResClass = "io.fitplatform.designsystem.resources"
     publicResClass = false

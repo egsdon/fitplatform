@@ -24,6 +24,15 @@ class TranslationsTest {
         assertTrue(english.isNotEmpty(), "No strings in ${File(dir, "values").absolutePath}")
     }
 
+    /** FitPlatform is only the code's name. */
+    @Test
+    fun theAppIsCalledStreetholdInEveryLanguage() {
+        val files = englishFiles.map { "en" to it } + translations()
+        val old = files.flatMap { (language, f) -> (strings(f) + plurals(f).mapValues { it.value.values.joinToString() }).filterValues { "FitPlatform" in it }.keys.map { "$language: $it" } }
+        assertTrue(old.isEmpty(), old.joinToString("\n"))
+        assertTrue(english["app_name"] == "Streethold")
+    }
+
     @Test
     fun eachNameIsUsedOnce() {
         val names = englishFiles.flatMap { f -> (strings(f).keys + plurals(f).keys).map { it to f.name } }

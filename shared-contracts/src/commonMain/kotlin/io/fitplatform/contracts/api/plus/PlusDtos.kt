@@ -18,7 +18,7 @@ enum class PlusPlan(val product: String, val price: String) {
 }
 
 /**
- * FitPlatform Plus: racing yourself, live runs, relays, bets, segments and the treasure run. Whoever starts something pays;
+ * FitPlatform Plus: racing yourself, live runs, relays and segments. Whoever starts something pays;
  * friends join in for free.
  */
 @Serializable

@@ -7,6 +7,8 @@ import io.fitplatform.contracts.api.friends.LiveAnswerDto
 import io.fitplatform.contracts.api.friends.LiveCheer
 import io.fitplatform.contracts.api.friends.LiveHeardDto
 import io.fitplatform.contracts.api.friends.LiveUpdateRequest
+import io.fitplatform.contracts.api.profile.UnitSystem
+import io.fitplatform.contracts.api.streets.RouteStreetDto
 import io.fitplatform.contracts.fit.TrackPoint
 import io.fitplatform.contracts.workout.StepDuration
 import io.fitplatform.contracts.workout.StepIntent
@@ -25,18 +27,26 @@ import io.fitplatform.domain.RunCue
 import io.fitplatform.domain.Strap
 import io.fitplatform.domain.WaitingRecording
 import io.fitplatform.shared.record.Effort
+import io.fitplatform.shared.record.Finished
 import io.fitplatform.shared.record.Fix
 import io.fitplatform.shared.record.Gps
 import io.fitplatform.shared.record.HeartStrap
 import io.fitplatform.shared.record.RaceCue
 import io.fitplatform.shared.record.RaceTalk
 import io.fitplatform.shared.record.RecordPhase
+import io.fitplatform.shared.record.RecordState
+import io.fitplatform.shared.record.RecordViewModel
+import io.fitplatform.shared.record.RunNote
 import io.fitplatform.shared.record.RunRecorder
 import io.fitplatform.shared.record.RunVoice
 import io.fitplatform.shared.record.StrapState
 import io.fitplatform.shared.record.Tracker
+import io.fitplatform.shared.record.Turn
+import io.fitplatform.shared.record.WayState
+import io.fitplatform.shared.record.WayTurn
 import io.fitplatform.shared.record.effort
 import io.fitplatform.shared.record.heartRateIn
+import io.fitplatform.shared.record.runNote
 import kotlin.math.abs
 import kotlin.math.roundToInt
 import kotlin.test.Test
@@ -47,14 +57,16 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlin.time.Clock
 import kotlin.time.Instant
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceTimeBy
+import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
-import kotlinx.datetime.LocalDate
+import kotlinx.coroutines.test.setMain
 
 private const val M = 1 / 111_194.93 // a metre in degrees of latitude
 
@@ -106,13 +118,14 @@ class RunRecorderTest {
         var ms = 1_000_000L
         var onFix: ((Fix) -> Unit)? = null
         var allowed = true
-        var held: Pair<String, Boolean>? = null
+        var held: RunNote? = null
+        var notes = 0
         override fun now() = ms
         override fun start(onFix: (Fix) -> Unit): Boolean = allowed.also { if (it) this.onFix = onFix }
         override fun stop() { onFix = null }
         var about: Pair<Double, Double>? = null
         override fun rough(onPlace: (Pair<Double, Double>) -> Unit) { about?.let(onPlace) }
-        override fun hold(distance: String, paused: Boolean) { held = distance to paused }
+        override fun hold(note: RunNote) { held = note; notes++ }
         override fun release() { held = null }
 
         private var place = 0.0
@@ -176,8 +189,6 @@ class RunRecorderTest {
         override suspend fun shout(liveId: String, cheer: LiveCheer) = error("unused")
         override suspend fun startRelay(legM: Int) = error("unused")
         override suspend fun stopRelay() = error("unused")
-        override suspend fun askBet(friendId: String, meters: Int, until: LocalDate) = error("unused")
-        override suspend fun answerBet(id: String, yes: Boolean) = error("unused")
     }
     private val gps = FakeGps()
     private val store = FakeStore()
@@ -199,6 +210,36 @@ class RunRecorderTest {
         r.start()
         gps.onFix!!(Fix(gps.ms + 1000, 44.81, 20.41, 300.0))
         assertEquals(0, store.open?.points?.size ?: 0)
+    }
+
+    @Test
+    fun the_lock_screen_says_how_far_how_fast_the_next_turn_and_how_far_round() = runTest {
+        val line = encodePolyline(listOf(44.8 to 20.45, 44.8 + 300 * M to 20.45, 44.8 + 300 * M to 20.455))
+        val r = recorder { it.english() }
+        r.followWay(line, listOf(RouteStreetDto(0, "Mill Street"), RouteStreetDto(300, "River Road")))
+        r.start()
+        gps.run(100)
+        runCurrent()
+        val note = gps.held!!
+        assertTrue(note.title.startsWith("0.3 km, 5:") && note.title.endsWith("/km"), note.title)
+        assertTrue(gps.notes < 60, "not at every step: ${gps.notes}")
+        r.pause()
+        runCurrent()
+        assertEquals("0.3 km", gps.held!!.title)
+        assertTrue(gps.held!!.paused)
+    }
+
+    @Test
+    fun the_note_names_the_street_of_the_next_turn_and_what_is_left() {
+        val way = WayState("", 1000.0, alongM = 250.0, next = WayTurn(370.0, Turn.LEFT, "River Road"))
+        val s = RecordState(phase = RecordPhase.RUNNING, distanceM = 250.0, speedMps = 3.0, way = way)
+        fun note(s: RecordState) = runNote(s, UnitSystem.METRIC).let { Triple(it.title.english(), it.text?.english(), it.left?.english()) }
+        assertEquals(Triple("0.3 km, 5:33 /km", "Left in 120 m, River Road", "750 m left"), note(s))
+        assertEquals("Right in 120 m", note(s.copy(way = way.copy(next = WayTurn(370.0, Turn.RIGHT)))).second)
+        assertEquals("Straight on", note(s.copy(way = way.copy(next = null))).second)
+        assertEquals("Off the route", note(s.copy(way = way.copy(off = true))).second)
+        assertEquals(Triple("0.3 km, 5:33 /km", null, null), note(s.copy(way = null)))
+        assertEquals(null, note(s.copy(way = way.copy(alongM = null))).third)
     }
 
     @Test
@@ -315,6 +356,29 @@ class RunRecorderTest {
     }
 
     @Test
+    fun the_page_shows_the_run_until_the_next_page_is_there() = runTest {
+        Dispatchers.setMain(StandardTestDispatcher(testScheduler))
+        try {
+            val vm = RecordViewModel(recorder(), YearProfiles(), FakeTraining(), settings, null)
+            vm.start()
+            gps.run(60)
+            vm.pause()
+            val far = vm.state.value.distanceM
+            assertTrue(far > 100)
+            vm.finish()
+            fun shown(run: RecordState) = Triple(run.distanceM, run.timerMs, vm.timerMs())
+            assertEquals(Triple(far, 60_000L, 60_000L), shown((vm.finished.value as Finished.Sending).run))
+            runCurrent()
+            val sent = vm.finished.value as Finished.Sent
+            assertEquals("run0", sent.activityId)
+            assertEquals(Triple(far, 60_000L, 60_000L), shown(sent.run))
+            assertEquals(0.0, vm.state.value.distanceM)
+        } finally {
+            Dispatchers.resetMain()
+        }
+    }
+
+    @Test
     fun without_a_connection_it_waits_and_goes_later() = runTest {
         server.online = false
         val r = recorder()
@@ -350,9 +414,11 @@ class RunRecorderTest {
         // 300 m north, then east: the phone runs straight on north.
         val line = "__mpGocy{B{O??wV"
         val r = recorder()
-        r.followWay(line)
+        r.followWay(line, listOf(RouteStreetDto(0, "Mill Street"), RouteStreetDto(300, "River Road")), listOf("River Road"))
         r.start()
-        gps.run(120)
+        gps.run(80)
+        assertEquals("River Road", r.state.value.way?.next?.street)
+        gps.run(40)
         runCurrent()
         assertTrue(store.open!!.guide!!.contains("way"))
         assertNotNull(r.state.value.way)
@@ -360,6 +426,7 @@ class RunRecorderTest {
         val again = recorder()
         again.catchUp()
         assertEquals(line, again.state.value.way?.line)
+        assertEquals(setOf("River Road"), again.state.value.way?.saves)
         assertNull(again.state.value.guide)
     }
 

@@ -1,30 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- German. What is left out here is the same as in values/strings.xml. -->
 <resources>
-    <string name="tab_progress">Fortschritt</string>
-    <string name="tab_home">Start</string>
     <string name="tab_me">Ich</string>
-    <string name="tab_record">Aufnehmen</string>
     <string name="home_no_plan_title">Noch kein Plan</string>
     <string name="home_no_plan_text">Erstelle einen Plan oder ein einzelnes Training.</string>
     <string name="home_rest_day_title">Ruhetag</string>
     <string name="home_nothing_today_title">Heute nichts geplant</string>
-    <plurals name="climb_catch">
-        <item quantity="one">%1$s Punkt bis %2$s</item>
-        <item quantity="other">%1$s Punkte bis %2$s</item>
-    </plurals>
-    <plurals name="climb_lead">
-        <item quantity="one">Du führst mit %1$s Punkt</item>
-        <item quantity="other">Du führst mit %1$s Punkten</item>
-    </plurals>
-    <string name="climb_level">Gleichauf mit %1$s</string>
-    <string name="climb_new_week">Der erste Lauf bringt die Führung</string>
-    <string name="climb_enough">Der heutige Lauf reicht.</string>
-    <plurals name="climb_days">
-        <item quantity="one">Letzter Tag.</item>
-        <item quantity="other">Noch %1$d Tage.</item>
-    </plurals>
-    <string name="climb_cheer">%1$s läuft gerade. Feuer an!</string>
     <string name="home_morning">%1$smorgen</string>
     <string name="home_afternoon">%1$snachmittag</string>
     <string name="home_evening">%1$sabend</string>
@@ -125,6 +106,7 @@
     <string name="progress_load_description">Fitness und Ermüdung, täglich. Heute: %1$s.</string>
     <string name="progress_today">Heute</string>
     <string name="progress_load_note">Aus deiner Herzfrequenz berechnet. Eine Form unter null heißt, du bist müde.</string>
+    <string name="progress_hills">%1$s pro Woche, von %2$s bis %3$s</string>
     <string name="progress_vo2max_description">VO₂max pro Woche, von %1$s bis %2$s.</string>
     <string name="progress_week_of">Woche vom %1$s</string>
     <string name="progress_records">Rekorde</string>
@@ -165,6 +147,11 @@
     <string name="share_picture">Bild dieses Laufs</string>
     <string name="share_as_picture">Bild</string>
     <string name="film_replay">Diesen Lauf nochmal abspielen</string>
+    <string name="eyes_see">Mit deinen Augen sehen</string>
+    <string name="eyes_first_person">Ich-Perspektive</string>
+    <string name="eyes_ahead">%1$s: %2$s voraus</string>
+    <string name="eyes_behind">%1$s: %2$s zurück</string>
+    <string name="eyes_place">Stelle im Lauf</string>
     <string name="film_play_again">Tippe, um es nochmal abzuspielen.</string>
     <string name="film_making">Video wird erstellt: %1$s</string>
     <string name="film_failed">Das Video ging nicht. Versuch's nochmal.</string>
@@ -209,23 +196,17 @@
     <string name="notify_weekly_text">Die letzte Woche in einer Zeile</string>
     <string name="notify_rival">Dein Rivale</string>
     <string name="notify_rival_text">Wenn er dich überholt</string>
-    <string name="notify_birthdays">Geburtstage</string>
-    <string name="notify_birthdays_text">Deiner und die deiner Freunde</string>
-    <string name="birthday_happy">Alles Gute zum Geburtstag, %1$s!</string>
-    <string name="birthday_own">Kuchen zählt heute als Kohlenhydrate.</string>
-    <string name="birthday_own_plain">Hab einen tollen Tag.</string>
-    <string name="birthday_from">%1$s hat dir gratuliert.</string>
-    <string name="birthday_wished_you">%1$s hat dir zum Geburtstag gratuliert</string>
-    <string name="birthday_friend">%1$s hat Geburtstag</string>
-    <string name="birthday_friend_text">Schick einen Gruß.</string>
-    <string name="birthday_wish">Zum Geburtstag gratulieren</string>
-    <string name="birthday_sent">Du hast gratuliert.</string>
-    <string name="birthday_today">Heute Geburtstag</string>
     <string name="notify_streets">Deine Straßen</string>
-    <string name="notify_streets_text">Wenn jemand eine nimmt</string>
-    <string name="notify_streets_name">Melden, wenn eine Straße weg ist</string>
+    <string name="notify_streets_text">Wenn eine weg ist oder bald geht</string>
+    <string name="notify_streets_name">Über meine Straßen melden</string>
     <string name="notify_street_taken">%1$s hat %2$s genommen</string>
     <string name="notify_streets_taken">%1$d deiner Straßen wurden genommen</string>
+    <string name="notify_street_tonight">%1$s geht heute Nacht</string>
+    <string name="notify_street_tomorrow">%1$s geht morgen</string>
+    <string name="notify_street_days">%1$s geht in %2$d Tagen</string>
+    <string name="notify_street_threat">%1$s fehlt ein Lauf für %2$s</string>
+    <string name="notify_street_keep">Lauf sie, um sie zu behalten.</string>
+    <string name="notify_streets_going">%1$d deiner Straßen gehen bald</string>
     <plurals name="notify_street_back">
         <item quantity="one">%1$d Lauf holt sie zurück.</item>
         <item quantity="other">%1$d Läufe holen sie zurück.</item>
@@ -240,7 +221,7 @@
     <string name="notify_week_title">Letzte Woche: %1$s</string>
     <string name="reminder_time">Uhrzeit</string>
     <string name="reminder_note">Neue Läufe werden ab und zu geprüft, auch bei geschlossener App.</string>
-    <string name="reminder_denied">Mitteilungen sind für FitPlatform aus. Schalte sie in den Handy-Einstellungen ein.</string>
+    <string name="reminder_denied">Mitteilungen sind für Streethold aus. Schalte sie in den Handy-Einstellungen ein.</string>
     <string name="race_today">Renntag</string>
     <string name="race_tomorrow">Morgen</string>
     <string name="race_over">Rennen geschafft</string>
@@ -273,8 +254,6 @@
     <string name="race_tip_morning">Iss drei Stunden vorher und starte ruhig.</string>
     <string name="race_runs_left">Läufe übrig</string>
     <string name="race_see_plan">Plan ansehen</string>
-    <string name="best_time">Beste Laufzeit</string>
-    <string name="best_time_other">Um %1$s</string>
     <string name="best_now">Jetzt</string>
     <string name="best_dry">Trocken</string>
     <string name="best_rain">Regen</string>
@@ -286,7 +265,8 @@
     <string name="reminder_best">Am besten um %1$s: %2$s.</string>
     <string name="reminder_title">Heute: %1$s</string>
     <string name="widget_not_saved_title">Noch nicht gespeichert</string>
-    <string name="widget_not_saved_text">Öffne FitPlatform einmal.</string>
+    <string name="widget_not_saved_text">Öffne Streethold einmal.</string>
+    <string name="widget_sign">%1$s geht bald</string>
     <string name="shoes_heading">Schuhe</string>
     <string name="streets_title">Deine Stadt</string>
     <string name="streets_of_town">der Straßen gelaufen</string>
@@ -312,13 +292,18 @@
     <string name="record_walk">Gehen</string>
     <string name="record_ride">Radfahren</string>
     <string name="record_allow">Standort erlauben</string>
-    <string name="record_refused">Erlaube FitPlatform den genauen Standort in den Handy-Einstellungen.</string>
+    <string name="record_refused">Erlaube Streethold den genauen Standort in den Handy-Einstellungen.</string>
     <string name="record_finding">Du wirst gesucht</string>
     <string name="record_paused">Pausiert</string>
     <string name="record_time">Zeit</string>
     <string name="record_now">jetzt, %1$s</string>
     <string name="record_average">Schnitt, %1$s</string>
     <string name="record_resume">Weiter</string>
+    <string name="record_lock">Seite sperren</string>
+    <string name="record_unlock">Zum Entsperren halten</string>
+    <string name="record_show_map">Karte zeigen</string>
+    <string name="record_show_road">Straße zeigen</string>
+    <string name="way_saves">Rettet diese Straße</string>
     <string name="record_finish">Beenden</string>
     <string name="record_discard">Verwerfen</string>
     <string name="record_discard_title">Diese Aufnahme verwerfen?</string>
@@ -342,7 +327,7 @@
     <string name="record_strap_title">Brustgurt</string>
     <string name="record_strap_looking">Leg ihn an. Er erscheint hier.</string>
     <string name="record_strap_off">Schalte Bluetooth ein, um ihn zu finden.</string>
-    <string name="record_strap_refused">Erlaube FitPlatform Bluetooth in den Handy-Einstellungen.</string>
+    <string name="record_strap_refused">Erlaube Streethold Bluetooth in den Handy-Einstellungen.</string>
     <string name="record_strap_forget">Vergessen</string>
     <string name="record_next">Nächster</string>
     <string name="record_then">Dann %1$s</string>
@@ -410,7 +395,6 @@
     <string name="way_find">Geh zur weißen Linie</string>
     <string name="record_card_running">Aufnahme, %1$s</string>
     <string name="record_card_paused">Pausiert, %1$s</string>
-    <string name="record_card_line">Beenden oder weiterlaufen</string>
     <plurals name="record_waiting">
         <item quantity="one">%1$d Aufnahme wartet auf eine Verbindung.</item>
         <item quantity="other">%1$d Aufnahmen warten auf eine Verbindung.</item>
@@ -489,7 +473,6 @@
         <item quantity="other">%1$d Läufe</item>
     </plurals>
     <string name="recovery_weight">Gewicht</string>
-    <string name="progress_records_note">Dein schnellster Abschnitt in einem Lauf draußen. Laufband zählt nicht.</string>
     <string name="progress_hours">Stunden</string>
     <string name="progress_this_week">diese Woche</string>
     <string name="progress_in_a_row">jetzt in Folge</string>
@@ -508,6 +491,8 @@
     <string name="vo2max_add_you">Trag unter Ich Geburtsdatum und Geschlecht ein, um deine Stufe zu sehen.</string>
     <string name="auth_email">E-Mail</string>
     <string name="auth_password">Passwort</string>
+    <string name="first_title">Deine Stadt ist dunkel</string>
+    <string name="first_text">Lauf, um sie zu erleuchten.</string>
     <string name="sign_in_title">Willkommen zurück</string>
     <string name="sign_in_subtitle">Melde dich an, um dein Training zu sehen.</string>
     <string name="sign_in">Anmelden</string>
@@ -643,6 +628,15 @@
     <string name="calendar_not_saved_week">Diese Woche braucht beim ersten Öffnen eine Verbindung.</string>
     <string name="calendar_not_saved_month">Dieser Monat braucht beim ersten Öffnen eine Verbindung.</string>
     <string name="plan_start_title">Was ist dein nächstes Ziel?</string>
+    <string name="plan_lit_of">%1$s von %2$s erleuchtet</string>
+    <string name="plan_lit">%1$s erleuchtet</string>
+    <string name="plan_to_light">%1$s zu erleuchten</string>
+    <string name="plan_window_km">Ein Fenster für jeden Kilometer.</string>
+    <string name="plan_window_mile">Ein Fenster für jede Meile.</string>
+    <string name="plan_today">Heute: %1$s</string>
+    <string name="plan_up_the_road">Die Straße hinauf</string>
+    <string name="plan_race_week">Rennwoche</string>
+    <string name="plan_back_to_week">Zurück zur Woche</string>
     <string name="plan_coming_up">Demnächst</string>
     <string name="calendar_your_plans">Deine Pläne</string>
     <string name="calendar_plan_until">Bis %1$s</string>
@@ -652,7 +646,6 @@
     <string name="calendar_nothing_planned">Nichts geplant</string>
     <string name="calendar_plan_start">Planstart</string>
     <string name="year_ready">Dein %1$s ist fertig</string>
-    <string name="first_week">Deine erste Woche</string>
     <string name="week_done_title">Woche %1$d geschafft</string>
     <plurals name="week_done_runs">
         <item quantity="one">%1$d von %2$d Lauf</item>
@@ -665,7 +658,6 @@
     <string name="week_tip_all">Alle Läufe geschafft. Weiter so.</string>
     <string name="calendar_plan_starts">Dein Plan startet am %1$s.</string>
     <string name="calendar_run_may_match">Ein Lauf könnte zu diesem Training passen. Tippe zum Prüfen.</string>
-    <string name="calendar_mode_week">Woche</string>
     <string name="calendar_mode_month">Monat</string>
     <string name="calendar_mark_done">Geschafft</string>
     <string name="calendar_mark_planned">Geplant</string>
@@ -905,7 +897,6 @@
     <string name="calendar_mark_not_run">Kein Lauf</string>
     <string name="calendar_not_in_plan">nicht im Plan</string>
     <string name="calendar_week_of">Woche %1$d von %2$d</string>
-    <string name="calendar_plan_week">%1$s, Woche %2$d von %3$d</string>
     <string name="plan_paused_since_short">Pausiert seit %1$s</string>
     <string name="plan_race_on">Rennen am %1$s</string>
     <string name="workout_chart">Das Ziel jedes Schritts, und was du gelaufen bist</string>
@@ -1260,7 +1251,7 @@
     <string name="season_congrats">Glückwunsch, %1$s!</string>
     <string name="season_finished_in">Du hast die Saison %1$s als %2$s beendet.</string>
     <string name="season_friends">Unter Freunden</string>
-    <string name="season_share">Ich habe die Saison auf FitPlatform als %1$s beendet: %2$s in %3$s.</string>
+    <string name="season_share">Ich habe die Saison auf Streethold als %1$s beendet: %2$s in %3$s.</string>
     <string name="season_new">Alle fangen jetzt neu an. Eine neue Saison läuft.</string>
     <string name="rank_weeks">Letzte %1$d Wochen</string>
     <string name="rank_today">Heute</string>
@@ -1293,8 +1284,6 @@
     <string name="home_start_run">Lauf starten</string>
     <string name="home_first_run">Lauf aufnehmen</string>
     <string name="friends_title">Freunde</string>
-    <string name="friends_place">Platz %1$d von %2$d diese Woche</string>
-    <string name="friends_week">Punkte dieser Woche</string>
     <string name="friends_note">Freunde sind zwei, die einander folgen.</string>
     <string name="friends_none_title">Noch keine Freunde hier</string>
     <string name="friends_none_text">Schick jemandem einen Code und lauft um Punkte.</string>
@@ -1330,8 +1319,6 @@
     <string name="friends_cheer">Jubeln</string>
     <string name="friends_cheer_count">Jubeln %1$d</string>
     <string name="friends_cheered">%1$s jubelt</string>
-    <string name="friends_share_birthday">Freunde erfahren von meinem Geburtstag</string>
-    <string name="friends_share_birthday_text">Nur den Tag, nie mein Alter</string>
     <string name="friends_share_race">Freunde können gegen meine Läufe antreten</string>
     <string name="friends_share_race_text">Sie sehen den Weg, aber nicht nahe Start und Ziel</string>
     <string name="friends_say">Kommentieren</string>
@@ -1373,8 +1360,6 @@
     <string name="battle_lost">%1$s hat gewonnen</string>
     <string name="battle_draw">Unentschieden mit %1$s</string>
     <string name="settings_watch">Uhr</string>
-    <string name="progress_explore">Entdecken</string>
-    <string name="progress_so_far">Bisher</string>
     <string name="challenges_title">Aufgaben dieser Woche</string>
     <string name="challenge_days">An %1$d Tagen laufen</string>
     <string name="challenge_minutes">Insgesamt %1$d Minuten laufen</string>
@@ -1384,42 +1369,9 @@
     <string name="challenge_weekend">Ein Lauf am Wochenende</string>
     <string name="challenge_so_far">%1$d von %2$d</string>
     <string name="challenge_done">geschafft, %1$s</string>
-    <string name="easy_card">Deine Karte für diesen Lauf</string>
-    <string name="easy_card_rest">Deine Karte für einen Ruhetag</string>
-    <string name="easy_card_turn">Tippe, um sie umzudrehen.</string>
-    <string name="easy_talk">Langsam genug, um die ganze Zeit zu reden.</string>
-    <string name="easy_orange">Mach ein Foto von etwas Orangem.</string>
-    <string name="easy_quiet">Heute keine Musik.</string>
-    <string name="easy_new_street">Bieg in eine Straße ein, die du nie gelaufen bist.</string>
-    <string name="easy_hello">Grüß drei Leute.</string>
-    <string name="easy_no_pace">Schau erst am Ende auf dein Tempo.</string>
-    <string name="easy_view">Finde die beste Aussicht in deiner Nähe.</string>
-    <string name="easy_dogs">Zähl die Hunde.</string>
-    <string name="easy_slower">Hör langsamer auf, als du angefangen hast.</string>
-    <string name="easy_nose">Fünf Minuten nur durch die Nase atmen.</string>
-    <string name="easy_backwards">Deine übliche Strecke, andersherum.</string>
-    <string name="easy_hill">Lächle jeden Hügel hinauf.</string>
-    <string name="rest_stretch">Dehn dich zehn Minuten.</string>
-    <string name="rest_legs_up">Zehn Minuten Beine hoch.</string>
-    <string name="rest_bed">Eine halbe Stunde früher ins Bett.</string>
-    <string name="rest_walk">Ein langsamer Spaziergang ohne Handy.</string>
-    <string name="rest_call">Ruf jemanden an, den du vermisst.</string>
-    <string name="rest_shoes">Putz deine Laufschuhe.</string>
-    <string name="then_title">Damals und heute</string>
-    <string name="then_line">deine letzten vier Wochen neben früheren</string>
-    <string name="then_now">Jetzt</string>
-    <string name="then_three_months">Vor 3 Monaten</string>
-    <string name="then_six_months">Vor 6 Monaten</string>
-    <string name="then_year">Vor einem Jahr</string>
-    <string name="then_two_years">Vor 2 Jahren</string>
     <string name="then_distance">Distanz</string>
     <string name="then_time">Zeit</string>
     <string name="then_runs">Läufe</string>
-    <string name="then_longest">Längster Lauf</string>
-    <string name="then_pace">Tempo im Schnitt</string>
-    <string name="then_heart">Herzfrequenz im Schnitt</string>
-    <string name="then_none_title">Noch nichts zu vergleichen</string>
-    <string name="then_none_text">Läufe von vor drei Monaten erscheinen hier.</string>
     <string name="ghost_best">dein Bestes</string>
     <string name="ghost_best_first">Dein Bestes</string>
     <string name="ghost_own">Hier gegen dein Bestes laufen</string>
@@ -1443,37 +1395,6 @@
     <string name="relay_stop">Staffel stoppen</string>
     <string name="relay_stop_text">Die gelaufenen Abschnitte sind dann für alle weg.</string>
     <string name="relay_stop_ok">Stoppen</string>
-    <string name="bet_title">Wetten</string>
-    <string name="bet_ask">Dagegen wetten</string>
-    <string name="bet_new">Wette gegen %1$s</string>
-    <string name="bet_text">Wer es zuerst läuft, gewinnt. Der andere trägt eine Woche ein albernes Abzeichen.</string>
-    <string name="bet_send">Wetten</string>
-    <string name="bet_distance">Distanz</string>
-    <string name="bet_day">Letzter Tag</string>
-    <string name="bet_by">%1$s bis %2$s</string>
-    <string name="bet_waiting">Warten auf %1$s</string>
-    <string name="bet_invited">%1$s wettet gegen dich</string>
-    <string name="bet_won">Du warst vor %1$s bei %2$s</string>
-    <string name="bet_lost">%1$s war vor dir bei %2$s</string>
-    <string name="bet_both_lost">Weder du noch %1$s seid %2$s gelaufen</string>
-    <string name="badge_snail">trägt die Schnecke</string>
-    <string name="badge_sloth">trägt das Faultier</string>
-    <string name="badge_sofa">trägt das Sofa</string>
-    <string name="badge_turtle">trägt die Schildkröte</string>
-    <string name="town_treasure">Schatzlauf</string>
-    <string name="town_treasure_text">Irgendwo in diesem Kreis. Er schrumpft jeden Tag.</string>
-    <string name="town_treasure_first">Du warst zuerst da.</string>
-    <string name="town_treasure_found">Du hast ihn gefunden.</string>
-    <string name="town_treasure_by">Gefunden von %1$s</string>
-    <string name="town_treasure_map">Karte, wo der Schatz ist</string>
-    <plurals name="town_treasure_days">
-        <item quantity="one">noch %1$d Tag</item>
-        <item quantity="other">noch %1$d Tage</item>
-    </plurals>
-    <plurals name="town_trophies">
-        <item quantity="one">Einmal Erster</item>
-        <item quantity="other">%1$d Mal Erster</item>
-    </plurals>
     <string name="town_segments">Abschnitte</string>
     <string name="town_segments_none">Wähle einen auf der Seite eines Laufs in der Stadt.</string>
     <string name="town_segment">Abschnitt</string>
@@ -1509,6 +1430,16 @@
     <string name="plus_give_text">Es ist kostenlos, einmal im Monat.</string>
     <string name="plus_give_ok">Schenken</string>
     <string name="plus_given">%1$s hat Plus für einen Monat.</string>
+    <string name="feed_alone">Ihre Läufe erscheinen hier</string>
+    <string name="town_hold_plus">Halte diese Straßen</string>
+    <string name="plus_unlock">Mit Plus freischalten</string>
+    <string name="rank_yours">Dein Rang</string>
+    <string name="plus_territory">Gebiet</string>
+    <string name="plus_territory_line">Halte Straßen und nimm sie anderen ab</string>
+    <string name="plus_loops">Läufe durch die Stadt</string>
+    <string name="plus_loops_line">Runden, die deine Straßen retten oder neue finden</string>
+    <string name="plus_ranks">Ränge</string>
+    <string name="plus_ranks_line">Steig auf, Saison für Saison, auch in deiner Stadt</string>
     <string name="plus_self">Lauf gegen dich selbst</string>
     <string name="plus_self_line">Dein bester Lauf auf einer Strecke läuft mit</string>
     <string name="plus_live">Live-Läufe</string>
@@ -1517,11 +1448,7 @@
     <string name="plus_relay_line">Jeder einen Abschnitt, eine Zeit zusammen</string>
     <string name="plus_segments">Abschnitte</string>
     <string name="plus_segments_line">Die Schnellsten auf jeder Straße der Stadt</string>
-    <string name="plus_bets">Wetten</string>
-    <string name="plus_bets_line">Wer verliert, trägt ein albernes Abzeichen</string>
-    <string name="plus_treasure">Schatzlauf</string>
-    <string name="plus_treasure_line">Jede Woche ein neuer versteckter Ort in der Stadt</string>
-    <string name="plus_friends_free">Freunde machen bei deinen Wetten und Staffeln kostenlos mit.</string>
+    <string name="plus_friends_free">Freunde machen bei deinen Staffeln kostenlos mit.</string>
     <string name="plus_get">Plus holen</string>
     <string name="plus_try">%1$s gratis testen</string>
     <string name="plus_after_trial">Kostenlos bis %1$s, dann %2$s, bis du im Store kündigst.</string>
@@ -1540,10 +1467,10 @@
     <string name="legal_rules">Regeln der Community</string>
     <string name="legal_blocked">Blockierte Personen</string>
     <string name="legal_software">Open-Source-Software</string>
-    <string name="legal_health">FitPlatform ist kein ärztlicher Rat. Frag ärztlich nach, bevor du dein Training beginnst oder änderst.</string>
+    <string name="legal_health">Streethold ist kein ärztlicher Rat. Frag ärztlich nach, bevor du dein Training beginnst oder änderst.</string>
     <string name="agree_title">Bevor du läufst</string>
     <string name="agree_terms">Ich bin mindestens 16 und stimme den Bedingungen und den Regeln der Community zu</string>
-    <string name="agree_health">FitPlatform darf meine Gesundheitsdaten, etwa die Herzfrequenz, nutzen, um mein Training zu zeigen und zu planen</string>
+    <string name="agree_health">Streethold darf meine Gesundheitsdaten, etwa die Herzfrequenz, nutzen, um mein Training zu zeigen und zu planen</string>
     <string name="agree_go">Zustimmen und weiter</string>
     <string name="safety_open">Melden oder blockieren</string>
     <string name="safety_what">Was stimmt nicht?</string>
@@ -1602,6 +1529,16 @@
     <string name="arrived_done">Stark gemacht!</string>
     <string name="arrived_see">Ansehen</string>
     <string name="arrived_add">Foto dazu</string>
+    <plurals name="after_took">
+        <item quantity="one">Du hast eine Straße erobert</item>
+        <item quantity="other">Du hast %1$d Straßen erobert</item>
+    </plurals>
+    <string name="after_also_saved">Und %1$s gerettet</string>
+    <string name="after_saved">Du hast %1$s gerettet</string>
+    <string name="after_share">Teilen</string>
+    <string name="after_points">Punkte</string>
+    <string name="after_add">Titel oder Foto dazu</string>
+    <string name="after_whole">Der ganze Lauf</string>
     <string name="notify_arrivals_name">Melden, wenn ein Lauf ankommt</string>
     <string name="feed_hidden">Nicht im Feed</string>
     <string name="feed_put_back">Zurück in den Feed</string>
@@ -1631,7 +1568,7 @@
     <string name="notify_follows">Follower</string>
     <string name="notify_follows_text">Wenn dir jemand folgt oder folgen möchte</string>
     <string name="notify_follows_name">Neue Follower melden</string>
-    <string name="friends_share_link">Lauf gegen mich auf FitPlatform: %1$s</string>
+    <string name="friends_share_link">Lauf gegen mich auf Streethold: %1$s</string>
     <string name="privacy_photo">Andere sehen mein Bild</string>
     <string name="week_title">Deine letzte Woche</string>
     <string name="week_more">%1$s mehr als die Woche davor</string>
@@ -1640,7 +1577,7 @@
     <string name="week_days">Tag für Tag</string>
     <string name="week_rest">Ruhe</string>
     <string name="week_longest">Längster Lauf</string>
-    <string name="week_share">Meine Woche auf FitPlatform: %1$s in %2$s.</string>
+    <string name="week_share">Meine Woche auf Streethold: %1$s in %2$s.</string>
     <string name="award_title">Auszeichnungen</string>
     <string name="award_won">Unter Freunden gewonnen</string>
     <string name="award_you">Du</string>
@@ -1694,7 +1631,6 @@
     <string name="territory_rule">Ein Gebiet gehört, wer die meisten Straßen darin hält.</string>
     <string name="territory_you">Du</string>
     <string name="territory_ranking">Wer am meisten hält</string>
-    <string name="territory_risk_text">In Gefahr: %1$s</string>
     <string name="territory_map">Karte, wem welcher Teil der Stadt gehört</string>
     <string name="territory_offline">Die Karte braucht eine Verbindung</string>
     <string name="territory_way">Der Weg dorthin</string>
@@ -1731,7 +1667,7 @@
     <string name="move_defend">Deins, aber in Gefahr</string>
     <string name="move_take">%1$s liegt %2$s vorn</string>
     <string name="move_claim">Noch %1$s, dann ist es deins</string>
-    <string name="plus_card_line">Rennen gegen dich, Live-Läufe und mehr</string>
+    <string name="plus_card_line">Gebiet, Ränge, Live-Läufe und mehr</string>
     <string name="feed_me">%1$s (Ich)</string>
     <string name="replay_title">Freunde auf diesem Weg</string>
     <string name="replay_faster">Du warst %1$s schneller</string>
@@ -1762,4 +1698,73 @@
         <item quantity="one">vor %1$d Stunde</item>
         <item quantity="other">vor %1$d Stunden</item>
     </plurals>
+
+    <string name="tab_town">Stadt</string>
+    <string name="tab_people">Leute</string>
+    <string name="tab_you">Du</string>
+    <plurals name="town_hold">
+        <item quantity="one">Du hältst %1$d Straße</item>
+        <item quantity="other">Du hältst %1$d Straßen</item>
+    </plurals>
+    <plurals name="town_loose">
+        <item quantity="one">%1$d geht bald verloren.</item>
+        <item quantity="other">%1$d gehen bald verloren.</item>
+    </plurals>
+    <string name="town_picture">Deine Stadt von oben. Öffnet die Karte.</string>
+    <string name="sign_tonight">Heute noch deine</string>
+    <string name="town_usual_run">Dein üblicher Lauf</string>
+    <string name="town_saves">Diese Runde rettet %1$s.</string>
+    <string name="town_and_more">%1$s und %2$d weitere</string>
+    <string name="town_run_loop">Diese Runde laufen</string>
+    <string name="town_just_run">Einfach laufen</string>
+    <string name="town_best_time">Beste Zeit zum Laufen: %1$s, %2$s</string>
+    <string name="town_play_line">Sieh, wer welche Straße hält</string>
+    <string name="town_open_map">Karte öffnen</string>
+    <plurals name="street_days_ran">
+        <item quantity="one">Du bist sie an %1$d Tag gelaufen</item>
+        <item quantity="other">Du bist sie an %1$d Tagen gelaufen</item>
+    </plurals>
+    <string name="street_last_days">In den letzten 30 Tagen</string>
+    <plurals name="street_rival_needs">
+        <item quantity="one">%1$s braucht %2$d Lauf</item>
+        <item quantity="other">%1$s braucht %2$d Läufe</item>
+    </plurals>
+    <plurals name="street_you_need">
+        <item quantity="one">Du brauchst %1$d Lauf</item>
+        <item quantity="other">Du brauchst %1$d Läufe</item>
+    </plurals>
+    <string name="street_to_take">Um sie zu holen</string>
+    <string name="street_to_make">Dann gehört sie dir</string>
+    <string name="street_lamp_tonight">Die Lampe mit Ring geht heute aus, und die Straße mit ihr.</string>
+    <string name="street_offline">Für diese Straße braucht es eine Verbindung.</string>
+    <string name="you_runs">Deine Läufe</string>
+    <string name="you_this_year">%1$s dieses Jahr</string>
+    <string name="you_in_year">%1$s in %2$s</string>
+    <string name="you_no_stars">Noch keine Sterne</string>
+    <string name="you_no_stars_text">Jeder Lauf setzt einen an den Himmel.</string>
+    <string name="you_body">Körper</string>
+    <plurals name="you_stars">
+        <item quantity="one">Ein Lauf, ein Stern.</item>
+        <item quantity="other">%1$d Läufe, ein Stern für jeden.</item>
+    </plurals>
+    <string name="people_top">Der oberste Stock gehört dir</string>
+    <string name="people_second">Zweiter Stock von oben</string>
+    <string name="people_third">Dritter Stock von oben</string>
+    <string name="people_floor_from_top">%1$d. Stock von oben</string>
+    <string name="people_level">Gleichauf mit %1$s</string>
+    <string name="people_new_week">Der erste Lauf holt den obersten Stock</string>
+    <string name="people_alone">Platz für Freunde</string>
+    <plurals name="people_roof">
+        <item quantity="one">%1$s Punkt bis zum Dach %2$s.</item>
+        <item quantity="other">%1$s Punkte bis zum Dach %2$s.</item>
+    </plurals>
+    <string name="people_roof_from">ab %1$s</string>
+    <string name="people_to_let">Zu vermieten</string>
+    <string name="people_all_floors">Alle %1$d Stockwerke</string>
+    <string name="people_ran">lief am %1$s</string>
+    <string name="people_not_yet">diese Woche noch kein Lauf</string>
+    <string name="people_hidden">teilt die eigenen Läufe nicht</string>
+    <string name="people_crew">Crew, %1$s von %2$s</string>
+    <string name="live_so_far">%1$s bis jetzt</string>
+    <string name="live_shout">Zurufen</string>
 </resources>

@@ -7,7 +7,7 @@ import kotlinx.serialization.Serializable
 
 /** Someone among friends, yourself included. [points] are those of the last 28 days, [weekPoints] those since Monday. */
 @Serializable
-data class FriendDto(val id: String, val name: String, val points: Int, val weekPoints: Int, val you: Boolean = false, val badge: SillyBadge? = null, /** Today, for a friend who lets friends know. */ val birthday: Boolean = false, /** You wished them a happy one. */ val wished: Boolean = false, /** See [PersonRowDto.photo]. */ val photo: String? = null)
+data class FriendDto(val id: String, val name: String, val points: Int, val weekPoints: Int, val you: Boolean = false, /** See [PersonRowDto.photo]. */ val photo: String? = null, /** The days they ran this week, 1 for Monday to 7; null when they don't share their runs. */ val days: List<Int>? = null)
 
 /** [runners] are you and your friends, most points this week first. */
 @Serializable
@@ -34,17 +34,7 @@ data class FriendsDto(
     /** Friends out running now. */
     val live: List<LiveRunDto> = emptyList(),
     val relay: RelayDto? = null,
-    /** Those to answer first, then running, then lately decided. */
-    val bets: List<BetDto> = emptyList(),
-    /** Whether friends hear about your birthday; null without a birth date. */
-    val sharesBirthday: Boolean? = null,
-    /** Who wished you a happy birthday, today or yesterday. */
-    val wishes: List<String> = emptyList(),
 )
-
-/** `PUT /friends/birthday`. */
-@Serializable
-data class BirthdaySharingRequest(val sharing: Boolean)
 
 /** `GET /friends/season`: the season that ended last, by your clock. [runners] are you and your friends with points in it, the best first. */
 @Serializable

@@ -9,7 +9,10 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -24,9 +27,11 @@ import io.fitplatform.designsystem.FitSheet
 import io.fitplatform.designsystem.RowLine
 import io.fitplatform.designsystem.RowsCard
 import io.fitplatform.designsystem.SectionTitle
+import io.fitplatform.contracts.api.activity.Sport
 import io.fitplatform.domain.ActivitySummary
 import io.fitplatform.shared.Dates
 import io.fitplatform.shared.UiText
+import io.fitplatform.shared.eyes.EyesDialog
 import io.fitplatform.shared.film.FilmDialog
 import io.fitplatform.shared.film.rememberDuelScene
 import io.fitplatform.shared.resolve
@@ -159,14 +164,16 @@ internal fun RaceAgainstSheet(r: RouteRace, zone: TimeZone, thisYear: Int, onPic
 
 /** The race of this run against [state]'s, once it is loaded; before that, or when it can't be, a sheet says so. */
 @Composable
-internal fun DuelDialog(state: DuelState, run: ActivitySummary, units: UnitSystem, zone: TimeZone, thisYear: Int, onClose: () -> Unit) {
+internal fun DuelDialog(state: DuelState, run: ActivitySummary, units: UnitSystem, zone: TimeZone, thisYear: Int, onClose: () -> Unit, /** See `Features`. */ firstPerson: Boolean = false) {
     val duel = state.duel
     val other = state.friend ?: state.other?.let { RaceWords.date(day(it, zone), thisYear).resolve() }.orEmpty()
     if (duel != null) {
         val mine = if (state.friend != null) stringResource(Res.string.territory_you) else RaceWords.date(day(run, zone), thisYear).resolve()
         // Made to be shared: without where the runs start and end.
         val shown = remember(duel) { duel.withoutEnds() }
-        FilmDialog(rememberDuelScene(shown, mine, other, units), "race-${day(run, zone)}", onClose)
+        var eyes by remember(duel) { mutableStateOf(false) }
+        if (eyes) EyesDialog(duel.mine, units, onClose = { eyes = false }, friend = duel.other, name = other)
+        else FilmDialog(rememberDuelScene(shown, mine, other, units), "race-${day(run, zone)}", onEyes = if (firstPerson && run.sport == Sport.RUNNING) ({ eyes = true }) else null, onClose)
         return
     }
     FitSheet(stringResource(if (state.friend != null) Res.string.replay_title else Res.string.route_race), onClose, subtitle = state.error?.resolve() ?: other) {

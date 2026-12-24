@@ -14,6 +14,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -26,7 +27,6 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
-import io.fitplatform.contracts.api.friends.BetDto
 import io.fitplatform.contracts.api.friends.CrewBattleState
 import io.fitplatform.contracts.api.friends.FriendDto
 import io.fitplatform.contracts.api.friends.FriendRunDto
@@ -36,11 +36,9 @@ import io.fitplatform.contracts.api.friends.LiveCheer
 import io.fitplatform.contracts.api.friends.LiveRunDto
 import io.fitplatform.contracts.api.friends.RivalDto
 import io.fitplatform.contracts.api.profile.UnitSystem
-import io.fitplatform.designsystem.EmptyState
 import io.fitplatform.designsystem.FitBar
 import io.fitplatform.designsystem.FitCard
 import io.fitplatform.designsystem.FitColors
-import io.fitplatform.designsystem.FitIcons
 import io.fitplatform.designsystem.FitPage
 import io.fitplatform.designsystem.FitPrimaryButton
 import io.fitplatform.designsystem.FitRow
@@ -49,8 +47,6 @@ import io.fitplatform.designsystem.FitSheet
 import io.fitplatform.designsystem.FitTextButton
 import io.fitplatform.designsystem.FitTextField
 import io.fitplatform.designsystem.RowsCard
-import io.fitplatform.designsystem.SectionTitle
-import io.fitplatform.designsystem.SkyHills
 import io.fitplatform.designsystem.SmallNote
 import io.fitplatform.designsystem.part
 import io.fitplatform.domain.AppError
@@ -62,34 +58,22 @@ import io.fitplatform.domain.userMessage
 import io.fitplatform.shared.AppLinks
 import io.fitplatform.shared.ServerLinks
 import io.fitplatform.shared.UiText
+import io.fitplatform.shared.activities.ActivityFormat
 import io.fitplatform.shared.calendar.ConfirmDialog
+import io.fitplatform.shared.calendar.dayNumber
 import io.fitplatform.shared.plus.PlusBook
 import io.fitplatform.shared.progress.RecoveryFormat
-import io.fitplatform.shared.rank.RankBadge
-import io.fitplatform.shared.rank.RankMath
+import io.fitplatform.shared.rank.RankBook
+import io.fitplatform.shared.rank.RankNow
 import io.fitplatform.shared.record.RunRecorder
-import io.fitplatform.shared.reminders.BirthdayNews
 import io.fitplatform.shared.reminders.RivalNews
 import io.fitplatform.shared.reminders.RivalNoteRow
+import io.fitplatform.shared.resolve
 import io.fitplatform.shared.resources.Res
 import io.fitplatform.shared.resources.action_try_again
 import io.fitplatform.shared.resources.battle_invited
-import io.fitplatform.shared.resources.bet_ask
-import io.fitplatform.shared.resources.birthday_today
-import io.fitplatform.shared.resources.birthday_wish
-import io.fitplatform.shared.resources.crew_text
+import io.fitplatform.shared.resources.board_title
 import io.fitplatform.shared.resources.crew_title
-import io.fitplatform.shared.resources.friends_share_link
-import io.fitplatform.shared.resources.people_find
-import io.fitplatform.shared.resources.person_open
-import io.fitplatform.shared.resources.plus_give
-import io.fitplatform.shared.resources.plus_give_ok
-import io.fitplatform.shared.resources.plus_give_text
-import io.fitplatform.shared.resources.plus_give_title
-import io.fitplatform.shared.resources.plus_given
-import io.fitplatform.shared.resources.privacy_title
-import io.fitplatform.shared.resources.rival_ahead
-import io.fitplatform.shared.resources.rival_behind
 import io.fitplatform.shared.resources.duel_even
 import io.fitplatform.shared.resources.duel_title
 import io.fitplatform.shared.resources.duel_weeks
@@ -102,36 +86,44 @@ import io.fitplatform.shared.resources.friends_drop_rival
 import io.fitplatform.shared.resources.friends_have_code
 import io.fitplatform.shared.resources.friends_invite
 import io.fitplatform.shared.resources.friends_make_rival
-import io.fitplatform.shared.resources.friends_none_text
-import io.fitplatform.shared.resources.friends_none_title
 import io.fitplatform.shared.resources.friends_note
-import io.fitplatform.shared.resources.friends_place
 import io.fitplatform.shared.resources.friends_remove
 import io.fitplatform.shared.resources.friends_remove_text
 import io.fitplatform.shared.resources.friends_remove_title
 import io.fitplatform.shared.resources.friends_send
-import io.fitplatform.shared.resources.friends_title
-import io.fitplatform.shared.resources.friends_week
+import io.fitplatform.shared.resources.friends_share_link
+import io.fitplatform.shared.resources.people_all_floors
+import io.fitplatform.shared.resources.people_crew
+import io.fitplatform.shared.resources.people_find
+import io.fitplatform.shared.resources.person_open
+import io.fitplatform.shared.resources.plus_give
+import io.fitplatform.shared.resources.plus_give_ok
+import io.fitplatform.shared.resources.plus_give_text
+import io.fitplatform.shared.resources.plus_give_title
+import io.fitplatform.shared.resources.plus_given
+import io.fitplatform.shared.resources.privacy_title
+import io.fitplatform.shared.resources.rival_ahead
+import io.fitplatform.shared.resources.rival_behind
 import io.fitplatform.shared.resources.safety_open
+import io.fitplatform.shared.resources.tab_people
 import io.fitplatform.shared.safety.Other
 import io.fitplatform.shared.safety.SafetySheet
 import io.fitplatform.shared.ui.BackButton
-import io.fitplatform.shared.ui.SkyLineText
-import io.fitplatform.shared.ui.SkyTitle
-import io.fitplatform.shared.ui.SkyTop
+import io.fitplatform.shared.ui.PageTitle
 import io.fitplatform.shared.ui.TestTags
 import io.fitplatform.shared.ui.loadingPart
 import io.fitplatform.shared.ui.messagePart
 import io.fitplatform.shared.uiText
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
-import kotlinx.datetime.LocalDate
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.koinInject
 import org.koin.compose.viewmodel.koinViewModel
@@ -156,14 +148,16 @@ data class FriendsState(
     val raceReady: Boolean = false,
 )
 
-class FriendsViewModel(private val repo: FriendsRepository, profiles: ProfileRepository? = null, news: RivalNews? = null, private val recorder: RunRecorder? = null, private val games: FriendGamesRepository? = null, birthdays: BirthdayNews? = null) : ViewModel() {
+class FriendsViewModel(private val repo: FriendsRepository, profiles: ProfileRepository? = null, news: RivalNews? = null, private val recorder: RunRecorder? = null, private val games: FriendGamesRepository? = null, ranks: RankBook? = null) : ViewModel() {
     private val _state = MutableStateFlow(FriendsState())
     val state: StateFlow<FriendsState> = _state.asStateFlow()
+
+    /** What you climb to without friends. */
+    val rank: StateFlow<RankNow?> = ranks?.observe()?.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null) ?: MutableStateFlow(null)
 
     init {
         // Seen here, so no note about it later.
         if (news != null) viewModelScope.launch { _state.map { it.friends }.filterNotNull().distinctUntilChanged().collect { news.seenInApp(it.rival) } }
-        if (birthdays != null) viewModelScope.launch { _state.map { it.friends }.filterNotNull().distinctUntilChanged().collect { birthdays.seenInApp(it) } }
         if (profiles != null) viewModelScope.launch { profiles.observe().collect { p -> if (p != null) _state.update { it.copy(units = p.unitSystem) } } }
     }
 
@@ -204,10 +198,6 @@ class FriendsViewModel(private val repo: FriendsRepository, profiles: ProfileRep
     fun shout(run: LiveRunDto, cheer: LiveCheer) = play({ shout(run.id, cheer) })
     fun startRelay(legM: Int) = play({ startRelay(legM) })
     fun stopRelay() = play({ stopRelay() })
-    fun shareBirthday(on: Boolean) = play({ shareBirthday(on) })
-    fun wish(friend: FriendDto) = play({ wish(friend.id) })
-    fun askBet(friend: FriendDto, meters: Int, until: LocalDate) = play({ askBet(friend.id, meters, until) })
-    fun answerBet(bet: BetDto, yes: Boolean) = play({ answerBet(bet.id, yes) })
 
     private fun play(call: suspend FriendGamesRepository.() -> Outcome<FriendsDto>) {
         val games = games ?: return
@@ -269,21 +259,18 @@ class FriendsViewModel(private val repo: FriendsRepository, profiles: ProfileRep
     }
 }
 
-/** Place among friends by [points]; those with the same share one. */
-internal fun placeOf(f: FriendDto, all: List<FriendDto>): Int = 1 + all.count { it.weekPoints > f.weekPoints }
-
-/** You and your friends by this week's points, and the codes that bring more of them. */
+/** You and your friends as one house, and what else there is to do together. */
 @Composable
-fun FriendsScreen(onBack: () -> Unit, onFindPeople: () -> Unit, onOpenPerson: (String) -> Unit, onOpenPrivacy: () -> Unit, onOpenCrew: () -> Unit) {
+fun FriendsScreen(onBack: () -> Unit, onFindPeople: () -> Unit, onOpenPerson: (String) -> Unit, onOpenPrivacy: () -> Unit, onOpenCrew: () -> Unit, onOpenBoard: () -> Unit, onOpenRank: () -> Unit) {
     val vm = koinViewModel<FriendsViewModel>()
     val s by vm.state.collectAsStateWithLifecycle()
     val share = rememberTextSharer()
     var removing by remember { mutableStateOf<FriendDto?>(null) }
     var picked by remember { mutableStateOf<FriendDto?>(null) }
     var other by remember { mutableStateOf<Other?>(null) }
-    var betting by remember { mutableStateOf<FriendDto?>(null) }
     val plus = koinInject<PlusBook>()
     val plusNow by plus.state.collectAsStateWithLifecycle()
+    val locked by plus.locked.collectAsStateWithLifecycle()
     var giving by remember { mutableStateOf<FriendDto?>(null) }
     var given by remember { mutableStateOf<Pair<UiText, Boolean>?>(null) }
     val scope = rememberCoroutineScope()
@@ -300,17 +287,14 @@ fun FriendsScreen(onBack: () -> Unit, onFindPeople: () -> Unit, onOpenPerson: (S
         AppLinks.inviteTaken()
     }
     val runners = s.friends?.runners.orEmpty()
-    val me = runners.firstOrNull { it.you }
     val alone = runners.size < 2
+    val rank by vm.rank.collectAsStateWithLifecycle()
+    var allFloors by rememberSaveable { mutableStateOf(false) }
+    val house = remember(s.friends, allFloors) { s.friends?.let { peopleHouse(it, allFloors) } }
     FitPage(
         sky = true,
-        top = {
-            SkyTop(hills = SkyHills.plain(), room = 120.dp) {
-                SkyTitle(stringResource(Res.string.friends_title))
-                if (me != null && !alone) SkyLineText(stringResource(Res.string.friends_place, placeOf(me, runners), runners.size))
-            }
-        },
-        bar = { BackButton(onBack) },
+        top = { PeopleHouseTop(s.friends, house, rank, locked, { id -> picked = runners.firstOrNull { it.id == id } }, vm::invite, onOpenRank) },
+        bar = { BackButton(onBack); PageTitle(stringResource(Res.string.tab_people)) },
         refreshing = s.busy && s.friends != null,
         onRefresh = vm::refresh,
     ) {
@@ -320,58 +304,34 @@ fun FriendsScreen(onBack: () -> Unit, onFindPeople: () -> Unit, onOpenPerson: (S
             if (s.busy) loadingPart() else part(key = "again") { FitSecondaryButton(stringResource(Res.string.action_try_again), vm::refresh, Modifier.fillMaxWidth()) }
             return@FitPage
         }
-        if (alone) {
-            part(key = "alone") { EmptyState(FitIcons.Medal, stringResource(Res.string.friends_none_title), stringResource(Res.string.friends_none_text)) }
-        } else {
-            s.friends?.live.orEmpty().forEach { run -> part(key = "live-${run.id}") { LiveCard(run, s.units, s.busy, vm::shout, Modifier.padding(bottom = 14.dp)) } }
-            s.friends?.rival?.let { r -> part(key = "duel") { Column(Modifier.padding(bottom = 22.dp)) { DuelCard(r); RivalNoteRow(r.name, Modifier.padding(top = 10.dp)) } } }
-            part(key = "week") {
-                SectionTitle(stringResource(Res.string.friends_week))
-                RowsCard(
-                    runners.map { f ->
-                        @Composable {
-                            val rank = RankMath.at(f.points)
-                            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                                Text("${placeOf(f, runners)}", Modifier.widthIn(min = 22.dp), style = MaterialTheme.typography.titleMedium, color = FitColors.Muted)
-                                PersonAvatar(f.id, f.name, f.photo, 40.dp)
-                                RankBadge(rank?.tier, rank?.division, size = 28.dp)
-                                FitRow(
-                                    f.name, Modifier.weight(1f), remark = if (f.birthday) stringResource(Res.string.birthday_today) else f.badge?.let { "${it.face()} ${stringResource(it.words())}" }, value = RecoveryFormat.grouped(f.weekPoints), titleColor = if (f.you) FitColors.Accent else FitColors.White,
-                                    onClick = if (f.you) null else ({ picked = f }),
-                                )
-                            }
-                        }
-                    },
-                    Modifier.testTag(TestTags.FRIENDS),
-                )
-            }
-            betParts(s, vm)
-            part(key = "crew", top = 26.dp) {
-                val crew = s.friends?.crew
-                val asked = s.friends?.battles.orEmpty().firstOrNull { it.state == CrewBattleState.INVITED }
-                RowsCard(
-                    listOf {
-                        FitRow(
-                            crew?.name ?: stringResource(Res.string.crew_title), Modifier.testTag(TestTags.OPEN_CREW), onClick = onOpenCrew,
-                            remark = when {
-                                asked != null -> stringResource(Res.string.battle_invited, asked.name)
-                                crew != null -> crewWords(crew, s.units)
-                                else -> stringResource(Res.string.crew_text)
-                            },
-                        )
-                    },
-                )
-            }
-            part(key = "privacy", top = 26.dp) { RowsCard(listOf { FitRow(stringResource(Res.string.privacy_title), Modifier.testTag(TestTags.OPEN_PRIVACY), onClick = onOpenPrivacy) }) }
+        if (house != null && house.more > 0) part(key = "floors") {
+            FitTextButton(stringResource(Res.string.people_all_floors, runners.size), { allFloors = true }, Modifier.fillMaxWidth().testTag(TestTags.ALL_FLOORS))
         }
-        part(key = "invite", top = 22.dp) {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                FitPrimaryButton(stringResource(Res.string.friends_invite), vm::invite, Modifier.fillMaxWidth().testTag(TestTags.FRIENDS_INVITE), enabled = !s.busy)
-                FitSecondaryButton(stringResource(Res.string.people_find), onFindPeople, Modifier.fillMaxWidth().testTag(TestTags.FIND_PEOPLE))
-                FitSecondaryButton(stringResource(Res.string.friends_have_code), { vm.adding(true) }, Modifier.fillMaxWidth().testTag(TestTags.FRIENDS_CODE))
-                SmallNote(stringResource(Res.string.friends_note), Modifier.fillMaxWidth().padding(top = 6.dp), align = TextAlign.Center)
-            }
+        s.friends?.live.orEmpty().forEach { run -> part(key = "live-${run.id}") { LiveCard(run, s.units, s.busy, vm::shout, Modifier.padding(bottom = 14.dp)) } }
+        s.friends?.rival?.let { r -> part(key = "duel") { Column(Modifier.padding(bottom = 14.dp)) { DuelCard(r); RivalNoteRow(r.name, Modifier.padding(top = 10.dp)) } } }
+        s.friends?.battles.orEmpty().firstOrNull { it.state == CrewBattleState.INVITED }?.let { b ->
+            part(key = "battle") { RowsCard(listOf { FitRow(stringResource(Res.string.battle_invited, b.name), onClick = onOpenCrew) }, Modifier.padding(bottom = 14.dp)) }
         }
+        if (!alone) part(key = "together", top = 8.dp) {
+            FitSecondaryButton(
+                s.friends?.crew?.let { stringResource(Res.string.people_crew, dayNumber(it.doneM, s.units), ActivityFormat.distanceRound(it.goalM, s.units)?.resolve().orEmpty()) } ?: stringResource(Res.string.crew_title),
+                onOpenCrew, Modifier.fillMaxWidth().testTag(TestTags.OPEN_CREW),
+            )
+        }
+        part(key = "invite", top = 26.dp) {
+            FitPrimaryButton(stringResource(Res.string.friends_invite), vm::invite, Modifier.fillMaxWidth().testTag(TestTags.FRIENDS_INVITE), enabled = !s.busy)
+        }
+        part(key = "more", top = 14.dp) {
+            RowsCard(
+                listOf(
+                    { FitRow(stringResource(Res.string.people_find), Modifier.testTag(TestTags.FIND_PEOPLE), onClick = onFindPeople) },
+                    { FitRow(stringResource(Res.string.friends_have_code), Modifier.testTag(TestTags.FRIENDS_CODE), onClick = { vm.adding(true) }) },
+                    { FitRow(stringResource(Res.string.board_title), Modifier.testTag(TestTags.OPEN_BOARD), onClick = onOpenBoard) },
+                    { FitRow(stringResource(Res.string.privacy_title), Modifier.testTag(TestTags.OPEN_PRIVACY), onClick = onOpenPrivacy) },
+                ),
+            )
+        }
+        part(key = "note", top = 12.dp) { SmallNote(stringResource(Res.string.friends_note), Modifier.fillMaxWidth(), align = TextAlign.Center) }
     }
 
     s.invite?.let { invite ->
@@ -393,19 +353,14 @@ fun FriendsScreen(onBack: () -> Unit, onFindPeople: () -> Unit, onOpenPerson: (S
             FitTextField(s.code, vm::code, stringResource(Res.string.friends_code), Modifier.testTag(TestTags.FRIENDS_CODE + "-field"), error = s.codeError, container = FitColors.Field)
         }
     }
-    betting?.let { f -> BetSheet(f, s.units, onBet = { meters, until -> vm.askBet(f, meters, until) }) { betting = null } }
     picked?.let { f ->
         val rival = s.friends?.rival?.id == f.id
         FitSheet(f.name, onDismiss = { picked = null }) {
-            if (f.birthday && !f.wished) {
-                FitSecondaryButton(stringResource(Res.string.birthday_wish), { picked = null; vm.wish(f) }, Modifier.fillMaxWidth().padding(bottom = 8.dp), container = FitColors.Lifted)
-            }
             FitPrimaryButton(
                 stringResource(if (rival) Res.string.friends_drop_rival else Res.string.friends_make_rival),
                 { picked = null; vm.rival(f.id.takeIf { !rival }) }, Modifier.fillMaxWidth().testTag(TestTags.MAKE_RIVAL),
             )
             FitSecondaryButton(stringResource(Res.string.person_open), { picked = null; onOpenPerson(f.id) }, Modifier.fillMaxWidth().padding(top = 8.dp).testTag(TestTags.OPEN_PERSON), container = FitColors.Lifted)
-            FitSecondaryButton(stringResource(Res.string.bet_ask), { picked = null; plus.need { betting = f } }, Modifier.fillMaxWidth().padding(top = 8.dp).testTag(TestTags.BET_ASK), container = FitColors.Lifted)
             if (f.id in plusNow?.giveTo.orEmpty()) {
                 FitSecondaryButton(stringResource(Res.string.plus_give), { picked = null; giving = f }, Modifier.fillMaxWidth().padding(top = 8.dp).testTag(TestTags.PLUS_GIVE), container = FitColors.Lifted)
             }

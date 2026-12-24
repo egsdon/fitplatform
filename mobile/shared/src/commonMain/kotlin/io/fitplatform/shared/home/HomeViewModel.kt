@@ -2,9 +2,7 @@ package io.fitplatform.shared.home
 
 import io.fitplatform.contracts.api.activity.Sport
 import io.fitplatform.contracts.api.progress.ProgressDto
-import io.fitplatform.contracts.api.streets.TerritoryDto
 import io.fitplatform.domain.ServerClock
-import io.fitplatform.domain.StreetsRepository
 import io.fitplatform.shared.rank.RankBook
 import io.fitplatform.shared.rank.RankNow
 import io.fitplatform.shared.rank.SeasonBook
@@ -28,7 +26,6 @@ import io.fitplatform.shared.calendar.busyDays
 import io.fitplatform.shared.uiText
 import io.fitplatform.shared.UiText
 import io.fitplatform.domain.userMessage
-import io.fitplatform.domain.ActivitySummary
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import io.fitplatform.contracts.api.integration.IntegrationDto
@@ -75,8 +72,6 @@ data class HomeState(
     val nextWeek: CalendarWeek? = null,
     /** The week before this one, while Home looks back on it. */
     val lastWeek: CalendarWeek? = null,
-    /** The first week of a plan still to start. */
-    val firstWeek: CalendarWeek? = null,
     val currentPlan: PlanSummary? = null,
     /** Whether the calendar has been read at all, saved or fetched: until then, nothing is said about today. */
     val loaded: Boolean = false,
@@ -85,8 +80,6 @@ data class HomeState(
     val units: UnitSystem = UnitSystem.METRIC,
     /** Garmin's connection as last read; null until read, or when it couldn't be. */
     val garmin: IntegrationDto? = null,
-    /** The latest activity that recorded where it was, for the map. */
-    val lastRun: ActivitySummary? = null,
     /** A workout's file for the watch is being fetched, or a workout moved. */
     val busy: Boolean = false,
     val message: UiText? = null,
@@ -124,12 +117,7 @@ class HomeViewModel(
     ranks: RankBook? = null,
     seasons: SeasonBook? = null,
     weeks: WeekBook? = null,
-    streets: StreetsRepository? = null,
 ) : ViewModel() {
-    /** Whose the town is, as last looked at; null until something in it is yours. */
-    val territory: StateFlow<TerritoryDto?> = streets?.observe()?.map { t -> t?.territory?.takeIf { it.areas.any { a -> a.yours } } }
-        ?.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null) ?: MutableStateFlow(null)
-
     val profile: StateFlow<Profile?> = profiles.observe().stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
     /** Trophies earned and not seen on their page yet, newest first. */
@@ -144,9 +132,6 @@ class HomeViewModel(
 
     /** Last week, until its page was opened. */
     val weekOver: StateFlow<WeekOver?> = weeks?.news()?.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null) ?: MutableStateFlow(null)
-
-    /** For the hill of someone without friends. */
-    val rank: StateFlow<RankNow?> = ranks?.observe()?.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null) ?: MutableStateFlow(null)
 
     /** The year's video, ready to watch and not opened yet. */
     val yearReady: StateFlow<YearReady?> = yearSeen?.let { seen ->
@@ -174,9 +159,6 @@ class HomeViewModel(
         }
         viewModelScope.launch { readSaved() }
         viewModelScope.launch { progress?.cached(RECOVERY_WEEKS)?.let { p -> _state.update { s -> if (s.progress == null) s.copy(progress = p) else s } } }
-        viewModelScope.launch {
-            activities.observe().collect { list -> _state.update { s -> s.copy(lastRun = list.firstOrNull { it.polyline != null }) } }
-        }
     }
 
     fun move(workout: PlannedWorkout, to: LocalDate) {
@@ -259,14 +241,9 @@ class HomeViewModel(
                         offline = false,
                         week = r.value.weeks.firstOrNull { it.startsOn == TrainingFormat.monday(s.today) } ?: s.week,
                         lastWeek = r.value.weeks.firstOrNull { it.startsOn < TrainingFormat.monday(s.today) },
-                        firstWeek = s.firstWeek.takeIf { r.value.currentPlan?.startDate.let { it != null && it > s.today } },
                         nextWeek = r.value.weeks.firstOrNull { it.startsOn > TrainingFormat.monday(s.today) },
                         currentPlan = r.value.currentPlan,
                     )
-                }
-                r.value.currentPlan?.startDate?.takeIf { it > _state.value.today }?.let { start ->
-                    val inside = weekOf(start, r.value.weeks)
-                    showFirstWeek(start, inside ?: (training.refreshCalendar(start, start) as? Outcome.Success)?.value?.weeks.let { weekOf(start, it) })
                 }
             }
             is Outcome.Failure -> _state.update { it.copy(loaded = true, offline = r.error == AppError.Network) }
@@ -286,12 +263,7 @@ class HomeViewModel(
                 currentPlan = saved.currentPlan,
             )
         }
-        saved.currentPlan?.startDate?.takeIf { it > _state.value.today }?.let { start -> showFirstWeek(start, weekOf(start, training.cachedCalendar(start, start)?.weeks)) }
     }
-
-    private fun weekOf(day: LocalDate, weeks: List<CalendarWeek>?): CalendarWeek? = weeks?.firstOrNull { it.startsOn == TrainingFormat.monday(day) }
-
-    private fun showFirstWeek(start: LocalDate, week: CalendarWeek?) = _state.update { s -> if (start > s.today && week != null) s.copy(firstWeek = week) else s }
 
     /** This week and the next; and the one before, while it is looked back on. */
     private fun window(): Pair<LocalDate, LocalDate> {

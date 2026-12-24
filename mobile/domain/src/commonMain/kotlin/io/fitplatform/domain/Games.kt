@@ -12,7 +12,6 @@ import io.fitplatform.contracts.api.news.NewsDto
 import io.fitplatform.contracts.api.plus.PlusDto
 import io.fitplatform.contracts.api.plus.PlusStore
 import io.fitplatform.contracts.api.streets.TownPlayDto
-import kotlinx.datetime.LocalDate
 
 /** Races against yourself, and the games among friends. */
 interface FriendGamesRepository {
@@ -27,14 +26,6 @@ interface FriendGamesRepository {
     suspend fun shout(liveId: String, cheer: LiveCheer): Outcome<FriendsDto>
     suspend fun startRelay(legM: Int): Outcome<FriendsDto>
     suspend fun stopRelay(): Outcome<FriendsDto>
-    suspend fun askBet(friendId: String, meters: Int, until: LocalDate): Outcome<FriendsDto>
-    suspend fun answerBet(id: String, yes: Boolean): Outcome<FriendsDto>
-
-    /** Whether friends hear about your birthday. */
-    suspend fun shareBirthday(on: Boolean): Outcome<FriendsDto> = Outcome.Failure(AppError.NotFound)
-
-    /** Wishes a friend a happy birthday. */
-    suspend fun wish(friendId: String): Outcome<FriendsDto> = Outcome.Failure(AppError.NotFound)
 
     /** You and your friends in the season that ended last. */
     suspend fun season(): Outcome<SeasonEndDto> = Outcome.Failure(AppError.NotFound)
@@ -43,7 +34,7 @@ interface FriendGamesRepository {
     suspend fun awards(): Outcome<WonAwardsDto> = Outcome.Failure(AppError.NotFound)
 }
 
-/** The segments and the treasure of the town where you run. */
+/** The segments of the town where you run. */
 interface TownPlayRepository {
     suspend fun get(): Outcome<TownPlayDto>
 

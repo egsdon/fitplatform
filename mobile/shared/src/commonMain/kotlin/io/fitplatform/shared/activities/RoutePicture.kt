@@ -14,8 +14,6 @@ import androidx.compose.foundation.layout.calculateStartPadding
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.wrapContentSize
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -28,7 +26,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.Offset
@@ -64,7 +61,6 @@ import io.fitplatform.designsystem.LocalPageMoving
 import io.fitplatform.designsystem.MapColors
 import io.fitplatform.designsystem.rememberAppearing
 import io.fitplatform.shared.resources.Res
-import io.fitplatform.shared.resources.licence_streets_text
 import io.fitplatform.shared.resources.map_of_route
 import io.fitplatform.shared.resources.route_shape
 import kotlinx.coroutines.delay
@@ -135,7 +131,7 @@ private fun BoxScope.Picture(
             right = padding.calculateEndPadding(ltr), bottom = padding.calculateBottomPadding(),
         )
     }
-    val picture = if (streets) rememberMapPicture(frame) else null
+    val picture = if (streets) MapPictures.remembered(frame) else null
     // As the page comes up the run is drawn from its start to its end, and then its marks show.
     val drawn = rememberAppearing(durationMillis = 1000, easing = FastOutSlowInEasing)
     val text = description ?: stringResource(if (picture != null) Res.string.map_of_route else Res.string.route_shape)
@@ -163,48 +159,27 @@ private fun BoxScope.Picture(
 /** Where the credit has to stay: on pictures that leave the app. */
 internal val LocalCreditStays = staticCompositionLocalOf { false }
 
-/** The credit is read once each time the app is started; after that it is behind a tap, and under Licences. */
+/** The credit is read once each time the app is started; after that it is under Licences. */
 private object CreditSeen {
     var yes by mutableStateOf(false)
 }
 
-/**
- * Whose data the map is drawn from. OpenStreetMap's guidelines let it fade after five seconds while it stays easy to find: with
- * [again], a small "i" brings it back.
- */
+/** Whose data the map is drawn from. OpenStreetMap's guidelines let it go after five seconds, as it stays easy to find: it is in Settings, with the other licences. */
 @Composable
-internal fun MapCredit(modifier: Modifier = Modifier, again: Boolean = false) {
+internal fun MapCredit(modifier: Modifier = Modifier, /** Leads to the licence while it shows; not where the map itself is a button. */ link: Boolean = false) {
     val stays = LocalCreditStays.current
     val links = LocalUriHandler.current
-    var asked by remember { mutableStateOf(false) }
-    if (!stays) {
-        LaunchedEffect(Unit) {
-            delay(READ_FOR)
-            CreditSeen.yes = true
-        }
-        LaunchedEffect(asked) {
-            if (asked) {
-                delay(READ_FOR)
-                asked = false
-            }
-        }
+    if (!stays) LaunchedEffect(Unit) {
+        delay(READ_FOR)
+        CreditSeen.yes = true
     }
-    val shown = stays || asked || !CreditSeen.yes
+    val shown = stays || !CreditSeen.yes
     val there by animateFloatAsState(if (shown) 1f else 0f)
-    if (there > 0f) {
-        Text(
-            MapStyle.CREDIT, modifier.graphicsLayer { alpha = there }.then(if (again && shown) Modifier.clickable { runCatching { links.openUri(MapStyle.CREDIT_URL) } } else Modifier.clearAndSetSemantics { }),
-            style = MaterialTheme.typography.labelSmall.copy(fontSize = 11.sp, lineHeight = 14.sp, fontWeight = FontWeight.Normal),
-            color = FitColors.Muted,
-        )
-    } else if (again) {
-        val about = stringResource(Res.string.licence_streets_text)
-        Text(
-            "i",
-            modifier.clip(CircleShape).background(MapColors.Block.copy(alpha = 0.7f)).clickable { asked = true }.size(24.dp).wrapContentSize().semantics { contentDescription = about },
-            style = MaterialTheme.typography.labelMedium, color = FitColors.Muted,
-        )
-    }
+    if (there > 0f) Text(
+        MapStyle.CREDIT, modifier.graphicsLayer { alpha = there }.then(if (link && shown) Modifier.clickable { runCatching { links.openUri(MapStyle.CREDIT_URL) } } else Modifier.clearAndSetSemantics { }),
+        style = MaterialTheme.typography.labelSmall.copy(fontSize = 11.sp, lineHeight = 14.sp, fontWeight = FontWeight.Normal),
+        color = FitColors.Muted,
+    )
 }
 
 private const val READ_FOR = 5_000L

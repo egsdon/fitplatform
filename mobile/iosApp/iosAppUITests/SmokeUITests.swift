@@ -45,14 +45,29 @@ final class SmokeUITests: XCTestCase {
     }
 
     func testSignInOpenTheRunAndItsMapSaveTheProfileSignOutAndDeleteAnAccount() throws {
+        // A new phone opens with the dark town; one that ran this before, with the sign-in.
+        let first = app.descendants(matching: .any).matching(NSPredicate(format: "identifier IN %@", ["first-sign-in", "auth-email"])).firstMatch
+        waitFor(first, "the first page", timeout: firstSignInTimeout)
+        if tagged("first-sign-in").exists {
+            audit("the dark town")
+            tap(tagged("first-sign-in"))
+        }
         signIn()
 
-        // Home: the seeded run was two days ago, so today's card offers a plan. The first sign-in meets a cold server on a
+        // Town: the seeded run was two days ago, so today's card offers a plan. The first sign-in meets a cold server on a
         // runner still busy from the build: in CI it has taken 14 s, so this wait allows more.
-        waitFor(tagged("home-today"), "today on Home", timeout: firstSignInTimeout, audit: true)
+        waitFor(tagged("home-today"), "today on Town", timeout: firstSignInTimeout, audit: true)
 
-        // Activities: the seeded run and its detail screen.
-        openTab("tab-Activities")
+        // A run starts from the middle of the tab bar. Nothing is recorded here.
+        tap(tagged("record"))
+        waitFor(tagged("record-options"), "the page a run starts on")
+        tap(tagged("back"))
+        waitFor(tagged("tab-Town"), "Town again")
+
+        // Your runs, from You: the seeded run and its detail screen.
+        openTab("tab-You")
+        reveal(tagged("open-runs"), "the way to your runs on You")
+        tap(tagged("open-runs"))
         tap(tagged("activity-card"), waitingFor: "the seeded run in the list", audit: true)
 
         // The map button appears only once the map has loaded its style and tiles.
@@ -61,6 +76,8 @@ final class SmokeUITests: XCTestCase {
         tap(tagged("map-close"), waitingFor: "the full-screen map", audit: true)
         awaitGone(tagged("map-close"), "the full-screen map to close")
         reveal(labelContaining("Every kilometre"), "the splits further down")
+        tap(tagged("back"))
+        waitFor(tagged("activity-card"), "your runs again")
         tap(tagged("back"))
 
         // Plan: no plan yet, so the page for starting one.
@@ -124,10 +141,15 @@ final class SmokeUITests: XCTestCase {
         monthMode.tap()
         waitFor(labelContaining(", today"), "this month on Plan", audit: true)
 
-        // Progress: weekly running from the server, this week picked to begin with.
-        openTab("tab-Progress")
+        // Body, from You: weekly running from the server, this week picked to begin with.
+        openTab("tab-You")
+        let body = tagged("open-body")
+        reveal(body, "the way to Body on You")
+        audit("the year on You")
+        body.tap()
         reveal(labelContaining("This week, so far"), "this week on the running chart")
         audit("this week on the running chart")
+        tap(tagged("back"))
 
         // Profile: another weight, picked on its wheel, then saved.
         openProfile()
@@ -150,7 +172,7 @@ final class SmokeUITests: XCTestCase {
         // Sign out, sign back in: the weight is still there.
         signOut()
         signIn()
-        waitFor(tagged("home-profile"), "Home after signing in again")
+        waitFor(tagged("tab-Town"), "Town after signing in again")
         openProfile()
         XCTAssertTrue(shows(weight), "Expected the saved weight \(weight) after signing in again")
 
@@ -169,9 +191,9 @@ final class SmokeUITests: XCTestCase {
         tap(tagged("welcome-COMPETE"), waitingFor: "the welcome page", audit: true)
         reveal(tagged("welcome-go"), "the button that goes on")
         tagged("welcome-go").tap()
-        waitFor(tagged("friends-invite"), "Friends after the welcome page", audit: true)
-        tagged("back").tap()
-        waitFor(tagged("home-profile"), "Home for the new account")
+        reveal(tagged("friends-invite"), "People after the welcome page")
+        audit("People after the welcome page")
+        tap(tagged("back"))
         openProfile()
         openAccount()
         let delete = tagged("delete-account")
@@ -202,9 +224,9 @@ final class SmokeUITests: XCTestCase {
         app.typeText(password + "\n")
     }
 
-    /// From your picture on Home, then down to the rows of the page.
+    /// From your picture on You, then down to the rows of the page.
     private func openProfile() {
-        openTab("tab-Home")
+        openTab("tab-You")
         tap(tagged("home-profile"))
         reveal(tagged("profile-weight"), "the profile")
         audit("the profile")
@@ -317,7 +339,7 @@ final class SmokeUITests: XCTestCase {
         let pages = app.scrollViews.allElementsBoundByIndex.map(\.frame)
         if pages.contains(where: { abs(frame.maxY - $0.maxY) < 1 || abs(frame.minY - $0.minY) < 1 }) { return true }
         // A page with tabs ends where they begin, which its own frame may not say.
-        let tab = tagged("tab-Home")
+        let tab = tagged("tab-Town")
         let tabs = tab.exists ? tab.frame : nil
         if let tabs, abs(frame.maxY - tabs.minY) < 1 { return true }
         print("A11Y not cut off: \(frame), pages \(pages), tabs \(String(describing: tabs))")

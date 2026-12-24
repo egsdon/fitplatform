@@ -1,31 +1,15 @@
 package io.fitplatform.shared.calendar
 
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
-import androidx.compose.runtime.Composable
-import androidx.compose.ui.Alignment
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.semantics.clearAndSetSemantics
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.unit.dp
 import io.fitplatform.contracts.api.activity.Sport
 import io.fitplatform.contracts.api.profile.UnitSystem
 import io.fitplatform.contracts.units.Units
-import io.fitplatform.designsystem.DayCircle
 import io.fitplatform.designsystem.DayState
-import io.fitplatform.designsystem.FitColors
-import io.fitplatform.designsystem.FitTone
-import io.fitplatform.designsystem.TightText
-import io.fitplatform.designsystem.poppingIn
 import io.fitplatform.domain.CalendarDay
 import io.fitplatform.domain.CalendarWeek
 import io.fitplatform.domain.PlannedWorkout
 import io.fitplatform.domain.Volume
 import io.fitplatform.shared.UiText
 import io.fitplatform.shared.activities.ActivityFormat
-import io.fitplatform.shared.resolve
 import io.fitplatform.shared.resources.Res
 import io.fitplatform.shared.resources.home_planned_week
 import io.fitplatform.shared.resources.home_rest_short
@@ -135,30 +119,3 @@ internal fun weekWords(week: CalendarWeek, today: LocalDate, units: UnitSystem):
 /** The activities that completed a workout: they show on it, not again on their own. */
 internal fun CalendarWeek?.matchedActivities(): Set<String> =
     this?.days.orEmpty().flatMap { d -> d.workouts.mapNotNull { it.completedActivityId } }.toSet()
-
-/** The seven days as circles: done in green, today in orange, how far under each. */
-@Composable
-internal fun WeekCircles(week: CalendarWeek, today: LocalDate, units: UnitSystem, modifier: Modifier = Modifier) {
-    val matched = week.matchedActivities()
-    Row(modifier.fillMaxWidth()) {
-        week.days.forEachIndexed { i, day ->
-            val g = dayGlance(day, today, units)
-            val description = dayDescription(day.date, day, today, matched).resolve()
-            Column(
-                Modifier.weight(1f).poppingIn(i).clearAndSetSemantics { contentDescription = description },
-                horizontalAlignment = Alignment.CenterHorizontally,
-            ) {
-                DayCircle(TrainingFormat.shortDayName(day.date.dayOfWeek).resolve().take(1), g.state, size = 38.dp, muted = g.state == DayState.PLANNED)
-                TightText(
-                    g.value?.resolve().orEmpty(),
-                    Modifier.padding(top = 5.dp),
-                    color = when (g.state) {
-                        DayState.DONE -> FitTone.DAY.text
-                        DayState.TODAY -> if (g.empty) FitColors.Muted else FitColors.Accent
-                        else -> FitColors.Muted
-                    },
-                )
-            }
-        }
-    }
-}

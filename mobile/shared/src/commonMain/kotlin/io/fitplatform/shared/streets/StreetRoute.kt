@@ -75,7 +75,7 @@ class StreetRouteViewModel(private val streets: StreetsRepository, private val p
     fun another() = _state.value.let { s -> if (s.routes.size > 1) show((s.shown + 1) % s.routes.size) }
 
     /** The next recording follows the route shown. */
-    fun run() { _state.value.now?.let { recorder?.followWay(it.line) } }
+    fun run() { _state.value.now?.let { recorder?.followWay(it.line, it.streets, it.saves) } }
 
     private fun show(index: Int) = _state.update { s -> s.copy(shown = index, route = s.routes.getOrNull(index)?.let { RouteGeometry.of(decodePolyline(it.line)) }) }
 }
@@ -84,7 +84,7 @@ internal object Gpx {
     /** [line] as a file a watch can follow. [name] holds only letters, digits, points and spaces. */
     fun of(name: String, line: List<Pair<Double, Double>>): String = buildString {
         append("<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n")
-        append("<gpx version=\"1.1\" creator=\"FitPlatform\" xmlns=\"http://www.topografix.com/GPX/1/1\">\n")
+        append("<gpx version=\"1.1\" creator=\"Streethold\" xmlns=\"http://www.topografix.com/GPX/1/1\">\n")
         append("<metadata><name>$name</name></metadata>\n<trk><name>$name</name><trkseg>\n")
         line.forEach { (lat, lng) -> append("<trkpt lat=\"$lat\" lon=\"$lng\"/>\n") }
         append("</trkseg></trk>\n</gpx>\n")

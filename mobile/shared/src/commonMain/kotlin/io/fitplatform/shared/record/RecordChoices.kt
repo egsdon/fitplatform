@@ -2,13 +2,8 @@ package io.fitplatform.shared.record
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -17,26 +12,27 @@ import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.fitplatform.contracts.api.coach.HeartRateZoneDto
 import io.fitplatform.contracts.api.profile.UnitSystem
 import io.fitplatform.contracts.units.Units
 import io.fitplatform.contracts.workout.StepTarget
-import io.fitplatform.designsystem.FitCard
 import io.fitplatform.designsystem.FitColors
 import io.fitplatform.designsystem.FitIcons
 import io.fitplatform.designsystem.FitRow
 import io.fitplatform.designsystem.FitSecondaryButton
 import io.fitplatform.designsystem.FitSheet
 import io.fitplatform.designsystem.FitSwitchRow
+import io.fitplatform.designsystem.RoadSign
 import io.fitplatform.designsystem.RoundButton
 import io.fitplatform.designsystem.RowsCard
 import io.fitplatform.designsystem.SmallNote
+import io.fitplatform.designsystem.TownColors
 import io.fitplatform.domain.RunCue
 import io.fitplatform.domain.Strap
 import io.fitplatform.shared.UiText
@@ -77,13 +73,11 @@ import io.fitplatform.shared.resources.record_workout
 import io.fitplatform.shared.resources.record_workout_done
 import io.fitplatform.shared.resources.record_workout_none
 import io.fitplatform.shared.resources.value_bpm
-import io.fitplatform.shared.resources.way_back
 import io.fitplatform.shared.resources.way_done
 import io.fitplatform.shared.resources.way_find
-import io.fitplatform.shared.resources.way_left
 import io.fitplatform.shared.resources.way_off
 import io.fitplatform.shared.resources.way_remove
-import io.fitplatform.shared.resources.way_right
+import io.fitplatform.shared.resources.way_saves
 import io.fitplatform.shared.resources.way_straight
 import io.fitplatform.shared.resources.way_title
 import io.fitplatform.shared.safety.SafetyLinkRow
@@ -216,73 +210,55 @@ private fun cueLine(cue: RunCue) = when (cue) {
 
 /** How far ahead of the friend you are, or behind. */
 @Composable
-internal fun RaceCard(r: RaceState) {
-    val front = (r.aheadS ?: 0.0) >= 0
-    FitCard(Modifier.fillMaxWidth().testTag(TestTags.RECORD_RACE)) {
-        Text(RaceTalk.line(r).resolve(), style = MaterialTheme.typography.titleLarge, color = if (front) FitColors.Accent else FitColors.White)
-        if (!r.done && r.aheadS != null) Text(RaceTalk.title(r.name).resolve(), style = MaterialTheme.typography.bodyLarge, color = FitColors.Muted)
-    }
-}
+internal fun RaceSign(r: RaceState) = RoadSign(
+    RaceTalk.line(r).resolve(), Modifier.testTag(TestTags.RECORD_RACE), line = if (!r.done && r.aheadS != null) RaceTalk.title(r.name).resolve() else null, color = TownColors.Others[0],
+)
 
-/** The next turn and how far to it, and what is left of the route. */
+/** The next turn, the street it goes into and how far to it, and what is left of the route. */
 @Composable
-internal fun WayCard(w: WayState, units: UnitSystem) {
+internal fun WaySign(w: WayState, units: UnitSystem) {
     val next = w.next
     val to = w.toNextM
+    val turn = WayWords.turn(w, units)
     val title = when {
         w.done -> uiText(Res.string.way_done)
         w.off -> uiText(Res.string.way_off)
         w.alongM == null -> uiText(Res.string.way_find)
-        next == null || to == null -> uiText(Res.string.way_straight)
-        else -> uiText(when (next.turn) { Turn.LEFT -> Res.string.way_left; Turn.RIGHT -> Res.string.way_right; Turn.BACK -> Res.string.way_back }, WayWords.far(to, units))
+        turn == null -> uiText(Res.string.way_straight)
+        else -> next?.street?.let(UiText::Plain) ?: turn
     }
-    FitCard(Modifier.fillMaxWidth().testTag(TestTags.RECORD_WAY)) {
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-            if (w.alongM != null && !w.off && !w.done) {
-                Icon(
-                    when (next?.turn) { null -> FitIcons.Straight; Turn.BACK -> FitIcons.TurnBack; else -> FitIcons.TurnRight }, null,
-                    Modifier.size(36.dp).graphicsLayer { scaleX = if (next?.turn == Turn.LEFT) -1f else 1f }, tint = FitColors.Accent,
-                )
-            }
-            Column(Modifier.weight(1f)) {
-                Text(title.resolve(), style = MaterialTheme.typography.titleLarge, color = if (w.off) FitColors.Accent else FitColors.White)
-                if (w.alongM != null && !w.done) Text(uiText(Res.string.record_left, WayWords.far(w.leftM, units)).resolve(), style = MaterialTheme.typography.bodyLarge, color = FitColors.Muted)
-            }
-        }
-    }
+    val on = w.alongM != null && !w.off && !w.done
+    val line = listOfNotNull(
+        if (on && next?.street in w.saves) uiText(Res.string.way_saves) else null,
+        if (w.alongM != null && !w.done) uiText(Res.string.record_left, WayWords.far(w.leftM, units)) else null,
+    )
+    // The arrow says left or right: with a street's name in its place, a screen reader hears both.
+    val spoken = if (on && turn != null && next?.street != null) (listOf(turn, UiText.Plain(next.street)) + line).joinedBy(", ").resolve() else null
+    RoadSign(
+        title.resolve(), Modifier.testTag(TestTags.RECORD_WAY).then(if (spoken != null) Modifier.clearAndSetSemantics { contentDescription = spoken } else Modifier),
+        line = line.takeIf { it.isNotEmpty() }?.joinedBy(", ")?.resolve(),
+        icon = if (!on) null else when (next?.turn) { null -> FitIcons.Straight; Turn.BACK -> FitIcons.TurnBack; else -> FitIcons.TurnRight }, mirrored = next?.turn == Turn.LEFT,
+        value = if (on && next?.street != null && to != null) WayWords.far(to, units).resolve() else null,
+    )
 }
 
 /** The step one is in: what is left of it, how it goes against its target, and what comes then. */
 @Composable
-internal fun GuideCard(g: Guide, s: RecordState, units: UnitSystem, bpm: Int?, zones: List<HeartRateZoneDto>, timer: () -> Long, onNext: () -> Unit) {
-    val step = g.now
-    FitCard(Modifier.fillMaxWidth().testTag(TestTags.RECORD_GUIDE)) {
-        if (step == null) {
-            Text(stringResource(Res.string.record_workout_done), style = MaterialTheme.typography.titleLarge)
-            return@FitCard
-        }
-        val sport = g.definition.sport
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            Column(Modifier.weight(1f)) {
-                Text(listOf(uiText(WorkoutWords.purpose(step, sport)), left(g, s, units, timer) ?: WorkoutWords.length(step.duration)).joinedBy(", ").resolve(), style = MaterialTheme.typography.titleLarge)
-                val target = WorkoutWords.target(step.target, sport, units)?.let { if (step.target is StepTarget.Pace) listOf(it, WorkoutWords.paceUnit(sport, units)).joinedBy(" ") else it }
-                if (target != null) Text(target.resolve().replaceFirstChar(Char::uppercase), style = MaterialTheme.typography.bodyLarge, color = FitColors.Muted)
-            }
-            val how = if (s.phase == RecordPhase.RUNNING) effort(step.target, s.speedMps, bpm, zones) else null
-            if (how != null) {
-                Text(
-                    stringResource(when (how) { Effort.FASTER -> Res.string.record_faster; Effort.SLOWER -> Res.string.record_slower; Effort.GOOD -> Res.string.record_good }),
-                    style = MaterialTheme.typography.titleLarge, color = if (how == Effort.GOOD) FitColors.White else FitColors.Accent,
-                )
-            } else if (s.phase == RecordPhase.RUNNING && !g.endsItself(bpm != null)) {
-                FitSecondaryButton(stringResource(Res.string.record_next), onNext, Modifier.testTag(TestTags.RECORD_NEXT), container = FitColors.Top)
-            }
-        }
-        g.next?.let { n ->
-            val then = listOf(uiText(WorkoutWords.purpose(n, sport)), WorkoutWords.length(n.duration)).joinedBy(", ")
-            Text(uiText(Res.string.record_then, then).resolve(), style = MaterialTheme.typography.bodyMedium, color = FitColors.Muted)
-        }
-    }
+internal fun GuideSign(g: Guide, s: RecordState, units: UnitSystem, bpm: Int?, zones: List<HeartRateZoneDto>, timer: () -> Long, onNext: () -> Unit) {
+    val tag = Modifier.testTag(TestTags.RECORD_GUIDE)
+    val step = g.now ?: return RoadSign(stringResource(Res.string.record_workout_done), tag)
+    val sport = g.definition.sport
+    val target = WorkoutWords.target(step.target, sport, units)?.let { if (step.target is StepTarget.Pace) listOf(it, WorkoutWords.paceUnit(sport, units)).joinedBy(" ") else it }
+    val then = g.next?.let { n -> uiText(Res.string.record_then, listOf(uiText(WorkoutWords.purpose(n, sport)), WorkoutWords.length(n.duration)).joinedBy(", ")) }
+    val how = if (s.phase == RecordPhase.RUNNING) effort(step.target, s.speedMps, bpm, zones) else null
+    RoadSign(
+        listOf(uiText(WorkoutWords.purpose(step, sport)), left(g, s, units, timer) ?: WorkoutWords.length(step.duration)).joinedBy(", ").resolve(), tag,
+        line = listOfNotNull(target?.resolve()?.replaceFirstChar(Char::uppercase), then?.resolve()).joinToString("\n").ifEmpty { null },
+        value = how?.let { stringResource(when (it) { Effort.FASTER -> Res.string.record_faster; Effort.SLOWER -> Res.string.record_slower; Effort.GOOD -> Res.string.record_good }) },
+        end = if (how == null && s.phase == RecordPhase.RUNNING && !g.endsItself(bpm != null)) ({
+            FitSecondaryButton(stringResource(Res.string.record_next), onNext, Modifier.testTag(TestTags.RECORD_NEXT), container = TownColors.Ink)
+        }) else null,
+    )
 }
 
 /** "0:42 left", "350 m left"; the seconds move here only. */

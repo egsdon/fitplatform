@@ -1,39 +1,38 @@
 package io.fitplatform.shared.progress
 
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
 import io.fitplatform.contracts.api.activity.Sport
+import io.fitplatform.contracts.api.profile.UnitSystem
+import io.fitplatform.contracts.api.progress.ProgressDto
 import io.fitplatform.domain.ActivityRepository
+import io.fitplatform.domain.AppError
+import io.fitplatform.domain.Outcome
 import io.fitplatform.domain.Profile
+import io.fitplatform.domain.ProfileRepository
+import io.fitplatform.domain.ProgressRepository
 import io.fitplatform.domain.ServerClock
+import io.fitplatform.domain.userMessage
 import io.fitplatform.shared.activities.RouteGeometry
 import io.fitplatform.shared.rank.RankBook
 import io.fitplatform.shared.rank.RankNow
-import io.fitplatform.shared.trophies.TrophyBook
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.flow.flowOn
-import kotlinx.coroutines.flow.map
-import kotlinx.datetime.DatePeriod
-import kotlinx.datetime.LocalDate
-import kotlinx.datetime.TimeZone
-import kotlinx.datetime.minus
-import kotlinx.datetime.toLocalDateTime
 import kotlin.math.PI
 import kotlin.math.cos
-import androidx.lifecycle.ViewModel
-import androidx.lifecycle.viewModelScope
-import io.fitplatform.contracts.api.profile.UnitSystem
-import io.fitplatform.contracts.api.progress.ProgressDto
-import io.fitplatform.domain.AppError
-import io.fitplatform.domain.Outcome
-import io.fitplatform.domain.ProfileRepository
-import io.fitplatform.domain.ProgressRepository
-import io.fitplatform.domain.userMessage
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.filterNotNull
+import kotlinx.coroutines.flow.flowOn
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.datetime.DatePeriod
+import kotlinx.datetime.LocalDate
+import kotlinx.datetime.TimeZone
+import kotlinx.datetime.minus
+import kotlinx.datetime.toLocalDateTime
 
 /** What the running chart shows a week by. */
 enum class VolumeMeasure { TIME, DISTANCE }
@@ -55,10 +54,6 @@ data class ProgressState(
     val selectedWeek: Int? = null,
     /** The day picked on the load chart, by index; today until you pick. */
     val selectedDay: Int? = null,
-    /** How far you have run this year; null before your first run. */
-    val thisYear: Double? = null,
-    /** Trophies earned, and how many there are; null until worked out. */
-    val trophies: Pair<Int, Int>? = null,
     val rank: RankNow? = null,
     val month: MonthSoFar? = null,
 )
@@ -88,12 +83,11 @@ internal fun <T> nearby(all: List<T>, route: (T) -> RouteGeometry): List<T> {
     return all.filter { close(home, route(it)) }
 }
 
-/** The Progress tab: your running over 12, 26 or 52 weeks. The saved copy shows at once, then the server's each time the tab opens. */
+/** Body: your running over 12, 26 or 52 weeks. The saved copy shows at once, then the server's each time it opens. */
 class ProgressViewModel(
     private val repo: ProgressRepository,
     profiles: ProfileRepository,
     activities: ActivityRepository? = null,
-    trophies: TrophyBook? = null,
     ranks: RankBook? = null,
 ) : ViewModel() {
     private val _state = MutableStateFlow(ProgressState())
@@ -109,12 +103,9 @@ class ProgressViewModel(
                     val zone = TimeZone.currentSystemDefault()
                     val today = ServerClock.now().toLocalDateTime(zone).date
                     val far = runs.map { YearMath.dayOf(it, zone) to (it.distanceM ?: 0.0) }
-                    far.filter { (d, _) -> d.year == today.year }.sumOf { it.second } to MonthSoFar.of(far, today)
-                }.flowOn(Dispatchers.Default).collect { m -> _state.update { it.copy(thisYear = m?.first, month = m?.second) } }
+                    MonthSoFar.of(far, today)
+                }.flowOn(Dispatchers.Default).collect { m -> _state.update { it.copy(month = m) } }
             }
-        }
-        if (trophies != null) {
-            viewModelScope.launch { trophies.observe().collect { all -> _state.update { it.copy(trophies = all.count { t -> t.earned } to all.size) } } }
         }
         if (ranks != null) viewModelScope.launch { ranks.observe().collect { r -> _state.update { it.copy(rank = r) } } }
         refresh()

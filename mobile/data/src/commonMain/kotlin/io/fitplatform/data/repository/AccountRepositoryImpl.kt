@@ -43,7 +43,7 @@ class AccountRepositoryImpl(
     private fun AccountDto.toDomain() = Account(email, phone, createdAt, termsVersion)
 
     override suspend fun export(): Outcome<LocalFile> = withContext(io) {
-        val name = "fitplatform-export-${clock.todayIn(TimeZone.currentSystemDefault())}.zip"
+        val name = "streethold-export-${clock.todayIn(TimeZone.currentSystemDefault())}.zip"
         val path = Path(folder, name)
         val result = apiCall { api.exportAccount(path) }
         if (result is Outcome.Failure) runCatching { SystemFileSystem.delete(path, mustExist = false) }

@@ -1,6 +1,7 @@
 package io.fitplatform.shared.record
 
 import io.fitplatform.contracts.api.profile.UnitSystem
+import io.fitplatform.contracts.api.streets.RouteStreetDto
 import io.fitplatform.contracts.units.Units
 import io.fitplatform.shared.UiText
 import io.fitplatform.shared.activities.ActivityFormat
@@ -10,6 +11,9 @@ import io.fitplatform.shared.resources.cue_feet
 import io.fitplatform.shared.resources.cue_metres
 import io.fitplatform.shared.resources.value_ft
 import io.fitplatform.shared.resources.value_m
+import io.fitplatform.shared.resources.way_back
+import io.fitplatform.shared.resources.way_left
+import io.fitplatform.shared.resources.way_right
 import io.fitplatform.shared.resources.way_say_back
 import io.fitplatform.shared.resources.way_say_done
 import io.fitplatform.shared.resources.way_say_left
@@ -29,8 +33,8 @@ import kotlin.math.roundToInt
 
 enum class Turn { LEFT, RIGHT, BACK }
 
-/** A turn [atM] metres along the route. */
-data class WayTurn(val atM: Double, val turn: Turn)
+/** A turn [atM] metres along the route, into [street] where that has a name. */
+data class WayTurn(val atM: Double, val turn: Turn, val street: String? = null)
 
 /** How it stands with the route a recording follows. */
 data class WayState(
@@ -42,6 +46,8 @@ data class WayState(
     val off: Boolean = false,
     val next: WayTurn? = null,
     val done: Boolean = false,
+    /** The streets of yours that go soon unless this is run. */
+    val saves: Set<String> = emptySet(),
 ) {
     val leftM: Double get() = lengthM - (alongM ?: 0.0)
     val toNextM: Double? get() = next?.let { it.atM - (alongM ?: 0.0) }
@@ -58,21 +64,46 @@ sealed interface WayCue {
 
 /**
  * Follows a route from one position to the next: how far along, which turn comes, and what to say. A route may cross or
- * run back over itself, so it looks near where it was before anywhere else.
+ * run back over itself, so it looks near where it was before anywhere else. A loop past [streets] goes either way round.
  */
-class WayFollower(line: String) {
-    private val points = decodePolyline(line)
+class WayFollower(line: String, internal val streets: List<RouteStreetDto> = emptyList(), saves: Set<String> = emptySet(), back: Boolean = false) {
+    private var points = decodePolyline(line).let { if (back) it.reversed() else it }
     private val origin = points.first()
-    private val xs = points.map(::x).toDoubleArray()
-    private val ys = points.map(::y).toDoubleArray()
-    private val at = DoubleArray(points.size).also { for (i in 1 until it.size) it[i] = it[i - 1] + hypot(xs[i] - xs[i - 1], ys[i] - ys[i - 1]) }
-    private val length = at.last()
+    private var xs = DoubleArray(0)
+    private var ys = DoubleArray(0)
+    private var at = DoubleArray(0)
 
-    val turns: List<WayTurn> = turns()
-    var state = WayState(line, length)
+    var turns: List<WayTurn> = emptyList()
+        private set
+
+    /** Whether it is run from its end to its start. */
+    var back = back
+        private set
+
+    init {
+        measure()
+    }
+
+    private val length = at.last()
+    var state = WayState(line, length, saves = saves)
         private set
 
     private var misses = 0
+    private fun measure() {
+        xs = points.map(::x).toDoubleArray()
+        ys = points.map(::y).toDoubleArray()
+        at = DoubleArray(points.size).also { for (i in 1 until it.size) it[i] = it[i - 1] + hypot(xs[i] - xs[i - 1], ys[i] - ys[i - 1]) }
+        val whole = at.last()
+        val along = if (!back) streets else streets.mapIndexed { i, s -> RouteStreetDto((whole - (streets.getOrNull(i + 1)?.fromM?.toDouble() ?: whole)).roundToInt(), s.name) }.reversed()
+        turns = turns(whole, along)
+    }
+
+    /** At the beginning of a loop, but going along its end: how far along that is the other way round. */
+    private fun fromItsEnd(px: Double, py: Double, was: Double): Double? {
+        if (streets.isEmpty() || was > START_M || hypot(xs.last() - xs[0], ys.last() - ys[0]) > NEAR_M) return null
+        return nearest(px, py, length - START_M, length, length)?.takeIf { it.second <= NEAR_M }?.let { length - it.first }
+    }
+
     /** The turns before these were said. */
     private var soon = 0
     private var now = 0
@@ -117,6 +148,15 @@ class WayFollower(line: String) {
         if (near != null) {
             misses = 0
             return moved(near.first, speedMps, emptyList())
+        }
+        fromItsEnd(px, py, was)?.let { along ->
+            back = !back
+            points = points.reversed()
+            measure()
+            misses = 0
+            soon = 0
+            now = 0
+            return moved(along, speedMps, if (s.off) listOf(WayCue.On) else emptyList())
         }
         // Off it, or a stretch without GPS: anywhere further on will do.
         val again = nearest(px, py, was - BACK_M, length, was)?.takeIf { it.second <= NEAR_M }
@@ -177,7 +217,7 @@ class WayFollower(line: String) {
     }
 
     /** Where the way changes direction within a few steps; a long bend is no turn. */
-    private fun turns(): List<WayTurn> {
+    private fun turns(length: Double, streets: List<RouteStreetDto>): List<WayTurn> {
         val found = mutableListOf<Pair<Double, Double>>()
         for (i in 1 until at.lastIndex) {
             val s = at[i]
@@ -196,7 +236,7 @@ class WayFollower(line: String) {
                 found += s to angle
             }
         }
-        return found.map { (s, angle) -> WayTurn(s, if (abs(angle) > ROUND) Turn.BACK else if (angle > 0) Turn.RIGHT else Turn.LEFT) }
+        return found.map { (s, angle) -> WayTurn(s, if (abs(angle) > ROUND) Turn.BACK else if (angle > 0) Turn.RIGHT else Turn.LEFT, streets.lastOrNull { it.fromM <= s + NAME_M }?.name) }
     }
 
     private fun place(s: Double): Pair<Double, Double> {
@@ -224,12 +264,21 @@ class WayFollower(line: String) {
         private const val ROUND = 150.0
         private const val MISSES = 4
 
+        /** The server measures the way a little differently, and a corner is not one point. */
+        private const val NAME_M = 15.0
+
         /** Null when [line] is no route. */
-        fun of(line: String): WayFollower? = runCatching { WayFollower(line) }.getOrNull()?.takeIf { it.length > END_M * 4 }
+        fun of(line: String, streets: List<RouteStreetDto> = emptyList(), saves: Set<String> = emptySet(), back: Boolean = false): WayFollower? = runCatching { WayFollower(line, streets, saves, back) }.getOrNull()?.takeIf { it.length > END_M * 4 }
     }
 }
 
 internal object WayWords {
+    /** "Left in 120 m"; null with no turn ahead. */
+    fun turn(w: WayState, units: UnitSystem): UiText? {
+        val far = far(w.toNextM ?: return null, units)
+        return uiText(when (w.next?.turn ?: return null) { Turn.LEFT -> Res.string.way_left; Turn.RIGHT -> Res.string.way_right; Turn.BACK -> Res.string.way_back }, far)
+    }
+
     fun say(cue: WayCue, units: UnitSystem): UiText = when (cue) {
         is WayCue.Soon -> uiText(
             when (cue.turn) {

@@ -1,32 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- Albanian. What is left out here is the same as in values/strings.xml. -->
 <resources>
-    <string name="tab_activities">Lajme</string>
-    <string name="tab_progress">Progresi</string>
-    <string name="tab_home">Kreu</string>
     <string name="tab_me">Unë</string>
     <string name="tab_plan">Plani</string>
-    <string name="tab_record">Regjistro</string>
     <string name="home_no_plan_title">Ende pa plan</string>
     <string name="home_no_plan_text">Bëj një plan ose shto një stërvitje të vetme.</string>
     <string name="home_rest_day_title">Ditë pushimi</string>
     <string name="home_nothing_today_title">Asgjë e planifikuar sot</string>
-    <plurals name="climb_catch">
-        <item quantity="one">%1$s pikë deri te %2$s</item>
-        <item quantity="other">%1$s pikë deri te %2$s</item>
-    </plurals>
-    <plurals name="climb_lead">
-        <item quantity="one">Je përpara me %1$s pikë</item>
-        <item quantity="other">Je përpara me %1$s pikë</item>
-    </plurals>
-    <string name="climb_level">Barabar me %1$s</string>
-    <string name="climb_new_week">Vrapimi i parë merr kryesimin</string>
-    <string name="climb_enough">Mjafton vrapimi i sotëm.</string>
-    <plurals name="climb_days">
-        <item quantity="one">Dita e fundit.</item>
-        <item quantity="other">Edhe %1$d ditë.</item>
-    </plurals>
-    <string name="climb_cheer">%1$s po vrapon. Brohorit!</string>
     <string name="home_morning">%1$s në mëngjes</string>
     <string name="home_afternoon">%1$s pasdite</string>
     <string name="home_evening">%1$s në mbrëmje</string>
@@ -130,6 +110,7 @@
     <string name="progress_load_description">Forma dhe lodhja, çdo ditë. Sot: %1$s.</string>
     <string name="progress_today">Sot</string>
     <string name="progress_load_note">E llogaritur nga rrahjet e zemrës. Nën zero do të thotë se je i lodhur.</string>
+    <string name="progress_hills">%1$s sipas javës, nga %2$s deri në %3$s</string>
     <string name="progress_vo2max_description">VO₂max sipas javës, nga %1$s deri në %2$s.</string>
     <string name="progress_week_of">Java e %1$s</string>
     <string name="progress_records">Rekordet</string>
@@ -171,6 +152,11 @@
     <string name="share_picture">Foto e këtij vrapimi</string>
     <string name="share_as_picture">Foto</string>
     <string name="film_replay">Shfaqe përsëri këtë vrapim</string>
+    <string name="eyes_see">Shihe me sytë e tu</string>
+    <string name="eyes_first_person">Me sytë e vrapuesit</string>
+    <string name="eyes_ahead">%1$s: %2$s përpara</string>
+    <string name="eyes_behind">%1$s: %2$s prapa</string>
+    <string name="eyes_place">Vendi në vrapim</string>
     <string name="film_play_again">Preke për ta luajtur përsëri.</string>
     <string name="film_making">Po bëhet videoja: %1$s</string>
     <string name="film_failed">Videoja nuk u bë dot. Provo përsëri.</string>
@@ -215,23 +201,17 @@
     <string name="notify_weekly_text">Java e kaluar në një rresht</string>
     <string name="notify_rival">Rivali yt</string>
     <string name="notify_rival_text">Kur të kalon</string>
-    <string name="notify_birthdays">Ditëlindjet</string>
-    <string name="notify_birthdays_text">Jotja dhe e shokëve</string>
-    <string name="birthday_happy">Gëzuar ditëlindjen, %1$s!</string>
-    <string name="birthday_own">Torta sot quhet karbohidrat.</string>
-    <string name="birthday_own_plain">Kalofsh një ditë të bukur.</string>
-    <string name="birthday_from">%1$s të uroi.</string>
-    <string name="birthday_wished_you">%1$s të uroi ditëlindjen</string>
-    <string name="birthday_friend">%1$s ka ditëlindjen</string>
-    <string name="birthday_friend_text">Dërgo një urim.</string>
-    <string name="birthday_wish">Uroja ditëlindjen</string>
-    <string name="birthday_sent">E dërgove urimin.</string>
-    <string name="birthday_today">Sot ka ditëlindjen</string>
     <string name="notify_streets">Rrugët e tua</string>
-    <string name="notify_streets_text">Kur dikush të merr një</string>
-    <string name="notify_streets_name">Më njofto kur merret një rrugë</string>
+    <string name="notify_streets_text">Kur merret një ose gati po ikën</string>
+    <string name="notify_streets_name">Më njofto për rrugët e mia</string>
     <string name="notify_street_taken">%1$s mori %2$s</string>
     <string name="notify_streets_taken">T'u morën %1$d rrugë</string>
+    <string name="notify_street_tonight">%1$s ikën sonte</string>
+    <string name="notify_street_tomorrow">%1$s ikën nesër</string>
+    <string name="notify_street_days">%1$s ikën pas %2$d ditësh</string>
+    <string name="notify_street_threat">%1$s është një vrapim larg nga %2$s</string>
+    <string name="notify_street_keep">Vrapoje që ta mbash.</string>
+    <string name="notify_streets_going">%1$d rrugë të tuat gati po ikin</string>
     <plurals name="notify_street_back">
         <item quantity="one">%1$d vrapim e kthen.</item>
         <item quantity="other">%1$d vrapime e kthejnë.</item>
@@ -246,7 +226,7 @@
     <string name="notify_week_title">Java e kaluar: %1$s</string>
     <string name="reminder_time">Ora</string>
     <string name="reminder_note">Vrapimet e reja kontrollohen herë pas here, edhe me aplikacionin mbyllur.</string>
-    <string name="reminder_denied">Njoftimet janë fikur për FitPlatform. Ndizi te cilësimet e telefonit.</string>
+    <string name="reminder_denied">Njoftimet janë fikur për Streethold. Ndizi te cilësimet e telefonit.</string>
     <string name="race_today">Dita e garës</string>
     <string name="race_tomorrow">Nesër</string>
     <string name="race_over">Gara u krye</string>
@@ -279,8 +259,6 @@
     <string name="race_tip_morning">Ha tri orë para dhe nisu qetë.</string>
     <string name="race_runs_left">vrapime të mbetura</string>
     <string name="race_see_plan">Shiko planin</string>
-    <string name="best_time">Ora më e mirë për vrapim</string>
-    <string name="best_time_other">Në %1$s</string>
     <string name="best_now">Tani</string>
     <string name="best_dry">Thatë</string>
     <string name="best_rain">Shi</string>
@@ -292,7 +270,8 @@
     <string name="reminder_best">Më mirë në %1$s: %2$s.</string>
     <string name="reminder_title">Sot: %1$s</string>
     <string name="widget_not_saved_title">Ende pa u ruajtur</string>
-    <string name="widget_not_saved_text">Hape një herë FitPlatform.</string>
+    <string name="widget_not_saved_text">Hape një herë Streethold.</string>
+    <string name="widget_sign">%1$s gati po ikën</string>
     <string name="shoes_heading">Këpucët</string>
     <string name="streets_title">Qyteti yt</string>
     <string name="streets_of_town">e rrugëve të vrapuara</string>
@@ -319,7 +298,7 @@
     <string name="record_ride">Biçikletë</string>
     <string name="record_start">Nisu</string>
     <string name="record_allow">Lejo vendndodhjen</string>
-    <string name="record_refused">Lejo vendndodhjen e saktë për FitPlatform te cilësimet e telefonit.</string>
+    <string name="record_refused">Lejo vendndodhjen e saktë për Streethold te cilësimet e telefonit.</string>
     <string name="record_finding">Po të gjejmë</string>
     <string name="record_paused">Në pauzë</string>
     <string name="record_time">koha</string>
@@ -327,6 +306,11 @@
     <string name="record_average">mesatarja, %1$s</string>
     <string name="record_pause">Pauzë</string>
     <string name="record_resume">Vazhdo</string>
+    <string name="record_lock">Kyçe faqen</string>
+    <string name="record_unlock">Mbaje shtypur për ta çkyçur</string>
+    <string name="record_show_map">Shfaq hartën</string>
+    <string name="record_show_road">Shfaq rrugën</string>
+    <string name="way_saves">E shpëton këtë rrugë</string>
     <string name="record_finish">Përfundo</string>
     <string name="record_discard">Hidhe</string>
     <string name="record_discard_title">Ta hedhim këtë regjistrim?</string>
@@ -350,7 +334,7 @@
     <string name="record_strap_title">Rripi i rrahjeve</string>
     <string name="record_strap_looking">Vëre në trup. Del këtu.</string>
     <string name="record_strap_off">Ndiz Bluetooth-in për ta gjetur.</string>
-    <string name="record_strap_refused">Lejo Bluetooth-in për FitPlatform te cilësimet e telefonit.</string>
+    <string name="record_strap_refused">Lejo Bluetooth-in për Streethold te cilësimet e telefonit.</string>
     <string name="record_strap_forget">Harroje</string>
     <string name="record_heart">rrahje/min</string>
     <string name="record_next">Tjetra</string>
@@ -419,7 +403,6 @@
     <string name="way_find">Shko te vija e bardhë</string>
     <string name="record_card_running">Po regjistrohet, %1$s</string>
     <string name="record_card_paused">Në pauzë, %1$s</string>
-    <string name="record_card_line">Përfundo ose vazhdo</string>
     <plurals name="record_waiting">
         <item quantity="one">%1$d regjistrim pret internetin.</item>
         <item quantity="other">%1$d regjistrime presin internetin.</item>
@@ -500,7 +483,6 @@
         <item quantity="other">%1$d vrapime</item>
     </plurals>
     <string name="recovery_weight">Pesha</string>
-    <string name="progress_records_note">Pjesa jote më e shpejtë në vrapimet jashtë. Pista elektrike nuk llogaritet.</string>
     <string name="progress_hours">orë</string>
     <string name="progress_runs_in">%1$s në %2$s</string>
     <string name="progress_this_week">këtë javë</string>
@@ -519,6 +501,8 @@
     <string name="vo2max_poor">E dobët</string>
     <string name="vo2max_add_you">Vendos datëlindjen dhe gjininë te Unë për të parë nivelin tënd.</string>
     <string name="auth_password">Fjalëkalimi</string>
+    <string name="first_title">Qyteti yt është në errësirë</string>
+    <string name="first_text">Vrapo për ta ndriçuar.</string>
     <string name="sign_in_title">Mirë se u ktheve</string>
     <string name="sign_in_subtitle">Hyr për të parë stërvitjen tënde.</string>
     <string name="sign_in">Hyr</string>
@@ -657,6 +641,15 @@
     <string name="calendar_not_saved_week">Kjo javë kërkon internet herën e parë.</string>
     <string name="calendar_not_saved_month">Ky muaj kërkon internet herën e parë.</string>
     <string name="plan_start_title">Cili është synimi yt i radhës?</string>
+    <string name="plan_lit_of">%1$s nga %2$s ndezur</string>
+    <string name="plan_lit">%1$s ndezur</string>
+    <string name="plan_to_light">%1$s për t’u ndezur</string>
+    <string name="plan_window_km">Një dritare për çdo kilometër.</string>
+    <string name="plan_window_mile">Një dritare për çdo milje.</string>
+    <string name="plan_today">Sot: %1$s</string>
+    <string name="plan_up_the_road">Rrugës përpara</string>
+    <string name="plan_race_week">Java e garës</string>
+    <string name="plan_back_to_week">Kthehu te java</string>
     <string name="plan_coming_up">Së shpejti</string>
     <string name="calendar_your_plans">Planet e tua</string>
     <string name="calendar_plan_until">Deri më %1$s</string>
@@ -666,7 +659,6 @@
     <string name="calendar_nothing_planned">Asgjë e planifikuar</string>
     <string name="calendar_plan_start">Nisja e planit</string>
     <string name="year_ready">%1$s-a jote është gati</string>
-    <string name="first_week">Java jote e parë</string>
     <string name="week_done_title">Java %1$d u krye</string>
     <plurals name="week_done_runs">
         <item quantity="one">%1$d nga %2$d vrapim</item>
@@ -679,7 +671,6 @@
     <string name="week_tip_all">Të gjitha vrapimet u kryen. Vazhdo kështu.</string>
     <string name="calendar_plan_starts">Plani yt nis më %1$s.</string>
     <string name="calendar_run_may_match">Një vrapim mund t'i përshtatet kësaj stërvitjeje. Preke për ta parë.</string>
-    <string name="calendar_mode_week">Java</string>
     <string name="calendar_mode_month">Muaji</string>
     <string name="calendar_mark_done">E kryer</string>
     <string name="calendar_mark_planned">E planifikuar</string>
@@ -924,7 +915,6 @@
     <string name="calendar_mark_not_run">Jo vrapim</string>
     <string name="calendar_not_in_plan">jashtë planit</string>
     <string name="calendar_week_of">Java %1$d nga %2$d</string>
-    <string name="calendar_plan_week">%1$s, java %2$d nga %3$d</string>
     <string name="plan_paused_since_short">Në pauzë që nga %1$s</string>
     <string name="plan_race_on">Gara më %1$s</string>
     <string name="workout_chart">Synimi i çdo hapi dhe çfarë vrapove</string>
@@ -1285,7 +1275,7 @@
     <string name="season_congrats">Urime, %1$s!</string>
     <string name="season_finished_in">E mbylle sezonin %1$s si %2$s.</string>
     <string name="season_friends">Mes shokëve</string>
-    <string name="season_share">E mbylla sezonin si %1$s në FitPlatform: %2$s në %3$s.</string>
+    <string name="season_share">E mbylla sezonin si %1$s në Streethold: %2$s në %3$s.</string>
     <string name="season_new">Të gjithë nisin nga zeroja. Ka nisur sezon i ri.</string>
     <string name="rank_weeks">%1$d javët e fundit</string>
     <string name="rank_today">Sot</string>
@@ -1318,8 +1308,6 @@
     <string name="home_start_run">Nis vrapimin</string>
     <string name="home_first_run">Regjistro një vrapim</string>
     <string name="friends_title">Shokët</string>
-    <string name="friends_place">Vendi %1$d nga %2$d këtë javë</string>
-    <string name="friends_week">Pikët e kësaj jave</string>
     <string name="friends_note">Shokë janë dy që ndjekin njëri-tjetrin.</string>
     <string name="friends_none_title">Ende pa shokë këtu</string>
     <string name="friends_none_text">Dërgoji dikujt një kod dhe garoni për pikë.</string>
@@ -1356,8 +1344,6 @@
     <string name="friends_cheer">Brohorit</string>
     <string name="friends_cheer_count">Brohorit %1$d</string>
     <string name="friends_cheered">%1$s brohoriti</string>
-    <string name="friends_share_birthday">Shokët marrin vesh ditëlindjen time</string>
-    <string name="friends_share_birthday_text">Vetëm ditën, kurrë moshën</string>
     <string name="friends_share_race">Shokët mund të garojnë me vrapimet e mia</string>
     <string name="friends_share_race_text">Shohin rrugën, por jo afër nisjes a fundit</string>
     <string name="friends_say">Komento</string>
@@ -1399,8 +1385,6 @@
     <string name="battle_lost">%1$s fitoi</string>
     <string name="battle_draw">Barazim me %1$s</string>
     <string name="settings_watch">Ora</string>
-    <string name="progress_explore">Eksploro</string>
-    <string name="progress_so_far">Deri tani</string>
     <string name="challenges_title">Sfidat e kësaj jave</string>
     <string name="challenge_days">Vrapo në %1$d ditë</string>
     <string name="challenge_minutes">Vrapo %1$d minuta gjithsej</string>
@@ -1410,42 +1394,9 @@
     <string name="challenge_weekend">Një vrapim në fundjavë</string>
     <string name="challenge_so_far">%1$d nga %2$d</string>
     <string name="challenge_done">e kryer, %1$s</string>
-    <string name="easy_card">Letra jote për këtë vrapim</string>
-    <string name="easy_card_rest">Letra jote për ditë pushimi</string>
-    <string name="easy_card_turn">Preke për ta kthyer.</string>
-    <string name="easy_talk">Aq ngadalë sa të flasësh gjithë rrugës.</string>
-    <string name="easy_orange">Bëj një foto të diçkaje portokalli.</string>
-    <string name="easy_quiet">Pa muzikë sot.</string>
-    <string name="easy_new_street">Kthehu në një rrugë ku s'ke vrapuar kurrë.</string>
-    <string name="easy_hello">Përshëndet tre veta.</string>
-    <string name="easy_no_pace">Mos e shiko ritmin deri në fund.</string>
-    <string name="easy_view">Gjej pamjen më të bukur afër teje.</string>
-    <string name="easy_dogs">Numëro qentë.</string>
-    <string name="easy_slower">Mbaroje më ngadalë se e nise.</string>
-    <string name="easy_nose">Pesë minuta merr frymë vetëm nga hunda.</string>
-    <string name="easy_backwards">Rruga jote e zakonshme, në anën tjetër.</string>
-    <string name="easy_hill">Buzëqesh në çdo ngjitje.</string>
-    <string name="rest_stretch">Bëj shtrirje dhjetë minuta.</string>
-    <string name="rest_legs_up">Këmbët lart dhjetë minuta.</string>
-    <string name="rest_bed">Në shtrat gjysmë ore më herët.</string>
-    <string name="rest_walk">Një shëtitje e ngadaltë pa telefon.</string>
-    <string name="rest_call">Telefonoji dikujt që të mungon.</string>
-    <string name="rest_shoes">Pastro këpucët e vrapimit.</string>
-    <string name="then_title">Dikur dhe tani</string>
-    <string name="then_line">katër javët e fundit krahas atyre të mëparshme</string>
-    <string name="then_now">Tani</string>
-    <string name="then_three_months">3 muaj më parë</string>
-    <string name="then_six_months">6 muaj më parë</string>
-    <string name="then_year">Një vit më parë</string>
-    <string name="then_two_years">2 vjet më parë</string>
     <string name="then_distance">Distanca</string>
     <string name="then_time">Koha</string>
     <string name="then_runs">Vrapime</string>
-    <string name="then_longest">Vrapimi më i gjatë</string>
-    <string name="then_pace">Ritmi mesatar</string>
-    <string name="then_heart">Rrahjet mesatare</string>
-    <string name="then_none_title">Ende asgjë për krahasim</string>
-    <string name="then_none_text">Vrapimet e tre muajve më parë dalin këtu.</string>
     <string name="ghost_best">më e mira jote</string>
     <string name="ghost_best_first">Më e mira jote</string>
     <string name="ghost_own">Garo me më të mirën tënde këtu</string>
@@ -1469,37 +1420,6 @@
     <string name="relay_stop">Ndale stafetën</string>
     <string name="relay_stop_text">Pjesët e vrapuara humbasin për të gjithë.</string>
     <string name="relay_stop_ok">Ndale</string>
-    <string name="bet_title">Bastet</string>
-    <string name="bet_ask">Vë bast kundër</string>
-    <string name="bet_new">Bast kundër %1$s</string>
-    <string name="bet_text">Fiton kush e vrapon i pari. Humbësi mban një javë një distinktiv qesharak.</string>
-    <string name="bet_send">Vë bast</string>
-    <string name="bet_distance">Distanca</string>
-    <string name="bet_day">Dita e fundit</string>
-    <string name="bet_by">%1$s deri më %2$s</string>
-    <string name="bet_waiting">Në pritje të %1$s</string>
-    <string name="bet_invited">%1$s vë bast me ty</string>
-    <string name="bet_won">E munde %1$s te %2$s</string>
-    <string name="bet_lost">%1$s të mundi te %2$s</string>
-    <string name="bet_both_lost">As ti as %1$s s'e vrapuat %2$s</string>
-    <string name="badge_snail">mban kërmillin</string>
-    <string name="badge_sloth">mban përtacin</string>
-    <string name="badge_sofa">mban divanin</string>
-    <string name="badge_turtle">mban breshkën</string>
-    <string name="town_treasure">Vrapim për thesar</string>
-    <string name="town_treasure_text">Diku në këtë rreth. Zvogëlohet çdo ditë.</string>
-    <string name="town_treasure_first">Arrite i pari.</string>
-    <string name="town_treasure_found">E gjete.</string>
-    <string name="town_treasure_by">E gjeti %1$s</string>
-    <string name="town_treasure_map">Harta ku është thesari</string>
-    <plurals name="town_treasure_days">
-        <item quantity="one">edhe %1$d ditë</item>
-        <item quantity="other">edhe %1$d ditë</item>
-    </plurals>
-    <plurals name="town_trophies">
-        <item quantity="one">I pari një herë</item>
-        <item quantity="other">I pari %1$d herë</item>
-    </plurals>
     <string name="town_segments">Segmentet</string>
     <string name="town_segments_none">Zgjidh një në faqen e një vrapimi në qytet.</string>
     <string name="town_segment">Segmenti</string>
@@ -1535,6 +1455,17 @@
     <string name="plus_give_text">Është falas, një herë në muaj.</string>
     <string name="plus_give_ok">Dhuroje</string>
     <string name="plus_given">%1$s ka Plus për një muaj.</string>
+    <string name="tab_feed">Lajme</string>
+    <string name="feed_alone">Vrapimet e tyre dalin këtu</string>
+    <string name="town_hold_plus">Mbaji këto rrugë</string>
+    <string name="plus_unlock">Hape me Plus</string>
+    <string name="rank_yours">Grada jote</string>
+    <string name="plus_territory">Territori</string>
+    <string name="plus_territory_line">Mbaj rrugë dhe merrua të tjerëve</string>
+    <string name="plus_loops">Vrapime në qytet</string>
+    <string name="plus_loops_line">Xhiro që ruajnë rrugët e tua ose gjejnë të reja</string>
+    <string name="plus_ranks">Gradat</string>
+    <string name="plus_ranks_line">Ngjitu sezon pas sezoni, edhe në qytetin tënd</string>
     <string name="plus_self">Garo me veten</string>
     <string name="plus_self_line">Vrapimi yt më i mirë në një rrugë vrapon me ty</string>
     <string name="plus_live">Vrapime live</string>
@@ -1543,11 +1474,7 @@
     <string name="plus_relay_line">Secili një pjesë, një kohë bashkë</string>
     <string name="plus_segments">Segmentet</string>
     <string name="plus_segments_line">Më të shpejtët në çdo rrugë të qytetit</string>
-    <string name="plus_bets">Bastet</string>
-    <string name="plus_bets_line">Humbësi mban një distinktiv qesharak</string>
-    <string name="plus_treasure">Vrapim për thesar</string>
-    <string name="plus_treasure_line">Çdo javë një vend i ri i fshehur në qytet</string>
-    <string name="plus_friends_free">Shokët hyjnë falas në bastet dhe stafetat e tua.</string>
+    <string name="plus_friends_free">Shokët hyjnë falas në stafetat e tua.</string>
     <string name="plus_get">Merr Plus</string>
     <string name="plus_try">Provoje %1$s falas</string>
     <string name="plus_after_trial">Falas deri më %1$s, pastaj %2$s derisa ta anulosh në dyqan.</string>
@@ -1566,10 +1493,10 @@
     <string name="legal_rules">Rregullat e komunitetit</string>
     <string name="legal_blocked">Personat e bllokuar</string>
     <string name="legal_software">Softuer me burim të hapur</string>
-    <string name="legal_health">FitPlatform nuk është këshillë mjekësore. Pyet mjekun para se të nisësh ose të ndryshosh stërvitjen.</string>
+    <string name="legal_health">Streethold nuk është këshillë mjekësore. Pyet mjekun para se të nisësh ose të ndryshosh stërvitjen.</string>
     <string name="agree_title">Para se të vraposh</string>
     <string name="agree_terms">Jam 16 vjeç ose më shumë dhe pranoj kushtet dhe rregullat e komunitetit</string>
-    <string name="agree_health">FitPlatform mund të përdorë të dhënat e mia shëndetësore, si rrahjet e zemrës, për të shfaqur dhe planifikuar stërvitjen time</string>
+    <string name="agree_health">Streethold mund të përdorë të dhënat e mia shëndetësore, si rrahjet e zemrës, për të shfaqur dhe planifikuar stërvitjen time</string>
     <string name="agree_go">Prano dhe vazhdo</string>
     <string name="safety_open">Raporto ose blloko</string>
     <string name="safety_what">Çfarë nuk shkon?</string>
@@ -1629,6 +1556,16 @@
     <string name="arrived_done">Punë e mirë!</string>
     <string name="arrived_see">Shihe</string>
     <string name="arrived_add">Shto foto</string>
+    <plurals name="after_took">
+        <item quantity="one">More një rrugë</item>
+        <item quantity="other">More %1$d rrugë</item>
+    </plurals>
+    <string name="after_also_saved">Dhe shpëtove %1$s</string>
+    <string name="after_saved">Shpëtove %1$s</string>
+    <string name="after_share">Shpërndaje</string>
+    <string name="after_points">pikë</string>
+    <string name="after_add">Shto një titull a një foto</string>
+    <string name="after_whole">I gjithë vrapimi</string>
     <string name="notify_arrivals_name">Më njofto kur vjen një vrapim</string>
     <string name="feed_hidden">Jo në lajme</string>
     <string name="feed_put_back">Ktheje në lajme</string>
@@ -1658,7 +1595,7 @@
     <string name="notify_follows">Ndjekësit</string>
     <string name="notify_follows_text">Kur dikush të ndjek ose kërkon të të ndjekë</string>
     <string name="notify_follows_name">Më njofto për ndjekës të rinj</string>
-    <string name="friends_share_link">Vrapo kundër meje në FitPlatform: %1$s</string>
+    <string name="friends_share_link">Vrapo kundër meje në Streethold: %1$s</string>
     <string name="privacy_photo">Të tjerët e shohin foton time</string>
     <string name="week_title">Java jote e kaluar</string>
     <string name="week_more">%1$s më shumë se java para saj</string>
@@ -1667,7 +1604,7 @@
     <string name="week_days">Ditë pas dite</string>
     <string name="week_rest">pushim</string>
     <string name="week_longest">Vrapimi më i gjatë</string>
-    <string name="week_share">Java ime në FitPlatform: %1$s në %2$s.</string>
+    <string name="week_share">Java ime në Streethold: %1$s në %2$s.</string>
     <string name="award_title">Çmimet</string>
     <string name="award_won">Të fituara mes shokëve</string>
     <string name="award_you">Ti</string>
@@ -1722,7 +1659,6 @@
     <string name="territory_rule">Zona i takon atij që mban më shumë rrugë në të.</string>
     <string name="territory_you">Ti</string>
     <string name="territory_ranking">Kush mban më shumë</string>
-    <string name="territory_risk_text">Në rrezik: %1$s</string>
     <string name="territory_map">Harta se kush mban çdo pjesë të qytetit</string>
     <string name="territory_offline">Harta kërkon lidhje</string>
     <string name="territory_way">Rruga për atje</string>
@@ -1759,7 +1695,7 @@
     <string name="move_defend">E jotja, por në rrezik</string>
     <string name="move_take">%1$s është %2$s përpara</string>
     <string name="move_claim">Edhe %1$s dhe bëhet e jotja</string>
-    <string name="plus_card_line">Gara me veten, vrapime live dhe më shumë</string>
+    <string name="plus_card_line">Territori, gradat, vrapime live dhe më shumë</string>
     <string name="feed_me">%1$s (Unë)</string>
     <string name="replay_title">Miqtë në këtë rrugë</string>
     <string name="replay_faster">Ishe %1$s më i shpejtë</string>
@@ -1790,4 +1726,73 @@
         <item quantity="one">%1$d orë më parë</item>
         <item quantity="other">%1$d orë më parë</item>
     </plurals>
+
+    <string name="tab_town">Qyteti</string>
+    <string name="tab_people">Njerëzit</string>
+    <string name="tab_you">Ti</string>
+    <plurals name="town_hold">
+        <item quantity="one">Mban %1$d rrugë</item>
+        <item quantity="other">Mban %1$d rrugë</item>
+    </plurals>
+    <plurals name="town_loose">
+        <item quantity="one">%1$d po të ikën.</item>
+        <item quantity="other">%1$d po të ikin.</item>
+    </plurals>
+    <string name="town_picture">Qyteti yt nga lart. Hap hartën.</string>
+    <string name="sign_tonight">Ikën sonte</string>
+    <string name="town_usual_run">Vrapimi yt i zakonshëm</string>
+    <string name="town_saves">Kjo xhiro shpëton %1$s.</string>
+    <string name="town_and_more">%1$s dhe %2$d të tjera</string>
+    <string name="town_run_loop">Vrapo këtë xhiro</string>
+    <string name="town_just_run">Thjesht vrapo</string>
+    <string name="town_best_time">Koha më e mirë për vrap: %1$s, %2$s</string>
+    <string name="town_play_line">Shiko kush mban cilën rrugë</string>
+    <string name="town_open_map">Hap hartën</string>
+    <plurals name="street_days_ran">
+        <item quantity="one">E vrapove %1$d ditë</item>
+        <item quantity="other">E vrapove %1$d ditë</item>
+    </plurals>
+    <string name="street_last_days">Në 30 ditët e fundit</string>
+    <plurals name="street_rival_needs">
+        <item quantity="one">%1$s: edhe %2$d vrapim</item>
+        <item quantity="other">%1$s: edhe %2$d vrapime</item>
+    </plurals>
+    <plurals name="street_you_need">
+        <item quantity="one">Të duhet %1$d vrapim</item>
+        <item quantity="other">Të duhen %1$d vrapime</item>
+    </plurals>
+    <string name="street_to_take">Për ta marrë</string>
+    <string name="street_to_make">Që të bëhet e jotja</string>
+    <string name="street_lamp_tonight">Llamba me rreth fiket sonte, dhe rruga ikën me të.</string>
+    <string name="street_offline">Për këtë rrugë duhet internet.</string>
+    <string name="you_runs">Vrapimet e tua</string>
+    <string name="you_this_year">%1$s këtë vit</string>
+    <string name="you_in_year">%1$s në %2$s</string>
+    <string name="you_no_stars">Ende pa yje</string>
+    <string name="you_no_stars_text">Çdo vrapim ndez një këtu.</string>
+    <string name="you_body">Trupi</string>
+    <plurals name="you_stars">
+        <item quantity="one">Një vrapim, një yll.</item>
+        <item quantity="other">%1$d vrapime, një yll për secilin.</item>
+    </plurals>
+    <string name="people_top">Kati më i lartë është yti</string>
+    <string name="people_second">Kati i dytë nga lart</string>
+    <string name="people_third">Kati i tretë nga lart</string>
+    <string name="people_floor_from_top">Kati %1$d nga lart</string>
+    <string name="people_level">Barabar me %1$s</string>
+    <string name="people_new_week">Vrapimi i parë merr katin më të lartë</string>
+    <string name="people_alone">Ka vend për shokë</string>
+    <plurals name="people_roof">
+        <item quantity="one">%1$s pikë deri te çatia %2$s.</item>
+        <item quantity="other">%1$s pikë deri te çatia %2$s.</item>
+    </plurals>
+    <string name="people_roof_from">nga %1$s</string>
+    <string name="people_to_let">Me qira</string>
+    <string name="people_all_floors">Të %1$d katet</string>
+    <string name="people_ran">vrapoi %1$s</string>
+    <string name="people_not_yet">ende pa vrapim këtë javë</string>
+    <string name="people_hidden">nuk i ndan vrapimet</string>
+    <string name="people_crew">Ekipi, %1$s nga %2$s</string>
+    <string name="live_so_far">%1$s deri tani</string>
+    <string name="live_shout">Thirr</string>
 </resources>

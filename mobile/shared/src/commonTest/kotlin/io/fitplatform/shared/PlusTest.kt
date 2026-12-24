@@ -55,6 +55,9 @@ class PlusTest {
         var ends: Instant? = null
         override fun trialEnds() = ends
         override fun setTrialEnds(at: Instant?) { ends = at }
+        var locked = false
+        override fun plusLocked() = locked
+        override fun setPlusLocked(on: Boolean) { locked = on }
         var gift: String? = null
         override fun giftSeen() = gift
         override fun seeGift(gift: String?) { this.gift = gift }
@@ -89,6 +92,28 @@ class PlusTest {
         book.need { went++ }
         assertEquals(2, went)
         assertFalse(book.asked.value)
+    }
+
+    @Test
+    fun what_is_locked_stays_so_on_the_next_start() = runTest {
+        val kept = Kept()
+        val book = PlusBook(repo, shop, kept)
+        assertFalse(book.locked.value, "nobody knows yet")
+        book.refresh()
+        assertTrue(book.locked.value)
+        val next = PlusBook(repo, shop, kept)
+        assertTrue(next.locked.value, "before the server answered")
+        var went = 0
+        next.need { went++ }
+        assertEquals(0, went)
+        owns = "good"
+        next.refresh()
+        assertFalse(next.locked.value || kept.locked)
+        server = PlusDto(active = false, account = "a")
+        owns = null
+        next.refresh()
+        next.forget()
+        assertFalse(next.locked.value || kept.locked, "someone else may sign in here")
     }
 
     @Test

@@ -1,11 +1,13 @@
 package io.fitplatform.designsystem
 
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.PathFillType
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.graphics.vector.PathBuilder
+import androidx.compose.ui.graphics.vector.PathParser
 import androidx.compose.ui.graphics.vector.path
 import androidx.compose.ui.unit.dp
 
@@ -57,6 +59,19 @@ object FitIcons {
             moveTo(3.5f, 16f); horizontalLineTo(6.4f)
             moveTo(11.6f, 16f); horizontalLineTo(20.5f)
             circle(9f, 16f, 2.6f)
+        }
+    }
+
+    val People: ImageVector by lazy {
+        line("People") {
+            circle(9f, 8.5f, 3.4f)
+            moveTo(2.8f, 19.5f)
+            curveTo(2.8f, 16.2f, 5.6f, 14.5f, 9f, 14.5f)
+            curveTo(12.4f, 14.5f, 15.2f, 16.2f, 15.2f, 19.5f)
+            moveTo(15.6f, 5.4f)
+            arcToRelative(3.4f, 3.4f, 0f, isMoreThanHalf = false, isPositiveArc = true, dx1 = 0f, dy1 = 6.3f)
+            moveTo(17.6f, 14.9f)
+            curveTo(19.9f, 15.5f, 21.2f, 17f, 21.2f, 19.5f)
         }
     }
 
@@ -151,6 +166,15 @@ object FitIcons {
         }
     }
 
+    /** The sign on the app's icon, a road bending over it: go for a run. Filled, and larger than the others. */
+    val RunSign: ImageVector by lazy {
+        ImageVector.Builder("RunSign", 44.dp, 44.dp, 60f, 60f).apply {
+            addGroup(translationX = -24f, translationY = -24f)
+            addPath(PathParser().parsePathString(RUN_SIGN).toNodes(), PathFillType.EvenOdd, fill = SolidColor(Color.Black))
+            clearGroup()
+        }.build()
+    }
+
     /** A ring with a full dot in it, as on every recorder. */
     val Record: ImageVector by lazy {
         line("Record") {
@@ -164,6 +188,25 @@ object FitIcons {
     /** A box with an arrow going up out of it: send this somewhere. */
     val Play: ImageVector by lazy {
         line("Play") { moveTo(8f, 5f); lineTo(19f, 12f); lineTo(8f, 19f); close() }
+    }
+
+    val Pause: ImageVector by lazy {
+        line("Pause") {
+            moveTo(9f, 5.5f); verticalLineTo(18.5f)
+            moveTo(15f, 5.5f); verticalLineTo(18.5f)
+        }
+    }
+
+    val Eye: ImageVector by lazy {
+        line("Eye") {
+            moveTo(2.8f, 12f)
+            curveTo(6.6f, 5.4f, 17.4f, 5.4f, 21.2f, 12f)
+            curveTo(17.4f, 18.6f, 6.6f, 18.6f, 2.8f, 12f)
+            close()
+            moveTo(9.2f, 12f)
+            arcToRelative(2.8f, 2.8f, 0f, isMoreThanHalf = true, isPositiveArc = true, dx1 = 5.6f, dy1 = 0f)
+            arcToRelative(2.8f, 2.8f, 0f, isMoreThanHalf = true, isPositiveArc = true, dx1 = -5.6f, dy1 = 0f)
+        }
     }
 
     val Share: ImageVector by lazy {
@@ -187,6 +230,26 @@ object FitIcons {
         line("Lock") {
             moveTo(6f, 11f); lineTo(18f, 11f); lineTo(18f, 20f); lineTo(6f, 20f); close()
             moveTo(8.5f, 11f); lineTo(8.5f, 7.5f); curveTo(8.5f, 3f, 15.5f, 3f, 15.5f, 7.5f); lineTo(15.5f, 11f)
+        }
+    }
+
+    /** A folded map. */
+    val Map: ImageVector by lazy {
+        line("Map") {
+            moveTo(3.5f, 6.5f); lineTo(9f, 4f); lineTo(15f, 6.5f); lineTo(20.5f, 4f); lineTo(20.5f, 17.5f); lineTo(15f, 20f); lineTo(9f, 17.5f); lineTo(3.5f, 20f); close()
+            moveTo(9f, 4f); lineTo(9f, 17.5f)
+            moveTo(15f, 6.5f); lineTo(15f, 20f)
+        }
+    }
+
+    /** Sends the page back to the road. */
+    val Road: ImageVector by lazy {
+        line("Road") {
+            moveTo(9f, 4f); lineTo(4f, 20f)
+            moveTo(15f, 4f); lineTo(20f, 20f)
+            moveTo(12f, 5f); lineTo(12f, 8f)
+            moveTo(12f, 11f); lineTo(12f, 14f)
+            moveTo(12f, 17f); lineTo(12f, 20f)
         }
     }
 
@@ -355,4 +418,12 @@ object FitIcons {
                 pathBuilder = block,
             )
         }.build()
+
+    /** The same drawing as the Android app's ic_launcher_one_color.xml. */
+    private const val RUN_SIGN =
+            "M50.11,26.39 L51.25,25.52 L52.58,24.97 L54.00,24.78 L55.42,24.97 L56.75,25.52 L57.89,26.39 L81.61,50.11 L82.48,51.25 L83.03,52.58 L83.22,54.00 L83.03,55.42 L82.48,56.75 L81.61,57.89 L57.89,81.61 L56.75,82.48 L55.42,83.03 L54.00,83.22 L52.58,83.03 L51.25,82.48 L50.11,81.61 L26.39,57.89 L25.52,56.75 L24.97,55.42 L24.78,54.00 L24.97,52.58 L25.52,51.25 L26.39,50.11 Z " +
+            "M48.49,33.00 L48.33,36.44 L48.47,39.88 L48.89,43.31 L49.52,46.75 L50.28,50.19 L51.07,53.62 L51.74,57.06 L52.17,60.50 L52.23,63.94 L51.79,67.38 L50.78,70.81 L49.14,74.25 L48.51,75.19 L51.24,77.91 L52.23,78.63 L53.39,79.01 L54.61,79.01 L55.77,78.63 L56.76,77.91 L69.98,64.69 L69.62,63.94 L67.57,60.50 L65.26,57.06 L62.81,53.62 L60.36,50.19 L58.04,46.75 L55.97,43.31 L54.21,39.88 L52.85,36.44 L51.89,33.00 Z " +
+            "M50.22,37.00 L50.45,38.33 L50.73,39.67 L51.07,41.00 L52.26,41.00 L51.84,39.67 L51.48,38.33 L51.16,37.00 Z " +
+            "M52.52,45.50 L53.31,47.50 L54.14,49.50 L55.02,51.50 L56.86,51.50 L55.86,49.50 L54.90,47.50 L54.00,45.50 Z " +
+            "M57.38,57.00 L58.51,60.00 L59.40,63.00 L59.98,66.00 L62.72,66.00 L61.95,63.00 L60.87,60.00 L59.57,57.00 Z "
 }

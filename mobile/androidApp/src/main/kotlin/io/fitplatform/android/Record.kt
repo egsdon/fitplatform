@@ -22,6 +22,7 @@ import android.os.PowerManager
 import android.os.SystemClock
 import io.fitplatform.shared.record.Fix
 import io.fitplatform.shared.record.Gps
+import io.fitplatform.shared.record.RunNote
 
 /** The phone's own GPS, a position a second. Needs no Google services. */
 class AndroidGps(private val context: Context) : Gps {
@@ -87,13 +88,12 @@ class AndroidGps(private val context: Context) : Gps {
         onFix = null
     }
 
-    override fun hold(distance: String, paused: Boolean) {
-        val note = recordNote(context, distance, paused)
+    override fun hold(note: RunNote) {
         if (held) {
-            context.getSystemService(NotificationManager::class.java).notify(RECORD_NOTE, note)
+            context.getSystemService(NotificationManager::class.java).notify(RECORD_NOTE, recordNote(context, note))
         } else {
             // Started from the page, with the app in front: Android allows it only then.
-            context.startForegroundService(Intent(context, RecordService::class.java).putExtra(RecordService.DISTANCE, distance))
+            context.startForegroundService(Intent(context, RecordService::class.java).putExtra(RecordService.TITLE, note.title))
             held = true
         }
     }
@@ -111,7 +111,7 @@ class RecordService : Service() {
     override fun onBind(intent: Intent?): IBinder? = null
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
-        val note = recordNote(this, intent?.getStringExtra(DISTANCE).orEmpty(), paused = false)
+        val note = recordNote(this, RunNote(intent?.getStringExtra(TITLE).orEmpty(), null, null, paused = false))
         if (Build.VERSION.SDK_INT >= 29) startForeground(RECORD_NOTE, note, ServiceInfo.FOREGROUND_SERVICE_TYPE_LOCATION) else startForeground(RECORD_NOTE, note)
         if (awake == null) {
             awake = getSystemService(PowerManager::class.java).newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "fitplatform:record").apply { acquire(LONGEST_MS) }
@@ -127,7 +127,7 @@ class RecordService : Service() {
     }
 
     companion object {
-        const val DISTANCE = "distance"
+        const val TITLE = "title"
         private const val LONGEST_MS = 24 * 60 * 60 * 1000L
     }
 }
@@ -137,7 +137,8 @@ private const val EXACT_M = 25f
 private const val RECORD_NOTE = 7001
 private const val RECORD_CHANNEL = "recording"
 
-private fun recordNote(context: Context, distance: String, paused: Boolean): Notification {
+/** On the lock screen too: how far and how fast, the next turn, and what is left of the route. */
+private fun recordNote(context: Context, note: RunNote): Notification {
     // Low: it is there to look at, without a sound.
     context.getSystemService(NotificationManager::class.java)
         .createNotificationChannel(NotificationChannel(RECORD_CHANNEL, context.getString(R.string.record_channel), NotificationManager.IMPORTANCE_LOW))
@@ -147,12 +148,14 @@ private fun recordNote(context: Context, distance: String, paused: Boolean): Not
     return Notification.Builder(context, RECORD_CHANNEL)
         .setSmallIcon(R.drawable.ic_notification)
         .setColor(ORANGE)
-        .setContentTitle(context.getString(if (paused) R.string.record_paused else R.string.record_running))
-        .setContentText(distance)
+        .setContentTitle(note.title)
+        .setContentText(note.text ?: context.getString(if (note.paused) R.string.record_paused else R.string.record_running))
+        .setVisibility(Notification.VISIBILITY_PUBLIC)
         .setContentIntent(open)
         .setOngoing(true)
         .setOnlyAlertOnce(true)
         .setCategory(Notification.CATEGORY_WORKOUT)
+        .setSubText(note.left)
         .apply { if (Build.VERSION.SDK_INT >= 31) setForegroundServiceBehavior(Notification.FOREGROUND_SERVICE_IMMEDIATE) }
         .build()
 }

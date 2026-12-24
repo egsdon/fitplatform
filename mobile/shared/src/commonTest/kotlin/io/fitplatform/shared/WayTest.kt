@@ -1,6 +1,7 @@
 package io.fitplatform.shared
 
 import io.fitplatform.contracts.api.profile.UnitSystem
+import io.fitplatform.contracts.api.streets.RouteStreetDto
 import io.fitplatform.shared.record.Turn
 import io.fitplatform.shared.record.WayCue
 import io.fitplatform.shared.record.WayFollower
@@ -53,6 +54,35 @@ class WayTest {
         assertEquals("In 50 metres, right.", WayWords.say(cues[0], UnitSystem.METRIC).english())
         assertEquals(WayCue.Done, cues.last())
         assertTrue(f.state.done)
+    }
+
+    @Test
+    fun a_turn_has_the_name_of_the_street_that_begins_there() {
+        // The server measures the way itself: its metres are a few off.
+        val streets = listOf(RouteStreetDto(0, "Mill Street"), RouteStreetDto(306, "River Road"), RouteStreetDto(594), RouteStreetDto(900, "Mill Street"))
+        val f = WayFollower(encode(block), streets, setOf("River Road"))
+        assertEquals(listOf("River Road", null, "Mill Street"), f.turns.map { it.street })
+        f.go(listOf(at(0.0, 0.0), at(200.0, 0.0)))
+        assertEquals("River Road", f.state.next?.street)
+        assertEquals(setOf("River Road"), f.state.saves)
+        assertTrue(WayFollower(encode(block)).turns.all { it.street == null })
+    }
+
+    @Test
+    fun a_loop_run_the_other_way_round_turns_with_you() {
+        val streets = listOf(RouteStreetDto(0, "Mill Street"), RouteStreetDto(306, "River Road"), RouteStreetDto(594), RouteStreetDto(900, "Harbour Lane"))
+        val f = WayFollower(encode(block), streets, setOf("River Road"))
+        val cues = f.go(listOf(at(0.0, 0.0), at(0.0, 150.0)))
+        assertTrue(cues.isEmpty(), "never off it: $cues")
+        assertTrue(f.state.alongM!! in 140.0..150.0, "${f.state.alongM}")
+        assertEquals(listOf(Turn.LEFT to null, Turn.LEFT to "River Road", Turn.LEFT to "Mill Street"), f.turns.map { it.turn to it.street })
+        f.go(block.reversed().drop(1).let { listOf(at(0.0, 150.0)) + it } + at(0.0, 0.0))
+        assertTrue(f.state.done)
+        assertEquals(setOf("River Road"), f.state.saves)
+        // A run to race has its times one way only.
+        val race = WayFollower(encode(block))
+        race.go(listOf(at(0.0, 0.0), at(0.0, 150.0)))
+        assertFalse(race.back)
     }
 
     @Test

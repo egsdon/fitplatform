@@ -57,6 +57,7 @@ import io.fitplatform.shared.resources.progress_month_same
 import io.fitplatform.shared.resources.progress_points
 import io.fitplatform.shared.resources.progress_vo2max
 import io.fitplatform.shared.resources.progress_vo2max_description
+import io.fitplatform.shared.resources.progress_hills
 import io.fitplatform.shared.resources.progress_vo2max_no_decimals
 import io.fitplatform.shared.resources.progress_vo2max_value
 import io.fitplatform.shared.resources.progress_week_of
@@ -137,7 +138,8 @@ private fun Tabs(views: List<TopView>, shown: TopView, onPick: (TopView) -> Unit
 private fun Points(s: ProgressState, height: Dp, tabs: @Composable () -> Unit) {
     val r = s.rank ?: return
     val color = r.rank?.tier?.color() ?: FitColors.Accent
-    Mountain(r.weeks.map { it.points.toDouble() }, color, POINTS_SPAN, height, "") { at ->
+    val description = if (r.weeks.isEmpty()) "" else stringResource(Res.string.progress_hills, stringResource(Res.string.progress_points), RecoveryFormat.grouped(r.weeks.first().points), RecoveryFormat.grouped(r.weeks.last().points))
+    Mountain(r.weeks.map { it.points.toDouble() }, color, POINTS_SPAN, height, description) { at ->
         val then = at?.let(r.weeks::getOrNull)
         tabs()
         RollingText(RecoveryFormat.grouped(then?.points ?: r.points), style = MaterialTheme.typography.displayLarge)
@@ -148,7 +150,8 @@ private fun Points(s: ProgressState, height: Dp, tabs: @Composable () -> Unit) {
 @Composable
 private fun Distance(s: ProgressState, p: ProgressDto, height: Dp, tabs: @Composable () -> Unit) {
     val month = s.month ?: return
-    Mountain(p.weeks.map { it.meters / 1000 }, FitColors.Accent, DISTANCE_SPAN, height, "") { at ->
+    val description = if (p.weeks.isEmpty()) "" else stringResource(Res.string.progress_hills, stringResource(Res.string.progress_measure_distance), ActivityFormat.distanceShort(p.weeks.first().meters, s.units).resolve(), ActivityFormat.distanceShort(p.weeks.last().meters, s.units).resolve())
+    Mountain(p.weeks.map { it.meters / 1000 }, FitColors.Accent, DISTANCE_SPAN, height, description) { at ->
         val then = at?.let(p.weeks::getOrNull)
         tabs()
         RollingText(ActivityFormat.distanceUnit(ActivityFormat.distanceNumber(then?.meters ?: month.meters, s.units), s.units).resolve(), style = MaterialTheme.typography.displayLarge)

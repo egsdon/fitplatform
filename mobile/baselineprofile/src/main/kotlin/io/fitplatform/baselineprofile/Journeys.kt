@@ -16,16 +16,19 @@ private const val EMAIL = "robin@fitplatform.test"
 private const val PASSWORD = "smoke-test-password"
 
 internal fun MacrobenchmarkScope.signInIfNeeded() {
+    if (device.wait(Until.hasObject(By.res("first-sign-in")), 3_000)) device.findObject(By.res("first-sign-in")).click()
     if (!device.wait(Until.hasObject(By.res("auth-email")), 5_000)) return
     device.findObject(By.res("auth-email")).text = EMAIL
     device.findObject(By.res("auth-password")).text = PASSWORD
     device.findObject(By.res("auth-sign-in")).click()
-    check(device.wait(Until.hasObject(By.res("tab-Home")), TIMEOUT)) { "Not signed in: is the UI test server running?" }
+    check(device.wait(Until.hasObject(By.res("tab-Town")), TIMEOUT)) { "Not signed in: is the UI test server running?" }
 }
 
-/** The activity list, a run's page with its map and charts, and every other tab. */
+/** Your runs, a run's page with its map and charts, and every tab. */
 internal fun MacrobenchmarkScope.everyTab() {
-    tab("Activities")
+    tab("You")
+    device.wait(Until.hasObject(By.res("open-runs")), TIMEOUT)
+    device.findObject(By.res("open-runs"))?.click()
     if (device.wait(Until.hasObject(By.res("activity-card")), TIMEOUT)) {
         device.findObject(By.res("activity-card")).click()
         device.wait(Until.gone(By.res("activity-card")), TIMEOUT)
@@ -39,8 +42,9 @@ internal fun MacrobenchmarkScope.everyTab() {
         device.wait(Until.hasObject(By.res("activity-card")), TIMEOUT)
     }
     flingDown()
+    device.pressBack()
 
-    for (name in listOf("Plan", "Progress", "Home")) {
+    for (name in listOf("Plan", "Feed", "You", "Town")) {
         tab(name)
         device.waitForIdle()
         flingDown()
@@ -54,17 +58,26 @@ internal fun MacrobenchmarkScope.pagesBehind() {
     visit("workout-card", "edit-workout")
     device.findObject(By.res("add-workout"))?.click()
     if (visit("start-intervals", "save-workout")) device.pressBack()
-    tab("Home")
-    device.findObject(By.res("home-profile"))?.click()
-    visit("open-settings", "living-sky")
-    if (visit("open-friends", "back")) device.pressBack()
-    // Down each of these pages: the road to a city and the trophies behind Progress, the race behind Home.
-    tab("Progress")
+    // Down each of these pages: the map behind Town, the friends and ranks behind Feed, the road to a city and the trophies behind You.
+    tab("Town")
+    if (device.wait(Until.hasObject(By.res("town-picture")), TIMEOUT / 3)) {
+        device.findObject(By.res("town-picture")).click()
+        device.waitForIdle()
+        flingDown()
+        visit("open-streets", "streets-map")
+        device.pressBack()
+    }
+    tab("Feed")
     flingDown()
+    device.findObject(By.res("open-people"))?.click()
+    visit("open-rank", "rank-next")
+    device.pressBack()
+    tab("You")
+    visit("open-settings", "living-sky")
+    flingDown()
+    visit("open-body", "progress-running")
     visit("open-journey", "journey-top")
     visit("open-trophies", "trophies-count")
-    visit("open-rank", "rank-next")
-    visit("open-streets", "streets-map")
     // The year, and its film: drawn a frame at a time, so its code should be ready.
     if (device.wait(Until.hasObject(By.res("open-year")), TIMEOUT / 3)) {
         device.findObject(By.res("open-year")).click()
@@ -77,8 +90,7 @@ internal fun MacrobenchmarkScope.pagesBehind() {
         device.pressBack()
         device.waitForIdle()
     }
-    tab("Home")
-    flingDown()
+    tab("Plan")
     visit("home-race", "race-top")
 }
 

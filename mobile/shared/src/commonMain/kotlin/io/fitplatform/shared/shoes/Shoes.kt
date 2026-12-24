@@ -18,6 +18,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.fitplatform.contracts.api.activity.ActivityShoeDto
 import io.fitplatform.contracts.api.activity.ShoeDto
 import io.fitplatform.contracts.api.profile.UnitSystem
+import io.fitplatform.contracts.units.Units
 import io.fitplatform.designsystem.FieldError
 import io.fitplatform.designsystem.FitColors
 import io.fitplatform.designsystem.FitIcons
@@ -28,15 +29,15 @@ import io.fitplatform.designsystem.FitSheet
 import io.fitplatform.designsystem.FitTextField
 import io.fitplatform.designsystem.FitWheels
 import io.fitplatform.designsystem.RowsCard
-import io.fitplatform.designsystem.SectionTitle
 import io.fitplatform.designsystem.SmallNote
 import io.fitplatform.designsystem.WheelColumn
-import io.fitplatform.contracts.units.Units
 import io.fitplatform.shared.activities.ActivityFormat
 import io.fitplatform.shared.resolve
 import io.fitplatform.shared.resources.Res
 import io.fitplatform.shared.resources.activity_shoe
 import io.fitplatform.shared.resources.activity_shoe_none
+import io.fitplatform.shared.resources.profile_kilometres
+import io.fitplatform.shared.resources.profile_miles
 import io.fitplatform.shared.resources.shoe_add
 import io.fitplatform.shared.resources.shoe_add_button
 import io.fitplatform.shared.resources.shoe_already
@@ -51,22 +52,18 @@ import io.fitplatform.shared.resources.shoe_none_yet
 import io.fitplatform.shared.resources.shoe_retire
 import io.fitplatform.shared.resources.shoe_retired
 import io.fitplatform.shared.resources.shoe_runs
-import io.fitplatform.shared.resources.shoes_heading
-import io.fitplatform.shared.resources.profile_kilometres
-import io.fitplatform.shared.resources.profile_miles
 import io.fitplatform.shared.ui.TestTags
 import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
 
-/** Profile's "Shoes": the pairs in use with how far each has gone, then the retired ones. */
+/** The pairs in use with how far each has gone, then the retired ones. */
 @Composable
 internal fun ShoesPart(units: UnitSystem, vm: ShoesViewModel = koinViewModel()) {
     val s by vm.state.collectAsStateWithLifecycle()
     var adding by remember { mutableStateOf(false) }
     var openId by rememberSaveable { mutableStateOf<String?>(null) }
     Column(Modifier.testTag(TestTags.PROFILE_SHOES)) {
-        SectionTitle(stringResource(Res.string.shoes_heading))
         RowsCard(
             s.inUse.map { shoe -> @Composable { ShoeRow(shoe, units) { openId = shoe.id } } } +
                 @Composable { FitRow(stringResource(Res.string.shoe_add), Modifier.testTag(TestTags.SHOE_ADD), icon = FitIcons.Plus, onClick = { adding = true }) },

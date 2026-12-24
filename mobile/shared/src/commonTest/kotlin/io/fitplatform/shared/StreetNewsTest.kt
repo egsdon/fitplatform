@@ -1,5 +1,6 @@
 package io.fitplatform.shared
 
+import io.fitplatform.contracts.api.streets.LooseStreetDto
 import io.fitplatform.contracts.api.streets.StreetToTakeDto
 import io.fitplatform.contracts.api.streets.StreetsStatus
 import io.fitplatform.contracts.api.streets.TerritoryDto
@@ -74,6 +75,29 @@ class StreetNewsTest {
         assertEquals(1, check(town(listOf("Park Road"), high, mill), after = 4))
         // One that only faded has no one in it.
         assertEquals(1, check(town(emptyList(), high, mill), after = 14))
+    }
+
+    private fun loose(name: String, daysLeft: Int, threat: String? = null) = LooseStreetDto(name, daysLeft, threat, 42.0, 21.0)
+    private fun playing(vararg loose: LooseStreetDto) = town(listOf("Mill Lane", "Park Road", "High Street")).copy(loose = loose.toList())
+
+    @Test
+    fun a_street_about_to_go_is_told_once_until_it_is_safe_again() = runTest {
+        assertEquals(0, check(playing(), after = 0), "a first look")
+        assertEquals(1, check(playing(loose("Mill Lane", 2))))
+        assertEquals("Mill Lane goes in 2 days" to "Run it to keep it.", shown.last().let { it.title to it.text })
+        assertEquals(1, check(playing(loose("Mill Lane", 1)), after = 24), "told already")
+        assertEquals(1, check(playing(), after = 24))
+        assertEquals(2, check(playing(loose("Mill Lane", 0)), after = 24))
+        assertEquals("Mill Lane goes tonight", shown.last().title)
+        assertEquals(3, check(playing(loose("Mill Lane", 0), loose("Park Road", 20, "Ana")), after = 4))
+        assertEquals("Ana is one run from Park Road", shown.last().title)
+    }
+
+    @Test
+    fun several_about_to_go_are_one_note_and_the_app_told_what_it_showed() = runTest {
+        news.seenInApp(playing(loose("High Street", 3)))
+        assertEquals(1, check(playing(loose("Mill Lane", 1), loose("Park Road", 2), loose("High Street", 3))))
+        assertEquals("2 of your streets are about to go" to "Mill Lane, Park Road.", shown.last().let { it.title to it.text })
     }
 
     @Test

@@ -203,10 +203,16 @@
     <string name="notify_rival">Rivali yt</string>
     <string name="notify_rival_text">Kur të kalon</string>
     <string name="notify_streets">Rrugët e tua</string>
-    <string name="notify_streets_text">Kur dikush të merr një</string>
-    <string name="notify_streets_name">Më njofto kur merret një rrugë</string>
+    <string name="notify_streets_text">Kur merret një ose gati po ikën</string>
+    <string name="notify_streets_name">Më njofto për rrugët e mia</string>
     <string name="notify_street_taken">%1$s mori %2$s</string>
     <string name="notify_streets_taken">T'u morën %1$d rrugë</string>
+    <string name="notify_street_tonight">%1$s ikën sonte</string>
+    <string name="notify_street_tomorrow">%1$s ikën nesër</string>
+    <string name="notify_street_days">%1$s ikën pas %2$d ditësh</string>
+    <string name="notify_street_threat">%1$s është një vrapim larg nga %2$s</string>
+    <string name="notify_street_keep">Vrapoje që ta mbash.</string>
+    <string name="notify_streets_going">%1$d rrugë të tuat gati po ikin</string>
     <plurals name="notify_street_back">
         <item quantity="one">%1$d vrapim e kthen.</item>
         <item quantity="other">%1$d vrapime e kthejnë.</item>
@@ -266,6 +272,7 @@
     <string name="reminder_title">Sot: %1$s</string>
     <string name="widget_not_saved_title">Ende pa u ruajtur</string>
     <string name="widget_not_saved_text">Hape një herë FitPlatform.</string>
+    <string name="widget_sign">%1$s gati po ikën</string>
     <string name="shoes_heading">Këpucët</string>
     <string name="streets_title">Qyteti yt</string>
     <string name="streets_of_town">e rrugëve të vrapuara</string>
@@ -495,6 +502,8 @@
     <string name="vo2max_poor">E dobët</string>
     <string name="vo2max_add_you">Vendos datëlindjen dhe gjininë te Unë për të parë nivelin tënd.</string>
     <string name="auth_password">Fjalëkalimi</string>
+    <string name="first_title">Qyteti yt është në errësirë</string>
+    <string name="first_text">Vrapo për ta ndriçuar.</string>
     <string name="sign_in_title">Mirë se u ktheve</string>
     <string name="sign_in_subtitle">Hyr për të parë stërvitjen tënde.</string>
     <string name="sign_in">Hyr</string>

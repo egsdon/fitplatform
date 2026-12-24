@@ -148,7 +148,7 @@ val sharedModule = module {
     viewModel { (area: String?) -> StreetRouteViewModel(get(), get(), get(), area) }
     viewModel { TerritoryViewModel(get(), get(), news = get(), gps = getOrNull()) }
     viewModel { StreetsViewModel(get(), get()) }
-    viewModel { TownViewModel(get(), get()) { loop -> get<RunRecorder>().followWay(loop?.line, loop?.streets.orEmpty(), loop?.saves.orEmpty()) } }
+    viewModel { TownViewModel(get(), get(), widgets = getOrNull()) { loop -> get<RunRecorder>().followWay(loop?.line, loop?.streets.orEmpty(), loop?.saves.orEmpty()) } }
     viewModel { (name: String) -> StreetViewModel(name, get()) }
     single { GymDrafts() }
     viewModel { GymViewModel(get(), get(), get()) }
@@ -193,7 +193,7 @@ val sharedModule = module {
     }
     single { SkyModel(get(), get(), get(), onForecast = { get<MorningReminders>().refreshQuietly() }) }
     single { RunPhotos(get()) }
-    single { TodayWidget(get(), get()) }
+    single { TodayWidget(get(), get(), get()) }
     viewModelOf(::ReminderViewModel)
     viewModel { (id: String) -> WorkoutViewModel(id, get(), get(), get()) }
     // Any may be null: a new workout has a day and a start, an existing one an id. Told apart by type.

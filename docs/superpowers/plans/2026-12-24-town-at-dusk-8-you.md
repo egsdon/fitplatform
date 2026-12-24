@@ -47,10 +47,10 @@ the walk-through on Android and iOS
 
 ### Task 3: The first open
 
-- [ ] The dark town with one lamp and its line before the sign-up, once
-- [ ] Commit
+- [x] The dark town with one lamp and its line before the sign-up, once
+- [x] Commit
 
 ### Task 4: Small moments
 
-- [ ] Widget with a crooked sign, notes that name the street, the run on the lock screen, the app icon
-- [ ] Commit
+- [x] Widget with a crooked sign, notes that name the street, the run on the lock screen, the app icon
+- [x] Commit

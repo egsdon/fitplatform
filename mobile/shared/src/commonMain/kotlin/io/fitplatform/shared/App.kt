@@ -68,6 +68,7 @@ import io.fitplatform.designsystem.FitIcons
 import io.fitplatform.designsystem.FitTheme
 import io.fitplatform.designsystem.LocalSky
 import io.fitplatform.domain.ErrorWords
+import io.fitplatform.domain.ReminderSettings
 import io.fitplatform.domain.SessionState
 import io.fitplatform.shared.activities.ActivitiesPanes
 import io.fitplatform.shared.activities.ActivityDetailScreen
@@ -75,6 +76,7 @@ import io.fitplatform.shared.activities.AddActivityScreen
 import io.fitplatform.shared.activities.AfterRunScreen
 import io.fitplatform.shared.activities.ArrivedSheet
 import io.fitplatform.shared.activities.ArrivedViewModel
+import io.fitplatform.shared.auth.FirstOpenScreen
 import io.fitplatform.shared.auth.ForgotScreen
 import io.fitplatform.shared.auth.LoginScreen
 import io.fitplatform.shared.auth.RegisterScreen
@@ -158,6 +160,7 @@ import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.koinInject
 import org.koin.compose.viewmodel.koinViewModel
 
+@Serializable data object FirstOpenRoute
 @Serializable data object LoginRoute
 @Serializable data object RegisterRoute
 @Serializable data class ForgotRoute(val email: String)
@@ -281,10 +284,20 @@ private fun AuthFlow() {
     LaunchedEffect(Unit) { AppLinks.pageOpened() }
     val invite by AppLinks.invite.collectAsStateWithLifecycle()
     LaunchedEffect(invite) { if (invite != null) nav.navigate(RegisterRoute) { launchSingleTop = true } }
-    NavHost(nav, startDestination = LoginRoute, enterTransition = { Enter }, exitTransition = { Exit }) {
+    val settings = koinInject<ReminderSettings>()
+    val start: Any = remember { if (settings.firstOpenDue()) FirstOpenRoute else LoginRoute }
+    fun from(page: Any) {
+        settings.firstOpened()
+        nav.navigate(page) { launchSingleTop = true }
+    }
+    NavHost(nav, startDestination = start, enterTransition = { Enter }, exitTransition = { Exit }) {
+        composable<FirstOpenRoute> { FirstOpenScreen(onCreateAccount = { from(RegisterRoute) }, onSignIn = { from(LoginRoute) }) }
         composable<LoginRoute> { LoginScreen(onCreateAccount = { nav.navigate(RegisterRoute) }, onForgot = { nav.navigate(ForgotRoute(it)) }) }
         composable<ForgotRoute> { ForgotScreen(it.toRoute<ForgotRoute>().email, onBackToLogin = { nav.popBackStack() }) }
-        composable<RegisterRoute> { RegisterScreen(onBackToLogin = { nav.popBackStack() }) }
+        composable<RegisterRoute> {
+            // From the first page there is no sign-in to go back to.
+            RegisterScreen(onBackToLogin = { if (!nav.popBackStack(LoginRoute, inclusive = false)) nav.navigate(LoginRoute) { launchSingleTop = true } })
+        }
     }
 }
 
@@ -295,6 +308,9 @@ private val Exit = fadeOut(tween(160))
 @Composable
 private fun MainShell() {
     val sky = koinInject<SkyModel>()
+    // Signed in: the dark town is behind them, also where they came by an invite or an older version.
+    val settings = koinInject<ReminderSettings>()
+    LaunchedEffect(settings) { settings.firstOpened() }
     val owner = LocalLifecycleOwner.current
     // Only while the app is in front: the hour, and the weather where the last run was.
     LaunchedEffect(sky, owner) { owner.repeatOnLifecycle(Lifecycle.State.STARTED) { sky.follow() } }

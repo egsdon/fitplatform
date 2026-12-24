@@ -46,10 +46,10 @@ class BackgroundCheck(
         quietly { training.refreshCalendar(monday, monday.plus(DatePeriod(days = 13))) }
         quietly { forecast() }
         reminders.refreshQuietly()
-        quietly { widgets?.update() }
         quietly { news.tell() }
         quietly { rival?.tell() }
         quietly { streets?.tell() }
+        quietly { widgets?.update() }
         quietly { follows?.tell() }
         (synced as? Outcome.Success)?.value?.let { it > 0 } == true
     }

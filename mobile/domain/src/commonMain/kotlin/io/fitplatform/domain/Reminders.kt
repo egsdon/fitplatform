@@ -57,6 +57,10 @@ interface ReminderSettings {
     fun streetsSeen(): String? = null
     fun seeStreets(standing: String?) {}
 
+    /** Nobody has used the app on this phone yet: it opens with the dark town. */
+    fun firstOpenDue(): Boolean = false
+    fun firstOpened() {}
+
     /** A new account is still to be asked what it is here for. */
     fun welcomeDue(): Boolean = false
     fun setWelcomeDue(due: Boolean) {}

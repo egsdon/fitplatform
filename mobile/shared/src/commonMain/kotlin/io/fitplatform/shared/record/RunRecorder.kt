@@ -22,7 +22,6 @@ import io.fitplatform.domain.RunCue
 import io.fitplatform.domain.SafetyRepository
 import io.fitplatform.domain.ServerClock
 import io.fitplatform.shared.UiText
-import io.fitplatform.shared.activities.ActivityFormat
 import io.fitplatform.shared.load
 import io.fitplatform.shared.resources.Res
 import io.fitplatform.shared.resources.voice_language
@@ -66,8 +65,8 @@ interface Gps {
     /** Roughly where the phone is, at once: what it remembers, or Wi-Fi and masts. Good for a map, never counted. Not called back where it isn't known or allowed. */
     fun rough(onPlace: (Pair<Double, Double>) -> Unit) = Unit
 
-    /** Keeps the app going with the screen off, and says so where the phone wants that: Android's notification. */
-    fun hold(distance: String, paused: Boolean) = Unit
+    /** Keeps the app going with the screen off, and shows the run there where the phone can: Android's notification. */
+    fun hold(note: RunNote) = Unit
     fun release() = Unit
 }
 
@@ -150,7 +149,8 @@ class RunRecorder(
     /** Where it paused by itself. */
     private var stoodAt: Fix? = null
     private var drawnAt = 0L
-    private var said: Pair<String, Boolean>? = null
+    private var said: RunNote? = null
+    private var saidAt = 0L
     private val sending = Mutex()
     private var ticking: Job? = null
 
@@ -523,20 +523,24 @@ class RunRecorder(
         _state.update { it.copy(route = route, here = it.here ?: route.lastOrNull()) }
     }
 
-    /** Only when the words change: a tenth of a kilometre, or a pause. */
+    /** Only when it reads differently, and every few seconds at most; a pause shows at once. */
     private fun say() {
         val s = _state.value
+        val now = gps.now()
         scope.launch {
-            val now = words(ActivityFormat.distanceShort(s.distanceM, units)) to (s.phase == RecordPhase.PAUSED)
-            if (run == null || now == said) return@launch
-            said = now
-            gps.hold(now.first, now.second)
+            val w = runNote(s, units)
+            val note = RunNote(words(w.title), w.text?.let { words(it) }, w.left?.let { words(it) }, w.paused)
+            if (run == null || note == said || (note.paused == said?.paused && now - saidAt < NOTE_MS)) return@launch
+            said = note
+            saidAt = now
+            gps.hold(note)
         }
     }
 
     private companion object {
         const val SHOUT_SHOWS_MS = 20_000L
         const val TICK_MS = 500L
+        const val NOTE_MS = 4_000L
         /** Farther off than this, the map would show another part of town. */
         private const val ROUGH_M = 1_000.0
         const val DRAW_EVERY_MS = 3_000L

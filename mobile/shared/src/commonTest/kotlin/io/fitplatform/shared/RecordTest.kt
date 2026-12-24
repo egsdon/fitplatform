@@ -7,6 +7,7 @@ import io.fitplatform.contracts.api.friends.LiveAnswerDto
 import io.fitplatform.contracts.api.friends.LiveCheer
 import io.fitplatform.contracts.api.friends.LiveHeardDto
 import io.fitplatform.contracts.api.friends.LiveUpdateRequest
+import io.fitplatform.contracts.api.profile.UnitSystem
 import io.fitplatform.contracts.api.streets.RouteStreetDto
 import io.fitplatform.contracts.fit.TrackPoint
 import io.fitplatform.contracts.workout.StepDuration
@@ -35,12 +36,17 @@ import io.fitplatform.shared.record.RaceTalk
 import io.fitplatform.shared.record.RecordPhase
 import io.fitplatform.shared.record.RecordState
 import io.fitplatform.shared.record.RecordViewModel
+import io.fitplatform.shared.record.RunNote
 import io.fitplatform.shared.record.RunRecorder
 import io.fitplatform.shared.record.RunVoice
 import io.fitplatform.shared.record.StrapState
 import io.fitplatform.shared.record.Tracker
+import io.fitplatform.shared.record.Turn
+import io.fitplatform.shared.record.WayState
+import io.fitplatform.shared.record.WayTurn
 import io.fitplatform.shared.record.effort
 import io.fitplatform.shared.record.heartRateIn
+import io.fitplatform.shared.record.runNote
 import kotlin.math.abs
 import kotlin.math.roundToInt
 import kotlin.test.Test
@@ -112,13 +118,14 @@ class RunRecorderTest {
         var ms = 1_000_000L
         var onFix: ((Fix) -> Unit)? = null
         var allowed = true
-        var held: Pair<String, Boolean>? = null
+        var held: RunNote? = null
+        var notes = 0
         override fun now() = ms
         override fun start(onFix: (Fix) -> Unit): Boolean = allowed.also { if (it) this.onFix = onFix }
         override fun stop() { onFix = null }
         var about: Pair<Double, Double>? = null
         override fun rough(onPlace: (Pair<Double, Double>) -> Unit) { about?.let(onPlace) }
-        override fun hold(distance: String, paused: Boolean) { held = distance to paused }
+        override fun hold(note: RunNote) { held = note; notes++ }
         override fun release() { held = null }
 
         private var place = 0.0
@@ -203,6 +210,36 @@ class RunRecorderTest {
         r.start()
         gps.onFix!!(Fix(gps.ms + 1000, 44.81, 20.41, 300.0))
         assertEquals(0, store.open?.points?.size ?: 0)
+    }
+
+    @Test
+    fun the_lock_screen_says_how_far_how_fast_the_next_turn_and_how_far_round() = runTest {
+        val line = encodePolyline(listOf(44.8 to 20.45, 44.8 + 300 * M to 20.45, 44.8 + 300 * M to 20.455))
+        val r = recorder { it.english() }
+        r.followWay(line, listOf(RouteStreetDto(0, "Mill Street"), RouteStreetDto(300, "River Road")))
+        r.start()
+        gps.run(100)
+        runCurrent()
+        val note = gps.held!!
+        assertTrue(note.title.startsWith("0.3 km, 5:") && note.title.endsWith("/km"), note.title)
+        assertTrue(gps.notes < 60, "not at every step: ${gps.notes}")
+        r.pause()
+        runCurrent()
+        assertEquals("0.3 km", gps.held!!.title)
+        assertTrue(gps.held!!.paused)
+    }
+
+    @Test
+    fun the_note_names_the_street_of_the_next_turn_and_what_is_left() {
+        val way = WayState("", 1000.0, alongM = 250.0, next = WayTurn(370.0, Turn.LEFT, "River Road"))
+        val s = RecordState(phase = RecordPhase.RUNNING, distanceM = 250.0, speedMps = 3.0, way = way)
+        fun note(s: RecordState) = runNote(s, UnitSystem.METRIC).let { Triple(it.title.english(), it.text?.english(), it.left?.english()) }
+        assertEquals(Triple("0.3 km, 5:33 /km", "Left in 120 m, River Road", "750 m left"), note(s))
+        assertEquals("Right in 120 m", note(s.copy(way = way.copy(next = WayTurn(370.0, Turn.RIGHT)))).second)
+        assertEquals("Straight on", note(s.copy(way = way.copy(next = null))).second)
+        assertEquals("Off the route", note(s.copy(way = way.copy(off = true))).second)
+        assertEquals(Triple("0.3 km, 5:33 /km", null, null), note(s.copy(way = null)))
+        assertEquals(null, note(s.copy(way = way.copy(alongM = null))).third)
     }
 
     @Test

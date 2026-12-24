@@ -73,13 +73,10 @@ import io.fitplatform.shared.resources.record_workout
 import io.fitplatform.shared.resources.record_workout_done
 import io.fitplatform.shared.resources.record_workout_none
 import io.fitplatform.shared.resources.value_bpm
-import io.fitplatform.shared.resources.way_back
 import io.fitplatform.shared.resources.way_done
 import io.fitplatform.shared.resources.way_find
-import io.fitplatform.shared.resources.way_left
 import io.fitplatform.shared.resources.way_off
 import io.fitplatform.shared.resources.way_remove
-import io.fitplatform.shared.resources.way_right
 import io.fitplatform.shared.resources.way_saves
 import io.fitplatform.shared.resources.way_straight
 import io.fitplatform.shared.resources.way_title
@@ -222,7 +219,7 @@ internal fun RaceSign(r: RaceState) = RoadSign(
 internal fun WaySign(w: WayState, units: UnitSystem) {
     val next = w.next
     val to = w.toNextM
-    val turn = if (next == null || to == null) null else uiText(when (next.turn) { Turn.LEFT -> Res.string.way_left; Turn.RIGHT -> Res.string.way_right; Turn.BACK -> Res.string.way_back }, WayWords.far(to, units))
+    val turn = WayWords.turn(w, units)
     val title = when {
         w.done -> uiText(Res.string.way_done)
         w.off -> uiText(Res.string.way_off)

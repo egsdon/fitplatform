@@ -399,9 +399,9 @@ Done: **the plan that adapts, plan history, and the best time to run**.
 - **Plan without a plan** is a page for starting one: pick the race and the hill grows with it. A stopped plan's workouts leave the calendar and are no longer matched to runs; its history keeps them.
 - **Best time to run** (a line on Town, and the morning reminder): the best of the hours left today, from the forecast, daylight and the hour you usually run. The weights are the app's own.
 
-In progress: **"Town at dusk"** (app), the new design: [the plan](superpowers/specs/2026-12-24-town-at-dusk-design.md).
-- **The pieces are there,** not yet on any page: the street sign, a lamp for a day, a window for a kilometre, the stone for a distance. Signs and large numbers are in Barlow Semi Condensed (SIL Open Font License).
-- **Others' colours** on the territory map are the lighter blue, pink and yellow of the signs.
+Done: **"Town at dusk"** (app), the design of today: [the plan](superpowers/specs/2026-12-24-town-at-dusk-design.md). Its pages are under step 9.
+- **Pieces that come back:** the street sign, a lamp for a day, a window for a kilometre, the stone for a distance. Signs and large numbers are in Barlow Semi Condensed (SIL Open Font License).
+- **Others' colours** are the lighter blue, pink and yellow of the signs.
 
 Done: **the "Dusk" look** (app). It took the place of the "Map" look below.
 - **The top of every page is the sky of right now:** sun, moon (its real phase), stars, clouds, rain and snow, over hills that are the page's own numbers. On a run they are its climbs, on a workout its steps, on Plan the week, on a plan its weeks, on Progress VO2max in Garmin's level colours. A run keeps the sky of the hour it was run.
@@ -570,7 +570,7 @@ Done: **Home, Settings, Profile and My account** (backend and app).
 - **Last week of the plan** (Town): from Monday to Wednesday the week before: what was planned, what you ran, and one thing for this week.
 - **Legal** (Settings → Legal): terms, privacy policy, community rules and credits. A new account agrees to the terms and to the use of its health data before anything else.
 - **Report or block** (a friend, a comment, a runner in town): someone blocked and whoever blocked them no longer see each other.
-- **The climb** (People): you and your friends on a hill by this week's points, and what is missing to the next one; alone, the way to the next rank. A friend out running glows there, and a tap cheers.
+- **People** is one house ([PeopleHouse.kt](../mobile/shared/src/commonMain/kotlin/io/fitplatform/shared/friends/PeopleHouse.kt)): a floor for you and each friend by this week's points, a window for each day run, and your next rank as the sign on the roof. Five floors around yours; all of them are a tap away. Someone who doesn't share their runs has the curtains drawn.
 - **Plus:** by the month or the year, with two free weeks set in the stores. Two days before a trial ends, the phone reminds and Town has a card. Once a month, someone who pays can give 30 days of it to a friend who never had it.
 - **A message for everyone:** an admin writes it, and it is on Town until closed or taken down. The app asks for it every two minutes while in front, which is also how the panel knows who is online; that is kept in memory only.
 - **Admin panel** (`/admin` on the server): who is online, numbers by day, people and a page for each, crews, reports, switches, the server's health and a log ([03-api-contracts.md](03-api-contracts.md) §3.2).
@@ -589,6 +589,13 @@ Done: **Home, Settings, Profile and My account** (backend and app).
   - The saved town shows at once, the server's behind it. The map with its houses is a picture made once and kept; until it is there, the streets are drawn.
   - One piece of news at a time, and one line on the night's sleep or the best hour to run.
 - **A street** ([StreetScreen.kt](../mobile/shared/src/commonMain/kotlin/io/fitplatform/shared/town/StreetScreen.kt)): a lamp for each day of the last 30 that you ran it, whose it is, and how many runs decide it. Nobody else's days are shown.
+- **Running** ([RunningPage.kt](../mobile/shared/src/commonMain/kotlin/io/fitplatform/shared/record/RunningPage.kt)): a road that moves as fast as you do, bends where the route does, and has a stone at each kilometre. The map takes its place with a tap. The small lock is opened by holding it.
+- **After a run:** the streets it took get their new sign, over the run on your town.
+- **Plan** is a street ([WeekStreet.kt](../mobile/shared/src/commonMain/kotlin/io/fitplatform/shared/calendar/WeekStreet.kt)): a house for each day, a window for each kilometre, lit once run, and the coming weeks up the road. A tap on a house opens its day.
+- **You** is a year of runs ([YearSky.kt](../mobile/shared/src/commonMain/kotlin/io/fitplatform/shared/progress/YearSky.kt)): a star for each, by its date and the time of day, over the months' distances as a skyline. A tap on a star opens the run, a swipe goes to another year. The charts are on **Body**, and shoes have their own page.
+- **The first open:** a dark town with one lamp, once on each phone, then the sign-up.
+- **A street about to go** is told by a note, once until it is safe again, if you play against others, and hangs as a crooked sign on the Android widget.
+- **The run on the lock screen** (Android): how far and how fast, the next turn, and what is left of the route. On an iPhone this needs a Live Activity, which isn't built.
 - **The race** is on Plan from two weeks before.
 - **The map's credit** goes after five seconds; it stays in Settings, with the other licences.
 - **Crew page** (Friends → Crew): its distance, relay and weeks against others.
@@ -597,7 +604,8 @@ Done: **Home, Settings, Profile and My account** (backend and app).
 - **Gone:** bets, the treasure run, birthdays, "Then and now", the easy-day card, the bars for the best hour, "If you raced today", and the device names and Garmin notes ([04-garmin-integration.md](04-garmin-integration.md) §4.7).
 
 Still to do:
-- The design's other pages: running, after the run, Plan, People, You and the first open ([the design](superpowers/specs/2026-12-24-town-at-dusk-design.md)).
+- The run on an iPhone's lock screen, as a Live Activity.
+- You: another drawing of the records and of the months' letters.
 - Performance: record the baseline profile again, with the new pages, and measure it on a real Android phone.
 - Accessibility: a pass by hand with TalkBack and VoiceOver.
 - Languages: a native reader for German and Albanian; the server's errors and notes, and workouts' steps as text (see [01-architecture.md](01-architecture.md) §1.6).

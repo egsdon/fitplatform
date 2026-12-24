@@ -23,7 +23,7 @@ import kotlinx.coroutines.withTimeout
 import org.koin.core.context.GlobalContext
 
 /**
- * The home screen widget: today's workout, large, and the week's running so far. Drawn from what the app saved
+ * The home screen widget: today's workout, large, the week's running so far, and the crooked sign of a street that is about to go. Drawn from what the app saved
  * on the phone, so it needs no connection; drawn again when the app reads the calendar, after midnight, and when
  * the phone asks (a restart, a new widget).
  */
@@ -61,6 +61,9 @@ class TodayWidgetProvider : AppWidgetProvider() {
         if (card != null) {
             setTextViewText(R.id.widget_heading, card.heading)
             setTextViewText(R.id.widget_title, card.title)
+            setTextViewText(R.id.widget_sign, card.sign.orEmpty())
+            setContentDescription(R.id.widget_sign, card.signSpoken)
+            setViewVisibility(R.id.widget_sign, if (card.sign == null) View.GONE else View.VISIBLE)
             setTextViewText(R.id.widget_line, card.line.orEmpty())
             setViewVisibility(R.id.widget_line, if (card.line == null) View.GONE else View.VISIBLE)
             // The gap after the number is in the text: before the week's first run there is no number.

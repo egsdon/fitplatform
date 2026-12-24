@@ -8,11 +8,16 @@ import io.fitplatform.contracts.api.streets.StreetsStatus
 import io.fitplatform.contracts.api.streets.TownStreetsDto
 import io.fitplatform.domain.ActivityRepository
 import io.fitplatform.domain.Outcome
-import io.fitplatform.domain.StreetsRepository
 import io.fitplatform.domain.ServerClock
+import io.fitplatform.domain.StreetsRepository
+import io.fitplatform.domain.userMessage
 import io.fitplatform.shared.activities.RouteGeometry
 import io.fitplatform.shared.activities.decodePolyline
-import io.fitplatform.domain.userMessage
+import io.fitplatform.shared.widget.HomeWidgets
+import kotlin.time.Clock
+import kotlin.time.Duration.Companion.minutes
+import kotlin.time.Duration.Companion.seconds
+import kotlin.time.Instant
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -28,10 +33,6 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
-import kotlin.time.Clock
-import kotlin.time.Duration.Companion.minutes
-import kotlin.time.Duration.Companion.seconds
-import kotlin.time.Instant
 
 /** The loop for today. */
 internal sealed interface LoopNow {
@@ -61,6 +62,7 @@ internal class TownViewModel(
     activities: ActivityRepository,
     private val clock: Clock = ServerClock,
     work: CoroutineDispatcher = Dispatchers.Default,
+    private val widgets: HomeWidgets? = null,
     /** Has the next recording follow this way; null for none. */
     private val follow: (StreetRouteDto?) -> Unit,
 ) : ViewModel() {
@@ -83,6 +85,7 @@ internal class TownViewModel(
             streets.observe().map { t -> t to t?.let(TownShape::of) }.flowOn(work).collect { (town, shape) ->
                 _state.update { it.copy(read = true, town = town, shape = shape, error = it.error.takeIf { town == null }) }
                 find()
+                widgets?.update()
             }
         }
         viewModelScope.launch { runs.filterNotNull().collect { list -> _state.update { it.copy(usualM = Tonight.usual(list)) } } }

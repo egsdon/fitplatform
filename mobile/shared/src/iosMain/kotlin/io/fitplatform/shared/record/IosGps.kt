@@ -53,7 +53,7 @@ class IosGps : Gps {
         manager.location?.coordinate?.useContents { onPlace(latitude to longitude) }
     }
 
-    override fun hold(distance: String, paused: Boolean) {
+    override fun hold(note: RunNote) {
         manager.allowsBackgroundLocationUpdates = true
     }
 

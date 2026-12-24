@@ -50,6 +50,9 @@ class SmokeTest {
 
     @Test
     fun signInOpenTheRunAndItsMapSaveTheProfileSignOutAndDeleteAnAccount() {
+        // A new phone opens with the dark town; one that ran this before, with the sign-in.
+        await(hasTestTag(TestTags.FIRST_SIGN_IN) or hasTestTag(TestTags.EMAIL), "the first page")
+        if (compose.onAllNodesWithTag(TestTags.FIRST_SIGN_IN).fetchSemanticsNodes().isNotEmpty()) compose.onNodeWithTag(TestTags.FIRST_SIGN_IN).performClick()
         signIn()
 
         // Town: no plan yet, so today's card offers one.

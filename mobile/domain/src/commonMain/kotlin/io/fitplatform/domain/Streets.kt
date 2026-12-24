@@ -5,11 +5,15 @@ import io.fitplatform.contracts.api.streets.StreetDto
 import io.fitplatform.contracts.api.streets.StreetRoutesDto
 import io.fitplatform.contracts.api.streets.TownStreetsDto
 import kotlinx.coroutines.flow.Flow
+import kotlin.time.Instant
 
 /** The streets of the town where the user runs, and which of them they ran. */
 interface StreetsRepository {
     /** As last saved on this phone; null when never fetched. */
     fun observe(): Flow<TownStreetsDto?>
+
+    /** When that was; null when not known. */
+    suspend fun savedAt(): Instant? = null
 
     /** Without [left], the streets not run yet stay as last saved: they are half of the answer. */
     suspend fun refresh(left: Boolean = true): Outcome<TownStreetsDto>

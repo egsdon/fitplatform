@@ -198,10 +198,16 @@
     <string name="notify_rival">Dein Rivale</string>
     <string name="notify_rival_text">Wenn er dich überholt</string>
     <string name="notify_streets">Deine Straßen</string>
-    <string name="notify_streets_text">Wenn jemand eine nimmt</string>
-    <string name="notify_streets_name">Melden, wenn eine Straße weg ist</string>
+    <string name="notify_streets_text">Wenn eine weg ist oder bald geht</string>
+    <string name="notify_streets_name">Über meine Straßen melden</string>
     <string name="notify_street_taken">%1$s hat %2$s genommen</string>
     <string name="notify_streets_taken">%1$d deiner Straßen wurden genommen</string>
+    <string name="notify_street_tonight">%1$s geht heute Nacht</string>
+    <string name="notify_street_tomorrow">%1$s geht morgen</string>
+    <string name="notify_street_days">%1$s geht in %2$d Tagen</string>
+    <string name="notify_street_threat">%1$s fehlt ein Lauf für %2$s</string>
+    <string name="notify_street_keep">Lauf sie, um sie zu behalten.</string>
+    <string name="notify_streets_going">%1$d deiner Straßen gehen bald</string>
     <plurals name="notify_street_back">
         <item quantity="one">%1$d Lauf holt sie zurück.</item>
         <item quantity="other">%1$d Läufe holen sie zurück.</item>
@@ -261,6 +267,7 @@
     <string name="reminder_title">Heute: %1$s</string>
     <string name="widget_not_saved_title">Noch nicht gespeichert</string>
     <string name="widget_not_saved_text">Öffne FitPlatform einmal.</string>
+    <string name="widget_sign">%1$s geht bald</string>
     <string name="shoes_heading">Schuhe</string>
     <string name="streets_title">Deine Stadt</string>
     <string name="streets_of_town">der Straßen gelaufen</string>
@@ -485,6 +492,8 @@
     <string name="vo2max_add_you">Trag unter Ich Geburtsdatum und Geschlecht ein, um deine Stufe zu sehen.</string>
     <string name="auth_email">E-Mail</string>
     <string name="auth_password">Passwort</string>
+    <string name="first_title">Deine Stadt ist dunkel</string>
+    <string name="first_text">Lauf, um sie zu erleuchten.</string>
     <string name="sign_in_title">Willkommen zurück</string>
     <string name="sign_in_subtitle">Melde dich an, um dein Training zu sehen.</string>
     <string name="sign_in">Anmelden</string>

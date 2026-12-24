@@ -25,6 +25,9 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.time.Clock
+import kotlin.time.Duration.Companion.hours
+import kotlin.time.Instant
 
 class StreetsRepositoryTest {
     private var town = TownStreetsDto(StreetsStatus.READY, "Town", totalM = 900, ranM = 300, ran = listOf("a"), left = listOf("b", "c"))
@@ -43,7 +46,8 @@ class StreetsRepositoryTest {
         ApiConfig("http://test.local/"), session,
     )
     private val session get() = SessionManager(MemoryTokenStore(StoredTokens("u1", "access", "refresh")))
-    private val repo = StreetsRepositoryImpl(api, MapSettings(), session, Dispatchers.Unconfined)
+    private var now = Instant.parse("2026-12-24T08:00:00Z")
+    private val repo = StreetsRepositoryImpl(api, MapSettings(), session, Dispatchers.Unconfined, object : Clock { override fun now() = now })
 
     @Test
     fun aLoopPastLooseStreetsIsAskedForByName() = runTest {
@@ -60,6 +64,17 @@ class StreetsRepositoryTest {
     @Test
     fun whatARunDidForTheStreetsIsAskedForByTheRun() = runTest {
         assertEquals(listOf("Mill Street"), (repo.ofRun("r1") as Outcome.Success).value.saved)
+    }
+
+    @Test
+    fun itIsKnownWhenTheStreetsWereSaved() = runTest {
+        assertEquals(null, repo.savedAt())
+        repo.refresh()
+        val then = now
+        now += 30.hours
+        assertEquals(then, repo.savedAt())
+        repo.refresh(left = false)
+        assertEquals(now, repo.savedAt())
     }
 
     @Test

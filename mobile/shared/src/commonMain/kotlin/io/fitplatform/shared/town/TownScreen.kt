@@ -245,7 +245,7 @@ private fun Held(t: TownStreetsDto, units: UnitSystem) {
 
 @Suppress("UnusedReceiverParameter")
 @Composable
-private fun SkyWords(title: String, line: String?) {
+internal fun SkyWords(title: String, line: String?) {
     Text(title, Modifier.semantics { heading() }, style = headlineFor(title))
     if (line != null) SkyLineText(line)
 }

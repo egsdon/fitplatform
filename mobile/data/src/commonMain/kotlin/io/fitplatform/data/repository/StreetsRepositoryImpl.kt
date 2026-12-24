@@ -9,7 +9,10 @@ import io.fitplatform.contracts.api.streets.TownStreetsDto
 import io.fitplatform.data.api.FitApi
 import io.fitplatform.data.auth.SessionManager
 import io.fitplatform.domain.Outcome
+import io.fitplatform.domain.ServerClock
 import io.fitplatform.domain.StreetsRepository
+import kotlin.time.Clock
+import kotlin.time.Instant
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -24,10 +27,13 @@ class StreetsRepositoryImpl(
     private val settings: Settings,
     private val session: SessionManager,
     private val io: CoroutineDispatcher,
+    private val clock: Clock = ServerClock,
 ) : StreetsRepository {
     private val changes = MutableStateFlow(0)
 
     override fun observe(): Flow<TownStreetsDto?> = changes.map { cached() }.flowOn(io)
+
+    override suspend fun savedAt(): Instant? = session.currentUserId?.let { withContext(io) { settings.getLongOrNull(savedKey(it)) } }?.let { Instant.fromEpochSeconds(it) }
 
     override suspend fun refresh(left: Boolean) = keep {
         val fresh = api.streets(left)
@@ -39,7 +45,10 @@ class StreetsRepositoryImpl(
         val user = session.currentUserId
         val result = apiCall { ask() }
         if (result is Outcome.Success && user != null) {
-            withContext(io) { settings.putString(key(user), ContractsJson.encodeToString(TownStreetsDto.serializer(), result.value)) }
+            withContext(io) {
+                settings.putString(key(user), ContractsJson.encodeToString(TownStreetsDto.serializer(), result.value))
+                settings.putLong(savedKey(user), clock.now().epochSeconds)
+            }
             changes.update { it + 1 }
         }
         return result
@@ -63,4 +72,5 @@ class StreetsRepositoryImpl(
     }
 
     private fun key(user: String) = "streets_$user"
+    private fun savedKey(user: String) = "streets_saved_$user"
 }

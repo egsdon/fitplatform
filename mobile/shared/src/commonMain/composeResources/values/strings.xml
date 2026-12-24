@@ -244,10 +244,16 @@
     <string name="notify_rival">Your rival</string>
     <string name="notify_rival_text">When they pass you</string>
     <string name="notify_streets">Your streets</string>
-    <string name="notify_streets_text">When someone takes one</string>
-    <string name="notify_streets_name">Tell me when a street is taken</string>
+    <string name="notify_streets_text">When one is taken or about to go</string>
+    <string name="notify_streets_name">Tell me about my streets</string>
     <string name="notify_street_taken">%1$s took %2$s</string>
     <string name="notify_streets_taken">%1$d of your streets were taken</string>
+    <string name="notify_street_tonight">%1$s goes tonight</string>
+    <string name="notify_street_tomorrow">%1$s goes tomorrow</string>
+    <string name="notify_street_days">%1$s goes in %2$d days</string>
+    <string name="notify_street_threat">%1$s is one run from %2$s</string>
+    <string name="notify_street_keep">Run it to keep it.</string>
+    <string name="notify_streets_going">%1$d of your streets are about to go</string>
     <plurals name="notify_street_back">
         <item quantity="one">%1$d run takes it back.</item>
         <item quantity="other">%1$d runs take it back.</item>
@@ -311,6 +317,7 @@
     <string name="reminder_title">Today: %1$s</string>
     <string name="widget_not_saved_title">Not saved yet</string>
     <string name="widget_not_saved_text">Open FitPlatform once.</string>
+    <string name="widget_sign">%1$s is about to go</string>
     <string name="shoes_heading">Shoes</string>
     <string name="streets_title">Your town</string>
     <string name="streets_of_town">of its streets run</string>
@@ -556,6 +563,8 @@
     <!-- Sign-in and register -->
     <string name="auth_email">Email</string>
     <string name="auth_password">Password</string>
+    <string name="first_title">Your town is dark</string>
+    <string name="first_text">Run to light it.</string>
     <string name="sign_in_title">Welcome back</string>
     <string name="sign_in_subtitle">Sign in to see your training.</string>
     <string name="sign_in">Sign in</string>

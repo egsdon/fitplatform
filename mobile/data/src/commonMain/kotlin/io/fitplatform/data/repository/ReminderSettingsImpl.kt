@@ -67,6 +67,10 @@ class ReminderSettingsImpl(private val settings: Settings) : ReminderSettings {
         if (standing == null) settings.remove(STREETS_SEEN) else settings.putString(STREETS_SEEN, standing)
     }
 
+    override fun firstOpenDue(): Boolean = !settings.getBoolean(OPENED, false)
+
+    override fun firstOpened() = settings.putBoolean(OPENED, true)
+
     override fun welcomeDue(): Boolean = settings.getBoolean(WELCOME, false)
 
     override fun setWelcomeDue(due: Boolean) = settings.putBoolean(WELCOME, due)
@@ -155,6 +159,7 @@ class ReminderSettingsImpl(private val settings: Settings) : ReminderSettings {
         const val YEAR = "year_seen"
         const val TERMS = "terms.agreed"
         const val WELCOME = "welcome_due"
+        const val OPENED = "opened_once"
         const val RANK = "rank_seen"
         const val TROPHIES = "trophies_seen"
     }

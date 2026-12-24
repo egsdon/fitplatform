@@ -1,6 +1,6 @@
 # Town at dusk: the new design
 
-24 Dec 2026. Approved. Built up to step 4: Town, A street and the four tabs. The other pages keep their old look in their new places.
+24 Dec 2026. Approved. Built, all eight steps. Left: the run on an iPhone's lock screen.
 
 ![The eight main pages](2026-12-24-town-at-dusk.png)
 

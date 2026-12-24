@@ -45,6 +45,13 @@ final class SmokeUITests: XCTestCase {
     }
 
     func testSignInOpenTheRunAndItsMapSaveTheProfileSignOutAndDeleteAnAccount() throws {
+        // A new phone opens with the dark town; one that ran this before, with the sign-in.
+        let first = app.descendants(matching: .any).matching(NSPredicate(format: "identifier IN %@", ["first-sign-in", "auth-email"])).firstMatch
+        waitFor(first, "the first page", timeout: firstSignInTimeout)
+        if tagged("first-sign-in").exists {
+            audit("the dark town")
+            tap(tagged("first-sign-in"))
+        }
         signIn()
 
         // Town: the seeded run was two days ago, so today's card offers a plan. The first sign-in meets a cold server on a

@@ -11,6 +11,9 @@ import io.fitplatform.shared.resources.cue_feet
 import io.fitplatform.shared.resources.cue_metres
 import io.fitplatform.shared.resources.value_ft
 import io.fitplatform.shared.resources.value_m
+import io.fitplatform.shared.resources.way_back
+import io.fitplatform.shared.resources.way_left
+import io.fitplatform.shared.resources.way_right
 import io.fitplatform.shared.resources.way_say_back
 import io.fitplatform.shared.resources.way_say_done
 import io.fitplatform.shared.resources.way_say_left
@@ -270,6 +273,12 @@ class WayFollower(line: String, internal val streets: List<RouteStreetDto> = emp
 }
 
 internal object WayWords {
+    /** "Left in 120 m"; null with no turn ahead. */
+    fun turn(w: WayState, units: UnitSystem): UiText? {
+        val far = far(w.toNextM ?: return null, units)
+        return uiText(when (w.next?.turn ?: return null) { Turn.LEFT -> Res.string.way_left; Turn.RIGHT -> Res.string.way_right; Turn.BACK -> Res.string.way_back }, far)
+    }
+
     fun say(cue: WayCue, units: UnitSystem): UiText = when (cue) {
         is WayCue.Soon -> uiText(
             when (cue.turn) {

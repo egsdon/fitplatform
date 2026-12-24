@@ -7,6 +7,8 @@ package io.fitplatform.shared.ui
  */
 object TestTags {
     const val EMAIL = "auth-email"
+    const val FIRST_CREATE = "first-create"
+    const val FIRST_SIGN_IN = "first-sign-in"
     const val PASSWORD = "auth-password"
     const val SIGN_IN = "auth-sign-in"
     const val FORGOT = "auth-forgot"

@@ -13,6 +13,7 @@ import io.streethold.backend.plus.PlusService
 import io.streethold.backend.rank.RunnerPoints
 import io.streethold.backend.safety.Decent
 import io.streethold.backend.streets.Doorstep
+import io.streethold.contracts.api.account.Terms
 import io.streethold.contracts.api.activity.StreamMetric
 import io.streethold.contracts.api.error.ErrorCodes
 import io.streethold.contracts.api.error.FieldError
@@ -130,13 +131,15 @@ class FriendRuns(private val jdbc: JdbcClient, private val activities: ActivityR
         select a.id, a.user_id, p.display_name, ${ProfilePhotos.SHOWN}, a.start_at, a.utc_offset_s, a.distance_m, a.moving_s,
                (select count(*) from cheer c where c.activity_id = a.id) as cheers,
                exists (select 1 from cheer c where c.activity_id = a.id and c.user_id = :u) as cheered,
-               $RACED and a.start_lat is not null and a.distance_m >= ${GhostDto.LEAST_M} as can_race
+               $RACED and a.start_lat is not null and a.distance_m >= ${GhostDto.LEAST_M} as can_race,
+               case when $MAPPED then a.polyline end as line, p.door
         $SEEN and ${if (runner == null) FOLLOWED else "a.user_id = :runner"} order by a.start_at desc limit :most
         """,
     ).param("runner", runner, java.sql.Types.OTHER).param("u", userId).param("from", from().toOffsetDateTime()).param("most", MOST).query { rs, _ ->
         FriendRunDto(
             rs.uuid("id").toString(), rs.getString("display_name"), rs.instant("start_at"), rs.getObject("utc_offset_s") as Int?,
             rs.getObject("distance_m") as Double?, rs.getObject("moving_s") as Double?, rs.getInt("cheers"), rs.getBoolean("cheered"), canRace = rs.getBoolean("can_race"), by = rs.uuid("user_id").toString(), photo = rs.getString("photo_key")?.let(ProfilePhotos::tag),
+            line = rs.getString("line")?.let { Ghosts.line(rs.uuid("door"), it) },
         )
     }.list()
 
@@ -282,6 +285,9 @@ class FriendRuns(private val jdbc: JdbcClient, private val activities: ActivityR
 
         /** Racing shows where a run was: for friends alone, whoever sees the run. */
         const val RACED = "p.share_routes and a.source <> 'MANUAL' and exists (select 1 from friendship r where r.user_id = :u and r.friend_id = a.user_id)"
+
+        /** The map is for followers alone, from when the runner agreed to the terms that say they see it. */
+        const val MAPPED = "p.show_map and a.source <> 'MANUAL' and $FOLLOWED and exists (select 1 from user_account w where w.id = a.user_id and w.terms_version >= ${Terms.MAP})"
 
         /** The runs of others :u may see. */
         const val SEEN = """

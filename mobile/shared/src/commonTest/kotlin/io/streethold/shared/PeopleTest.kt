@@ -26,6 +26,7 @@ import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
@@ -117,6 +118,16 @@ class PeopleTest {
         vm.change(vm.state.value.privacy!!.copy(follow = FollowRule.NOBODY))
         runCurrent()
         assertEquals(FollowRule.NOBODY, people.privacy.follow)
+        assertTrue(people.privacy.closed())
+
+        // One switch for a private account; runs kept to oneself stay so.
+        val public = people.privacy.closed(false)
+        assertEquals(Audience.EVERYONE to FollowRule.ANYONE, public.runs to public.follow)
+        assertFalse(public.closed())
+        assertEquals(Audience.FOLLOWERS to FollowRule.ASK, public.closed(true).let { it.runs to it.follow })
+        val alone = public.showing(false)
+        assertEquals(listOf(Audience.ME, Audience.ME), listOf(alone.closed(true).runs, alone.closed(false).runs))
+        assertEquals(listOf(Audience.EVERYONE, Audience.FOLLOWERS), listOf(alone.showing(true).runs, alone.closed(true).showing(true).runs))
     }
 
     @Test

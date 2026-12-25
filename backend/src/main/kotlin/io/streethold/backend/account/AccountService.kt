@@ -124,6 +124,7 @@ class AccountRepository(private val jdbc: JdbcClient) {
             runsSeenBy = list("select runs_for from user_profile where user_id = :u").firstOrNull(),
             findable = list("select user_id::text from user_profile where user_id = :u and findable").isNotEmpty(),
             photoShown = list("select user_id::text from user_profile where user_id = :u and photo_shown").isNotEmpty(),
+            mapShown = list("select user_id::text from user_profile where user_id = :u and show_map").isNotEmpty(),
             seasonAwards = list("select season || ', ' || kind || ', ' || value from season_award where user_id = :u order by season, kind"),
             safetyLink = list("select coalesce('run of ' || started_at || coalesce(', at ' || lat || ' ' || lng, ''), 'no run') from safety_link where user_id = :u").firstOrNull(),
             crashes = list("select at || ', ' || app_version || ', ' || error from crash_report where user_id = :u order by at"),

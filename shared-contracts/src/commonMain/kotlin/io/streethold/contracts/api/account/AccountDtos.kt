@@ -192,6 +192,8 @@ data class ExportedSocialDto(
     val followedBy: String? = null,
     val findable: Boolean = false,
     val photoShown: Boolean = false,
+    /** Whether followers also see where your runs went, without the ends. */
+    val mapShown: Boolean = false,
     /** What was won in which season. */
     val seasonAwards: List<String> = emptyList(),
     /** The run whoever has your safety link sees, if any. */

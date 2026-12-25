@@ -32,6 +32,7 @@ import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.streethold.contracts.api.friends.FollowState
 import io.streethold.contracts.api.friends.PersonDto
+import io.streethold.designsystem.EmptyState
 import io.streethold.designsystem.FitCard
 import io.streethold.designsystem.FitColors
 import io.streethold.designsystem.FitIcons
@@ -69,6 +70,8 @@ import io.streethold.shared.resources.person_asks
 import io.streethold.shared.resources.person_closed
 import io.streethold.shared.resources.person_no_new
 import io.streethold.shared.resources.person_no_runs
+import io.streethold.shared.resources.person_private
+import io.streethold.shared.resources.person_private_text
 import io.streethold.shared.resources.person_remove
 import io.streethold.shared.resources.person_runs
 import io.streethold.shared.resources.person_unfollow
@@ -138,15 +141,16 @@ fun PersonScreen(id: String, onBack: () -> Unit, onOpenList: (followers: Boolean
         part(key = "who") {
             Text(page.person.name, Modifier.fillMaxWidth().testTag(TestTags.SCREEN_TITLE).semantics { heading() }, style = MaterialTheme.typography.headlineMedium, textAlign = TextAlign.Center)
             page.person.username?.let { Text("@$it", Modifier.fillMaxWidth(), style = MaterialTheme.typography.bodyLarge, color = FitColors.Muted, textAlign = TextAlign.Center) }
-            if (page.person.followsYou) {
+            val following = page.person.follow == FollowState.FOLLOWING
+            if (page.person.followsYou || following) {
                 Text(
-                    stringResource(if (page.person.follow == FollowState.FOLLOWING) Res.string.people_friends else Res.string.people_follows_you),
+                    stringResource(if (!following) Res.string.people_follows_you else if (page.person.followsYou) Res.string.people_friends else Res.string.people_following),
                     Modifier.fillMaxWidth(), style = MaterialTheme.typography.bodyMedium, color = FitColors.Muted, textAlign = TextAlign.Center,
                 )
             }
-            Counts(page, Modifier.padding(top = 14.dp), onOpenList)
+            if (page.open || !page.private) Counts(page, Modifier.padding(top = 14.dp), onOpenList)
         }
-        if (!page.person.you) part(key = "follow", top = 16.dp) { Follow(page, s.busy, vm, onLeave = { leaving = true }) }
+        if (!page.person.you && (page.asksYou || page.person.follow != FollowState.FOLLOWING)) part(key = "follow", top = 16.dp) { Follow(page, s.busy, vm) }
         // Ranks need Plus; the points are on the leaderboard.
         page.points?.takeIf { !locked }?.let { points ->
             part(key = "rank", top = 16.dp) {
@@ -176,6 +180,9 @@ fun PersonScreen(id: String, onBack: () -> Unit, onOpenList: (followers: Boolean
                     }
                 }
             }
+            page.private && !page.open -> part(key = "private", top = 26.dp) {
+                EmptyState(FitIcons.Lock, stringResource(Res.string.person_private), stringResource(Res.string.person_private_text), Modifier.testTag(TestTags.PRIVATE_ACCOUNT))
+            }
             !page.person.you -> part(key = "none", top = 26.dp) {
                 SmallNote(
                     if (page.open) stringResource(Res.string.person_no_runs) else stringResource(Res.string.person_closed, page.person.name),
@@ -190,7 +197,8 @@ fun PersonScreen(id: String, onBack: () -> Unit, onOpenList: (followers: Boolean
     }
     if (more && page != null) {
         FitSheet(page.person.name, onDismiss = { more = false }) {
-            if (page.person.followsYou) FitSecondaryButton(stringResource(Res.string.person_remove), { more = false; vm.removeFollower() }, Modifier.fillMaxWidth(), container = FitColors.Lifted)
+            if (page.person.follow == FollowState.FOLLOWING) FitSecondaryButton(stringResource(Res.string.person_unfollow), { more = false; leaving = true }, Modifier.fillMaxWidth().testTag(TestTags.UNFOLLOW), container = FitColors.Lifted)
+            if (page.person.followsYou) FitSecondaryButton(stringResource(Res.string.person_remove), { more = false; vm.removeFollower() }, Modifier.fillMaxWidth().padding(top = 8.dp), container = FitColors.Lifted)
             FitTextButton(stringResource(Res.string.safety_open), { more = false; other = Other(page.person.id, page.person.name) }, Modifier.fillMaxWidth().padding(top = 4.dp).testTag(TestTags.SAFETY))
         }
     }
@@ -227,7 +235,7 @@ private fun RowScope.Count(n: Int, name: String, tag: String, onClick: (() -> Un
 
 /** What there is to do between you two. */
 @Composable
-private fun ColumnScope.Follow(p: PersonDto, busy: Boolean, vm: PersonViewModel, onLeave: () -> Unit) {
+private fun ColumnScope.Follow(p: PersonDto, busy: Boolean, vm: PersonViewModel) {
     if (p.asksYou) {
         SmallNote(stringResource(Res.string.person_asks, p.person.name), Modifier.fillMaxWidth(), align = TextAlign.Center)
         Row(Modifier.padding(top = 8.dp, bottom = 12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -238,6 +246,7 @@ private fun ColumnScope.Follow(p: PersonDto, busy: Boolean, vm: PersonViewModel,
     when (p.person.follow) {
         FollowState.NONE -> if (!p.canFollow) SmallNote(stringResource(Res.string.person_no_new), Modifier.fillMaxWidth(), align = TextAlign.Center) else FitPrimaryButton(stringResource(if (p.person.followsYou) Res.string.people_follow_back else Res.string.people_follow), vm::follow, Modifier.fillMaxWidth().testTag(TestTags.FOLLOW), enabled = !busy)
         FollowState.ASKED -> FitSecondaryButton(stringResource(Res.string.people_take_back), vm::unfollow, Modifier.fillMaxWidth().testTag(TestTags.FOLLOW), enabled = !busy)
-        FollowState.FOLLOWING -> FitSecondaryButton(stringResource(Res.string.person_unfollow), onLeave, Modifier.fillMaxWidth().testTag(TestTags.FOLLOW), enabled = !busy)
+        // Leaving is behind the three dots.
+        FollowState.FOLLOWING -> Unit
     }
 }

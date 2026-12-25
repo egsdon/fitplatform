@@ -141,6 +141,33 @@ class PeopleTest : IntegrationTest() {
     }
 
     @Test
+    fun `of a private account a stranger sees the name alone, until let in`() {
+        val me = register(displayName = "Stranger")
+        val ana = register(displayName = "Private")
+        val ben = register()
+        val run = run(ana)
+        follow(ben, ana.userId)
+        accept(ana, ben.userId)
+        assertTrue(page(me, ana.userId).private, "a new account is")
+        fun nothing() = page(me, ana.userId).let {
+            assertEquals(listOf<Any?>("Private", false, 0, 0, null, null, 0), listOf(it.person.name, it.open, it.followers, it.following, it.points, it.held, it.runs.size))
+            perform(get(ApiPaths.personFollowers(ana.userId), me.accessToken)).problem(404)
+            perform(put(ApiPaths.friendsCheer(run), CheerRequest(true), me.accessToken)).problem(404)
+        }
+        nothing()
+        assertEquals(FollowState.ASKED, follow(me, ana.userId).person.follow)
+        nothing()
+        accept(ana, me.userId)
+        page(me, ana.userId).let {
+            assertEquals(listOf<Any?>(true, 2, listOf(run)), listOf(it.open, it.followers, it.runs.map { r -> r.id }))
+        }
+        val open = perform(put(ApiPaths.PEOPLE_PRIVACY, PrivacyDto(Audience.FOLLOWERS, true, follow = FollowRule.ASK).closed(false), ana.accessToken)).decode<PrivacyDto>()
+        assertFalse(open.closed())
+        val other = register()
+        page(other, ana.userId).let { assertEquals(listOf<Any?>(true, false, 2, 1), listOf(it.open, it.private, it.followers, it.runs.size)) }
+    }
+
+    @Test
     fun `opening up lets in those who waited`() {
         val me = register()
         val ana = register()

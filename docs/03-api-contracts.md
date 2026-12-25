@@ -81,9 +81,9 @@ Names, comments and crew names with a word from `rude-words.txt` are refused.
 | PUT | `/streets/sharing` | `{sharing}`: play for the streets against the others in your town, or stop. While on, `territory.others` lists them with what they hold; they see your name and yours, never near where your runs start or end |
 | GET, PUT | `/rank/town` | The runners of the town where most of your runs start who joined its ranking, most points first; empty until you join. `PUT {joined}` joins or leaves. The others see your name and points, nothing else |
 | GET | `/people?q=` | People by the start of any word of their name, at least 2 letters. Only those who let themselves be found, and those you have to do with |
-| GET, PUT | `/people/privacy` | `{runs, findable, photo, follow}`: who may follow you (`ANYONE` at once, `ASK` first, `NOBODY` new), who sees your runs (`EVERYONE`, `FOLLOWERS`, `ME`), whether you are found by name and username, and whether others see your picture |
+| GET, PUT | `/people/privacy` | `{runs, findable, photo, follow, map}`: who may follow you (`ANYONE` at once, `ASK` first, `NOBODY` new), who sees your runs (`EVERYONE`, `FOLLOWERS`, `ME`), whether you are found by name and username, whether others see your picture, and whether followers see the map of your runs, never near where one starts or ends (on, once you agreed to terms 5) |
 | GET | `/people/requests` | Who asks to follow you, and in `newFollowers` who began to by themselves in the last 14 days. `PUT /people/requests/{id}` lets them, `DELETE` says no; they aren't told |
-| GET | `/people/{id}` | Someone's page: name and counts for anyone; points and runs for those who may see them (`open`) |
+| GET | `/people/{id}` | Someone's page: the name for anyone, the counts too unless the account is `private`; points and runs for those who may see them (`open`) |
 | GET | `/people/{id}/photo` | Their picture, where they show it: `404` otherwise |
 | PUT, DELETE | `/people/{id}/follow` | Follow, at once or by asking, or stop. Two who follow each other are friends |
 | DELETE | `/people/{id}/follower` | Take away a follower |

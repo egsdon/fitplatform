@@ -3,7 +3,6 @@ package io.streethold.shared.friends
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
@@ -13,23 +12,26 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import io.streethold.contracts.api.friends.FollowRule
+import io.streethold.contracts.api.friends.Audience
+import io.streethold.contracts.api.friends.FollowState
+import io.streethold.contracts.api.friends.PersonRowDto
+import io.streethold.designsystem.FitColors
+import io.streethold.designsystem.FitPage
+import io.streethold.designsystem.FitRow
+import io.streethold.designsystem.FitSecondaryButton
+import io.streethold.designsystem.FitSwitchRow
+import io.streethold.designsystem.FitTextField
+import io.streethold.designsystem.RowsCard
+import io.streethold.designsystem.SectionTitle
+import io.streethold.designsystem.SmallNote
+import io.streethold.designsystem.part
 import io.streethold.shared.UiText
 import io.streethold.shared.reminders.AskAboutFollowers
 import io.streethold.shared.reminders.FollowNoteRow
-import io.streethold.shared.resources.legal_blocked
-import io.streethold.shared.resources.people_new
-import io.streethold.shared.resources.privacy_follow
-import io.streethold.shared.resources.privacy_follow_anyone
-import io.streethold.shared.resources.privacy_follow_anyone_text
-import io.streethold.shared.resources.privacy_follow_ask
-import io.streethold.shared.resources.privacy_follow_ask_text
-import io.streethold.shared.resources.privacy_follow_nobody
-import io.streethold.shared.resources.privacy_follow_nobody_text
-import io.streethold.shared.resources.privacy_photo
-import io.streethold.shared.ui.messagePart
+import io.streethold.shared.resources.Res
 import io.streethold.shared.resources.friends_share_race
 import io.streethold.shared.resources.friends_share_race_text
+import io.streethold.shared.resources.legal_blocked
 import io.streethold.shared.resources.people_asked
 import io.streethold.shared.resources.people_find
 import io.streethold.shared.resources.people_follow
@@ -38,42 +40,29 @@ import io.streethold.shared.resources.people_following
 import io.streethold.shared.resources.people_follows_you
 import io.streethold.shared.resources.people_friends
 import io.streethold.shared.resources.people_name
+import io.streethold.shared.resources.people_new
 import io.streethold.shared.resources.people_no
 import io.streethold.shared.resources.people_nobody
 import io.streethold.shared.resources.people_nobody_yet
 import io.streethold.shared.resources.people_requests
 import io.streethold.shared.resources.people_yes
-import io.streethold.shared.resources.privacy_everyone
-import io.streethold.shared.resources.privacy_everyone_text
 import io.streethold.shared.resources.privacy_findable
-import io.streethold.shared.resources.privacy_followers_text
-import io.streethold.shared.resources.privacy_me
-import io.streethold.shared.resources.privacy_me_text
+import io.streethold.shared.resources.privacy_map
+import io.streethold.shared.resources.privacy_photo
+import io.streethold.shared.resources.privacy_private
+import io.streethold.shared.resources.privacy_private_text
+import io.streethold.shared.resources.privacy_public_text
 import io.streethold.shared.resources.privacy_runs
 import io.streethold.shared.resources.privacy_title
 import io.streethold.shared.ui.BackButton
+import io.streethold.shared.ui.PageTitle
 import io.streethold.shared.ui.SkyTitle
 import io.streethold.shared.ui.SkyTop
 import io.streethold.shared.ui.TestTags
+import io.streethold.shared.ui.loadingPart
+import io.streethold.shared.ui.messagePart
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
-import io.streethold.designsystem.FitColors
-import io.streethold.designsystem.FitPage
-import io.streethold.designsystem.FitRow
-import io.streethold.designsystem.FitSecondaryButton
-import io.streethold.designsystem.FitSegments
-import io.streethold.designsystem.FitSwitchRow
-import io.streethold.designsystem.FitTextField
-import io.streethold.shared.ui.PageTitle
-import io.streethold.designsystem.RowsCard
-import io.streethold.designsystem.SectionTitle
-import io.streethold.designsystem.SmallNote
-import io.streethold.designsystem.part
-import io.streethold.contracts.api.friends.Audience
-import io.streethold.contracts.api.friends.FollowState
-import io.streethold.contracts.api.friends.PersonRowDto
-import io.streethold.shared.ui.loadingPart
-import io.streethold.shared.resources.Res
 import org.koin.core.parameter.parametersOf
 
 /** Someone in a list: their page opens with a tap, and a button follows them. */
@@ -202,46 +191,23 @@ fun PrivacyScreen(onBack: () -> Unit, onOpenBlocked: () -> Unit) {
         if (p == null) {
             if (s.busy) loadingPart()
         } else {
-            part(key = "runs") {
-                SectionTitle(stringResource(Res.string.privacy_runs))
-                FitSegments(
-                    listOf(Audience.EVERYONE to Res.string.privacy_everyone, Audience.FOLLOWERS to Res.string.people_followers, Audience.ME to Res.string.privacy_me).map { (a, name) -> a to stringResource(name) },
-                    p.runs, { vm.change(p.copy(runs = it)) }, container = FitColors.Raised, tag = { TestTags.PRIVACY + it.name },
+            val closed = p.closed()
+            part(key = "private") {
+                RowsCard(
+                    listOf {
+                        FitSwitchRow(
+                            stringResource(Res.string.privacy_private), closed, { vm.change(p.closed(it)) }, Modifier.testTag(TestTags.PRIVATE_ACCOUNT),
+                            stringResource(if (closed) Res.string.privacy_private_text else Res.string.privacy_public_text), enabled = !s.busy,
+                        )
+                    },
                 )
-                SmallNote(
-                    stringResource(
-                        when (p.runs) {
-                            Audience.EVERYONE -> Res.string.privacy_everyone_text
-                            Audience.FOLLOWERS -> Res.string.privacy_followers_text
-                            Audience.ME -> Res.string.privacy_me_text
-                        },
-                    ),
-                    Modifier.padding(top = 10.dp),
-                )
-            }
-            p.follow?.let { rule ->
-                part(key = "follow", top = 24.dp) {
-                    SectionTitle(stringResource(Res.string.privacy_follow))
-                    FitSegments(
-                        listOf(FollowRule.ANYONE to Res.string.privacy_follow_anyone, FollowRule.ASK to Res.string.privacy_follow_ask, FollowRule.NOBODY to Res.string.privacy_follow_nobody).map { (r, name) -> r to stringResource(name) },
-                        rule, { vm.change(p.copy(follow = it)) }, container = FitColors.Raised, tag = { TestTags.PRIVACY_FOLLOW + it.name },
-                    )
-                    SmallNote(
-                        stringResource(
-                            when (rule) {
-                                FollowRule.ANYONE -> Res.string.privacy_follow_anyone_text
-                                FollowRule.ASK -> Res.string.privacy_follow_ask_text
-                                FollowRule.NOBODY -> Res.string.privacy_follow_nobody_text
-                            },
-                        ),
-                        Modifier.padding(top = 10.dp),
-                    )
-                }
             }
             part(key = "more", top = 24.dp) {
                 val racing = f.friends?.racing.takeIf { p.runs != Audience.ME }
                 RowsCard(
                     listOfNotNull(
+                        { FitSwitchRow(stringResource(Res.string.privacy_runs), p.runs != Audience.ME, { vm.change(p.showing(it)) }, Modifier.testTag(TestTags.SHOW_RUNS), enabled = !s.busy) },
+                        p.map?.takeIf { p.runs != Audience.ME }?.let { on -> { FitSwitchRow(stringResource(Res.string.privacy_map), on, { vm.change(p.copy(map = it)) }, Modifier.testTag(TestTags.SHOW_MAP), stringResource(Res.string.friends_share_race_text), enabled = !s.busy) } },
                         { FitSwitchRow(stringResource(Res.string.privacy_findable), p.findable, { vm.change(p.copy(findable = it)) }, Modifier.testTag(TestTags.FINDABLE), enabled = !s.busy) },
                         p.photo?.let { on -> { FitSwitchRow(stringResource(Res.string.privacy_photo), on, { vm.change(p.copy(photo = it)) }, Modifier.testTag(TestTags.SHOW_PHOTO), enabled = !s.busy) } },
                         racing?.let { on -> { FitSwitchRow(stringResource(Res.string.friends_share_race), on, { friends.shareRuns(true, it) }, Modifier.testTag(TestTags.SHARE_RACE), stringResource(Res.string.friends_share_race_text), enabled = !f.busy) } },

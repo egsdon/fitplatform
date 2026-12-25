@@ -10315,6 +10315,12 @@
               "string",
               "null"
             ]
+          },
+          "line": {
+            "type": [
+              "string",
+              "null"
+            ]
           }
         }
       },
@@ -11852,6 +11858,7 @@
           "followers",
           "following",
           "open",
+          "private",
           "canFollow",
           "runs"
         ],
@@ -11871,6 +11878,9 @@
             "format": "int32"
           },
           "open": {
+            "type": "boolean"
+          },
+          "private": {
             "type": "boolean"
           },
           "canFollow": {
@@ -12622,6 +12632,12 @@
               {
                 "type": "null"
               }
+            ]
+          },
+          "map": {
+            "type": [
+              "boolean",
+              "null"
             ]
           }
         }

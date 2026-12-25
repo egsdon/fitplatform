@@ -1,8 +1,11 @@
 package io.streethold.backend.friends
 
+import io.streethold.backend.activity.ActivityMetrics
+import io.streethold.backend.journey.decodePolyline
 import io.streethold.backend.streets.Doorstep
 import java.util.UUID
 import kotlin.math.PI
+import kotlin.math.ceil
 import kotlin.math.cos
 import kotlin.math.hypot
 import kotlin.math.roundToInt
@@ -39,6 +42,23 @@ internal object Ghosts {
             kept = i
         }
         return if (length < LEAST_M) null else points to seconds
+    }
+
+    /** Where a run went, from its simplified [polyline], without what is near where it starts and ends; null when nothing else is left. */
+    fun line(door: UUID, polyline: String): String? {
+        val way = decodePolyline(polyline)
+        if (way.size < 2) return null
+        val doors = listOf(way.first(), way.last()).map { (lat, lng) -> Doorstep.around(door, lat, lng) }
+        // Its corners can be far apart: with steps between them it is cut where the hidden part ends, not at the next corner.
+        val steps = way.zipWithNext().flatMap { (a, b) ->
+            val n = ceil(meters(a.first, a.second, b.first, b.second) / STEP_M).toInt().coerceAtLeast(1)
+            List(n) { i -> (a.first + (b.first - a.first) * i / n to a.second + (b.second - a.second) * i / n) to (i == 0) }
+        } + (way.last() to true)
+        fun away(p: Pair<Double, Double>) = doors.all { (la, ln) -> meters(p.first, p.second, la, ln) > Doorstep.HIDDEN_M }
+        val from = steps.indexOfFirst { away(it.first) }
+        val to = steps.indexOfLast { away(it.first) }
+        if (from < 0 || to <= from) return null
+        return ActivityMetrics.encodePolyline(steps.subList(from, to + 1).filterIndexed { i, (_, corner) -> corner || i == 0 || i == to - from }.map { it.first })
     }
 
     private fun meters(aLat: Double, aLng: Double, bLat: Double, bLng: Double): Double =

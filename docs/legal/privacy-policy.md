@@ -1,6 +1,6 @@
 # Privacy policy
 
-*Version 4, 24 December 2026*
+*Version 5, 25 December 2026*
 
 This Streethold server is run by {{name}} ("we"). Contact: {{contact}}
 
@@ -33,8 +33,8 @@ In short:
 
 ## 2. What others see
 
-- **Anyone with an account:** your name and username, your picture unless you turn that off, and how many follow you and are followed. They find you by either name unless you turn that off.
-- **Followers:** also your points, who follows you and whom you follow, and your runs of the last four weeks (day, distance, time, cheers and comments), never the map. You let each follower in, unless you choose that everyone may see this. You can also keep all runs, or a single one, to yourself.
+- **Anyone with an account:** your name and username, your picture unless you turn that off, and, unless your account is private, how many follow you and are followed. In an account that isn't private they also see what followers see, but no map. They find you by either name unless you turn that off.
+- **Followers:** also your points, who follows you and whom you follow, and your runs of the last four weeks (day, distance, time, likes and comments). They also see the map, with the route cut off near where it starts and ends; you can turn that off under Settings → Privacy. You let each follower in, unless you choose that everyone may see this. You can also keep all runs, or a single one, to yourself.
 - **Friends,** who follow each other: if you turn it on, a race against your runs, with the route cut off near where it starts and ends; and while you run, how far you are, never where.
 - **Whoever has your safety link**, without an account: your name, whether you are out running, how far you are and when you finished. Where you were last shows only when nothing was heard from your phone for 15 minutes.
 - **Whoever has a link you invited them with:** your name.

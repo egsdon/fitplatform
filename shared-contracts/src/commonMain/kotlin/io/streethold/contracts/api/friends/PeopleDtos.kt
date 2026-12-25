@@ -56,7 +56,7 @@ data class PeopleDto(
     }
 }
 
-/** Someone's page. [open]: whether you may see more than the name and the counts. */
+/** Someone's page. [open]: whether you may see more than the name, the picture and the counts. */
 @Serializable
 data class PersonDto(
     val person: PersonRowDto,
@@ -65,6 +65,8 @@ data class PersonDto(
     val followers: Int = 0,
     val following: Int = 0,
     val open: Boolean = false,
+    /** A private account, see [PrivacyDto.closed]: unless [open], the counts are left out too. */
+    val private: Boolean = false,
     /** Whether they take new followers. */
     val canFollow: Boolean = true,
     /** Those of the last 28 days. */
@@ -85,4 +87,17 @@ data class PrivacyDto(
     val photo: Boolean? = null,
     /** Who may follow you; null leaves it as it is. */
     val follow: FollowRule? = null,
-)
+    /** Whether followers also see where your runs went, but not near where they start or end; null leaves it as it is. */
+    val map: Boolean? = null,
+) {
+    /** Whoever doesn't follow sees the name and the picture alone, and following waits for a yes. */
+    fun closed(): Boolean = runs != Audience.EVERYONE && follow != FollowRule.ANYONE
+
+    fun closed(on: Boolean): PrivacyDto = copy(
+        runs = if (runs == Audience.ME) Audience.ME else if (on) Audience.FOLLOWERS else Audience.EVERYONE,
+        follow = if (on) FollowRule.ASK else FollowRule.ANYONE,
+    )
+
+    /** With the runs shown to whoever may see the rest, or to nobody. */
+    fun showing(on: Boolean): PrivacyDto = copy(runs = if (!on) Audience.ME else if (follow == FollowRule.ANYONE) Audience.EVERYONE else Audience.FOLLOWERS)
+}

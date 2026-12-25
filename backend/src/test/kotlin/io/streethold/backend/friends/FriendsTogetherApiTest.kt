@@ -10,8 +10,10 @@ import io.streethold.backend.post
 import io.streethold.backend.postAction
 import io.streethold.backend.put
 import io.streethold.contracts.api.ApiPaths
+import io.streethold.contracts.api.activity.ActivityDetailDto
 import io.streethold.contracts.api.auth.TokenResponse
 import io.streethold.contracts.api.friends.AddFriendRequest
+import io.streethold.contracts.api.friends.Audience
 import io.streethold.contracts.api.friends.BattleAnswerRequest
 import io.streethold.contracts.api.friends.BattleRequest
 import io.streethold.contracts.api.friends.CheerRequest
@@ -23,9 +25,13 @@ import io.streethold.contracts.api.friends.FriendsDto
 import io.streethold.contracts.api.friends.GhostDto
 import io.streethold.contracts.api.friends.InviteDto
 import io.streethold.contracts.api.friends.NewCrewRequest
+import io.streethold.contracts.api.friends.PrivacyDto
 import io.streethold.contracts.api.friends.ReplaysDto
 import io.streethold.contracts.api.friends.RivalRequest
 import io.streethold.contracts.api.friends.RunSharingRequest
+import io.streethold.contracts.api.account.AgreeRequest
+import io.streethold.contracts.api.account.Terms
+import io.streethold.contracts.api.friends.PersonDto
 import io.streethold.contracts.rank.Points
 import java.util.UUID
 import kotlin.math.abs
@@ -240,6 +246,29 @@ class FriendsTogetherApiTest : IntegrationTest() {
             abs(guess - 44.8) * 111_320
         }
         assertTrue(off.any { it > 15 }, "$off m from their homes")
+    }
+
+    @Test
+    fun `followers see the map of a run without where it starts and ends, unless its runner minds`() {
+        val ana = register(displayName = "Ana")
+        val me = register(displayName = "Me")
+        befriend(ana, me)
+        val id = run(ana, Clock.System.now(), 5_200.0)
+        fun privacy(runs: Audience, map: Boolean? = null) = perform(put(ApiPaths.PEOPLE_PRIVACY, PrivacyDto(runs, true, map = map), ana.accessToken)).decode<PrivacyDto>()
+        assertEquals(true, privacy(Audience.FOLLOWERS).map)
+        assertNull(friends(me).runs.single().line, "nobody told her yet that it shows")
+        perform(put(ApiPaths.ME_TERMS, AgreeRequest(Terms.VERSION), ana.accessToken))
+        val seen = decodePolyline(assertNotNull(friends(me).runs.single().line))
+        val whole = decodePolyline(assertNotNull(perform(get(ApiPaths.activity(id), ana.accessToken)).decode<ActivityDetailDto>().summary.polyline))
+        fun meters(a: Pair<Double, Double>, b: Pair<Double, Double>) = hypot((b.first - a.first) * 111_195, (b.second - a.second) * 111_195 * cos(Math.toRadians(a.first)))
+        for (end in listOf(whole.first(), whole.last())) assertTrue(seen.all { meters(it, end) > 145 }, "too close to an end")
+        assertTrue(seen.zipWithNext(::meters).sum() in 3_800.0..4_950.0, "the rest is there")
+        privacy(Audience.EVERYONE)
+        val stranger = register(displayName = "Stranger")
+        assertNull(perform(get(ApiPaths.person(ana.userId), stranger.accessToken)).decode<PersonDto>().runs.single().line, "for followers alone")
+        assertEquals(false, privacy(Audience.FOLLOWERS, map = false).map)
+        assertEquals(false, privacy(Audience.FOLLOWERS).map, "left out, it stays")
+        assertNull(friends(me).runs.single().line)
     }
 
     @Test

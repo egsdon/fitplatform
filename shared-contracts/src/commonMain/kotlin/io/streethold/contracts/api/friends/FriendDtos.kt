@@ -77,7 +77,7 @@ data class RivalDto(val id: String, val name: String, val points: Int, val yourP
     }
 }
 
-/** The run of someone you follow, never with where it was; only racing it, for friends who allow that, shows the way. */
+/** The run of someone you follow. Followers see where it was unless the runner turns that off, never near where it starts or ends. */
 @Serializable
 data class FriendRunDto(
     val id: String,
@@ -95,6 +95,8 @@ data class FriendRunDto(
     val by: String = "",
     /** See [PersonRowDto.photo]. */
     val photo: String? = null,
+    /** Where it went, an encoded polyline without its ends; null when the runner keeps that, see [PrivacyDto.map]. */
+    val line: String? = null,
 )
 
 /** A few words under a run. Who wrote them, and whose run it is, can take them away. */

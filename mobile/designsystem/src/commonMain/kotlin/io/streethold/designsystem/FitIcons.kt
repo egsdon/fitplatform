@@ -350,10 +350,21 @@ object FitIcons {
         }
     }
 
-    val Heart: ImageVector by lazy {
-        line("Heart") {
-            moveTo(12f, 20f); curveTo(6.5f, 16f, 3.5f, 12.8f, 3.5f, 9f); curveTo(3.5f, 6.2f, 5.6f, 4.5f, 7.8f, 4.5f); curveTo(9.6f, 4.5f, 11.2f, 5.5f, 12f, 7.2f)
-            curveTo(12.8f, 5.5f, 14.4f, 4.5f, 16.2f, 4.5f); curveTo(18.4f, 4.5f, 20.5f, 6.2f, 20.5f, 9f); curveTo(20.5f, 12.8f, 17.5f, 16f, 12f, 20f); close()
+    private fun PathBuilder.heart() {
+        moveTo(12f, 20f); curveTo(6.5f, 16f, 3.5f, 12.8f, 3.5f, 9f); curveTo(3.5f, 6.2f, 5.6f, 4.5f, 7.8f, 4.5f); curveTo(9.6f, 4.5f, 11.2f, 5.5f, 12f, 7.2f)
+        curveTo(12.8f, 5.5f, 14.4f, 4.5f, 16.2f, 4.5f); curveTo(18.4f, 4.5f, 20.5f, 6.2f, 20.5f, 9f); curveTo(20.5f, 12.8f, 17.5f, 16f, 12f, 20f); close()
+    }
+
+    val Heart: ImageVector by lazy { line("Heart") { heart() } }
+
+    /** Liked. */
+    val HeartFull: ImageVector by lazy { line("HeartFull", filled = true) { heart() } }
+
+    /** Something said: a bubble. */
+    val Comment: ImageVector by lazy {
+        line("Comment") {
+            moveTo(7f, 4.5f); lineTo(17f, 4.5f); curveTo(19f, 4.5f, 20.5f, 6f, 20.5f, 8f); lineTo(20.5f, 13f); curveTo(20.5f, 15f, 19f, 16.5f, 17f, 16.5f)
+            lineTo(12f, 16.5f); lineTo(7.5f, 20f); lineTo(7.5f, 16.5f); lineTo(7f, 16.5f); curveTo(5f, 16.5f, 3.5f, 15f, 3.5f, 13f); lineTo(3.5f, 8f); curveTo(3.5f, 6f, 5f, 4.5f, 7f, 4.5f); close()
         }
     }
 
@@ -414,10 +425,10 @@ object FitIcons {
         arcToRelative(r, r, 0f, isMoreThanHalf = true, isPositiveArc = true, dx1 = -2 * r, dy1 = 0f)
     }
 
-    private fun line(name: String, block: PathBuilder.() -> Unit): ImageVector =
+    private fun line(name: String, filled: Boolean = false, block: PathBuilder.() -> Unit): ImageVector =
         ImageVector.Builder(name, 24.dp, 24.dp, 24f, 24f).apply {
             path(
-                fill = null,
+                fill = if (filled) SolidColor(Color.Black) else null,
                 stroke = SolidColor(Color.Black),
                 strokeLineWidth = 1.8f,
                 strokeLineCap = StrokeCap.Round,

@@ -1586,9 +1586,8 @@
     <string name="crew_of">%1$s of %2$s this week</string>
     <string name="crew_done">Done. %1$s this week</string>
     <string name="crew_note">A crew sees each other's name and distance.</string>
-    <string name="friends_cheer">Cheer</string>
-    <string name="friends_cheer_count">Cheer %1$d</string>
-    <string name="friends_cheered">%1$s cheered</string>
+    <string name="friends_cheer">Like</string>
+    <string name="friends_cheered">%1$s liked it</string>
     <string name="friends_share_race">Friends can race my runs</string>
     <string name="friends_share_race_text">They see the way, but not near where it starts or ends</string>
     <string name="friends_say">Comment</string>
@@ -1772,18 +1771,18 @@
     <string name="person_runs">Last 4 weeks</string>
     <string name="person_no_runs">No runs in the last 4 weeks.</string>
     <string name="person_closed">Only followers see the runs of %1$s.</string>
+    <string name="person_private">This account is private</string>
+    <string name="person_private_text">Follow them to see their runs.</string>
     <string name="person_asks">%1$s wants to follow you.</string>
     <string name="person_remove">Remove as follower</string>
     <string name="person_unfollow">Unfollow</string>
     <string name="person_unfollow_title">Unfollow %1$s?</string>
     <string name="person_unfollow_text">Bets and races are for friends who follow each other.</string>
     <string name="privacy_title">Privacy</string>
-    <string name="privacy_runs">Who sees my runs</string>
-    <string name="privacy_everyone">Everyone</string>
-    <string name="privacy_me">Only me</string>
-    <string name="privacy_everyone_text">Also people who don't follow you.</string>
-    <string name="privacy_followers_text">Only those who follow you.</string>
-    <string name="privacy_me_text">Followers still see your points.</string>
+    <string name="privacy_private">Private account</string>
+    <string name="privacy_private_text">Only followers you let in see your profile.</string>
+    <string name="privacy_public_text">Anyone can follow you and see your profile.</string>
+    <string name="privacy_runs">Others see my runs</string>
     <string name="privacy_findable">People can find me by name or username</string>
     <string name="add_title">Add by hand</string>
     <string name="add_gym">Gym</string>
@@ -1841,6 +1840,7 @@
     <string name="notify_follows_name">Tell me about new followers</string>
     <string name="friends_share_link">Run against me on Streethold: %1$s</string>
     <string name="privacy_photo">Others see my picture</string>
+    <string name="privacy_map">Followers see the map of my runs</string>
 
     <!-- A week looked back at -->
     <string name="week_title">Your last week</string>
@@ -1905,13 +1905,6 @@
     <string name="error_unknown">Something went wrong. Try again.</string>
 
     <!-- Territory, following and the top of Progress -->
-    <string name="privacy_follow">Who can follow me</string>
-    <string name="privacy_follow_anyone">Anyone</string>
-    <string name="privacy_follow_ask">Ask me first</string>
-    <string name="privacy_follow_nobody">Nobody new</string>
-    <string name="privacy_follow_anyone_text">They follow you at once.</string>
-    <string name="privacy_follow_ask_text">You let each one in.</string>
-    <string name="privacy_follow_nobody_text">Those who follow you stay.</string>
     <string name="people_new">New followers</string>
     <string name="person_no_new">Takes no new followers.</string>
     <string name="follow_new">%1$s follows you now</string>

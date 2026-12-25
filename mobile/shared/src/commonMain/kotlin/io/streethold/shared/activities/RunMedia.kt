@@ -47,12 +47,12 @@ internal fun RunMedia(a: ActivitySummary, modifier: Modifier = Modifier) {
                 val time = remember(a.id, a.startAt) { sky.timeOf(a) }
                 SkyScene(CardHills, Modifier.fillMaxSize(), time, SkyWeather.CLEAR, living = false)
             }
-            pages == 1 && route != null -> Map(route)
+            pages == 1 && route != null -> RunMap(route)
             pages == 1 -> RunPhoto(a.id, photos.first(), Modifier.fillMaxSize())
             else -> {
                 val pager = rememberPagerState { pages }
                 HorizontalPager(pager, Modifier.fillMaxSize(), key = { photos.getOrNull(it) ?: "map" }) { page ->
-                    photos.getOrNull(page)?.let { RunPhoto(a.id, it, Modifier.fillMaxSize()) } ?: route?.let { Map(it) }
+                    photos.getOrNull(page)?.let { RunPhoto(a.id, it, Modifier.fillMaxSize()) } ?: route?.let { RunMap(it) }
                 }
                 Dots(pager, pages)
             }
@@ -60,9 +60,10 @@ internal fun RunMedia(a: ActivitySummary, modifier: Modifier = Modifier) {
     }
 }
 
+/** Where a run went, across a card. [whole]: with the place it started; not where the ends are cut off. */
 @Composable
-private fun Map(route: RouteGeometry) = RoutePicture(
-    route, Modifier.fillMaxSize(), padding = PaddingValues(start = 28.dp, top = 28.dp, end = 28.dp, bottom = 36.dp), lineWidth = 4.dp, creditBottom = 8.dp,
+internal fun RunMap(route: RouteGeometry, modifier: Modifier = Modifier.fillMaxSize(), whole: Boolean = true) = RoutePicture(
+    route, modifier, startDot = whole, padding = PaddingValues(start = 28.dp, top = 28.dp, end = 28.dp, bottom = 36.dp), lineWidth = 4.dp, creditBottom = 8.dp,
 )
 
 @Composable

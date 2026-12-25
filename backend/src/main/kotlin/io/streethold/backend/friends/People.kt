@@ -85,8 +85,10 @@ class People(private val jdbc: JdbcClient, private val friends: FriendRepository
         val open = sees(userId, id)
         fun count(sql: String) = jdbc.sql("select count(*) from follow where accepted and $sql").param("id", id).query(Int::class.java).single()
         val now = if (open) points.of(id) else null
+        val privacy = privacy(id)
+        val counted = open || !privacy.closed()
         return PersonDto(
-            person, asksYou = accepted(id, userId) == false, followers = count("followed_id = :id"), following = count("user_id = :id"), open = open, canFollow = privacy(id).follow != FollowRule.NOBODY,
+            person, asksYou = accepted(id, userId) == false, followers = if (counted) count("followed_id = :id") else 0, following = if (counted) count("user_id = :id") else 0, open = open, private = privacy.closed(), canFollow = privacy.follow != FollowRule.NOBODY,
             points = now?.month, held = now?.held, runs = if (person.you) emptyList() else runs.by(id, userId),
         )
     }
@@ -133,12 +135,12 @@ class People(private val jdbc: JdbcClient, private val friends: FriendRepository
         return requests(userId)
     }
 
-    fun privacy(userId: UUID): PrivacyDto = jdbc.sql("select runs_for, findable, photo_shown, follow_rule from user_profile where user_id = :u").param("u", userId)
-        .query { rs, _ -> PrivacyDto(Audience.valueOf(rs.getString("runs_for")), rs.getBoolean("findable"), rs.getBoolean("photo_shown"), FollowRule.valueOf(rs.getString("follow_rule"))) }.single()
+    fun privacy(userId: UUID): PrivacyDto = jdbc.sql("select runs_for, findable, photo_shown, follow_rule, show_map from user_profile where user_id = :u").param("u", userId)
+        .query { rs, _ -> PrivacyDto(Audience.valueOf(rs.getString("runs_for")), rs.getBoolean("findable"), rs.getBoolean("photo_shown"), FollowRule.valueOf(rs.getString("follow_rule")), rs.getBoolean("show_map")) }.single()
 
     @Transactional
     fun change(userId: UUID, to: PrivacyDto): PrivacyDto {
-        jdbc.sql("update user_profile set runs_for = :r, findable = :f, photo_shown = coalesce(cast(:p as boolean), photo_shown), follow_rule = coalesce(cast(:w as text), follow_rule), share_routes = share_routes and :r <> 'ME' where user_id = :u").param("r", to.runs.name).param("f", to.findable).param("p", to.photo).param("w", to.follow?.name).param("u", userId).update()
+        jdbc.sql("update user_profile set runs_for = :r, findable = :f, photo_shown = coalesce(cast(:p as boolean), photo_shown), follow_rule = coalesce(cast(:w as text), follow_rule), share_routes = share_routes and :r <> 'ME', show_map = coalesce(cast(:m as boolean), show_map) where user_id = :u").param("r", to.runs.name).param("f", to.findable).param("p", to.photo).param("w", to.follow?.name).param("m", to.map).param("u", userId).update()
         // Whoever waited needs no yes any more.
         if (to.follow == FollowRule.ANYONE) requests(userId).people.forEach { answer(userId, UUID.fromString(it.id), yes = true) }
         return privacy(userId)

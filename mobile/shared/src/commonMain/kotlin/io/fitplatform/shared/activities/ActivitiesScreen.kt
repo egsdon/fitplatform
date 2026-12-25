@@ -28,6 +28,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
@@ -327,7 +328,7 @@ internal fun ActivityCard(a: ActivitySummary, me: String, photo: ImageBitmap?, u
         }
         // Without a photo or a way there is nothing to see.
         if (a.photos.isNotEmpty() || a.polyline != null) RunMedia(a, Modifier.fillMaxWidth().height(if (a.photos.isNotEmpty()) 240.dp else 180.dp))
-        if (friends != null) Column(Modifier.fillMaxWidth().clickable(onClick = onTalk).padding(horizontal = 18.dp).padding(bottom = 16.dp)) { FriendsUnderRun(friends) }
+        if (friends != null) Column(Modifier.fillMaxWidth().clickable(onClickLabel = stringResource(Res.string.friends_comments), role = Role.Button, onClick = onTalk).padding(horizontal = 18.dp).padding(bottom = 16.dp)) { FriendsUnderRun(friends) }
     }
 }
 

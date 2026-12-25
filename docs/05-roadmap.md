@@ -549,6 +549,7 @@ Done: **Home, Settings, Profile and My account** (backend and app).
 - **The run on the lock screen:** how far and how fast, the time, and the next turn. On Android a notification; on an iPhone from iOS 16.2 a Live Activity, also in the Dynamic Island, with the road to the next stone ([iosWidgets](../mobile/iosApp/iosWidgets/RunOnLockScreen.swift)).
 - **On a treadmill** (a switch before the start): time and heart rate without GPS, and at the end the distance the treadmill says. It counts for points and the plan, not for records or streets.
 - **The race** is on Plan from two weeks before.
+- **Pages open with what is on the phone** and look for news quietly; the spinner is only for a pull ([Refresh.kt](../mobile/designsystem/src/commonMain/kotlin/io/fitplatform/designsystem/Refresh.kt)).
 - **The map's credit** goes after five seconds; it stays in Settings, with the other licences.
 - **Crew page** (Friends → Crew): its distance this week.
 - **German and Albanian**, by the phone's language.

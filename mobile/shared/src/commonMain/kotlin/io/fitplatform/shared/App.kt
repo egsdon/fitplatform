@@ -268,7 +268,7 @@ fun App() {
     }
 }
 
-/** What went wrong, in the phone's language, for errors the server gives no words for. */
+/** What went wrong, in the phone's language: the app's own words for it, and the server's. */
 @Composable
 private fun ErrorWording() {
     val words = ErrorWords(
@@ -281,6 +281,7 @@ private fun ErrorWording() {
     )
     // Read a moment after the first frame, and empty until then.
     LaunchedEffect(words) { if (words.offline.isNotEmpty()) ErrorWords.now = words }
+    ServerWording()
 }
 
 @Composable

@@ -356,7 +356,7 @@ class GarminSyncService(
             GarminApiException.Reason.KEY_REFUSED -> {
                 p.pausedUntil = now + KEY_PAUSE
                 integrations.connectIfNew(userId, PROVIDER, AccessTier.PERSONAL, now)
-                integrations.markNeedsReauth(userId, PROVIDER, KEY_REFUSED_TEXT + if (keys.accepts(userId)) "paste it in Settings." else "put it on the server.", now)
+                integrations.markNeedsReauth(userId, PROVIDER, if (keys.accepts(userId)) KEY_REFUSED_TEXT else SERVER_KEY_REFUSED_TEXT, now)
             }
             GarminApiException.Reason.RATE_LIMITED -> {
                 p.pausedUntil = now + (e.retryAfter?.toKotlinDuration() ?: LIMIT_PAUSE).coerceIn(1.minutes, 24.hours)
@@ -390,7 +390,9 @@ class GarminSyncService(
         const val VO2MAX_CHUNK_DAYS = 28L
         const val VO2MAX_CHUNKS_PER_RUN = 4
         const val KEY_REFUSED_TEXT =
-            "Garmin no longer accepts your key: it expired or was deleted. Create a new one in Garmin Connect and "
+            "Garmin no longer accepts your key: it expired or was deleted. Create a new one in Garmin Connect and paste it in Settings."
+        const val SERVER_KEY_REFUSED_TEXT =
+            "Garmin no longer accepts your key: it expired or was deleted. Create a new one in Garmin Connect and put it on the server."
     }
 }
 

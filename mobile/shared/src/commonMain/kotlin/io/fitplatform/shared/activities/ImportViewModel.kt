@@ -5,6 +5,7 @@ import androidx.lifecycle.viewModelScope
 import io.fitplatform.domain.ActivityRepository
 import io.fitplatform.domain.ImportSummary
 import io.fitplatform.domain.Outcome
+import io.fitplatform.domain.inYourLanguage
 import io.fitplatform.domain.userMessage
 import io.fitplatform.shared.UiText
 import io.fitplatform.shared.resources.Res
@@ -46,7 +47,7 @@ class ImportViewModel(private val activities: ActivityRepository) : ViewModel() 
     companion object {
         /**
          * What happened to each file, in one or two sentences; an error only if nothing new came in. The first file
-         * that failed is named, with the server's reason (in English).
+         * that failed is named, with the server's reason.
          */
         fun importMessage(s: ImportSummary): Pair<UiText, Boolean> {
             val parts = buildList {
@@ -54,7 +55,7 @@ class ImportViewModel(private val activities: ActivityRepository) : ViewModel() 
                 if (s.duplicates > 0) add(UiText.Counted(Res.plurals.import_duplicates, s.duplicates))
                 if (s.failed > 0) {
                     add(UiText.Counted(Res.plurals.import_failed, s.failed))
-                    s.problems.firstOrNull()?.let { add(UiText.Plain("${it.fileName}: ${it.message}")) }
+                    s.problems.firstOrNull()?.let { add(UiText.Plain("${it.fileName}: ${it.message.inYourLanguage()}")) }
                 }
                 if (s.skipped > 0) add(UiText.Counted(Res.plurals.import_skipped, s.skipped))
             }

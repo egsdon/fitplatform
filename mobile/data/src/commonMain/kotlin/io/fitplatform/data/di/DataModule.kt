@@ -88,7 +88,7 @@ expect fun platformDataModule(): Module
 
 fun dataModule(config: ApiConfig): Module = module {
     single { config }
-    single { SessionManager(get<TokenStore>()) }
+    single { SessionManager(get<TokenStore>(), get()) }
     single { FitApi(get<HttpClientEngine>(), get(), get()) }
     single { FitDatabase(get<SqlDriver>()) }
     // Created at start: see SignOutCleanup.

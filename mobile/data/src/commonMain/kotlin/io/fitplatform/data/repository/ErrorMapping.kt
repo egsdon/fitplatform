@@ -4,6 +4,7 @@ import io.fitplatform.contracts.api.error.ErrorCodes
 import io.fitplatform.data.api.ApiCallException
 import io.fitplatform.domain.AppError
 import io.fitplatform.domain.Outcome
+import io.fitplatform.domain.inYourLanguage
 import io.ktor.client.plugins.HttpRequestTimeoutException
 import kotlinx.coroutines.CancellationException
 import kotlinx.io.IOException
@@ -24,7 +25,16 @@ internal suspend fun <T> apiCall(block: suspend () -> T): Outcome<T> = try {
     Outcome.Failure(AppError.Unexpected(e.message))
 }
 
-internal fun ApiCallException.toAppError(): AppError {
+/** What it says is in the phone's language from here on. */
+internal fun ApiCallException.toAppError(): AppError = when (val e = inEnglish()) {
+    is AppError.InvalidCredentials -> AppError.InvalidCredentials(e.message.inYourLanguage())
+    is AppError.Validation -> AppError.Validation(e.fieldErrors.mapValues { it.value.inYourLanguage() }, e.message?.inYourLanguage())
+    is AppError.Conflict -> AppError.Conflict(e.message.inYourLanguage())
+    is AppError.Server -> AppError.Server(e.status, e.message?.inYourLanguage())
+    else -> e
+}
+
+private fun ApiCallException.inEnglish(): AppError {
     val p = problem
     return when {
         p?.code == ErrorCodes.INVALID_CREDENTIALS -> AppError.InvalidCredentials(p.title)

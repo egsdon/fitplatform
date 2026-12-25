@@ -7,6 +7,7 @@ import io.fitplatform.domain.AppError
 import io.fitplatform.domain.LoginUseCase
 import io.fitplatform.domain.Outcome
 import io.fitplatform.domain.RegisterUseCase
+import io.fitplatform.domain.inYourLanguage
 import io.fitplatform.domain.userMessage
 import io.fitplatform.shared.AppLinks
 import kotlinx.coroutines.Job
@@ -104,7 +105,7 @@ class RegisterViewModel(
 
     /** On to the email and the password, once the names are right. */
     fun next() = _state.update {
-        val wrong = (Validation.displayName(it.displayName) + Validation.username(it.username)).associate { e -> e.field to e.message }
+        val wrong = (Validation.displayName(it.displayName) + Validation.username(it.username)).associate { e -> e.field to e.message.inYourLanguage() }
         it.copy(second = wrong.isEmpty(), fieldErrors = wrong, message = null)
     }
 

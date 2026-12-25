@@ -35,7 +35,8 @@ class EmailCodes(private val jdbc: JdbcClient, private val mailer: Mailer, priva
 
     private fun now(): Instant = clock.instant().toKotlinInstant()
 
-    fun send(email: String, purpose: CodePurpose): CodeSent {
+    /** With [taken], a sign-up with an address that has an account: the mail says so in place of the code, and everything else is the same. */
+    fun send(email: String, purpose: CodePurpose, most: Int = A_DAY, taken: Boolean = false): CodeSent {
         val now = now()
         val code = random.nextInt(1_000_000).toString().padStart(6, '0')
         val saved = jdbc.sql(
@@ -51,21 +52,29 @@ class EmailCodes(private val jdbc: JdbcClient, private val mailer: Mailer, priva
         ).param("email", email).param("purpose", purpose.name).param("hash", encoder.encode(code)!!)
             .param("expires", (now + LASTS).toOffsetDateTime()).param("now", now.toOffsetDateTime())
             .param("dayAgo", (now - 1.days).toOffsetDateTime()).param("minuteAgo", (now - AGAIN_AFTER).toOffsetDateTime())
-            .param("most", A_DAY).update() == 1
+            .param("most", most).update() == 1
         if (!saved) {
             val recent = jdbc.sql("select sent_at > :minuteAgo from email_code where email = :email and purpose = :purpose")
                 .param("minuteAgo", (now - AGAIN_AFTER).toOffsetDateTime()).param("email", email).param("purpose", purpose.name)
                 .query(Boolean::class.java).optional().orElse(false)
             return if (recent) CodeSent.WAIT else CodeSent.TOO_MANY
         }
-        val why = if (purpose == CodePurpose.SIGN_UP) "to confirm your email" else "to set a new password"
-        val text = "$code\n\nThis is your Streethold code $why. It works for ${LASTS.inWholeMinutes} minutes.\n\nIf you didn't ask for it, ignore this email."
-        if (mailer.send(email, "$code is your Streethold code", text)) return CodeSent.SENT
+        val sent = if (taken) {
+            mailer.send(email, "You already have a Streethold account", "Someone, maybe you, tried to sign up with this address. It already has an account: sign in, or set a new password in the app.\n\nIf that wasn't you, ignore this email.")
+        } else {
+            mailer.send(email, "$code is your Streethold code", text(code, purpose))
+        }
+        if (sent) return CodeSent.SENT
         // No waiting for the next try: nothing went out.
         jdbc.sql("update email_code set sent_at = :before, expires_at = :now where email = :email and purpose = :purpose")
             .param("before", (now - AGAIN_AFTER).toOffsetDateTime()).param("now", now.toOffsetDateTime())
             .param("email", email).param("purpose", purpose.name).update()
         return CodeSent.FAILED
+    }
+
+    private fun text(code: String, purpose: CodePurpose): String {
+        val why = if (purpose == CodePurpose.SIGN_UP) "to confirm your email" else "to set a new password"
+        return "$code\n\nThis is your Streethold code $why. It works for ${LASTS.inWholeMinutes} minutes.\n\nIf you didn't ask for it, ignore this email."
     }
 
     /** Whether [code] is the one last sent. Counts as a try. It still works until [use]. */

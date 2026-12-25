@@ -12,6 +12,7 @@ import org.junit.jupiter.api.Test
 import org.springframework.mock.web.MockHttpServletRequest
 import org.springframework.mock.web.MockHttpServletResponse
 import kotlin.test.assertEquals
+import kotlin.test.assertNotNull
 
 /** What keeps one person from guessing on, or from keeping the server from everyone else. */
 class LimitsTest : IntegrationTest() {
@@ -61,6 +62,23 @@ class LimitsTest : IntegrationTest() {
         assertEquals(setOf(403, 429), tries.toSet())
         val other = register(password = PASSWORD)
         assertEquals(204, perform(post(ApiPaths.ME_DELETE, DeleteAccountRequest(PASSWORD), other.accessToken)).response.status)
+    }
+
+    @Test
+    fun `a stranger's wrong passwords don't keep the owner's own phone out`() {
+        val email = uniqueEmail()
+        val phone = assertNotNull(register(email, PASSWORD).deviceKey)
+        fun login(password: String, key: String?) = perform(post(ApiPaths.AUTH_LOGIN, LoginRequest(email, password, key))).response.status
+        fun guess(key: String?) = assertEquals(429, (1..2 * Guesses.MOST + 2).map { login(wrong, key) }.max())
+
+        guess(null)
+        assertEquals(429, login(PASSWORD, null), "a new phone waits")
+        assertEquals(429, login(PASSWORD, register().deviceKey), "another account's phone is a stranger")
+        assertEquals(429, login(PASSWORD, "made.up"))
+        assertEquals(200, login(PASSWORD, phone))
+
+        guess(phone)
+        assertEquals(429, login(PASSWORD, phone), "nor can the phone guess on")
     }
 
     @Test

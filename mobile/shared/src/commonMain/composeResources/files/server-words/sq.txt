@@ -1,0 +1,227 @@
+# What the server and the shared checks say in English, and this language's words for it, without the full stop at the end.
+# {1} is what stands there, such as a number. ServerWords reads this file; ServerWordsTest checks it.
+# Signing in and your account
+Validation failed = Kontrollo të dhënat
+This account is closed = Kjo llogari është mbyllur
+Too many tries. Wait ten minutes = Shumë përpjekje. Prit dhjetë minuta
+Too many requests. Wait a minute = Shumë kërkesa. Prit një minutë
+Enough exports for now. Wait ten minutes = Mjaft eksporte për tani. Prit dhjetë minuta
+Enough codes for today. Try again tomorrow = Mjaft kode për sot. Provo përsëri nesër
+That password isn't right = Fjalëkalimi nuk është i saktë
+This code isn't right, or is too old = Kodi nuk është i saktë, ose është i vjetër
+Email already registered = Ky email ka tashmë një llogari
+An account with this email already exists = Ky email ka tashmë një llogari
+Registration closed = Regjistrimi është i mbyllur
+You need an invite from a friend to sign up = Për t'u regjistruar të duhet ftesa e një shoku
+Wrong username, email or password = Emri i përdoruesit, emaili ose fjalëkalimi nuk është i saktë
+Username taken = Ky emër përdoruesi është i zënë
+This username is taken = Ky emër përdoruesi është i zënë
+Enter your email address = Shkruaj emailin tënd
+Enter a valid email address = Shkruaj një email të vlefshëm
+Enter your name = Shkruaj emrin tënd
+Enter your username or email = Shkruaj emrin e përdoruesit ose emailin
+Enter your password = Shkruaj fjalëkalimin
+Enter the {1} digits = Shkruaj {1} shifrat
+Enter a valid phone number = Shkruaj një numër telefoni të vlefshëm
+Password cannot be only spaces = Fjalëkalimi nuk mund të jetë vetëm hapësira
+Use {1} to {2} letters, numbers or _ = Përdor {1} deri {2} shkronja, numra ose _
+Use {1} to {2} characters = Përdor {1} deri {2} karaktere
+Use at least {1} characters = Përdor të paktën {1} karaktere
+Use at most {1} characters = Përdor jo më shumë se {1} karaktere
+The email couldn't be sent. Try again in a minute = Emaili nuk u dërgua dot. Provo përsëri pas një minute
+This server can't send emails yet = Ky server nuk mund të dërgojë ende email
+
+# Your profile
+Enter a birth date between {1} and {2} = Shkruaj një datëlindje mes {1} dhe {2}
+Enter a value between {1} and {2} = Shkruaj një vlerë mes {1} dhe {2}
+Resting heart rate must be below max heart rate = Pulsi në pushim duhet të jetë nën pulsin maksimal
+Leave at least one training day = Lër të paktën një ditë stërvitjeje
+Five zones, each above the one before = Pesë zona, secila mbi atë para saj
+Your picture was just changed. Try again = Fotoja jote sapo u ndryshua. Provo përsëri
+This was changed on another device. We loaded the latest version; make your edit again = Kjo u ndryshua në një pajisje tjetër. Ky është versioni i fundit; bëje ndryshimin përsëri
+Delete one first: {1} at most = Fshi një më parë: jo më shumë se {1}
+Make another shoe the default instead = Zgjidh një palë tjetër si të zakonshmet
+A retired shoe can't be the default = Këpucët e nxjerra nga përdorimi s'mund të jenë të zakonshmet
+Use {1} to {2} km = Përdor {1} deri {2} km
+
+# Bringing in activities
+Upload a .fit or .gpx file, or a .zip of them = Zgjidh një skedar .fit ose .gpx, ose një .zip me to
+The ZIP contains no FIT or GPX files = Në ZIP nuk ka skedarë FIT ose GPX
+The ZIP file could not be read (unsupported file-name encoding) = Skedari ZIP nuk u lexua dot
+The ZIP file could not be read: {1} = Skedari ZIP nuk u lexua dot
+The ZIP unpacks to more than {1} MB. Import it in parts = ZIP-i i hapur është më i madh se {1} MB. Importoje me pjesë
+The ZIP has more than {1} files = Në ZIP ka më shumë se {1} skedarë
+Uploads can be at most {1} MB. Split large exports into parts = Jo më shumë se {1} MB njëherësh. Ndaji eksportet e mëdha në pjesë
+The file could not be read = Skedari nuk u lexua dot
+The file could not be read: {1} = Skedari nuk u lexua dot
+The file could not be imported = Skedari nuk u importua dot
+You already imported this file = Këtë skedar e ke importuar tashmë
+You already have an activity from that time = Ke tashmë një aktivitet nga ajo kohë
+You already have a {1} that started at the same time = Ke tashmë një aktivitet që nisi në të njëjtën kohë
+Not a FIT file = Nuk është skedar FIT
+The file is damaged or incomplete (its checksum does not match) = Skedari është i dëmtuar ose i paplotë
+This FIT file is not an activity (it is {1}). Only recorded activities can be imported = Ky skedar FIT nuk është aktivitet. Importohen vetëm aktivitete të regjistruara
+The activity has no session summary, so it can't be imported = Aktivitetit i mungon përmbledhja, prandaj nuk importohet dot
+This file is longer than an activity = Ky skedar është më i gjatë se një aktivitet
+The GPX file could not be read = Skedari GPX nuk u lexua dot
+This GPX file has no times, so it isn't an activity = Ky skedar GPX nuk ka kohë, prandaj nuk është aktivitet
+This GPX file is longer than an activity = Ky skedar GPX është më i gjatë se një aktivitet
+Try again in a minute = Provo përsëri pas një minute
+Try again in a few minutes = Provo përsëri pas pak minutash
+
+# An activity
+Pick a day that has been = Zgjidh një ditë që ka kaluar
+Pick how long it took = Zgjidh sa zgjati
+Pick how far it was = Zgjidh sa larg ishte
+That is faster than anyone can go. Check the time and the distance = Askush s'është kaq i shpejtë. Kontrollo kohën dhe distancën
+An activity has room for {1} photos = Një aktivitet ka vend për {1} foto
+Use at most {1} exercises = Përdor jo më shumë se {1} ushtrime
+Use a name of {1} to {2} characters = Përdor një emër me {1} deri {2} karaktere
+Use {1} to {2} sets = Përdor {1} deri {2} seri
+A set needs its repetitions or its seconds = Një seri do përsëritjet ose sekondat
+
+# Friends and crews
+This is your own invite: send it to a friend = Kjo është ftesa jote: dërgoja një shoku
+This invite no longer works. Ask your friend for a new one = Kjo ftesë nuk vlen më. Kërkoji shokut një të re
+They take no new followers = Ky person nuk pranon ndjekës të rinj
+Wait for some answers first = Prit më parë disa përgjigje
+Comments are turned off for now = Komentet janë të mbyllura për tani
+Write a few words = Shkruaj pak fjalë
+Keep it friendly = Shkruaj me mirësjellje
+That's enough under one run = Mjaft për një vrapim
+Enough reports for today = Mjaft raportime për sot
+This run is too short to race = Ky vrapim është tepër i shkurtër për garë
+Give it a name = Vëri një emër
+There is no forecast right now = Tani nuk ka parashikim
+
+# Plus
+This is part of Streethold Plus = Kjo është pjesë e Streethold Plus
+This purchase doesn't count = Kjo blerje nuk vlen
+You can't give them Plus now = Nuk mund t'i dhurosh Plus tani
+Someone was faster = Dikush ishte më i shpejtë
+The store can't be reached. Try again in a minute = Dyqani nuk përgjigjet. Provo përsëri pas një minute
+
+# Making a plan
+You already have a plan in progress. Stop it from its page before approving this one = Ke tashmë një plan në vazhdim. Ndale në faqen e tij para se të pranosh këtë
+This plan has {1} runs a week = Ky plan ka {1} vrapime në javë
+Run {1} to {2} days a week = Vrapo {1} deri {2} ditë në javë
+{1} runs a week need {2} days that are not rest days = {1} vrapime në javë duan {2} ditë që s'janë ditë pushimi
+The long run day is one of your rest days = Dita e vrapimit të gjatë është ditë pushimi
+Enter 0 to 20 hours a week = Shkruaj 0 deri 20 orë në javë
+Enter 0 to 6 hours = Shkruaj 0 deri 6 orë
+Choose the race date = Zgjidh datën e garës
+The race must be after the plan starts = Gara duhet të jetë pas fillimit të planit
+A {1} plan needs at least {2} weeks; this one would have {3} = Ky plan do të paktën {2} javë; do të kishte {3}
+Plans run at most {1} weeks: start on {2} or later = Planet zgjasin jo më shumë se {1} javë: nise më {2} ose më vonë
+That target is a pace of {1} per km; use a target between 2:30 and 12:00 per km = Ky synim është ritëm {1} për km; zgjidh një mes 2:30 dhe 12:00 për km
+Plan {1} to {2} weeks = Planifiko {1} deri {2} javë
+A target time needs a race = Një kohë e synuar do një garë
+This goal has its own purpose = Ky objektiv e ka tashmë qëllimin e vet
+Say how long the break was = Trego sa zgjati pushimi
+Say how much you ran a week before the break = Trego sa vrapoje në javë para pushimit
+Choose 45 minutes to 4 hours = Zgjidh 45 minuta deri 4 orë
+Pick the weeks yourself without a race = Pa garë, javët i zgjedh vetë
+Start today or later = Nise sot ose më vonë
+Start within a year = Nise brenda një viti
+Choose paces from 2:30 to 15:00 a km = Zgjidh ritme nga 2:30 deri 15:00 për km
+Intervals are the fastest, then tempo, then easy = Intervalet janë më të shpejtat, pastaj tempo, pastaj lehtë
+Use a result from 1.5 km to a marathon, run in 3.5 minutes to 5 hours = Përdor një rezultat nga 1,5 km deri te maratona, me kohë 3,5 minuta deri 5 orë
+Choose 0, 1 or 2 times a week = Zgjidh 0, 1 ose 2 herë në javë
+You run {1} a week now; the plan starts at {2} = Tani vrapon {1} në javë; plani nis me {2}
+Sessions use heart-rate zones. Choose your paces for pace targets = Stërvitjet përdorin zonat e rrahjeve. Për synime ritmi zgjidh ritmet e tua
+The plan peaks at {1} a week; {2} plans usually reach {3}. A longer plan would allow more = Plani arrin deri {1} në javë; zakonisht arrihen {3}. Një plan më i gjatë do të lejonte më shumë
+The longest run is {1}; {2} plans usually reach {3} = Vrapimi më i gjatë është {1}; zakonisht arrihen {3}
+
+# A plan and its days
+Only a draft can be approved; this plan is {1} = Pranohet vetëm një draft
+This draft starts on {1}, which has passed. Create a new draft = Ky draft nis më {1}, që ka kaluar. Bëj një të ri
+Only a draft or an active plan can change; this plan is {1} = Ndryshohet vetëm një draft ose një plan në vazhdim
+Only an active plan can change; this plan is {1} = Ndryshohet vetëm një plan në vazhdim
+Only an active plan can be paused; this plan is {1} = Ndalet përkohësisht vetëm një plan në vazhdim
+Only a paused plan can be resumed; this plan is {1} = Vazhdohet vetëm një plan i ndalur përkohësisht
+This plan is {1}; there is nothing to stop = Ky plan ka mbaruar tashmë
+This plan is {1}; stop it first = Ndale këtë plan më parë
+No week of this plan is still to come = Nga ky plan nuk vjen më asnjë javë
+The plan changed since. Look at it again = Plani ka ndryshuar ndërkohë. Shihe përsëri
+A break is from a plan that is active = Pushim bëhet vetëm nga një plan në vazhdim
+End the break you have first = Mbylle më parë pushimin që ke
+End the break first = Mbylle më parë pushimin
+Start the break today or later = Nise pushimin sot ose më vonë
+End it on or after its first day = Mbylle jo më herët se dita e parë
+Take at most {1} days = Merr jo më shumë se {1} ditë
+The plan starts on {1} = Plani nis më {1}
+The plan ends on {1} = Plani mbaron më {1}
+The race is on {1} = Gara është më {1}
+Write {1} to {2} characters = Shkruaj {1} deri {2} karaktere
+A letter is written before race day = Letra shkruhet para ditës së garës
+This plan has its letter already = Ky plan e ka tashmë letrën
+Only a planned workout can be changed; this one is {1} = Ndryshohet vetëm një stërvitje e planifikuar
+Only a planned workout can be skipped; this one is {1} = Lihet pa bërë vetëm një stërvitje e planifikuar
+Only a skipped workout can be planned again; this one is {1} = Planifikohet përsëri vetëm një stërvitje e lënë pa bërë
+Only a completed workout can have felt like something; this one is {1} = Kjo bëhet vetëm pasi stërvitja të jetë kryer
+The race is on the plan's race day. For another date, create a new plan = Gara mbetet në ditën e garës. Për një datë tjetër bëj një plan të ri
+To drop the race, abandon the plan = Për ta hequr garën, ndale planin
+Move it within the plan: {1} to {2} = Zhvendose brenda planit: {1} deri {2}
+Plan it for today or later = Planifikoje për sot ose më vonë
+Plan it within a year = Planifikoje brenda një viti
+Only a planned workout can be matched; this one is {1}. Unmatch or unskip it first = Lidhet vetëm një stërvitje e planifikuar
+The activity is {1}; the workout is {2} = Aktiviteti dhe stërvitja janë sporte të ndryshme
+Pick an activity within {1} days of the workout = Zgjidh një aktivitet jo më larg se {1} ditë nga stërvitja
+That activity completes the workout on {1}. Unmatch it there first = Ky aktivitet i përket stërvitjes më {1}. Shkëpute më parë atje
+Only a completed workout can be unmatched; this one is {1} = Shkëputet vetëm një stërvitje e kryer
+Only a completed workout has a comparison: match it to an activity first = Krahasimi bëhet vetëm kur stërvitja ka një aktivitet
+
+# Making a workout
+Give the workout a name = Vëri një emër stërvitjes
+Add at least one step = Shto të paktën një hap
+Add at least one step to repeat = Shto të paktën një hap për përsëritje
+Use at most {1} steps and repeats (this has {2}) = Përdor jo më shumë se {1} hapa dhe përsëritje (këtu janë {2})
+Repeats expand to more than {1} steps = Me të gjitha përsëritjet janë më shumë se {1} hapa
+Repeats can be nested only {1} deep = Përsëritjet shkojnë vetëm {1} nivele thellë
+Repeat {1} to {2} times = Përsërite {1} deri {2} herë
+A strength workout can't have a distance step = Stërvitja e forcës s'mund të ketë hap me distancë
+A strength workout can't have a cadence target = Stërvitja e forcës s'mund të ketë synim kadence
+Only strength workouts count reps = Vetëm stërvitjet e forcës numërojnë përsëritje
+A {1} workout can't have a pace target = Kjo stërvitje s'mund të ketë synim ritmi
+A {1} workout can't have a speed target = Kjo stërvitje s'mund të ketë synim shpejtësie
+A {1} workout can't have a power target = Kjo stërvitje s'mund të ketë synim fuqie
+Use a tolerance of 0 to {1} seconds, less than the pace = Përdor një tolerancë 0 deri {1} sekonda, më pak se ritmi
+Use speeds above 0 and up to {1} m/s = Përdor shpejtësi mbi 0 dhe deri {1} m/s
+Enter a value from {1} to {2} = Shkruaj një vlerë nga {1} deri {2}
+Use values from {1} to {2} = Përdor vlera nga {1} deri {2}
+The low end must not be above the high end = Fundi i poshtëm s'mund të jetë mbi të sipërmin
+This app reads workout format {1}, not {2}. Update the app = Kjo stërvitje do një version më të ri. Përditëso aplikacionin
+A watch file holds one sport = Një skedar për orë mban vetëm një sport
+A Garmin watch can't take a target for a swim step = Ora Garmin nuk pranon synim për një hap noti
+
+# Watches
+Garmin isn't set up on this server yet = Garmin nuk është vendosur ende në këtë server
+Garmin didn't accept this key. Copy all of it and try again = Garmin nuk e pranoi çelësin. Kopjoje të gjithin dhe provo përsëri
+Garmin can't be reached. Try again in a few minutes = Garmin nuk përgjigjet. Provo përsëri pas pak minutash
+Paste the whole key from Garmin Connect = Ngjit të gjithë çelësin nga Garmin Connect
+The Garmin sign-in expired. Connect again = Hyrja te Garmin skadoi. Lidhe përsëri
+Garmin no longer accepts this app's sign-in. Connect again = Garmin nuk e pranon më hyrjen e këtij aplikacioni. Lidhe përsëri
+Garmin no longer accepts your key: it expired or was deleted. Create a new one in Garmin Connect and paste it in Settings = Garmin nuk e pranon më çelësin tënd: skadoi ose u fshi. Bëj një të ri në Garmin Connect dhe ngjite te Cilësimet
+Garmin no longer accepts your key: it expired or was deleted. Create a new one in Garmin Connect and put it on the server = Garmin nuk e pranon më çelësin tënd: skadoi ose u fshi. Bëj një të ri në Garmin Connect dhe vendose në server
+Garmin asked this server to slow down. It tries again later by itself = Garmin i kërkoi serverit të presë. Ai provon përsëri vetë më vonë
+Garmin didn't answer as expected. This server tries again by itself = Garmin nuk u përgjigj si duhet. Serveri provon përsëri vetë
+Paste the API key from intervals.icu's settings = Ngjit çelësin API nga cilësimet e intervals.icu
+Connect intervals.icu first = Lidhe më parë intervals.icu
+intervals.icu isn't set up on this server yet = intervals.icu nuk është vendosur ende në këtë server
+intervals.icu didn't accept this key. Copy it again = intervals.icu nuk e pranoi çelësin. Kopjoje përsëri
+intervals.icu no longer accepts your key. Connect again with a new one = intervals.icu nuk e pranon më çelësin tënd. Lidhe përsëri me një të ri
+intervals.icu can't be reached. Try again in a minute = intervals.icu nuk përgjigjet. Provo përsëri pas një minute
+intervals.icu couldn't be reached. Trying again soon = intervals.icu nuk u përgjigj. Së shpejti provohet përsëri
+intervals.icu asked to wait. Trying again in {1} min = intervals.icu kërkoi të presim. Provohet përsëri pas {1} min
+Sending to intervals.icu failed. Trying again soon = Dërgimi te intervals.icu nuk shkoi. Së shpejti provohet përsëri
+Workouts are being sent to intervals.icu. Try again in a moment = Stërvitjet po dërgohen te intervals.icu. Provo përsëri pas pak
+
+# Numbers that are missing on Body
+{1} run has no time or no distance, and is left out of that total = {1} vrapim nuk ka kohë ose distancë dhe mungon në këtë shumë
+{1} runs have no time or no distance, and are left out of that total = {1} vrapime nuk kanë kohë ose distancë dhe mungojnë në këtë shumë
+{1} activity without heart rate counts as 0 = {1} aktivitet pa rrahje zemre llogaritet si 0
+{1} activities without heart rate count as 0 = {1} aktivitete pa rrahje zemre llogariten si 0
+Fitness starts low here: there is little history before these weeks = Forma nis ulët këtu: para këtyre javëve ka pak të dhëna
+No activities in these weeks = Asnjë aktivitet në këto javë
+This needs activities with heart rate, and your highest heart rate in Profile = Për këtë duhen aktivitete me rrahje zemre dhe pulsi yt maksimal te Profili
+No outdoor run of a mile or longer, race or entered result in these weeks or the 12 before = Asnjë vrapim jashtë prej një milje e lart, garë ose rezultat në këto javë apo 12 para tyre

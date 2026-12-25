@@ -57,6 +57,7 @@ class AuthService(
     private val clock: Clock,
     private val guesses: Guesses,
     private val shutOut: ShutOut,
+    private val devices: DeviceKeys,
 ) {
     private val log = LoggerFactory.getLogger(javaClass)
     private val random = SecureRandom()
@@ -81,19 +82,21 @@ class AuthService(
             if (code == null) throw registrationClosed()
             if (!invites.letsIn(code)) throw invites.invalid("inviteCode")
         }
-        if (users.existsByEmail(email)) throw emailTaken()
+        val taken = users.existsByEmail(email)
+        // Without emails there is no other way to say it. With them, only the address's owner reads that it has an account.
+        if (taken && !mailer.on) throw emailTaken()
         if (username != null && users.usernameTaken(username)) throw usernameTaken()
-        if (mailer.on) confirm(email, req.emailCode?.takeIf { it.isNotBlank() })
+        if (mailer.on) confirm(email, req.emailCode?.takeIf { it.isNotBlank() }, taken)
         return tx.execute { create(req, email, username, code) }!!
     }
 
     /** Returns only when [code] shows that [email] is theirs. */
-    private fun confirm(email: String, code: String?) {
+    private fun confirm(email: String, code: String?, taken: Boolean) {
         if (code != null) {
             if (!codes.check(email, CodePurpose.SIGN_UP, code)) throw wrongCode("emailCode")
             return
         }
-        when (codes.send(email, CodePurpose.SIGN_UP)) {
+        when (codes.send(email, CodePurpose.SIGN_UP, taken = taken)) {
             CodeSent.SENT, CodeSent.WAIT -> throw ApiException(HttpStatus.FORBIDDEN, ErrorCodes.EMAIL_CODE_NEEDED, "Enter the code we emailed you")
             CodeSent.TOO_MANY -> throw ApiException(
                 HttpStatus.TOO_MANY_REQUESTS, ErrorCodes.RATE_LIMITED, "Too many codes", "Enough codes for today. Try again tomorrow.",
@@ -122,15 +125,17 @@ class AuthService(
         val errors = Validation.login(req)
         if (errors.isNotEmpty()) throw ApiException.validation(errors)
         val who = Validation.normalizeEmail(req.email)
-        // Counted by what was typed: whoever knows only the username can't lock the email out.
-        guesses.mayTry(who)
         val user = if ('@' in who) users.findByEmail(who) else users.findByUsername(who)
+        // A phone the account was on before counts for itself: strangers' guesses don't keep it out. The others count
+        // together, by what was typed: whoever knows only the username can't lock the email out.
+        val counted = user?.let { devices.phone(it.id, req.deviceKey) } ?: who
+        guesses.mayTry(counted)
         val passwordOk = passwordEncoder.matches(req.password, user?.passwordHash ?: dummyHash)
         if (user == null || !passwordOk || user.status != "ACTIVE") {
-            guesses.wrong(who)
+            guesses.wrong(counted)
             throw invalidCredentials()
         }
-        guesses.right(who)
+        guesses.right(counted)
         return issueTokens(user.id, familyId = Uuid7.next(), now())
     }
 
@@ -142,7 +147,10 @@ class AuthService(
         val email = Validation.normalizeEmail(req.email)
         Thread.startVirtualThread {
             try {
-                if (users.findByEmail(email)?.status == "ACTIVE") codes.send(email, CodePurpose.PASSWORD)
+                val user = users.findByEmail(email)?.takeIf { it.status == "ACTIVE" } ?: return@startVirtualThread
+                // Strangers can use up a day's codes; the owner's phone has as many again.
+                val most = if (devices.phone(user.id, req.deviceKey) != null) 2 * EmailCodes.A_DAY else EmailCodes.A_DAY
+                codes.send(email, CodePurpose.PASSWORD, most)
             } catch (e: Exception) {
                 log.error("A password code couldn't be sent", e)
             }
@@ -252,6 +260,7 @@ class AuthService(
             accessTokenExpiresInSeconds = accessTtl.inWholeSeconds,
             refreshToken = refreshToken,
             refreshTokenExpiresInSeconds = refreshTtl.inWholeSeconds,
+            deviceKey = devices.make(userId),
         )
     }
 

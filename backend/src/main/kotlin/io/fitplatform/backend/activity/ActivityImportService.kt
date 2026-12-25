@@ -33,6 +33,7 @@ import java.time.ZoneOffset
 import java.util.UUID
 import java.util.zip.ZipException
 import java.util.zip.ZipInputStream
+import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Instant
 import kotlin.time.toJavaInstant
 import kotlin.time.toKotlinInstant
@@ -84,7 +85,6 @@ class ActivityImportService(
 
     private fun importOne(ctx: Context, name: String, bytes: ByteArray): ImportItemDto {
         val gpx = !FitActivityParser.looksLikeFit(bytes)
-        val source = if (gpx) ActivitySource.MANUAL else ctx.source
         val sha = sha256(bytes)
         activities.findActiveIdBySha(ctx.userId, sha)?.let { return duplicate(name, it, ALREADY_IMPORTED) }
 
@@ -96,6 +96,7 @@ class ActivityImportService(
             log.warn("Parsing failed for an upload of user {}", ctx.userId, e)
             return ImportItemDto(name, ImportStatus.FAILED, message = "The file could not be read.")
         }
+        val source = if (gpx || ctx.source == ActivitySource.FIT_UPLOAD && madeUp(ctx.userId, parsed)) ActivitySource.MANUAL else ctx.source
         // A watch and the phone along on the same run: the watch's counts, it knows more; and either more than what was
         // added by hand. Unless there are words or photos with the other: then that one stays.
         val recorder = Recorder.of(source, parsed.device?.let { DeviceDto(it.manufacturer, it.product) })
@@ -123,6 +124,20 @@ class ActivityImportService(
         replaced.forEach { service.delete(ctx.userId, it) }
         events.publishEvent(ActivityImported(ctx.userId, id))
         return ImportItemDto(name, ImportStatus.IMPORTED, activityId = id.toString())
+    }
+
+    /**
+     * What anyone can make without running: someone else's file, a run that hasn't been yet, a distance without the way
+     * there. It is kept like one typed in, and earns no points or streets. Whoever forges a whole run, second by second,
+     * gets past this.
+     */
+    private fun madeUp(userId: UUID, p: ParsedActivity): Boolean {
+        if (p.sport != Sport.RUNNING) return false
+        if (p.startAt > clock.instant().toKotlinInstant() + CLOCKS_DIFFER) return true
+        val measured = p.samples[StreamMetric.DISTANCE]?.count(Double::isFinite) ?: 0
+        val indoor = p.subSport in INDOORS
+        if (!indoor && (p.distanceM ?: 0.0) > 0 && measured * LONGEST_GAP_S < (p.timerS ?: p.elapsedS ?: 0.0)) return true
+        return activities.othersHave(userId, p.startAt, p.elapsedS, p.distanceM)
     }
 
     private fun build(ctx: Context, source: ActivitySource, id: UUID, key: String, sha: ByteArray, fileName: String, p: ParsedActivity): NewActivity {
@@ -220,6 +235,11 @@ class ActivityImportService(
 
     companion object {
         const val SAME_START_TOLERANCE_S = 60
+        private val CLOCKS_DIFFER = 5.minutes
+        private val INDOORS = setOf("TREADMILL", "INDOOR_RUNNING", "VIRTUAL_ACTIVITY")
+
+        /** Watches that save space write a point at least this often. */
+        private const val LONGEST_GAP_S = 60
         private val ON_FOOT = setOf(Sport.RUNNING, Sport.WALKING)
         private const val SAME_TIME = "You already have an activity from that time."
         private const val ALREADY_IMPORTED = "You already imported this file."

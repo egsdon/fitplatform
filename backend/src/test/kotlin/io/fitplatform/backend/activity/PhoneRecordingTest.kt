@@ -20,6 +20,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertNotEquals
 import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
+import kotlin.time.Duration.Companion.days
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Instant
 
@@ -110,8 +111,9 @@ class PhoneRecordingTest : IntegrationTest() {
 
         // Started together, too.
         val b = register().accessToken
-        val first = importFit(b, FitWriter.write(track()))
-        assertNotEquals(first, importFit(b, watch))
+        val nextDay = start + 1.days
+        val first = importFit(b, FitWriter.write(track(nextDay)))
+        assertNotEquals(first, importFit(b, FitFixtures.activity(FitFixtures.Spec(start = nextDay.toJavaInstant()))))
 
         // Another run later that day is another run.
         assertNotEquals(byWatch, importFit(a, FitWriter.write(track(start + 60.minutes))))

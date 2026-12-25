@@ -14,5 +14,12 @@ data class ErrorWords(
     companion object {
         @Volatile
         var now = ErrorWords()
+
+        /** Puts a sentence the server or the shared checks wrote in English into the phone's language. */
+        @Volatile
+        var said: (String) -> String = { it }
     }
 }
+
+/** This sentence of the server's or the shared checks', in the phone's language. */
+fun String.inYourLanguage(): String = ErrorWords.said(this)

@@ -45,13 +45,13 @@ class AuthRepositoryImpl(
     override suspend fun register(email: String, password: String, displayName: String, timezone: String, username: String, inviteCode: String?, emailCode: String?): Outcome<Unit> =
         apiCall { api.register(RegisterRequest(email, password, displayName, timezone, inviteCode, emailCode, username)) }.map(::signIn)
 
-    override suspend fun forgotPassword(email: String): Outcome<Unit> = apiCall { api.forgotPassword(ForgotPasswordRequest(email)) }
+    override suspend fun forgotPassword(email: String): Outcome<Unit> = apiCall { api.forgotPassword(ForgotPasswordRequest(email, sessionManager.deviceKey)) }
 
     override suspend fun resetPassword(email: String, code: String, newPassword: String): Outcome<Unit> =
         apiCall { api.resetPassword(ResetPasswordRequest(email, code, newPassword)) }.map(::signIn)
 
     override suspend fun login(email: String, password: String): Outcome<Unit> =
-        apiCall { api.login(LoginRequest(email, password)) }.map(::signIn)
+        apiCall { api.login(LoginRequest(email, password, sessionManager.deviceKey)) }.map(::signIn)
 
     override suspend fun logout() {
         val refresh = sessionManager.tokens()?.refreshToken
@@ -66,6 +66,7 @@ class AuthRepositoryImpl(
 
     private fun signIn(t: TokenResponse) {
         sessionManager.signedIn(StoredTokens(t.userId, t.accessToken, t.refreshToken))
+        sessionManager.remember(t.deviceKey)
         api.resetAuthCache()
     }
 }

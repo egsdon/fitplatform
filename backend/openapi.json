@@ -10188,6 +10188,12 @@
         "properties": {
           "email": {
             "type": "string"
+          },
+          "deviceKey": {
+            "type": [
+              "string",
+              "null"
+            ]
           }
         }
       },
@@ -11456,6 +11462,12 @@
           },
           "password": {
             "type": "string"
+          },
+          "deviceKey": {
+            "type": [
+              "string",
+              "null"
+            ]
           }
         }
       },
@@ -15142,6 +15154,12 @@
           "refreshTokenExpiresInSeconds": {
             "type": "integer",
             "format": "int64"
+          },
+          "deviceKey": {
+            "type": [
+              "string",
+              "null"
+            ]
           }
         }
       },

@@ -16,6 +16,7 @@ import org.junit.jupiter.api.BeforeEach
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.boot.test.context.SpringBootTest
 import org.springframework.http.MediaType
+import org.springframework.jdbc.core.simple.JdbcClient
 import org.springframework.mock.web.MockMultipartFile
 import org.springframework.security.test.web.servlet.setup.SecurityMockMvcConfigurers.springSecurity
 import org.springframework.test.context.DynamicPropertyRegistry
@@ -29,13 +30,16 @@ import org.springframework.test.web.servlet.setup.DefaultMockMvcBuilder
 import org.springframework.test.web.servlet.setup.MockMvcBuilders
 import org.springframework.web.context.WebApplicationContext
 import java.security.SecureRandom
+import java.time.Instant
+import java.time.temporal.ChronoUnit
 import java.util.Base64
 import java.util.UUID
 import kotlin.test.assertEquals
 
 /**
  * Boots the full application against a real PostgreSQL (embedded binaries, no Docker needed),
- * with Flyway migrations applied. One database is shared by all test classes; tests use unique emails.
+ * with Flyway migrations applied. One database is shared by all test classes; tests use unique emails. Runs of the
+ * tests before are gone: two people with the very same run is something the app looks at.
  */
 @SpringBootTest
 abstract class IntegrationTest {
@@ -44,6 +48,11 @@ abstract class IntegrationTest {
     private lateinit var context: WebApplicationContext
 
     protected lateinit var mvc: MockMvc
+
+    @BeforeEach
+    fun forgetOtherRuns(@Autowired jdbc: JdbcClient) {
+        jdbc.sql("delete from activity").update()
+    }
 
     @BeforeEach
     fun setUpMockMvc() {
@@ -80,6 +89,14 @@ abstract class IntegrationTest {
         return item.activityId ?: error("Not imported: ${item.status} ${item.message}")
     }
 
+    private val runners = mutableListOf<String>()
+
+    /** [days] ago, at a second of this runner's own: nobody starts and stops exactly as someone else does. */
+    protected fun ago(days: Int, token: String): Instant {
+        if (token !in runners) runners += token
+        return Instant.now().truncatedTo(ChronoUnit.MINUTES).minus(days.toLong(), ChronoUnit.DAYS).minusSeconds(runners.indexOf(token).toLong())
+    }
+
     protected fun MvcResult.problem(expectedStatus: Int): ApiProblem {
         assertEquals(expectedStatus, response.status, response.contentAsString)
         assertEquals(ApiPaths.PROBLEM_CONTENT_TYPE, response.contentType?.substringBefore(';'))
@@ -87,15 +104,15 @@ abstract class IntegrationTest {
     }
 
     companion object {
-        private val postgres: EmbeddedPostgres by lazy { EmbeddedPostgres.builder().start() }
+        private val postgres: EmbeddedPostgres by lazy { EmbeddedPostgres.builder().start().also(DatabaseUserTest::giveToTheApp) }
         private val jwtSecret = Base64.getEncoder().encodeToString(ByteArray(48).also(SecureRandom()::nextBytes))
         val storageDir: java.nio.file.Path = java.nio.file.Files.createTempDirectory("fitplatform-blobs")
 
         @JvmStatic
         @DynamicPropertySource
         fun properties(registry: DynamicPropertyRegistry) {
-            registry.add("spring.datasource.url") { postgres.getJdbcUrl("postgres", "postgres") }
-            registry.add("spring.datasource.username") { "postgres" }
+            registry.add("spring.datasource.url") { postgres.getJdbcUrl(DatabaseUserTest.APP_USER, "postgres") }
+            registry.add("spring.datasource.username") { DatabaseUserTest.APP_USER }
             registry.add("spring.datasource.password") { "postgres" }
             registry.add("fitplatform.security.jwt-secret") { jwtSecret }
             registry.add("fitplatform.roads.base-url") { FakeRoads.url }

@@ -51,7 +51,7 @@ object ProgressBuilder {
 
         val notes = mutableMapOf<String, String>()
         weeks.sumOf { it.incomplete }.takeIf { it > 0 }?.let {
-            notes["weeks"] = "$it run${if (it == 1) " has" else "s have"} no time or no distance, and ${if (it == 1) "is" else "are"} left out of that total."
+            notes["weeks"] = if (it == 1) "1 run has no time or no distance, and is left out of that total." else "$it runs have no time or no distance, and are left out of that total."
         }
 
         val load = load(days, first, input.today, notes)
@@ -133,7 +133,11 @@ object ProgressBuilder {
         }
         val withoutLoad = window.count { it.date >= first && it.activity.summary.trainingLoad == null }
         listOfNotNull(
-            if (withoutLoad > 0) "$withoutLoad activit${if (withoutLoad == 1) "y" else "ies"} without heart rate count${if (withoutLoad == 1) "s" else ""} as 0." else null,
+            when (withoutLoad) {
+                0 -> null
+                1 -> "1 activity without heart rate counts as 0."
+                else -> "$withoutLoad activities without heart rate count as 0."
+            },
             if (window.none { it.date < first.minus(42, DateTimeUnit.DAY) }) "Fitness starts low here: there is little history before these weeks." else null,
         ).joinToString(" ").takeIf { it.isNotEmpty() }?.let { notes["load"] = it }
 

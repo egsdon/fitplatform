@@ -229,6 +229,7 @@ class FitApi(engine: HttpClientEngine, config: ApiConfig, private val session: S
             response.status.isSuccess() -> {
                 val t = response.body<TokenResponse>()
                 session.tokensRefreshed(StoredTokens(t.userId, t.accessToken, t.refreshToken))
+                session.remember(t.deviceKey)
                 BearerTokens(t.accessToken, t.refreshToken)
             }
             response.status == HttpStatusCode.Unauthorized -> {

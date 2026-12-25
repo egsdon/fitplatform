@@ -45,6 +45,7 @@ import kotlin.time.Duration.Companion.days
 import kotlin.time.Duration.Companion.hours
 import kotlin.time.Instant
 import kotlin.time.toJavaInstant
+import kotlin.time.toKotlinInstant
 import kotlinx.datetime.DatePeriod
 import kotlinx.datetime.DayOfWeek
 import kotlinx.datetime.TimeZone
@@ -228,7 +229,7 @@ class FriendsTogetherApiTest : IntegrationTest() {
         val off = (1..4).map { n ->
             val ana = register(displayName = "Ana$n")
             befriend(ana, me)
-            run(ana, Clock.System.now(), 5_200.0)
+            run(ana, ago(0, ana.accessToken).toKotlinInstant(), 5_200.0)
             share(ana, true)
             val seen = decodePolyline(perform(get(ApiPaths.friendsGhost(friends(me).runs.single { it.name == "Ana$n" }.id), me.accessToken)).decode<GhostDto>().line).first()
             // What the server did once: the same way off for an id, for whoever knows it. The home is where that circle ends at what is seen.

@@ -365,12 +365,14 @@ final class SmokeUITests: XCTestCase {
     ///   exposed. It comes and goes between runs and screens. Where it shows every run, Progress's chart, the text
     ///   is the axis labels, which are drawn; each bar is read with its value and week instead.
     /// - The email address of a test account, shown on Profile, taken for a label that isn't human-readable.
+    /// - A row without a description that is scrolled off the screen: Compose describes only what can be seen.
     /// - A button too small to tap because the page's edge or the tab bar cuts it off: the rest of it is a scroll away.
     @available(iOS 17.0, *)
     private func isAccepted(_ issue: XCUIAccessibilityAuditIssue) -> Bool {
         switch issue.auditType {
         case .elementDetection: return issue.element == nil
-        case .sufficientElementDescription: return issue.element?.label.hasSuffix("@fitplatform.test") ?? false
+        case .sufficientElementDescription:
+            return issue.element.map { $0.label.hasSuffix("@fitplatform.test") || !app.frame.intersects($0.frame) } ?? false
         case .hitRegion: return issue.element.map { isCutOff($0.frame) } ?? onlyCutOffButtonsAreSmall()
         default: return false
         }

@@ -1,9 +1,12 @@
 package io.fitplatform.data
 
 import app.cash.sqldelight.driver.jdbc.sqlite.JdbcSqliteDriver
+import com.russhwolf.settings.MapSettings
 import app.cash.turbine.test
 import io.fitplatform.contracts.api.ApiPaths
 import io.fitplatform.contracts.api.ContractsJson
+import io.fitplatform.contracts.api.auth.ForgotPasswordRequest
+import io.fitplatform.contracts.api.auth.LoginRequest
 import io.fitplatform.contracts.api.auth.TokenResponse
 import io.fitplatform.contracts.api.error.ApiProblem
 import io.fitplatform.contracts.api.error.ErrorCodes
@@ -18,6 +21,9 @@ import io.fitplatform.data.repository.AuthRepositoryImpl
 import io.fitplatform.data.repository.ProfileRepositoryImpl
 import io.fitplatform.data.repository.SignOutCleanup
 import io.fitplatform.domain.AppError
+import io.fitplatform.domain.ErrorWords
+import io.fitplatform.domain.LoginUseCase
+import io.fitplatform.domain.userMessage
 import io.fitplatform.domain.Outcome
 import io.fitplatform.domain.SessionState
 import io.ktor.client.engine.mock.MockEngine
@@ -63,7 +69,7 @@ class RepositoryTest {
     ) {
         val requests = mutableListOf<String>()
         val store = MemoryTokenStore(storedTokens)
-        val session = SessionManager(store)
+        val session = SessionManager(store, MapSettings())
         val engine = MockEngine { req ->
             requests += "${req.method.value} ${req.url.encodedPath} ${req.headers[HttpHeaders.Authorization] ?: "-"}"
             server(req)
@@ -89,6 +95,19 @@ class RepositoryTest {
     private fun HttpRequestData.bodyText() = (body as OutgoingContent.ByteArrayContent).bytes().decodeToString()
 
     @Test
+    fun whatTheServerSaysIsPutInThePhonesLanguage() = runTest {
+        val h = Harness { problem(400, "FRIEND_UNKNOWN") }
+        ErrorWords.said = { "<$it>" }
+        try {
+            assertEquals("<FRIEND_UNKNOWN>", assertIs<Outcome.Failure>(h.auth.login("ada", "secret")).error.userMessage())
+            val checked = LoginUseCase(h.auth)("", "secret")
+            assertEquals("<Enter your username or email>", assertIs<AppError.Validation>(assertIs<Outcome.Failure>(checked).error).fieldErrors["email"])
+        } finally {
+            ErrorWords.said = { it }
+        }
+    }
+
+    @Test
     fun loginStoresTokensAndAuthenticatesLaterCalls() = runTest {
         val h = Harness { req ->
             when (req.url.encodedPath) {
@@ -106,6 +125,42 @@ class RepositoryTest {
             listOf("POST ${ApiPaths.AUTH_LOGIN} -", "GET ${ApiPaths.ME_PROFILE} Bearer access1"),
             h.requests,
         )
+    }
+
+    @Test
+    fun thePhoneShowsItSignedInBeforeAlsoAfterSigningOut() = runTest {
+        val sent = mutableListOf<String?>()
+        val h = Harness { req ->
+            when (req.url.encodedPath) {
+                ApiPaths.AUTH_LOGIN -> {
+                    sent += ContractsJson.decodeFromString(LoginRequest.serializer(), req.bodyText()).deviceKey
+                    json(TokenResponse.serializer(), tokens(1).copy(deviceKey = "key"))
+                }
+                ApiPaths.AUTH_FORGOT_PASSWORD -> {
+                    sent += ContractsJson.decodeFromString(ForgotPasswordRequest.serializer(), req.bodyText()).deviceKey
+                    respond("", HttpStatusCode.NoContent)
+                }
+                else -> respond("", HttpStatusCode.NoContent)
+            }
+        }
+        h.auth.login("ada@example.com", "secret pw")
+        h.auth.logout()
+        h.auth.login("ada@example.com", "secret pw")
+        h.auth.forgotPassword("ada@example.com")
+        assertEquals(listOf(null, "key", "key"), sent)
+    }
+
+    @Test
+    fun aPhoneSignedInFromBeforeGetsItsKeyWhenTheSessionIsRenewed() = runTest {
+        val h = Harness(StoredTokens(userId, "access1", "refresh1")) { req ->
+            when {
+                req.url.encodedPath == ApiPaths.AUTH_REFRESH -> json(TokenResponse.serializer(), tokens(2).copy(deviceKey = "key"))
+                req.headers[HttpHeaders.Authorization] == "Bearer access2" -> json(ProfileDto.serializer(), profile())
+                else -> problem(401, ErrorCodes.UNAUTHENTICATED)
+            }
+        }
+        h.profiles.refresh()
+        assertEquals("key", h.session.deviceKey)
     }
 
     @Test

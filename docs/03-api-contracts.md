@@ -18,10 +18,10 @@ Status: **proposal**, except §3.2 auth and profile (**implemented**, Phase 1), 
 
 | Method | Path | Notes |
 |---|---|---|
-| POST | `/auth/register` | `{email, password, displayName, timezone, username?, inviteCode?, emailCode?}` → `201` + `TokenResponse`. `409 EMAIL_TAKEN` or `USERNAME_TAKEN`. A username is 3 to 20 of a–z, 0–9 and `_`, in any case, kept in lower case. Where the server can send email, `403 EMAIL_CODE_NEEDED` first: the same again with the emailed `emailCode` makes the account |
-| POST | `/auth/password/forgot` | `{email}` → `204`, whether or not it has an account; emails a code if it has. `503 EMAIL_NOT_CONFIGURED` |
+| POST | `/auth/register` | `{email, password, displayName, timezone, username?, inviteCode?, emailCode?}` → `201` + `TokenResponse`. `409 USERNAME_TAKEN`; `409 EMAIL_TAKEN` only from a server without email. A username is 3 to 20 of a–z, 0–9 and `_`, in any case, kept in lower case. Where the server can send email, `403 EMAIL_CODE_NEEDED` first: the same again with the emailed `emailCode` makes the account. An address that has one gets the same answers, and its owner an email that says so |
+| POST | `/auth/password/forgot` | `{email, deviceKey?}` → `204`, whether or not it has an account; emails a code if it has. `503 EMAIL_NOT_CONFIGURED` |
 | POST | `/auth/password/reset` | `{email, code, newPassword}` → `TokenResponse`; every other sign-in ends |
-| POST | `/auth/login` | `{email, password}`, where `email` can be the username → `TokenResponse {userId, accessToken, accessTokenExpiresInSeconds, refreshToken, refreshTokenExpiresInSeconds}`. `401 INVALID_CREDENTIALS` |
+| POST | `/auth/login` | `{email, password, deviceKey?}`, where `email` can be the username → `TokenResponse {userId, accessToken, accessTokenExpiresInSeconds, refreshToken, refreshTokenExpiresInSeconds, deviceKey}`. `401 INVALID_CREDENTIALS`. The phone keeps `deviceKey`, also when signed out, and sends it the next time: its wrong passwords then count apart from everyone else's |
 | POST | `/auth/refresh` | `{refreshToken}` → new `TokenResponse`; the old refresh token is revoked. Reusing a revoked token revokes the whole token family (stolen-token defence) → `401 INVALID_REFRESH_TOKEN` |
 | POST | `/auth/logout` | `{refreshToken, pushToken?}` → `204`; revokes that device's token family only, and stops pushes to `pushToken` (§3.4) |
 | GET | `/me/profile` | `ProfileDto` + `ETag: "<version>"`. HR values carry a source: `MEASURED`, `CALCULATED` or `USER_ENTERED` |

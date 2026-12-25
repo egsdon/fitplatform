@@ -47,7 +47,6 @@ import kotlin.test.assertTrue
 import kotlin.time.Duration.Companion.days
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Instant
-import kotlin.time.toJavaInstant
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.jdbc.core.simple.JdbcClient
 import org.springframework.test.context.DynamicPropertyRegistry
@@ -122,7 +121,7 @@ class PlusTest : IntegrationTest() {
             sold["town-${who.userId}"] = Sale(who.userId, now + 30.days)
             assertTrue(buy(who, "town-${who.userId}").decode<PlusDto>().active)
         }
-        val (run) = listOf(ana, ben).map { importFit(it.accessToken, FitFixtures.activity(FitFixtures.Spec(start = (now - 2.days).toJavaInstant()))) }
+        val (run) = listOf(ana, ben).map { importFit(it.accessToken, FitFixtures.activity(FitFixtures.Spec(start = ago(2, it.accessToken)))) }
         town(ana)
         streets.lookUp(now + 1.minutes)
 

@@ -500,7 +500,7 @@ Done: **Home, Settings, Profile and My account** (backend and app).
 - **People** (Me, Friends and the names in the Feed): a page for everyone with followers, following, rank and runs ([PersonScreen.kt](../mobile/shared/src/commonMain/kotlin/io/fitplatform/shared/friends/PersonScreen.kt)). People are found by name and followed; each picks whether anyone may follow at once, asks first, or nobody new can. The phone tells of new followers and of those who ask, unless switched off. Two who follow each other are friends, which bets, crews, rivals and races need.
   - **Privacy** (Settings): who sees the runs, whether you are found by name, who can follow you and racing. A single run can be kept to yourself where its name is changed.
 - **Points go by pace too:** a minute is worth 1 up to 6:30 a kilometre and more in proportion above that, up to 2 at 3:15 ([Points.kt](../shared-contracts/src/commonMain/kotlin/io/fitplatform/contracts/rank/Points.kt)).
-- **Added by hand** (Record, Settings) or from a GPX file: in the log, the plan and your own numbers, without points or streets. A recording of the same run takes its place.
+- **Added by hand** (Record, Settings) or from a GPX file: in the log, the plan and your own numbers, without points or streets. A recording of the same run takes its place. The same goes for a FIT file that can't be a run of one's own: a run someone else already has, one that starts in the future, a distance without the way there. Whoever forges a whole run second by second gets past that; only the phone makers' own checks could stop it.
 - **Recording:** it pauses by itself while you stand still, not in a workout or a race, and Android's battery saver is named before the start, as it can cut a run short.
 - **Shared pictures and videos** leave out the first and last 400 m around where the run starts and ends; a switch brings them back.
 - **Crash reports:** the app writes down where it stopped and sends it by itself at the next start; the admin panel lists them.
@@ -558,7 +558,7 @@ Still to do:
 - Performance: record the baseline profile again, with the new pages, and measure it on a real Android phone.
 - Accessibility: a pass by hand with TalkBack and VoiceOver.
 - Compose 1.13 can crash on the iPhone when VoiceOver asks about an element the page has just replaced (CMP-10615, one spot left). Fixed in its main branch: update when a release has it.
-- Languages: a native reader for German and Albanian; the server's errors and notes, and workouts' steps as text (see [01-architecture.md](01-architecture.md) §1.6).
+- Languages: a native reader for German and Albanian; workouts' steps as text (see [01-architecture.md](01-architecture.md) §1.6).
 - Store listings' screenshots, TestFlight + Play internal testing (need the accounts: [06-your-part.md](06-your-part.md), item 3).
 - Terms and privacy policy: shown by the server; your name, contact and country are missing ([06-your-part.md](06-your-part.md), item 10).
 

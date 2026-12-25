@@ -23,6 +23,7 @@ import io.fitplatform.domain.PlannedWorkout
 import io.fitplatform.domain.ProfileRepository
 import io.fitplatform.domain.ServerClock
 import io.fitplatform.domain.TrainingRepository
+import io.fitplatform.domain.inYourLanguage
 import io.fitplatform.domain.userMessage
 import io.fitplatform.shared.UiText
 import io.fitplatform.shared.resources.Res
@@ -215,7 +216,7 @@ object WorkoutDrafts {
         // Values that could not be read are reported as such; the rules then apply to the rest, not to the stand-ins
         // put in their place (a pace that could not be read would also make its tolerance look too large).
         val unread = errors.keys.map(::area).toSet()
-        WorkoutValidation.validate(definition).forEach { e -> if (area(e.field) !in unread && e.field !in errors) errors[e.field] = UiText.Plain(e.message) }
+        WorkoutValidation.validate(definition).forEach { e -> if (area(e.field) !in unread && e.field !in errors) errors[e.field] = UiText.Plain(e.message.inYourLanguage()) }
         return BuiltWorkout(definition.takeIf { errors.isEmpty() }, errors)
     }
 

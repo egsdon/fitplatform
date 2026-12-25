@@ -30,6 +30,7 @@ import io.fitplatform.designsystem.FitSheet
 import io.fitplatform.designsystem.FitTextButton
 import io.fitplatform.designsystem.MessageBanner
 import io.fitplatform.domain.ServerClock
+import io.fitplatform.domain.inYourLanguage
 import io.fitplatform.shared.GarminSignInResult
 import io.fitplatform.shared.GarminSignInResult.Reason
 import io.fitplatform.shared.calendar.TrainingFormat
@@ -186,7 +187,7 @@ private fun statusLine(s: GarminCardState, connection: IntegrationDto?): String 
             stringResource(Res.string.garmin_connected_since, TrainingFormat.date(it.toLocalDateTime(zone).date, ServerClock.now().toLocalDateTime(zone).year).resolve())
         } ?: stringResource(Res.string.garmin_connected)
         // The server says why when it isn't about signing in: its own key ended.
-        IntegrationStatus.NEEDS_REAUTH -> connection.lastError?.takeIf { connection.capabilities.activityImport }
+        IntegrationStatus.NEEDS_REAUTH -> connection.lastError?.takeIf { connection.capabilities.activityImport }?.inYourLanguage()
             ?: stringResource(Res.string.garmin_needs_reauth)
         IntegrationStatus.REVOKED_BY_USER -> stringResource(Res.string.garmin_revoked)
     }

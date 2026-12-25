@@ -139,7 +139,7 @@ class StreetsApiTest : IntegrationTest() {
         val c = register(displayName = "Cleo").accessToken
         val now = Clock.System.now()
         fun runAgo(token: String, days: Int, meters: Double = 5200.0, mps: Double = 10.0 / 3) =
-            importFit(token, FitFixtures.activity(FitFixtures.Spec(start = (now - days.days).toJavaInstant(), distanceM = meters, speedMps = mps)))
+            importFit(token, FitFixtures.activity(FitFixtures.Spec(start = ago(days, token), distanceM = meters, speedMps = mps)))
         fun share(token: String, on: Boolean) = perform(put(ApiPaths.STREETS_SHARING, StreetSharingRequest(on), token)).decode<TownStreetsDto>().territory!!
         runAgo(a, 9)
         streets(a)
@@ -222,7 +222,6 @@ class StreetsApiTest : IntegrationTest() {
         jdbc.sql("delete from town_streets").update()
         val ana = register(displayName = "Ana").accessToken
         val ben = register(displayName = "Ben").accessToken
-        fun runAgo(token: String, days: Int) = importFit(token, FitFixtures.activity(FitFixtures.Spec(start = (Clock.System.now() - days.days).toJavaInstant())))
         fun others() = streets(ana).territory!!.others.map { it.name }
         runAgo(ana, 2)
         val away = runAgo(ben, 5)
@@ -255,7 +254,7 @@ class StreetsApiTest : IntegrationTest() {
         repo.save(city, north + across, Clock.System.now())
     }
 
-    private fun runAgo(token: String, days: Int) = importFit(token, FitFixtures.activity(FitFixtures.Spec(start = (Clock.System.now() - days.days).toJavaInstant())))
+    private fun runAgo(token: String, days: Int) = importFit(token, FitFixtures.activity(FitFixtures.Spec(start = ago(days, token))))
     private fun play(token: String) = perform(put(ApiPaths.STREETS_SHARING, StreetSharingRequest(true), token))
     private fun loops(token: String, loose: Boolean) =
         perform(get(ApiPaths.STREET_ROUTES, token).param("meters", "5000").param("loose", "$loose")).decode<StreetRoutesDto>().routes

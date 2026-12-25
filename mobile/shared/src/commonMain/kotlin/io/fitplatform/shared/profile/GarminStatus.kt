@@ -2,6 +2,7 @@ package io.fitplatform.shared.profile
 
 import io.fitplatform.contracts.api.integration.IntegrationDto
 import io.fitplatform.contracts.api.integration.IntegrationStatus
+import io.fitplatform.domain.inYourLanguage
 import io.fitplatform.shared.UiText
 import io.fitplatform.shared.activities.ActivityFormat
 import io.fitplatform.shared.resources.Res
@@ -33,7 +34,7 @@ object GarminStatus {
     /** While connected, in a few words: when Garmin last answered, or what is wrong. */
     fun short(garmin: IntegrationDto, zone: TimeZone, today: LocalDate): UiText {
         if (!garmin.capabilities.activityImport) return uiText(Res.string.garmin_nothing_syncs_yet)
-        garmin.lastError?.let { return UiText.Plain(it) }
+        garmin.lastError?.let { return UiText.Plain(it.inYourLanguage()) }
         return garmin.lastSuccessfulSyncAt?.let { uiText(Res.string.garmin_checked, ActivityFormat.startWords(it, utcOffsetS = null, fallbackZone = zone, today = today)) }
             ?: uiText(Res.string.garmin_arrive)
     }
@@ -47,7 +48,7 @@ object GarminStatus {
         if (!garmin.capabilities.activityImport) return uiText(Res.string.garmin_nothing_syncs_yet)
         return UiText.Joined(
             listOfNotNull(
-                garmin.lastError?.let { UiText.Plain(it) } ?: uiText(Res.string.garmin_arrive),
+                garmin.lastError?.let { UiText.Plain(it.inYourLanguage()) } ?: uiText(Res.string.garmin_arrive),
                 garmin.lastSuccessfulSyncAt?.let {
                     uiText(Res.string.garmin_last_checked, ActivityFormat.startLabel(it, utcOffsetS = null, fallbackZone = zone, today = today))
                 },

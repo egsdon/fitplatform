@@ -1,0 +1,227 @@
+# What the server and the shared checks say in English, and this language's words for it, without the full stop at the end.
+# {1} is what stands there, such as a number. ServerWords reads this file; ServerWordsTest checks it.
+# Signing in and your account
+Validation failed = Bitte prüf deine Angaben
+This account is closed = Dieses Konto ist geschlossen
+Too many tries. Wait ten minutes = Zu viele Versuche. Warte zehn Minuten
+Too many requests. Wait a minute = Zu viele Anfragen. Warte eine Minute
+Enough exports for now. Wait ten minutes = Genug Exporte für jetzt. Warte zehn Minuten
+Enough codes for today. Try again tomorrow = Genug Codes für heute. Versuch's morgen wieder
+That password isn't right = Das Passwort stimmt nicht
+This code isn't right, or is too old = Der Code stimmt nicht oder ist zu alt
+Email already registered = Diese E-Mail hat schon ein Konto
+An account with this email already exists = Diese E-Mail hat schon ein Konto
+Registration closed = Die Anmeldung ist geschlossen
+You need an invite from a friend to sign up = Zum Registrieren brauchst du die Einladung eines Freundes
+Wrong username, email or password = Benutzername, E-Mail oder Passwort stimmt nicht
+Username taken = Der Benutzername ist vergeben
+This username is taken = Der Benutzername ist vergeben
+Enter your email address = Gib deine E-Mail-Adresse ein
+Enter a valid email address = Gib eine gültige E-Mail-Adresse ein
+Enter your name = Gib deinen Namen ein
+Enter your username or email = Gib Benutzername oder E-Mail ein
+Enter your password = Gib dein Passwort ein
+Enter the {1} digits = Gib die {1} Ziffern ein
+Enter a valid phone number = Gib eine gültige Telefonnummer ein
+Password cannot be only spaces = Das Passwort darf nicht nur aus Leerzeichen bestehen
+Use {1} to {2} letters, numbers or _ = Nimm {1} bis {2} Buchstaben, Ziffern oder _
+Use {1} to {2} characters = Nimm {1} bis {2} Zeichen
+Use at least {1} characters = Nimm mindestens {1} Zeichen
+Use at most {1} characters = Nimm höchstens {1} Zeichen
+The email couldn't be sent. Try again in a minute = Die E-Mail ging nicht raus. Versuch's in einer Minute nochmal
+This server can't send emails yet = Dieser Server kann noch keine E-Mails senden
+
+# Your profile
+Enter a birth date between {1} and {2} = Gib ein Geburtsdatum zwischen {1} und {2} ein
+Enter a value between {1} and {2} = Gib einen Wert zwischen {1} und {2} ein
+Resting heart rate must be below max heart rate = Der Ruhepuls muss unter dem Maximalpuls liegen
+Leave at least one training day = Lass mindestens einen Trainingstag
+Five zones, each above the one before = Fünf Zonen, jede über der davor
+Your picture was just changed. Try again = Dein Bild wurde gerade geändert. Versuch's nochmal
+This was changed on another device. We loaded the latest version; make your edit again = Das wurde auf einem anderen Gerät geändert. Hier ist die neueste Version; ändere es nochmal
+Delete one first: {1} at most = Lösch zuerst einen: höchstens {1}
+Make another shoe the default instead = Mach stattdessen einen anderen Schuh zum üblichen
+A retired shoe can't be the default = Ein ausgemusterter Schuh kann nicht der übliche sein
+Use {1} to {2} km = Nimm {1} bis {2} km
+
+# Bringing in activities
+Upload a .fit or .gpx file, or a .zip of them = Nimm eine .fit- oder .gpx-Datei, oder eine .zip davon
+The ZIP contains no FIT or GPX files = In der ZIP sind keine FIT- oder GPX-Dateien
+The ZIP file could not be read (unsupported file-name encoding) = Die ZIP-Datei ließ sich nicht lesen
+The ZIP file could not be read: {1} = Die ZIP-Datei ließ sich nicht lesen
+The ZIP unpacks to more than {1} MB. Import it in parts = Die ZIP ist entpackt größer als {1} MB. Importiere sie in Teilen
+The ZIP has more than {1} files = In der ZIP sind mehr als {1} Dateien
+Uploads can be at most {1} MB. Split large exports into parts = Höchstens {1} MB auf einmal. Teile große Exporte auf
+The file could not be read = Die Datei ließ sich nicht lesen
+The file could not be read: {1} = Die Datei ließ sich nicht lesen
+The file could not be imported = Die Datei ließ sich nicht importieren
+You already imported this file = Diese Datei hast du schon importiert
+You already have an activity from that time = Aus dieser Zeit hast du schon eine Aktivität
+You already have a {1} that started at the same time = Zur selben Zeit hat schon eine Aktivität von dir begonnen
+Not a FIT file = Keine FIT-Datei
+The file is damaged or incomplete (its checksum does not match) = Die Datei ist beschädigt oder unvollständig
+This FIT file is not an activity (it is {1}). Only recorded activities can be imported = Diese FIT-Datei ist keine Aktivität. Nur aufgezeichnete Aktivitäten lassen sich importieren
+The activity has no session summary, so it can't be imported = Der Aktivität fehlt die Zusammenfassung, darum geht der Import nicht
+This file is longer than an activity = Diese Datei ist länger als eine Aktivität
+The GPX file could not be read = Die GPX-Datei ließ sich nicht lesen
+This GPX file has no times, so it isn't an activity = Diese GPX-Datei hat keine Zeiten und ist darum keine Aktivität
+This GPX file is longer than an activity = Diese GPX-Datei ist länger als eine Aktivität
+Try again in a minute = Versuch's in einer Minute nochmal
+Try again in a few minutes = Versuch's in ein paar Minuten nochmal
+
+# An activity
+Pick a day that has been = Wähl einen Tag, der schon war
+Pick how long it took = Wähl, wie lange es gedauert hat
+Pick how far it was = Wähl, wie weit es war
+That is faster than anyone can go. Check the time and the distance = So schnell ist niemand. Prüf Zeit und Distanz
+An activity has room for {1} photos = Eine Aktivität hat Platz für {1} Fotos
+Use at most {1} exercises = Nimm höchstens {1} Übungen
+Use a name of {1} to {2} characters = Nimm einen Namen mit {1} bis {2} Zeichen
+Use {1} to {2} sets = Nimm {1} bis {2} Sätze
+A set needs its repetitions or its seconds = Ein Satz braucht Wiederholungen oder Sekunden
+
+# Friends and crews
+This is your own invite: send it to a friend = Das ist deine eigene Einladung: schick sie einem Freund
+This invite no longer works. Ask your friend for a new one = Diese Einladung gilt nicht mehr. Bitte um eine neue
+They take no new followers = Diese Person nimmt keine neuen Follower
+Wait for some answers first = Warte erst auf ein paar Antworten
+Comments are turned off for now = Kommentare sind gerade aus
+Write a few words = Schreib ein paar Worte
+Keep it friendly = Bleib freundlich
+That's enough under one run = Das reicht unter einem Lauf
+Enough reports for today = Genug Meldungen für heute
+This run is too short to race = Dieser Lauf ist zu kurz für ein Rennen
+Give it a name = Gib einen Namen ein
+There is no forecast right now = Gerade gibt es keine Vorhersage
+
+# Plus
+This is part of Streethold Plus = Das gehört zu Streethold Plus
+This purchase doesn't count = Dieser Kauf zählt nicht
+You can't give them Plus now = Du kannst dieser Person jetzt kein Plus schenken
+Someone was faster = Jemand war schneller
+The store can't be reached. Try again in a minute = Der Store ist nicht erreichbar. Versuch's in einer Minute nochmal
+
+# Making a plan
+You already have a plan in progress. Stop it from its page before approving this one = Du hast schon einen laufenden Plan. Beende ihn auf seiner Seite, bevor du diesen nimmst
+This plan has {1} runs a week = Dieser Plan hat {1} Läufe pro Woche
+Run {1} to {2} days a week = Lauf an {1} bis {2} Tagen pro Woche
+{1} runs a week need {2} days that are not rest days = {1} Läufe pro Woche brauchen {2} Tage, die keine Ruhetage sind
+The long run day is one of your rest days = Der Tag für den langen Lauf ist ein Ruhetag
+Enter 0 to 20 hours a week = Gib 0 bis 20 Stunden pro Woche ein
+Enter 0 to 6 hours = Gib 0 bis 6 Stunden ein
+Choose the race date = Wähl das Datum des Rennens
+The race must be after the plan starts = Das Rennen muss nach dem Beginn des Plans sein
+A {1} plan needs at least {2} weeks; this one would have {3} = Dieser Plan braucht mindestens {2} Wochen; es wären {3}
+Plans run at most {1} weeks: start on {2} or later = Pläne gehen höchstens {1} Wochen: beginn am {2} oder später
+That target is a pace of {1} per km; use a target between 2:30 and 12:00 per km = Das wäre ein Tempo von {1} pro km; nimm ein Ziel zwischen 2:30 und 12:00 pro km
+Plan {1} to {2} weeks = Plane {1} bis {2} Wochen
+A target time needs a race = Eine Zielzeit braucht ein Rennen
+This goal has its own purpose = Dieses Ziel hat schon seinen Zweck
+Say how long the break was = Sag, wie lang die Pause war
+Say how much you ran a week before the break = Sag, wie viel du vor der Pause pro Woche gelaufen bist
+Choose 45 minutes to 4 hours = Wähl 45 Minuten bis 4 Stunden
+Pick the weeks yourself without a race = Ohne Rennen wählst du die Wochen selbst
+Start today or later = Beginn heute oder später
+Start within a year = Beginn innerhalb eines Jahres
+Choose paces from 2:30 to 15:00 a km = Wähl Tempos von 2:30 bis 15:00 pro km
+Intervals are the fastest, then tempo, then easy = Intervalle sind am schnellsten, dann Tempo, dann locker
+Use a result from 1.5 km to a marathon, run in 3.5 minutes to 5 hours = Nimm ein Ergebnis von 1,5 km bis Marathon, in 3,5 Minuten bis 5 Stunden
+Choose 0, 1 or 2 times a week = Wähl 0-, 1- oder 2-mal pro Woche
+You run {1} a week now; the plan starts at {2} = Du läufst jetzt {1} pro Woche; der Plan beginnt mit {2}
+Sessions use heart-rate zones. Choose your paces for pace targets = Die Einheiten nutzen Herzfrequenzzonen. Für Tempoziele wähl deine Tempos
+The plan peaks at {1} a week; {2} plans usually reach {3}. A longer plan would allow more = Der Plan erreicht höchstens {1} pro Woche; üblich sind {3}. Ein längerer Plan ließe mehr zu
+The longest run is {1}; {2} plans usually reach {3} = Der längste Lauf dauert {1}; üblich sind {3}
+
+# A plan and its days
+Only a draft can be approved; this plan is {1} = Nur ein Entwurf lässt sich annehmen
+This draft starts on {1}, which has passed. Create a new draft = Dieser Entwurf beginnt am {1}, das ist vorbei. Mach einen neuen
+Only a draft or an active plan can change; this plan is {1} = Nur ein Entwurf oder ein laufender Plan lässt sich ändern
+Only an active plan can change; this plan is {1} = Nur ein laufender Plan lässt sich ändern
+Only an active plan can be paused; this plan is {1} = Nur ein laufender Plan lässt sich pausieren
+Only a paused plan can be resumed; this plan is {1} = Nur ein pausierter Plan lässt sich fortsetzen
+This plan is {1}; there is nothing to stop = Dieser Plan ist schon zu Ende
+This plan is {1}; stop it first = Beende diesen Plan zuerst
+No week of this plan is still to come = Von diesem Plan kommt keine Woche mehr
+The plan changed since. Look at it again = Der Plan hat sich inzwischen geändert. Sieh ihn dir nochmal an
+A break is from a plan that is active = Eine Auszeit gibt es nur von einem laufenden Plan
+End the break you have first = Beende zuerst die Auszeit, die du hast
+End the break first = Beende zuerst die Auszeit
+Start the break today or later = Beginn die Auszeit heute oder später
+End it on or after its first day = Beende sie frühestens am ersten Tag
+Take at most {1} days = Nimm höchstens {1} Tage
+The plan starts on {1} = Der Plan beginnt am {1}
+The plan ends on {1} = Der Plan endet am {1}
+The race is on {1} = Das Rennen ist am {1}
+Write {1} to {2} characters = Schreib {1} bis {2} Zeichen
+A letter is written before race day = Einen Brief schreibt man vor dem Renntag
+This plan has its letter already = Dieser Plan hat schon seinen Brief
+Only a planned workout can be changed; this one is {1} = Nur ein geplantes Workout lässt sich ändern
+Only a planned workout can be skipped; this one is {1} = Nur ein geplantes Workout lässt sich auslassen
+Only a skipped workout can be planned again; this one is {1} = Nur ein ausgelassenes Workout lässt sich wieder planen
+Only a completed workout can have felt like something; this one is {1} = Das geht erst, wenn das Workout gemacht ist
+The race is on the plan's race day. For another date, create a new plan = Das Rennen bleibt am Renntag. Für ein anderes Datum mach einen neuen Plan
+To drop the race, abandon the plan = Um das Rennen zu streichen, beende den Plan
+Move it within the plan: {1} to {2} = Verschieb es innerhalb des Plans: {1} bis {2}
+Plan it for today or later = Plane es für heute oder später
+Plan it within a year = Plane es innerhalb eines Jahres
+Only a planned workout can be matched; this one is {1}. Unmatch or unskip it first = Nur ein geplantes Workout lässt sich verbinden
+The activity is {1}; the workout is {2} = Aktivität und Workout sind verschiedene Sportarten
+Pick an activity within {1} days of the workout = Wähl eine Aktivität höchstens {1} Tage vom Workout entfernt
+That activity completes the workout on {1}. Unmatch it there first = Diese Aktivität gehört schon zum Workout am {1}. Lös sie dort zuerst
+Only a completed workout can be unmatched; this one is {1} = Nur ein gemachtes Workout lässt sich lösen
+Only a completed workout has a comparison: match it to an activity first = Vergleichen geht erst, wenn eine Aktivität zum Workout gehört
+
+# Making a workout
+Give the workout a name = Gib dem Workout einen Namen
+Add at least one step = Füg mindestens einen Schritt hinzu
+Add at least one step to repeat = Füg mindestens einen Schritt zum Wiederholen hinzu
+Use at most {1} steps and repeats (this has {2}) = Nimm höchstens {1} Schritte und Wiederholungen (hier sind es {2})
+Repeats expand to more than {1} steps = Mit allen Wiederholungen sind es mehr als {1} Schritte
+Repeats can be nested only {1} deep = Wiederholungen gehen nur {1} Ebenen tief
+Repeat {1} to {2} times = Wiederhol {1}- bis {2}-mal
+A strength workout can't have a distance step = Ein Kraft-Workout kann keinen Distanzschritt haben
+A strength workout can't have a cadence target = Ein Kraft-Workout kann kein Kadenzziel haben
+Only strength workouts count reps = Nur Kraft-Workouts zählen Wiederholungen
+A {1} workout can't have a pace target = Dieses Workout kann kein Tempoziel haben
+A {1} workout can't have a speed target = Dieses Workout kann kein Geschwindigkeitsziel haben
+A {1} workout can't have a power target = Dieses Workout kann kein Leistungsziel haben
+Use a tolerance of 0 to {1} seconds, less than the pace = Nimm eine Toleranz von 0 bis {1} Sekunden, weniger als das Tempo
+Use speeds above 0 and up to {1} m/s = Nimm Geschwindigkeiten über 0 und bis {1} m/s
+Enter a value from {1} to {2} = Gib einen Wert von {1} bis {2} ein
+Use values from {1} to {2} = Nimm Werte von {1} bis {2}
+The low end must not be above the high end = Das untere Ende darf nicht über dem oberen liegen
+This app reads workout format {1}, not {2}. Update the app = Dieses Workout braucht eine neuere App. Aktualisiere sie
+A watch file holds one sport = Eine Uhr-Datei fasst nur eine Sportart
+A Garmin watch can't take a target for a swim step = Eine Garmin-Uhr nimmt kein Ziel für einen Schwimmschritt
+
+# Watches
+Garmin isn't set up on this server yet = Garmin ist auf diesem Server noch nicht eingerichtet
+Garmin didn't accept this key. Copy all of it and try again = Garmin nahm den Schlüssel nicht an. Kopier ihn ganz und versuch's nochmal
+Garmin can't be reached. Try again in a few minutes = Garmin ist nicht erreichbar. Versuch's in ein paar Minuten nochmal
+Paste the whole key from Garmin Connect = Füg den ganzen Schlüssel aus Garmin Connect ein
+The Garmin sign-in expired. Connect again = Die Garmin-Anmeldung ist abgelaufen. Verbinde neu
+Garmin no longer accepts this app's sign-in. Connect again = Garmin nimmt die Anmeldung dieser App nicht mehr an. Verbinde neu
+Garmin no longer accepts your key: it expired or was deleted. Create a new one in Garmin Connect and paste it in Settings = Garmin nimmt deinen Schlüssel nicht mehr an: er ist abgelaufen oder gelöscht. Mach in Garmin Connect einen neuen und füg ihn in den Einstellungen ein
+Garmin no longer accepts your key: it expired or was deleted. Create a new one in Garmin Connect and put it on the server = Garmin nimmt deinen Schlüssel nicht mehr an: er ist abgelaufen oder gelöscht. Mach in Garmin Connect einen neuen und leg ihn auf den Server
+Garmin asked this server to slow down. It tries again later by itself = Garmin bat diesen Server, langsamer zu machen. Er versucht es später von selbst wieder
+Garmin didn't answer as expected. This server tries again by itself = Garmin antwortete nicht wie erwartet. Der Server versucht es von selbst wieder
+Paste the API key from intervals.icu's settings = Füg den API-Schlüssel aus den Einstellungen von intervals.icu ein
+Connect intervals.icu first = Verbinde zuerst intervals.icu
+intervals.icu isn't set up on this server yet = intervals.icu ist auf diesem Server noch nicht eingerichtet
+intervals.icu didn't accept this key. Copy it again = intervals.icu nahm den Schlüssel nicht an. Kopier ihn nochmal
+intervals.icu no longer accepts your key. Connect again with a new one = intervals.icu nimmt deinen Schlüssel nicht mehr an. Verbinde mit einem neuen
+intervals.icu can't be reached. Try again in a minute = intervals.icu ist nicht erreichbar. Versuch's in einer Minute nochmal
+intervals.icu couldn't be reached. Trying again soon = intervals.icu war nicht erreichbar. Gleich kommt der nächste Versuch
+intervals.icu asked to wait. Trying again in {1} min = intervals.icu bat zu warten. Nächster Versuch in {1} Minuten
+Sending to intervals.icu failed. Trying again soon = Das Senden an intervals.icu ging nicht. Gleich kommt der nächste Versuch
+Workouts are being sent to intervals.icu. Try again in a moment = Workouts gehen gerade an intervals.icu. Versuch's gleich nochmal
+
+# Numbers that are missing on Body
+{1} run has no time or no distance, and is left out of that total = {1} Lauf hat keine Zeit oder keine Distanz und fehlt in dieser Summe
+{1} runs have no time or no distance, and are left out of that total = {1} Läufe haben keine Zeit oder keine Distanz und fehlen in dieser Summe
+{1} activity without heart rate counts as 0 = {1} Aktivität ohne Herzfrequenz zählt als 0
+{1} activities without heart rate count as 0 = {1} Aktivitäten ohne Herzfrequenz zählen als 0
+Fitness starts low here: there is little history before these weeks = Die Fitness beginnt hier niedrig: vor diesen Wochen gibt es wenig Daten
+No activities in these weeks = Keine Aktivitäten in diesen Wochen
+This needs activities with heart rate, and your highest heart rate in Profile = Dafür braucht es Aktivitäten mit Herzfrequenz und deinen Maximalpuls im Profil
+No outdoor run of a mile or longer, race or entered result in these weeks or the 12 before = Kein Lauf draußen ab einer Meile, kein Rennen und kein Ergebnis in diesen oder den 12 Wochen davor

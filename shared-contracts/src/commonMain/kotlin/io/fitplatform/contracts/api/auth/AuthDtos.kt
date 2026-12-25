@@ -18,7 +18,11 @@ data class RegisterRequest(
 )
 
 @Serializable
-data class ForgotPasswordRequest(val email: String)
+data class ForgotPasswordRequest(
+    val email: String,
+    /** [TokenResponse.deviceKey] of the last sign-in here. */
+    val deviceKey: String? = null,
+)
 
 @Serializable
 data class ResetPasswordRequest(
@@ -33,6 +37,8 @@ data class LoginRequest(
     /** Or the username. */
     val email: String,
     val password: String,
+    /** [TokenResponse.deviceKey] of the last sign-in here. */
+    val deviceKey: String? = null,
 )
 
 @Serializable
@@ -52,4 +58,6 @@ data class TokenResponse(
     val accessTokenExpiresInSeconds: Long,
     val refreshToken: String,
     val refreshTokenExpiresInSeconds: Long,
+    /** Shows later that this account signed in on this phone before: then strangers' wrong passwords don't keep it out. The phone keeps it when signing out. */
+    val deviceKey: String? = null,
 )

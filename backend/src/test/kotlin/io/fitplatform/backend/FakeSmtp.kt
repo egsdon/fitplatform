@@ -39,10 +39,13 @@ object FakeSmtp {
         }
     }
 
-    /** The code in the newest mail to [email], waiting a moment for one that is still on its way. */
-    fun code(email: String, after: Int = 0): String {
+    /** The code in the newest mail to [email]. */
+    fun code(email: String, after: Int = 0): String = Regex("Subject: (\\d{6}) ").find(last(email, after))!!.groupValues[1]
+
+    /** The newest mail to [email] after its first [after], waiting a moment for one that is still on its way. */
+    fun last(email: String, after: Int = 0): String {
         repeat(100) {
-            mails.filter { it.to == email }.drop(after).lastOrNull()?.let { return Regex("Subject: (\\d{6}) ").find(it.text)!!.groupValues[1] }
+            mails.filter { it.to == email }.drop(after).lastOrNull()?.let { return it.text }
             Thread.sleep(50)
         }
         error("No mail to $email")

@@ -16,9 +16,7 @@ import io.fitplatform.contracts.api.rank.TownRankRequest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
-import kotlin.time.Clock
 import kotlin.time.Duration.Companion.days
-import kotlin.time.toJavaInstant
 import org.junit.jupiter.api.BeforeEach
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.jdbc.core.simple.JdbcClient
@@ -38,9 +36,8 @@ class TownRankApiTest : IntegrationTest() {
         val b = register(displayName = "Ben").accessToken
         val c = register(displayName = "Cleo").accessToken
         val none = register(displayName = "Dan").accessToken
-        val now = Clock.System.now()
         fun runAgo(token: String, days: Int, mps: Double = 10.0 / 3) =
-            importFit(token, FitFixtures.activity(FitFixtures.Spec(start = (now - days.days).toJavaInstant(), distanceM = 5200.0, speedMps = mps)))
+            importFit(token, FitFixtures.activity(FitFixtures.Spec(start = ago(days, token), distanceM = 5200.0, speedMps = mps)))
         fun town(token: String) = perform(get(ApiPaths.RANK_TOWN, token)).decode<TownRankDto>()
         fun join(token: String, on: Boolean) = perform(put(ApiPaths.RANK_TOWN, TownRankRequest(on), token)).decode<TownRankDto>()
         runAgo(a, 9)
@@ -68,15 +65,14 @@ class TownRankApiTest : IntegrationTest() {
 
     @Test
     fun `more runners don't mean more questions to the database`() {
-        val now = Clock.System.now()
         val me = register(displayName = "Me")
         fun joins(name: String) = register(displayName = name).also {
-            importFit(it.accessToken, FitFixtures.activity(FitFixtures.Spec(start = (now - 3.days).toJavaInstant())))
+            importFit(it.accessToken, FitFixtures.activity(FitFixtures.Spec(start = ago(3, it.accessToken))))
             perform(put(ApiPaths.RANK_TOWN, TownRankRequest(true), it.accessToken))
             val code = perform(postAction(ApiPaths.FRIENDS_INVITES, me.accessToken)).decode<InviteDto>().code
             perform(post(ApiPaths.FRIENDS, AddFriendRequest(code), it.accessToken))
         }
-        importFit(me.accessToken, FitFixtures.activity(FitFixtures.Spec(start = (now - 2.days).toJavaInstant())))
+        importFit(me.accessToken, FitFixtures.activity(FitFixtures.Spec(start = ago(2, me.accessToken))))
         perform(put(ApiPaths.RANK_TOWN, TownRankRequest(true), me.accessToken))
         joins("One")
         fun questions(path: String): Int {

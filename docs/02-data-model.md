@@ -235,6 +235,7 @@ The connection tables follow the sketch above, with these changes:
 - **`V45__door.sql`** gives everyone a random value (`user_profile.door`) that says which way the circle hidden around their home is shifted. It never leaves the server: no answer and no export has it.
 - **`V46__username.sql`** gives an account a username (`user_account.username`, in lower case, one of a kind; null until one is chosen).
 - **`V47__run_feeling.sql`** gives a workout how it felt (`scheduled_workout.feeling`: `EASY`, `RIGHT` or `HARD`; null until said, and only while completed). A plan's purpose and wishes are in its `inputs`.
+- **`V48__whose_run.sql`** adds an index on when a run started, to find the same run in someone else's log.
 
 ## 2.4 Mobile cache (SQLDelight)
 

@@ -30,6 +30,12 @@ SETTINGS
   echo "Wrote $ENV_FILE"
 fi
 
+# The password of the app's own database user. Servers from before get one now.
+if ! grep -q '^DB_APP_PASSWORD=' "$ENV_FILE"; then
+  [ -z "$(tail -c 1 "$ENV_FILE")" ] || echo >> "$ENV_FILE"
+  echo "DB_APP_PASSWORD=$(openssl rand -hex 24)" >> "$ENV_FILE"
+fi
+
 cd "$HERE"
 if [ -n "${JAR:-}" ]; then
   mkdir -p dist
@@ -51,6 +57,11 @@ if [ "$MEMORY_MB" -lt 3000 ]; then
   export POSTGRES_BUFFERS=64MB POSTGRES_CONNECTIONS=30 MAX_UPLOAD=25MB
 fi
 
+docker compose --env-file "$ENV_FILE" up -d --wait postgres
+{
+  cat db-user.sql
+  echo "alter role fitplatform_app password '$(grep '^DB_APP_PASSWORD=' "$ENV_FILE" | cut -d= -f2-)';"
+} | docker compose --env-file "$ENV_FILE" exec -T postgres psql -q -v ON_ERROR_STOP=1 -U fitplatform -d fitplatform
 docker compose --env-file "$ENV_FILE" up -d --build --remove-orphans
 docker image prune -f >/dev/null
 

@@ -1,5 +1,6 @@
 package io.fitplatform.backend
 
+import io.fitplatform.backend.identity.EmailCodes
 import io.fitplatform.contracts.api.ApiPaths
 import io.fitplatform.contracts.api.auth.ForgotPasswordRequest
 import io.fitplatform.contracts.api.auth.LoginRequest
@@ -13,6 +14,7 @@ import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.jdbc.core.simple.JdbcClient
 import org.springframework.test.context.DynamicPropertyRegistry
 import org.springframework.test.context.DynamicPropertySource
+import kotlin.test.assertContains
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 
@@ -49,7 +51,6 @@ class EmailCodesTest : IntegrationTest() {
 
         assertEquals(201, signUp(email, "${code.take(3)} ${code.drop(3)}").response.status)
         assertEquals(200, login(email, OLD))
-        assertEquals(ErrorCodes.EMAIL_TAKEN, signUp(email).problem(409).code)
         assertFalse(code in jdbc.sql("select code_hash from email_code where email = :e").param("e", email).query(String::class.java).single(), "only a hash is kept")
     }
 
@@ -112,6 +113,32 @@ class EmailCodesTest : IntegrationTest() {
         signUp(stranger).problem(403)
         reset(stranger, FakeSmtp.code(stranger)).problem(400)
         assertEquals(1, FakeSmtp.mails.count { it.to == stranger }, "only the sign-up's")
+    }
+
+    @Test
+    fun `signing up with an address that has an account answers as for any other, and its owner reads why`() {
+        val (email, _) = member()
+        waitAMinute(email)
+        val stranger = uniqueEmail()
+        val answers = listOf(email, stranger).map { signUp(it).response.run { status to contentAsString } }
+        assertEquals(answers[1], answers[0])
+        assertEquals(signUp(stranger, wrong(FakeSmtp.code(stranger))).response.contentAsString, signUp(email, "123456").response.contentAsString)
+
+        val mail = FakeSmtp.last(email, after = 1)
+        assertContains(mail, "already has an account")
+        assertFalse(Regex("\\d{6}").containsMatchIn(mail.substringAfter("\n\n")), "a code would be of no use")
+        assertEquals(200, login(email, OLD))
+    }
+
+    @Test
+    fun `strangers can use up an address's codes, but not those of its owner's phone`() {
+        val (email, tokens) = member()
+        fun forgot(key: String?) = perform(post(ApiPaths.AUTH_FORGOT_PASSWORD, ForgotPasswordRequest(email, key))).response.status
+        repeat(EmailCodes.A_DAY) { waitAMinute(email); forgot(null); FakeSmtp.last(email, after = it + 1) }
+        waitAMinute(email)
+        forgot(null)
+        forgot(tokens.deviceKey)
+        assertEquals(200, reset(email, FakeSmtp.code(email, after = EmailCodes.A_DAY + 1)).response.status)
     }
 
     @Test

@@ -74,4 +74,4 @@ fun ProfileDraft.toRequest() = UpdateProfileRequest(
 )
 
 fun List<FieldError>.toValidationError() =
-    AppError.Validation(fieldErrors = associate { it.field to it.message })
+    AppError.Validation(fieldErrors = associate { it.field to it.message.inYourLanguage() })

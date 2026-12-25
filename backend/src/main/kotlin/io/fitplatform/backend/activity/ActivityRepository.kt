@@ -111,6 +111,16 @@ class ActivityRepository(private val jdbc: JdbcClient) {
             .param("u", userId).param("sha", sha)
             .query { rs, _ -> rs.uuid("id") }.optional().orElse(null)
 
+    /** Whether someone else has this very run: begun in the same second, as long and as far. */
+    fun othersHave(userId: UUID, startAt: Instant, elapsedS: Double?, distanceM: Double?): Boolean =
+        jdbc.sql(
+            """
+            select exists (select 1 from activity where start_at = :at and sport = 'RUNNING' and deleted_at is null and user_id <> :u
+              and abs(coalesce(elapsed_s, 0) - :elapsed) < 1 and abs(coalesce(distance_m, 0) - :distance) < 1)
+            """,
+        ).param("at", startAt.toOffsetDateTime()).param("u", userId).param("elapsed", elapsedS ?: 0.0).param("distance", distanceM ?: 0.0)
+            .query(Boolean::class.java).single()
+
     /** Whether it ever came in, deleted since or not. */
     fun knowsExternal(userId: UUID, source: ActivitySource, externalId: String): Boolean =
         jdbc.sql("select exists (select 1 from activity where user_id = :u and source = :s and external_id = :e)")

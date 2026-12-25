@@ -35,6 +35,7 @@ import io.fitplatform.designsystem.FitSecondaryButton
 import io.fitplatform.designsystem.FitTextButton
 import io.fitplatform.designsystem.RowsCard
 import io.fitplatform.designsystem.part
+import io.fitplatform.domain.inYourLanguage
 import io.fitplatform.shared.UiText
 import io.fitplatform.shared.resources.Res
 import io.fitplatform.shared.resources.action_cancel
@@ -96,10 +97,10 @@ fun WatchSetupScreen(onBack: () -> Unit) {
         !status.available -> stringResource(Res.string.intervals_not_configured)
         s.ready -> stringResource(Res.string.watch_ready)
         s.connected -> stringResource(Res.string.watch_one_left)
-        else -> status.lastError.takeIf { status.keyRefused } ?: stringResource(Res.string.watch_setup)
+        else -> status.lastError?.takeIf { status.keyRefused }?.inYourLanguage() ?: stringResource(Res.string.watch_setup)
     }
     FitPage(sky = true, top = { SkyTop { Column { SkyTitle(title); SkyLineText(line) } } }, bar = { BackButton(onBack) }) {
-        messagePart((s.error ?: status?.lastError?.takeIf { s.connected })?.let(UiText::Plain), true, vm::dismissError)
+        messagePart((s.error ?: status?.lastError?.takeIf { s.connected }?.inYourLanguage())?.let(UiText::Plain), true, vm::dismissError)
         if (status == null) {
             if (s.loadError != null) part(key = "again") { FitPrimaryButton(stringResource(Res.string.action_try_again), vm::check, Modifier.fillMaxWidth()) }
             return@FitPage
@@ -183,7 +184,7 @@ internal fun WatchSetupRow(s: IntervalsState, onOpen: () -> Unit) {
         s.status == null -> s.loadError ?: stringResource(Res.string.garmin_checking)
         s.ready -> stringResource(Res.string.watch_row_on)
         s.connected -> stringResource(Res.string.watch_one_left)
-        else -> s.status.lastError ?: stringResource(Res.string.watch_row_off)
+        else -> s.status.lastError?.inYourLanguage() ?: stringResource(Res.string.watch_row_off)
     }
     RowsCard(listOf({ FitRow(stringResource(Res.string.watch_row), Modifier.testTag(TestTags.INTERVALS_CARD), remark = remark, onClick = onOpen, icon = FitIcons.Watch) }))
 }

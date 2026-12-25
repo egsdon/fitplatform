@@ -7,6 +7,7 @@ import io.fitplatform.domain.Account
 import io.fitplatform.domain.AccountRepository
 import io.fitplatform.domain.AppError
 import io.fitplatform.domain.Outcome
+import io.fitplatform.domain.inYourLanguage
 import io.fitplatform.domain.userMessage
 import io.fitplatform.shared.UiText
 import io.fitplatform.shared.resources.Res
@@ -72,7 +73,7 @@ class MyAccountViewModel(private val accounts: AccountRepository) : ViewModel() 
         val form = _state.value.name ?: return
         if (form.saving) return
         Validation.username(form.typed).firstOrNull()?.let { e ->
-            _state.update { it.copy(name = form.copy(error = UiText.Plain(e.message))) }
+            _state.update { it.copy(name = form.copy(error = UiText.Plain(e.message.inYourLanguage()))) }
             return
         }
         _state.update { it.copy(name = form.copy(saving = true, error = null)) }
@@ -94,7 +95,7 @@ class MyAccountViewModel(private val accounts: AccountRepository) : ViewModel() 
         val form = _state.value.phone ?: return
         if (form.saving) return
         Validation.phone(value).firstOrNull()?.let { e ->
-            _state.update { it.copy(phone = form.copy(error = UiText.Plain(e.message))) }
+            _state.update { it.copy(phone = form.copy(error = UiText.Plain(e.message.inYourLanguage()))) }
             return
         }
         _state.update { it.copy(phone = form.copy(saving = true, error = null)) }
@@ -118,7 +119,7 @@ class MyAccountViewModel(private val accounts: AccountRepository) : ViewModel() 
         val form = _state.value.password ?: return
         if (form.saving) return
         val currentError = if (form.current.isEmpty()) uiText(Res.string.profile_enter_password) else null
-        val newError = Validation.newPassword(form.new).firstOrNull()?.let { UiText.Plain(it.message) }
+        val newError = Validation.newPassword(form.new).firstOrNull()?.let { UiText.Plain(it.message.inYourLanguage()) }
             ?: if (form.new == form.current) uiText(Res.string.account_password_same) else null
         if (currentError != null || newError != null) {
             _state.update { it.copy(password = form.copy(currentError = currentError, newError = newError)) }

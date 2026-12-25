@@ -109,6 +109,18 @@ jobs:
           [ "$owner" = 201 ] && grep -q accessToken response.json || { cat response.json; exit 1; }
           stranger=$(register stranger@example.test); echo "Stranger: $stranger"
           [ "$stranger" = 403 ] && grep -q REGISTRATION_CLOSED response.json || { cat response.json; exit 1; }
+      - name: The app's database user is not the database's administrator
+        run: |
+          in_backend() { docker exec fitplatform-backend-1 printenv "$1"; }
+          [ "$(in_backend DB_USER)" = fitplatform_app ]
+          [ "$(in_backend DB_PASSWORD)" != "$(grep '^DB_PASSWORD=' "$ENV_FILE" | cut -d= -f2-)" ]
+          asked() { docker compose -f infra/server/compose.yml --env-file "$ENV_FILE" exec -T postgres psql -U fitplatform -d fitplatform -tAc "$1" < /dev/null | tr -d '\r'; }
+          [ "$(asked "select rolsuper from pg_roles where rolname = 'fitplatform_app'")" = f ]
+          [ "$(asked "select count(*) from pg_class where relnamespace = 'public'::regnamespace and pg_get_userbyid(relowner) <> 'fitplatform_app'")" = 0 ]
+          # Deploying again leaves everything as it is.
+          infra/server/deploy.sh
+          for _ in $(seq 1 60); do curl -fsSk https://localhost/actuator/health | grep -q '"UP"' && exit 0; sleep 2; done
+          exit 1
       - name: Back up the database and files
         run: |
           infra/server/backup.sh
@@ -124,8 +136,8 @@ jobs:
           unlocked() { KEY_DIR="$RUNNER_TEMP" infra/server/backups.sh open "$1"; }
           database() { docker compose -f infra/server/compose.yml --env-file "$ENV_FILE" exec -T postgres "$@"; }
           unlocked "$BACKUP_DIR"/files-*.tar.gz.locked | tar -tzf - > /dev/null
-          database createdb -U fitplatform restored
-          unlocked "$BACKUP_DIR"/db-*.dump.locked | database pg_restore -U fitplatform -d restored
+          database createdb -U fitplatform -O fitplatform_app restored
+          unlocked "$BACKUP_DIR"/db-*.dump.locked | database pg_restore -U fitplatform --role=fitplatform_app --no-owner -d restored
           [ "$(database psql -U fitplatform -d restored -tAc "select count(*) from user_account where email = 'owner@example.test'" < /dev/null | tr -d '\r')" = 1 ]
       - name: Put a Garmin key on the server, as garmin-key.sh does
         # Garmin itself is never asked here: its address is one where nothing answers.

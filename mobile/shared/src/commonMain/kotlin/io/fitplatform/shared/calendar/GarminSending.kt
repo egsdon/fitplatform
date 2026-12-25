@@ -24,6 +24,7 @@ import io.fitplatform.designsystem.FitTextButton
 import io.fitplatform.domain.IntervalsRepository
 import io.fitplatform.domain.Outcome
 import io.fitplatform.domain.PlannedWorkout
+import io.fitplatform.domain.inYourLanguage
 import io.fitplatform.domain.userMessage
 import io.fitplatform.shared.resources.Res
 import io.fitplatform.shared.resources.garmin_blocked
@@ -93,7 +94,7 @@ class GarminSendingViewModel(private val intervals: IntervalsRepository) : ViewM
             val result = call()
             _state.update { s ->
                 when (result) {
-                    is Outcome.Success -> s.copy(busy = false, status = result.value, error = result.value.lastError)
+                    is Outcome.Success -> s.copy(busy = false, status = result.value, error = result.value.lastError?.inYourLanguage())
                     is Outcome.Failure -> s.copy(busy = false, error = result.error.userMessage())
                 }
             }

@@ -186,6 +186,7 @@ import io.fitplatform.shared.ui.messagePart
 import io.fitplatform.shared.ui.rememberGoing
 import io.fitplatform.shared.uiText
 import io.fitplatform.contracts.api.activity.Sport
+import io.fitplatform.domain.inYourLanguage
 import kotlinx.datetime.DatePeriod
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
@@ -282,7 +283,7 @@ fun PlanScreen(id: String, onBack: () -> Unit, onOpenWorkout: (String) -> Unit, 
                 }
                 if (plan.warnings.isNotEmpty()) {
                     part(key = "warnings", top = 12.dp) {
-                        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) { plan.warnings.forEach { MessageBanner(it.message) } }
+                        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) { plan.warnings.forEach { MessageBanner(it.message.inYourLanguage()) } }
                     }
                 }
                 // A first 5K has the same sessions for everyone: no strength, no paces, nothing measured.

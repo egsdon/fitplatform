@@ -54,6 +54,7 @@ import io.fitplatform.designsystem.SmallNote
 import io.fitplatform.designsystem.StatGrid
 import io.fitplatform.designsystem.StatValue
 import io.fitplatform.designsystem.part
+import io.fitplatform.domain.inYourLanguage
 import io.fitplatform.shared.Dates
 import io.fitplatform.shared.activities.ActivityFormat
 import io.fitplatform.shared.calendar.TrainingFormat
@@ -248,7 +249,7 @@ private fun Weeks(p: ProgressDto, s: ProgressState, vm: ProgressViewModel) {
         ),
         s.measure, vm::setMeasure, container = FitColors.Top,
     )
-    p.notes["weeks"]?.let { SmallNote(it, Modifier.padding(top = 10.dp)) }
+    p.notes["weeks"]?.let { SmallNote(it.inYourLanguage(), Modifier.padding(top = 10.dp)) }
 }
 
 /** First and middle week's Monday, and this week, so a long range stays readable. */
@@ -355,7 +356,7 @@ private fun Load(p: ProgressDto, s: ProgressState, vm: ProgressViewModel) {
         description = stringResource(Res.string.progress_load_description, ProgressFormat.loadLine(p.load.last()).resolve()),
     )
     SmallNote(stringResource(Res.string.progress_load_note), Modifier.padding(top = 10.dp))
-    p.notes["load"]?.let { SmallNote(it, Modifier.padding(top = 6.dp)) }
+    p.notes["load"]?.let { SmallNote(it.inYourLanguage(), Modifier.padding(top = 6.dp)) }
 }
 
 @Composable
@@ -370,5 +371,5 @@ private fun Legend(name: String, color: Color) {
 @Composable
 private fun Unknown(note: String?) {
     Text(stringResource(Res.string.progress_not_known), style = MaterialTheme.typography.titleMedium)
-    note?.let { SmallNote(it, Modifier.padding(top = 4.dp)) }
+    note?.let { SmallNote(it.inYourLanguage(), Modifier.padding(top = 4.dp)) }
 }

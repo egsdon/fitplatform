@@ -41,7 +41,7 @@ services:
       DB_URL: jdbc:postgresql://postgres:5432/fitplatform
       # A user that owns the app's tables and no more (db-user.sql), and its password in place of the administrator's.
       DB_USER: fitplatform_app
-      DB_PASSWORD: ${DB_APP_PASSWORD:?DB_APP_PASSWORD is missing from the server's settings: run deploy.sh}
+      DB_PASSWORD: ${DB_APP_PASSWORD:?DB_APP_PASSWORD is missing from the server's settings, run deploy.sh}
       JAVA_TOOL_OPTIONS: ${BACKEND_JAVA_OPTIONS:-}
       MALLOC_ARENA_MAX: 2
       MAP_DIR: /app/map

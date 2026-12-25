@@ -33,6 +33,7 @@ import kotlin.test.assertFalse
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlin.time.Instant
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
@@ -92,6 +93,23 @@ class FriendsTest {
         vm.add()
         assertNull(vm.state.value.invited)
         assertEquals(2, vm.state.value.friends?.runners?.size)
+    }
+
+    @Test
+    fun lookingForNewsHoldsUpNoButton() = runTest {
+        val news = CompletableDeferred<Outcome<FriendsDto>>()
+        var asked = 0
+        val vm = FriendsViewModel(object : FriendsRepository by Fake() {
+            override suspend fun get() = if (asked++ == 0) Outcome.Success(FriendsDto(listOf(you))) else news.await()
+            override suspend fun cheer(runId: String, on: Boolean) = Outcome.Success(FriendsDto(listOf(you, ana)))
+        })
+        vm.refresh()
+        vm.refresh()
+        assertFalse(vm.state.value.busy)
+        vm.cheer(FriendRunDto("run", "Ana", Instant.parse("2026-12-23T07:00:00Z")))
+        assertEquals(2, vm.state.value.friends?.runners?.size)
+        news.complete(Outcome.Success(FriendsDto(listOf(you))))
+        assertEquals(2, vm.state.value.friends?.runners?.size, "what was asked for before the cheer knows less")
     }
 
     @Test

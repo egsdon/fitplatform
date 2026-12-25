@@ -103,7 +103,10 @@ import org.koin.compose.viewmodel.koinViewModel
 
 data class FriendsState(
     val friends: FriendsDto? = null,
+    /** Doing what was tapped; the buttons wait for it. */
     val busy: Boolean = false,
+    /** Looking for news; nothing waits for that. */
+    val looking: Boolean = false,
     val error: String? = null,
     /** A code just made, to send. */
     val invite: InviteDto? = null,
@@ -131,7 +134,23 @@ class FriendsViewModel(private val repo: FriendsRepository, profiles: ProfileRep
         if (profiles != null) viewModelScope.launch { profiles.observe().collect { p -> if (p != null) _state.update { it.copy(units = p.unitSystem) } } }
     }
 
-    fun refresh() = ask({ repo.get() }) { copy(friends = it) }
+    fun refresh() {
+        if (_state.value.looking) return
+        val before = _state.value.friends
+        _state.update { it.copy(looking = true, error = null) }
+        viewModelScope.launch {
+            val r = repo.get()
+            _state.update { s ->
+                when {
+                    r is Outcome.Failure -> s.copy(looking = false, error = r.error.userMessage())
+                    // Something was done meanwhile, and its answer is the newer one.
+                    r is Outcome.Success && s.friends === before -> s.copy(looking = false, friends = r.value)
+                    else -> s.copy(looking = false)
+                }
+            }
+        }
+    }
+
     fun invite() = ask({ repo.invite() }) { copy(invite = it) }
     fun inviteSeen() = _state.update { it.copy(invite = null) }
     fun invited(code: String?) = _state.update { it.copy(invited = code, invitedError = null) }
@@ -259,13 +278,13 @@ fun FriendsScreen(onBack: () -> Unit, onFindPeople: () -> Unit, onOpenPerson: (S
         sky = true,
         top = { PeopleHouseTop(s.friends, house, rank, locked, { id -> picked = runners.firstOrNull { it.id == id } }, vm::invite, onOpenRank) },
         bar = { BackButton(onBack); PageTitle(stringResource(Res.string.tab_people)) },
-        refreshing = s.busy && s.friends != null,
+        refreshing = s.looking && s.friends != null,
         onRefresh = vm::refresh,
     ) {
         s.error?.let { messagePart(UiText.Plain(it), true, vm::dismissError) }
         given?.let { (text, wrong) -> messagePart(text, wrong, { given = null }, key = "given") }
         if (s.friends == null) {
-            if (s.busy) loadingPart() else part(key = "again") { FitSecondaryButton(stringResource(Res.string.action_try_again), vm::refresh, Modifier.fillMaxWidth()) }
+            if (s.looking) loadingPart() else part(key = "again") { FitSecondaryButton(stringResource(Res.string.action_try_again), vm::refresh, Modifier.fillMaxWidth()) }
             return@FitPage
         }
         if (house != null && house.more > 0) part(key = "floors") {

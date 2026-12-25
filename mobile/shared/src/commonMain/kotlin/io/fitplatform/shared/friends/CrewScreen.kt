@@ -93,13 +93,13 @@ fun CrewScreen(onBack: () -> Unit) {
             }
         },
         bar = { BackButton(onBack) },
-        refreshing = s.busy && s.friends != null,
+        refreshing = s.looking && s.friends != null,
         onRefresh = vm::refresh,
     ) {
         s.error?.let { messagePart(UiText.Plain(it), true, vm::dismissError) }
         val friends = s.friends
         if (friends == null) {
-            if (s.busy) loadingPart() else part(key = "again") { FitSecondaryButton(stringResource(Res.string.action_try_again), vm::refresh, Modifier.fillMaxWidth()) }
+            if (s.looking) loadingPart() else part(key = "again") { FitSecondaryButton(stringResource(Res.string.action_try_again), vm::refresh, Modifier.fillMaxWidth()) }
             return@FitPage
         }
         if (crew == null) {

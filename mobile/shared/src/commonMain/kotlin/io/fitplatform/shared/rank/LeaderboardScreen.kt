@@ -104,7 +104,7 @@ fun LeaderboardScreen(onBack: () -> Unit, onOpenPerson: (String) -> Unit, onOpen
         } else {
             val runners = f.friends?.runners
             when {
-                runners == null -> if (f.busy) loadingPart()
+                runners == null -> if (f.looking) loadingPart()
                 runners.size < 2 -> {
                     part(key = "alone") { EmptyState(FitIcons.Medal, stringResource(Res.string.friends_none_title), stringResource(Res.string.friends_none_text)) }
                     part(key = "invite", top = 10.dp) { FitPrimaryButton(stringResource(Res.string.friends_invite), onOpenFriends, Modifier.fillMaxWidth()) }

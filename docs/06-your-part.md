@@ -165,9 +165,3 @@ The drafts in [store/](store/listing.md) stay, in case you change your mind. The
 
 - **A real watch, end to end:** run, then the activity appears in the app with no action from you.
 - **Workouts:** with item 2a or 2b, the workout is on the watch. Run it, and the app matches it step by step.
-- **Startup speed on an Android phone, if you have one and are curious:**
-  1. Connect the phone over USB, with developer options on.
-  2. Start `./gradlew :backend:uiTestServer`.
-  3. Run `adb reverse tcp:8080 tcp:8080`, then `./gradlew :mobile:baselineprofile:connectedBenchmarkReleaseAndroidTest -Pfitplatform.apiBaseUrl=http://localhost:8080/`.
-
-  It compares cold starts with and without the baseline profile ([05-roadmap.md](05-roadmap.md), Phase 7, performance).

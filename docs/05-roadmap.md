@@ -319,6 +319,7 @@ Done: **performance** (backend and app).
 
 - **CI** builds the release APK, so shrinking problems show up in the pull request.
 - **Baseline profile.** The release APK carries one (`mobile/androidApp/src/release/generated/baselineProfiles/`), so a fresh install has the code it needs compiled ahead of time. `:mobile:baselineprofile` makes it: against `:backend:uiTestServer`, it signs in, goes through every tab, a run's page and its charts, makes a plan and opens the pages behind the tabs. It is rerun by hand (`generateBaselineProfile`, about 25 minutes on an emulator) and committed. A separate startup profile lays out the code needed at launch first in the APK.
+- **On a real phone it nearly halves the start:** a cheap one from 2021 with Android 13 needs 0.53 s from a tap to the first frame with the profile and 0.98 s without (25 December 2026, medians of 12 cold starts each).
 - **Measured on the emulator, the profile's gain can't be told from noise.** `StartupBenchmark` times 10 cold starts to the first frame with no compiled code, then with the profile. Medians from two runs:
 
   | Run | No compiled code | With the profile |
@@ -326,7 +327,7 @@ Done: **performance** (backend and app).
   | 1 | 1.31 s | 1.46 s |
   | 2 | 1.44 s | 1.33 s |
 
-  An emulator doesn't run ART like a phone, and the benchmark library reports its numbers as unreliable there. A real phone settles it ([06-your-part.md](06-your-part.md), checks).
+  An emulator doesn't run ART like a phone, and the benchmark library reports its numbers as unreliable there.
 - **Not needed:** a server-side cache for downsampled streams. The app keeps each activity's streams on the device after the first load. Long lists are already lazy.
 
 Done: **silent pushes** (backend and apps; off until the keys exist: [06-your-part.md](06-your-part.md), item 8).
@@ -559,7 +560,6 @@ Done: **Home, Settings, Profile and My account** (backend and app).
 - **Gone:** journeys to cities, segments, rivals, battles, relays, weekly challenges, seasons and their awards, a run through its runner's eyes, the gym's own page (what was lifted last stands in the plan's strength day), bets, the treasure run, birthdays, "Then and now", the easy-day card, the bars for the best hour, "If you raced today", and the device names and Garmin notes ([04-garmin-integration.md](04-garmin-integration.md) §4.7).
 
 Still to do:
-- Performance: record the baseline profile again, with the new pages, and measure it on a real Android phone.
 - Accessibility: a pass by hand with TalkBack and VoiceOver. Every page's words, roles and touch sizes were gone through on an emulator.
 - Compose 1.13 can crash on the iPhone when VoiceOver asks about an element the page has just replaced (CMP-10615, one spot left). Fixed in its main branch: update when a release has it.
 - Languages: a native reader for German and Albanian; workouts' steps as text (see [01-architecture.md](01-architecture.md) §1.6).

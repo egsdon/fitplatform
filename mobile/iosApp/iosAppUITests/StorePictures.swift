@@ -26,7 +26,7 @@ final class StorePictures: XCTestCase {
         tap("first-sign-in")
 
         // Someone without a plan yet.
-        signIn("mila@fitplatform.test")
+        signIn("mila@streethold.test")
         wait("allow-go", 60)
         tap("allow-go")
         answer("Allow While Using App", within: 20)
@@ -35,7 +35,7 @@ final class StorePictures: XCTestCase {
         picture("5-questions")
         signOut()
 
-        signIn("robin@fitplatform.test")
+        signIn("robin@streethold.test")
         wait("calendar-week", 60)
         picture("1-plan")
         tap("tab-Town")

@@ -50,7 +50,7 @@
         android:icon="@mipmap/ic_launcher"
         android:label="Streethold"
         android:supportsRtl="true"
-        android:theme="@style/Theme.FitPlatform">
+        android:theme="@style/Theme.Streethold">
         <activity
             android:name=".MainActivity"
             android:exported="true"
@@ -60,14 +60,14 @@
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
-            <!-- The browser coming back from Garmin's sign-in: fitplatform://integrations/garmin?result=… -->
+            <!-- The browser coming back from Garmin's sign-in: streethold://integrations/garmin?result=… -->
             <intent-filter>
                 <action android:name="android.intent.action.VIEW" />
                 <category android:name="android.intent.category.DEFAULT" />
                 <category android:name="android.intent.category.BROWSABLE" />
-                <data android:scheme="fitplatform" />
+                <data android:scheme="streethold" />
                 <data android:host="integrations" />
-                <!-- An invite opened from its web page: fitplatform://invite/CODE -->
+                <!-- An invite opened from its web page: streethold://invite/CODE -->
                 <data android:host="invite" />
             </intent-filter>
         </activity>

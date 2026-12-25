@@ -1,0 +1,54 @@
+package io.streethold.shared
+
+import io.streethold.contracts.api.ContractsJson
+import io.streethold.contracts.api.CrashReportRequest
+import io.streethold.domain.AppError
+import io.streethold.domain.CrashRepository
+import io.streethold.domain.Outcome
+import kotlin.time.Clock
+import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.IO
+import kotlinx.coroutines.withContext
+import kotlinx.serialization.SerializationException
+
+/** Where the phone keeps what stopped the app, until it is open again. */
+interface CrashFile {
+    fun read(): String?
+    fun write(text: String)
+    fun delete()
+}
+
+/** Sends what stopped the app the last time. */
+class CrashReports(private val file: CrashFile?, private val server: CrashRepository, private val disk: CoroutineDispatcher = Dispatchers.IO) {
+    suspend fun send() {
+        val file = file ?: return
+        val report = withContext(disk) { file.read()?.let(::decode) }
+        val waits = report != null && when ((server.send(report) as? Outcome.Failure)?.error) {
+            AppError.Network, AppError.SessionExpired -> true
+            else -> false
+        }
+        if (!waits) withContext(disk) { file.delete() }
+    }
+
+    private fun decode(json: String): CrashReportRequest? = try {
+        ContractsJson.decodeFromString(CrashReportRequest.serializer(), json)
+    } catch (_: SerializationException) {
+        null
+    }
+
+    companion object {
+        /** What is kept of [error]: its kinds and the places in the code. Its own words may hold something personal. */
+        fun words(error: Throwable, platform: String, version: String, system: String, device: String, places: (Throwable) -> List<String>): String {
+            val chain = generateSequence(error) { it.cause }.take(MAX_CAUSES).toList()
+            val stack = chain.joinToString("\n") { t -> (listOf(kind(t)) + places(t)).joinToString("\n  ") }
+            return ContractsJson.encodeToString(
+                CrashReportRequest.serializer(),
+                CrashReportRequest(platform, version, system, device, Clock.System.now(), kind(chain.last()), stack.take(CrashReportRequest.MAX_STACK)),
+            )
+        }
+
+        private fun kind(t: Throwable) = t::class.simpleName ?: "Throwable"
+        private const val MAX_CAUSES = 5
+    }
+}

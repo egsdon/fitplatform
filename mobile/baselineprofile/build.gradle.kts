@@ -13,7 +13,7 @@ plugins {
 }
 
 android {
-    namespace = "io.fitplatform.baselineprofile"
+    namespace = "io.streethold.baselineprofile"
     compileSdk {
         version = release(libs.versions.android.compileSdk.get().toInt()) { minorApiLevel = 2 }
     }

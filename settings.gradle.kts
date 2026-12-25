@@ -1,4 +1,4 @@
-rootProject.name = "fitplatform"
+rootProject.name = "streethold"
 
 pluginManagement {
     repositories {

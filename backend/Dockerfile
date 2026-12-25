@@ -1,8 +1,8 @@
 # syntax=docker/dockerfile:1
 # The backend as one container, built from source. From the repository root:
-#   docker build -f backend/Dockerfile -t fitplatform-backend .
+#   docker build -f backend/Dockerfile -t streethold-backend .
 # Run it with its settings as environment variables (names and notes in infra/.env.example), e.g.:
-#   docker run --env-file infra/.env -p 8080:8080 -v fitplatform-data:/app/data fitplatform-backend
+#   docker run --env-file infra/.env -p 8080:8080 -v streethold-data:/app/data streethold-backend
 # It needs PostgreSQL (DB_URL). Health: GET /actuator/health.
 # With --target prebuilt it compiles nothing and takes infra/server/dist/backend.jar instead: for servers too small to
 # build on (infra/server/push.sh).
@@ -15,11 +15,11 @@ RUN --mount=type=cache,target=/root/.gradle \
     chmod +x gradlew && ./gradlew :backend:bootJar --no-daemon --console=plain
 
 FROM eclipse-temurin:21-jre AS base
-RUN useradd --system --uid 10001 --home-dir /app fitplatform \
+RUN useradd --system --uid 10001 --home-dir /app streethold \
     && mkdir -p /app/data /app/weather \
-    && chown fitplatform /app/data /app/weather
+    && chown streethold /app/data /app/weather
 WORKDIR /app
-USER fitplatform
+USER streethold
 # Original FIT files, when STORAGE_TYPE is local (the default): mount a volume here so they outlive the
 # container. With more than one server, use S3 storage instead.
 ENV STORAGE_DIR=/app/data/blobs

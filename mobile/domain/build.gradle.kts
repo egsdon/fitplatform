@@ -5,7 +5,7 @@ plugins {
 
 kotlin {
     android {
-        namespace = "io.fitplatform.domain"
+        namespace = "io.streethold.domain"
         // As in androidApp: Compose 1.13 needs the Android 17 SDK at minor level 37.1+ (release builds check it).
         compileSdk {
             version = release(libs.versions.android.compileSdk.get().toInt()) { minorApiLevel = 2 }

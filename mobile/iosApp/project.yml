@@ -4,7 +4,7 @@
 # For your own iPhone with a free Apple ID: install-on-iphone.sh, which uses personal.yml.
 name: iosApp
 options:
-  bundleIdPrefix: io.fitplatform
+  bundleIdPrefix: io.streethold
   deploymentTarget:
     iOS: "16.0"
 settings:
@@ -39,10 +39,10 @@ targets:
         NSBluetoothAlwaysUsageDescription: To read your heart rate strap.
         NSHealthShareUsageDescription: To show your sleep, heart, steps and weight, and the runs your watch recorded.
         NSHealthUpdateUsageDescription: To save the runs you record here.
-        # The browser coming back from Garmin's sign-in: fitplatform://integrations/garmin?result=…
+        # The browser coming back from Garmin's sign-in: streethold://integrations/garmin?result=…
         CFBundleURLTypes:
-          - CFBundleURLName: io.fitplatform.app
-            CFBundleURLSchemes: [fitplatform]
+          - CFBundleURLName: io.streethold.app
+            CFBundleURLSchemes: [streethold]
         APIBaseURL: $(API_BASE_URL)
         # The run on the lock screen: RunActivity.swift, drawn by iosWidgets.
         NSSupportsLiveActivities: true
@@ -57,7 +57,7 @@ targets:
         # for new runs now and then without push: it needs no entitlement, so free Apple IDs have it too.
         # location, audio, bluetooth-central: a run being recorded goes on with the screen off, speaks, and hears the strap.
         UIBackgroundModes: [remote-notification, fetch, location, audio, bluetooth-central]
-        BGTaskSchedulerPermittedIdentifiers: [io.fitplatform.check]
+        BGTaskSchedulerPermittedIdentifiers: [io.streethold.check]
         CADisableMinimumFrameDurationOnPhone: true
         UISupportedInterfaceOrientations:
           - UIInterfaceOrientationPortrait
@@ -73,8 +73,8 @@ targets:
           NSAllowsLocalNetworking: true
     settings:
       base:
-        PRODUCT_BUNDLE_IDENTIFIER: io.fitplatform.app
-        PRODUCT_NAME: FitPlatform
+        PRODUCT_BUNDLE_IDENTIFIER: io.streethold.app
+        PRODUCT_NAME: Streethold
         TARGETED_DEVICE_FAMILY: "1,2"
         # Assets.xcassets: the Android icon's drawing (ic_launcher_foreground.xml), the part a launcher shows.
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
@@ -126,8 +126,8 @@ targets:
     settings:
       base:
         # Apple wants it to begin with the app's.
-        PRODUCT_BUNDLE_IDENTIFIER: io.fitplatform.app.run
-        PRODUCT_NAME: FitPlatformRun
+        PRODUCT_BUNDLE_IDENTIFIER: io.streethold.app.run
+        PRODUCT_NAME: StreetholdRun
         CODE_SIGN_STYLE: Automatic
         SKIP_INSTALL: YES
         TARGETED_DEVICE_FAMILY: "1,2"
@@ -143,7 +143,7 @@ targets:
       - target: iosApp
     settings:
       base:
-        PRODUCT_BUNDLE_IDENTIFIER: io.fitplatform.app.uitests
+        PRODUCT_BUNDLE_IDENTIFIER: io.streethold.app.uitests
         GENERATE_INFOPLIST_FILE: YES
         CODE_SIGN_STYLE: Automatic
         TARGETED_DEVICE_FAMILY: "1,2"

@@ -76,7 +76,7 @@ tasks.processResources {
 tasks.test {
     useJUnitPlatform()
     testLogging { events("failed"); exceptionFormat = org.gradle.api.tasks.testing.logging.TestExceptionFormat.FULL }
-    systemProperty("fitplatform.openapi.file", openApiFile)
+    systemProperty("streethold.openapi.file", openApiFile)
     // A measurement, run only with SPEED=1: left out otherwise, as CI takes a skipped test for a missing one.
     if (providers.environmentVariable("SPEED").orNull != "1") exclude("**/StreetsSpeedTest.class")
 }
@@ -87,9 +87,9 @@ tasks.register<Test>("updateOpenApi") {
     testClassesDirs = sourceSets["test"].output.classesDirs
     classpath = sourceSets["test"].runtimeClasspath
     useJUnitPlatform()
-    filter { includeTestsMatching("io.fitplatform.backend.openapi.OpenApiDocumentTest") }
-    systemProperty("fitplatform.openapi.file", openApiFile)
-    systemProperty("fitplatform.openapi.write", "true")
+    filter { includeTestsMatching("io.streethold.backend.openapi.OpenApiDocumentTest") }
+    systemProperty("streethold.openapi.file", openApiFile)
+    systemProperty("streethold.openapi.write", "true")
     outputs.upToDateWhen { false }
 }
 
@@ -99,5 +99,5 @@ tasks.register<JavaExec>("uiTestServer") {
     group = "verification"
     description = "Runs the backend with test data for the Android and iOS UI smoke tests."
     classpath = sourceSets["test"].runtimeClasspath
-    mainClass.set("io.fitplatform.backend.uitest.UiTestServerKt")
+    mainClass.set("io.streethold.backend.uitest.UiTestServerKt")
 }

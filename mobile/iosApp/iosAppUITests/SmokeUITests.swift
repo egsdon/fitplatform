@@ -4,11 +4,11 @@ import XCTest
 /// (`./gradlew :backend:uiTestServer`, see backend/.../uitest/UiTestServer.kt) on the Mac, which the
 /// simulator reaches at localhost:8080. The Android app runs the same steps in SmokeTest.kt.
 ///
-/// Elements are found by their Compose test tags (io.fitplatform.shared.ui.TestTags), which Compose
+/// Elements are found by their Compose test tags (io.streethold.shared.ui.TestTags), which Compose
 /// passes on to iOS as accessibility identifiers.
 final class SmokeUITests: XCTestCase {
     // The account UiTestServer creates (test data only).
-    private let email = "robin@fitplatform.test"
+    private let email = "robin@streethold.test"
     private let password = "smoke-test-password"
 
     private var app: XCUIApplication!
@@ -191,7 +191,7 @@ final class SmokeUITests: XCTestCase {
         // Delete an account: a new one, so the seeded account is there for the next run.
         signOut()
         tap(tagged("auth-go-register"), waitingFor: "the sign-in screen")
-        let newEmail = "smoke-\(Int(Date().timeIntervalSince1970))@fitplatform.test"
+        let newEmail = "smoke-\(Int(Date().timeIntervalSince1970))@streethold.test"
         tap(tagged("register-name"), waitingFor: "the register screen", audit: true)
         // The username is made from the name: this one's is as new as its email.
         app.typeText("Smoke\(Int(Date().timeIntervalSince1970))")
@@ -378,7 +378,7 @@ final class SmokeUITests: XCTestCase {
         switch issue.auditType {
         case .elementDetection: return issue.element == nil
         case .sufficientElementDescription:
-            return issue.element.map { $0.label.hasSuffix("@fitplatform.test") || !app.frame.intersects($0.frame) } ?? false
+            return issue.element.map { $0.label.hasSuffix("@streethold.test") || !app.frame.intersects($0.frame) } ?? false
         case .hitRegion: return issue.element.map { isCutOff($0.frame) } ?? onlyCutOffButtonsAreSmall()
         default: return false
         }

@@ -26,7 +26,7 @@ for arg in "$@"; do
 done
 [ -n "$SERVER" ] || fail "Usage: install-on-iphone.sh https://<your server>/"
 [[ "$SERVER" =~ ^https://[A-Za-z0-9.-]+(:[0-9]+)?/?$ ]] || fail "That address doesn't look right: $SERVER (it should look like https://example.com/)"
-export FITPLATFORM_API_BASE_URL="${SERVER%/}/"
+export STREETHOLD_API_BASE_URL="${SERVER%/}/"
 
 [ "$(uname)" = Darwin ] || fail "This runs on a Mac: only Xcode can build an iPhone app."
 # The command line tools alone answer too, but can't build for an iPhone.
@@ -88,7 +88,7 @@ cat <<NEXT
 Ready. In Xcode, which opens now:
   1. Menu Xcode > Settings > Accounts (Apple Accounts): add your own Apple ID, with +.
   2. Connect the iPhone with a cable. Tap Trust on it.
-  3. In the list on the left click FitPlatform (the top line), then the target iosApp, then Signing & Capabilities.
+  3. In the list on the left click Streethold (the top line), then the target iosApp, then Signing & Capabilities.
      Under Team, choose your name (Personal Team). Then the same for the target iosWidgets.
   4. At the top of the window, choose your iPhone instead of a simulator, and press the play button.
   5. The iPhone asks for Developer Mode the first time: Settings > Privacy & Security > Developer Mode, then restart it.
@@ -96,7 +96,7 @@ Ready. In Xcode, which opens now:
      Then press play again.
 
 The app works for 7 days, Apple's limit for free accounts. After that, connect the iPhone and press play again in
-  $HERE/FitPlatform.xcodeproj
+  $HERE/Streethold.xcodeproj
 Your training is on your server, so nothing is lost in between.
 NEXT
-if [ "$OPEN" = yes ]; then open FitPlatform.xcodeproj; fi
+if [ "$OPEN" = yes ]; then open Streethold.xcodeproj; fi

@@ -32,6 +32,6 @@ def points(line):
         yield lat / 1e5, lng / 1e5
 
 
-token = call("POST", "/auth/login", {"email": "robin@fitplatform.test", "password": "smoke-test-password"})["accessToken"]
+token = call("POST", "/auth/login", {"email": "robin@streethold.test", "password": "smoke-test-password"})["accessToken"]
 route = call("GET", "/streets/routes?meters=7000&loose=true", token=token)["routes"][0]
 print(" ".join(f"{lat:.5f},{lng:.5f}" for lat, lng in points(route["line"])))

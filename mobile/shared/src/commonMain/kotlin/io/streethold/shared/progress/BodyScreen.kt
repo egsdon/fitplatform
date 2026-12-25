@@ -1,0 +1,375 @@
+package io.streethold.shared.progress
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyListScope
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.LifecycleResumeEffect
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import io.streethold.contracts.api.activity.Sport
+import io.streethold.contracts.api.profile.UnitSystem
+import io.streethold.contracts.api.progress.EasyPaceDto
+import io.streethold.contracts.api.progress.ProgressDto
+import io.streethold.designsystem.EmptyState
+import io.streethold.designsystem.FitBarChart
+import io.streethold.designsystem.FitCard
+import io.streethold.designsystem.FitColors
+import io.streethold.designsystem.FitIcons
+import io.streethold.designsystem.FitLineChart
+import io.streethold.designsystem.FitPage
+import io.streethold.designsystem.FitPrimaryButton
+import io.streethold.designsystem.FitRow
+import io.streethold.designsystem.FitSegments
+import io.streethold.designsystem.FitTone
+import io.streethold.designsystem.LineSeries
+import io.streethold.designsystem.MessageBanner
+import io.streethold.designsystem.RollingText
+import io.streethold.designsystem.RowsCard
+import io.streethold.designsystem.SectionTitle
+import io.streethold.designsystem.SmallNote
+import io.streethold.designsystem.StatGrid
+import io.streethold.designsystem.StatValue
+import io.streethold.designsystem.part
+import io.streethold.domain.inYourLanguage
+import io.streethold.shared.Dates
+import io.streethold.shared.activities.ActivityFormat
+import io.streethold.shared.calendar.TrainingFormat
+import io.streethold.shared.calendar.WorkoutDrafts
+import io.streethold.shared.calendar.WorkoutWords
+import io.streethold.shared.home.InsightGrid
+import io.streethold.shared.home.Insights
+import io.streethold.shared.resolve
+import io.streethold.shared.resources.Res
+import io.streethold.shared.resources.action_try_again
+import io.streethold.shared.resources.count_weeks
+import io.streethold.shared.resources.progress_consistency
+import io.streethold.shared.resources.progress_easy_pace
+import io.streethold.shared.resources.progress_easy_pace_description
+import io.streethold.shared.resources.progress_easy_pace_none
+import io.streethold.shared.resources.progress_easy_pace_note
+import io.streethold.shared.resources.progress_empty_text
+import io.streethold.shared.resources.progress_empty_title
+import io.streethold.shared.resources.progress_error_text
+import io.streethold.shared.resources.progress_error_title
+import io.streethold.shared.resources.progress_faster_than
+import io.streethold.shared.resources.progress_fatigue
+import io.streethold.shared.resources.progress_fatigue_legend
+import io.streethold.shared.resources.progress_fatigue_small
+import io.streethold.shared.resources.progress_fitness
+import io.streethold.shared.resources.progress_fitness_age
+import io.streethold.shared.resources.progress_fitness_legend
+import io.streethold.shared.resources.progress_fitness_small
+import io.streethold.shared.resources.progress_form_small
+import io.streethold.shared.resources.progress_full_weeks
+import io.streethold.shared.resources.progress_hours
+import io.streethold.shared.resources.progress_in_a_row
+import io.streethold.shared.resources.progress_load
+import io.streethold.shared.resources.progress_load_description
+import io.streethold.shared.resources.progress_load_note
+import io.streethold.shared.resources.progress_measure_distance
+import io.streethold.shared.resources.progress_measure_time
+import io.streethold.shared.resources.progress_not_known
+import io.streethold.shared.resources.progress_of
+import io.streethold.shared.resources.progress_offline
+import io.streethold.shared.resources.progress_running
+import io.streethold.shared.resources.progress_runs_in
+import io.streethold.shared.resources.progress_seconds
+import io.streethold.shared.resources.progress_slower_than
+import io.streethold.shared.resources.progress_this_week
+import io.streethold.shared.resources.progress_today
+import io.streethold.shared.resources.progress_your_age
+import io.streethold.shared.resources.progress_your_longest
+import io.streethold.shared.resources.runs_count
+import io.streethold.shared.resources.unit_kilometers_short
+import io.streethold.shared.resources.unit_miles_short
+import io.streethold.shared.resources.you_body
+import io.streethold.shared.ui.BackButton
+import io.streethold.shared.ui.PageTitle
+import io.streethold.shared.ui.TestTags
+import io.streethold.shared.ui.loadingPart
+import kotlin.math.abs
+import kotlin.math.roundToInt
+import kotlinx.datetime.LocalDate
+import org.jetbrains.compose.resources.pluralStringResource
+import org.jetbrains.compose.resources.stringResource
+import org.koin.compose.viewmodel.koinViewModel
+
+/** Body, from You: how much you ran each week, what it did to your fitness, and what your watch says about you. */
+@Composable
+fun BodyScreen(onBack: () -> Unit) {
+    val vm = koinViewModel<ProgressViewModel>()
+    val s by vm.state.collectAsStateWithLifecycle()
+    // Fetched again when you come back to it: a run uploaded meanwhile changes it.
+    var shownBefore by rememberSaveable { mutableStateOf(false) }
+    LifecycleResumeEffect(Unit) {
+        if (shownBefore) vm.refresh() else shownBefore = true
+        onPauseOrDispose { }
+    }
+
+    FitPage(
+        sky = true,
+        top = { ProgressTop(s) },
+        bar = {
+            BackButton(onBack)
+            PageTitle(stringResource(Res.string.you_body))
+        },
+        refreshing = s.loading && s.progress != null,
+        onRefresh = vm::refresh,
+    ) {
+        val p = s.progress
+        if (s.offline) part(key = "offline") { SmallNote(stringResource(Res.string.progress_offline), Modifier.padding(bottom = 12.dp)) }
+        s.error?.takeIf { p != null }?.let { part(key = "error") { MessageBanner(it, Modifier.padding(bottom = 12.dp), isError = true) } }
+        when {
+            p != null -> bodyParts(p, s, vm)
+            s.loading -> loadingPart()
+            else -> part(key = "failed") {
+                EmptyState(
+                    icon = FitIcons.Progress,
+                    title = stringResource(Res.string.progress_error_title),
+                    message = s.error ?: stringResource(Res.string.progress_error_text),
+                    action = { FitPrimaryButton(text = stringResource(Res.string.action_try_again), onClick = vm::refresh) },
+                )
+            }
+        }
+    }
+}
+
+private fun LazyListScope.bodyParts(p: ProgressDto, s: ProgressState, vm: ProgressViewModel) {
+    val none = p.weeks.none { it.runs > 0 }
+    part(key = "total") {
+        if (!none) Total(p, s.measure, s.units)
+        FitSegments(
+            ProgressDto.RANGES.map { it to ProgressFormat.rangeLabel(it).resolve() }, s.weeks, vm::setRange,
+            Modifier.padding(top = if (none) 0.dp else 16.dp), container = FitColors.Top, tag = { TestTags.progressRange(it) },
+        )
+    }
+    val age = p.garminFitnessAge
+    age?.let {
+        part(key = "fitness-age", top = 16.dp) {
+            RowsCard(
+                listOf {
+                    FitRow(
+                        stringResource(Res.string.progress_fitness_age), Modifier.testTag(TestTags.PROGRESS_FITNESS_AGE),
+                        remark = it.age?.let { years -> stringResource(Res.string.progress_your_age, "$years") }, value = ProgressFormat.decimal(it.value),
+                    )
+                },
+            )
+        }
+    }
+    val cards = Insights.of(p, p.asOf, s.profile)
+    if (cards.isNotEmpty()) part(key = "insights", top = 16.dp) { InsightGrid(p, cards) }
+    if (none) {
+        part(key = "empty", top = 12.dp) {
+            EmptyState(
+                icon = FitIcons.Progress,
+                title = stringResource(Res.string.progress_empty_title),
+                message = stringResource(Res.string.progress_empty_text),
+            )
+        }
+        return
+    }
+    part(key = "weeks", top = 12.dp) { FitCard(Modifier.testTag(TestTags.PROGRESS_RUNNING)) { Weeks(p, s, vm) } }
+    part(key = "consistency", top = 30.dp) { Consistency(p) }
+    p.easyPace?.let { e -> part(key = "easy-pace", top = 30.dp) { Column(Modifier.testTag(TestTags.PROGRESS_EASY_PACE)) { EasyPace(e, p.asOf, s.units) } } }
+    part(key = "load", top = 30.dp) { Column(Modifier.testTag(TestTags.PROGRESS_LOAD)) { Load(p, s, vm) } }
+    p.recovery?.let { r ->
+        if (RecoveryFormat.night(r).isNotEmpty() || RecoveryMeasure.RECOVERY.any { m -> r.weeks.count { m.value(it) != null } > 1 }) {
+            part(key = "recovery", top = 30.dp) { Column(Modifier.testTag(TestTags.PROGRESS_RECOVERY)) { Recovery(p, r, s.units) } }
+        }
+        if (hasBody(r)) part(key = "body", top = 30.dp) { Column(Modifier.testTag(TestTags.PROGRESS_BODY)) { Body(p, r, s.units) } }
+    }
+}
+
+@Composable
+private fun Total(p: ProgressDto, measure: VolumeMeasure, units: UnitSystem) {
+    val total = when (measure) {
+        VolumeMeasure.DISTANCE -> ActivityFormat.distanceRound(p.weeks.sumOf { it.meters }, units)
+        VolumeMeasure.TIME -> TrainingFormat.hoursMinutes(p.weeks.sumOf { it.seconds }.roundToInt())
+    }?.resolve().orEmpty()
+    val runs = p.weeks.sumOf { it.runs }
+    Column(Modifier.semantics(mergeDescendants = true) { }) {
+        RollingText(total, style = MaterialTheme.typography.displaySmall)
+        Text(
+            stringResource(Res.string.progress_runs_in, pluralStringResource(Res.plurals.runs_count, runs, runs), ProgressFormat.rangeLabel(p.weeks.size).resolve()),
+            style = MaterialTheme.typography.bodyLarge, color = FitColors.Muted,
+        )
+    }
+}
+
+@Composable
+private fun Weeks(p: ProgressDto, s: ProgressState, vm: ProgressViewModel) {
+    val selected = (s.selectedWeek ?: p.weeks.lastIndex).coerceIn(0, p.weeks.lastIndex)
+    val unit = when {
+        s.measure == VolumeMeasure.TIME -> Res.string.progress_hours
+        s.units == UnitSystem.IMPERIAL -> Res.string.unit_miles_short
+        else -> Res.string.unit_kilometers_short
+    }
+    SectionTitle(stringResource(Res.string.progress_running), remark = stringResource(unit))
+    FitBarChart(
+        values = p.weeks.map { ProgressFormat.volume(it, s.measure, s.units) },
+        selected = selected,
+        onSelect = vm::selectWeek,
+        barDescription = { i -> ProgressFormat.weekDescription(p.weeks[i], s.units, i == p.weeks.lastIndex).resolve() },
+        valueLabel = { ProgressFormat.tick(it).resolve() },
+        xLabels = weekLabels(p),
+    )
+    Text(
+        ProgressFormat.weekDescription(p.weeks[selected], s.units, selected == p.weeks.lastIndex).resolve(),
+        Modifier.padding(top = 10.dp, bottom = 14.dp),
+        style = MaterialTheme.typography.bodyMedium, color = FitColors.Muted,
+    )
+    FitSegments(
+        listOf(
+            VolumeMeasure.DISTANCE to stringResource(Res.string.progress_measure_distance),
+            VolumeMeasure.TIME to stringResource(Res.string.progress_measure_time),
+        ),
+        s.measure, vm::setMeasure, container = FitColors.Top,
+    )
+    p.notes["weeks"]?.let { SmallNote(it.inYourLanguage(), Modifier.padding(top = 10.dp)) }
+}
+
+/** First and middle week's Monday, and this week, so a long range stays readable. */
+@Composable
+internal fun weekLabels(p: ProgressDto): Map<Int, String> =
+    listOf(0, p.weeks.lastIndex / 2).distinct().associateWith { ProgressFormat.shortDate(p.weeks[it].startsOn).resolve() } +
+        (p.weeks.lastIndex to stringResource(Res.string.progress_this_week))
+
+/** A square for each week, green where you ran. */
+@Composable
+private fun Consistency(p: ProgressDto) {
+    val c = p.consistency
+    SectionTitle(stringResource(Res.string.progress_consistency))
+    Column(Modifier.clearAndSetSemantics { }, verticalArrangement = Arrangement.spacedBy(5.dp)) {
+        val columns = if (p.weeks.size > 12) 13 else p.weeks.size
+        p.weeks.withIndex().chunked(columns).forEach { row ->
+            Row(horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+                row.forEach { (i, w) ->
+                    val color = when {
+                        w.runs == 0 -> FitColors.Field
+                        i == p.weeks.lastIndex -> FitColors.Accent
+                        else -> FitColors.Done
+                    }
+                    Spacer(Modifier.weight(1f).height(if (columns > 12) 18.dp else 22.dp).background(color, RoundedCornerShape(7.dp)))
+                }
+            }
+        }
+    }
+    StatGrid(
+        listOf(
+            StatValue(pluralStringResource(Res.plurals.count_weeks, c.currentStreakWeeks, c.currentStreakWeeks), stringResource(Res.string.progress_in_a_row)),
+            StatValue(pluralStringResource(Res.plurals.count_weeks, c.longestStreakWeeks, c.longestStreakWeeks), stringResource(Res.string.progress_your_longest)),
+            StatValue(stringResource(Res.string.progress_of, c.weeksWithRunning, c.fullWeeks), stringResource(Res.string.progress_full_weeks)),
+        ),
+        Modifier.padding(top = 16.dp),
+        style = MaterialTheme.typography.titleLarge,
+    )
+}
+
+/** The pace of easy running month by month, at one heart rate: faster is higher. A finger along it shows a month. */
+@Composable
+private fun EasyPace(e: EasyPaceDto, today: LocalDate, units: UnitSystem) {
+    val months = remember(e, today) { EasyPaceMonths.of(e, today) }
+    var picked by rememberSaveable(e.months.size) { mutableStateOf<Int?>(null) }
+    val at = (picked ?: months.indexOfLast { it.second != null }).coerceIn(months.indices)
+    val (month, point) = months[at]
+    val first = e.months.first()
+    SectionTitle(stringResource(Res.string.progress_easy_pace), remark = Dates.month(month.month).resolve())
+    StatGrid(
+        listOfNotNull(
+            StatValue(point?.let { WorkoutDrafts.paceText(it.secondsPerKm, units) } ?: "–", WorkoutWords.paceUnit(Sport.RUNNING, units).resolve()),
+            point?.takeIf { it != first }?.let {
+                val by = EasyPaceMonths.faster(first.secondsPerKm, it.secondsPerKm, units)
+                val since = Dates.month(first.month.month).resolve()
+                StatValue(stringResource(Res.string.progress_seconds, abs(by)), stringResource(if (by >= 0) Res.string.progress_faster_than else Res.string.progress_slower_than, since))
+            },
+        ),
+    )
+    FitLineChart(
+        series = listOf(LineSeries(stringResource(Res.string.progress_easy_pace), months.map { (_, m) -> m?.let { -it.secondsPerKm.toDouble() } }, FitColors.Accent)),
+        selected = at,
+        onSelect = { picked = it },
+        xLabels = listOf(0, months.lastIndex).associateWith { Dates.shortMonth(months[it].first.month).resolve() },
+        description = stringResource(
+            Res.string.progress_easy_pace_description, WorkoutDrafts.paceText(first.secondsPerKm, units), Dates.month(first.month.month).resolve(),
+            WorkoutDrafts.paceText(e.months.last().secondsPerKm, units), Dates.month(e.months.last().month.month).resolve(),
+        ),
+        modifier = Modifier.padding(top = 14.dp),
+        minSpan = EasyPaceMonths.MIN_SPAN,
+    )
+    SmallNote(if (point == null) stringResource(Res.string.progress_easy_pace_none) else stringResource(Res.string.progress_easy_pace_note, e.fromBpm, e.untilBpm), Modifier.padding(top = 10.dp))
+}
+
+@Composable
+private fun Load(p: ProgressDto, s: ProgressState, vm: ProgressViewModel) {
+    if (p.load.isEmpty()) {
+        SectionTitle(stringResource(Res.string.progress_load))
+        Unknown(p.notes["load"])
+        return
+    }
+    val selected = (s.selectedDay ?: p.load.lastIndex).coerceIn(0, p.load.lastIndex)
+    val point = p.load[selected]
+    val today = stringResource(Res.string.progress_today)
+    SectionTitle(stringResource(Res.string.progress_load), remark = if (selected == p.load.lastIndex) today else ProgressFormat.shortDate(point.date).resolve())
+    StatGrid(
+        listOf(
+            StatValue(ProgressFormat.decimalText(point.fitness).resolve(), stringResource(Res.string.progress_fitness_small), color = FitTone.RUN.text),
+            StatValue(ProgressFormat.decimalText(point.fatigue).resolve(), stringResource(Res.string.progress_fatigue_small), color = FitTone.NIGHT.text),
+            StatValue(ProgressFormat.signedText(point.form).resolve(), stringResource(Res.string.progress_form_small)),
+        ),
+    )
+    Row(Modifier.padding(top = 14.dp, bottom = 6.dp).clearAndSetSemantics { }, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+        Legend(stringResource(Res.string.progress_fitness_legend), FitTone.RUN.line)
+        Legend(stringResource(Res.string.progress_fatigue_legend), FitTone.NIGHT.line)
+    }
+    FitLineChart(
+        series = listOf(
+            LineSeries(stringResource(Res.string.progress_fatigue), p.load.map { it.fatigue }, FitTone.NIGHT.line),
+            LineSeries(stringResource(Res.string.progress_fitness), p.load.map { it.fitness }, FitTone.RUN.line),
+        ),
+        selected = selected,
+        onSelect = vm::selectDay,
+        xLabels = mapOf(0 to ProgressFormat.shortDate(p.load.first().date).resolve(), p.load.lastIndex to today),
+        description = stringResource(Res.string.progress_load_description, ProgressFormat.loadLine(p.load.last()).resolve()),
+    )
+    SmallNote(stringResource(Res.string.progress_load_note), Modifier.padding(top = 10.dp))
+    p.notes["load"]?.let { SmallNote(it.inYourLanguage(), Modifier.padding(top = 6.dp)) }
+}
+
+@Composable
+private fun Legend(name: String, color: Color) {
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        Box(Modifier.size(width = 18.dp, height = 4.dp).background(color, CircleShape))
+        Text(name, style = MaterialTheme.typography.bodySmall, color = FitColors.Muted)
+    }
+}
+
+/** Something the server can't work out yet, and why. */
+@Composable
+private fun Unknown(note: String?) {
+    Text(stringResource(Res.string.progress_not_known), style = MaterialTheme.typography.titleMedium)
+    note?.let { SmallNote(it.inYourLanguage(), Modifier.padding(top = 4.dp)) }
+}

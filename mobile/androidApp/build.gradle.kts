@@ -8,12 +8,12 @@ plugins {
 
 // Backend URL baked into the build. Default: the host machine as seen from the Android emulator.
 // For a USB-connected phone run `adb reverse tcp:8080 tcp:8080` and build with
-//   -Pfitplatform.apiBaseUrl=http://localhost:8080/
+//   -Pstreethold.apiBaseUrl=http://localhost:8080/
 // (debug builds allow plain HTTP only to 10.0.2.2 and localhost; anything else must be HTTPS).
-val apiBaseUrl = providers.gradleProperty("fitplatform.apiBaseUrl").getOrElse("http://10.0.2.2:8080/")
+val apiBaseUrl = providers.gradleProperty("streethold.apiBaseUrl").getOrElse("http://10.0.2.2:8080/")
 
 // Push (docs/06-your-part.md, item 8): the Firebase app's settings, from the google-services.json the Firebase console
-// gives for io.fitplatform.app. Put it next to this file (git-ignores it) or let CI write it from a secret. Without
+// gives for io.streethold.app. Put it next to this file (git-ignores it) or let CI write it from a secret. Without
 // it the app gets no pushes and refreshes when opened, as always. Read here rather than with Google's Gradle plugin,
 // which adds more than these four values.
 class FirebaseSettings(val appId: String, val apiKey: String, val projectId: String, val senderId: String)
@@ -24,8 +24,8 @@ val firebase: FirebaseSettings? = file("google-services.json").takeIf { it.exist
     val project = root["project_info"] as Map<String, Any?>
     val client = (root["client"] as List<Map<String, Any?>>).firstOrNull { c ->
         val info = c["client_info"] as Map<String, Any?>
-        (info["android_client_info"] as Map<String, Any?>)["package_name"] == "io.fitplatform.app"
-    } ?: error("google-services.json has no Android app io.fitplatform.app: add it in the Firebase console and download the file again")
+        (info["android_client_info"] as Map<String, Any?>)["package_name"] == "io.streethold.app"
+    } ?: error("google-services.json has no Android app io.streethold.app: add it in the Firebase console and download the file again")
     FirebaseSettings(
         appId = (client["client_info"] as Map<String, Any?>)["mobilesdk_app_id"] as String,
         apiKey = ((client["api_key"] as List<Map<String, Any?>>).first())["current_key"] as String,
@@ -35,24 +35,24 @@ val firebase: FirebaseSettings? = file("google-services.json").takeIf { it.exist
 }
 
 // Release signing (docs/06-your-part.md, item 3): your own key, kept outside the repository. By default the build reads
-// ~/.fitplatform/signing.properties (storeFile, storePassword, keyAlias, keyPassword); -Pfitplatform.signing=<file>
+// ~/.fitplatform/signing.properties (storeFile, storePassword, keyAlias, keyPassword); -Pstreethold.signing=<file>
 // points elsewhere. `infra/android-signing-key.ps1` makes the key and that file. Without it, release builds are
 // unsigned, as before, and can't be installed. Updates must be signed with the same key: back up that folder.
-val signingFile = providers.gradleProperty("fitplatform.signing").map { file(it) }
+val signingFile = providers.gradleProperty("streethold.signing").map { file(it) }
     .getOrElse(File(System.getProperty("user.home"), ".fitplatform/signing.properties"))
 val releaseSigning: Properties? = signingFile.takeIf { it.exists() }?.let { f ->
     Properties().apply { f.inputStream().use { load(it) } }
 }
 
 android {
-    namespace = "io.fitplatform.android"
+    namespace = "io.streethold.android"
     // Compose 1.13 / Material3 1.5 need the Android 17 SDK at minor level 37.1+.
     compileSdk {
         version = release(libs.versions.android.compileSdk.get().toInt()) { minorApiLevel = 2 }
     }
 
     defaultConfig {
-        applicationId = "io.fitplatform.app"
+        applicationId = "io.streethold.app"
         minSdk = libs.versions.android.minSdk.get().toInt()
         targetSdk = libs.versions.android.targetSdk.get().toInt()
         versionCode = 3

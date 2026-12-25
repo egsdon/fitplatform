@@ -36,7 +36,7 @@ can be looked at on a phone before any page uses them.
 
 ## Files
 
-| File in `mobile/designsystem/src/commonMain/kotlin/io/fitplatform/designsystem/` | What it does |
+| File in `mobile/designsystem/src/commonMain/kotlin/io/streethold/designsystem/` | What it does |
 |---|---|
 | `TownColors.kt` | Whose is what, by colour |
 | `SignType.kt` | The lettering of signs and large numbers |
@@ -54,7 +54,7 @@ Tests go beside those of today, in `commonTest`.
 **Files:**
 - Create: `TownColors.kt`, `SignType.kt`, `composeResources/font/barlow_semi_condensed_semibold.ttf` and `_bold.ttf`,
   `mobile/designsystem/licenses/BarlowSemiCondensed-OFL.txt`
-- Modify: `mobile/shared/src/commonMain/kotlin/io/fitplatform/shared/streets/TerritoryScreen.kt:216`
+- Modify: `mobile/shared/src/commonMain/kotlin/io/streethold/shared/streets/TerritoryScreen.kt:216`
 - Test: `TownColorsTest.kt`
 
 **Interfaces:**

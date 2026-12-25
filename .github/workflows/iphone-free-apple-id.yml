@@ -36,22 +36,22 @@ jobs:
         # No Android SDK and no Java of its own, as on an ordinary Mac.
         run: |
           env -u ANDROID_HOME -u ANDROID_SDK_ROOT -u ANDROID_NDK_HOME -u JAVA_HOME \
-            mobile/iosApp/install-on-iphone.sh --no-open https://fitplatform.example.test
+            mobile/iosApp/install-on-iphone.sh --no-open https://streethold.example.test
       - name: Build it for an iPhone, unsigned
         run: |
           env -u ANDROID_HOME -u ANDROID_SDK_ROOT -u ANDROID_NDK_HOME -u JAVA_HOME \
-            xcodebuild -project mobile/iosApp/FitPlatform.xcodeproj -scheme FitPlatform -configuration Release \
+            xcodebuild -project mobile/iosApp/Streethold.xcodeproj -scheme Streethold -configuration Release \
               -destination generic/platform=iOS -derivedDataPath build/iphone CODE_SIGNING_ALLOWED=NO build
       - name: Check what came out
         run: |
-          app=build/iphone/Build/Products/Release-iphoneos/FitPlatform.app
+          app=build/iphone/Build/Products/Release-iphoneos/Streethold.app
           value() { /usr/libexec/PlistBuddy -c "Print :$1" "$app/Info.plist"; }
-          du -sh "$app"; lipo -archs "$app/FitPlatform"
-          [ "$(lipo -archs "$app/FitPlatform")" = arm64 ]
-          [ "$(value APIBaseURL)" = https://fitplatform.example.test/ ]
-          [ "$(value CFBundleIdentifier)" = io.fitplatform.app.personal ]
+          du -sh "$app"; lipo -archs "$app/Streethold"
+          [ "$(lipo -archs "$app/Streethold")" = arm64 ]
+          [ "$(value APIBaseURL)" = https://streethold.example.test/ ]
+          [ "$(value CFBundleIdentifier)" = io.streethold.app.personal ]
           # The run on the lock screen: an extension, whose ID must begin with the app's.
-          [ "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$app/PlugIns/FitPlatformRun.appex/Info.plist")" = io.fitplatform.app.personal.run ]
+          [ "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$app/PlugIns/StreetholdRun.appex/Info.plist")" = io.streethold.app.personal.run ]
           # Without an icon the iPhone shows a blank one with grid lines.
           [ "$(value CFBundleIcons:CFBundlePrimaryIcon:CFBundleIconName)" = AppIcon ]
           xcrun assetutil --info "$app/Assets.car" | grep '"Name" : "AppIcon"'
@@ -60,19 +60,19 @@ jobs:
           plutil -p mobile/iosApp/iosApp/iosApp.entitlements
           if grep -q aps-environment mobile/iosApp/iosApp/iosApp.entitlements; then exit 1; fi
           # The play button installs the Release build.
-          grep -A3 '<LaunchAction' mobile/iosApp/FitPlatform.xcodeproj/xcshareddata/xcschemes/FitPlatform.xcscheme | grep 'buildConfiguration = "Release"'
+          grep -A3 '<LaunchAction' mobile/iosApp/Streethold.xcodeproj/xcshareddata/xcschemes/Streethold.xcscheme | grep 'buildConfiguration = "Release"'
       - name: Pack it
         run: |
           mkdir -p build/ipa/Payload
-          cp -R build/iphone/Build/Products/Release-iphoneos/FitPlatform.app build/ipa/Payload/
+          cp -R build/iphone/Build/Products/Release-iphoneos/Streethold.app build/ipa/Payload/
           # As text, so the Windows script can put the server's address in.
-          plutil -convert xml1 build/ipa/Payload/FitPlatform.app/Info.plist
-          (cd build/ipa && zip -qry FitPlatform-unsigned.ipa Payload)
-          ls -lh build/ipa/FitPlatform-unsigned.ipa
+          plutil -convert xml1 build/ipa/Payload/Streethold.app/Info.plist
+          (cd build/ipa && zip -qry Streethold-unsigned.ipa Payload)
+          ls -lh build/ipa/Streethold-unsigned.ipa
       - uses: actions/upload-artifact@v4
         with:
-          name: FitPlatform-unsigned
-          path: build/ipa/FitPlatform-unsigned.ipa
+          name: Streethold-unsigned
+          path: build/ipa/Streethold-unsigned.ipa
           if-no-files-found: error
           compression-level: 0
           retention-days: 30
@@ -85,17 +85,17 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
-        with: { name: FitPlatform-unsigned, path: ipa }
+        with: { name: Streethold-unsigned, path: ipa }
       - name: Put an address in
         shell: powershell
         run: |
-          mobile\iosApp\iphone-from-windows.ps1 https://runs.example.test -Ipa ipa\FitPlatform-unsigned.ipa
+          mobile\iosApp\iphone-from-windows.ps1 https://runs.example.test -Ipa ipa\Streethold-unsigned.ipa
           Add-Type -AssemblyName System.IO.Compression.FileSystem
-          $before = [IO.Compression.ZipFile]::OpenRead((Resolve-Path ipa\FitPlatform-unsigned.ipa).Path)
-          $after = [IO.Compression.ZipFile]::OpenRead((Resolve-Path build\FitPlatform.ipa).Path)
+          $before = [IO.Compression.ZipFile]::OpenRead((Resolve-Path ipa\Streethold-unsigned.ipa).Path)
+          $after = [IO.Compression.ZipFile]::OpenRead((Resolve-Path build\Streethold.ipa).Path)
           $names = { param($z) ($z.Entries | ForEach-Object { "$($_.FullName) $(if ($_.Name -ne 'Info.plist') { $_.Length })" } | Sort-Object) -join "`n" }
           if ((& $names $before) -ne (& $names $after)) { throw 'Other files changed too.' }
-          $reader = New-Object IO.StreamReader($after.GetEntry('Payload/FitPlatform.app/Info.plist').Open())
+          $reader = New-Object IO.StreamReader($after.GetEntry('Payload/Streethold.app/Info.plist').Open())
           $plist = [xml]($reader.ReadToEnd() -replace '<!DOCTYPE[^>]*>', '')
           $at = @($plist.plist.dict.ChildNodes | ForEach-Object { $_.InnerText })
           if ($at[[array]::IndexOf($at, 'APIBaseURL') + 1] -ne 'https://runs.example.test/') { throw 'The address is not in the app.' }

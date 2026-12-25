@@ -1,30 +1,30 @@
 # The app for your own iPhone, installed from a Mac with a free Apple ID. install-on-iphone.sh generates
-# FitPlatform.xcodeproj from this and sets FITPLATFORM_API_BASE_URL. It's project.yml with three differences:
+# Streethold.xcodeproj from this and sets STREETHOLD_API_BASE_URL. It's project.yml with three differences:
 # - no push entitlement, which free accounts can't sign; the app refreshes when it's opened instead;
-# - its own app ID, so io.fitplatform.app stays free for the Apple Developer Program;
+# - its own app ID, so io.streethold.app stays free for the Apple Developer Program;
 # - the Run button installs the fast Release build, which talks to your server.
 include:
   - path: project.yml
-name: FitPlatform
+name: Streethold
 targets:
   iosApp:
     settings:
       base:
-        PRODUCT_BUNDLE_IDENTIFIER: io.fitplatform.app.personal
+        PRODUCT_BUNDLE_IDENTIFIER: io.streethold.app.personal
       configs:
         Debug:
-          API_BASE_URL: ${FITPLATFORM_API_BASE_URL}
+          API_BASE_URL: ${STREETHOLD_API_BASE_URL}
         Release:
-          API_BASE_URL: ${FITPLATFORM_API_BASE_URL}
+          API_BASE_URL: ${STREETHOLD_API_BASE_URL}
     entitlements:
       properties:REPLACE:
         com.apple.developer.healthkit: true
   iosWidgets:
     settings:
       base:
-        PRODUCT_BUNDLE_IDENTIFIER: io.fitplatform.app.personal.run
+        PRODUCT_BUNDLE_IDENTIFIER: io.streethold.app.personal.run
 schemes:
-  FitPlatform:
+  Streethold:
     build:
       targets:
         iosApp: all

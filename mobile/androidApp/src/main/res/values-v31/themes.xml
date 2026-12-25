@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <style name="Theme.FitPlatform" parent="Theme.FitPlatform.Base">
+    <style name="Theme.Streethold" parent="Theme.Streethold.Base">
         <item name="android:windowBackground">@color/ground</item>
         <item name="android:windowSplashScreenBackground">@color/ground</item>
         <item name="android:windowSplashScreenAnimatedIcon">@drawable/opening_sign</item>

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Sets up a fresh Ubuntu server for FitPlatform, once, as root. push.sh runs it from your own computer, and is the way for
+# Sets up a fresh Ubuntu server for Streethold, once, as root. push.sh runs it from your own computer, and is the way for
 # a server with less than 3 GB of memory. On a larger one, this works too:
 #   curl -fsSL https://raw.githubusercontent.com/egsdon/fitplatform/main/infra/server/setup.sh | \
 #     DOMAIN=fit.example.com OWNER_EMAIL=you@example.com bash

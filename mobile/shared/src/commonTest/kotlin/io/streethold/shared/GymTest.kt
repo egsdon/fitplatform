@@ -1,0 +1,125 @@
+package io.streethold.shared
+
+import io.streethold.contracts.api.activity.Sport
+import io.streethold.contracts.api.gym.GymExerciseDto
+import io.streethold.contracts.api.gym.GymSessionDto
+import io.streethold.contracts.api.gym.GymSetDto
+import io.streethold.contracts.api.gym.WatchSetDto
+import io.streethold.contracts.api.profile.UnitSystem
+import io.streethold.domain.AppError
+import io.streethold.domain.GymRepository
+import io.streethold.domain.Outcome
+import io.streethold.shared.gym.Gym
+import io.streethold.shared.gym.GymDrafts
+import io.streethold.shared.gym.GymEditViewModel
+import io.streethold.shared.gym.GymFormat
+import kotlin.test.AfterTest
+import kotlin.test.BeforeTest
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
+import kotlin.time.Instant
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
+import kotlinx.coroutines.test.resetMain
+import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.test.setMain
+import kotlinx.datetime.TimeZone
+
+@OptIn(ExperimentalCoroutinesApi::class)
+class GymTest {
+    private class FakeGym(vararg sessions: GymSessionDto) : GymRepository {
+        val logs = MutableStateFlow<List<GymSessionDto>?>(sessions.toList())
+        var watch: Outcome<List<WatchSetDto>> = Outcome.Success(emptyList())
+        var fail: AppError? = null
+        val saved = mutableListOf<List<GymExerciseDto>>()
+        override fun observe(): Flow<List<GymSessionDto>?> = logs
+        override suspend fun refresh(): Outcome<Unit> = Outcome.Success(Unit)
+        override suspend fun save(activityId: String, exercises: List<GymExerciseDto>): Outcome<Unit> {
+            fail?.let { return Outcome.Failure(it) }
+            saved += exercises
+            return Outcome.Success(Unit)
+        }
+        override suspend fun watchSets(activityId: String) = watch
+    }
+
+    private val utc = TimeZone.UTC
+    private fun set(reps: Int, kg: Double? = null) = GymSetDto(reps, kg)
+    private fun session(id: String, at: String, vararg e: GymExerciseDto) = GymSessionDto(id, Instant.parse(at), e.toList())
+    private fun gymDay(id: String, at: String) = aRun(id, at, Sport.STRENGTH)
+
+    @BeforeTest
+    fun setUp() = Dispatchers.setMain(UnconfinedTestDispatcher())
+
+    @AfterTest
+    fun tearDown() = Dispatchers.resetMain()
+
+    @Test
+    fun the_watchs_sets_in_a_row_become_one_exercise() {
+        val draft = Gym.draft(listOf(WatchSetDto(35, 10, null, "Bench press"), WatchSetDto(30, 8, null, "Bench press"), WatchSetDto(33, 12), WatchSetDto(45), WatchSetDto(30, 9, null, "Bench press")))
+        assertEquals(listOf("Bench press", null, "Bench press"), draft.map { it.name })
+        assertEquals(listOf(set(10), set(8)), draft[0].sets)
+        assertEquals(listOf(set(12), GymSetDto(seconds = 45)), draft[1].sets, "time only where nothing was counted")
+    }
+
+    @Test
+    fun the_last_time_of_a_lift_is_the_one_before_that_day() {
+        val sessions = listOf(
+            session("b", "2026-12-10T17:00:00Z", GymExerciseDto("bench press", listOf(set(5, 65.0), set(8, 60.0))), GymExerciseDto("Pull-ups", listOf(set(9)))),
+            session("a", "2026-12-03T17:00:00Z", GymExerciseDto("Bench press", listOf(set(10, 60.0), set(4, 70.0))), GymExerciseDto("Plank", listOf(GymSetDto(seconds = 60)))),
+        )
+        assertEquals(listOf(set(10, 60.0), set(4, 70.0)), Gym.lastTimes(sessions, Instant.parse("2026-12-10T17:00:00Z"))["bench press"], "before that day, not on it")
+    }
+
+    @Test
+    fun weights_are_shown_and_picked_in_either_unit() {
+        assertEquals(listOf("60", "62.5", "11.25", "0"), listOf(60.0, 62.5, 11.25, 0.0).map(GymFormat::number))
+        assertEquals(62 to 50, GymFormat.onWheels(62.5, UnitSystem.METRIC))
+        val kg = GymFormat.kg(135.5, UnitSystem.IMPERIAL)
+        assertEquals(135 to 50, GymFormat.onWheels(kg, UnitSystem.IMPERIAL))
+        assertEquals("135.5", GymFormat.number(GymFormat.shown(kg, UnitSystem.IMPERIAL)))
+        assertEquals(0 to 0, GymFormat.onWheels(null, UnitSystem.METRIC))
+    }
+
+    @Test
+    fun writing_a_session_down_starts_from_the_watch_and_is_kept_until_saved() = runTest {
+        val gym = FakeGym(session("old", "2026-12-03T17:00:00Z", GymExerciseDto("Bench press", listOf(set(10, 60.0)))))
+        gym.watch = Outcome.Success(listOf(WatchSetDto(35, 10, null, "Bench press"), WatchSetDto(35, 8, null, "Bench press"), WatchSetDto(35, 12), WatchSetDto(35, 11)))
+        val activities = FakeActivities(gymDay("g", "2026-12-10T17:00:00Z"))
+        val drafts = GymDrafts()
+        fun open() = GymEditViewModel("g", gym, activities, YearProfiles(), drafts, utc)
+        val vm = open()
+        val (bench, unknown) = vm.state.value.exercises
+        assertEquals(listOf(set(10, 60.0)), vm.state.value.lastTime(bench))
+        assertTrue(vm.state.value.unnamed)
+
+        // The first weight goes to the sets after it; changing it later changes that set alone.
+        vm.setSet(bench.key, 0, set(10, 62.5))
+        vm.setSet(bench.key, 1, set(8, 65.0))
+        vm.addSet(bench.key)
+        assertEquals(listOf(set(10, 62.5), set(8, 65.0), set(8, 65.0)), vm.state.value.exercises[0].sets)
+
+        // The unknown ones were two exercises, the first of them still the bench press.
+        val rest = vm.split(unknown.key, 1)
+        vm.name(unknown.key, "Bench press")
+        assertEquals(listOf("Bench press", null), vm.state.value.exercises.map { it.name })
+        assertEquals(4, vm.state.value.exercises[0].sets.size)
+        assertEquals(rest, vm.state.value.exercises[1].key)
+        assertEquals(vm.state.value.exercises, open().state.value.exercises, "left and opened again")
+
+        gym.fail = AppError.Network
+        vm.save()
+        assertFalse(vm.state.value.saved)
+        assertTrue(vm.state.value.error != null && gym.saved.isEmpty())
+        gym.fail = null
+        vm.save()
+        assertTrue(vm.state.value.saved)
+        assertEquals(listOf("Bench press"), gym.saved.single().map { it.name }, "one without a name isn't saved")
+        assertNull(drafts["g"])
+    }
+}

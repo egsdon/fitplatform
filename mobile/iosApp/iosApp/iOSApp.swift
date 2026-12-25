@@ -13,7 +13,7 @@ struct iOSApp: App {
             // Compose handles status bar, home indicator and keyboard insets itself.
             // Until its first frame, the launch screen's colour.
             ComposeRoot().background(SwiftUI.Color("Ground")).ignoresSafeArea()
-                // App links (fitplatform://…), such as the browser coming back from Garmin's sign-in.
+                // App links (streethold://…), such as the browser coming back from Garmin's sign-in.
                 .onOpenURL { url in _ = AppLinks.shared.handle(url: url.absoluteString) }
         }
     }
@@ -87,7 +87,7 @@ final class AppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCent
 /// The check for new runs in the background (BackgroundCheck): asked for every hour or so; iOS decides when, from how
 /// the phone is used, and may wait longer. Works without push, so also with a free Apple ID.
 enum Checks {
-    static let id = "io.fitplatform.check"
+    static let id = "io.streethold.check"
 
     static func schedule() {
         let request = BGAppRefreshTaskRequest(identifier: id)

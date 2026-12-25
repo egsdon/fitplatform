@@ -1,6 +1,6 @@
 spring:
   application:
-    name: fitplatform-backend
+    name: streethold-backend
   datasource:
     url: ${DB_URL:jdbc:postgresql://localhost:5432/fitplatform}
     username: ${DB_USER:fitplatform}
@@ -18,7 +18,7 @@ spring:
 server:
   port: ${PORT:8080}
 
-fitplatform:
+streethold:
   storage:
     # Original FIT files. local: this server's disk (development, a single server).
     # s3: an S3-compatible bucket (AWS S3, Cloudflare R2, Backblaze B2, SeaweedFS), needed with more than one server.
@@ -97,7 +97,7 @@ fitplatform:
     # An Overpass server, for the streets of a town someone runs in. It is asked once a town, when someone opens its page, with the town's centre.
     base-url: ${STREETS_BASE_URL:https://overpass-api.de}
   plus:
-    # FitPlatform Plus (docs/06-your-part.md, item 10). false: everyone has everything, and nobody can pay.
+    # Streethold Plus (docs/06-your-part.md, item 10). false: everyone has everything, and nobody can pay.
     required: ${PLUS_REQUIRED:false}
     google-credentials-file: ${PLUS_GOOGLE_CREDENTIALS_FILE:}  # a service account's JSON key that may see the app's subscriptions
     google-credentials-json: ${PLUS_GOOGLE_CREDENTIALS_JSON:}  # or its contents
@@ -113,7 +113,7 @@ fitplatform:
       team-id: ${APNS_TEAM_ID:}
       key-file: ${APNS_KEY_FILE:}    # the .p8 file
       key: ${APNS_KEY:}              # or its contents
-      topic: ${APNS_TOPIC:io.fitplatform.app}
+      topic: ${APNS_TOPIC:io.streethold.app}
       environment: ${APNS_ENVIRONMENT:PRODUCTION}  # SANDBOX for builds run from Xcode
 
 management:

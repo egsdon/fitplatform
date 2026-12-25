@@ -7,7 +7,7 @@ plugins {
 
 kotlin {
     android {
-        namespace = "io.fitplatform.designsystem"
+        namespace = "io.streethold.designsystem"
         // As in androidApp: Compose 1.13 needs the Android 17 SDK at minor level 37.1+ (release builds check it).
         compileSdk {
             version = release(libs.versions.android.compileSdk.get().toInt()) { minorApiLevel = 2 }
@@ -38,7 +38,7 @@ kotlin {
 
 // The fonts, both under the SIL Open Font License (licenses/): Outfit for words, Barlow Semi Condensed for signs.
 compose.resources {
-    packageOfResClass = "io.fitplatform.designsystem.resources"
+    packageOfResClass = "io.streethold.designsystem.resources"
     publicResClass = false
     generateResClass = always
 }

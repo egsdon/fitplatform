@@ -6,7 +6,7 @@
 loose streets is good enough, before anything of the redesign is built.
 
 **Architecture:** A test in the backend makes a pretend runner in a real city, finds loops with the server's own
-`RouteFinder`, scores them, and writes the town to a file. A small separate app (`io.fitplatform.trial`) draws that file
+`RouteFinder`, scores them, and writes the town to a file. A small separate app (`io.streethold.trial`) draws that file
 on a tilted MapLibre map, moves the camera by itself, and logs how many frames it drew. The results decide how the town
 is drawn. All code here is thrown away.
 
@@ -17,7 +17,7 @@ is drawn. All code here is thrown away.
 ## Global Constraints
 
 - Work in a worktree on branch `try/town-on-phone`, made from `origin/main`. **Never push or merge it.**
-- The installed app `io.fitplatform.app` on the phone, its data and the phone's settings are not touched.
+- The installed app `io.streethold.app` on the phone, its data and the phone's settings are not touched.
 - The city is Belgrade, which the tests already use. Never write a real runner's town, name or runs into a file, a
   commit or this plan: the repository is public.
 - Streets come from OpenStreetMap's public server: ask **once**, then use the saved file.
@@ -39,9 +39,9 @@ is drawn. All code here is thrown away.
 
 | File | What it does |
 |---|---|
-| `backend/src/test/kotlin/io/fitplatform/backend/streets/TrialTown.kt` | The city's streets, a pretend runner's last 30 days, and what is loose |
-| `backend/src/test/kotlin/io/fitplatform/backend/streets/LoopTrial.kt` | Scores the loops and writes `town.json` |
-| `backend/src/main/kotlin/io/fitplatform/backend/streets/RouteFinder.kt` | Only if today's search isn't good enough (Task 2) |
+| `backend/src/test/kotlin/io/streethold/backend/streets/TrialTown.kt` | The city's streets, a pretend runner's last 30 days, and what is loose |
+| `backend/src/test/kotlin/io/streethold/backend/streets/LoopTrial.kt` | Scores the loops and writes `town.json` |
+| `backend/src/main/kotlin/io/streethold/backend/streets/RouteFinder.kt` | Only if today's search isn't good enough (Task 2) |
 | `mobile/trial/` | The trial app: `TownFile.kt` reads, `TownMap.kt` draws, `Frames.kt` counts, `TrialActivity.kt` starts |
 | `mobile/trial/measure.ps1` | Runs every variant on the phone and prints one table |
 
@@ -64,7 +64,7 @@ is drawn. All code here is thrown away.
 
 ```bash
 git fetch origin
-git worktree add ../fitplatform-trial -b try/town-on-phone origin/main
+git worktree add ../streethold-trial -b try/town-on-phone origin/main
 ```
 
 In it, write a `local.properties` holding only the `sdk.dir` line of the user's own. Run
@@ -181,8 +181,8 @@ In it, write a `local.properties` holding only the `sdk.dir` line of the user's 
 **Files:**
 - Modify: `settings.gradle.kts` (add `include(":mobile:trial")`)
 - Create: `mobile/trial/build.gradle.kts`, `mobile/trial/src/main/AndroidManifest.xml`, and in
-  `mobile/trial/src/main/kotlin/io/fitplatform/trial/`: `TownFile.kt`, `TownMap.kt`, `Frames.kt`, `TrialActivity.kt`
-- Test: `mobile/trial/src/test/kotlin/io/fitplatform/trial/FramesTest.kt`
+  `mobile/trial/src/main/kotlin/io/streethold/trial/`: `TownFile.kt`, `TownMap.kt`, `Frames.kt`, `TrialActivity.kt`
+- Test: `mobile/trial/src/test/kotlin/io/streethold/trial/FramesTest.kt`
 
 **Interfaces:**
 - Consumes: `town.json` from Task 1.
@@ -203,7 +203,7 @@ In it, write a `local.properties` holding only the `sdk.dir` line of the user's 
 ```
 
 - [x] **Step 2: Set up the module and run the test.** An `android.application` module like `mobile/androidApp`, with the
-  same SDK levels, `applicationId = "io.fitplatform.trial"`, the name "Town trial", the internet permission, and one
+  same SDK levels, `applicationId = "io.streethold.trial"`, the name "Town trial", the internet permission, and one
   build type to use: `release`, not minified, signed with the debug key (a debuggable build is much slower and would
   measure the wrong thing); the unit test runs on `debug`. It depends on `:mobile:designsystem`, `maplibre-compose`, the OpenGL runtime,
   `androidx-activity-compose` and `kotlinx-serialization-json`. Run `./gradlew :mobile:trial:testDebugUnitTest`.
@@ -235,7 +235,7 @@ In it, write a `local.properties` holding only the `sdk.dir` line of the user's 
 
 - [x] **Step 6: Put it on the phone and look.**
   `./gradlew :mobile:trial:installRelease`, then
-  `adb shell am start -n io.fitplatform.trial/.TrialActivity --es variant TOWN --ei seconds 0`, then
+  `adb shell am start -n io.streethold.trial/.TrialActivity --es variant TOWN --ei seconds 0`, then
   `adb exec-out screencap -p > town.png` into the scratch folder. Expected: a tilted city with buildings, glowing
   streets, three signs and the sky. Compare it with the Town page on the design canvas, and fix what looks wrong.
 
@@ -254,7 +254,7 @@ In it, write a `local.properties` holding only the `sdk.dir` line of the user's 
 
 - [x] **Step 1: Write `measure.ps1`.** Without arguments it runs the four variants three times, in turn (not one variant
   three times in a row, so that a warming phone doesn't favour the first), 6 seconds of moving each (standing still is counted in the first round only), and prints the middle
-  value of each number, plus the app's memory from `dumpsys meminfo io.fitplatform.trial`. With `-Long` it runs `TOWN`
+  value of each number, plus the app's memory from `dumpsys meminfo io.streethold.trial`. With `-Long` it runs `TOWN`
   once for 180 seconds and prints the first and the last 20 seconds. It stops with a clear message when no phone, or more
   than one, is connected. The phone's screen must be on and unlocked: it says so and waits.
 
@@ -300,8 +300,8 @@ In it, write a `local.properties` holding only the `sdk.dir` line of the user's 
   the tilt, zoom and building height that worked; under "Left to the builder", take out what is now settled. State what
   wasn't tried: an iPhone, and battery use.
 
-- [x] **Step 4: Clean up, once the user says so:** `adb uninstall io.fitplatform.trial`,
-  `git worktree remove ../fitplatform-trial`, `git branch -D try/town-on-phone`.
+- [x] **Step 4: Clean up, once the user says so:** `adb uninstall io.streethold.trial`,
+  `git worktree remove ../streethold-trial`, `git branch -D try/town-on-phone`.
 
 ---
 

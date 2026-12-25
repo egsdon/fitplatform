@@ -34,12 +34,12 @@ val englishTextForTests by tasks.registering {
             }
         }
         fun lit(text: String) = "\"" + text.replace("\\", "\\\\").replace("\"", "\\\"").replace("$", "\\$").replace("\n", "\\n") + "\""
-        val file = out.get().file("io/fitplatform/shared/EnglishStrings.kt").asFile
+        val file = out.get().file("io/streethold/shared/EnglishStrings.kt").asFile
         file.parentFile.mkdirs()
         file.writeText(
             buildString {
                 appendLine("// Made by the englishTextForTests task from src/commonMain/composeResources/values/*.xml.")
-                appendLine("package io.fitplatform.shared")
+                appendLine("package io.streethold.shared")
                 appendLine()
                 appendLine("internal object EnglishStrings {")
                 appendLine("    val strings: Map<String, String> = mapOf(")
@@ -61,7 +61,7 @@ val englishTextForTests by tasks.registering {
 
 kotlin {
     android {
-        namespace = "io.fitplatform.shared"
+        namespace = "io.streethold.shared"
         // As in androidApp: Compose 1.13 needs the Android 17 SDK at minor level 37.1+ (release builds check it).
         compileSdk {
             version = release(libs.versions.android.compileSdk.get().toInt()) { minorApiLevel = 2 }
@@ -127,7 +127,7 @@ kotlin {
 // The app's text, in src/commonMain/composeResources/values*/strings.xml (see docs/01-architecture.md, "Text and
 // languages"). The generated Res class stays inside this module.
 compose.resources {
-    packageOfResClass = "io.fitplatform.shared.resources"
+    packageOfResClass = "io.streethold.shared.resources"
     publicResClass = false
     generateResClass = always
 }

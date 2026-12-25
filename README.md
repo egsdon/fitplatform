@@ -1,6 +1,6 @@
 # Streethold
 
-The code, its packages and the server still go by its first name, FitPlatform.
+Its first name was FitPlatform. A server set up then keeps it in its folders and database, and so do the key files.
 
 Running and training app for Android and iOS (Kotlin Multiplatform + Compose Multiplatform) with a Kotlin/Spring Boot backend. Design documents are in [docs/](docs/README.md).
 
@@ -41,7 +41,7 @@ Running and training app for Android and iOS (Kotlin Multiplatform + Compose Mul
    docker compose -f infra/docker-compose.yml --env-file infra/.env up -d
    ```
 
-   Or with an installed PostgreSQL: create a `fitplatform` database and a user that owns it.
+   Or with an installed PostgreSQL: create a `streethold` database and a user that owns it.
 
 2. Generate a JWT signing secret (at least 32 random bytes, base64):
 
@@ -64,8 +64,8 @@ Running and training app for Android and iOS (Kotlin Multiplatform + Compose Mul
 `backend/Dockerfile` builds the backend from source into one image (no Android SDK needed). Its settings are the same environment variables, listed in `infra/.env.example`:
 
 ```powershell
-docker build -f backend/Dockerfile -t fitplatform-backend .
-docker run --env-file infra/.env -p 8080:8080 -v fitplatform-data:/app/data fitplatform-backend
+docker build -f backend/Dockerfile -t streethold-backend .
+docker run --env-file infra/.env -p 8080:8080 -v streethold-data:/app/data streethold-backend
 ```
 
 Inside a container, `localhost` is the container itself: point `DB_URL` at the database's own address (`host.docker.internal` for one on your computer). The volume keeps uploaded files when they are stored locally. CI builds the image on every change and checks that it starts and creates an account.
@@ -100,7 +100,7 @@ Start an emulator, then:
 The debug build talks to `http://10.0.2.2:8080/`, which is your computer as seen from the emulator. For a phone on USB, forward the port and point the build at localhost:
 
 ```powershell
-adb reverse tcp:8080 tcp:8080; ./gradlew :mobile:androidApp:installDebug "-Pfitplatform.apiBaseUrl=http://localhost:8080/"
+adb reverse tcp:8080 tcp:8080; ./gradlew :mobile:androidApp:installDebug "-Pstreethold.apiBaseUrl=http://localhost:8080/"
 ```
 
 ## Run the iOS app (macOS)
@@ -121,7 +121,7 @@ For your own iPhone with a free Apple ID, run `mobile/iosApp/install-on-iphone.s
 ./gradlew :backend:updateOpenApi   # after an API change: rewrites backend/openapi.json, then commit it
 ```
 
-The S3 storage tests need an S3-compatible server and are skipped without one. To run them, start the `docker compose` stack above and first set `$env:FITPLATFORM_TEST_S3_ENDPOINT = "http://localhost:8333"`.
+The S3 storage tests need an S3-compatible server and are skipped without one. To run them, start the `docker compose` stack above and first set `$env:STREETHOLD_TEST_S3_ENDPOINT = "http://localhost:8333"`.
 
 ```powershell
 ./gradlew :mobile:domain:testAndroidHostTest :mobile:data:testAndroidHostTest :mobile:designsystem:testAndroidHostTest :mobile:shared:testAndroidHostTest

@@ -250,7 +250,7 @@ async function save() {
   const lines = [['Name', 'Email', 'Joined', 'Last seen', 'Activities', 'Admin', 'Closed', 'Plus until'],
     ...people.map(p => [p.name, p.email, p.joinedAt, p.lastSeenAt, p.activities, p.admin ? 'yes' : '', p.shutOut ? 'yes' : '', p.plusPaidUntil || p.plusGiftUntil])];
   const url = URL.createObjectURL(new Blob(['\ufeff' + lines.map(l => l.map(cell).join(',')).join('\r\n')], { type: 'text/csv' }));
-  el('a', { href: url, download: 'fitplatform-people.csv' }).click();
+  el('a', { href: url, download: 'streethold-people.csv' }).click();
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 

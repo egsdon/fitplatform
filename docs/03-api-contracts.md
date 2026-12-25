@@ -153,7 +153,7 @@ Every metric carries its provenance, so the UI never presents an estimate as a m
 - Android: an FCM v1 data message with `collapse_key: "sync"` and a day's time to live. iOS: an APNs background notification (`apns-push-type: background`, priority 5, `content-available: 1`), expiring after a day.
 - An address Firebase calls `UNREGISTERED` (404), or Apple calls gone (410, `BadDeviceToken`, `DeviceTokenNotForTopic`), is deleted. One not registered again for 60 days gets no more pushes and is deleted. An account keeps its 10 most recent phones.
 - Signing out stops them: `POST /auth/logout` takes the phone's `pushToken` alongside the refresh token, as the app no longer has an access token by then. Only an address of that account is removed.
-- Each platform is off until the server has its keys (`fitplatform.push.*`); while off, `PUT` answers `204` and keeps nothing.
+- Each platform is off until the server has its keys (`streethold.push.*`); while off, `PUT` answers `204` and keeps nothing.
 - The pacing is per server process and in memory: a push lost to a restart is made up when the app next opens.
 
 ## 3.5 Integrations (Garmin)
@@ -176,7 +176,7 @@ Every metric carries its provenance, so the UI never presents an estimate as a m
 - `POST /integrations/garmin/sync` → `{checked, imported}`: imports the newest activities for up to about 15 seconds. `checked` is false when not connected or when Garmin can't be asked right now.
 - `GET /integrations` also says whether this server is `configured` with Garmin's keys, and when you connected (`connectedAt`). Statuses are `NOT_CONNECTED`, `CONNECTED`, `NEEDS_REAUTH` (a refused token refresh) and `REVOKED_BY_USER`. With OAuth, `capabilities` are both `false` until that tier's API client exists.
 - `POST /integrations/garmin/connect` answers `503 GARMIN_NOT_CONFIGURED` on a server without Garmin's keys.
-- The callback sends the browser to `fitplatform://integrations/garmin?result=connected`, or `?result=error&reason=` with `denied`, `expired` (an unknown, used or 10-minute-old `state`), `exchange_failed`, `provider_error` or `not_configured`.
+- The callback sends the browser to `streethold://integrations/garmin?result=connected`, or `?result=error&reason=` with `denied`, `expired` (an unknown, used or 10-minute-old `state`), `exchange_failed`, `provider_error` or `not_configured`.
 - `DELETE /integrations/garmin` forgets the tokens and keeps imported activities. Calling Garmin's deregistration, `?purge=true`, the history, retry and the webhooks come with Starter access.
 
 ## 3.5.1 intervals.icu (planned workouts to Garmin, `V15`)

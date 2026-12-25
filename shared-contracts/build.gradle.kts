@@ -11,7 +11,7 @@ kotlin {
         compilerOptions { jvmTarget.set(JvmTarget.JVM_21) }
     }
     android {
-        namespace = "io.fitplatform.contracts"
+        namespace = "io.streethold.contracts"
         compileSdk = libs.versions.android.compileSdk.get().toInt()
         minSdk = libs.versions.android.minSdk.get().toInt()
     }

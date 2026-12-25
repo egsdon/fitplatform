@@ -1,0 +1,65 @@
+package io.streethold.shared
+
+import io.streethold.contracts.api.plan.PlanStatus
+import io.streethold.contracts.api.plan.ScheduledWorkoutStatus
+import io.streethold.contracts.api.plan.WorkoutRole
+import io.streethold.domain.Volume
+import io.streethold.shared.home.WeekDone
+import io.streethold.shared.home.WeekTip
+import io.streethold.shared.home.YearReady
+import kotlin.test.AfterTest
+import kotlin.test.BeforeTest
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertNull
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
+import kotlinx.coroutines.test.resetMain
+import kotlinx.coroutines.test.setMain
+import kotlinx.datetime.LocalDate
+import kotlinx.datetime.TimeZone
+import kotlinx.datetime.plus
+
+@OptIn(ExperimentalCoroutinesApi::class)
+class HomeCardsTest {
+    @BeforeTest
+    fun setUp() = Dispatchers.setMain(UnconfinedTestDispatcher())
+
+    @AfterTest
+    fun tearDown() = Dispatchers.resetMain()
+
+    @Test
+    fun the_years_video_is_offered_around_new_year_only() {
+        assertEquals(
+            listOf(null, 2026, 2026, 2026, 2026, null),
+            listOf("2026-12-27", "2026-12-28", "2026-12-31", "2027-01-01", "2027-01-10", "2027-01-11").map { YearReady.yearFor(LocalDate.parse(it)) },
+        )
+        val runs = (1..4).map { aRun("r$it", "2026-0$it-10T10:00:00Z").copy(polyline = "_p~iF~ps|U_ulLnnqC_mqNvxq`@") }
+        val ready = YearReady.of(runs, TimeZone.UTC, LocalDate(2027, 1, 2))
+        assertEquals(YearReady(2026, 22_400.0, 4), ready)
+        assertNull(YearReady.of(runs.take(2), TimeZone.UTC, LocalDate(2027, 1, 2)), "too few for a video")
+        assertNull(YearReady.of(runs, TimeZone.UTC, LocalDate(2027, 2, 2)))
+    }
+
+    private val last = LocalDate(2026, 12, 14)
+    private val done = ScheduledWorkoutStatus.COMPLETED
+    private fun tip(vararg w: Pair<WorkoutRole, ScheduledWorkoutStatus>, ran: Int = 20_000, today: LocalDate = LocalDate(2026, 12, 21)): WeekDone? {
+        val week = week(last, *w.mapIndexed { i, (role, status) -> workout("w$i", LocalDate(2026, 12, 14 + i), status).copy(role = role) }.toTypedArray())
+        return WeekDone.of(week.copy(planned = Volume(7000, 20_000, true), actual = Volume(7000, ran, true)), planSummary, today)
+    }
+
+    @Test
+    fun a_finished_week_is_looked_back_on_until_wednesday_with_one_tip() {
+        val all = tip(WorkoutRole.EASY to done, WorkoutRole.LONG to done)!!
+        assertEquals(listOf(2, 2, 2), listOf(all.number, all.done, all.runs), "the plan's second week")
+        assertEquals(WeekTip.ALL_DONE, all.tip)
+        assertEquals(WeekTip.TOO_MUCH, tip(WorkoutRole.EASY to done, WorkoutRole.LONG to done, ran = 26_000)?.tip)
+        assertEquals(WeekTip.LONG_RUN, tip(WorkoutRole.EASY to done, WorkoutRole.LONG to ScheduledWorkoutStatus.PLANNED)?.tip)
+        assertEquals(WeekTip.MISSED, tip(WorkoutRole.EASY to ScheduledWorkoutStatus.SKIPPED, WorkoutRole.LONG to done)?.tip)
+        assertNull(tip(WorkoutRole.EASY to done, today = LocalDate(2026, 12, 24)), "Thursday: old news")
+        assertNull(tip(WorkoutRole.EASY to done, today = LocalDate(2026, 12, 28)), "another week since")
+        assertNull(tip(), "nothing was planned")
+        assertNull(WeekDone.of(week(last, workout("a", last, done)), planSummary.copy(status = PlanStatus.PAUSED), LocalDate(2026, 12, 21)))
+    }
+}

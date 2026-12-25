@@ -1,0 +1,358 @@
+package io.streethold.shared.friends
+
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.compose.LifecycleResumeEffect
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewModelScope
+import io.streethold.contracts.api.friends.FriendDto
+import io.streethold.contracts.api.friends.FriendRunDto
+import io.streethold.contracts.api.friends.FriendsDto
+import io.streethold.contracts.api.friends.InviteDto
+import io.streethold.contracts.api.friends.LiveCheer
+import io.streethold.contracts.api.friends.LiveRunDto
+import io.streethold.contracts.api.profile.UnitSystem
+import io.streethold.designsystem.FieldError
+import io.streethold.designsystem.FitColors
+import io.streethold.designsystem.FitPage
+import io.streethold.designsystem.FitPrimaryButton
+import io.streethold.designsystem.FitRow
+import io.streethold.designsystem.FitSecondaryButton
+import io.streethold.designsystem.FitSheet
+import io.streethold.designsystem.FitTextButton
+import io.streethold.designsystem.RowsCard
+import io.streethold.designsystem.SmallNote
+import io.streethold.designsystem.part
+import io.streethold.domain.AppError
+import io.streethold.domain.FriendGamesRepository
+import io.streethold.domain.FriendsRepository
+import io.streethold.domain.Outcome
+import io.streethold.domain.ProfileRepository
+import io.streethold.domain.userMessage
+import io.streethold.shared.AppLinks
+import io.streethold.shared.ServerLinks
+import io.streethold.shared.UiText
+import io.streethold.shared.activities.ActivityFormat
+import io.streethold.shared.calendar.ConfirmDialog
+import io.streethold.shared.calendar.dayNumber
+import io.streethold.shared.plus.PlusBook
+import io.streethold.shared.rank.RankBook
+import io.streethold.shared.rank.RankNow
+import io.streethold.shared.record.RunRecorder
+import io.streethold.shared.resolve
+import io.streethold.shared.resources.Res
+import io.streethold.shared.resources.action_try_again
+import io.streethold.shared.resources.board_title
+import io.streethold.shared.resources.crew_title
+import io.streethold.shared.resources.friends_accept
+import io.streethold.shared.resources.friends_code_known
+import io.streethold.shared.resources.friends_invite
+import io.streethold.shared.resources.friends_invited
+import io.streethold.shared.resources.friends_invited_text
+import io.streethold.shared.resources.friends_link_text
+import io.streethold.shared.resources.friends_note
+import io.streethold.shared.resources.friends_remove
+import io.streethold.shared.resources.friends_remove_text
+import io.streethold.shared.resources.friends_remove_title
+import io.streethold.shared.resources.friends_send
+import io.streethold.shared.resources.friends_share_link
+import io.streethold.shared.resources.people_all_floors
+import io.streethold.shared.resources.people_crew
+import io.streethold.shared.resources.people_find
+import io.streethold.shared.resources.person_open
+import io.streethold.shared.resources.plus_give
+import io.streethold.shared.resources.plus_give_ok
+import io.streethold.shared.resources.plus_give_text
+import io.streethold.shared.resources.plus_give_title
+import io.streethold.shared.resources.plus_given
+import io.streethold.shared.resources.privacy_title
+import io.streethold.shared.resources.safety_open
+import io.streethold.shared.resources.tab_people
+import io.streethold.shared.safety.Other
+import io.streethold.shared.safety.SafetySheet
+import io.streethold.shared.ui.BackButton
+import io.streethold.shared.ui.PageTitle
+import io.streethold.shared.ui.TestTags
+import io.streethold.shared.ui.loadingPart
+import io.streethold.shared.ui.messagePart
+import io.streethold.shared.uiText
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
+import org.jetbrains.compose.resources.stringResource
+import org.koin.compose.koinInject
+import org.koin.compose.viewmodel.koinViewModel
+
+data class FriendsState(
+    val friends: FriendsDto? = null,
+    /** Doing what was tapped; the buttons wait for it. */
+    val busy: Boolean = false,
+    /** Looking for news; nothing waits for that. */
+    val looking: Boolean = false,
+    val error: String? = null,
+    /** A code just made, to send. */
+    val invite: InviteDto? = null,
+    /** The code of an invite that was opened and waits for a yes, and why it didn't work. */
+    val invited: String? = null,
+    val invitedError: String? = null,
+    val units: UnitSystem = UnitSystem.METRIC,
+    /** Whether a new crew is being named, and why its name didn't work. */
+    val naming: Boolean = false,
+    val nameError: String? = null,
+    /** What is written under a run didn't work. */
+    val sayError: String? = null,
+    /** A run to race was handed to the recorder: time to go there. */
+    val raceReady: Boolean = false,
+)
+
+class FriendsViewModel(private val repo: FriendsRepository, profiles: ProfileRepository? = null, private val recorder: RunRecorder? = null, private val games: FriendGamesRepository? = null, ranks: RankBook? = null) : ViewModel() {
+    private val _state = MutableStateFlow(FriendsState())
+    val state: StateFlow<FriendsState> = _state.asStateFlow()
+
+    /** What you climb to without friends. */
+    val rank: StateFlow<RankNow?> = ranks?.observe()?.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null) ?: MutableStateFlow(null)
+
+    init {
+        if (profiles != null) viewModelScope.launch { profiles.observe().collect { p -> if (p != null) _state.update { it.copy(units = p.unitSystem) } } }
+    }
+
+    fun refresh() {
+        if (_state.value.looking) return
+        val before = _state.value.friends
+        _state.update { it.copy(looking = true, error = null) }
+        viewModelScope.launch {
+            val r = repo.get()
+            _state.update { s ->
+                when {
+                    r is Outcome.Failure -> s.copy(looking = false, error = r.error.userMessage())
+                    // Something was done meanwhile, and its answer is the newer one.
+                    r is Outcome.Success && s.friends === before -> s.copy(looking = false, friends = r.value)
+                    else -> s.copy(looking = false)
+                }
+            }
+        }
+    }
+
+    fun invite() = ask({ repo.invite() }) { copy(invite = it) }
+    fun inviteSeen() = _state.update { it.copy(invite = null) }
+    fun invited(code: String?) = _state.update { it.copy(invited = code, invitedError = null) }
+    fun remove(id: String) = ask({ repo.remove(id) }) { copy(friends = it) }
+    fun shareRuns(on: Boolean, racing: Boolean? = null) = ask({ repo.shareRuns(on, racing) }) { copy(friends = it) }
+    fun unsay(comment: String) = ask({ repo.unsay(comment) }) { copy(friends = it) }
+    fun saying() = _state.update { it.copy(sayError = null) }
+
+    /** Writes [text] under a run; [done] once it is there. */
+    fun say(runId: String, text: String, done: () -> Unit) {
+        if (_state.value.busy || text.isBlank()) return
+        _state.update { it.copy(busy = true, sayError = null) }
+        viewModelScope.launch {
+            val r = repo.say(runId, text.trim())
+            _state.update { s ->
+                when (r) {
+                    is Outcome.Success -> s.copy(busy = false, friends = r.value)
+                    is Outcome.Failure -> s.copy(busy = false, sayError = (r.error as? AppError.Validation)?.fieldErrors?.get("text") ?: r.error.userMessage())
+                }
+            }
+            if (r is Outcome.Success) done()
+        }
+    }
+
+    /** The next recording races this run. */
+    fun race(run: FriendRunDto) = ask({ repo.ghost(run.id) }) { recorder?.race(it); copy(raceReady = true) }
+    fun raceSeen() = _state.update { it.copy(raceReady = false) }
+    fun cheer(run: FriendRunDto) = ask({ repo.cheer(run.id, !run.cheered) }) { copy(friends = it) }
+    fun crew(id: String?) = ask({ repo.crew(id) }) { copy(friends = it) }
+    fun shout(run: LiveRunDto, cheer: LiveCheer) = play({ shout(run.id, cheer) })
+
+    private fun play(call: suspend FriendGamesRepository.() -> Outcome<FriendsDto>) {
+        val games = games ?: return
+        ask({ games.call() }) { copy(friends = it) }
+    }
+
+    /** How far those out running are now; nothing on the page says that it asks. */
+    suspend fun look() {
+        if (_state.value.busy) return
+        val r = repo.get()
+        if (r is Outcome.Success) _state.update { if (it.busy) it else it.copy(friends = r.value) }
+    }
+
+    fun naming(open: Boolean) = _state.update { it.copy(naming = open, nameError = null) }
+
+    fun startCrew(name: String) {
+        if (_state.value.busy || name.isBlank()) return
+        _state.update { it.copy(busy = true, nameError = null) }
+        viewModelScope.launch {
+            val r = repo.startCrew(name.trim())
+            _state.update { s ->
+                when (r) {
+                    is Outcome.Success -> s.copy(busy = false, friends = r.value, naming = false)
+                    is Outcome.Failure -> s.copy(busy = false, nameError = (r.error as? AppError.Validation)?.fieldErrors?.get("name") ?: r.error.userMessage())
+                }
+            }
+        }
+    }
+
+    fun dismissError() = _state.update { it.copy(error = null) }
+
+    /** Yes to the invite. */
+    fun add() {
+        val code = _state.value.invited ?: return
+        if (_state.value.busy) return
+        _state.update { it.copy(busy = true, invitedError = null) }
+        viewModelScope.launch {
+            val r = repo.add(code)
+            _state.update { s ->
+                when (r) {
+                    is Outcome.Success -> s.copy(busy = false, friends = r.value, invited = null)
+                    is Outcome.Failure -> s.copy(busy = false, invitedError = (r.error as? AppError.Validation)?.fieldErrors?.get("code") ?: r.error.userMessage())
+                }
+            }
+        }
+    }
+
+    private fun <T> ask(call: suspend () -> Outcome<T>, done: FriendsState.(T) -> FriendsState) {
+        if (_state.value.busy) return
+        _state.update { it.copy(busy = true, error = null) }
+        viewModelScope.launch {
+            val r = call()
+            _state.update { s ->
+                when (r) {
+                    is Outcome.Success -> s.copy(busy = false).done(r.value)
+                    is Outcome.Failure -> s.copy(busy = false, error = r.error.userMessage())
+                }
+            }
+        }
+    }
+}
+
+/** You and your friends as one house, and what else there is to do together. */
+@Composable
+fun FriendsScreen(onBack: () -> Unit, onFindPeople: () -> Unit, onOpenPerson: (String) -> Unit, onOpenPrivacy: () -> Unit, onOpenCrew: () -> Unit, onOpenBoard: () -> Unit, onOpenRank: () -> Unit) {
+    val vm = koinViewModel<FriendsViewModel>()
+    val s by vm.state.collectAsStateWithLifecycle()
+    val share = rememberTextSharer()
+    var removing by remember { mutableStateOf<FriendDto?>(null) }
+    var picked by remember { mutableStateOf<FriendDto?>(null) }
+    var other by remember { mutableStateOf<Other?>(null) }
+    val plus = koinInject<PlusBook>()
+    val plusNow by plus.state.collectAsStateWithLifecycle()
+    val locked by plus.locked.collectAsStateWithLifecycle()
+    var giving by remember { mutableStateOf<FriendDto?>(null) }
+    var given by remember { mutableStateOf<Pair<UiText, Boolean>?>(null) }
+    val scope = rememberCoroutineScope()
+    KeepLooking(vm, always = true)
+    LifecycleResumeEffect(Unit) {
+        vm.refresh()
+        onPauseOrDispose { }
+    }
+    val invited by AppLinks.invite.collectAsStateWithLifecycle()
+    LaunchedEffect(invited) {
+        val code = invited ?: return@LaunchedEffect
+        vm.invited(code)
+        AppLinks.inviteTaken()
+    }
+    val runners = s.friends?.runners.orEmpty()
+    val alone = runners.size < 2
+    val rank by vm.rank.collectAsStateWithLifecycle()
+    var allFloors by rememberSaveable { mutableStateOf(false) }
+    val house = remember(s.friends, allFloors) { s.friends?.let { peopleHouse(it, allFloors) } }
+    FitPage(
+        sky = true,
+        top = { PeopleHouseTop(s.friends, house, rank, locked, { id -> picked = runners.firstOrNull { it.id == id } }, vm::invite, onOpenRank) },
+        bar = { BackButton(onBack); PageTitle(stringResource(Res.string.tab_people)) },
+        refreshing = s.looking && s.friends != null,
+        onRefresh = vm::refresh,
+    ) {
+        s.error?.let { messagePart(UiText.Plain(it), true, vm::dismissError) }
+        given?.let { (text, wrong) -> messagePart(text, wrong, { given = null }, key = "given") }
+        if (s.friends == null) {
+            if (s.looking) loadingPart() else part(key = "again") { FitSecondaryButton(stringResource(Res.string.action_try_again), vm::refresh, Modifier.fillMaxWidth()) }
+            return@FitPage
+        }
+        if (house != null && house.more > 0) part(key = "floors") {
+            FitTextButton(stringResource(Res.string.people_all_floors, runners.size), { allFloors = true }, Modifier.fillMaxWidth().testTag(TestTags.ALL_FLOORS))
+        }
+        s.friends?.live.orEmpty().forEach { run -> part(key = "live-${run.id}") { LiveCard(run, s.units, s.busy, vm::shout, Modifier.padding(bottom = 14.dp)) } }
+        if (!alone) part(key = "together", top = 8.dp) {
+            FitSecondaryButton(
+                s.friends?.crew?.let { stringResource(Res.string.people_crew, dayNumber(it.doneM, s.units), ActivityFormat.distanceRound(it.goalM, s.units)?.resolve().orEmpty()) } ?: stringResource(Res.string.crew_title),
+                onOpenCrew, Modifier.fillMaxWidth().testTag(TestTags.OPEN_CREW),
+            )
+        }
+        part(key = "invite", top = 26.dp) {
+            FitPrimaryButton(stringResource(Res.string.friends_invite), vm::invite, Modifier.fillMaxWidth().testTag(TestTags.FRIENDS_INVITE), enabled = !s.busy)
+        }
+        part(key = "more", top = 14.dp) {
+            RowsCard(
+                listOf(
+                    { FitRow(stringResource(Res.string.people_find), Modifier.testTag(TestTags.FIND_PEOPLE), onClick = onFindPeople) },
+                    { FitRow(stringResource(Res.string.board_title), Modifier.testTag(TestTags.OPEN_BOARD), onClick = onOpenBoard) },
+                    { FitRow(stringResource(Res.string.privacy_title), Modifier.testTag(TestTags.OPEN_PRIVACY), onClick = onOpenPrivacy) },
+                ),
+            )
+        }
+        part(key = "note", top = 12.dp) { SmallNote(stringResource(Res.string.friends_note), Modifier.fillMaxWidth(), align = TextAlign.Center) }
+    }
+
+    s.invite?.let { invite ->
+        val text = stringResource(Res.string.friends_share_link, ServerLinks.invite(invite.code))
+        FitSheet(
+            stringResource(Res.string.friends_invite), onDismiss = vm::inviteSeen,
+            buttons = { FitPrimaryButton(stringResource(Res.string.friends_send), { share(text) }, Modifier.weight(1f).testTag(TestTags.FRIENDS_SEND)) },
+        ) {
+            SmallNote(stringResource(Res.string.friends_link_text), Modifier.fillMaxWidth(), align = TextAlign.Center)
+            if (!invite.opensAccount) SmallNote(stringResource(Res.string.friends_code_known), Modifier.fillMaxWidth(), align = TextAlign.Center)
+        }
+    }
+    if (s.invited != null) {
+        FitSheet(
+            stringResource(Res.string.friends_invited), onDismiss = { vm.invited(null) },
+            buttons = { FitPrimaryButton(stringResource(Res.string.friends_accept), vm::add, Modifier.weight(1f).testTag(TestTags.FRIENDS_ADD), loading = s.busy) },
+        ) {
+            s.invitedError.let { wrong -> if (wrong == null) Text(stringResource(Res.string.friends_invited_text)) else FieldError(wrong) }
+        }
+    }
+    picked?.let { f ->
+        FitSheet(f.name, onDismiss = { picked = null }) {
+            FitPrimaryButton(stringResource(Res.string.person_open), { picked = null; onOpenPerson(f.id) }, Modifier.fillMaxWidth().testTag(TestTags.OPEN_PERSON))
+            if (f.id in plusNow?.giveTo.orEmpty()) {
+                FitSecondaryButton(stringResource(Res.string.plus_give), { picked = null; giving = f }, Modifier.fillMaxWidth().padding(top = 8.dp).testTag(TestTags.PLUS_GIVE), container = FitColors.Lifted)
+            }
+            FitSecondaryButton(stringResource(Res.string.friends_remove), { picked = null; removing = f }, Modifier.fillMaxWidth().padding(top = 8.dp), container = FitColors.Lifted)
+            FitTextButton(stringResource(Res.string.safety_open), { picked = null; other = Other(f.id, f.name) }, Modifier.fillMaxWidth().padding(top = 4.dp).testTag(TestTags.SAFETY))
+        }
+    }
+    other?.let { SafetySheet(it, onBlocked = vm::refresh, onDismiss = { other = null }) }
+    giving?.let { f ->
+        ConfirmDialog(
+            stringResource(Res.string.plus_give_title, f.name), stringResource(Res.string.plus_give_text), stringResource(Res.string.plus_give_ok),
+            onConfirm = { scope.launch { given = plus.give(f.id)?.let { UiText.Plain(it.userMessage()) to true } ?: (uiText(Res.string.plus_given, f.name) to false) } },
+            onDismiss = { giving = null },
+        )
+    }
+    removing?.let { f ->
+        ConfirmDialog(
+            stringResource(Res.string.friends_remove_title, f.name), stringResource(Res.string.friends_remove_text), stringResource(Res.string.friends_remove),
+            onConfirm = { vm.remove(f.id) }, onDismiss = { removing = null },
+        )
+    }
+}
+

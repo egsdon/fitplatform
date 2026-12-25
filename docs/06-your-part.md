@@ -77,7 +77,7 @@ Apple itself offers two ways to install your own app: from a Mac with Xcode, or 
 - **Why:** with the program, CI builds the app on GitHub's Macs and uploads it, and Apple's TestFlight app installs it on your iPhone. Testing within your own developer team needs no App Store review. Each build works for 90 days, and CI can make a new one whenever needed.
 - **How:**
   1. Enroll at [developer.apple.com/programs](https://developer.apple.com/programs/) as an individual (USD 99 a year). It needs an Apple ID with two-factor authentication, and Apple can take a day or two to approve.
-  2. Once approved, in [Certificates, Identifiers & Profiles](https://developer.apple.com/account/resources/identifiers/list), register the App ID `io.fitplatform.app`. Then in [App Store Connect](https://appstoreconnect.apple.com), add the app: Apps → + → New App, choosing that App ID. Any name works; nobody else sees it.
+  2. Once approved, in [Certificates, Identifiers & Profiles](https://developer.apple.com/account/resources/identifiers/list), register the App ID `io.streethold.app`. Then in [App Store Connect](https://appstoreconnect.apple.com), add the app: Apps → + → New App, choosing that App ID. Any name works; nobody else sees it.
   3. In App Store Connect, Users and Access → Integrations → App Store Connect API, create a team key with the App Manager role. Download its `.p8` file (Apple offers it once), and note its Key ID and the Issuer ID.
   4. Install TestFlight from the App Store on your iPhone.
 - **Where it goes:** the key file's contents, its Key ID and the Issuer ID go in the repository's GitHub Actions secrets (repository Settings → Secrets and variables → Actions), never in a chat. Tell me when they're there, and your Team ID (Membership details), which isn't secret.
@@ -89,9 +89,9 @@ Apple itself offers two ways to install your own app: from a Mac with Xcode, or 
 - **How it works:** GitHub's Mac builds the app (the workflow "iPhone with a free Apple ID"), `iphone-from-windows.ps1` puts your server's address in, and Sideloadly signs it with an Apple ID and installs it over the cable.
 - **The catch:** Sideloadly isn't made by Apple, and you give it an Apple ID and its password. Use a second, free Apple ID for this, not the one with your photos and payments. Apple's limits for free accounts hold here too: 7 days, and at most 3 such apps on the phone. Sideloadly can renew the app by itself while it runs on this PC.
 - **How:**
-  1. In PowerShell, in the project's folder: `mobile\iosApp\iphone-from-windows.ps1 https://<your server>/`. It writes `build\FitPlatform.ipa`.
+  1. In PowerShell, in the project's folder: `mobile\iosApp\iphone-from-windows.ps1 https://<your server>/`. It writes `build\Streethold.ipa`.
   2. Install Apple's [iTunes](https://www.apple.com/itunes/download/win64) and [iCloud](https://updates.cdn-apple.com/2020/windows/001-39935-20200911-1A70AA56-F448-11EA-8CC0-99D41950005E/iCloudSetup.exe) (these, not the Microsoft Store's: Sideloadly needs them), then [Sideloadly](https://sideloadly.io/). Restart the PC only if Sideloadly doesn't show the iPhone later.
-  3. Connect the iPhone with a cable, open iTunes once, and tap Trust on the iPhone. In Sideloadly choose the iPhone, drop `FitPlatform.ipa` in, enter the Apple ID, leave automatic refreshing on and press Start. "Apple's login server refused the request (HTTP 503)" is Apple's sign-in, not the app: wait 10 minutes and press Start once more.
+  3. Connect the iPhone with a cable, open iTunes once, and tap Trust on the iPhone. In Sideloadly choose the iPhone, drop `Streethold.ipa` in, enter the Apple ID, leave automatic refreshing on and press Start. "Apple's login server refused the request (HTTP 503)" is Apple's sign-in, not the app: wait 10 minutes and press Start once more.
   4. On the iPhone: Settings → General → VPN & Device Management → the Apple ID → Trust. Then Settings → Privacy & Security → Developer Mode → on, and let it restart.
 - **Every 7 days** Sideloadly renews the app by itself when this PC is on and sees the iPhone, over the cable, or over Wi-Fi once that is set up. Otherwise do step 3 again; the app keeps its data as long as it is the same Apple ID.
 - **Checked so far:** the script, on Windows in CI, with the app GitHub's Mac built; and on 20 December 2026 Sideloadly 0.80 signed it and installed it on an iPhone with iOS 26.6.1, where the app signs in and shows today's run.
@@ -146,7 +146,7 @@ Nothing here is needed for you and your friends.
 ## Optional
 
 - **Pushes:** these make the app refresh the moment an activity arrives, instead of when you open it.
-  - Android: a free [Firebase](https://console.firebase.google.com) project with an Android app `io.fitplatform.app`. Its service-account key (JSON) goes on the server (`FCM_CREDENTIALS_FILE`), and its `google-services.json` goes at `mobile/androidApp/google-services.json` when building (git ignores it).
+  - Android: a free [Firebase](https://console.firebase.google.com) project with an Android app `io.streethold.app`. Its service-account key (JSON) goes on the server (`FCM_CREDENTIALS_FILE`), and its `google-services.json` goes at `mobile/androidApp/google-services.json` when building (git ignores it).
   - iPhone: an APNs key (`.p8`) from the Apple Developer account (item 3), with its Key ID and your Team ID (`APNS_KEY_FILE`, `APNS_KEY_ID`, `APNS_TEAM_ID`), and Push Notifications turned on for the App ID.
 - **FIT files from your watch:** real files make good test fixtures. Garmin Connect: an activity's ⚙ menu → Export Original. They hold your GPS tracks and this repository is public, so I'd cut the start and end before committing any, and show you first.
 - **Another language:** a translator. The app's text and formats are in `values/` (`strings.xml`, `formats.xml`), ready for a `values-<language>` folder ([01-architecture.md](01-architecture.md) §1.6).

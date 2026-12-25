@@ -137,7 +137,7 @@ In [pictures/](pictures/), of made-up runners in Copenhagen: `android/` for Goog
 To make them again when the look changes:
 
 1. **iPhone screens:** run the workflow "Store pictures" on GitHub and download what it kept.
-2. **Android screens:** `STORE=1 ./gradlew :backend:uiTestServer`, then the app on an emulator, signed in as `robin@fitplatform.test`.
+2. **Android screens:** `STORE=1 ./gradlew :backend:uiTestServer`, then the app on an emulator, signed in as `robin@streethold.test`.
 3. `python docs/store/make-pictures.py <folder of screens> android` (or `iphone`) puts the words and the sky around them.
 
 ## Still needed from you

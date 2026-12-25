@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Starts or updates FitPlatform from the code next to this script. On the server, to update:
+# Starts or updates Streethold from the code next to this script. On the server, to update:
 #   cd /opt/fitplatform && git pull && infra/server/deploy.sh
 # A server with less than 3 GB of memory can't build the backend: it gets smaller memory limits, and a jar built
 # elsewhere, whose path is JAR. push.sh does all of that from your own computer, for the first run and for updates.
@@ -18,7 +18,7 @@ if [ ! -f "$ENV_FILE" ]; then
   mkdir -p "$(dirname "$ENV_FILE")"
   umask 077
   cat > "$ENV_FILE" <<SETTINGS
-# FitPlatform's settings on this server. Names and notes: infra/.env.example in the repository.
+# Streethold's settings on this server. Names and notes: infra/.env.example in the repository.
 # Never put this file in the repository or a chat.
 DOMAIN=$DOMAIN
 ALLOWED_EMAILS=$OWNER_EMAIL

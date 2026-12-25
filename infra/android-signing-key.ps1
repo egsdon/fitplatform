@@ -19,11 +19,11 @@ $bytes = New-Object byte[] 24
 $password = [Convert]::ToBase64String($bytes) -replace '[+/=]', 'x'
 
 & $keytool -genkeypair -keystore $store -storetype PKCS12 -alias fitplatform -keyalg RSA -keysize 3072 `
-    -validity 10000 -storepass $password -keypass $password -dname "CN=FitPlatform personal" | Out-Null
+    -validity 10000 -storepass $password -keypass $password -dname "CN=Streethold personal" | Out-Null
 if ($LASTEXITCODE -ne 0) { throw "keytool failed" }
 
 @"
-# Release signing for FitPlatform's Android app. Back up this folder; keep it out of any repository.
+# Release signing for Streethold's Android app. Back up this folder; keep it out of any repository.
 storeFile=release.jks
 storePassword=$password
 keyAlias=fitplatform

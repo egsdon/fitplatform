@@ -46,7 +46,7 @@ jobs:
       # Integration tests run against an embedded PostgreSQL (no Docker needed); the S3 storage tests against SeaweedFS.
       - run: ./gradlew :shared-contracts:jvmTest :backend:test
         env:
-          FITPLATFORM_TEST_S3_ENDPOINT: http://localhost:8333
+          STREETHOLD_TEST_S3_ENDPOINT: http://localhost:8333
       - name: Backend test summary
         # The S3 tests skip themselves without a server; make sure they ran here.
         if: always()
@@ -142,7 +142,7 @@ jobs:
       - name: Put a Garmin key on the server, as garmin-key.sh does
         # Garmin itself is never asked here: its address is one where nothing answers.
         run: |
-          echo "FITPLATFORM_GARMIN_PERSONALBASEURL=http://127.0.0.1:9" >> "$ENV_FILE"
+          echo "STREETHOLD_GARMIN_PERSONALBASEURL=http://127.0.0.1:9" >> "$ENV_FILE"
           key='ci-made-up$key/+='
           for _ in 1 2; do
             printf 'GARMIN_PERSONAL_API_KEY=%s\r\n' "$key" | infra/server/garmin-key.sh 2>&1 | tee out.txt || true

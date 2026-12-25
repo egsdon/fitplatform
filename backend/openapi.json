@@ -1,7 +1,7 @@
 {
   "openapi": "3.1.0",
   "info": {
-    "title": "FitPlatform API",
+    "title": "Streethold API",
     "version": "v1",
     "description": "Generated from the backend's code by OpenApiDocumentTest: do not edit by hand, run `./gradlew :backend:updateOpenApi`. Conventions (errors, idempotency, versions, units) are in docs/03-api-contracts.md."
   },
@@ -94,7 +94,7 @@
     },
     {
       "name": "Plus",
-      "description": "FitPlatform Plus, the subscription."
+      "description": "Streethold Plus, the subscription."
     },
     {
       "name": "Profile",
@@ -4136,7 +4136,7 @@
         "tags": [
           "Plus"
         ],
-        "summary": "Whether FitPlatform Plus is unlocked for you",
+        "summary": "Whether Streethold Plus is unlocked for you",
         "description": "`free` on a server that doesn't ask for it, and for its owner. `account` goes to the store with a purchase.",
         "operationId": "plusPlus",
         "responses": {

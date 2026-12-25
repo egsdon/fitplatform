@@ -1,6 +1,6 @@
 # Your own server
 
-FitPlatform for one person on a small cloud server: PostgreSQL, the backend, and Caddy in front of it for HTTPS. The smallest Ubuntu server, with 1 GB of memory, is enough. The database and the backend aren't reachable from outside; only Caddy is, on ports 80 and 443.
+Streethold for one person on a small cloud server: PostgreSQL, the backend, and Caddy in front of it for HTTPS. The smallest Ubuntu server, with 1 GB of memory, is enough. The database and the backend aren't reachable from outside; only Caddy is, on ports 80 and 443.
 
 CI starts this same stack on every change, with the memory limits of a 1 GB server and of a 4 GB one: it checks HTTPS, that nobody signs up without a code, and a backup.
 

@@ -7,7 +7,7 @@ plugins {
 
 kotlin {
     android {
-        namespace = "io.fitplatform.data"
+        namespace = "io.streethold.data"
         // As in androidApp: Compose 1.13 needs the Android 17 SDK at minor level 37.1+ (release builds check it).
         compileSdk {
             version = release(libs.versions.android.compileSdk.get().toInt()) { minorApiLevel = 2 }
@@ -58,7 +58,7 @@ kotlin {
 sqldelight {
     databases {
         create("FitDatabase") {
-            packageName.set("io.fitplatform.data.db")
+            packageName.set("io.streethold.data.db")
         }
     }
 }

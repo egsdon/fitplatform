@@ -1,0 +1,65 @@
+name: Store pictures
+
+# Takes the App Store's pictures on the largest iPhone simulator, of made-up runners (StoreTown.kt), as asked by hand:
+# the steps are in mobile/iosApp/iosAppUITests/StorePictures.swift. The bare screens are kept as an artifact.
+on:
+  workflow_dispatch:
+
+# Reads the code and changes nothing here.
+permissions:
+  contents: read
+
+jobs:
+  iphone:
+    name: iPhone
+    runs-on: macos-15
+    timeout-minutes: 75
+    steps:
+      - uses: actions/checkout@v4
+      - uses: maxim-lobanov/setup-xcode@ed7a3b1fda3918c0306d1b724322adc0b8cc0a90 # v1
+        with: { xcode-version: latest-stable }
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: "21" }
+      - uses: gradle/actions/setup-gradle@ed408507eac070d1f99cc633dbcf757c94c7933a # v4
+      - uses: actions/cache@v4
+        with:
+          path: ~/.konan
+          key: konan-${{ runner.os }}-${{ hashFiles('gradle/libs.versions.toml') }}
+      - name: Generate Xcode project
+        run: brew install xcodegen && cd mobile/iosApp && xcodegen generate
+      - name: Start the test server with the made-up runners
+        env:
+          STORE: "1"
+        run: .github/scripts/start-ui-test-server.sh
+      - name: Take the pictures
+        env:
+          # xcodebuild hands these to the test without the prefix.
+          TEST_RUNNER_STORE: "1"
+          TEST_RUNNER_RUN_SECONDS: "420"
+        run: |
+          device=$(xcrun simctl list devices available --json | jq -r '
+            .devices | to_entries | map(select(.key | contains("iOS"))) | sort_by(.key) | last
+            | .value | map(select(.name | test("^iPhone.*Pro Max"))) | first | .udid')
+          echo "Simulator: $device"
+          xcrun simctl boot "$device"
+          xcode=(-project mobile/iosApp/iosApp.xcodeproj -scheme iosApp -configuration Debug
+                 -destination "id=$device" ARCHS=arm64)
+          xcodebuild "${xcode[@]}" build-for-testing -quiet
+          xcrun simctl bootstatus "$device" -b
+          xcrun simctl status_bar "$device" override --time 19:42 --batteryState discharging --batteryLevel 100 --wifiBars 3 --cellularBars 4
+          round=$(python3 .github/scripts/store-run.py)
+          # Three times round: it is still going when the run starts.
+          xcrun simctl location "$device" start --speed=3.1 --interval=1 $round $round $round
+          xcodebuild "${xcode[@]}" -resultBundlePath build/store.xcresult -only-testing:iosAppUITests/StorePictures test-without-building
+      - name: Take the pictures out of the results
+        if: always()
+        run: xcrun xcresulttool export attachments --path build/store.xcresult --output-path build/store-pictures
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: store-pictures
+          path: |
+            build/store-pictures
+            ui-test-server.log
+          if-no-files-found: ignore
+          retention-days: 7

@@ -272,6 +272,61 @@ object FitFixtures {
         return encode(messages)
     }
 
+    /** A run along [points], a sample every two seconds: [mps] on the whole, a little faster and slower on the way, with a heart rate that rises. */
+    fun along(points: List<Pair<Double, Double>>, start: Instant, mps: Double, hr: Int = 146): ByteArray {
+        val at = points.runningFold(0.0 to points.first()) { (d, a), b -> d + Math.hypot((b.first - a.first) * 111_320, (b.second - a.second) * 111_320 * kotlin.math.cos(Math.toRadians(a.first))) to b }.drop(1)
+        val length = at.last().first
+        val messages = mutableListOf<Mesg>(
+            FileIdMesg().apply {
+                type = File.ACTIVITY
+                manufacturer = Manufacturer.DEVELOPMENT
+                timeCreated = dt(start)
+            },
+        )
+        var t = 0L
+        var d = 0.0
+        var i = 0
+        var climbed = 0.0
+        while (d < length) {
+            while (at[i + 1].first < d) i++
+            val (from, a) = at[i]
+            val (to, b) = at[i + 1]
+            val part = if (to > from) (d - from) / (to - from) else 0.0
+            val v = mps * (1 + 0.06 * kotlin.math.sin(d / 420) + 0.03 * kotlin.math.sin(d / 97))
+            messages += RecordMesg().apply {
+                timestamp = dt(start.plusSeconds(t))
+                distance = d.toFloat()
+                speed = v.toFloat()
+                enhancedAltitude = (altitudeAt(d) / 4).toFloat()
+                heartRate = (hr - 32 * kotlin.math.exp(-t / 150.0) + 14 * d / length + 4 * kotlin.math.sin(d / 420)).toInt().toShort()
+                cadence = 84
+                positionLat = ((a.first + (b.first - a.first) * part) * DEGREES_TO_SEMICIRCLES).toInt()
+                positionLong = ((a.second + (b.second - a.second) * part) * DEGREES_TO_SEMICIRCLES).toInt()
+            }
+            climbed += maxOf(0.0, altitudeAt(d + v * 2) - altitudeAt(d)) / 4
+            t += 2
+            d += v * 2
+        }
+        val end = start.plusSeconds(t)
+        messages += lap(start, end, t.toFloat(), t.toFloat(), length, LapTrigger.SESSION_END)
+        messages += SessionMesg().apply {
+            timestamp = dt(end)
+            startTime = dt(start)
+            sport = Sport.RUNNING
+            subSport = SubSport.GENERIC
+            totalElapsedTime = t.toFloat()
+            totalTimerTime = t.toFloat()
+            totalDistance = length.toFloat()
+            avgHeartRate = (hr + 6).toShort()
+            maxHeartRate = (hr + 18).toShort()
+            avgCadence = 84
+            totalAscent = climbed.toInt()
+            totalCalories = (length / 1000 * 66).toInt()
+            numLaps = 1
+        }
+        return encode(messages)
+    }
+
     private fun altitudeAt(d: Double) = 120 + 12 * kotlin.math.sin(2 * kotlin.math.PI * d / 1800)
 
     /** A point [d] meters along a 2 km loop: two 500 m straights joined by two 500 m half circles. */

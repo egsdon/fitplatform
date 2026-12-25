@@ -23,7 +23,7 @@ class LeaderboardTest {
     @Test
     fun `in the town only friends have their pictures`() {
         val town = TownRankDto("Parma", joined = true, runners = listOf(TownRunnerDto("Stranger", 700, id = "x"), TownRunnerDto("Ana", 600, id = "ana"), TownRunnerDto("Me", 1, you = true, id = "me")))
-        val rows = townRows(town, mine = 650, friends)
+        val rows = townRows(town, mine = 650, held = 650, friends = friends)
         assertEquals(listOf("Stranger" to null, "Me" to null, "Ana" to "p1"), rows.map { it.name to it.photo })
         assertEquals(listOf(700, 650, 600), rows.map { it.points })
     }

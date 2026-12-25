@@ -186,7 +186,7 @@ class FriendsService(
         return FriendsDto(
             all.map { (id, name) ->
                 val p = points.getValue(id)
-                FriendDto(id.toString(), name, p.month, p.week, you = id == userId, photo = photos[id], days = days[id])
+                FriendDto(id.toString(), name, p.month, p.week, you = id == userId, photo = photos[id], days = days[id], held = p.held)
             }.sortedWith(compareByDescending<FriendDto> { it.weekPoints }.thenByDescending { it.points }.thenBy { it.name }),
             invites.opensAccounts(userId),
             rivals.of(userId), runs.shares(userId), runs.of(userId), cheers = runs.cheered(userId), crew = crew, crews = if (crew == null) crews.open(userId) else emptyList(),

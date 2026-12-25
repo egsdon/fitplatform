@@ -5,9 +5,9 @@ import kotlin.time.Instant
 import kotlinx.datetime.LocalDate
 import kotlinx.serialization.Serializable
 
-/** Someone among friends, yourself included. [points] are those of the last 28 days, [weekPoints] those since Monday. */
+/** Someone among friends, yourself included. [points] are those of the last 28 days, [weekPoints] those since Monday, and [held] those the rank goes by. */
 @Serializable
-data class FriendDto(val id: String, val name: String, val points: Int, val weekPoints: Int, val you: Boolean = false, /** See [PersonRowDto.photo]. */ val photo: String? = null, /** The days they ran this week, 1 for Monday to 7; null when they don't share their runs. */ val days: List<Int>? = null)
+data class FriendDto(val id: String, val name: String, val points: Int, val weekPoints: Int, val you: Boolean = false, /** See [PersonRowDto.photo]. */ val photo: String? = null, /** The days they ran this week, 1 for Monday to 7; null when they don't share their runs. */ val days: List<Int>? = null, val held: Int = points)
 
 /** [runners] are you and your friends, most points this week first. */
 @Serializable

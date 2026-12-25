@@ -67,8 +67,10 @@ data class PersonDto(
     val open: Boolean = false,
     /** Whether they take new followers. */
     val canFollow: Boolean = true,
-    /** Those of the last 28 days, which the rank goes by. */
+    /** Those of the last 28 days. */
     val points: Int? = null,
+    /** Those the rank goes by, which stays until a week without running. */
+    val held: Int? = points,
     /** The last weeks' runs, newest first; none on your own page. */
     val runs: List<FriendRunDto> = emptyList(),
 )

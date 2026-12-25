@@ -7,6 +7,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import kotlinx.datetime.DatePeriod
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalDateTime
 import kotlinx.datetime.plus
@@ -33,6 +34,23 @@ class PointsTest {
         assertNull(p.firstWith(121))
         assertNull(Points(emptyList()).most())
         assertEquals(day("2026-12-21"), Points.monday(day("2026-12-27")))
+    }
+
+    @Test
+    fun a_rank_stays_until_a_week_without_running() {
+        // The long run of 1 December counts for the last time on the 28th.
+        val p = Points(listOf(run("2026-12-01", 200), run("2026-12-27", 30)))
+        assertEquals(230 to 30, p.on(day("2026-12-28")) to p.on(day("2026-12-29")))
+        assertEquals(listOf(230, 230, 230, 30), listOf("2026-12-28", "2026-12-29", "2027-01-03", "2027-01-04").map { p.held(day(it)) })
+        assertEquals(0, p.held(day("2027-01-24")))
+        assertEquals(0, Points(emptyList()).held(day("2026-12-28")))
+    }
+
+    @Test
+    fun a_short_run_a_week_does_not_keep_a_rank_for_ever() {
+        val p = Points(listOf(run("2026-10-01", 200)) + (1..12).map { PointRun(day("2026-10-01").plus(DatePeriod(days = 7 * it)), 10) })
+        // 200 and three short ones on 28 October, and four weeks later only short ones.
+        assertEquals(230 to 40, p.held(day("2026-11-24")) to p.held(day("2026-11-25")))
     }
 
     @Test

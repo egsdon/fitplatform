@@ -150,7 +150,7 @@ fun PersonScreen(id: String, onBack: () -> Unit, onOpenList: (followers: Boolean
         // Ranks need Plus; the points are on the leaderboard.
         page.points?.takeIf { !locked }?.let { points ->
             part(key = "rank", top = 16.dp) {
-                val rank = RankMath.at(points)
+                val rank = RankMath.at(page.held ?: points)
                 FitCard {
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
                         RankBadge(rank?.tier, rank?.division, size = 56.dp)
@@ -203,12 +203,15 @@ fun PersonScreen(id: String, onBack: () -> Unit, onOpenList: (followers: Boolean
     other?.let { SafetySheet(it, onBlocked = onBack, onDismiss = { other = null }) }
 }
 
+/** Whether there is anybody to see behind a number, and it may be seen. */
+internal fun PersonDto.listOpens(followers: Boolean) = open && (if (followers) this.followers else following) > 0
+
 /** How many follow, and are followed: each leads to its list, where that may be seen. */
 @Composable
 internal fun Counts(p: PersonDto, modifier: Modifier = Modifier, onOpenList: (followers: Boolean) -> Unit) {
     Row(modifier.fillMaxWidth()) {
-        Count(p.followers, stringResource(Res.string.people_followers), TestTags.FOLLOWERS, if (p.open) ({ onOpenList(true) }) else null)
-        Count(p.following, stringResource(Res.string.people_following), TestTags.FOLLOWING, if (p.open) ({ onOpenList(false) }) else null)
+        Count(p.followers, stringResource(Res.string.people_followers), TestTags.FOLLOWERS, if (p.listOpens(followers = true)) ({ onOpenList(true) }) else null)
+        Count(p.following, stringResource(Res.string.people_following), TestTags.FOLLOWING, if (p.listOpens(followers = false)) ({ onOpenList(false) }) else null)
     }
 }
 

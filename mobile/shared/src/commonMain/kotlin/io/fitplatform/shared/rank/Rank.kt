@@ -39,6 +39,8 @@ data class RankWeek(val on: LocalDate, val points: Int, val rank: Rank?)
 
 data class RankNow(
     val points: Int,
+    /** The points [rank] goes by, see [Points.held]. */
+    val held: Int,
     /** Null without a run in the last weeks. */
     val rank: Rank?,
     /** The step after it; null at the top. */
@@ -58,8 +60,8 @@ data class RankNow(
 }
 
 /**
- * The rank, by [Points]: each run counts for [DAYS] days. Nothing older says how you run now, so it falls again without
- * running. Time, not distance, so an easy run is worth its minutes.
+ * The rank, by [Points]: each run counts for [DAYS] days. Nothing older says how you run now, so it falls again after a
+ * week without running. Time, not distance, so an easy run is worth its minutes.
  */
 object RankMath {
     const val DAYS = Points.DAYS
@@ -87,12 +89,13 @@ object RankMath {
         val all = Points(counted)
         fun points(day: LocalDate): Int = all.on(day)
         val points = points(today)
-        val rank = at(points)
+        val held = all.held(today)
+        val rank = at(held)
         val best = all.most()?.let(::at)
         return RankNow(
-            points, rank, LADDER.firstOrNull { it.from > points },
-            dropsOn = rank?.let { r -> (1..DAYS).map { today.plus(DatePeriod(days = it)) }.first { points(it) < r.from } },
-            weeks = (WEEKS - 1 downTo 0).map { w -> today.minus(DatePeriod(days = 7 * w)).let { d -> points(d).let { RankWeek(d, it, at(it)) } } },
+            points, held, rank, LADDER.firstOrNull { it.from > held },
+            dropsOn = rank?.let { r -> (1..DAYS).map { today.plus(DatePeriod(days = it)) }.first { all.held(it) < r.from } },
+            weeks = (WEEKS - 1 downTo 0).map { w -> today.minus(DatePeriod(days = 7 * w)).let { d -> RankWeek(d, points(d), at(all.held(d))) } },
             best = best?.let { r -> all.firstWith(r.from)?.let { BestRank(it, r) } },
         )
     }

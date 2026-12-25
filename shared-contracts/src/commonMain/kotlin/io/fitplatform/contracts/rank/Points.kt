@@ -40,6 +40,16 @@ class Points(runs: List<PointRun>) {
     /** Those of the last [DAYS] days. */
     fun on(day: LocalDate): Int = (0 until DAYS).sumOf { byDay[day.minus(DatePeriod(days = it))] ?: 0 }
 
+    /**
+     * What a rank goes by: with a run in the last [HOLDS_DAYS] days, the most there were on any of the last [DAYS]. So a
+     * rank doesn't fall on the day an old run stops counting, but after a week without running; and it doesn't stay for
+     * ever with a few minutes a week.
+     */
+    fun held(day: LocalDate): Int {
+        val runs = (0..HOLDS_DAYS).any { day.minus(DatePeriod(days = it)) in byDay }
+        return if (runs) (0 until DAYS).maxOf { on(day.minus(DatePeriod(days = it))) } else on(day)
+    }
+
     /** The most there ever were on a day; null without a run. */
     fun most(): Int? = byDay.keys.maxOfOrNull(::on)
 
@@ -55,8 +65,11 @@ class Points(runs: List<PointRun>) {
     companion object {
         const val DAYS = 28
 
-        /** Runs older than this change nothing about today's points, nor about those of the four weeks before this one. */
-        const val LOOKS_BACK_DAYS = 35
+        /** So long without a run, and a rank stays. */
+        const val HOLDS_DAYS = 7
+
+        /** Runs older than this change nothing about today's points and rank, nor about the points of the four weeks before this one. */
+        const val LOOKS_BACK_DAYS = 2 * DAYS
 
         fun monday(day: LocalDate): LocalDate = day.minus(DatePeriod(days = day.dayOfWeek.isoDayNumber - 1))
     }

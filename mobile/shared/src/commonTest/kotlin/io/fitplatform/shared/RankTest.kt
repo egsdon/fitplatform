@@ -1,6 +1,7 @@
 package io.fitplatform.shared
 
 import io.fitplatform.contracts.api.activity.Sport
+import io.fitplatform.contracts.api.friends.FriendDto
 import io.fitplatform.contracts.api.rank.TownRankDto
 import io.fitplatform.contracts.api.rank.TownRunnerDto
 import io.fitplatform.domain.ActivitySummary
@@ -11,7 +12,10 @@ import io.fitplatform.shared.rank.Rank
 import io.fitplatform.shared.rank.RankBook
 import io.fitplatform.shared.rank.RankMath
 import io.fitplatform.shared.rank.RankTier
+import io.fitplatform.shared.rank.RankWords
 import io.fitplatform.shared.rank.TownRankMath
+import io.fitplatform.shared.rank.friendRows
+import io.fitplatform.shared.rank.townRows
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
@@ -37,15 +41,36 @@ class RankTest {
     @Test
     fun each_minute_of_the_last_four_weeks_is_a_point() {
         // The first day that still counts, the day before it, and a ride.
-        val r = of(run("2026-11-26", 100), run("2026-11-25", 500), run("2026-12-23", 90), run("2026-12-20", 300, sport = Sport.CYCLING))
+        val r = of(run("2026-11-26", 100), run("2026-11-25", 5), run("2026-12-23", 90), run("2026-12-20", 300, sport = Sport.CYCLING))
         assertEquals(190, r.points)
         assertEquals(Rank(RankTier.SILVER, 3, 180), r.rank)
         assertEquals(Rank(RankTier.SILVER, 2, 260), r.next)
         assertEquals(10f / 80, r.share)
-        assertEquals(LocalDate(2026, 12, 24), r.dropsOn, "without the oldest run it is Bronze")
+        assertEquals(LocalDate(2026, 12, 31), r.dropsOn, "a week without running, and without the oldest run it is Bronze")
         assertEquals(12, r.weeks.size)
         assertEquals(190, r.weeks.last().points)
-        assertEquals(500 + 100, r.weeks[10].points)
+        assertEquals(5 + 100, r.weeks[10].points)
+    }
+
+    @Test
+    fun a_rank_stays_until_a_week_without_running() {
+        val r = of(run("2026-11-25", 500), run("2026-12-21", 30))
+        assertEquals(30 to Rank(RankTier.GOLD, 3, 420), r.points to r.rank, "the points are what they are")
+        assertEquals(Rank(RankTier.GOLD, 2, 540) to 0f, r.next to r.share)
+        assertEquals(LocalDate(2026, 12, 29), r.dropsOn)
+        assertEquals(r.rank, r.weeks.last().rank)
+    }
+
+    @Test
+    fun others_see_the_rank_you_see() {
+        val ana = FriendDto("a", "Ana", points = 30, weekPoints = 30, held = 530)
+        assertEquals(RankWords.name(RankMath.at(530)), friendRows(listOf(ana), locked = false).single().rank)
+        val town = TownRankDto("Rome", true, listOf(TownRunnerDto("Ana", 30, id = "a", held = 530), TownRunnerDto("You", 10, you = true)))
+        val rows = townRows(town, mine = 40, held = 200, friends = emptyList())
+        assertEquals(listOf("You" to 40, "Ana" to 30), rows.map { it.name to it.points }, "places go by the points")
+        assertEquals(listOf(200, 530).map { RankWords.name(RankMath.at(it)) }, rows.map { it.rank })
+        // From a server that doesn't say.
+        assertEquals(40, TownRunnerDto("Ben", 40).held)
     }
 
     @Test

@@ -84,9 +84,10 @@ class People(private val jdbc: JdbcClient, private val friends: FriendRepository
         val person = rows(userId, "p.user_id = :id", mapOf("id" to id)).people.firstOrNull() ?: throw missing()
         val open = sees(userId, id)
         fun count(sql: String) = jdbc.sql("select count(*) from follow where accepted and $sql").param("id", id).query(Int::class.java).single()
+        val now = if (open) points.of(id) else null
         return PersonDto(
             person, asksYou = accepted(id, userId) == false, followers = count("followed_id = :id"), following = count("user_id = :id"), open = open, canFollow = privacy(id).follow != FollowRule.NOBODY,
-            points = if (open) points.of(id).month else null, runs = if (person.you) emptyList() else runs.by(id, userId),
+            points = now?.month, held = now?.held, runs = if (person.you) emptyList() else runs.by(id, userId),
         )
     }
 

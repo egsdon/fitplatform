@@ -72,12 +72,12 @@ internal data class BoardRow(val id: String, val name: String, val points: Int, 
 
 /** Your friends this week. */
 internal fun friendRows(friends: List<FriendDto>, locked: Boolean): List<BoardRow> = friends.map { r ->
-    BoardRow(r.id, r.name, r.weekPoints, r.you, 1 + friends.count { it.weekPoints > r.weekPoints }, RankWords.name(RankMath.at(r.points)).takeIf { !locked }, r.photo)
+    BoardRow(r.id, r.name, r.weekPoints, r.you, 1 + friends.count { it.weekPoints > r.weekPoints }, RankWords.name(RankMath.at(r.held)).takeIf { !locked }, r.photo)
 }
 
 /** The runners in your town. It shows strangers a name and points, nothing else: only your friends have their pictures. */
-internal fun townRows(town: TownRankDto, mine: Int, friends: List<FriendDto>): List<BoardRow> = TownRankMath.places(town, mine).map {
-    BoardRow(it.runner.id, it.runner.name, it.runner.points, it.runner.you, it.place, RankWords.name(RankMath.at(it.runner.points)), friends.firstOrNull { f -> f.id == it.runner.id }?.photo)
+internal fun townRows(town: TownRankDto, mine: Int, held: Int, friends: List<FriendDto>): List<BoardRow> = TownRankMath.places(town, mine, held).map {
+    BoardRow(it.runner.id, it.runner.name, it.runner.points, it.runner.you, it.place, RankWords.name(RankMath.at(it.runner.held)), friends.firstOrNull { f -> f.id == it.runner.id }?.photo)
 }
 
 /** Your friends this week, or the runners in your town: the first three on steps, the others below. */
@@ -112,7 +112,7 @@ fun LeaderboardScreen(onBack: () -> Unit, onOpenPerson: (String) -> Unit, onOpen
         }
         if (inTown && name != null) {
             val t = town.rank
-            if (t?.joined == true) board(townRows(t, now?.points ?: 0, f.friends?.runners.orEmpty()), Res.string.board_month, onOpenPerson)
+            if (t?.joined == true) board(townRows(t, now?.points ?: 0, now?.held ?: 0, f.friends?.runners.orEmpty()), Res.string.board_month, onOpenPerson)
             part(key = "town", top = 18.dp) { TownRankPart(town, towns::join) }
         } else {
             val runners = f.friends?.runners

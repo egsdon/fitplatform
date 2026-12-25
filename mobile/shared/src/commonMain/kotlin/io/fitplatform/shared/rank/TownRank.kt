@@ -67,9 +67,9 @@ class TownRankViewModel(private val ranks: TownRankRepository) : ViewModel() {
 data class TownPlace(val place: Int, val runner: TownRunnerDto)
 
 internal object TownRankMath {
-    /** With [mine] for your own points: the phone may know of a run the server doesn't yet. */
-    fun places(t: TownRankDto, mine: Int): List<TownPlace> {
-        val all = t.runners.map { if (it.you) it.copy(points = mine) else it }.sortedByDescending { it.points }
+    /** With [mine] for your own points, and [held] for your rank: the phone may know of a run the server doesn't yet. */
+    fun places(t: TownRankDto, mine: Int, held: Int = mine): List<TownPlace> {
+        val all = t.runners.map { if (it.you) it.copy(points = mine, held = held) else it }.sortedByDescending { it.points }
         return all.map { r -> TownPlace(1 + all.count { it.points > r.points }, r) }
     }
 }

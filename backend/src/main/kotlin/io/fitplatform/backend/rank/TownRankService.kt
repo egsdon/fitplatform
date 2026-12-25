@@ -64,8 +64,8 @@ class TownRankRepository(private val jdbc: JdbcClient) {
     }.list().groupBy({ it.first }, { it.second }).mapValues { (_, runs) -> runs.filterNotNull() }
 }
 
-/** [month] is the last 28 days, what a rank goes by; [week] is since Monday. */
-data class PointsNow(val month: Int, val week: Int)
+/** [month] is the last 28 days, [week] since Monday, and [held] what a rank goes by. */
+data class PointsNow(val month: Int, val week: Int, val held: Int)
 
 /** A runner's points now, by their own clock, as their phone counts them. */
 @Service
@@ -73,7 +73,7 @@ class RunnerPoints(private val repo: TownRankRepository, private val clock: Cloc
     fun of(userId: UUID): PointsNow = of(listOf(userId)).getValue(userId)
 
     /** Asks the database as often for many as for one. */
-    fun of(runners: Collection<UUID>): Map<UUID, PointsNow> = with(runners) { points, today -> PointsNow(points.on(today), points.week(today)) }
+    fun of(runners: Collection<UUID>): Map<UUID, PointsNow> = with(runners) { points, today -> PointsNow(points.on(today), points.week(today), points.held(today)) }
 
     /** Those of each of the last [weeks] finished weeks, the newest first; more than 4 would reach past what is read. */
     fun finished(userId: UUID, weeks: Int): List<Int> = with(listOf(userId)) { points, today ->
@@ -117,7 +117,7 @@ class TownRankService(
         val points = points.of(runners.map { it.id })
         return TownRankDto(
             town.name, joined = true,
-            runners = runners.map { TownRunnerDto(it.name, points.getValue(it.id).month, you = it.id == userId, id = it.id.toString()) }.sortedWith(compareByDescending<TownRunnerDto> { it.points }.thenBy { it.name }),
+            runners = runners.map { r -> points.getValue(r.id).let { TownRunnerDto(r.name, it.month, you = r.id == userId, id = r.id.toString(), held = it.held) } }.sortedWith(compareByDescending<TownRunnerDto> { it.points }.thenBy { it.name }),
         )
     }
 

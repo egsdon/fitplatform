@@ -10204,7 +10204,8 @@
           "name",
           "points",
           "weekPoints",
-          "you"
+          "you",
+          "held"
         ],
         "properties": {
           "id": {
@@ -10239,6 +10240,10 @@
               "type": "integer",
               "format": "int32"
             }
+          },
+          "held": {
+            "type": "integer",
+            "format": "int32"
           }
         }
       },
@@ -11872,6 +11877,13 @@
             "type": "boolean"
           },
           "points": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int32"
+          },
+          "held": {
             "type": [
               "integer",
               "null"
@@ -15228,7 +15240,8 @@
           "name",
           "points",
           "you",
-          "id"
+          "id",
+          "held"
         ],
         "properties": {
           "name": {
@@ -15243,6 +15256,10 @@
           },
           "id": {
             "type": "string"
+          },
+          "held": {
+            "type": "integer",
+            "format": "int32"
           }
         }
       },

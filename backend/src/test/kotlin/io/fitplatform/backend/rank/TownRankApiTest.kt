@@ -10,7 +10,9 @@ import io.fitplatform.backend.postAction
 import io.fitplatform.backend.put
 import io.fitplatform.contracts.api.ApiPaths
 import io.fitplatform.contracts.api.friends.AddFriendRequest
+import io.fitplatform.contracts.api.friends.FriendsDto
 import io.fitplatform.contracts.api.friends.InviteDto
+import io.fitplatform.contracts.api.friends.PersonDto
 import io.fitplatform.contracts.api.rank.TownRankDto
 import io.fitplatform.contracts.api.rank.TownRankRequest
 import kotlin.test.Test
@@ -61,6 +63,22 @@ class TownRankApiTest : IntegrationTest() {
 
         assertEquals(TownRankDto("Parma"), join(b, false))
         assertEquals(listOf("Ana"), town(a).runners.map { it.name })
+    }
+
+    @Test
+    fun `a rank stays until a week without running, the same on every page`() {
+        fun runner(name: String, vararg days: Int) = register(displayName = name).also { r ->
+            days.forEach { importFit(r.accessToken, FitFixtures.activity(FitFixtures.Spec(start = ago(it, r.accessToken), distanceM = 5200.0))) }
+            perform(put(ApiPaths.RANK_TOWN, TownRankRequest(true), r.accessToken))
+        }
+        // Two runs that don't count any more. Both had them three weeks ago, but only one ran this week.
+        val a = runner("Ana", 2, 30, 40)
+        runner("Ben", 9, 30, 40)
+        val (ana, ben) = perform(get(ApiPaths.RANK_TOWN, a.accessToken)).decode<TownRankDto>().runners.sortedBy { it.name }
+        assertTrue(ana.held > ana.points && ana.points > 0, "$ana")
+        assertEquals(ben.points, ben.held)
+        assertEquals(ana.held, perform(get(ApiPaths.FRIENDS, a.accessToken)).decode<FriendsDto>().runners.single().held)
+        assertEquals(ana.held, perform(get(ApiPaths.person(a.userId), a.accessToken)).decode<PersonDto>().held)
     }
 
     @Test

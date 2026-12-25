@@ -20,6 +20,7 @@ import io.fitplatform.shared.film.WayEnds
 import io.fitplatform.shared.friends.FindPeopleViewModel
 import io.fitplatform.shared.friends.PersonViewModel
 import io.fitplatform.shared.friends.PrivacyViewModel
+import io.fitplatform.shared.friends.listOpens
 import io.fitplatform.shared.rank.RankMath
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
@@ -164,5 +165,12 @@ class PeopleTest {
         val shown = assertNotNull(WayEnds.shown(loop))
         assertTrue(shown.first in 4..5 && shown.last in loop.size - 6..loop.size - 5)
         assertNull(WayEnds.shown(listOf(null, null)))
+    }
+
+    @Test
+    fun an_empty_list_of_people_does_not_open() {
+        val robin = PersonDto(PersonRowDto("robin", "Robin"), followers = 0, following = 3, open = true)
+        assertEquals(false to true, robin.listOpens(followers = true) to robin.listOpens(followers = false))
+        assertEquals(false, robin.copy(open = false).listOpens(followers = false), "nor one that isn't for you")
     }
 }

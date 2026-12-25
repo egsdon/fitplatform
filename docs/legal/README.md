@@ -1,6 +1,6 @@
 # Legal pages
 
-The server shows these pages, open to anyone, and the app links to them (Settings → Legal):
+The server shows these pages, open to anyone, and the app links to them (Settings → About):
 
 | File | Address on the server |
 |---|---|

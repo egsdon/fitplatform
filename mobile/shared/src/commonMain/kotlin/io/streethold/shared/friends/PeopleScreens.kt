@@ -17,6 +17,7 @@ import io.streethold.contracts.api.friends.FollowRule
 import io.streethold.shared.UiText
 import io.streethold.shared.reminders.AskAboutFollowers
 import io.streethold.shared.reminders.FollowNoteRow
+import io.streethold.shared.resources.legal_blocked
 import io.streethold.shared.resources.people_new
 import io.streethold.shared.resources.privacy_follow
 import io.streethold.shared.resources.privacy_follow_anyone
@@ -185,7 +186,7 @@ fun PeopleListScreen(id: String, followers: Boolean, onBack: () -> Unit, onOpenP
 
 /** Who sees what of you. What is picked is saved right away. */
 @Composable
-fun PrivacyScreen(onBack: () -> Unit) {
+fun PrivacyScreen(onBack: () -> Unit, onOpenBlocked: () -> Unit) {
     val vm = koinViewModel<PrivacyViewModel>()
     val s by vm.state.collectAsStateWithLifecycle()
     val friends = koinViewModel<FriendsViewModel>()
@@ -247,6 +248,9 @@ fun PrivacyScreen(onBack: () -> Unit) {
                     ),
                 )
             }
+        }
+        if (p != null || !s.busy) part(key = "blocked", top = 24.dp) {
+            RowsCard(listOf { FitRow(stringResource(Res.string.legal_blocked), Modifier.testTag(TestTags.SAFETY), onClick = onOpenBlocked) })
         }
     }
 }

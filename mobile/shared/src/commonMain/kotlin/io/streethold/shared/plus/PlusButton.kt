@@ -29,7 +29,7 @@ import io.streethold.designsystem.FitIcons
 import io.streethold.shared.profile.PlusGold
 import io.streethold.shared.resources.Res
 import io.streethold.shared.resources.plus_card_line
-import io.streethold.shared.resources.plus_on
+import io.streethold.shared.resources.plus_manage
 import io.streethold.shared.resources.plus_short
 import io.streethold.shared.resources.plus_title
 import io.streethold.shared.ui.TestTags
@@ -64,7 +64,10 @@ internal fun PlusCard(onClick: () -> Unit, modifier: Modifier = Modifier) {
             Icon(FitIcons.Sparkle, null, Modifier.size(28.dp), tint = if (yours) FitColors.Done else FitColors.OnAccent)
             Column(Modifier.weight(1f)) {
                 Text(stringResource(Res.string.plus_title), style = MaterialTheme.typography.titleMedium)
-                Text(stringResource(if (yours) Res.string.plus_on else Res.string.plus_card_line), style = MaterialTheme.typography.bodyMedium)
+                Text(
+                    plus?.takeIf { yours }?.let { if (it.store != null) stringResource(Res.string.plus_manage) else it.words() } ?: stringResource(Res.string.plus_card_line),
+                    style = MaterialTheme.typography.bodyMedium,
+                )
             }
             Icon(FitIcons.ChevronRight, null, Modifier.size(20.dp))
         }

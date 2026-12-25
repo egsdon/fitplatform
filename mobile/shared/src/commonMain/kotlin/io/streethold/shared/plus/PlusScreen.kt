@@ -32,6 +32,7 @@ import androidx.lifecycle.viewModelScope
 import io.streethold.contracts.api.account.Terms
 import io.streethold.contracts.api.plus.PlusDto
 import io.streethold.contracts.api.plus.PlusPlan
+import io.streethold.contracts.api.plus.PlusStore
 import io.streethold.designsystem.FitColors
 import io.streethold.designsystem.FitIcons
 import io.streethold.designsystem.FitPage
@@ -55,20 +56,23 @@ import io.streethold.shared.resources.count_weeks
 import io.streethold.shared.resources.plus_a_month
 import io.streethold.shared.resources.plus_a_year
 import io.streethold.shared.resources.plus_after_trial
+import io.streethold.shared.resources.plus_change
+import io.streethold.shared.resources.plus_ends
 import io.streethold.shared.resources.plus_failed
 import io.streethold.shared.resources.plus_free
 import io.streethold.shared.resources.plus_friends_free
 import io.streethold.shared.resources.plus_get
 import io.streethold.shared.resources.plus_gift_until
+import io.streethold.shared.resources.plus_in_apple
+import io.streethold.shared.resources.plus_in_google
+import io.streethold.shared.resources.plus_keep
 import io.streethold.shared.resources.plus_live
 import io.streethold.shared.resources.plus_live_line
 import io.streethold.shared.resources.plus_loops
 import io.streethold.shared.resources.plus_loops_line
-import io.streethold.shared.resources.plus_manage
 import io.streethold.shared.resources.plus_monthly
 import io.streethold.shared.resources.plus_none
 import io.streethold.shared.resources.plus_not_sold
-import io.streethold.shared.resources.plus_on
 import io.streethold.shared.resources.plus_prices
 import io.streethold.shared.resources.plus_privacy
 import io.streethold.shared.resources.plus_ranks
@@ -123,7 +127,7 @@ class PlusViewModel(private val book: PlusBook, private val shop: PlusShop? = nu
     val plus: StateFlow<PlusDto?> = book.state
     private val _state = MutableStateFlow(PlusState())
     val state: StateFlow<PlusState> = _state.asStateFlow()
-    val manageUrl: String? get() = shop?.manageUrl
+    fun manageUrl(): String? = plus.value?.manageUrl(shop)
 
     init {
         viewModelScope.launch { book.refresh() }
@@ -189,8 +193,7 @@ fun PlusScreen(onBack: () -> Unit) {
                 val price = stringResource(Res.string.plus_prices, price(PlusPlan.MONTHLY), price(PlusPlan.YEARLY))
                 SkyLineText(
                     when {
-                        p?.free == true -> stringResource(Res.string.plus_free)
-                        p?.active == true -> p.until?.let { stringResource(if (p.trial) Res.string.plus_trial_until else if (p.giftFrom != null) Res.string.plus_gift_until else Res.string.plus_until, Dates.dayMonth(it.toLocalDateTime(TimeZone.currentSystemDefault()).date).resolve(), p.giftFrom.orEmpty()) } ?: stringResource(Res.string.plus_on)
+                        p?.active == true -> p.words() ?: price
                         else -> price
                     },
                 )
@@ -198,7 +201,19 @@ fun PlusScreen(onBack: () -> Unit) {
         },
         bar = { BackButton(onBack) },
     ) {
-        part(key = "inside") {
+        val manage = p?.let { vm.manageUrl() }
+        if (manage != null) part(key = "yours") {
+            RowsCard(
+                listOf {
+                    FitRow(
+                        stringResource(Res.string.plus_change), Modifier.testTag(TestTags.PLUS_CHANGE),
+                        remark = stringResource(if (p.store == PlusStore.APPLE) Res.string.plus_in_apple else Res.string.plus_in_google), onClick = { open(manage) },
+                    )
+                },
+            )
+            p.lastDay()?.let { SmallNote(stringResource(Res.string.plus_keep, it), Modifier.fillMaxWidth().padding(top = 12.dp), align = TextAlign.Center) }
+        }
+        part(key = "inside", top = if (manage != null) 28.dp else 0.dp) {
             RowsCard(
                 listOf(
                     { FitRow(stringResource(Res.string.plus_territory), remark = stringResource(Res.string.plus_territory_line), icon = FitIcons.Map) },
@@ -216,7 +231,7 @@ fun PlusScreen(onBack: () -> Unit) {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 val offer = s.offer
                 when {
-                    p.active -> if (p.store != null) vm.manageUrl?.let { url -> FitTextButton(stringResource(Res.string.plus_manage), { open(url) }, Modifier.fillMaxWidth()) }
+                    p.active -> Unit
                     offer != null -> {
                         val saves = s.offers.yearSaves()
                         Column(Modifier.selectableGroup().padding(bottom = 8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -247,6 +262,24 @@ fun PlusScreen(onBack: () -> Unit) {
                 }
             }
         }
+    }
+}
+
+/** The day it is paid or given to. */
+@Composable
+private fun PlusDto.lastDay(): String? = until?.let { Dates.dayMonth(it.toLocalDateTime(TimeZone.currentSystemDefault()).date).resolve() }
+
+/** How someone has Plus: free, tried, given or paid, and until when. */
+@Composable
+internal fun PlusDto.words(): String? {
+    if (free) return stringResource(Res.string.plus_free)
+    val day = lastDay() ?: return null
+    val giver = giftFrom
+    return when {
+        trial -> stringResource(Res.string.plus_trial_until, day)
+        giver != null -> stringResource(Res.string.plus_gift_until, day, giver)
+        store != null -> stringResource(Res.string.plus_until, day)
+        else -> stringResource(Res.string.plus_ends, day)
     }
 }
 

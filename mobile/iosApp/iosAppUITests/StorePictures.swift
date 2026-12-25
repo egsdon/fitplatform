@@ -92,8 +92,7 @@ final class StorePictures: XCTestCase {
         tap("home-profile")
         wait("open-settings", 30)
         tap("open-settings")
-        reveal("open-account")
-        tap("open-account")
+        wait("open-account", 30)
         reveal("sign-out")
         tap("sign-out")
     }

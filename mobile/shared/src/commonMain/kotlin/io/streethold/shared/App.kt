@@ -670,7 +670,7 @@ private fun MainShellLayout(nav: NavHostController, first: Tab, current: Tab, on
                 val r = entry.toRoute<PeopleListRoute>()
                 PeopleListScreen(r.id, r.followers, onBack = { nav.popIfOn(PeopleListRoute::class) }, onOpenPerson = openPerson)
             }
-            composable<PrivacyRoute> { PrivacyScreen(onBack = { nav.popIfOn(PrivacyRoute::class) }) }
+            composable<PrivacyRoute> { PrivacyScreen(onBack = { nav.popIfOn(PrivacyRoute::class) }, onOpenBlocked = { nav.navigate(BlockedRoute) { launchSingleTop = true } }) }
             composable<AddActivityRoute> {
                 // What was added takes the page's place.
                 AddActivityScreen(onBack = { nav.popIfOn(AddActivityRoute::class) }, onAdded = { id -> nav.navigate(ActivityDetailRoute(id)) { popUpTo<AddActivityRoute> { inclusive = true } } })
@@ -680,7 +680,6 @@ private fun MainShellLayout(nav: NavHostController, first: Tab, current: Tab, on
                 LegalScreen(
                     onBack = { nav.popIfOn(LegalRoute::class) },
                     onOpenCredits = { nav.navigate(CreditsRoute) { launchSingleTop = true } },
-                    onOpenBlocked = { nav.navigate(BlockedRoute) { launchSingleTop = true } },
                 )
             }
             composable<BlockedRoute> { BlockedScreen(onBack = { nav.popIfOn(BlockedRoute::class) }) }

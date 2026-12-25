@@ -1,5 +1,6 @@
 package io.streethold.shared.legal
 
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -10,6 +11,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import io.streethold.contracts.api.account.Terms
 import io.streethold.designsystem.FitColors
@@ -20,8 +22,8 @@ import io.streethold.designsystem.SectionTitle
 import io.streethold.designsystem.SmallNote
 import io.streethold.designsystem.part
 import io.streethold.shared.activities.MapStyle
+import io.streethold.shared.profile.AppVersion
 import io.streethold.shared.resources.Res
-import io.streethold.shared.resources.legal_blocked
 import io.streethold.shared.resources.legal_health
 import io.streethold.shared.resources.legal_privacy
 import io.streethold.shared.resources.legal_rules
@@ -38,12 +40,14 @@ import io.streethold.shared.resources.licence_weather
 import io.streethold.shared.resources.licence_weather_text
 import io.streethold.shared.resources.licences_data
 import io.streethold.shared.resources.licences_title
+import io.streethold.shared.resources.settings_version
 import io.streethold.shared.ui.BackButton
 import io.streethold.shared.ui.SkyTitle
 import io.streethold.shared.ui.SkyTop
 import io.streethold.shared.ui.TestTags
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
+import org.koin.compose.koinInject
 
 /** Opens a page of the app's server, such as its terms, in the browser. */
 @Composable
@@ -52,8 +56,9 @@ internal fun rememberServerPages(): (String) -> Unit {
     return remember(links) { { path -> runCatching { links.openUri(MapStyle.server.trimEnd('/') + path) } } }
 }
 
+/** About the app, from Settings: its terms, whose data it shows, and which version this is. */
 @Composable
-fun LegalScreen(onBack: () -> Unit, onOpenCredits: () -> Unit, onOpenBlocked: () -> Unit) {
+fun LegalScreen(onBack: () -> Unit, onOpenCredits: () -> Unit) {
     val open = rememberServerPages()
     val title = stringResource(Res.string.legal_title)
     FitPage(sky = true, top = { SkyTop { SkyTitle(title) } }, bar = { BackButton(onBack) }) {
@@ -70,10 +75,11 @@ fun LegalScreen(onBack: () -> Unit, onOpenCredits: () -> Unit, onOpenBlocked: ()
         part(key = "more", top = 28.dp) {
             RowsCard(
                 listOf(
-                    { FitRow(stringResource(Res.string.legal_blocked), Modifier.testTag(TestTags.SAFETY), onClick = onOpenBlocked) },
                     { FitRow(stringResource(Res.string.licences_title), Modifier.testTag(TestTags.LICENCES), onClick = onOpenCredits) },
                 ),
             )
+            val version = koinInject<AppVersion>().name
+            if (version.isNotEmpty()) SmallNote(stringResource(Res.string.settings_version, version), Modifier.fillMaxWidth().padding(vertical = 16.dp), align = TextAlign.Center)
         }
     }
 }

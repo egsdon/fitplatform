@@ -294,18 +294,19 @@ class SmokeTest {
         audit.check("the profile")
     }
 
-    /** From the profile to the settings: exporting, signing out and deleting are on the account page. */
+    /** From the profile to the settings: exporting and deleting are on the account page. */
     private fun openAccount() {
         compose.onNodeWithTag(TestTags.OPEN_SETTINGS).performClick()
         await(hasTestTag(TestTags.OPEN_ACCOUNT), "the settings")
         audit.check("the settings")
         scrollTo(TestTags.OPEN_ACCOUNT)
         compose.onNodeWithTag(TestTags.OPEN_ACCOUNT).performClick()
-        waitUntilListHolds(TestTags.SIGN_OUT, "the account page")
+        waitUntilListHolds(TestTags.EXPORT_DATA, "the account page")
     }
 
     private fun signOut() {
-        openAccount()
+        compose.onNodeWithTag(TestTags.OPEN_SETTINGS).performClick()
+        waitUntilListHolds(TestTags.SIGN_OUT, "the settings")
         scrollTo(TestTags.SIGN_OUT)
         compose.onNodeWithTag(TestTags.SIGN_OUT).performClick()
     }

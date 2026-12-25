@@ -1,10 +1,8 @@
 package io.streethold.shared.profile
 
 import androidx.compose.foundation.layout.Column
-import androidx.compose.ui.text.style.TextAlign
 import io.streethold.designsystem.FitSwitchRow
 import io.streethold.designsystem.LocalSky
-import io.streethold.designsystem.SmallNote
 import io.streethold.shared.Hours
 import io.streethold.shared.activities.ImportViewModel
 import io.streethold.shared.activities.rememberFilePicker
@@ -65,7 +63,6 @@ import io.streethold.shared.resources.profile_save_changes
 import io.streethold.shared.resources.profile_sign_out
 import io.streethold.shared.resources.profile_time_zone
 import io.streethold.shared.resources.profile_units_and_time
-import io.streethold.shared.resources.settings_version
 import io.streethold.shared.resources.settings_watch
 import io.streethold.shared.resources.units_imperial
 import io.streethold.shared.resources.units_metric
@@ -240,14 +237,8 @@ fun SettingsScreen(onBack: () -> Unit, onOpenAccount: () -> Unit, onOpenPlanHist
         }
         part(key = "legal", top = 28.dp) {
             RowsCard(listOf({ FitRow(stringResource(Res.string.legal_title), Modifier.testTag(TestTags.LEGAL), onClick = onOpenLegal) }))
-            val version = koinInject<AppVersion>().name
-            if (version.isNotEmpty()) {
-                SmallNote(
-                    stringResource(Res.string.settings_version, version),
-                    Modifier.fillMaxWidth().padding(vertical = 16.dp), align = TextAlign.Center,
-                )
-            }
         }
+        part(key = "sign-out", top = 28.dp) { SignOut(vm) }
     }
 
     if (form != null && pickZone) TimeZoneSheet(form.timezone, { v -> vm.pick { copy(timezone = v) } }, onDismiss = { pickZone = false })

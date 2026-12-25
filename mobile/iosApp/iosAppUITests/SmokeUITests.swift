@@ -255,18 +255,19 @@ final class SmokeUITests: XCTestCase {
         audit("the profile")
     }
 
-    /// From the profile to the settings, whose account row has export, sign out and delete.
+    /// From the profile to the settings, whose account row has export and delete.
     private func openAccount() {
         tap(tagged("open-settings"))
         let row = tagged("open-account")
         waitFor(row, "the settings", audit: true)
         reveal(row, "the Account row")
         row.tap()
-        waitFor(tagged("sign-out"), "the account page", audit: true)
+        waitFor(tagged("export-data"), "the account page", audit: true)
     }
 
     private func signOut() {
-        openAccount()
+        tap(tagged("open-settings"))
+        waitFor(tagged("open-account"), "the settings")
         let button = tagged("sign-out")
         reveal(button, "the sign-out button")
         button.tap()

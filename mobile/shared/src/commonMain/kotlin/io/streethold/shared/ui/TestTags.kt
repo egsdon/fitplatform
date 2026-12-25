@@ -304,6 +304,7 @@ object TestTags {
     const val PLUS = "plus"
     const val PLUS_GIVE = "plus-give"
     const val PLUS_GET = "plus-get"
+    const val PLUS_CHANGE = "plus-change"
     fun plusPlan(product: String) = "plan-$product"
     const val PLUS_BUTTON = "plus-button"
     const val OPEN_PLUS = "open-plus"

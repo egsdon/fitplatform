@@ -420,7 +420,7 @@ Done: **sleep, HRV, Body Battery, weight and heart rate zones from Garmin** (bac
   - **You pick your paces:** easy, tempo and intervals, on wheels. Or none: the watch then guides by heart-rate zone. The records list ("set my paces from") is gone.
   - **Nothing is predicted:** no race times from the app anywhere (Progress, the target time, the workout editor, plan warnings). A target time starts at Garmin's own time where you copied it.
 - **Matching:** a run of the right size on a day with strides, intervals or a progression is matched to it only when its laps follow the steps; otherwise the app asks.
-- **Account page:** export (asks first), sign out and delete, apart from Profile.
+- **Account page:** export (asks first) and delete, apart from Profile. Sign out is at the end of Settings.
 - **Notifications** (Profile, each off at first and asking the phone first), all made on the phone: no Firebase, no paid Apple account.
   - **Run days:** the morning reminder above.
   - **After a run:** when a new run comes in, a note with its distance, time and pace. Its title says what is true from the runs saved on the phone: a new hundred km (or miles) this year, the year's longest run, the planned workout done, or else the run's name. Nothing for runs already seen in the app, for old runs that arrive late, or for other sports.
@@ -518,10 +518,11 @@ Done: **Home, Settings, Profile and My account** (backend and app).
 - **A poster of your year** (Progress → Your year): the shape of every run outdoors in rows, the longest in white, shared as a picture of 1200 × 1800. Shapes only: it shows no place.
 - **Your year is ready:** a card on Plan from 28 December to 10 January that plays the year's video, and goes once opened.
 - **Last week of the plan** (Plan): from Monday to Wednesday the week before: what was planned, what you ran, and one thing for this week.
-- **Legal** (Settings → Legal): terms, privacy policy, community rules and credits. A new account agrees to the terms and to the use of its health data before anything else.
+- **About** (Settings → About): terms, privacy policy, community rules, credits and the version. Blocked people are under Privacy. A new account agrees to the terms and to the use of its health data before anything else.
 - **Report or block** (a friend, a comment, a runner in town): someone blocked and whoever blocked them no longer see each other.
 - **People** (the round button on Feed) is one house ([PeopleHouse.kt](../mobile/shared/src/commonMain/kotlin/io/streethold/shared/friends/PeopleHouse.kt)): a floor for you and each friend by this week's points, a window for each day run, and your next rank as the sign on the roof. Five floors around yours; all of them are a tap away. Someone who doesn't share their runs has the curtains drawn.
 - **What Plus holds:** territory (to hold streets, take them and lose them), town runs (Run this loop, Find a route), a street's page, ranks and the town's ranking, racing yourself and live runs. Free: the feed, friends, points and the friends' leaderboard, plans, recording, trophies, and your own town with the streets you ran. The server decides ([PlusService.kt](../backend/src/main/kotlin/io/streethold/backend/plus/PlusService.kt)); the app shows a lock and opens Plus. Everyone has it all until "Plus costs money" is on in the admin panel.
+- **Your subscription:** the card in Settings says "Manage your subscription" to who pays, and its page leads to the store it was bought in, the only place it can be cancelled. Plus stays until the paid days are over.
 - **Plus:** by the month or the year, with two free weeks set in the stores. Two days before a trial ends, the phone reminds and Plan has a card. Once a month, someone who pays can give 30 days of it to a friend who never had it.
 - **A message for everyone:** an admin writes it, and it is on Plan until closed or taken down. The app asks for it every two minutes while in front, which is also how the panel knows who is online; that is kept in memory only.
 - **Admin panel** (`/admin` on the server): who is online, numbers by day, people and a page for each, crews, reports, switches, the server's health and a log ([03-api-contracts.md](03-api-contracts.md) §3.2).

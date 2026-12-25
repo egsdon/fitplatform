@@ -18,6 +18,7 @@ import io.streethold.shared.plus.PlusOffer
 import io.streethold.shared.plus.PlusShop
 import io.streethold.shared.plus.Purchase
 import io.streethold.shared.plus.Trial
+import io.streethold.shared.plus.manageUrl
 import io.streethold.shared.plus.trialLastDay
 import io.streethold.shared.plus.yearSaves
 import io.streethold.shared.rank.BestEver
@@ -64,7 +65,7 @@ class PlusTest {
     private var owns: String? = null
     private val shop = object : PlusShop {
         override val store = PlusStore.GOOGLE
-        override val manageUrl = ""
+        override val manageUrl = "here"
         override suspend fun offers() = emptyList<PlusOffer>()
         override suspend fun buy(plan: PlusPlan, account: String) = Purchase.Cancelled
         override suspend fun owned() = owns
@@ -118,6 +119,16 @@ class PlusTest {
         book.refresh()
         assertEquals(listOf("bad"), sent)
         assertFalse(book.state.value!!.active)
+    }
+
+    @Test
+    fun a_subscription_is_cancelled_in_the_store_it_was_bought_in() {
+        val paid = PlusDto(active = true, store = PlusStore.GOOGLE)
+        assertEquals("here", paid.manageUrl(shop))
+        assertEquals("https://apps.apple.com/account/subscriptions", paid.copy(store = PlusStore.APPLE).manageUrl(shop), "bought on an iPhone")
+        assertEquals("https://play.google.com/store/account/subscriptions", paid.manageUrl(null))
+        assertNull(paid.copy(store = null).manageUrl(shop), "a present or free: nothing to cancel")
+        assertNull(paid.copy(active = false).manageUrl(shop), "over")
     }
 
     @Test

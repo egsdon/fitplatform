@@ -20,7 +20,6 @@ import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.streethold.contracts.validation.Validation
 import io.streethold.designsystem.FitColors
-import io.streethold.designsystem.FitIcons
 import io.streethold.designsystem.FitPage
 import io.streethold.designsystem.FitPasswordField
 import io.streethold.designsystem.FitPrimaryButton
@@ -65,7 +64,6 @@ import io.streethold.shared.resources.profile_deleting
 import io.streethold.shared.resources.profile_export_text
 import io.streethold.shared.resources.profile_export_title
 import io.streethold.shared.resources.profile_preparing
-import io.streethold.shared.resources.profile_sign_out
 import io.streethold.shared.resources.profile_your_data
 import io.streethold.shared.resources.profile_your_password
 import io.streethold.shared.resources.register_password_hint
@@ -147,9 +145,6 @@ fun AccountScreen(onBack: () -> Unit) {
                     },
                 ),
             )
-        }
-        part(key = "sign-out", top = 20.dp) {
-            FitSecondaryButton(stringResource(Res.string.profile_sign_out), vm::signOut, Modifier.fillMaxWidth().testTag(TestTags.SIGN_OUT), icon = FitIcons.SignOut)
         }
         // Last and on its own, away from everything tapped often.
         part(key = "delete", top = 44.dp) {

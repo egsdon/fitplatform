@@ -81,6 +81,14 @@ interface PlusShop {
     val manageUrl: String
 }
 
+/** Where a subscription is changed or cancelled: in the store it was bought in, also on a phone that has the other one. Null without a subscription. */
+fun PlusDto.manageUrl(shop: PlusShop?): String? = when {
+    store == null || !active -> null
+    shop?.store == store -> shop?.manageUrl
+    store == PlusStore.APPLE -> "https://apps.apple.com/account/subscriptions"
+    else -> "https://play.google.com/store/account/subscriptions"
+}
+
 /** Whether Plus is on, and the way to its page from whatever needs it. */
 class PlusBook(
     private val repo: PlusRepository,

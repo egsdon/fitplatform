@@ -20,6 +20,7 @@ import io.fitplatform.contracts.api.profile.Sex
 import io.fitplatform.contracts.api.profile.UnitSystem
 import io.fitplatform.contracts.api.profile.UpdateProfileRequest
 import io.fitplatform.contracts.api.streets.StreetsStatus
+import io.fitplatform.contracts.api.streets.TerritoryDto
 import org.springframework.context.ApplicationContext
 import java.time.Clock
 import java.time.Duration
@@ -106,14 +107,21 @@ class StoreTown(context: ApplicationContext, private val clock: TravelClock) {
             streets.share(id, true)
             for (ago in 27 downTo 1) if (random.nextDouble() < 0.42) run(id, today.minusDays(ago.toLong()), loop(random.nextDouble(4_000.0, 11_000.0), false), mps * random.nextDouble(0.95, 1.05))
         }
+        // A round run on six days about a month ago and not since: its streets have lamps to show.
+        val round = loops.minBy { abs(it.second - 5_500) }.first
+        val ago = listOf(28L, 27, 25, 24, 22, 21)
+        ago.forEach { run(me, today.minusDays(it), round, 3.0, hour = 7) }
         shown.share(me, true, true)
         clock.back = Duration.ZERO
         streets.share(me, true)
+        // Ines follows until she is one run away from having one of them, so that one is the first to go.
+        val left = TerritoryDto.DAYS - 1 - ago.last().toInt()
+        for (day in ago) if (streets.of(me).territory?.loose.orEmpty().none { it.daysLeft == left && it.threat != null }) run(others[2].first, today.minusDays(day), round, 2.8, hour = 7)
     }
 
-    private fun run(who: UUID, day: LocalDate, points: List<Pair<Double, Double>>, mps: Double): UUID {
-        val evening = day.atTime(LocalTime.of(if (day.dayOfWeek.value > 5) 9 else 18, random.nextInt(60), random.nextInt(60))).atZone(ZONE).toInstant()
-        val done = runs.import(who, "run.fit", FitFixtures.along(points, evening, mps)).items.single()
+    private fun run(who: UUID, day: LocalDate, points: List<Pair<Double, Double>>, mps: Double, hour: Int = if (day.dayOfWeek.value > 5) 9 else 18): UUID {
+        val start = day.atTime(LocalTime.of(hour, random.nextInt(60), random.nextInt(60))).atZone(ZONE).toInstant()
+        val done = runs.import(who, "run.fit", FitFixtures.along(points, start, mps)).items.single()
         check(done.status == ImportStatus.IMPORTED) { "$day: $done" }
         return UUID.fromString(done.activityId)
     }

@@ -30,6 +30,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
+import kotlin.math.roundToInt
 
 /**
  * End-to-end smoke test of the real app against a real backend: the UI test server
@@ -188,6 +189,10 @@ class SmokeTest {
         await(hasTestTag(TestTags.CALENDAR_WEEK), "this week on Plan")
         scrollTo(TestTags.MODE_MONTH)
         compose.onNodeWithTag(TestTags.MODE_MONTH).performClick()
+        // It opens at its top, not as far down as the week had been read.
+        await(hasTestTag(TestTags.MODE_WEEK), "the way back to the week")
+        val back = compose.onNodeWithTag(TestTags.MODE_WEEK).fetchSemanticsNode()
+        assertEquals("What shows of the way back to the week", back.size.height, back.boundsInRoot.height.roundToInt())
         await(hasTestTag(TestTags.CALENDAR_MONTH), "this month on Plan")
 
         // Body, from You: weekly running from the server, this week picked to begin with.
@@ -231,6 +236,8 @@ class SmokeTest {
         val username = "smoke${System.currentTimeMillis()}"
         compose.onNodeWithTag(TestTags.REGISTER_NAME).performTextInput("Deletable")
         compose.onNodeWithTag(TestTags.REGISTER_USERNAME).performTextReplacement(username)
+        // On a small screen the keyboard is over the button.
+        Espresso.closeSoftKeyboard()
         compose.onNodeWithTag(TestTags.REGISTER_NEXT).performClick()
         await(hasTestTag(TestTags.REGISTER_EMAIL), "the second page of signing up")
         // Its keyboard opens by itself. With it the page is whole too, except on a screen as small as CI's.

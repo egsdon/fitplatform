@@ -210,8 +210,8 @@ fun CalendarScreen(
     val back = lookingBack(days, home, weekDone, onOpenWeek, { vm.showWeek(lastMonday) }, onWatchYear)
     val hint = todayHint(home, s.toDo)
 
-    // The page of a plan just made opens at its top, not where the start page had been scrolled to.
-    val list = rememberSaveable(start, saver = LazyListState.Saver) { LazyListState() }
+    // The page of a plan just made opens at its top, not where the start page had been scrolled to. So do the month and the week.
+    val list = rememberSaveable(start, isMonth, saver = LazyListState.Saver) { LazyListState() }
 
     FitPage(
         state = list,

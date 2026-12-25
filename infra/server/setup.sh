@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Sets up a fresh Ubuntu server for Streethold, once, as root. push.sh runs it from your own computer, and is the way for
 # a server with less than 3 GB of memory. On a larger one, this works too:
-#   curl -fsSL https://raw.githubusercontent.com/egsdon/fitplatform/main/infra/server/setup.sh | \
+#   curl -fsSL https://raw.githubusercontent.com/egsdon/streethold/main/infra/server/setup.sh | \
 #     DOMAIN=fit.example.com OWNER_EMAIL=you@example.com bash
 # What it does: installs Docker, opens only SSH, HTTP and HTTPS in the firewall, adds swap for building, gets the
 # code into /opt/fitplatform, and runs deploy.sh. Safe to run again.
@@ -13,7 +13,7 @@ if [ -z "${DOMAIN:-}" ]; then
   DOMAIN="${IP//./-}.sslip.io"
 fi
 : "${OWNER_EMAIL:?Set OWNER_EMAIL to the email you will sign up with; nobody else can}"
-REPO="${REPO:-https://github.com/egsdon/fitplatform.git}"
+REPO="${REPO:-https://github.com/egsdon/streethold.git}"
 DIR="${DIR:-/opt/fitplatform}"
 
 [ "$(id -u)" = 0 ] || { echo "Run as root." >&2; exit 1; }

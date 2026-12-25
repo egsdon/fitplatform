@@ -64,8 +64,8 @@ Apple itself offers two ways to install your own app: from a Mac with Xcode, or 
 - **What the Mac needs:** Xcode, free from the App Store (a large download), opened once so it adds its iOS part. It has to be new enough for your iPhone's iOS version. A script downloads the rest into the project's folder, so deleting that folder takes it off the Mac again.
 - **How**, in the Mac's Terminal, with your server's address:
   ```bash
-  git clone https://github.com/egsdon/fitplatform
-  fitplatform/mobile/iosApp/install-on-iphone.sh https://<your server>/
+  git clone https://github.com/egsdon/streethold
+  streethold/mobile/iosApp/install-on-iphone.sh https://<your server>/
   ```
   The first run takes about half an hour. It then opens Xcode and lists what to click: add your Apple ID, choose your name as the team, choose your iPhone, press play.
 - **Every 7 days:** connect the iPhone to that Mac, open the same project in Xcode and press play.

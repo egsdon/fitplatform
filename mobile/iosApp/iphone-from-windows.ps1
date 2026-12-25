@@ -16,7 +16,7 @@ param(
     [string] $Ipa,
     # Whose build to take; the newest successful one on any branch otherwise.
     [string] $Branch,
-    [string] $Repo = 'egsdon/fitplatform'
+    [string] $Repo = 'egsdon/streethold'
 )
 $ErrorActionPreference = 'Stop'
 if ($Server -notmatch '^https://[A-Za-z0-9.-]+(:[0-9]+)?/?$') { throw "That address doesn't look right: $Server (it should look like https://example.com/)" }

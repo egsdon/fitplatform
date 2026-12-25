@@ -97,7 +97,9 @@ fun main() {
         val others = listOf("Mila" to 3.1, "Jonas" to 3.35, "Ines" to 2.8, "Theo" to 2.95).map { (name, mps) ->
             val answer = register(null, "${name.lowercase()}@fitplatform.test", name)
             check(answer.statusCode() == 201) { answer.body() }
-            UUID.fromString(ContractsJson.decodeFromString(TokenResponse.serializer(), answer.body()).userId) to mps
+            val id = UUID.fromString(ContractsJson.decodeFromString(TokenResponse.serializer(), answer.body()).userId)
+            context.getBean(AccountService::class.java).agree(id, Terms.VERSION)
+            id to mps
         }
         StoreTown(context, clock).fill(userId, others)
         println("UI test server ready on port $port: the stores' town")

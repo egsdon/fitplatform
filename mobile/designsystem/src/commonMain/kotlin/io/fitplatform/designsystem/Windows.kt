@@ -17,7 +17,9 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
@@ -25,12 +27,14 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import kotlin.math.roundToInt
+import kotlin.random.Random
 
 /** A distance as windows: [lit] of [count], [columns] in a row. */
 class Windows(val count: Int, val lit: Int, val columns: Int)
@@ -67,6 +71,69 @@ private fun DrawScope.house(color: Color) {
     drawPath(Path().apply { moveTo(0f, roof); lineTo(size.width / 2, 0f); lineTo(size.width, roof); close() }, color)
     drawRect(color, Offset(0f, roof - 0.5f), Size(size.width, size.height - roof + 0.5f))
 }
+
+/** The houses of a [LitStreet]: how many windows wide and high. The first is yours, in the middle; the others stand by turns right and left of it. */
+private val STREET = listOf(2 to 3, 3 to 5, 2 to 6, 2 to 4, 3 to 3, 3 to 6, 2 to 5, 2 to 3, 3 to 4)
+
+/** How much larger these houses are than a week's. */
+private const val NEAR = 1.5f
+
+/** This many windows are coming on at once. */
+private const val AT_ONCE = 6f
+
+/**
+ * A street from edge to edge, on the foot of its space. [up] is how far its houses have come out of the ground, [lit]
+ * how many of its windows are on, both from 0 to 1 and read as it is drawn. Yours lights first, and goes dark last.
+ */
+@Composable
+fun LitStreet(up: () -> Float, lit: () -> Float, modifier: Modifier = Modifier) = Spacer(
+    modifier.clipToBounds().drawWithCache {
+        val pane = Size(PANE.toPx() * NEAR, PANE_TALL.toPx() * NEAR)
+        val gap = GAP.toPx() * NEAR
+        val edge = EDGE.toPx() * NEAR
+        val roof = ROOF.toPx() * NEAR
+        val between = 8.dp.toPx()
+        fun wide(n: Int) = STREET[n % STREET.size].first.let { edge * 2 + pane.width * it + gap * (it - 1) }
+        // Where each house starts: yours in the middle, then right and left of it until the street is full.
+        val starts = mutableListOf(size.width / 2 - wide(0) / 2)
+        var right = starts[0] + wide(0) + between
+        var left = starts[0] - between
+        while (right < size.width || left > 0) {
+            val n = starts.size
+            if (n % 2 == 1) { starts += right; right += wide(n) + between } else { starts += left - wide(n); left -= wide(n) + between }
+        }
+        val houses = starts.mapIndexed { n, x ->
+            val high = roof + (pane.height + gap) * STREET[n % STREET.size].second + edge * 2
+            Triple(x, Size(wide(n), high), Path().apply { moveTo(0f, high); lineTo(0f, roof); lineTo(wide(n) / 2, 0f); lineTo(wide(n), roof); lineTo(wide(n), high); close() })
+        }
+        // Window by window from the ground up in yours, here and there in the others: the same each time.
+        val panes = houses.indices.map { n ->
+            val (columns, rows) = STREET[n % STREET.size]
+            List(columns * rows) { i -> Offset(edge + (pane.width + gap) * (i % columns), houses[n].second.height - edge * 2 - pane.height - (pane.height + gap) * (i / columns)) }
+        }
+        val turn = IntArray(panes.sumOf { it.size }) { it }
+        val own = panes[0].size
+        (own until turn.size).shuffled(Random(3)).forEachIndexed { i, window -> turn[window] = own + i }
+        val corner = CornerRadius(2.dp.toPx())
+        onDrawBehind {
+            val risen = up()
+            val on = lit() * (turn.size + AT_ONCE)
+            var window = 0
+            houses.forEachIndexed { n, (x, full, walls) ->
+                // The further from yours, the later.
+                val mine = FitMotion.Ease.transform((risen * 1.4f - 0.4f * n / houses.size).coerceIn(0f, 1f))
+                translate(x, size.height - full.height * mine) {
+                    drawPath(walls, if (n == 0) TownColors.Yours else TownColors.Wall)
+                    panes[n].forEach { at ->
+                        drawRoundRect(TownColors.Glass, at, pane, corner)
+                        val much = ((on - turn[window++]) / AT_ONCE).coerceIn(0f, 1f)
+                        if (much > 0f) drawRoundRect(TownColors.Lamp, at, pane, corner, alpha = much)
+                    }
+                }
+            }
+        }
+    },
+)
 
 /** A run as a house: its windows go on one after another, from the ground up, as its page comes up. */
 @Composable

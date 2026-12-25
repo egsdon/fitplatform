@@ -163,6 +163,7 @@ import io.fitplatform.shared.town.TownScreen
 import io.fitplatform.shared.trophies.TrophiesScreen
 import io.fitplatform.shared.ui.Opening
 import io.fitplatform.shared.ui.TestTags
+import io.fitplatform.shared.ui.TownLights
 import kotlin.reflect.KClass
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
@@ -253,7 +254,7 @@ fun App() {
     ErrorWording()
     FitTheme {
         CompositionLocalProvider(LocalSky provides now) { Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
-            when (session) {
+            TownLights(session) { shown -> when (shown) {
                 SessionState.Loading -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                     CircularProgressIndicator()
                 }
@@ -274,7 +275,7 @@ fun App() {
                         else -> MainShell()
                     }
                 }
-            }
+            } }
             Opening(ready = session != SessionState.Loading)
         } }
     }

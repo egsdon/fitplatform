@@ -222,13 +222,17 @@ fun RecordScreen(onBack: () -> Unit, onOpenActivity: (String) -> Unit) {
     val pulse by vm.heartRate.collectAsStateWithLifecycle()
     val board by vm.board.collectAsStateWithLifecycle()
     val zones by vm.zones.collectAsStateWithLifecycle()
+    // Kept here: nothing tells a page that the phone's answer has changed.
+    var allowed by remember { mutableStateOf(false) }
     val access = rememberLocationAccess { ok ->
+        allowed = ok
         refused = !ok
         if (ok) vm.warmUp()
     }
     LaunchedEffect(finished) { (finished as? Finished.Sent)?.let { onOpenActivity(it.activityId) } }
     LifecycleResumeEffect(Unit) {
-        if (access.allowed()) {
+        allowed = access.allowed()
+        if (allowed) {
             refused = false
             vm.warmUp()
         }
@@ -257,7 +261,7 @@ fun RecordScreen(onBack: () -> Unit, onOpenActivity: (String) -> Unit) {
                     horizontalArrangement = Arrangement.spacedBy(10.dp),
                 ) {
                     BackButton(onBack)
-                    if (!s.found && !s.indoor && access.allowed() && finished == null) TopPill(stringResource(Res.string.record_finding))
+                    if (!s.found && !s.indoor && allowed && finished == null) TopPill(stringResource(Res.string.record_finding))
                 }
             }
             Column(
@@ -275,7 +279,7 @@ fun RecordScreen(onBack: () -> Unit, onOpenActivity: (String) -> Unit) {
                 }
                 if (refused && !s.indoor) SmallNote(stringResource(Res.string.record_refused))
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    if (access.allowed() || s.indoor) {
+                    if (allowed || s.indoor) {
                         FitPrimaryButton(stringResource(Res.string.record_start), vm::start, Modifier.weight(1f).testTag(TestTags.RECORD_START))
                     } else {
                         FitPrimaryButton(stringResource(Res.string.record_allow), access.ask, Modifier.weight(1f).testTag(TestTags.RECORD_ALLOW))

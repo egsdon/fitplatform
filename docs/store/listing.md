@@ -130,6 +130,16 @@ A personal Play account made since November 2023 must run a closed test before i
 
 **Age rating:** answer the questionnaire as it stands when you submit. It asks about content made by users.
 
+## Pictures
+
+In [pictures/](pictures/), of made-up runners in Copenhagen: `android/` for Google Play (1080 × 1920, and `wide.jpg` for the top of the page) and `iphone/` for the App Store (6.9 inch, 1320 × 2868).
+
+To make them again when the look changes:
+
+1. **iPhone screens:** run the workflow "Store pictures" on GitHub and download what it kept.
+2. **Android screens:** `STORE=1 ./gradlew :backend:uiTestServer`, then the app on an emulator, signed in as `robin@fitplatform.test`.
+3. `python docs/store/make-pictures.py <folder of screens> android` (or `iphone`) puts the words and the sky around them.
+
 ## Still needed from you
 
 The accounts, names and keys are in [06-your-part.md](../06-your-part.md), item 10. For the listing itself:
@@ -137,4 +147,3 @@ The accounts, names and keys are in [06-your-part.md](../06-your-part.md), item 
 - A support address (a page or an email), and the privacy policy's address: `/legal/privacy` on the server, once your name is in it.
 - Whether the name is free: search "Streethold" in both stores and in the trademark registers of the countries you start in.
 - Testers' emails.
-- Screenshots: I can take them with made-up data once the look is final.

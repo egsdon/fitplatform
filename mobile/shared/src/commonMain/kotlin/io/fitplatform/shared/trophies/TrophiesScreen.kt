@@ -111,12 +111,13 @@ private fun LazyListScope.grid(key: String, title: String, trophies: List<Trophy
 private fun Cell(t: Trophy, units: UnitSystem, thisYear: Int, fresh: Boolean, order: Int, modifier: Modifier, onOpen: (Trophy) -> Unit) {
     val name = TrophyWords.title(t.kind, units).resolve()
     val under = TrophyWords.under(t, units, thisYear).resolve()
+    val new = if (fresh) stringResource(Res.string.trophies_new_label) else ""
     val description = stringResource(Res.string.trophy_with, name, under)
     Column(
         modifier
             .clip(MaterialTheme.shapes.medium).clickable(role = Role.Button) { onOpen(t) }
             .clearAndSetSemantics {
-                contentDescription = description
+                contentDescription = if (fresh) "$new, $description" else description
                 role = Role.Button
             }
             .testTag(TestTags.trophy(t.kind.name)).padding(vertical = 4.dp),
@@ -125,7 +126,7 @@ private fun Cell(t: Trophy, units: UnitSystem, thisYear: Int, fresh: Boolean, or
         TrophyBadge(t, Modifier.poppingIn(order))
         // Room for "New" over each, so the names line up.
         Text(
-            if (fresh) stringResource(Res.string.trophies_new_label) else "", Modifier.padding(top = 6.dp),
+            new, Modifier.padding(top = 6.dp),
             style = MaterialTheme.typography.labelSmall, color = FitColors.Accent, maxLines = 1,
         )
         Text(name, style = MaterialTheme.typography.titleSmall, textAlign = TextAlign.Center, maxLines = 2, overflow = TextOverflow.Ellipsis)

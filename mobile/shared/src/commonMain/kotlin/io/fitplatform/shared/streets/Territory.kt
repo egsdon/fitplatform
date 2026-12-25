@@ -10,11 +10,13 @@ import io.fitplatform.contracts.api.streets.TownStreetsDto
 import io.fitplatform.domain.Outcome
 import io.fitplatform.domain.ProfileRepository
 import io.fitplatform.domain.StreetsRepository
+import io.fitplatform.shared.UiText
 import io.fitplatform.shared.activities.MapBounds
 import io.fitplatform.shared.activities.RouteGeometry
 import io.fitplatform.shared.activities.decodePolyline
 import io.fitplatform.shared.record.Gps
 import io.fitplatform.shared.record.Tracker
+import io.fitplatform.shared.record.WayWords
 import io.fitplatform.shared.reminders.StreetNews
 import io.fitplatform.domain.userMessage
 import kotlinx.coroutines.CoroutineDispatcher
@@ -87,7 +89,10 @@ data class TerritoryState(
 }
 
 /** What to do next about an area. [meters]: how much more street it takes, or how far its holder is ahead; 0 to defend. */
-data class Move(val area: AreaDto, val kind: MoveKind, val meters: Int)
+data class Move(val area: AreaDto, val kind: MoveKind, val meters: Int) {
+    /** In metres while it is near: "0.0 km" says nothing. */
+    internal fun far(units: UnitSystem): UiText = WayWords.far(meters.toDouble(), units)
+}
 
 enum class MoveKind { DEFEND, TAKE, CLAIM }
 

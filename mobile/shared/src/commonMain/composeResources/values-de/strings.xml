@@ -1498,6 +1498,11 @@
     <string name="legal_blocked">Blockierte Personen</string>
     <string name="legal_software">Open-Source-Software</string>
     <string name="legal_health">Streethold ist kein ärztlicher Rat. Frag ärztlich nach, bevor du dein Training beginnst oder änderst.</string>
+    <string name="allow_title">Zwei Dinge zu erlauben</string>
+    <string name="allow_location">Standort</string>
+    <string name="allow_location_text">Misst deine Läufe und zeigt dich auf der Karte</string>
+    <string name="allow_notes_text">Neue Follower und was du in den Einstellungen einschaltest</string>
+    <string name="allow_go">Weiter</string>
     <string name="agree_title">Bevor du läufst</string>
     <string name="agree_terms">Ich bin mindestens 16 und stimme den Bedingungen und den Regeln der Community zu</string>
     <string name="agree_health">Streethold darf meine Gesundheitsdaten, etwa die Herzfrequenz, nutzen, um mein Training zu zeigen und zu planen</string>
@@ -1773,6 +1778,10 @@
     <string name="you_no_stars">Noch keine Sterne</string>
     <string name="you_no_stars_text">Jeder Lauf setzt einen an den Himmel.</string>
     <string name="you_body">Körper</string>
+    <plurals name="you_constellation">
+        <item quantity="one">Ein Lauf, ein Stern.</item>
+        <item quantity="other">%1$d Läufe, verbunden beim längsten jedes Monats.</item>
+    </plurals>
     <plurals name="you_stars">
         <item quantity="one">Ein Lauf, ein Stern.</item>
         <item quantity="other">%1$d Läufe, ein Stern für jeden.</item>

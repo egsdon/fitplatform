@@ -21,6 +21,7 @@ import io.fitplatform.designsystem.SmallNote
 import io.fitplatform.designsystem.part
 import io.fitplatform.domain.PlannedWorkout
 import io.fitplatform.domain.ServerClock
+import io.fitplatform.domain.TrainingRepository
 import io.fitplatform.shared.Dates
 import io.fitplatform.shared.UiText
 import io.fitplatform.shared.plus.PlusBook
@@ -46,12 +47,21 @@ import io.fitplatform.shared.ui.TestTags
 import io.fitplatform.shared.ui.messagePart
 import io.fitplatform.shared.uiText
 import kotlinx.coroutines.delay
+import kotlinx.datetime.DatePeriod
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
+import kotlinx.datetime.minus
 import kotlinx.datetime.toLocalDateTime
 import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.koinInject
+
+/** Whether the app opens on Plan: while a plan runs, and as long as this phone doesn't know. Without one it opens on the town. */
+internal suspend fun opensOnPlan(training: TrainingRepository, today: LocalDate): Boolean {
+    // Also after weeks away: what was kept of them still tells whether a plan runs.
+    val saved = training.cachedCalendar(today.minus(DatePeriod(days = 28)), today) ?: return true
+    return saved.currentPlan?.let { it.endDate >= today } == true
+}
 
 /** What the page the app opens on says before anything else: a word to everyone, Plus given or running out, runs still to be sent, Garmin asking for something. */
 @Composable

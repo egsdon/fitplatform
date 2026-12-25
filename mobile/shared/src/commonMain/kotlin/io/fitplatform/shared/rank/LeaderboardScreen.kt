@@ -24,11 +24,14 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import io.fitplatform.contracts.api.friends.FriendDto
+import io.fitplatform.contracts.api.rank.TownRankDto
 import io.fitplatform.designsystem.EmptyState
 import io.fitplatform.designsystem.FitColors
 import io.fitplatform.designsystem.FitIcons
@@ -67,6 +70,16 @@ import org.koin.compose.viewmodel.koinViewModel
 /** One runner on a board. [rank]: null while ranks are locked. */
 internal data class BoardRow(val id: String, val name: String, val points: Int, val you: Boolean, val place: Int, val rank: UiText?, val photo: String? = null)
 
+/** Your friends this week. */
+internal fun friendRows(friends: List<FriendDto>, locked: Boolean): List<BoardRow> = friends.map { r ->
+    BoardRow(r.id, r.name, r.weekPoints, r.you, 1 + friends.count { it.weekPoints > r.weekPoints }, RankWords.name(RankMath.at(r.points)).takeIf { !locked }, r.photo)
+}
+
+/** The runners in your town. It shows strangers a name and points, nothing else: only your friends have their pictures. */
+internal fun townRows(town: TownRankDto, mine: Int, friends: List<FriendDto>): List<BoardRow> = TownRankMath.places(town, mine).map {
+    BoardRow(it.runner.id, it.runner.name, it.runner.points, it.runner.you, it.place, RankWords.name(RankMath.at(it.runner.points)), friends.firstOrNull { f -> f.id == it.runner.id }?.photo)
+}
+
 /** Your friends this week, or the runners in your town: the first three on steps, the others below. */
 @Composable
 fun LeaderboardScreen(onBack: () -> Unit, onOpenPerson: (String) -> Unit, onOpenFriends: () -> Unit) {
@@ -99,7 +112,7 @@ fun LeaderboardScreen(onBack: () -> Unit, onOpenPerson: (String) -> Unit, onOpen
         }
         if (inTown && name != null) {
             val t = town.rank
-            if (t?.joined == true) board(TownRankMath.places(t, now?.points ?: 0).map { BoardRow(it.runner.id, it.runner.name, it.runner.points, it.runner.you, it.place, RankWords.name(RankMath.at(it.runner.points))) }, Res.string.board_month, onOpenPerson)
+            if (t?.joined == true) board(townRows(t, now?.points ?: 0, f.friends?.runners.orEmpty()), Res.string.board_month, onOpenPerson)
             part(key = "town", top = 18.dp) { TownRankPart(town, towns::join) }
         } else {
             val runners = f.friends?.runners
@@ -109,7 +122,7 @@ fun LeaderboardScreen(onBack: () -> Unit, onOpenPerson: (String) -> Unit, onOpen
                     part(key = "alone") { EmptyState(FitIcons.Medal, stringResource(Res.string.friends_none_title), stringResource(Res.string.friends_none_text)) }
                     part(key = "invite", top = 10.dp) { FitPrimaryButton(stringResource(Res.string.friends_invite), onOpenFriends, Modifier.fillMaxWidth()) }
                 }
-                else -> board(runners.map { r -> BoardRow(r.id, r.name, r.weekPoints, r.you, 1 + runners.count { it.weekPoints > r.weekPoints }, RankWords.name(RankMath.at(r.points)).takeIf { !locked }, r.photo) }, Res.string.board_week, onOpenPerson)
+                else -> board(friendRows(runners, locked), Res.string.board_week, onOpenPerson)
             }
         }
     }
@@ -126,9 +139,9 @@ private fun LazyListScope.board(rows: List<BoardRow>, when_: StringResource, onO
 private const val PODIUM = 3
 
 @Composable
-private fun Runner(r: BoardRow, onOpen: (String) -> Unit) = Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+private fun Runner(r: BoardRow, onOpen: (String) -> Unit) = Row(Modifier.semantics(mergeDescendants = true) {}, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
     Text("${r.place}", Modifier.widthIn(min = 22.dp), style = MaterialTheme.typography.titleMedium, color = FitColors.Muted)
-    PersonAvatar(r.id, r.name, r.photo, 40.dp)
+    PersonAvatar(r.id, r.name, r.photo, 40.dp, you = r.you)
     FitRow(
         r.name, Modifier.weight(1f), remark = r.rank?.resolve(), value = RecoveryFormat.grouped(r.points), titleColor = if (r.you) FitColors.Accent else FitColors.White,
         onClick = if (r.you || r.id.isEmpty()) null else ({ onOpen(r.id) }),
@@ -140,9 +153,9 @@ private fun Runner(r: BoardRow, onOpen: (String) -> Unit) = Row(verticalAlignmen
 private fun Podium(three: List<BoardRow>, onOpen: (String) -> Unit) = Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
     listOf(1, 0, 2).forEach { i ->
         val r = three[i]
-        val open = if (r.you || r.id.isEmpty()) Modifier else Modifier.clickable(role = Role.Button) { onOpen(r.id) }
+        val open = if (r.you || r.id.isEmpty()) Modifier.semantics(mergeDescendants = true) {} else Modifier.clickable(role = Role.Button) { onOpen(r.id) }
         Column(Modifier.weight(1f).then(open), horizontalAlignment = Alignment.CenterHorizontally) {
-            PersonAvatar(r.id, r.name, r.photo, if (i == 0) 76.dp else 60.dp)
+            PersonAvatar(r.id, r.name, r.photo, if (i == 0) 76.dp else 60.dp, you = r.you)
             Text(r.name.substringBefore(' '), Modifier.padding(top = 8.dp), style = MaterialTheme.typography.titleMedium, color = if (r.you) FitColors.Accent else FitColors.White, maxLines = 1, overflow = TextOverflow.Ellipsis)
             Text(RecoveryFormat.grouped(r.points), Modifier.padding(bottom = 8.dp), style = MaterialTheme.typography.bodyMedium, color = FitColors.Muted)
             Box(

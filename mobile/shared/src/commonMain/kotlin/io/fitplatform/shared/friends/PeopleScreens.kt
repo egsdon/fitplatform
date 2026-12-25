@@ -79,7 +79,7 @@ import org.koin.core.parameter.parametersOf
 @Composable
 internal fun PersonRow(p: PersonRowDto, busy: Boolean, onOpen: (String) -> Unit, onFollow: (String) -> Unit) =
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-        PersonAvatar(p.id, p.name, p.photo, 40.dp)
+        PersonAvatar(p.id, p.name, p.photo, 40.dp, you = p.you)
         FitRow(
             p.name, Modifier.weight(1f).testTag(TestTags.PERSON), titleColor = if (p.you) FitColors.Accent else FitColors.White,
             remark = listOfNotNull(

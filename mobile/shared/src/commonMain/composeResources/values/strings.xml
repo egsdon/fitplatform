@@ -1724,6 +1724,11 @@
     <string name="legal_blocked">Blocked people</string>
     <string name="legal_software">Open-source software</string>
     <string name="legal_health">Streethold isn't medical advice. Ask a doctor before you start or change your training.</string>
+    <string name="allow_title">Two things to allow</string>
+    <string name="allow_location">Location</string>
+    <string name="allow_location_text">Measures your runs and shows you on the map</string>
+    <string name="allow_notes_text">New followers, and what you turn on in Settings</string>
+    <string name="allow_go">Continue</string>
     <string name="agree_title">Before you run</string>
     <string name="agree_terms">I'm 16 or older and agree to the terms and the community rules</string>
     <string name="agree_health">Streethold may use my health data, like heart rate, to show and plan my training</string>
@@ -2031,6 +2036,10 @@
     <string name="you_no_stars">No stars yet</string>
     <string name="you_no_stars_text">Every run puts one up here.</string>
     <string name="you_body">Body</string>
+    <plurals name="you_constellation">
+        <item quantity="one">One run, one star.</item>
+        <item quantity="other">%1$d runs, joined at each month's longest.</item>
+    </plurals>
     <plurals name="you_stars">
         <item quantity="one">One run, one star.</item>
         <item quantity="other">%1$d runs, a star for each.</item>

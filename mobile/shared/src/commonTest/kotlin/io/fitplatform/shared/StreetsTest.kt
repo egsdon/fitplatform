@@ -1,5 +1,6 @@
 package io.fitplatform.shared
 
+import io.fitplatform.contracts.api.profile.UnitSystem
 import io.fitplatform.contracts.api.streets.AreaDto
 import io.fitplatform.contracts.api.streets.StreetOwnerDto
 import io.fitplatform.contracts.api.streets.StreetRouteDto
@@ -155,6 +156,7 @@ class StreetsTest {
             ),
         )
         assertEquals(listOf("shaky" to 0, "hers" to 50, "free" to 120), s.moves().map { it.area.id to it.meters })
+        assertEquals("50 m", s.moves()[1].far(UnitSystem.METRIC).english(), "not 0.1 km, or 0.0")
         val shaky = s.shapes.last()
         assertEquals(listOf("shaky", "shaky", "hers"), s.copy(shapes = s.shapes + shaky + shaky).moves().map { it.area.id }, "one to win as well")
     }

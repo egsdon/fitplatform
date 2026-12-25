@@ -1524,6 +1524,11 @@
     <string name="legal_blocked">Personat e bllokuar</string>
     <string name="legal_software">Softuer me burim të hapur</string>
     <string name="legal_health">Streethold nuk është këshillë mjekësore. Pyet mjekun para se të nisësh ose të ndryshosh stërvitjen.</string>
+    <string name="allow_title">Dy gjëra për të lejuar</string>
+    <string name="allow_location">Vendndodhja</string>
+    <string name="allow_location_text">Mat vrapimet e tua dhe të tregon në hartë</string>
+    <string name="allow_notes_text">Ndjekësit e rinj dhe çfarë ndez te Cilësimet</string>
+    <string name="allow_go">Vazhdo</string>
     <string name="agree_title">Para se të vraposh</string>
     <string name="agree_terms">Jam 16 vjeç ose më shumë dhe pranoj kushtet dhe rregullat e komunitetit</string>
     <string name="agree_health">Streethold mund të përdorë të dhënat e mia shëndetësore, si rrahjet e zemrës, për të shfaqur dhe planifikuar stërvitjen time</string>
@@ -1801,6 +1806,10 @@
     <string name="you_no_stars">Ende pa yje</string>
     <string name="you_no_stars_text">Çdo vrapim ndez një këtu.</string>
     <string name="you_body">Trupi</string>
+    <plurals name="you_constellation">
+        <item quantity="one">Një vrapim, një yll.</item>
+        <item quantity="other">%1$d vrapime, të lidhura te më i gjati i çdo muaji.</item>
+    </plurals>
     <plurals name="you_stars">
         <item quantity="one">Një vrapim, një yll.</item>
         <item quantity="other">%1$d vrapime, një yll për secilin.</item>

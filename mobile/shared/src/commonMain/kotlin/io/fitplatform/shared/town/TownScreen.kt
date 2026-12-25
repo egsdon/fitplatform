@@ -32,6 +32,7 @@ import io.fitplatform.shared.activities.ActivityFormat
 import io.fitplatform.shared.calendar.GarminSendingViewModel
 import io.fitplatform.shared.calendar.TrainingFormat
 import io.fitplatform.shared.home.HomeViewModel
+import io.fitplatform.shared.home.firstWords
 import io.fitplatform.shared.home.rememberHalfHour
 import io.fitplatform.shared.home.todayHint
 import io.fitplatform.shared.plus.PlusBook
@@ -72,9 +73,10 @@ import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.koinInject
 import org.koin.compose.viewmodel.koinViewModel
 
-/** Your town in the evening with the streets about to go, and under it today's run, past them. */
+/** Your town in the evening with the streets about to go, and under it today's run, past them. Without a plan the app opens here ([first]). */
 @Composable
 internal fun TownScreen(
+    first: Boolean,
     onOpenMap: () -> Unit,
     onOpenStreet: (String) -> Unit,
     onOpenWorkout: (String) -> Unit,
@@ -84,6 +86,7 @@ internal fun TownScreen(
     onOpenRank: () -> Unit,
     onOpenTrophies: () -> Unit,
     onSetUpWatch: () -> Unit,
+    onOpenSettings: () -> Unit,
 ) {
     val vm = koinViewModel<TownViewModel>()
     val t by vm.state.collectAsStateWithLifecycle()
@@ -108,6 +111,7 @@ internal fun TownScreen(
     val outside by sky.temperature.collectAsStateWithLifecycle()
     val halfHour = rememberHalfHour()
     val hint = todayHint(s, s.toDo)
+    val words = firstWords(s, onOpenSettings)
 
     val now = dayPart(s.today, halfHour / 2, outside, s.units).resolve()
     val town = t.town
@@ -135,6 +139,7 @@ internal fun TownScreen(
         },
     ) {
         messagePart(s.message, s.messageIsError, days::dismissMessage)
+        if (first) words()
         garmin.error?.let { messagePart(UiText.Plain(it), true, sending::dismissError, key = "garmin-error") }
         if (tonight == Tonight.Unknown) {
             loadingPart()

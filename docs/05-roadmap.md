@@ -451,7 +451,7 @@ Done: **Home, Settings, Profile and My account** (backend and app).
 - **Me:** changes wait for Save. Heart rates that come from Garmin can't be changed. Your picture is from the gallery or camera, placed in its circle by dragging and pinching. The app crops it and sends a 640 px JPEG without the photo's place or date; it is kept on the phone for offline. Body, heart rate, rest days and shoes are here too.
 - **Your Garmin key in the app:** Settings → Garmin Connect takes a new key when the old one ends. The server tries it before the one in its own settings.
 - **Time of day** (Settings): 12 or 24 hours, as the phone has it until one is picked ([Hours.kt](../mobile/shared/src/commonMain/kotlin/io/fitplatform/shared/Hours.kt)).
-- **Plus** has a button on Home and a card in Me and Settings. **Plan history** shows in Settings once there is a past plan.
+- **Plus** has a button on You and a card in Me and Settings. With it there is no button: your picture has a golden ring, and on You a golden line joins the longest run of each month. **Plan history** shows in Settings once there is a past plan.
 - **Feed:** your own say "(Me)" and the points the run brought, and those of the last day how long ago they were.
 - **The top of Progress:** points, then distance; VO2max only where a watch measured it.
 - **My account:** email, phone number (optional, only shown back to you) and changing the password, which signs the other devices out.
@@ -523,7 +523,7 @@ Done: **Home, Settings, Profile and My account** (backend and app).
 - **Plus:** by the month or the year, with two free weeks set in the stores. Two days before a trial ends, the phone reminds and Plan has a card. Once a month, someone who pays can give 30 days of it to a friend who never had it.
 - **A message for everyone:** an admin writes it, and it is on Plan until closed or taken down. The app asks for it every two minutes while in front, which is also how the panel knows who is online; that is kept in memory only.
 - **Admin panel** (`/admin` on the server): who is online, numbers by day, people and a page for each, crews, reports, switches, the server's health and a log ([03-api-contracts.md](03-api-contracts.md) §3.2).
-- **Leaderboard** (Progress → Leaderboard): friends by this week's points, and the town by the last 28 days. Progress and Your rank keep only your own numbers.
+- **Leaderboard** (Progress → Leaderboard): friends by this week's points, and the town by the last 28 days. In the town only friends have their pictures: strangers see a name and points. Progress and Your rank keep only your own numbers.
 - **Your last week:** a card on Plan from Monday to Wednesday, and a page with its days that can be shared.
 - **Following:** a note when someone asks to follow you, and an invite link that opens the app with the code filled in. People see each other's pictures, unless turned off under Privacy.
 - **Safety link** (Record → Safety link): a web page for someone at home that says you are out and when you finished. Where you were last shows only when the phone was quiet for 15 minutes.
@@ -531,7 +531,7 @@ Done: **Home, Settings, Profile and My account** (backend and app).
 - **A run from a watch:** once, a sheet greets it with what is special about it and a button to give it a name or a photo. The Feed tab counts those not looked at. Runs recorded in the app, a history that comes in, and what arrives two days late are left out ([RunArrivals.kt](../mobile/shared/src/commonMain/kotlin/io/fitplatform/shared/reminders/RunArrivals.kt)).
 - **Out of the feed:** the menu on your own card takes a run out of the feed, yours and your friends', while it still counts. The feed's filter lists those taken out. The same menu deletes a run for good; a watch's isn't fetched again.
 - **Notifications open their page:** each carries a link (`fitplatform://open/…`, [AppPage.kt](../mobile/shared/src/commonMain/kotlin/io/fitplatform/shared/AppPage.kt)), which only ever shows a page.
-- **Four tabs:** Plan, Feed, Town and You, with the sign that starts a run in the middle. The app opens on Plan: running and plans come first, the town is the game beside them. While something is recorded, every other page has a strip that leads back to it.
+- **Four tabs:** Plan, Feed, Town and You, with the sign that starts a run in the middle. The app opens on Plan while a plan runs, and on Town without one ([FirstPage.kt](../mobile/shared/src/commonMain/kotlin/io/fitplatform/shared/home/FirstPage.kt)); a phone that doesn't know yet opens on Plan. While something is recorded, every other page has a strip that leads back to it.
 - **Town** ([TownScreen.kt](../mobile/shared/src/commonMain/kotlin/io/fitplatform/shared/town/TownScreen.kt)): your streets from above under the evening sky, with signs over up to three that are about to go.
   - "Run this loop" is as long as today's workout, or your usual run, and goes along the streets you would lose. A workout with steps, a rest day and a day already run have none. Any other run starts from the sign in the middle of the tab bar, on every tab.
   - The saved town shows at once, the server's behind it. The map with its houses is a picture made once and kept; until it is there, the streets are drawn.
@@ -543,6 +543,7 @@ Done: **Home, Settings, Profile and My account** (backend and app).
 - **You** is a year of runs ([YearSky.kt](../mobile/shared/src/commonMain/kotlin/io/fitplatform/shared/progress/YearSky.kt)): a star for each, by its date and higher the further it was, over the months' distances as a skyline. A tap on a star opens the run, a tap on a month's house names it with its distance, a swipe goes to another year. The records are a road sign. The charts are on **Body**, and shoes have their own page.
 - **The app opens** with its sign: blank while the phone loads it, then the road runs up it and you run down that road into the app ([Opening.kt](../mobile/shared/src/commonMain/kotlin/io/fitplatform/shared/ui/Opening.kt)).
 - **The first open:** a runner on the road under the first stars and the choice to make an account, once on each phone.
+- **After signing in,** once on each phone, a page says what location and notifications are for, then the phone asks for both ([Allow.kt](../mobile/shared/src/commonMain/kotlin/io/fitplatform/shared/auth/Allow.kt)). Whatever the answer, the app goes on; a run asks for location again.
 - **Signing in** goes by username or email. Signing up is two short pages, name and username, then email and password twice, and a third for the emailed code. None of them scrolls. Accounts from before choose a username on their account page.
 - **Friends** find each other by name or username. An invite is a link and nothing else: no code to type.
 - **A street about to go** is told by a note, once until it is safe again, if you play against others, and hangs as a crooked sign on the Android widget.
@@ -557,10 +558,10 @@ Done: **Home, Settings, Profile and My account** (backend and app).
 
 Still to do:
 - Performance: record the baseline profile again, with the new pages, and measure it on a real Android phone.
-- Accessibility: a pass by hand with TalkBack and VoiceOver.
+- Accessibility: a pass by hand with TalkBack and VoiceOver. Every page's words, roles and touch sizes were gone through on an emulator.
 - Compose 1.13 can crash on the iPhone when VoiceOver asks about an element the page has just replaced (CMP-10615, one spot left). Fixed in its main branch: update when a release has it.
 - Languages: a native reader for German and Albanian; workouts' steps as text (see [01-architecture.md](01-architecture.md) §1.6).
-- Store listings' screenshots, TestFlight + Play internal testing (need the accounts: [06-your-part.md](06-your-part.md), item 3).
+- TestFlight + Play internal testing (need the accounts: [06-your-part.md](06-your-part.md), item 3). The stores' pictures are in [store/pictures](store/pictures/).
 - Terms and privacy policy: shown by the server; your name, contact and country are missing ([06-your-part.md](06-your-part.md), item 10).
 
 ## Rough sequencing

@@ -20,6 +20,7 @@ import io.fitplatform.shared.activities.ArrivedViewModel
 import io.fitplatform.shared.activities.ImportViewModel
 import io.fitplatform.shared.activities.MapStyle
 import io.fitplatform.shared.activities.RunPhotos
+import io.fitplatform.shared.auth.AllowBook
 import io.fitplatform.shared.auth.ForgotViewModel
 import io.fitplatform.shared.auth.LoginViewModel
 import io.fitplatform.shared.auth.RegisterViewModel
@@ -108,6 +109,7 @@ val sharedModule = module {
     viewModel { RegisterViewModel(get(), get()) }
     viewModel { (email: String) -> ForgotViewModel(ResetPasswordUseCase(get()), email) }
     single { WelcomeBook(get()) }
+    single { AllowBook(get()) }
     single { TermsBook(get(), get()) }
     viewModelOf(::AgreeViewModel)
     viewModelOf(::SafetyViewModel)

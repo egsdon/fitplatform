@@ -286,7 +286,7 @@ private fun ColumnScope.Area(a: AreaDto, s: TerritoryState, onClose: () -> Unit,
 
 @Composable
 private fun moveWords(m: Move, s: TerritoryState): String {
-    val far = ActivityFormat.distanceShort(m.meters.toDouble(), s.units).resolve()
+    val far = m.far(s.units).resolve()
     return when (m.kind) {
         MoveKind.DEFEND -> stringResource(Res.string.move_defend)
         MoveKind.TAKE -> stringResource(Res.string.move_take, m.area.owner?.let { s.territory?.others?.getOrNull(it)?.name }.orEmpty(), far)

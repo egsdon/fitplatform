@@ -233,6 +233,13 @@ object FitIcons {
         }
     }
 
+    val Bell: ImageVector by lazy {
+        line("Bell") {
+            moveTo(5f, 17f); curveTo(7f, 15f, 6.5f, 13f, 6.5f, 10.5f); curveTo(6.5f, 2.8f, 17.5f, 2.8f, 17.5f, 10.5f); curveTo(17.5f, 13f, 17f, 15f, 19f, 17f); close()
+            moveTo(10f, 20f); curveTo(11f, 21f, 13f, 21f, 14f, 20f)
+        }
+    }
+
     /** A folded map. */
     val Map: ImageVector by lazy {
         line("Map") {

@@ -62,6 +62,16 @@ class YearSkyTest {
     }
 
     @Test
+    fun `the longest run of each month makes the constellation`() {
+        val s = sky(
+            run("jan", "2026-01-05T07:00:00Z", 10.0), run("short", "2026-01-09T07:00:00Z", 4.0), run("dec", "2026-12-09T07:00:00Z", 6.0),
+            run("unmeasured", "2026-02-09T07:00:00Z", null), run("mar", "2026-03-09T07:00:00Z", 7.0),
+        )
+        assertEquals(listOf("jan", "mar", "dec"), s.constellation.map { it.id })
+        assertTrue(sky(run("a", "2026-01-05T07:00:00Z", 10.0), run("b", "2026-02-09T07:00:00Z", 12.0)).constellation.isEmpty(), "two stars are only a line")
+    }
+
+    @Test
     fun `a finger gets the nearest star and nothing far from all`() {
         val s = sky(run("a", "2026-01-05T07:00:00Z", 10.0), run("b", "2026-02-05T07:00:00Z", 10.0))
         val (a, b) = s.stars

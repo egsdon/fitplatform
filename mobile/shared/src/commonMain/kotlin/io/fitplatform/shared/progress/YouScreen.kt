@@ -35,6 +35,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalDensity
@@ -92,6 +93,7 @@ import io.fitplatform.shared.resources.trophies_title
 import io.fitplatform.shared.resources.week_title
 import io.fitplatform.shared.resources.year_title
 import io.fitplatform.shared.resources.you_body
+import io.fitplatform.shared.resources.you_constellation
 import io.fitplatform.shared.resources.you_in_year
 import io.fitplatform.shared.resources.you_no_stars
 import io.fitplatform.shared.resources.you_no_stars_text
@@ -133,12 +135,12 @@ fun YouScreen(go: YouWays) {
     val big = LocalDensity.current.fontScale > 1.3f
     FitPage(
         sky = true,
-        top = { YearTop(s, vm::choose, vm::go, vm::chooseMonth, go.run) },
+        top = { YearTop(s, plus?.active == true, vm::choose, vm::go, vm::chooseMonth, go.run) },
         bar = {
             PageTitle(stringResource(Res.string.tab_you))
-            if (plus != null) PlusPill(plusBook::open)
+            if (plus?.active == false) PlusPill(plusBook::open)
             RoundButton(FitIcons.Settings, stringResource(Res.string.settings_title), go.settings, Modifier.testTag(TestTags.OPEN_SETTINGS))
-            s.profile?.let { AvatarButton(it.displayName, stringResource(Res.string.tab_me), go.profile, Modifier.testTag(TestTags.HOME_PROFILE)) }
+            s.profile?.let { AvatarButton(it.displayName, stringResource(Res.string.tab_me), go.profile, Modifier.testTag(TestTags.HOME_PROFILE), plus = plus?.active == true) }
         },
         refreshing = s.refreshing && s.records.isNotEmpty(),
         onRefresh = vm::refresh,
@@ -178,9 +180,9 @@ private val SKYLINE = 46.dp
 private val REACH = 28.dp
 private val SWIPE = 48.dp
 
-/** The year: its distance in words, a star for each run, and the months as a skyline under them. A swipe goes to another year. */
+/** The year: its distance in words, a star for each run, and the months as a skyline under them. A swipe goes to another year. With [plus] the stars make a figure. */
 @Composable
-private fun YearTop(s: YouState, onYear: (Int) -> Unit, onGo: (Int) -> Unit, onMonth: (Int) -> Unit, onRun: (String) -> Unit) {
+private fun YearTop(s: YouState, plus: Boolean, onYear: (Int) -> Unit, onGo: (Int) -> Unit, onMonth: (Int) -> Unit, onRun: (String) -> Unit) {
     val scale = LocalDensity.current.fontScale.coerceAtLeast(1f)
     val label = 32.dp * scale
     // Room over the highest star for its distance.
@@ -195,7 +197,7 @@ private fun YearTop(s: YouState, onYear: (Int) -> Unit, onGo: (Int) -> Unit, onM
         room = label + SKYLINE + UNDER + FIELD + over, sky = DUSK,
         ground = {
             Column(Modifier.align(Alignment.BottomCenter).widthIn(max = 720.dp).fillMaxWidth().padding(horizontal = 22.dp)) {
-                Stars(s, over, onRun)
+                Stars(s, if (plus) s.sky.constellation else emptyList(), over, onRun)
                 Skyline(s, label, onMonth)
             }
         },
@@ -210,7 +212,7 @@ private fun YearTop(s: YouState, onYear: (Int) -> Unit, onGo: (Int) -> Unit, onM
             else -> stringResource(Res.string.you_in_year, distance, "$year")
         }
         Text(title, Modifier.semantics { heading() }, style = headlineFor(title))
-        SkyLineText(if (year == null) stringResource(Res.string.you_no_stars_text) else pluralStringResource(Res.plurals.you_stars, s.runs, s.runs))
+        SkyLineText(if (year == null) stringResource(Res.string.you_no_stars_text) else pluralStringResource(if (plus && s.sky.constellation.isNotEmpty()) Res.plurals.you_constellation else Res.plurals.you_stars, s.runs, s.runs))
     }
 }
 
@@ -225,9 +227,9 @@ private fun Years(s: YouState, onYear: (Int) -> Unit) = Row(Modifier.horizontalS
     }
 }
 
-/** Across is the date, and the further a run, the higher and brighter it is. They come out as the year went by. */
+/** Across is the date, and the further a run, the higher and brighter it is. They come out as the year went by, and a line of gold joins those of the [figure] on its way. */
 @Composable
-private fun Stars(s: YouState, over: Dp, onRun: (String) -> Unit) {
+private fun Stars(s: YouState, figure: List<RunStar>, over: Dp, onRun: (String) -> Unit) {
     val open by rememberUpdatedState(onRun)
     val on = rememberAppearing()
     // A screen reader has the words above, and every run in "Your runs".
@@ -238,14 +240,32 @@ private fun Stars(s: YouState, over: Dp, onRun: (String) -> Unit) {
                 detectTapGestures { p -> s.sky.at(p.x, p.y - over.toPx(), size.width.toFloat(), FIELD.toPx(), REACH.toPx())?.let { open(it.id) } }
             }.drawBehind {
                 val gone = on() * 1.15f
+                fun place(star: RunStar) = Offset(star.x * size.width, (over + FIELD * star.y).toPx())
+                fun radius(star: RunStar) = (1.2f + 2.8f * star.size).dp.toPx()
+                figure.zipWithNext { a, b ->
+                    val much = ((gone - a.x) / (b.x - a.x).coerceAtLeast(0.01f)).coerceIn(0f, 1f)
+                    val from = place(a)
+                    val way = place(b) - from
+                    // From the edge of one star to the edge of the next.
+                    val begin = radius(a) + 4.dp.toPx()
+                    val long = way.getDistance() - begin - radius(b) - 4.dp.toPx()
+                    if (much > 0f && long > 0f) drawLine(FitColors.Done, from + way / way.getDistance() * begin, from + way / way.getDistance() * (begin + long * much), 1.4.dp.toPx(), StrokeCap.Round, alpha = 0.75f)
+                }
                 s.sky.stars.forEach { star ->
                     val much = ((gone - star.x) / 0.15f).coerceIn(0f, 1f)
                     if (much == 0f) return@forEach
-                    val at = Offset(star.x * size.width, (over + FIELD * star.y).toPx())
-                    val r = (1.2f + 2.8f * star.size).dp.toPx()
+                    val at = place(star)
+                    val r = radius(star)
                     val color = if (star.month == s.month) TownColors.Yours else TownColors.Lamp
                     drawCircle(color, r * 2.4f, at, alpha = 0.18f * much)
                     drawCircle(color, r, at, alpha = much)
+                }
+                figure.forEach { star ->
+                    val much = ((gone - star.x) / 0.15f).coerceIn(0f, 1f)
+                    val at = place(star)
+                    val ray = (radius(star) + 5.dp.toPx()) * much
+                    drawLine(FitColors.White, at - Offset(ray, 0f), at + Offset(ray, 0f), 1.dp.toPx(), StrokeCap.Round, alpha = 0.9f * much)
+                    drawLine(FitColors.White, at - Offset(0f, ray), at + Offset(0f, ray), 1.dp.toPx(), StrokeCap.Round, alpha = 0.9f * much)
                 }
             },
         )

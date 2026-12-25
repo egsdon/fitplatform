@@ -153,9 +153,10 @@ import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
 
-/** Plan, the page the app opens on: a week at a time as a street of seven houses with the coming weeks up the road, or a month as circles with its weeks below. Without a plan, where the next one starts. */
+/** Plan, the page the app opens on while a plan runs ([first]): a week at a time as a street of seven houses with the coming weeks up the road, or a month as circles with its weeks below. Without a plan, where the next one starts. */
 @Composable
 fun CalendarScreen(
+    first: Boolean,
     onOpenWorkout: (String) -> Unit,
     onOpenActivity: (String) -> Unit,
     onOpenPlan: (String) -> Unit,
@@ -240,7 +241,7 @@ fun CalendarScreen(
         onRefresh = vm::refresh,
     ) {
         messagePart(s.message, s.messageIsError, vm::dismissMessage)
-        words()
+        if (first) words()
         if (start) planStartParts(
             s, aim, titled = stands,
             onAim = {

@@ -40,8 +40,11 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -74,6 +77,8 @@ import io.fitplatform.designsystem.FitIcons
 import io.fitplatform.designsystem.FitTheme
 import io.fitplatform.designsystem.LocalSky
 import io.fitplatform.designsystem.sinksWhenPressed
+import io.fitplatform.domain.ServerClock
+import io.fitplatform.domain.TrainingRepository
 import io.fitplatform.domain.ErrorWords
 import io.fitplatform.domain.ReminderSettings
 import io.fitplatform.domain.SessionState
@@ -83,6 +88,8 @@ import io.fitplatform.shared.activities.AddActivityScreen
 import io.fitplatform.shared.activities.AfterRunScreen
 import io.fitplatform.shared.activities.ArrivedSheet
 import io.fitplatform.shared.activities.ArrivedViewModel
+import io.fitplatform.shared.auth.AllowBook
+import io.fitplatform.shared.auth.AllowScreen
 import io.fitplatform.shared.auth.FirstOpenScreen
 import io.fitplatform.shared.auth.ForgotScreen
 import io.fitplatform.shared.auth.LoginScreen
@@ -108,6 +115,7 @@ import io.fitplatform.shared.friends.PrivacyScreen
 import io.fitplatform.shared.gym.GymEditScreen
 import io.fitplatform.shared.health.HealthBook
 import io.fitplatform.shared.home.HomeNews
+import io.fitplatform.shared.home.opensOnPlan
 import io.fitplatform.shared.legal.AgreeScreen
 import io.fitplatform.shared.legal.CreditsScreen
 import io.fitplatform.shared.legal.LegalScreen
@@ -159,6 +167,8 @@ import kotlin.reflect.KClass
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.datetime.LocalDate
+import kotlinx.datetime.TimeZone
+import kotlinx.datetime.toLocalDateTime
 import kotlinx.serialization.Serializable
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.pluralStringResource
@@ -256,9 +266,11 @@ fun App() {
                     val terms = koinInject<TermsBook>()
                     val agree by terms.due.collectAsStateWithLifecycle()
                     LaunchedEffect(terms, due) { terms.check(new = due) }
+                    val toAllow by koinInject<AllowBook>().due.collectAsStateWithLifecycle()
                     when {
                         agree -> AgreeScreen()
                         due -> WelcomeScreen(scope)
+                        toAllow -> AllowScreen()
                         else -> MainShell()
                     }
                 }
@@ -312,8 +324,17 @@ private fun AuthFlow() {
 private val Enter = fadeIn(tween(160))
 private val Exit = fadeOut(tween(160))
 
+/** Opens on the plan while one runs, else on the town. Settled as the app opens: a plan made or ended since moves nothing. */
 @Composable
 private fun MainShell() {
+    val training = koinInject<TrainingRepository>()
+    var onPlan by rememberSaveable { mutableStateOf<Boolean?>(null) }
+    LaunchedEffect(training) { if (onPlan == null) onPlan = opensOnPlan(training, ServerClock.now().toLocalDateTime(TimeZone.currentSystemDefault()).date) }
+    onPlan?.let { MainShell(if (it) Tab.PLAN else Tab.TOWN) }
+}
+
+@Composable
+private fun MainShell(first: Tab) {
     val sky = koinInject<SkyModel>()
     // Signed in: the dark town is behind them, also where they came by an invite or an older version.
     val settings = koinInject<ReminderSettings>()
@@ -363,12 +384,12 @@ private fun MainShell() {
     val recording by koinInject<RunRecorder>().state.collectAsStateWithLifecycle()
     val backStack by nav.currentBackStack.collectAsStateWithLifecycle()
     // The tab of the nearest tab screen in the back stack: a run opened from the plan keeps Plan selected.
-    val current = backStack.lastOrNull { it.tab() != null }?.tab() ?: Tab.PLAN
+    val current = backStack.lastOrNull { it.tab() != null }?.tab() ?: first
     // A page opened from a tab has the whole screen, with its own way back.
     val onTab = backStack.lastOrNull()?.let { it.tab() != null } ?: true
 
     BoxWithConstraints(Modifier.fillMaxSize()) {
-        MainShellLayout(nav, current, onTab, wide = maxWidth >= 600.dp, newInFeed, recording.active && backStack.lastOrNull()?.destination?.hasRoute(RecordRoute::class) == false)
+        MainShellLayout(nav, first, current, onTab, wide = maxWidth >= 600.dp, newInFeed, recording.active && backStack.lastOrNull()?.destination?.hasRoute(RecordRoute::class) == false)
     }
     val here = backStack.lastOrNull()
     val shown = when {
@@ -408,7 +429,7 @@ private fun NavHostController.open(page: AppPage, plus: PlusBook) {
 private fun NavBackStackEntry.tab(): Tab? = Tab.entries.firstOrNull { destination.hasRoute(it.routeClass) }
 
 @Composable
-private fun MainShellLayout(nav: NavHostController, current: Tab, onTab: Boolean, wide: Boolean, newInFeed: Int, /** Something is being recorded, on a page that isn't shown. */ recording: Boolean) {
+private fun MainShellLayout(nav: NavHostController, first: Tab, current: Tab, onTab: Boolean, wide: Boolean, newInFeed: Int, /** Something is being recorded, on a page that isn't shown. */ recording: Boolean) {
     val setUpWatch: () -> Unit = { nav.navigate(WatchSetupRoute) { launchSingleTop = true } }
     val openPerson: (String) -> Unit = { id -> nav.navigate(PersonRoute(id)) }
     val openPrivacy: () -> Unit = { nav.navigate(PrivacyRoute) { launchSingleTop = true } }
@@ -442,9 +463,10 @@ private fun MainShellLayout(nav: NavHostController, current: Tab, onTab: Boolean
         )
     }
     val content: @Composable (Modifier) -> Unit = { modifier ->
-        NavHost(nav, startDestination = CalendarRoute, modifier = modifier, enterTransition = { Enter }, exitTransition = { Exit }) {
+        NavHost(nav, startDestination = first.route, modifier = modifier, enterTransition = { Enter }, exitTransition = { Exit }) {
             composable<TownRoute> {
                 TownScreen(
+                    first = first == Tab.TOWN,
                     onOpenMap = openMap,
                     onOpenStreet = openStreet,
                     onOpenWorkout = { id -> nav.navigate(WorkoutRoute(id)) },
@@ -454,6 +476,7 @@ private fun MainShellLayout(nav: NavHostController, current: Tab, onTab: Boolean
                     onOpenRank = openRank,
                     onOpenTrophies = { nav.navigate(TrophiesRoute) { launchSingleTop = true } },
                     onSetUpWatch = setUpWatch,
+                    onOpenSettings = openSettings,
                 )
             }
             composable<StreetRoute> { entry -> StreetScreen(entry.toRoute<StreetRoute>().name, onBack = { nav.popIfOn(StreetRoute::class) }, onWay = openWay) }
@@ -478,6 +501,7 @@ private fun MainShellLayout(nav: NavHostController, current: Tab, onTab: Boolean
             }
             composable<CalendarRoute> {
                 CalendarScreen(
+                    first = first == Tab.PLAN,
                     onOpenWorkout = { id -> nav.navigate(WorkoutRoute(id)) },
                     onOpenActivity = { id -> nav.navigate(ActivityDetailRoute(id)) },
                     onOpenPlan = { id -> nav.navigate(PlanRoute(id)) },

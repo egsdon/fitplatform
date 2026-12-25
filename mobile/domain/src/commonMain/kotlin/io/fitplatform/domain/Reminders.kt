@@ -59,6 +59,10 @@ interface ReminderSettings {
     fun welcomeDue(): Boolean = false
     fun setWelcomeDue(due: Boolean) {}
 
+    /** Whether this phone was asked for location and notifications, after signing in. */
+    fun allowAsked(): Boolean = true
+    fun setAllowAsked(asked: Boolean) {}
+
     /** The version of the terms whoever is signed in agreed to, as far as this phone knows. */
     fun termsAgreed(): Int = 0
     fun setTermsAgreed(version: Int) {}

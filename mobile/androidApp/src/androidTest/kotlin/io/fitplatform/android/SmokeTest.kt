@@ -1,5 +1,6 @@
 package io.fitplatform.android
 
+import android.Manifest
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.ComposeTimeoutException
@@ -23,6 +24,7 @@ import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.test.printToLog
 import androidx.test.espresso.Espresso
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.platform.app.InstrumentationRegistry
 import io.fitplatform.shared.ui.TestTags
 import org.junit.Assert.assertEquals
 import org.junit.Rule
@@ -62,6 +64,17 @@ class SmokeTest {
         await(hasTestTag(TestTags.EMAIL), "the sign-in screen")
         nothingScrolls("the sign-in screen")
         signIn()
+
+        // Asked once on each phone. Allowed beforehand, so the phone's own questions don't show.
+        await(hasTestTag(TestTags.ALLOW_GO), "the page about what the phone asks")
+        audit.check("what the phone asks")
+        with(InstrumentationRegistry.getInstrumentation()) {
+            for (what in listOf(Manifest.permission.ACCESS_COARSE_LOCATION, Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.POST_NOTIFICATIONS)) {
+                uiAutomation.grantRuntimePermission(targetContext.packageName, what)
+            }
+        }
+        scrollTo(TestTags.ALLOW_GO)
+        compose.onNodeWithTag(TestTags.ALLOW_GO).performClick()
 
         // The app opens on Plan: none yet, so the page for starting one.
         await(hasTestTag(TestTags.planGoal("FIVE_K")), "the start of a plan on Plan")

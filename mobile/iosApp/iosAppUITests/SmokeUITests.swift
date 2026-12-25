@@ -56,8 +56,17 @@ final class SmokeUITests: XCTestCase {
         }
         signIn()
 
-        // The app opens on Plan: none yet, so the page for starting one. The first sign-in meets a cold server on a
-        // runner still busy from the build: in CI it has taken 14 s, so this wait allows more.
+        // Asked once on each phone. The first sign-in meets a cold server on a runner still busy from the build: in CI
+        // it has taken 14 s, so this wait allows more.
+        let allow = tagged("allow-go")
+        waitFor(allow, "the page about what the phone asks", timeout: firstSignInTimeout, audit: true)
+        tap(allow)
+        for answer in ["Allow While Using App", "Allow"] {
+            let button = XCUIApplication(bundleIdentifier: "com.apple.springboard").buttons[answer]
+            if button.waitForExistence(timeout: 20) { button.tap() }
+        }
+
+        // The app opens on Plan: none yet, so the page for starting one.
         waitFor(tagged("plan-goal-FIVE_K"), "the start of a plan on Plan", timeout: firstSignInTimeout, audit: true)
 
         // Town: the seeded run was two days ago, so today's card offers a plan.

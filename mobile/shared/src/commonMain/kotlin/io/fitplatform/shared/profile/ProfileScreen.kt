@@ -155,7 +155,9 @@ fun ProfileScreen(onBack: () -> Unit, onOpenSettings: () -> Unit, onOpenPlus: ()
     val ranks = koinViewModel<RankViewModel>()
     val rank by ranks.now.collectAsStateWithLifecycle()
     val best by ranks.best.collectAsStateWithLifecycle()
-    val locked by koinInject<PlusBook>().locked.collectAsStateWithLifecycle()
+    val plusBook = koinInject<PlusBook>()
+    val locked by plusBook.locked.collectAsStateWithLifecycle()
+    val plus by plusBook.state.collectAsStateWithLifecycle()
     val vm = koinViewModel<ProfileViewModel>()
     val photos = koinViewModel<PhotoViewModel>()
     val s by vm.state.collectAsStateWithLifecycle()
@@ -193,7 +195,7 @@ fun ProfileScreen(onBack: () -> Unit, onOpenSettings: () -> Unit, onOpenPlus: ()
             sky = true,
             top = {
                 // The picture stands on the page's ground, half in the sky.
-                SkyTop(room = 178.dp, ground = { if (form != null) Picture(form.displayName, p, Modifier.align(Alignment.BottomCenter)) { changePhoto = true } })
+                SkyTop(room = 178.dp, ground = { if (form != null) Picture(form.displayName, p, plus?.active == true, Modifier.align(Alignment.BottomCenter)) { changePhoto = true } })
             },
             bar = {
                 BackButton(onBack)
@@ -328,13 +330,14 @@ private fun SaveBar(s: ProfileUiState, saved: UiText?, vm: ProfileViewModel, mod
 
 /** Your picture with its camera button. */
 @Composable
-private fun Picture(name: String, p: PhotoState, modifier: Modifier, onChange: () -> Unit) {
+private fun Picture(name: String, p: PhotoState, plus: Boolean, modifier: Modifier, onChange: () -> Unit) {
     val change = stringResource(Res.string.photo_change)
     Box(
         modifier.testTag(TestTags.CHANGE_PHOTO).clickable(remember { MutableInteractionSource() }, indication = null, enabled = !p.saving, role = Role.Button, onClick = onChange)
             .semantics { contentDescription = change },
     ) {
-        Avatar(name, p.photo, 128.dp, Modifier.border(5.dp, FitColors.Ground, CircleShape))
+        Avatar(name, p.photo, 128.dp, Modifier.border(if (plus) 9.dp else 5.dp, FitColors.Ground, CircleShape))
+        if (plus) PlusRing(128.dp, 4.dp, 32.dp, Alignment.TopEnd)
         Box(Modifier.align(Alignment.BottomEnd).size(40.dp).background(FitColors.White, CircleShape), contentAlignment = Alignment.Center) {
             if (p.saving) {
                 CircularProgressIndicator(Modifier.size(20.dp), color = FitColors.Ground, strokeWidth = 2.dp)

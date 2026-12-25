@@ -67,6 +67,10 @@ class ReminderSettingsImpl(private val settings: Settings) : ReminderSettings {
 
     override fun setWelcomeDue(due: Boolean) = settings.putBoolean(WELCOME, due)
 
+    override fun allowAsked(): Boolean = settings.getBoolean(ALLOW, false)
+
+    override fun setAllowAsked(asked: Boolean) = settings.putBoolean(ALLOW, asked)
+
     override fun termsAgreed(): Int = settings.getInt(TERMS, 0)
 
     override fun setTermsAgreed(version: Int) = settings.putInt(TERMS, version)
@@ -148,6 +152,7 @@ class ReminderSettingsImpl(private val settings: Settings) : ReminderSettings {
         const val SEEN = "notify_seen_up_to"
         const val YEAR = "year_seen"
         const val TERMS = "terms.agreed"
+        const val ALLOW = "allow_asked"
         const val WELCOME = "welcome_due"
         const val OPENED = "opened_once"
         const val RANK = "rank_seen"

@@ -29,9 +29,14 @@ data class YearSky(val stars: List<RunStar>, val months: List<Double>, /** Null 
     /** The next month with a run on the way from [from] to [to]. */
     fun monthTowards(from: Int, to: Int): Int? = (if (to > from) to..11 else to downTo 0).firstOrNull { it in 0..11 && months[it] > 0 }
 
+    /** The longest run of each month, through the year; empty until there are enough for a figure. */
+    val constellation: List<RunStar> = stars.filter { it.meters > 0 }.groupBy { it.month }.map { (_, runs) -> runs.maxBy { it.meters } }.sortedBy { it.x }.takeIf { it.size >= FIGURE }.orEmpty()
+
     val lastMonth: Int? get() = months.indexOfLast { it > 0 }.takeIf { it >= 0 }
 
     companion object {
+        /** Two stars are only a line. */
+        private const val FIGURE = 3
         val Empty = YearSky(emptyList(), List(12) { 0.0 }, null)
     }
 }

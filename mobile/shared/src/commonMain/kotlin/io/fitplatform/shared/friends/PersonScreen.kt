@@ -120,7 +120,7 @@ fun PersonScreen(id: String, onBack: () -> Unit, onOpenList: (followers: Boolean
     FitPage(
         sky = true,
         top = {
-            SkyTop(room = 150.dp, ground = { if (page != null) PersonAvatar(page.person.id, page.person.name, page.person.photo, 104.dp, Modifier.align(Alignment.BottomCenter).border(5.dp, FitColors.Ground, CircleShape)) })
+            SkyTop(room = 150.dp, ground = { if (page != null) PersonAvatar(page.person.id, page.person.name, page.person.photo, 104.dp, Modifier.align(Alignment.BottomCenter).border(5.dp, FitColors.Ground, CircleShape), you = page.person.you) })
         },
         bar = {
             BackButton(onBack)

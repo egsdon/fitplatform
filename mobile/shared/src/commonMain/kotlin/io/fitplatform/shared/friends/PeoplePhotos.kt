@@ -13,6 +13,7 @@ import androidx.compose.ui.unit.Dp
 import io.fitplatform.domain.Outcome
 import io.fitplatform.domain.PeopleRepository
 import io.fitplatform.shared.profile.Avatar
+import io.fitplatform.shared.profile.ownPhoto
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.sync.Mutex
@@ -55,5 +56,7 @@ internal fun personPhoto(id: String, tag: String?): ImageBitmap? {
     return picture
 }
 
+/** Someone's picture, or their initials. [you] see your own as this phone has it, also when others don't. */
 @Composable
-internal fun PersonAvatar(id: String, name: String, tag: String?, size: Dp, modifier: Modifier = Modifier) = Avatar(name, personPhoto(id, tag), size, modifier)
+internal fun PersonAvatar(id: String, name: String, tag: String?, size: Dp, modifier: Modifier = Modifier, you: Boolean = false) =
+    Avatar(name, if (you) ownPhoto() else personPhoto(id, tag), size, modifier)

@@ -128,6 +128,7 @@ object TestTags {
     const val AGREE_TERMS = "agree-terms"
     const val AGREE_HEALTH = "agree-health"
     const val AGREE_GO = "agree-go"
+    const val ALLOW_GO = "allow-go"
     const val SAFETY = "safety"
     const val LICENCES = "licences"
     const val LICENCE = "licence"

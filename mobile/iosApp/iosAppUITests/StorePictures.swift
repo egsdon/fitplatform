@@ -27,6 +27,10 @@ final class StorePictures: XCTestCase {
 
         // Someone without a plan yet.
         signIn("mila@fitplatform.test")
+        wait("allow-go", 60)
+        tap("allow-go")
+        allow("Allow While Using App", within: 20)
+        allow("Allow", within: 20)
         wait("plan-goal-FIVE_K", 60)
         picture("5-questions")
         signOut()
@@ -55,10 +59,10 @@ final class StorePictures: XCTestCase {
         tap("record")
         if tagged("record-allow").waitForExistence(timeout: 5) {
             tap("record-allow")
-            allow()
+            allow("Allow While Using App")
         }
         tap("record-start")
-        allow()
+        allow("Allow While Using App")
         wait("record-distance", 60)
         Thread.sleep(forTimeInterval: Double(ProcessInfo.processInfo.environment["RUN_SECONDS"] ?? "") ?? 420)
         picture("2-run", after: 0)
@@ -95,9 +99,9 @@ final class StorePictures: XCTestCase {
     }
 
     /// iOS asks in a window of its own, over the app.
-    private func allow() {
-        let button = XCUIApplication(bundleIdentifier: "com.apple.springboard").buttons["Allow While Using App"]
-        if button.waitForExistence(timeout: 5) { button.tap() }
+    private func allow(_ answer: String, within seconds: TimeInterval = 5) {
+        let button = XCUIApplication(bundleIdentifier: "com.apple.springboard").buttons[answer]
+        if button.waitForExistence(timeout: seconds) { button.tap() }
     }
 
     private func picture(_ name: String, after seconds: TimeInterval = 3) {

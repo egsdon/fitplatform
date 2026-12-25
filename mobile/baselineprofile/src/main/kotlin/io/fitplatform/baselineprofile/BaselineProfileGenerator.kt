@@ -37,6 +37,7 @@ class BaselineProfileGenerator {
         pressHome()
         startActivityAndWait()
         signInIfNeeded()
+        makePlan()
         pagesBehind()
     }
 }

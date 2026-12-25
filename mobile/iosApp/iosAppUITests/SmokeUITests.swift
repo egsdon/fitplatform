@@ -61,10 +61,7 @@ final class SmokeUITests: XCTestCase {
         let allow = tagged("allow-go")
         waitFor(allow, "the page about what the phone asks", timeout: firstSignInTimeout, audit: true)
         tap(allow)
-        for answer in ["Allow While Using App", "Allow"] {
-            let button = XCUIApplication(bundleIdentifier: "com.apple.springboard").buttons[answer]
-            if button.waitForExistence(timeout: 20) { button.tap() }
-        }
+        for title in ["Allow While Using App", "Allow"] { answer(title, within: 20) }
 
         // The app opens on Plan: none yet, so the page for starting one.
         waitFor(tagged("plan-goal-FIVE_K"), "the start of a plan on Plan", timeout: firstSignInTimeout, audit: true)
@@ -457,5 +454,19 @@ final class SmokeUITests: XCTestCase {
             start.press(forDuration: 0.05, thenDragTo: end, withVelocity: .slow, thenHoldForDuration: 0.5)
         }
         XCTFail("Scrolled but never reached \(what)")
+    }
+}
+
+extension XCTestCase {
+    /// Answers a question of the phone's own. A tap while it is still sliding in has no effect, so it is tapped until it
+    /// is gone.
+    func answer(_ title: String, within seconds: TimeInterval) {
+        let button = XCUIApplication(bundleIdentifier: "com.apple.springboard").buttons[title]
+        guard button.waitForExistence(timeout: seconds) else { return }
+        for _ in 0..<5 where button.exists {
+            button.tap()
+            let gone = XCTNSPredicateExpectation(predicate: NSPredicate(format: "exists == false"), object: button)
+            if XCTWaiter.wait(for: [gone], timeout: 3) == .completed { return }
+        }
     }
 }

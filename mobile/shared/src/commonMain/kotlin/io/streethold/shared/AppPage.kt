@@ -13,6 +13,7 @@ data class AppPage(val kind: Kind, val about: String? = null) {
         WEEK("week", Takes.DAY),
         FRIENDS("friends"),
         PEOPLE("people"),
+        NOTICES("notices"),
         STREETS("streets"),
         PLUS("plus"),
     }

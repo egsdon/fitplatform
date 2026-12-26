@@ -1490,7 +1490,6 @@
     <string name="plus_given">%1$s ka Plus për një muaj.</string>
     <string name="tab_feed">Lajme</string>
     <string name="feed_alone">Vrapimet e tyre dalin këtu</string>
-    <string name="town_hold_plus">Mbaji këto rrugë</string>
     <string name="plus_unlock">Hape me Plus</string>
     <string name="rank_yours">Grada jote</string>
     <string name="plus_territory">Territori</string>
@@ -1628,11 +1627,23 @@
         <item quantity="one">%1$d person do të të ndjekë</item>
         <item quantity="other">%1$d persona duan të të ndjekin</item>
     </plurals>
+    <string name="tab_home">Kreu</string>
+    <string name="notice_like">%1$s e pëlqeu vrapimin tënd</string>
+    <string name="notice_comment">%1$s komentoi vrapimin tënd</string>
+    <string name="notice_reply">%1$s të ktheu përgjigje</string>
+    <string name="notice_accepted">%1$s të lejoi ta ndjekësh</string>
+    <string name="notice_more">%1$s, dhe %2$d të tjera</string>
+    <string name="notices_title">Njoftimet</string>
+    <string name="notices_none">Asgjë e re</string>
+    <string name="notices_none_text">Këtu shfaqen pëlqimet, komentet dhe ndjekësit.</string>
+    <plurals name="notices_new">
+        <item quantity="one">%1$d i ri</item>
+        <item quantity="other">%1$d të rinj</item>
+    </plurals>
     <string name="follow_asks">%1$s do të të ndjekë</string>
-    <string name="follow_asks_many">%1$s dhe %2$d të tjerë duan të të ndjekin</string>
-    <string name="notify_follows">Ndjekësit</string>
-    <string name="notify_follows_text">Kur dikush të ndjek ose kërkon të të ndjekë</string>
-    <string name="notify_follows_name">Më njofto për ndjekës të rinj</string>
+    <string name="notify_follows">Njerëzit</string>
+    <string name="notify_follows_text">Kur dikush të ndjek, e pëlqen vrapimin ose komenton</string>
+    <string name="notify_follows_name">Më njofto për pëlqime, komente dhe ndjekës</string>
     <string name="friends_share_link">Vrapo kundër meje në Streethold: %1$s</string>
     <string name="privacy_photo">Të tjerët e shohin foton time</string>
     <string name="privacy_map">Ndjekësit shohin hartën e vrapimeve të mia</string>
@@ -1686,7 +1697,6 @@
     <string name="people_new">Ndjekës të rinj</string>
     <string name="person_no_new">Nuk pranon ndjekës të rinj.</string>
     <string name="follow_new">%1$s po të ndjek tani</string>
-    <string name="follow_new_many">%1$s dhe %2$d të tjerë po të ndjekin tani</string>
     <string name="territory_title">Territori</string>
     <string name="territory_rule">Zona i takon atij që mban më shumë rrugë në të.</string>
     <string name="territory_you">Ti</string>

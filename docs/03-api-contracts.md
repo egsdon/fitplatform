@@ -83,6 +83,7 @@ Names, comments and crew names with a word from `rude-words.txt` are refused.
 | GET | `/people?q=` | People by the start of any word of their name, at least 2 letters. Only those who let themselves be found, and those you have to do with |
 | GET, PUT | `/people/privacy` | `{runs, findable, photo, follow, map}`: who may follow you (`ANYONE` at once, `ASK` first, `NOBODY` new), who sees your runs (`EVERYONE`, `FOLLOWERS`, `ME`), whether you are found by name and username, whether others see your picture, and whether followers see the map of your runs, never near where one starts or ends (on, once you agreed to terms 5) |
 | GET | `/people/requests` | Who asks to follow you, and in `newFollowers` who began to by themselves in the last 14 days. `PUT /people/requests/{id}` lets them, `DELETE` says no; they aren't told |
+| GET | `/notices` | What others did that concerns you in the last 28 days, the newest first: likes, comments, answers, followers, those who ask, and who let you follow them. `PUT` marks all up to `until` as seen; `GET /news` counts those that aren't |
 | GET | `/people/{id}` | Someone's page: the name for anyone, the counts too unless the account is `private`; points and runs for those who may see them (`open`) |
 | GET | `/people/{id}/photo` | Their picture, where they show it: `404` otherwise |
 | PUT, DELETE | `/people/{id}/follow` | Follow, at once or by asking, or stop. Two who follow each other are friends |

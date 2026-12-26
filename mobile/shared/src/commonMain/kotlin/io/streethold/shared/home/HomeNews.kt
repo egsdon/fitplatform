@@ -11,10 +11,12 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 
-/** The message for everyone, on Home until it is closed here or taken down. */
+/** The message for everyone, on Home until it is closed here or taken down, and how many notifications are not seen yet. */
 class HomeNews(private val repo: NewsRepository, private val settings: ReminderSettings) {
     private val _message = MutableStateFlow<MessageDto?>(null)
     val message: StateFlow<MessageDto?> = _message.asStateFlow()
+    private val _unread = MutableStateFlow(0)
+    val unread: StateFlow<Int> = _unread.asStateFlow()
 
     /** While the app is in front. */
     suspend fun follow() {
@@ -27,6 +29,17 @@ class HomeNews(private val repo: NewsRepository, private val settings: ReminderS
     suspend fun look() {
         val news = (repo.get() as? Outcome.Success)?.value ?: return
         _message.value = news.message?.takeIf { it.id != settings.messageSeen() }
+        _unread.value = news.unread
+    }
+
+    /** The list was looked at. */
+    fun noticesSeen() {
+        _unread.value = 0
+    }
+
+    fun forget() {
+        _message.value = null
+        _unread.value = 0
     }
 
     fun close() {

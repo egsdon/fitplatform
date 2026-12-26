@@ -4,7 +4,7 @@ import io.streethold.backend.activity.ActivityDeleted
 import io.streethold.backend.activity.ActivityImported
 import io.streethold.backend.common.ApiException
 import io.streethold.backend.common.userId
-import io.streethold.backend.friends.Followed
+import io.streethold.backend.friends.Noticed
 import io.streethold.contracts.api.ApiPaths
 import io.streethold.contracts.api.error.FieldError
 import io.streethold.contracts.api.push.PushDeviceDto
@@ -120,7 +120,7 @@ class PushOnChanges(private val push: PushService, private val jdbc: JdbcClient)
     }
 
     @TransactionalEventListener(fallbackExecution = true)
-    fun on(event: Followed) = push.changed(event.followedId)
+    fun on(event: Noticed) = push.changed(event.userId)
 
     @TransactionalEventListener(fallbackExecution = true)
     fun on(event: ActivityDeleted) = push.changed(event.userId)

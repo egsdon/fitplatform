@@ -8,6 +8,7 @@ import io.streethold.data.api.FitApi
 import io.streethold.domain.FriendGamesRepository
 import io.streethold.domain.NewsRepository
 import io.streethold.domain.PlusRepository
+import kotlin.time.Instant
 
 class FriendGamesRepositoryImpl(private val api: FitApi) : FriendGamesRepository {
     override suspend fun ownGhost(activityId: String) = apiCall { api.ownGhost(activityId) }
@@ -30,4 +31,8 @@ class PlusRepositoryImpl(private val api: FitApi) : PlusRepository {
 
 class NewsRepositoryImpl(private val api: FitApi) : NewsRepository {
     override suspend fun get() = apiCall { api.news() }
+
+    override suspend fun notices() = apiCall { api.notices() }
+
+    override suspend fun noticesSeen(until: Instant) = apiCall { api.noticesSeen(until) }
 }

@@ -73,6 +73,8 @@ import io.streethold.domain.PlannedWorkout
 import io.streethold.shared.Dates
 import io.streethold.shared.UiText
 import io.streethold.shared.activities.ActivityFormat
+import io.streethold.shared.friends.NoticesBell
+import io.streethold.shared.home.FirstTab
 import io.streethold.shared.home.HomeViewModel
 import io.streethold.shared.home.WeekDone
 import io.streethold.shared.home.firstWords
@@ -131,6 +133,7 @@ import io.streethold.shared.resources.plan_up_the_road
 import io.streethold.shared.resources.plan_window_km
 import io.streethold.shared.resources.plan_window_mile
 import io.streethold.shared.resources.record_start
+import io.streethold.shared.resources.tab_home
 import io.streethold.shared.resources.tab_plan
 import io.streethold.shared.resources.week_row_of
 import io.streethold.shared.resources.week_row_planned
@@ -151,12 +154,12 @@ import kotlinx.datetime.minus
 import kotlinx.datetime.plus
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
+import org.koin.compose.koinInject
 import org.koin.compose.viewmodel.koinViewModel
 
 /** Plan, the page the app opens on while a plan runs ([first]): a week at a time as a street of seven houses with the coming weeks up the road, or a month as circles with its weeks below. Without a plan, where the next one starts. */
 @Composable
 fun CalendarScreen(
-    first: Boolean,
     onOpenWorkout: (String) -> Unit,
     onOpenActivity: (String) -> Unit,
     onOpenPlan: (String) -> Unit,
@@ -168,6 +171,7 @@ fun CalendarScreen(
     onOpenWeek: (LocalDate) -> Unit,
     onWatchYear: (Int) -> Unit,
     onOpenSettings: () -> Unit,
+    onOpenNotices: () -> Unit,
 ) {
     val vm = koinViewModel<CalendarViewModel>()
     val s by vm.state.collectAsStateWithLifecycle()
@@ -195,6 +199,9 @@ fun CalendarScreen(
 
     val week = s.week
     val start = s.withoutPlan
+    // The tab says what the page is.
+    val tab = koinInject<FirstTab>()
+    LaunchedEffect(start, s.currentPlan != null) { if (start || s.currentPlan != null) tab.now(onPlan = !start) }
     var goal by rememberSaveable { mutableStateOf(TrainingGoal.TEN_K) }
     var focus by rememberSaveable { mutableStateOf<PlanFocus?>(null) }
     val aim = PlanAim(goal, focus)
@@ -228,8 +235,9 @@ fun CalendarScreen(
         bar = {
             val plan = s.currentPlan
             val (n, of) = if (plan != null && !isMonth) planWeek(plan, s.weekStart) else 0 to 0
-            PageTitle(if (n in 1..of) stringResource(Res.string.calendar_week_of, n, of) else stringResource(Res.string.tab_plan))
+            PageTitle(if (n in 1..of) stringResource(Res.string.calendar_week_of, n, of) else stringResource(if (start) Res.string.tab_home else Res.string.tab_plan))
             if (s.currentPlan != null && !s.isCurrent) FitTextButton(stringResource(if (s.startsLater != null) Res.string.calendar_plan_start else Res.string.calendar_today), vm::current)
+            NoticesBell(onOpenNotices)
             RoundButton(
                 FitIcons.Plus, stringResource(Res.string.calendar_add_workout),
                 // On today, or on a later week's Monday: workouts are for what is still to come.
@@ -241,7 +249,7 @@ fun CalendarScreen(
         onRefresh = vm::refresh,
     ) {
         messagePart(s.message, s.messageIsError, vm::dismissMessage)
-        if (first) words()
+        words()
         if (start) planStartParts(
             s, aim, titled = stands,
             onAim = {

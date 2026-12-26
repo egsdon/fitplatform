@@ -6,12 +6,11 @@ import io.streethold.contracts.api.friends.PeopleDto
 import io.streethold.contracts.api.friends.PersonDto
 import io.streethold.contracts.api.friends.PersonRowDto
 import io.streethold.contracts.api.friends.PrivacyDto
+import io.streethold.contracts.api.profile.UnitSystem
 import io.streethold.domain.Outcome
 import io.streethold.domain.PeopleRepository
 import io.streethold.domain.ProfileRepository
 import io.streethold.domain.userMessage
-import io.streethold.contracts.api.profile.UnitSystem
-import io.streethold.shared.reminders.FollowNews
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -32,17 +31,13 @@ data class FindPeopleState(
 )
 
 /** Finding people by name, and answering those who ask to follow you. */
-class FindPeopleViewModel(private val repo: PeopleRepository, private val news: FollowNews? = null) : ViewModel() {
+class FindPeopleViewModel(private val repo: PeopleRepository) : ViewModel() {
     private val _state = MutableStateFlow(FindPeopleState())
     val state: StateFlow<FindPeopleState> = _state.asStateFlow()
     private var looking: Job? = null
 
     fun refresh() {
-        viewModelScope.launch {
-            val r = repo.requests()
-            if (r is Outcome.Success) news?.seenInApp(r.value)
-            result(r) { asking(it) }
-        }
+        viewModelScope.launch { result(repo.requests()) { asking(it) } }
         viewModelScope.launch { result(repo.privacy()) { copy(privacy = it) } }
         if (_state.value.found != null) look(wait = false)
     }

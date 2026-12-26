@@ -46,6 +46,7 @@ import kotlinx.datetime.isoDayNumber
 import kotlinx.datetime.minus
 import kotlinx.datetime.plus
 import kotlinx.datetime.toLocalDateTime
+import org.springframework.context.ApplicationEventPublisher
 import org.springframework.http.HttpStatus
 import org.springframework.jdbc.core.simple.JdbcClient
 import org.springframework.stereotype.Service
@@ -80,7 +81,7 @@ class Rivals(private val jdbc: JdbcClient, private val friends: FriendRepository
 
 /** The last runs of those someone follows, as far as each lets them be seen, and cheers for them. */
 @Service
-class FriendRuns(private val jdbc: JdbcClient, private val activities: ActivityRepository, private val plus: PlusService, private val switches: Switches, private val clock: Clock) {
+class FriendRuns(private val jdbc: JdbcClient, private val activities: ActivityRepository, private val plus: PlusService, private val switches: Switches, private val clock: Clock, private val events: ApplicationEventPublisher) {
     private fun from(): Instant = clock.instant().toKotlinInstant() - LOOKS_BACK
 
     fun shares(userId: UUID): Boolean =
@@ -187,8 +188,9 @@ class FriendRuns(private val jdbc: JdbcClient, private val activities: ActivityR
     fun cheer(userId: UUID, activity: UUID, on: Boolean) {
         if (!sees(userId, activity)) throw missing("Run")
         if (on) {
-            jdbc.sql("insert into cheer (activity_id, user_id, at) values (:a, :u, :now) on conflict do nothing")
+            val new = jdbc.sql("insert into cheer (activity_id, user_id, at) values (:a, :u, :now) on conflict do nothing")
                 .param("a", activity).param("u", userId).param("now", clock.instant().toKotlinInstant().toOffsetDateTime()).update()
+            if (new > 0) events.publishEvent(Noticed(runner(activity)))
         } else {
             jdbc.sql("delete from cheer where activity_id = :a and user_id = :u").param("a", activity).param("u", userId).update()
         }
@@ -211,7 +213,11 @@ class FriendRuns(private val jdbc: JdbcClient, private val activities: ActivityR
         if (said >= EACH) throw ApiException.validation(listOf(FieldError("text", "TOO_MANY", "That's enough under one run")))
         jdbc.sql("insert into run_comment (id, activity_id, user_id, text, at) values (:c, :a, :u, :t, :now)")
             .param("c", UUID.randomUUID()).param("a", activity).param("u", userId).param("t", plain).param("now", clock.instant().toKotlinInstant().toOffsetDateTime()).update()
+        val others = if (own) jdbc.sql("select distinct user_id from run_comment where activity_id = :a and user_id <> :u").param("a", activity).param("u", userId).query { rs, _ -> rs.uuid("user_id") }.list() else listOf(runner(activity))
+        others.forEach { events.publishEvent(Noticed(it)) }
     }
+
+    private fun runner(activity: UUID): UUID = jdbc.sql("select user_id from activity where id = :a").param("a", activity).query { rs, _ -> rs.uuid("user_id") }.single()
 
     /** One's own words, or anyone's under one's own run. */
     fun unsay(userId: UUID, comment: UUID) {
@@ -270,7 +276,7 @@ class FriendRuns(private val jdbc: JdbcClient, private val activities: ActivityR
         return GhostDto(activity.toString(), name, ActivityMetrics.encodePolyline(way.points), way.seconds)
     }
 
-    private companion object {
+    internal companion object {
         val LOOKS_BACK = 28.days
         const val MOST = 20
 

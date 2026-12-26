@@ -1688,7 +1688,6 @@
     <string name="plus_given">%1$s has Plus for a month.</string>
     <string name="tab_feed">Feed</string>
     <string name="feed_alone">Their runs show up here</string>
-    <string name="town_hold_plus">Hold these streets</string>
     <string name="plus_unlock">Unlock with Plus</string>
     <string name="rank_yours">Your rank</string>
     <string name="plus_territory">Territory</string>
@@ -1833,11 +1832,23 @@
     </plurals>
 
     <!-- Who asks to follow you: %1$s a name, %2$d how many more -->
+    <string name="tab_home">Home</string>
+    <string name="notice_like">%1$s liked your run</string>
+    <string name="notice_comment">%1$s commented on your run</string>
+    <string name="notice_reply">%1$s answered your comment</string>
+    <string name="notice_accepted">%1$s let you follow them</string>
+    <string name="notice_more">%1$s, and %2$d more</string>
+    <string name="notices_title">Notifications</string>
+    <string name="notices_none">Nothing new</string>
+    <string name="notices_none_text">Likes, comments and followers show here.</string>
+    <plurals name="notices_new">
+        <item quantity="one">%1$d new</item>
+        <item quantity="other">%1$d new</item>
+    </plurals>
     <string name="follow_asks">%1$s wants to follow you</string>
-    <string name="follow_asks_many">%1$s and %2$d more want to follow you</string>
-    <string name="notify_follows">Followers</string>
-    <string name="notify_follows_text">When someone follows you or asks to</string>
-    <string name="notify_follows_name">Tell me about new followers</string>
+    <string name="notify_follows">People</string>
+    <string name="notify_follows_text">When someone follows you, likes your run or comments</string>
+    <string name="notify_follows_name">Tell me about likes, comments and followers</string>
     <string name="friends_share_link">Run against me on Streethold: %1$s</string>
     <string name="privacy_photo">Others see my picture</string>
     <string name="privacy_map">Followers see the map of my runs</string>
@@ -1908,7 +1919,6 @@
     <string name="people_new">New followers</string>
     <string name="person_no_new">Takes no new followers.</string>
     <string name="follow_new">%1$s follows you now</string>
-    <string name="follow_new_many">%1$s and %2$d more follow you now</string>
     <string name="territory_title">Territory</string>
     <string name="territory_rule">An area goes to whoever holds the most of its streets.</string>
     <string name="territory_you">You</string>

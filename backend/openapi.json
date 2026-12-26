@@ -69,6 +69,10 @@
       "description": "What everyone is told on Home."
     },
     {
+      "name": "Notices",
+      "description": "What others did that concerns you."
+    },
+    {
       "name": "People",
       "description": "Who follows whom, their pages, finding someone by name, and who sees your runs."
     },
@@ -4654,8 +4658,8 @@
         "tags": [
           "News"
         ],
-        "summary": "The message for everyone, if there is one",
-        "description": "The app asks every two minutes while it is in front, which is also how the admin panel knows who is online.",
+        "summary": "The message for everyone, if there is one, and how many notices are unread",
+        "description": "The app asks every minute while it is in front, which is also how the admin panel knows who is online.",
         "operationId": "newsNews",
         "responses": {
           "200": {
@@ -4667,6 +4671,71 @@
                 }
               }
             }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        }
+      }
+    },
+    "/api/v1/notices": {
+      "get": {
+        "tags": [
+          "Notices"
+        ],
+        "summary": "What others did that concerns you",
+        "description": "Of the last 28 days, the newest first, at most 50. What is taken back is gone.",
+        "operationId": "noticesNotices",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NoticesDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "Notices"
+        ],
+        "summary": "Mark notices as seen",
+        "description": "All up to `until`; what was seen stays so.",
+        "operationId": "noticesNoticesSeen",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/IdempotencyKey"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NoticesSeenRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
           },
           "401": {
             "$ref": "#/components/responses/Unauthenticated"
@@ -11700,6 +11769,9 @@
       },
       "NewsDto": {
         "type": "object",
+        "required": [
+          "unread"
+        ],
         "properties": {
           "message": {
             "anyOf": [
@@ -11710,6 +11782,10 @@
                 "type": "null"
               }
             ]
+          },
+          "unread": {
+            "type": "integer",
+            "format": "int32"
           }
         }
       },
@@ -11791,6 +11867,83 @@
               "null"
             ],
             "format": "int32"
+          }
+        }
+      },
+      "NoticeDto": {
+        "type": "object",
+        "required": [
+          "id",
+          "kind",
+          "person",
+          "at",
+          "new"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "kind": {
+            "$ref": "#/components/schemas/NoticeKind"
+          },
+          "person": {
+            "$ref": "#/components/schemas/PersonRowDto"
+          },
+          "at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "run": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "text": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "new": {
+            "type": "boolean"
+          }
+        }
+      },
+      "NoticeKind": {
+        "type": "string",
+        "enum": [
+          "LIKE",
+          "COMMENT",
+          "REPLY",
+          "FOLLOW",
+          "ASK",
+          "ACCEPTED"
+        ]
+      },
+      "NoticesDto": {
+        "type": "object",
+        "required": [
+          "notices"
+        ],
+        "properties": {
+          "notices": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/NoticeDto"
+            }
+          }
+        }
+      },
+      "NoticesSeenRequest": {
+        "type": "object",
+        "required": [
+          "until"
+        ],
+        "properties": {
+          "until": {
+            "type": "string",
+            "format": "date-time"
           }
         }
       },

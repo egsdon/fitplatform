@@ -21,7 +21,7 @@ data class RunNewsSettings(
     val skipped: Boolean = false,
     /** When someone in town takes one of your streets. */
     val streets: Boolean = false,
-    /** When someone follows you or asks to; on until switched off. */
+    /** When someone follows you, likes your run or writes; on until switched off. */
     val follows: Boolean = true,
     /** Of all of them, the morning's too. */
     val style: NoteStyle = NoteStyle.PLAIN,
@@ -75,9 +75,9 @@ interface ReminderSettings {
     fun followsAsked(): Boolean = true
     fun askFollows(asked: Boolean) {}
 
-    /** Those who asked to follow you, or do, and were told about, by id. */
-    fun followsTold(): Set<String> = emptySet()
-    fun tellFollows(told: Set<String>) {}
+    /** When the newest thing others did, and were told about, happened. */
+    fun noticesTold(): Instant? = null
+    fun tellNotices(upTo: Instant?) {}
 
     /** The Monday of the week that was looked back at last. */
     fun weekSeen(): LocalDate? = null

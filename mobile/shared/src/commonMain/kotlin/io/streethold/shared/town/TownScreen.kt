@@ -32,10 +32,8 @@ import io.streethold.shared.activities.ActivityFormat
 import io.streethold.shared.calendar.GarminSendingViewModel
 import io.streethold.shared.calendar.TrainingFormat
 import io.streethold.shared.home.HomeViewModel
-import io.streethold.shared.home.firstWords
 import io.streethold.shared.home.rememberHalfHour
 import io.streethold.shared.home.todayHint
-import io.streethold.shared.plus.PlusBook
 import io.streethold.shared.rank.RankCard
 import io.streethold.shared.record.RunRecorder
 import io.streethold.shared.resolve
@@ -46,7 +44,6 @@ import io.streethold.shared.resources.home_morning
 import io.streethold.shared.resources.home_night
 import io.streethold.shared.resources.home_offline
 import io.streethold.shared.resources.home_outside
-import io.streethold.shared.resources.plus_unlock
 import io.streethold.shared.resources.streets_line
 import io.streethold.shared.resources.streets_looking_text
 import io.streethold.shared.resources.streets_looking_title
@@ -55,7 +52,6 @@ import io.streethold.shared.resources.streets_none_title
 import io.streethold.shared.resources.streets_play
 import io.streethold.shared.resources.streets_title
 import io.streethold.shared.resources.town_hold
-import io.streethold.shared.resources.town_hold_plus
 import io.streethold.shared.resources.town_loose
 import io.streethold.shared.resources.town_open_map
 import io.streethold.shared.resources.town_play_line
@@ -76,7 +72,6 @@ import org.koin.compose.viewmodel.koinViewModel
 /** Your town in the evening with the streets about to go, and under it today's run, past them. Without a plan the app opens here ([first]). */
 @Composable
 internal fun TownScreen(
-    first: Boolean,
     onOpenMap: () -> Unit,
     onOpenStreet: (String) -> Unit,
     onOpenWorkout: (String) -> Unit,
@@ -86,7 +81,6 @@ internal fun TownScreen(
     onOpenRank: () -> Unit,
     onOpenTrophies: () -> Unit,
     onSetUpWatch: () -> Unit,
-    onOpenSettings: () -> Unit,
 ) {
     val vm = koinViewModel<TownViewModel>()
     val t by vm.state.collectAsStateWithLifecycle()
@@ -95,8 +89,6 @@ internal fun TownScreen(
     val sending = koinViewModel<GarminSendingViewModel>()
     val garmin by sending.state.collectAsStateWithLifecycle()
     val recording by koinInject<RunRecorder>().state.collectAsStateWithLifecycle()
-    val plusBook = koinInject<PlusBook>()
-    val locked by plusBook.locked.collectAsStateWithLifecycle()
     val climbed by days.climbed.collectAsStateWithLifecycle()
     val newTrophies by days.newTrophies.collectAsStateWithLifecycle()
     LifecycleResumeEffect(Unit) {
@@ -111,7 +103,6 @@ internal fun TownScreen(
     val outside by sky.temperature.collectAsStateWithLifecycle()
     val halfHour = rememberHalfHour()
     val hint = todayHint(s, s.toDo)
-    val words = firstWords(s, onOpenSettings)
 
     val now = dayPart(s.today, halfHour / 2, outside, s.units).resolve()
     val town = t.town
@@ -139,7 +130,6 @@ internal fun TownScreen(
         },
     ) {
         messagePart(s.message, s.messageIsError, days::dismissMessage)
-        if (first) words()
         garmin.error?.let { messagePart(UiText.Plain(it), true, sending::dismissError, key = "garmin-error") }
         if (tonight == Tonight.Unknown) {
             loadingPart()
@@ -167,9 +157,6 @@ internal fun TownScreen(
         }
         if (town?.territory?.sharing == false && shape != null) part(key = "play", top = CARD_GAP) {
             RowsCard(listOf { FitRow(stringResource(Res.string.streets_play), remark = stringResource(Res.string.town_play_line), onClick = onOpenMap) })
-        }
-        if (locked && town?.territory == null && shape != null) part(key = "plus", top = CARD_GAP) {
-            RowsCard(listOf { FitRow(stringResource(Res.string.town_hold_plus), Modifier.testTag(TestTags.TOWN_PLUS), remark = stringResource(Res.string.plus_unlock), icon = FitIcons.Lock, onClick = plusBook::open) })
         }
         if (s.offline) part(key = "notes", top = CARD_GAP) { SmallNote(stringResource(Res.string.home_offline)) }
     }

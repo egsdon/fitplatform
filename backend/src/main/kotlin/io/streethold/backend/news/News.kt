@@ -4,6 +4,7 @@ import io.streethold.backend.common.instant
 import io.streethold.backend.common.toOffsetDateTime
 import io.streethold.backend.common.userId
 import io.streethold.backend.common.uuid
+import io.streethold.backend.friends.Notices
 import io.streethold.contracts.api.ApiPaths
 import io.streethold.contracts.api.news.MessageDto
 import io.streethold.contracts.api.news.NewsDto
@@ -63,10 +64,10 @@ class Announcements(private val jdbc: JdbcClient, private val clock: Clock) {
 }
 
 @RestController
-class NewsController(private val announcements: Announcements, private val online: Online) {
+class NewsController(private val announcements: Announcements, private val online: Online, private val notices: Notices) {
     @GetMapping(ApiPaths.NEWS)
     fun news(@AuthenticationPrincipal jwt: Jwt): NewsDto {
         online.here(jwt.userId())
-        return NewsDto(announcements.current()?.let { MessageDto(it.id.toString(), it.text) })
+        return NewsDto(announcements.current()?.let { MessageDto(it.id.toString(), it.text) }, notices.unread(jwt.userId()))
     }
 }

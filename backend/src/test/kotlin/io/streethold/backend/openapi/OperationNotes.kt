@@ -679,7 +679,9 @@ val operationNotes: Map<String, OperationNotes> = mapOf(
     "adminOnline" to OperationNotes(summary = "Who has the app in front of them now", description = "Those who asked for the news in the last five minutes. Kept in memory only."),
     "adminTell" to OperationNotes(summary = "Show a message on everyone's Home", description = "For `days`, 1 to 30, in place of the one before."),
     "adminUntell" to OperationNotes(summary = "Take the message down"),
-    "newsNews" to OperationNotes(summary = "The message for everyone, if there is one", description = "The app asks every two minutes while it is in front, which is also how the admin panel knows who is online."),
+    "newsNews" to OperationNotes(summary = "The message for everyone, if there is one, and how many notices are unread", description = "The app asks every minute while it is in front, which is also how the admin panel knows who is online."),
+    "noticesNotices" to OperationNotes(summary = "What others did that concerns you", description = "Of the last 28 days, the newest first, at most 50. What is taken back is gone."),
+    "noticesNoticesSeen" to OperationNotes(summary = "Mark notices as seen", description = "All up to `until`; what was seen stays so."),
     "plusGive" to OperationNotes(summary = "Give a friend 30 days of Plus", description = "To one of `giveTo`: someone who pays can give one a month, to friends who never had it. `409` otherwise."),
     "plusPlus" to OperationNotes(
         summary = "Whether Streethold Plus is unlocked for you",

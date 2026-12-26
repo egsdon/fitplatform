@@ -5,10 +5,12 @@ import io.streethold.contracts.api.friends.GhostDto
 import io.streethold.contracts.api.friends.LiveAnswerDto
 import io.streethold.contracts.api.friends.LiveCheer
 import io.streethold.contracts.api.friends.LiveUpdateRequest
+import io.streethold.contracts.api.friends.NoticesDto
 import io.streethold.contracts.api.friends.ReplaysDto
 import io.streethold.contracts.api.news.NewsDto
 import io.streethold.contracts.api.plus.PlusDto
 import io.streethold.contracts.api.plus.PlusStore
+import kotlin.time.Instant
 
 /** Races against yourself and friends, and those out running now. */
 interface FriendGamesRepository {
@@ -36,4 +38,10 @@ interface PlusRepository {
 /** What everyone is told. Asking says that the app is in front, so nothing in the background asks. */
 interface NewsRepository {
     suspend fun get(): Outcome<NewsDto>
+
+    /** What others did that concerns you, the newest first. */
+    suspend fun notices(): Outcome<NoticesDto> = Outcome.Failure(AppError.NotFound)
+
+    /** Those up to [until] were looked at. */
+    suspend fun noticesSeen(until: Instant): Outcome<Unit> = Outcome.Failure(AppError.NotFound)
 }

@@ -77,9 +77,17 @@ class SmokeTest {
         scrollTo(TestTags.ALLOW_GO)
         compose.onNodeWithTag(TestTags.ALLOW_GO).performClick()
 
-        // The app opens on Plan: none yet, so the page for starting one.
-        await(hasTestTag(TestTags.planGoal("FIVE_K")), "the start of a plan on Plan")
+        // The app opens on its first tab: no plan yet, so it is Home, with the way to start one.
+        await(hasTestTag(TestTags.planGoal("FIVE_K")), "the start of a plan on Home")
         audit.check("the start of a plan")
+
+        // What others did, behind the bell.
+        compose.onNodeWithTag(TestTags.NOTICES).performClick()
+        await(hasTestTag(TestTags.BACK), "the notifications")
+        compose.waitForIdle()
+        audit.check("the notifications")
+        compose.onNodeWithTag(TestTags.BACK).performClick()
+        await(hasTestTag(TestTags.NOTICES), "the bell again")
 
         // Town: no plan yet, so today's card offers one.
         compose.onNodeWithTag(TestTags.tab("Town")).performClick()

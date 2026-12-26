@@ -47,6 +47,9 @@ import io.streethold.shared.ui.TestTags
 import io.streethold.shared.ui.messagePart
 import io.streethold.shared.uiText
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.datetime.DatePeriod
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
@@ -56,8 +59,29 @@ import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.koinInject
 
-/** Whether the app opens on Plan: while a plan runs, and as long as this phone doesn't know. Without one it opens on the town. */
-internal suspend fun opensOnPlan(training: TrainingRepository, today: LocalDate): Boolean {
+/** Whether the first tab is Plan, or Home while no plan runs. Known from what the phone kept, then from the page itself. */
+class FirstTab(private val training: TrainingRepository) {
+    private val _onPlan = MutableStateFlow<Boolean?>(null)
+
+    /** Null until the phone was looked through. */
+    val onPlan: StateFlow<Boolean?> = _onPlan.asStateFlow()
+
+    suspend fun look(today: LocalDate) {
+        val kept = runsPlan(training, today)
+        _onPlan.compareAndSet(null, kept)
+    }
+
+    fun now(onPlan: Boolean) {
+        _onPlan.value = onPlan
+    }
+
+    fun forget() {
+        _onPlan.value = null
+    }
+}
+
+/** Whether a plan runs, as far as this phone knows; true as long as it doesn't. */
+internal suspend fun runsPlan(training: TrainingRepository, today: LocalDate): Boolean {
     // Also after weeks away: what was kept of them still tells whether a plan runs.
     val saved = training.cachedCalendar(today.minus(DatePeriod(days = 28)), today) ?: return true
     return saved.currentPlan?.let { it.endDate >= today } == true

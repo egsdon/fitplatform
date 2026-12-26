@@ -369,6 +369,7 @@ class OpenApiGenerator(
             "TownPlay" to "Segments in your town.",
             "Plus" to "Streethold Plus, the subscription.",
             "News" to "What everyone is told on Home.",
+            "Notices" to "What others did that concerns you.",
             "TownRank" to "The ranking of the runners in your town.",
             "Safety" to "Reporting and blocking people.",
             "SafetyLink" to "A page for someone at home: that you are out running, and that you finished.",

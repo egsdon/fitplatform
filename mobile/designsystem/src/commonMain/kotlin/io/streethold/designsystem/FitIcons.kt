@@ -22,6 +22,17 @@ object FitIcons {
         }
     }
 
+    /** Two houses, side by side. */
+    val Town: ImageVector by lazy {
+        line("Town") {
+            moveTo(3.5f, 20f); verticalLineTo(12f); lineTo(8f, 8f); lineTo(12.5f, 12f)
+            moveTo(12.5f, 20f); verticalLineTo(5f); horizontalLineTo(20.5f); verticalLineTo(20f)
+            moveTo(3.5f, 20f); horizontalLineTo(20.5f)
+            moveTo(16.5f, 9f); verticalLineTo(11f)
+            moveTo(16.5f, 14f); verticalLineTo(16f)
+        }
+    }
+
     val Activity: ImageVector by lazy {
         line("Activity") {
             moveTo(18.5f, 5f); horizontalLineTo(9f)

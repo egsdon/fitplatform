@@ -1464,7 +1464,6 @@
     <string name="plus_give_ok">Schenken</string>
     <string name="plus_given">%1$s hat Plus für einen Monat.</string>
     <string name="feed_alone">Ihre Läufe erscheinen hier</string>
-    <string name="town_hold_plus">Halte diese Straßen</string>
     <string name="plus_unlock">Mit Plus freischalten</string>
     <string name="rank_yours">Dein Rang</string>
     <string name="plus_territory">Gebiet</string>
@@ -1601,11 +1600,23 @@
         <item quantity="one">%1$d Person möchte dir folgen</item>
         <item quantity="other">%1$d Personen möchten dir folgen</item>
     </plurals>
+    <string name="tab_home">Start</string>
+    <string name="notice_like">%1$s gefällt dein Lauf</string>
+    <string name="notice_comment">%1$s hat deinen Lauf kommentiert</string>
+    <string name="notice_reply">%1$s hat dir geantwortet</string>
+    <string name="notice_accepted">Du darfst %1$s jetzt folgen</string>
+    <string name="notice_more">%1$s, und %2$d weitere</string>
+    <string name="notices_title">Mitteilungen</string>
+    <string name="notices_none">Nichts Neues</string>
+    <string name="notices_none_text">Hier stehen Likes, Kommentare und Follower.</string>
+    <plurals name="notices_new">
+        <item quantity="one">%1$d neu</item>
+        <item quantity="other">%1$d neu</item>
+    </plurals>
     <string name="follow_asks">%1$s möchte dir folgen</string>
-    <string name="follow_asks_many">%1$s und %2$d weitere möchten dir folgen</string>
-    <string name="notify_follows">Follower</string>
-    <string name="notify_follows_text">Wenn dir jemand folgt oder folgen möchte</string>
-    <string name="notify_follows_name">Neue Follower melden</string>
+    <string name="notify_follows">Leute</string>
+    <string name="notify_follows_text">Wenn dir jemand folgt, dein Lauf gefällt oder jemand kommentiert</string>
+    <string name="notify_follows_name">Likes, Kommentare und Follower melden</string>
     <string name="friends_share_link">Lauf gegen mich auf Streethold: %1$s</string>
     <string name="privacy_photo">Andere sehen mein Bild</string>
     <string name="privacy_map">Follower sehen die Karte meiner Läufe</string>
@@ -1658,7 +1669,6 @@
     <string name="people_new">Neue Follower</string>
     <string name="person_no_new">Nimmt keine neuen Follower an.</string>
     <string name="follow_new">%1$s folgt dir jetzt</string>
-    <string name="follow_new_many">%1$s und %2$d weitere folgen dir jetzt</string>
     <string name="territory_title">Revier</string>
     <string name="territory_rule">Ein Gebiet gehört, wer die meisten Straßen darin hält.</string>
     <string name="territory_you">Du</string>

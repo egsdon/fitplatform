@@ -34,6 +34,7 @@ import io.streethold.contracts.api.friends.LiveCheer
 import io.streethold.contracts.api.friends.LiveCheerRequest
 import io.streethold.contracts.api.friends.LiveUpdateRequest
 import io.streethold.contracts.api.friends.NewCrewRequest
+import io.streethold.contracts.api.friends.NoticesSeenRequest
 import io.streethold.contracts.api.friends.PrivacyDto
 import io.streethold.contracts.api.friends.RelayRequest
 import io.streethold.contracts.api.friends.RivalRequest
@@ -467,6 +468,8 @@ class OpenApiDocumentTest : IntegrationTest() {
         api.call("plusBought", 503, post(ApiPaths.ME_PLUS, PlusPurchaseRequest(PlusStore.GOOGLE, "nothing"), token))
         api.call("plusGive", 409, post(ApiPaths.ME_PLUS_GIFTS, PlusGiftRequest("nobody"), token))
         api.call("newsNews", 200, get(ApiPaths.NEWS, token))
+        api.call("noticesNotices", 200, get(ApiPaths.NOTICES, token))
+        api.call("noticesNoticesSeen", 204, put(ApiPaths.NOTICES, NoticesSeenRequest(Clock.System.now()), token))
         api.call("friendsSeason", 200, get(ApiPaths.FRIENDS_SEASON, token))
         api.call("friendsCrew", 200, put(ApiPaths.FRIENDS_CREW, CrewRequest(null), token))
         api.call("friendsCrew", 404, put(ApiPaths.FRIENDS_CREW, CrewRequest("nothing"), token))

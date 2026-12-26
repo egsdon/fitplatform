@@ -39,8 +39,8 @@ import org.springframework.web.bind.annotation.RequestParam
 import org.springframework.web.bind.annotation.RestController
 
 /** Who follows whom, their pages, and finding someone by name or username. Two who follow each other are friends. */
-/** Published once someone follows [followedId], or asks to. */
-data class Followed(val followedId: UUID)
+/** Published once there is a notice for [userId]. */
+data class Noticed(val userId: UUID)
 
 @Service
 class People(private val jdbc: JdbcClient, private val friends: FriendRepository, private val runs: FriendRuns, private val points: RunnerPoints, private val clock: Clock, private val events: ApplicationEventPublisher) {
@@ -108,7 +108,7 @@ class People(private val jdbc: JdbcClient, private val friends: FriendRepository
             """,
         ).param("u", userId).param("id", id).param("now", now()).update()
         befriend(userId, id)
-        events.publishEvent(Followed(id))
+        events.publishEvent(Noticed(id))
         return page(userId, id)
     }
 
@@ -131,7 +131,10 @@ class People(private val jdbc: JdbcClient, private val friends: FriendRepository
         val sql = if (yes) "update follow set accepted = true, since = :now, known = true" else "delete from follow"
         val answered = jdbc.sql("$sql where user_id = :id and followed_id = :u and not accepted").param("id", id).param("u", userId).apply { if (yes) param("now", now()) }.update()
         if (answered == 0) throw ApiException(HttpStatus.NOT_FOUND, ErrorCodes.NOT_FOUND, "Request not found")
-        if (yes) befriend(userId, id)
+        if (yes) {
+            befriend(userId, id)
+            events.publishEvent(Noticed(id))
+        }
         return requests(userId)
     }
 

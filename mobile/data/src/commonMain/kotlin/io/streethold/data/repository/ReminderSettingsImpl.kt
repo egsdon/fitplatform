@@ -85,9 +85,10 @@ class ReminderSettingsImpl(private val settings: Settings) : ReminderSettings {
 
     override fun askFollows(asked: Boolean) = settings.putBoolean(FOLLOWS_ASKED, asked)
 
-    override fun followsTold(): Set<String> = settings.getString(FOLLOWS_TOLD, "").split(',').filter { it.isNotBlank() }.toSet()
+    // As words: the server's moments are finer than a millisecond.
+    override fun noticesTold(): Instant? = settings.getStringOrNull(NOTICES_TOLD)?.let { runCatching { Instant.parse(it) }.getOrNull() }
 
-    override fun tellFollows(told: Set<String>) = keep(FOLLOWS_TOLD, told.sorted().joinToString(",").ifEmpty { null })
+    override fun tellNotices(upTo: Instant?) = keep(NOTICES_TOLD, upTo?.toString())
 
     override fun weekSeen(): LocalDate? = settings.getStringOrNull(WEEK)?.let { runCatching { LocalDate.parse(it) }.getOrNull() }
 
@@ -137,7 +138,7 @@ class ReminderSettingsImpl(private val settings: Settings) : ReminderSettings {
         /** Under a new name since it is on by itself: before, off was only what nobody had looked at. */
         const val FOLLOWS = "news_follows_on"
         const val FOLLOWS_ASKED = "news_follows_asked"
-        const val FOLLOWS_TOLD = "follows_told"
+        const val NOTICES_TOLD = "notices_told"
         const val GIFT = "plus_gift_seen"
         const val TRIAL = "plus_trial_ends"
         const val LOCKED = "plus_locked"
